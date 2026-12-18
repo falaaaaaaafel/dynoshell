@@ -987,6 +987,18 @@ Item {
                 font.weight: Font.Medium
             }
 
+            SettingsToggle {
+                settings: root.settings
+
+                title: "Large media card"
+                description: "Show the track artwork as a blurred, darkened background."
+
+                value: root.preferences.controlCentreMediaLarge
+
+                onValueEdited: value =>
+                    root.preferences.controlCentreMediaLarge = value
+            }
+
             SettingsChoice {
                 settings: root.settings
 

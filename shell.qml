@@ -268,6 +268,7 @@ PanelWindow {
             property string dndScheduleStart: "22:00"
             property string dndScheduleEnd: "07:00"
             property int caffeineAutoStopMinutes: 0
+            property bool controlCentreMediaLarge: false
 
             // Weather (Settings > Popups). Neutral default location.
             property string weatherLocationName: "Jakarta, Indonesia"

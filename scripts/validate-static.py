@@ -148,6 +148,26 @@ if light_root.exists():
             f'assets/icons/light/{extra}: no matching dark asset'
         )
 
+# 7b. Dark and light variants must share the same shapes (only colours may
+# differ), otherwise an icon changes form when the appearance mode flips.
+if light_root.exists():
+    import re as _re
+
+    def _shape(path):
+        text = path.read_text(encoding='utf-8')
+        text = _re.sub(r'<title>.*?</title>', '', text, flags=_re.S)
+        text = _re.sub(r'#[0-9A-Fa-f]{3,8}\b', '#', text)
+        return _re.sub(r'\s+', '', text)
+
+    for name in sorted(dark_icons & light_icons):
+        if name.startswith('settings/'):
+            continue
+        if _shape(icon_root / name) != _shape(light_root / name):
+            errors.append(
+                f'assets/icons/light/{name}: shape differs from the dark '
+                f'variant (only colours may differ)'
+            )
+
 # 8. Check popup viewport geometry: width-derived insets must never size height.
 layer_path = ROOT / 'components' / 'island' / 'IslandPopupLayer.qml'
 layer_text = layer_path.read_text(encoding='utf-8', errors='replace')

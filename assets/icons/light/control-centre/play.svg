@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg"
- viewBox="0 0 24 24" width="24" height="24" fill="none">
- <g stroke="#414752" stroke-width="1.7"
-    stroke-linecap="round" stroke-linejoin="round">
- 
-<path d="m7 4 13 8-13 8V4Z" stroke="#416B99"/>
-
- </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>play.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M7.445 3.276 L20.445 11.276 C20.984 11.607 20.984 12.393 20.445 12.724 L7.445 20.724 C6.881 21.072 6.15 20.663 6.15 20 L6.15 4 C6.15 3.337 6.881 2.928 7.445 3.276 Z" fill="#414752"/>
+  </g>
 </svg>

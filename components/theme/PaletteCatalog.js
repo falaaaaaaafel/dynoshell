@@ -69,9 +69,8 @@ var basePalettes = {
 // TECHNICAL COLORS
 // =========================================
 
-var technicalColors = {
-    mediaMask: "#FFFFFF"
-}
+// Colours that do not vary with the theme (none at the moment).
+var technicalColors = {}
 
 // =========================================
 // ACCENT THEMES

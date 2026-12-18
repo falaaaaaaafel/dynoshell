@@ -45,6 +45,12 @@ Item {
             && status === Image.Ready
 
         layer.effect: MultiEffect {
+            // MultiEffect colorization keeps the source luminance, so a dark
+            // glyph tinted with a light colour came out dim. Normalise the
+            // glyph to white first; the result is then exactly tintColor
+            // for dark and light icon variants alike.
+            brightness: 1.0
+
             colorization: 1.0
 
             colorizationColor: root.tintColor

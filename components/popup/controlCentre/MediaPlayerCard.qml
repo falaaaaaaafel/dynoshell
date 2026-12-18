@@ -14,6 +14,36 @@ Item {
 
     height: settings.controlCentreMediaHeight
 
+    // Large card: artwork becomes a blurred, darkened full-card background
+    // and the content sits on top of it. Compact card: thumbnail only.
+    readonly property bool large: settings.controlCentreMediaLarge
+
+    // Over artwork the palette is not guaranteed to contrast, so text and
+    // controls switch to fixed light colours on the dark scrim.
+    readonly property bool overArtwork:
+        large && backgroundArtwork.status === Image.Ready
+
+    readonly property color primaryText:
+        overArtwork
+        ? "#FFFFFF"
+        : settings.popupColors.controlCentre.text
+
+    readonly property color secondaryText:
+        overArtwork
+        ? "#D8D8D8"
+        : settings.popupColors.controlCentre.secondaryText
+
+    readonly property color controlColor:
+        overArtwork
+        ? "#FFFFFF"
+        : settings.popupColors.controlCentre.mediaControl
+
+    readonly property real artworkSize:
+        large ? 88 : settings.controlCentreMediaArtworkSize
+
+    readonly property real contentInset:
+        large ? 14 : settings.controlCentreMediaArtworkInset
+
     readonly property real progress:
         manager.mediaLength > 0
         ? Math.max(
@@ -47,7 +77,7 @@ Item {
         clip: true
 
         // =================================
-        // BACKGROUND ARTWORK
+        // BACKGROUND ARTWORK (large card only)
         // =================================
 
         Image {
@@ -55,40 +85,16 @@ Item {
 
             anchors.fill: parent
 
-            source: root.manager.mediaTrackArtUrl
+            visible: false
 
+            source:
+                root.large
+                ? root.manager.mediaTrackArtUrl
+                : ""
+
+            sourceSize: Qt.size(width, height)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-
-            opacity:
-                status === Image.Ready
-                ? root.settings.controlCentreMediaArtworkOpacity
-                : 0
-
-            layer.enabled: status === Image.Ready
-
-            layer.effect: MultiEffect {
-                blurEnabled: true
-
-                blur: root.settings.controlCentreMediaBlurAmount
-                blurMax: root.settings.controlCentreMediaBlurMax
-
-                autoPaddingEnabled: false
-
-                // Rounded mask for the card background.
-                maskEnabled: true
-
-                maskSource: Rectangle {
-                    width: backgroundArtwork.width
-                    height: backgroundArtwork.height
-
-                    radius: cardSurface.radius
-
-                    color: root.settings.popupColors.common.mediaMask
-
-                    antialiasing: true
-                }
-            }
 
             onStatusChanged: {
                 if (status === Image.Error)
@@ -99,17 +105,53 @@ Item {
             }
         }
 
-        // =================================
-        // ADAPTIVE BACKGROUND OVERLAY
-        // =================================
+        Item {
+            id: backgroundMask
 
+            anchors.fill: parent
+
+            visible: false
+            layer.enabled: true
+
+            Rectangle {
+                anchors.fill: parent
+
+                radius: cardSurface.radius
+
+                antialiasing: true
+            }
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+
+            visible: root.overArtwork
+
+            source: backgroundArtwork
+
+            autoPaddingEnabled: false
+
+            blurEnabled: true
+            blur: root.settings.controlCentreMediaBlurAmount
+            blurMax: root.settings.controlCentreMediaBlurMax
+
+            // Darken so text and controls stay readable.
+            brightness: -root.settings.controlCentreMediaDarken
+
+            maskEnabled: true
+            maskSource: backgroundMask
+        }
+
+        // Extra scrim: guarantees contrast on very bright artwork.
         Rectangle {
             anchors.fill: parent
 
+            visible: root.overArtwork
+
             radius: cardSurface.radius
 
-            color: root.settings.popupColors.controlCentre.card
-            opacity: root.settings.controlCentreMediaOverlayOpacity
+            color: "#000000"
+            opacity: root.settings.controlCentreMediaScrimOpacity
 
             antialiasing: true
         }
@@ -121,15 +163,15 @@ Item {
         Rectangle {
             id: artworkFrame
 
-            x: root.settings.controlCentreMediaArtworkInset
-            y: root.settings.controlCentreMediaArtworkInset
+            x: root.contentInset
+            y: root.contentInset
 
-            width: root.settings.controlCentreMediaArtworkSize
-            height: root.settings.controlCentreMediaArtworkSize
+            width: root.artworkSize
+            height: root.artworkSize
 
             radius: root.settings.concentricRadius(
                 cardSurface.radius,
-                root.settings.controlCentreMediaArtworkInset,
+                root.contentInset,
                 width,
                 height
             )
@@ -149,26 +191,12 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
 
-                visible: status === Image.Ready
+                visible: false
 
-                // Rounded mask for the album cover.
-                layer.enabled: status === Image.Ready
-
-                layer.effect: MultiEffect {
-                    autoPaddingEnabled: false
-                    maskEnabled: true
-
-                    maskSource: Rectangle {
-                        width: albumArtwork.width
-                        height: albumArtwork.height
-
-                        radius: artworkFrame.radius
-
-                        color: root.settings.popupColors.common.mediaMask
-
-                        antialiasing: true
-                    }
-                }
+                sourceSize: Qt.size(
+                    root.artworkSize * 2,
+                    root.artworkSize * 2
+                )
 
                 onStatusChanged: {
                     if (status === Image.Error)
@@ -179,8 +207,38 @@ Item {
                 }
             }
 
+            Item {
+                id: albumMask
+
+                anchors.fill: parent
+
+                visible: false
+                layer.enabled: true
+
+                Rectangle {
+                    anchors.fill: parent
+
+                    radius: artworkFrame.radius
+
+                    antialiasing: true
+                }
+            }
+
+            MultiEffect {
+                anchors.fill: parent
+
+                visible: albumArtwork.status === Image.Ready
+
+                source: albumArtwork
+
+                autoPaddingEnabled: false
+
+                maskEnabled: true
+                maskSource: albumMask
+            }
+
             // Artwork fallback.
-            
+
             AdaptiveIcon {
                 anchors.centerIn: parent
 
@@ -192,8 +250,7 @@ Item {
                 source:
                     root.settings.controlCentreAssetIconSource("music")
 
-                tintColor:
-                    root.settings.popupColors.controlCentre.mediaControl
+                tintColor: root.controlColor
 
                 fillMode: Image.PreserveAspectFit
 
@@ -213,13 +270,16 @@ Item {
                 + artworkFrame.width
                 + root.settings.controlCentreMediaContentGap
 
-            y: root.settings.controlCentreMediaInfoTop
+            y:
+                root.large
+                ? root.contentInset + 4
+                : root.settings.controlCentreMediaInfoTop
 
             width: Math.max(
                 0,
-                playbackControls.x
+                (root.large ? cardSurface.width - root.contentInset : playbackControls.x)
                     - x
-                    - root.settings.controlCentreMediaContentGap
+                    - (root.large ? 0 : root.settings.controlCentreMediaContentGap)
             )
 
             spacing: root.settings.controlCentreMediaInfoSpacing
@@ -231,12 +291,12 @@ Item {
                     root.manager.mediaTrackTitle
                     || "Nothing playing"
 
-                color: root.settings.popupColors.controlCentre.text
+                color: root.primaryText
 
                 font.family: root.settings.fontFamily
 
                 font.pixelSize:
-                    root.settings.controlCentreMediaTitleFontSize
+                    root.settings.controlCentreMediaTitleFontSize + (root.large ? 2 : 0)
 
                 font.weight: root.settings.mediumFontWeight
                 font.letterSpacing: root.settings.letterSpacing
@@ -252,7 +312,7 @@ Item {
                     root.manager.mediaTrackArtist
                     || "Play music to get started"
 
-                color: root.settings.popupColors.controlCentre.secondaryText
+                color: root.secondaryText
 
                 font.family: root.settings.fontFamily
 
@@ -268,7 +328,7 @@ Item {
 
                 text: root.manager.mediaTrackAlbum
 
-                color: root.settings.popupColors.controlCentre.secondaryText
+                color: root.secondaryText
 
                 font.family: root.settings.fontFamily
 
@@ -293,13 +353,19 @@ Item {
 
             height: root.settings.controlCentreMediaControlButtonSize
 
-            x: parent.width
-                - width
-                - root.settings.controlCentreMediaArtworkInset
+            x:
+                root.large
+                ? Math.round((parent.width - width) / 2)
+                : parent.width - width - root.contentInset
 
-            y: Math.round(
-                (parent.height - height) / 2
-            )
+            y:
+                root.large
+                ? parent.height
+                    - root.settings.controlCentreMediaProgressBottomInset
+                    - root.settings.controlCentreMediaProgressHeight
+                    - 10
+                    - height
+                : Math.round((parent.height - height) / 2)
 
             spacing:
                 root.settings.controlCentreMediaControlSpacing
@@ -376,8 +442,7 @@ Item {
                             : "play"
                         )
 
-                    tintColor:
-                        root.settings.popupColors.controlCentre.mediaControl
+                    tintColor: root.controlColor
 
                     fillMode: Image.PreserveAspectFit
                 }
@@ -417,8 +482,7 @@ Item {
                     source:
                         root.settings.controlCentreAssetIconSource("next")
 
-                    tintColor:
-                        root.settings.popupColors.controlCentre.mediaControl
+                    tintColor: root.controlColor
 
                     fillMode: Image.PreserveAspectFit
                 }
@@ -439,20 +503,22 @@ Item {
         Rectangle {
             id: progressTrack
 
-            x: root.settings.controlCentreMediaArtworkInset
+            x: root.contentInset
 
             y: parent.height
                 - root.settings.controlCentreMediaProgressBottomInset
                 - height
 
-            width: parent.width
-                - root.settings.controlCentreMediaArtworkInset * 2
+            width: parent.width - root.contentInset * 2
 
             height: root.settings.controlCentreMediaProgressHeight
 
             radius: root.settings.capsuleRadius(width, height)
 
-            color: root.settings.popupColors.controlCentre.mediaProgressTrack
+            color:
+                root.overArtwork
+                ? "#40FFFFFF"
+                : root.settings.popupColors.controlCentre.mediaProgressTrack
 
             antialiasing: true
             clip: true
@@ -463,7 +529,10 @@ Item {
 
                 radius: parent.radius
 
-                color: root.settings.popupColors.controlCentre.mediaProgress
+                color:
+                    root.overArtwork
+                    ? "#FFFFFF"
+                    : root.settings.popupColors.controlCentre.mediaProgress
 
                 antialiasing: true
             }

@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg"
- viewBox="0 0 24 24" width="24" height="24" fill="none">
- <g stroke="#414752" stroke-width="1.7"
-    stroke-linecap="round" stroke-linejoin="round">
- 
-<path d="m9 5 7 7-7 7" stroke="#416B99"/>
-
- </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>chevron-right.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M9.601 4.399 L16.601 11.399 C16.933 11.731 16.933 12.269 16.601 12.601 L9.601 19.601 C9.269 19.933 8.731 19.933 8.399 19.601 C8.067 19.269 8.067 18.731 8.399 18.399 L11.82 14.978 C13.465 13.333 13.465 10.667 11.82 9.022 L8.399 5.601 C8.067 5.269 8.067 4.731 8.399 4.399 C8.731 4.067 9.269 4.067 9.601 4.399 Z" fill="#414752"/>
+  </g>
 </svg>

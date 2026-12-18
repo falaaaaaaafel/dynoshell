@@ -89,7 +89,6 @@ function getPopupPalette(
         common: {
             background: base.background,
             scrim: base.scrim,
-            mediaMask: base.mediaMask,
 
             surface: popupSurface,
             surfaceContainer: popupContainer,

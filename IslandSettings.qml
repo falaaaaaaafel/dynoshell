@@ -1113,7 +1113,12 @@ QtObject {
     property int controlCentreRecordingStopSignal: 2
 
 
-    property int controlCentreMediaHeight: 112
+    // Compact card (thumbnail) or large card (blurred artwork background).
+    property bool controlCentreMediaLarge:
+        root.preferences.controlCentreMediaLarge
+
+    readonly property int controlCentreMediaHeight:
+        controlCentreMediaLarge ? 172 : 112
 
     // Volume + brightness card: two 34 px rows, 6 px gap, 10 px padding.
     property int controlCentreLevelsHeight: 94
@@ -1217,8 +1222,10 @@ QtObject {
     property real controlCentreMediaBlurAmount: 0.85
     property int controlCentreMediaBlurMax: 40
 
-    property real controlCentreMediaArtworkOpacity: 0.62
-    property real controlCentreMediaOverlayOpacity: 0.48
+    // Large card: how much the blurred artwork is darkened (brightness
+    // offset) and an additional black scrim on top.
+    property real controlCentreMediaDarken: 0.3
+    property real controlCentreMediaScrimOpacity: 0.5
 
     // Progress indicator.
     property int controlCentreMediaProgressHeight: 6

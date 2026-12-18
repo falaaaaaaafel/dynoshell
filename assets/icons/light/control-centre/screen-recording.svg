@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg"
- viewBox="0 0 24 24" width="24" height="24" fill="none">
- <g stroke="#414752" stroke-width="1.7"
-    stroke-linecap="round" stroke-linejoin="round">
- 
-<rect x="3" y="5" width="18" height="14" rx="3"/>
-<circle cx="12" cy="12" r="4" stroke="#416B99"/>
-<circle cx="12" cy="12" r="1.4" fill="#416B99" stroke="none"/>
-
- </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>screen-recording.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M6 5 L18 5 C19.657 5 21 6.343 21 8 L21 16 C21 17.657 19.657 19 18 19 L6 19 C4.343 19 3 17.657 3 16 L3 8 C3 6.343 4.343 5 6 5 Z" fill="none" stroke="#414752" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="12" cy="12" r="4" fill="#414752" stroke="#414752" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="12" cy="12" r="1.4" fill="#414752"/>
+  </g>
 </svg>

@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg"
- viewBox="0 0 24 24" width="24" height="24" fill="none">
- <g stroke="#414752" stroke-width="1.7"
-    stroke-linecap="round" stroke-linejoin="round">
- 
-<path d="M18 5v14" stroke="#416B99"/>
-<path d="m5 5 11 7-11 7V5Z"/>
-
- </g>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>next.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g>
+      <path d="M3.293 6.102 L11.7 11.452 C12.1 11.707 12.1 12.293 11.7 12.548 L3.293 17.898 C2.861 18.172 2.294 17.861 2.294 17.35 L2.294 6.65 C2.294 6.139 2.861 5.828 3.293 6.102 Z" fill="#414752"/>
+      <path d="M12.998 6.102 L21.405 11.452 C21.806 11.707 21.806 12.293 21.405 12.548 L12.998 17.898 C12.567 18.172 12 17.861 12 17.35 L12 6.65 C12 6.139 12.567 5.828 12.998 6.102 Z" fill="#414752"/>
+    </g>
+  </g>
 </svg>
