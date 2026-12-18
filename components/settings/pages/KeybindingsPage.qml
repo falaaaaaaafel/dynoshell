@@ -29,7 +29,7 @@ Column {
         textFormat: Text.PlainText
         width: parent.width
 
-        text: "Shortcuts are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and re-applied after a reload while DynoShell runs. To have them without DynoShell running, add  dofile(\"" + root.configDirectory + "/keybinds.lua\")  to hyprland.lua."
+        text: "Shortcuts are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and re-applied after a reload while DynoShell runs. To have them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/keybinds.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config)."
 
         color: root.settings.popupColors.common.secondaryText
 

@@ -1,0 +1,35 @@
+DynoShell
+Copyright (C) DynoShell contributors
+
+DynoShell is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file.
+
+Third-party and bundled material
+--------------------------------
+
+* Operating-system logos (assets/os-logos/)
+    Most files are copied unchanged from the MacTahoe icon theme by vinceliuice
+    (https://github.com/vinceliuice/MacTahoe-icon-theme), licensed GPL-3.0.
+    cachyos.svg and ubuntu.svg were supplied with the original project;
+    apple.svg and windows.svg were drawn for this project.
+    Every logo is a trademark of its respective owner and is used only to
+    identify the operating system. See assets/os-logos/NOTICE.md.
+
+* Icon pack (assets/icons/) and weather illustrations (assets/weather-hero/)
+    Made for this project (hand drawn / AI assisted by the project owner) and
+    released under the project licence.
+
+* Emoji data (components/data/EmojiData.js)
+    Emoji names and code points follow the Unicode Consortium data files
+    (https://unicode.org/license.txt).
+
+* Weather data
+    Open-Meteo (https://open-meteo.com), CC BY 4.0, requested at run time. No
+    data is bundled.
+
+* Runtime programs (not bundled, installed separately)
+    Quickshell, Hyprland, Mako, cliphist, wl-clipboard, brightnessctl, ddcutil,
+    pactl/wpctl, grim, wf-recorder and others listed in docs/COMPATIBILITY.md
+    keep their own licences.

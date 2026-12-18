@@ -22,3 +22,7 @@ dist/
 # Python / test tooling output
 __pycache__/
 *.pyc
+
+# Release archives (scripts/package.sh)
+*.tar.xz
+*.sha256

@@ -70,8 +70,8 @@ visual component starts a process.
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
 | `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); while the Control Centre or the level HUD is active, volume follows `pactl subscribe` events (restart with backoff, falls back to a slow timer after 4 quick exits) and brightness is re-read every 4 s only if a backlight answered; coalesces slider drags; monitors are probed once |
 | `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
-| `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.conf` and applies changes with `hyprctl keyword bind/unbind` |
-| `IdleTransientManager` | Level HUD (volume/brightness changes, `pactl subscribe` plus the level poll) and mini media display; exposes `mode` to the idle surface (`IdleTransient.js`) |
+| `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload |
+| `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` to the idle surface (`IdleTransient.js`) |
 | `SystemMetricsManager` | Live CPU, load, temperature, swap and network readings for the dashboard (`/proc`, sysfs); polls only while the dashboard is open (owned by `SystemDashboardPopup`) |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Popups) |
 | `CapabilityManager` | One-shot `command -v` detection of optional programs |
@@ -91,6 +91,15 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 `MotionGlobal.motionEnabled` is false when animations are disabled, reduced motion is on, or the preset is
 `reduced-motion`, and the island then snaps instead of animating.
 
+## Media and artwork colour
+
+`IdleMediaMini` (idle Island) and `MediaPill` (pill module) render the current MPRIS track: round artwork on the left,
+decorative `Waveform` bars on the right, shown while a track with a title exists, also when paused. `MediaAccentExtractor`
+(`components/theme/`) reads a 32x32 `Canvas` copy of the artwork and `ColorExtract.js` picks a dominant, readable accent for
+the current surface. `shell.qml` binds the result to `IslandSettings.mediaAccentSource`; `IslandSettings` glides
+`mediaAccent` in RGB (900 ms `ColorAnimation`) and `PillColorSettings.tinted()` / the dashboard accent properties mix it into
+the pill and dashboard colours. Disabled by *Settings > Idle & Layout > Colours from the artwork*.
+
 ## Invariants
 
 1. Dashboard, Spotlight, Calendar, Weather, Power, Input and Control Centre are child viewports of the shared
@@ -109,4 +118,5 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 
 `shell.qml` → `Island` → (`island/*`, popups, pills) → `IslandSettings` / theme / motion. Services are
 injected as properties; popups read them but do not own them. Pure logic (`Calculator.js`, `LayoutMath.js`,
-`ColorMath.js`, `PaletteCatalog.js`, `OsLogoCatalog.js`) is plain JavaScript with Node unit tests.
+`ColorMath.js`, `ColorExtract.js`, `PaletteCatalog.js`, `OsLogoCatalog.js`, `ClipboardRecording.js`, `MakoConfig.js`,
+`ToggleRequirements.js`) is plain JavaScript with Node unit tests.
