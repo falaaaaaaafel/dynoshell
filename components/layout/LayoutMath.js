@@ -430,30 +430,40 @@ function revealWindow(progress, start) {
     return t * t * (3 - 2 * t)
 }
 
+// Cover geometry between rest (progress 0) and hovered (progress 1). Hovered,
+// the cover is as tall as the text block next to it (clock + date) and keeps
+// the same margin to the top, bottom and left edge of the surface.
+function mediaCover(progress, restArt, restEdge, hoverArt, hoverEdge) {
+    var p = clamp(progress, 0, 1)
+    var art0 = Math.max(0, numberOr(restArt, 0))
+    var edge0 = Math.max(0, numberOr(restEdge, 0))
+
+    return {
+        art: art0 + (Math.max(0, numberOr(hoverArt, art0)) - art0) * p,
+        edge: edge0 + (Math.max(0, numberOr(hoverEdge, edge0)) - edge0) * p
+    }
+}
+
 // Corner radius of the hovered idle surface. The compact idle surface is a
 // pill (radius = half its height). Hovered, the surface is a rounded
 // rectangle that stays concentric with the element nearest to its corners:
 // the radius of that element plus its distance to the edge (inner radius +
-// inset = outer radius, the rule used for every nested popup).
-//   with media     the cover, a rounded square of `art` x `scale` with corner
-//                  ratio `coverRatio`, `artPadding` x `scale` from the edge
-//   without media  the header row (logo + clock), a pill as tall as
-//                  `header` x `scale`, `inset` x `scale` from the edge
-// Content is scaled by `scale` when hovered, the inset with it. The result
-// never exceeds half of the surface's smaller side (a plain pill).
-function hoverSurfaceRadius(media, scale, header, inset, art, artPadding, coverRatio, width, height) {
+// inset = outer radius, the rule used for every nested popup). Both cases keep
+// the same distance `inset` to the edge (scaled with the content):
+//   with media     the cover, a rounded square `cover` tall with corner ratio
+//                  `coverRatio`
+//   without media  the header row (logo + clock), a pill `header` tall
+// The result never exceeds half of the surface's smaller side (a plain pill).
+function hoverSurfaceRadius(media, scale, header, inset, cover, coverRatio, width, height) {
     var s = Math.max(1, numberOr(scale, 1))
     var reference
-    var edge
 
-    if (media) {
-        reference = Math.max(0, Math.min(0.5, numberOr(coverRatio, 0.5))) * Math.max(0, numberOr(art, 0)) * s
-        edge = Math.max(0, numberOr(artPadding, 0)) * s
-    } else {
+    if (media)
+        reference = Math.max(0, Math.min(0.5, numberOr(coverRatio, 0.5))) * Math.max(0, numberOr(cover, 0)) * s
+    else
         reference = Math.max(0, numberOr(header, 0)) * s / 2
-        edge = Math.max(0, numberOr(inset, 0)) * s
-    }
 
+    var edge = Math.max(0, numberOr(inset, 0)) * s
     var limit = Math.min(Math.max(0, numberOr(width, 0)), Math.max(0, numberOr(height, 0))) / 2
 
     return Math.max(0, Math.min(reference + edge, limit))

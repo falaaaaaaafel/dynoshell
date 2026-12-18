@@ -17,6 +17,10 @@ Item {
 
     signal logoActivated()
 
+    // Exposed for layout tests (where do the header and the date really sit).
+    readonly property alias headerItem: contentRow
+    readonly property alias dateItem: dateContent
+
     readonly property bool logoHovered:
         osLogo.pointerHovered
 
@@ -26,12 +30,27 @@ Item {
             root.settings.horizontalPadding
         )
 
-    // Space taken on each side by the cover and the waveform (0 without media).
-    readonly property real leadingWidth:
-        mediaVisible ? decor.leading : 0
+    // Cover size and margin to the surface edge: a circle on the compact
+    // surface, as tall as the clock + date block when hovered.
+    readonly property var cover:
+        root.settings.mediaCover(progress, decor.art, decor.padding)
 
-    readonly property real trailingWidth:
-        mediaVisible ? decor.trailing : 0
+    // Space reserved on EACH side for the cover and the waveform (0 without
+    // media). Both sides get the larger of the two, so the clock and the date
+    // stay centred on the surface instead of drifting toward the lighter side.
+    function sideAt(p) {
+        if (!mediaVisible)
+            return 0
+
+        const c = root.settings.mediaCover(p, decor.art, decor.padding)
+
+        return Math.max(
+            c.edge + c.art + root.settings.itemSpacing,
+            decor.trailing
+        )
+    }
+
+    readonly property real sideWidth: sideAt(progress)
 
     readonly property real compactTextWidth:
         contentRow.implicitWidth
@@ -45,10 +64,10 @@ Item {
     // Includes the cover and waveform and the padding around them when media
     // is shown; the surface adds its own side padding only without media.
     readonly property real compactContentWidth:
-        leadingWidth + compactTextWidth + trailingWidth
+        sideAt(0) * 2 + compactTextWidth
 
     readonly property real expandedContentWidth:
-        leadingWidth + expandedTextWidth + trailingWidth
+        sideAt(1) * 2 + expandedTextWidth
 
     // Text width and content left edge follow the morph progress.
     readonly property real currentTextWidth:
@@ -56,7 +75,7 @@ Item {
         + (expandedTextWidth - compactTextWidth) * progress
 
     readonly property real currentContentWidth:
-        leadingWidth + currentTextWidth + trailingWidth
+        sideWidth * 2 + currentTextWidth
 
     readonly property real contentLeft:
         (width - currentContentWidth) / 2
@@ -198,10 +217,10 @@ Item {
     CoverArtwork {
         settings: root.settings
 
-        x: root.contentLeft + root.decor.padding
+        x: root.contentLeft + root.cover.edge
         anchors.verticalCenter: parent.verticalCenter
 
-        diameter: root.decor.art
+        diameter: root.cover.art
         source: root.mediaArtUrl
 
         // A circle while idle, a rounded square once the surface is hovered;
@@ -258,7 +277,7 @@ Item {
     Column {
         id: contentColumn
 
-        x: root.contentLeft + root.leadingWidth
+        x: root.contentLeft + root.sideWidth
         anchors.verticalCenter: parent.verticalCenter
 
         // Optical vertical alignment.

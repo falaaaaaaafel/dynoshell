@@ -121,14 +121,21 @@ check(() => assert.equal(m.revealWindow(0.5, 0), m.revealWindow(0.5, undefined))
 check(() => assert.ok(Number.isFinite(m.revealWindow('x', 5))));
 
 // Hovered idle surface radius: concentric with the nearest element (radius + edge inset)
-// Defaults: header 22, vertical inset 8, scale 1.2, cover 24 (padding 3.6 ratio .30 hovered), surface 300 x 60
-check(() => near(m.hoverSurfaceRadius(false, 1.2, 22, 8, 24, 3, 0.30, 300, 60), 22 * 1.2 / 2 + 8 * 1.2, 'no media: header pill radius + inset'));
-check(() => near(m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.30, 300, 60), 0.30 * 24 * 1.2 + 3 * 1.2, 'media: cover radius + cover padding'));
-check(() => assert.ok(m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.30, 300, 60) < m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.5, 300, 60)));   // squarer cover = squarer surface
-check(() => assert.equal(m.hoverSurfaceRadius(false, 1.2, 22, 8, 24, 3, 0.30, 300, 20), 10));          // never above half the short side (a plain pill)
-check(() => assert.equal(m.hoverSurfaceRadius(false, 1.2, 22, 8, 24, 3, 0.30, 0, 0), 0));              // no surface, no radius
-check(() => assert.equal(m.hoverSurfaceRadius(true, 0.2, 22, 8, 24, 3, 0.30, 300, 60), m.hoverSurfaceRadius(true, 1, 22, 8, 24, 3, 0.30, 300, 60)));   // scale below 1 is ignored
+// Defaults: header 22, vertical inset 8, scale 1.2, cover = clock + date block 34, ratio .30, surface 300 x 60
+check(() => near(m.hoverSurfaceRadius(false, 1.2, 22, 8, 34, 0.30, 300, 60), 22 * 1.2 / 2 + 8 * 1.2, 'no media: header pill radius + inset'));
+check(() => near(m.hoverSurfaceRadius(true, 1.2, 22, 8, 34, 0.30, 300, 60), 0.30 * 34 * 1.2 + 8 * 1.2, 'media: cover radius + the same inset'));
+check(() => assert.ok(m.hoverSurfaceRadius(true, 1.2, 22, 8, 34, 0.30, 300, 60) < m.hoverSurfaceRadius(true, 1.2, 22, 8, 34, 0.5, 300, 60)));   // squarer cover = squarer surface
+check(() => assert.equal(m.hoverSurfaceRadius(false, 1.2, 22, 8, 34, 0.30, 300, 20), 10));          // never above half the short side (a plain pill)
+check(() => assert.equal(m.hoverSurfaceRadius(false, 1.2, 22, 8, 34, 0.30, 0, 0), 0));              // no surface, no radius
+check(() => assert.equal(m.hoverSurfaceRadius(true, 0.2, 22, 8, 34, 0.30, 300, 60), m.hoverSurfaceRadius(true, 1, 22, 8, 34, 0.30, 300, 60)));   // scale below 1 is ignored
 check(() => assert.ok(Number.isFinite(m.hoverSurfaceRadius('x', 'y', null, undefined, NaN, {}, [], 'z', 'w'))));
+
+// Cover between rest and hovered
+check(() => { const c = m.mediaCover(0, 24, 3, 34, 8); assert.equal(c.art, 24); assert.equal(c.edge, 3); });
+check(() => { const c = m.mediaCover(1, 24, 3, 34, 8); assert.equal(c.art, 34); assert.equal(c.edge, 8); });
+check(() => { const c = m.mediaCover(0.5, 24, 3, 34, 8); near(c.art, 29, 'art'); near(c.edge, 5.5, 'edge'); });
+check(() => { const c = m.mediaCover(7, 24, 3, 34, 8); assert.equal(c.art, 34); });                 // progress clamped (spring overshoot)
+check(() => { const c = m.mediaCover('x', 'y', null, undefined, NaN); assert.ok(Number.isFinite(c.art) && Number.isFinite(c.edge)); });
 
 // Corner clearance: the arc must never cut into the content that sits in the corner
 check(() => {
@@ -138,10 +145,12 @@ check(() => {
     assert.ok(m.insideCorner(x, y + 22 * s, R), 'lower corner is inside the arc');
 });
 check(() => {
-    const R = m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.30, 300, 60);
-    const art = 24 * 1.2, pad = 3 * 1.2, top = (60 - art) / 2;
-    assert.ok(m.insideCorner(pad, top, R), 'cover corner is inside the arc');
-    assert.ok(m.insideCorner(pad, top + art, R), 'cover bottom corner is inside the arc');
+    // cover hovered: 34 x 1.2 tall, margin 8 x 1.2 to the top, bottom and left edge
+    const R = m.hoverSurfaceRadius(true, 1.2, 22, 8, 34, 0.30, 300, 60);
+    const art = 34 * 1.2, edge = 8 * 1.2, top = (60 - art) / 2;
+    near(top, edge, 'cover is centred: same margin above and below');
+    assert.ok(m.insideCorner(edge, top, R), 'cover corner box is inside the arc');
+    assert.ok(m.insideCorner(edge, top + art, R), 'cover bottom corner box is inside the arc');
 });
 check(() => { assert.equal(m.insideCorner(0, 0, 10), false); assert.equal(m.insideCorner(10, 10, 10), true); assert.equal(m.insideCorner(2.93, 2.93, 10), true); assert.equal(m.insideCorner(2.9, 2.9, 10), false); });
 

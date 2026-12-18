@@ -187,6 +187,21 @@ def hover_radius_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def idle_centre_problems(steps: list[dict]) -> list[str]:
+    """Hovered idle: the clock row and the date are centred on the surface,
+    with and without the media player (cover and waveform on the ends)."""
+    found = []
+    for step in steps:
+        if not step.get("hovered") or step["moduleOpen"] or step.get("live", {}).get("mode"):
+            continue
+        centres = step["idleCentres"]
+        for part in ("header", "date"):
+            if abs(centres[part] - centres["surface"]) > 1.0:
+                found.append(f"step '{step['label']}': {part} centre {centres[part]} is off the surface centre "
+                             f"{centres['surface']}")
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--python", default=os.environ.get("QTPY", sys.executable),
@@ -217,6 +232,7 @@ def main() -> int:
                 problems.append(f"step '{step['label']}': {text}")
         problems.extend(media_width_problems(run["results"]))
         problems.extend(hover_radius_problems(run["results"]))
+        problems.extend(idle_centre_problems(run["results"]))
         for warning in run["warnings"]:
             # Weather fetches use the network, which is unavailable in CI sandboxes.
             if "[Weather]" in warning:

@@ -123,6 +123,7 @@ PREFS_PROPS
             contentMode: island.contentMode,
             surface: { w: r2(surf.width), h: r2(surf.height), r: r2(surf.radius) },
             hovered: island.idleHovered,
+            idleCentres: idleCentres(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
                       r: r2(island.targetSurfaceRadius) },
@@ -137,11 +138,22 @@ PREFS_PROPS
                     hoverRadius: appSettings.hoverSurfaceRadius(island.idleTransient ? island.idleTransient.mediaVisible : false,
                                                                 island.targetSurfaceWidth, island.targetSurfaceHeight),
                     expandedH: appSettings.expandedHeight,
-                    mediaExtraW: appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading
-                        + appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).trailing
-                        - appSettings.horizontalPadding * 2 },
+                    mediaExtraW: 2 * Math.max(appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading,
+                                              appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).trailing)
+                        - appSettings.horizontalPadding * 2,
+                    hoverCoverSize: appSettings.hoverContentBlockHeight * appSettings.effectiveHoverContentScale },
             viewports: vps
         }
+    }
+
+    // Horizontal centres of the idle header (logo + clock) and of the date, and
+    // of the surface, all in window coordinates.
+    function idleCentres() {
+        const c = island.idleContentItem
+        const r = island.surfaceInputRegion
+        const centre = (item) => item.mapToItem(stage, item.width / 2, 0).x
+        return { surface: r2(centre(r)), header: r2(centre(c.headerItem)), date: r2(centre(c.dateItem)),
+                 dateOpacity: r2(c.dateItem.opacity) }
     }
 
     function sig() {

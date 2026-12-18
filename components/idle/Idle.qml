@@ -63,6 +63,7 @@ Item {
     property real hoverRightInset: 0
 
     property alias hoverInputRegion: idleHoverRegion
+    readonly property alias contentItem: content
 
     // =================================
     // SINGLE SOURCE OF HOVER STATE

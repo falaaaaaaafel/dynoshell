@@ -896,6 +896,9 @@ Item {
 
     // Exposed for the harness: the part of the module that is visible.
     readonly property alias moduleViewportItem: moduleViewport
+
+    // The idle content, so tests can measure where its parts really sit.
+    readonly property alias idleContentItem: idle.contentItem
     readonly property real moduleRevealOpacity: pillModule.opacity
     readonly property real surfaceMorphProgress: morphController.morphProgress
 

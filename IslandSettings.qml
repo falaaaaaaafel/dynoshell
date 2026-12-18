@@ -462,11 +462,21 @@ QtObject {
             effectiveHoverContentScale,
             hoverContentHeaderHeight,
             hoverContentVerticalInset,
-            LayoutMath.mediaDecor(pillHeight, idleMediaArtPadding, 0, 0, 0).art,
-            LayoutMath.mediaDecor(pillHeight, idleMediaArtPadding, 0, 0, 0).padding,
+            hoverContentBlockHeight,
             mediaCoverHoverRatio,
             surfaceWidth,
             surfaceHeight
+        )
+    }
+
+    // Cover size and edge margin between rest (0) and hovered (1).
+    function mediaCover(progress, restArt, restEdge) {
+        return LayoutMath.mediaCover(
+            progress,
+            restArt,
+            restEdge,
+            hoverContentBlockHeight,
+            hoverContentVerticalInset
         )
     }
 
@@ -495,6 +505,13 @@ QtObject {
     property int hoverContentVerticalInset: root.preferences.hoverContentVerticalInset
     property int hoverContentHeaderHeight: 22
 
+    // Header row + date row: the text block next to the cover. Hovered, the
+    // cover is exactly this tall.
+    readonly property real hoverContentBlockHeight:
+        hoverContentHeaderHeight
+        + dateSpacing
+        + Math.max(dateFontSize + 2, 12)
+
     // Manual trim added to the computed optical balance (see IdleContent).
     property real hoverContentOpticalOffset: 0
 
@@ -514,12 +531,10 @@ QtObject {
    readonly property real expandedHeight:
     Math.ceil(
         (
-            hoverContentHeaderHeight
-            + dateSpacing
-            + Math.max(dateFontSize + 2, 12)
+            hoverContentBlockHeight
             + hoverContentVerticalInset * 2
         ) * effectiveHoverContentScale
-    ) 
+    )
 
     // Pill Module geometry.
     property int moduleHeight: 44
