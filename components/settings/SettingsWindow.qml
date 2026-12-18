@@ -613,32 +613,29 @@ Item {
                         radius: 12
 
                         color:
-                            root.preferences.osLogoId === modelData.id
+                            OsLogoCatalog.canonicalId(root.preferences.osLogoId) === modelData.id
                             ? root.settings.popupColors.common.accentContainer
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         border.width:
-                            root.preferences.osLogoId === modelData.id ? 1 : 0
+                            OsLogoCatalog.canonicalId(root.preferences.osLogoId) === modelData.id ? 1 : 0
 
                         border.color:
                             root.settings.popupColors.common.accent
 
-                        Image {
+                        AdaptiveIcon {
                             anchors.top: parent.top
                             anchors.topMargin: 8
                             anchors.horizontalCenter: parent.horizontalCenter
+
+                            settings: root.settings
+                            tintColor: root.settings.popupColors.common.text
 
                             width: 34
                             height: 34
 
                             source:
                                 root.settings.osLogoSourceFor(modelData.id)
-
-                            sourceSize.width: 96
-                            sourceSize.height: 96
-
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
                         }
 
                         Text {

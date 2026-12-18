@@ -10,10 +10,10 @@ Third-party and bundled material
 --------------------------------
 
 * Operating-system logos (assets/os-logos/)
-    Most files are copied unchanged from the MacTahoe icon theme by vinceliuice
-    (https://github.com/vinceliuice/MacTahoe-icon-theme), licensed GPL-3.0.
-    cachyos.svg and ubuntu.svg were supplied with the original project;
-    apple.svg and windows.svg were drawn for this project.
+    Flat monochrome shapes taken from Simple Icons (https://simpleicons.org,
+    CC0 1.0; the Windows 11 mark from release 9.21.0) and Font Logos
+    (https://github.com/Lukas-W/font-logos, Unlicense). Only the wrapper was
+    normalised; the path data is unchanged.
     Every logo is a trademark of its respective owner and is used only to
     identify the operating system. See assets/os-logos/NOTICE.md.
 

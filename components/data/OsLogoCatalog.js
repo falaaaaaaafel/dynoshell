@@ -2,9 +2,11 @@
 
 // Operating-system logos selectable in Settings > General.
 //
-// Every logo lives in assets/os-logos/<id>.svg and is self-contained
-// (no external references), so the catalog never depends on a system
-// icon theme. See assets/os-logos/NOTICE.md for provenance and trademarks.
+// Every logo lives in assets/os-logos/<id>.svg: one flat black shape on a
+// square viewBox, no card and no colour, so the shell tints it with the text
+// colour of the surface it is drawn on (see AdaptiveIcon). Self-contained (no
+// external references), so the catalog never depends on a system icon theme.
+// See assets/os-logos/NOTICE.md for provenance and trademarks.
 //
 // To add a logo: drop <id>.svg into assets/os-logos/ and add one row here.
 // scripts/validate-static.py fails if a row has no matching file.
@@ -13,15 +15,23 @@ var DEFAULT_ID = "cachyos"
 
 // [id, display label]
 var rows = [
-    ["cachyos", "CachyOS"],
-    ["ubuntu", "Ubuntu"],
-    ["alpine", "Alpine Linux"],
+    ["apple", "Apple macOS / iOS"],
+    ["windows", "Microsoft Windows 11"],
     ["android", "Android"],
-    ["apple", "Apple macOS"],
-    ["antergos", "Antergos"],
+    ["linux", "Linux (Tux)"],
+    ["almalinux", "AlmaLinux"],
+    ["alpine", "Alpine Linux"],
+    ["aosc", "AOSC OS"],
     ["arch", "Arch Linux"],
+    ["archcraft", "Archcraft"],
+    ["archlabs", "ArchLabs"],
+    ["arcolinux", "ArcoLinux"],
     ["artix", "Artix Linux"],
-    ["chakra", "Chakra"],
+    ["asahi", "Asahi Linux"],
+    ["biglinux", "BigLinux"],
+    ["cachyos", "CachyOS"],
+    ["centos", "CentOS"],
+    ["coreos", "CoreOS"],
     ["debian", "Debian"],
     ["deepin", "Deepin"],
     ["devuan", "Devuan"],
@@ -29,36 +39,70 @@ var rows = [
     ["endeavouros", "EndeavourOS"],
     ["fedora", "Fedora"],
     ["freebsd", "FreeBSD"],
+    ["garuda", "Garuda Linux"],
     ["gentoo", "Gentoo"],
+    ["gnu-guix", "GNU Guix System"],
+    ["grapheneos", "GrapheneOS"],
+    ["hyperbola", "Hyperbola GNU/Linux-libre"],
+    ["illumos", "illumos"],
+    ["kaios", "KaiOS"],
     ["kali-linux", "Kali Linux"],
-    ["kaos", "KaOS"],
-    ["korora", "Korora"],
+    ["neon", "KDE neon"],
     ["kubuntu", "Kubuntu"],
-    ["linux-lite", "Linux Lite"],
+    ["lineageos", "LineageOS"],
     ["linux-mint", "Linux Mint"],
+    ["locos", "Loc-OS"],
     ["lubuntu", "Lubuntu"],
+    ["lxle", "LXLE"],
     ["mageia", "Mageia"],
+    ["mandriva", "Mandriva"],
     ["manjaro", "Manjaro"],
     ["mx", "MX Linux"],
-    ["neon", "KDE neon"],
     ["nixos", "NixOS"],
+    ["nobara", "Nobara"],
+    ["openbsd", "OpenBSD"],
     ["opensuse", "openSUSE"],
+    ["opensuse-leap", "openSUSE Leap"],
+    ["opensuse-tumbleweed", "openSUSE Tumbleweed"],
+    ["openwrt", "OpenWrt"],
+    ["parabola", "Parabola GNU/Linux-libre"],
     ["parrot", "Parrot OS"],
     ["pop-os", "Pop!_OS"],
+    ["postmarketos", "postmarketOS"],
+    ["proxmox", "Proxmox VE"],
     ["puppy-linux", "Puppy Linux"],
     ["qubes", "Qubes OS"],
-    ["raspbian", "Raspbian"],
+    ["raspberry-pi", "Raspberry Pi OS"],
+    ["reactos", "ReactOS"],
     ["rhel", "Red Hat Enterprise Linux"],
+    ["rocky", "Rocky Linux"],
+    ["sabayon", "Sabayon"],
+    ["sailfishos", "Sailfish OS"],
+    ["slackware", "Slackware"],
     ["solus", "Solus"],
-    ["steamos", "SteamOS"],
-    ["ubuntu-budgie", "Ubuntu Budgie"],
+    ["suse", "SUSE Linux Enterprise"],
+    ["tails", "Tails"],
+    ["trisquel", "Trisquel"],
+    ["truenas", "TrueNAS"],
+    ["ubuntu", "Ubuntu"],
     ["ubuntu-mate", "Ubuntu MATE"],
-    ["ubuntu-studio", "Ubuntu Studio"],
     ["vanilla-os", "Vanilla OS"],
     ["void", "Void Linux"],
-    ["windows", "Microsoft Windows"],
+    ["xerolinux", "XeroLinux"],
+    ["xubuntu", "Xubuntu"],
     ["zorin", "Zorin OS"]
 ]
+
+// Ids that existed in earlier versions and now point at a related logo (a
+// derivative shows its parent distribution, a renamed logo its new id). Any
+// other unknown id falls back to DEFAULT_ID.
+var aliases = {
+    "raspbian": "raspberry-pi",
+    "antergos": "arch",
+    "korora": "fedora",
+    "ubuntu-budgie": "ubuntu",
+    "ubuntu-studio": "ubuntu"
+}
 
 var entries = rows.map(function (row) {
     return {
@@ -67,6 +111,16 @@ var entries = rows.map(function (row) {
         source: "assets/os-logos/" + row[0] + ".svg"
     }
 })
+
+// The catalogued id for `id`: the id itself, its alias, or the default.
+function canonicalId(id) {
+    var key = String(id)
+
+    if (Object.prototype.hasOwnProperty.call(aliases, key))
+        key = aliases[key]
+
+    return getById(key) ? key : DEFAULT_ID
+}
 
 function getById(id) {
     for (var i = 0; i < entries.length; ++i) {
@@ -80,7 +134,5 @@ function getById(id) {
 // Path (relative to the project root) of the logo for `id`,
 // falling back to the default logo for unknown ids.
 function sourceFor(id) {
-    var entry = getById(String(id)) || getById(DEFAULT_ID)
-
-    return entry.source
+    return getById(canonicalId(id)).source
 }

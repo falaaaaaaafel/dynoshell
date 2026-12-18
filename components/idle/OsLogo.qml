@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 
 Item {
     id: root
@@ -13,19 +14,18 @@ Item {
     implicitWidth: settings.logoSize
     implicitHeight: settings.pillHeight
 
-    Image {
+    AdaptiveIcon {
         anchors.centerIn: parent
 
+        settings: root.settings
+
         source: root.settings.resolvedOsLogoSource
+        tintColor: root.settings.idleColors.clockColor
 
         width: root.settings.logoSize
         height: root.settings.logoSize
 
-        sourceSize.width: width * 2
-        sourceSize.height: height * 2
-
-        fillMode: Image.PreserveAspectFit
-        cache: true
+        asynchronous: false
     }
 
     HoverHandler {

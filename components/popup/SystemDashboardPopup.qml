@@ -290,8 +290,11 @@ Item {
                 color:
                     root.settings.dashboardAccentContainer
 
-                Image {
+                AdaptiveIcon {
                     id: identityLogo
+
+                    settings: root.settings
+                    tintColor: root.settings.dashboardTextOnAccentContainer
 
                     anchors.left: parent.left
                     anchors.leftMargin: 14
@@ -301,9 +304,6 @@ Item {
                     height: 36
 
                     source: root.settings.resolvedOsLogoSource
-
-                    sourceSize: Qt.size(72, 72)
-                    fillMode: Image.PreserveAspectFit
                 }
 
                 Column {
