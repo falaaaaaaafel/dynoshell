@@ -22,7 +22,7 @@ been pushed, tagged or published.
 | `shellcheck` | **not run** (not installed) |
 | `qmllint` | **not run** (not installed); CI runs it as informational |
 | Install, upgrade, uninstall in a temporary `HOME` | 50 checks pass (`tests/install-test.sh`) |
-| Archive extracted into an empty directory, tests run | 34 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test |
+| Archive extracted into an empty directory, tests run | 36 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test |
 | Live Hyprland checklist | **not run** |
 
 ## Findings
