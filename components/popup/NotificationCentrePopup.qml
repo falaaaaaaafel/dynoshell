@@ -811,7 +811,10 @@ Item {
                                 ? root.settings.popupColors.common.hover
                                 : "transparent"
 
-                            Image {
+                            AdaptiveIcon {
+                                settings: root.settings
+                                tintColor: root.settings.popupColors.common.text
+
                                 anchors.centerIn: parent
 
                                 width: 13
@@ -819,9 +822,6 @@ Item {
 
                                 source:
                                     root.settings.inputIconSource("close")
-
-                                sourceSize: Qt.size(32, 32)
-                                fillMode: Image.PreserveAspectFit
                             }
 
                             HoverHandler {
