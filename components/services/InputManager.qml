@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../data/ClipboardRecording.js" as ClipboardRecording
 import "../data/Keybindings.js" as Keybindings
 
 Item {
@@ -15,6 +16,9 @@ Item {
     // DynoShell's config directory; the layout list is written there
     // (input.lua). Nothing in the user's Hyprland config is modified.
     property string configDirectory: ""
+
+    // Clipboard history is recorded only while this is on (Settings).
+    property bool clipboardRecordingEnabled: true
 
     // =================================
     // KEYBOARD STATE
@@ -535,35 +539,72 @@ Item {
     }
 
     // =================================
-    // CLIPBOARD PROCESSES
+    // CLIPBOARD RECORDING
     // =================================
 
-    // One event-driven watcher.
-    // Reuse an existing cliphist watcher if present.
-    
-    // =================================
-    // CLIPBOARD WATCHER
-    // =================================
+    // Two event-driven `wl-paste --watch` processes (text, image) feed
+    // `cliphist store`. They run only while recording is enabled and only if
+    // the user does not already run their own watcher (checked once per
+    // enabling), so every copy is stored once. Copies marked by a password
+    // manager are skipped (ClipboardRecording.js).
 
-    // One event-driven watcher owned by InputManager.
-    // =================================
-    // TEXT CLIPBOARD WATCHER
-    // =================================
+    property bool clipboardProbed: false
+    property bool externalClipboardWatcher: false
+
+    readonly property bool clipboardWatchersActive:
+        clipboardRecordingEnabled && clipboardProbed && !externalClipboardWatcher
+
+    function probeClipboardWatchers() {
+        if (!clipboardRecordingEnabled || clipboardProbed || clipboardProbe.running)
+            return
+
+        clipboardProbe.running = true
+    }
+
+    onClipboardRecordingEnabledChanged: {
+        if (clipboardRecordingEnabled)
+            probeClipboardWatchers()
+        else
+            clipboardProbed = false
+    }
+
+    // Capture what is in the clipboard right now, once, when recording starts.
+    onClipboardWatchersActiveChanged: {
+        if (clipboardWatchersActive)
+            clipboardSeed.running = true
+    }
+
+    Process {
+        id: clipboardProbe
+
+        command: ClipboardRecording.EXTERNAL_WATCHER_PROBE
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.externalClipboardWatcher =
+                    ClipboardRecording.externalWatcherFound(this.text)
+
+                // Set last: this is what lets the watchers start.
+                root.clipboardProbed = true
+
+                if (root.externalClipboardWatcher) {
+                    console.info(
+                        "[Input] A clipboard watcher is already running;"
+                        + " DynoShell will not start a second one."
+                    )
+                }
+            }
+        }
+    }
 
     Process {
         id: clipboardTextWatcher
 
-        command: [
-            "wl-paste",
-            "--type",
-            "text",
-            "--watch",
-            "cliphist",
-            "store"
-        ]
+        command: ClipboardRecording.watcherCommand("text")
+        running: root.clipboardWatchersActive
 
         onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0) {
+            if (exitCode !== 0 && root.clipboardWatchersActive) {
                 console.warn(
                     "[Input] Text clipboard watcher stopped:",
                     exitCode
@@ -572,24 +613,14 @@ Item {
         }
     }
 
-    // =================================
-    // IMAGE CLIPBOARD WATCHER
-    // =================================
-
     Process {
         id: clipboardImageWatcher
 
-        command: [
-            "wl-paste",
-            "--type",
-            "image",
-            "--watch",
-            "cliphist",
-            "store"
-        ]
+        command: ClipboardRecording.watcherCommand("image")
+        running: root.clipboardWatchersActive
 
         onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0) {
+            if (exitCode !== 0 && root.clipboardWatchersActive) {
                 console.warn(
                     "[Input] Image clipboard watcher stopped:",
                     exitCode
@@ -598,15 +629,10 @@ Item {
         }
     }
 
-    // Capture the current clipboard once at startup.
     Process {
         id: clipboardSeed
 
-        command: [
-            "sh",
-            "-c",
-            "wl-paste --no-newline 2>/dev/null | cliphist store >/dev/null 2>&1 || true"
-        ]
+        command: ClipboardRecording.seedCommand()
 
         onExited: (exitCode, exitStatus) => {
             root.refreshClipboard()
@@ -684,8 +710,7 @@ Item {
     Component.onCompleted: {
         refreshKeyboardState()
 
-        clipboardTextWatcher.running = true
-        clipboardImageWatcher.running = true
-        clipboardSeed.running = true
+        probeClipboardWatchers()
+        refreshClipboard()
     }
 }

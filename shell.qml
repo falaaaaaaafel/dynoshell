@@ -352,6 +352,7 @@ PanelWindow {
             property string keybindingsJson: "{}"
 
             property bool idleHudEnabled: true
+            property bool clipboardRecordingEnabled: true
             property bool idleMediaMiniEnabled: true
             property int idleMediaMiniSeconds: 5
         }
@@ -821,6 +822,7 @@ PanelWindow {
 
         settings: appSettings
         configDirectory: panel.configDirectory
+        clipboardRecordingEnabled: userPreferences.clipboardRecordingEnabled
     }
 
     SystemInfoManager {

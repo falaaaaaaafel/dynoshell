@@ -26,28 +26,55 @@ application icons. It is not bundled; install it from your distribution or chang
 
 ## Control from the command line
 
-Bind shell actions in Hyprland through Quickshell's IPC:
+DynoShell is controlled through Quickshell's IPC. **Always name the instance**: a bare `qs ipc call ...` talks to
+the default config, which is not DynoShell. Installed copy: `qs -c dynoshell ...`; running from a checkout:
+`qs -p /path/to/dynoshell ...`.
 
-```text
-bind = SUPER, space, exec, qs ipc call island toggle spotlight
-bind = SUPER, C, exec, qs ipc call island toggle control-centre
-qs ipc call island close
-qs ipc call toggles caffeine        # also: dnd, screenshot, recording
+```sh
+qs -c dynoshell ipc call island toggle spotlight
+qs -c dynoshell ipc call island toggle control-centre
+qs -c dynoshell ipc call island close
+qs -c dynoshell ipc call toggles caffeine        # also: dnd, screenshot, recording, darkmode
 ```
 
-Popup names: `dashboard`, `spotlight`, `calendar`, `weather`, `power`, `input`, `control-centre`. Toggles:
-`dnd`, `caffeine`, `screenshot`, `recording`, `darkmode`. If more than one shell instance runs, add `--newest` or
-`--pid`; see `qs ipc --help`.
+Popup names: `dashboard`, `spotlight`, `calendar`, `weather`, `power`, `input`, `control-centre`.
 
-You do not have to write these binds by hand: **Settings > Keybindings** assigns a shortcut to each action
-(click the field and press the keys), applies it to the running Hyprland with `hyprctl keyword bind` and writes
-`~/.config/dynoshell/keybinds.conf`. Add `source = ~/.config/dynoshell/keybinds.conf` to `hyprland.conf` to keep
-them after a reload.
+### Keyboard shortcuts (Hyprland with a Lua config)
+
+DynoShell supports the Lua configuration of Hyprland 0.55+ only (`~/.config/hypr/hyprland.lua`).
+**Settings > Keybindings** assigns a shortcut to each action (click the field and press the keys). The shell then
+
+1. binds it in the running Hyprland with `hyprctl eval 'hl.bind(...)'` (and re-applies all of them after a
+   `hyprctl reload`), and
+2. writes `~/.config/dynoshell/keybinds.lua` (`$XDG_CONFIG_HOME` is honoured).
+
+To keep the shortcuts after a restart, add one line to `hyprland.lua`:
+
+```lua
+dofile(os.getenv("HOME") .. "/.config/dynoshell/keybinds.lua")
+```
+
+The shell also starts with Hyprland if you add it there:
+
+```lua
+hl.on("hyprland.start", function () hl.exec_cmd("qs -c dynoshell --no-duplicate") end)
+```
+
+(Check the exact event and function names against the Hyprland wiki for your version; they changed during the
+0.5x series.) If Hyprland rejects a shortcut, the Settings page says so and the shortcut stays saved.
 
 ## Notifications (Mako)
 
 DynoShell draws its own banner and history from Mako. To stop Mako drawing a second banner, append
 `config/mako-dynoshell.conf` to your Mako config; see [docs/MAKO.md](docs/MAKO.md).
+
+## Clipboard history and privacy
+
+*Settings > Control Centre > Record clipboard history* (on by default) runs two `wl-paste --watch` processes that
+hand every copy (text and images) to `cliphist`, which stores it **unencrypted** in your cache directory. Copies
+that a password manager marks with the `x-kde-passwordManagerHint` type are never stored. If you already run your
+own `wl-paste --watch cliphist store` (for example from `hyprland.lua`), DynoShell notices and does not start a
+second one. Turn the switch off to stop recording; use the Clear button in the Input popup to delete history.
 
 ## Idle HUD and mini media
 

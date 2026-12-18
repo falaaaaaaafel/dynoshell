@@ -68,7 +68,7 @@ visual component starts a process.
 | `InputManager` | `hyprctl` keyboard layouts, clipboard history (`wl-paste` + `cliphist`) |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
-| `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); polls every 2 s only while the Control Centre is open; coalesces slider drags; monitors are probed once |
+| `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); while the Control Centre or the level HUD is active, volume follows `pactl subscribe` events (restart with backoff, falls back to a slow timer after 4 quick exits) and brightness is re-read every 4 s only if a backlight answered; coalesces slider drags; monitors are probed once |
 | `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
 | `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.conf` and applies changes with `hyprctl keyword bind/unbind` |
 | `IdleTransientManager` | Level HUD (volume/brightness changes, `pactl subscribe` plus the level poll) and mini media display; exposes `mode` to the idle surface (`IdleTransient.js`) |

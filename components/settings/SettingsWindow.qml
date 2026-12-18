@@ -1112,6 +1112,18 @@ Item {
             SettingsToggle {
                 settings: root.settings
 
+                title: "Record clipboard history"
+                description: "Keeps what you copy (text and images) in the Input popup. Password-manager copies are skipped. Turn off to stop recording; existing history stays until you clear it."
+
+                value: root.preferences.clipboardRecordingEnabled
+
+                onValueEdited: value =>
+                    root.preferences.clipboardRecordingEnabled = value
+            }
+
+            SettingsToggle {
+                settings: root.settings
+
                 title: "Hide Mako's own banners"
                 description: "Stops each notification appearing twice. Needs the dynoshell mode in your Mako config (docs/MAKO.md)."
 
