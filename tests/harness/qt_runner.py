@@ -7,7 +7,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 from PySide6.QtCore import QTimer, QUrl, QtMsgType, qInstallMessageHandler
+from PySide6.QtCore import QPoint
 from PySide6.QtGui import QGuiApplication
+from PySide6.QtTest import QTest
 from PySide6.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
 from PySide6.QtQuick import QQuickView
 
@@ -52,5 +54,15 @@ if view.status() != QQuickView.Status.Ready:
 
 view.show()
 view.rootObject().finished.connect(app.quit)
+
+
+def move_pointer(x, y):
+    QTest.mouseMove(view, QPoint(int(x), int(y)))
+
+
+# Only the island harness asks for a real pointer; the service tests do not.
+_root = view.rootObject()
+if _root.metaObject().indexOfSignal("pointerRequested(double,double)") >= 0:
+    _root.pointerRequested.connect(move_pointer)
 QTimer.singleShot(int(sys.argv[3]) * 1000, lambda: (print("TIMEOUT", flush=True), app.quit()))
 app.exec()

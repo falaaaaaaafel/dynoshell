@@ -120,4 +120,29 @@ check(() => {
 check(() => assert.equal(m.revealWindow(0.5, 0), m.revealWindow(0.5, undefined)));   // missing start = fade from the first frame
 check(() => assert.ok(Number.isFinite(m.revealWindow('x', 5))));
 
+// Hovered idle surface radius: concentric with the nearest element (radius + edge inset)
+// Defaults: header 22, vertical inset 8, scale 1.2, cover 24 (padding 3.6 ratio .30 hovered), surface 300 x 60
+check(() => near(m.hoverSurfaceRadius(false, 1.2, 22, 8, 24, 3, 0.30, 300, 60), 22 * 1.2 / 2 + 8 * 1.2, 'no media: header pill radius + inset'));
+check(() => near(m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.30, 300, 60), 0.30 * 24 * 1.2 + 3 * 1.2, 'media: cover radius + cover padding'));
+check(() => assert.ok(m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.30, 300, 60) < m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.5, 300, 60)));   // squarer cover = squarer surface
+check(() => assert.equal(m.hoverSurfaceRadius(false, 1.2, 22, 8, 24, 3, 0.30, 300, 20), 10));          // never above half the short side (a plain pill)
+check(() => assert.equal(m.hoverSurfaceRadius(false, 1.2, 22, 8, 24, 3, 0.30, 0, 0), 0));              // no surface, no radius
+check(() => assert.equal(m.hoverSurfaceRadius(true, 0.2, 22, 8, 24, 3, 0.30, 300, 60), m.hoverSurfaceRadius(true, 1, 22, 8, 24, 3, 0.30, 300, 60)));   // scale below 1 is ignored
+check(() => assert.ok(Number.isFinite(m.hoverSurfaceRadius('x', 'y', null, undefined, NaN, {}, [], 'z', 'w'))));
+
+// Corner clearance: the arc must never cut into the content that sits in the corner
+check(() => {
+    const s = 1.2, R = m.hoverSurfaceRadius(false, s, 22, 8, 24, 3, 0.30, 300, 60);
+    const x = 22, y = 8 * s;                              // header row top-left corner, 22 px in from the left
+    assert.ok(m.insideCorner(x, y, R), 'header content corner is inside the arc');
+    assert.ok(m.insideCorner(x, y + 22 * s, R), 'lower corner is inside the arc');
+});
+check(() => {
+    const R = m.hoverSurfaceRadius(true, 1.2, 22, 8, 24, 3, 0.30, 300, 60);
+    const art = 24 * 1.2, pad = 3 * 1.2, top = (60 - art) / 2;
+    assert.ok(m.insideCorner(pad, top, R), 'cover corner is inside the arc');
+    assert.ok(m.insideCorner(pad, top + art, R), 'cover bottom corner is inside the arc');
+});
+check(() => { assert.equal(m.insideCorner(0, 0, 10), false); assert.equal(m.insideCorner(10, 10, 10), true); assert.equal(m.insideCorner(2.93, 2.93, 10), true); assert.equal(m.insideCorner(2.9, 2.9, 10), false); });
+
 console.log(`LayoutMath tests passed (${cases} cases).`);

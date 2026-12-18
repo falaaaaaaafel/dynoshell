@@ -154,12 +154,36 @@ def media_width_problems(steps: list[dict]) -> list[str]:
     for step in steps:
         live = step.get("live", {})
         if (live.get("mediaVisible") and not live.get("mode")
-                and not step["moduleOpen"] and step["activePopup"] == ""):
+                and not step["moduleOpen"] and step["activePopup"] == ""
+                and not step.get("hovered")):
             want = plain["surface"]["w"] + live["mediaExtraW"]
             got = step["surface"]["w"]
             if abs(got - want) > 1.0:
                 found.append(f"step '{step['label']}': media idle width {got}, expected {want:.1f} "
                              f"(plain {plain['surface']['w']} + decoration {live['mediaExtraW']:.1f})")
+    return found
+
+
+def hover_radius_problems(steps: list[dict]) -> list[str]:
+    """Idle at rest is a pill (radius = half its height). Hovered, it is a box
+    whose corners follow the content (concentric rule); a live HUD stays a pill."""
+    found = []
+    for step in steps:
+        if step["moduleOpen"] or step["activePopup"] != "":
+            continue
+        surface, live = step["surface"], step.get("live", {})
+        pill = surface["h"] / 2
+        if step.get("hovered") and not live.get("mode"):
+            if abs(surface["r"] - live["hoverRadius"]) > TOLERANCE:
+                found.append(f"step '{step['label']}': hovered radius {surface['r']} != {live['hoverRadius']:.2f}")
+            if not 0 < surface["r"] < pill - TOLERANCE:
+                found.append(f"step '{step['label']}': hovered surface should be a box, radius {surface['r']} "
+                             f"vs pill {pill}")
+            if abs(surface["h"] - live["expandedH"]) > TOLERANCE:
+                found.append(f"step '{step['label']}': hovered height {surface['h']} != {live['expandedH']}")
+        elif abs(surface["r"] - pill) > TOLERANCE:
+            found.append(f"step '{step['label']}': resting surface should be a pill, radius {surface['r']} "
+                         f"vs {pill}")
     return found
 
 
@@ -192,6 +216,7 @@ def main() -> int:
             for text in invariant_violations(step) + reveal_problems(step):
                 problems.append(f"step '{step['label']}': {text}")
         problems.extend(media_width_problems(run["results"]))
+        problems.extend(hover_radius_problems(run["results"]))
         for warning in run["warnings"]:
             # Weather fetches use the network, which is unavailable in CI sandboxes.
             if "[Weather]" in warning:

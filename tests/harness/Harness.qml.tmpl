@@ -11,6 +11,10 @@ Item {
 
     signal finished()
 
+    // The runner moves the real pointer (the idle surface reacts to a real
+    // HoverHandler); x, y are in this window's coordinates.
+    signal pointerRequested(real x, real y)
+
     property string activePopup: ""
     property var scenario: SCENARIO_JSON
     property var results: []
@@ -118,6 +122,7 @@ PREFS_PROPS
             moduleOpen: island.moduleOpen,
             contentMode: island.contentMode,
             surface: { w: r2(surf.width), h: r2(surf.height), r: r2(surf.radius) },
+            hovered: island.idleHovered,
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
                       r: r2(island.targetSurfaceRadius) },
@@ -129,6 +134,9 @@ PREFS_PROPS
             live: { mode: island.idleTransient ? island.idleTransient.mode : "",
                     mediaVisible: island.idleTransient ? island.idleTransient.mediaVisible : false,
                     hudW: appSettings.idleHudWidth, pillH: appSettings.pillHeight,
+                    hoverRadius: appSettings.hoverSurfaceRadius(island.idleTransient ? island.idleTransient.mediaVisible : false,
+                                                                island.targetSurfaceWidth, island.targetSurfaceHeight),
+                    expandedH: appSettings.expandedHeight,
                     mediaExtraW: appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading
                         + appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).trailing
                         - appSettings.horizontalPadding * 2 },
@@ -165,6 +173,12 @@ PREFS_PROPS
             if (kind === "none") liveMock.mediaVisible = false
             island.idleTransient = liveMock
         }
+        else if (a === "hover:on") {
+            const r = island.surfaceInputRegion
+            const p = r.mapToItem(stage, r.width / 2, r.height / 2)
+            pointerRequested(p.x, p.y)
+        }
+        else if (a === "hover:off") pointerRequested(stage.width - 2, stage.height - 2)
         else if (a.indexOf("cfg:") === 0) {
             const kv = a.substring(4).split("=")
             appSettings[kv[0]] = Number(kv[1])

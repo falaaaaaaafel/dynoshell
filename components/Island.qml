@@ -551,6 +551,20 @@ Item {
             )
         }
 
+        // Hovered idle surface: a rounded rectangle, concentric with the cover
+        // (or the header row without media).
+        if (
+            !root.moduleOpen
+            && root.idleHovered
+            && root.idleTransientMode === ""
+        ) {
+            return root.settings.hoverSurfaceRadius(
+                root.idleTransient && root.idleTransient.mediaVisible,
+                targetWidth,
+                targetHeight
+            )
+        }
+
         // Compact / module surface radius.
         return Math.max(
             0,

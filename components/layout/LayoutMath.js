@@ -429,3 +429,49 @@ function revealWindow(progress, start) {
 
     return t * t * (3 - 2 * t)
 }
+
+// Corner radius of the hovered idle surface. The compact idle surface is a
+// pill (radius = half its height). Hovered, the surface is a rounded
+// rectangle that stays concentric with the element nearest to its corners:
+// the radius of that element plus its distance to the edge (inner radius +
+// inset = outer radius, the rule used for every nested popup).
+//   with media     the cover, a rounded square of `art` x `scale` with corner
+//                  ratio `coverRatio`, `artPadding` x `scale` from the edge
+//   without media  the header row (logo + clock), a pill as tall as
+//                  `header` x `scale`, `inset` x `scale` from the edge
+// Content is scaled by `scale` when hovered, the inset with it. The result
+// never exceeds half of the surface's smaller side (a plain pill).
+function hoverSurfaceRadius(media, scale, header, inset, art, artPadding, coverRatio, width, height) {
+    var s = Math.max(1, numberOr(scale, 1))
+    var reference
+    var edge
+
+    if (media) {
+        reference = Math.max(0, Math.min(0.5, numberOr(coverRatio, 0.5))) * Math.max(0, numberOr(art, 0)) * s
+        edge = Math.max(0, numberOr(artPadding, 0)) * s
+    } else {
+        reference = Math.max(0, numberOr(header, 0)) * s / 2
+        edge = Math.max(0, numberOr(inset, 0)) * s
+    }
+
+    var limit = Math.min(Math.max(0, numberOr(width, 0)), Math.max(0, numberOr(height, 0))) / 2
+
+    return Math.max(0, Math.min(reference + edge, limit))
+}
+
+// Is the point (x, y), measured from the top-left corner of a rounded
+// rectangle with corner radius `radius`, inside it? Only the corner region
+// needs the circle test. Used to check that content never touches the arc.
+function insideCorner(x, y, radius) {
+    var r = Math.max(0, numberOr(radius, 0))
+    var px = numberOr(x, 0)
+    var py = numberOr(y, 0)
+
+    if (px >= r || py >= r)
+        return px >= 0 && py >= 0
+
+    var dx = r - px
+    var dy = r - py
+
+    return dx * dx + dy * dy <= r * r
+}

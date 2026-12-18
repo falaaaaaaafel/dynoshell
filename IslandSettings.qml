@@ -455,6 +455,21 @@ QtObject {
     // square (0.5 would be a circle, which is the compact shape).
     readonly property real mediaCoverHoverRatio: 0.30
 
+    // Corner radius of the hovered idle surface (see LayoutMath.hoverSurfaceRadius).
+    function hoverSurfaceRadius(media, surfaceWidth, surfaceHeight) {
+        return LayoutMath.hoverSurfaceRadius(
+            media,
+            effectiveHoverContentScale,
+            hoverContentHeaderHeight,
+            hoverContentVerticalInset,
+            LayoutMath.mediaDecor(pillHeight, idleMediaArtPadding, 0, 0, 0).art,
+            LayoutMath.mediaDecor(pillHeight, idleMediaArtPadding, 0, 0, 0).padding,
+            mediaCoverHoverRatio,
+            surfaceWidth,
+            surfaceHeight
+        )
+    }
+
     function mediaDecor(surfaceHeight, trailingPad) {
         return LayoutMath.mediaDecor(
             surfaceHeight,
