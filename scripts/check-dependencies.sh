@@ -51,6 +51,10 @@ check_command grim       optional "Control Centre > Screenshot"
 check_command wf-recorder optional "Control Centre > Screen recording"
 check_command pactl      optional "screen recording with microphone"
 
+printf '\nVolume and brightness\n'
+check_command wpctl      optional "Control Centre volume slider (PipeWire/WirePlumber)"
+check_command brightnessctl optional "Control Centre brightness slider"
+
 printf '\nOptional integrations\n'
 check_command localsend  optional "Control Centre > LocalSend"
 check_command qmllint    optional "development only: static QML checks"

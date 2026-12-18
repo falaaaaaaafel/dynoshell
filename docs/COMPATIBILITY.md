@@ -40,6 +40,7 @@ just the feature listed.
 | `makoctl`, `dbus-monitor` | Notification list, dismiss, DND, live updates (Mako only) |
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history, screenshot copy |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, microphone source |
+| `wpctl`, `brightnessctl` | Control Centre volume and brightness sliders (PipeWire/WirePlumber; backlight device) |
 | `lspci` | GPU name in the System Dashboard |
 | `localsend` | Optional LocalSend toggle |
 

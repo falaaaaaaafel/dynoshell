@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Control Centre: volume slider with mute (click the icon) and brightness slider (never below 5 %), backed by
+  `SystemLevelsManager` (`wpctl`, `brightnessctl`) and the pure `SystemLevels.js`. A row is dimmed and shows
+  "n/a" when its tool is missing. The collapsed Control Centre is 108 px taller (`controlCentreLevelsHeight`).
 - Weather: `WeatherManager` service + pure `WeatherModel.js`; location, country code and units are now persisted
   preferences editable in *Settings > Popups*. The default location is the neutral "Jakarta, Indonesia" (existing
   `settings.json` files have no weather keys, so they pick up this default).

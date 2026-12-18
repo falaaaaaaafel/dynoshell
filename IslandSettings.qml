@@ -822,8 +822,9 @@ QtObject {
     readonly property int controlCentreHeight:
         controlCentrePadding * 2
         + controlCentreHeaderHeight
-        + controlCentreSectionSpacing * 2
+        + controlCentreSectionSpacing * 3
         + controlCentreMediaHeight
+        + controlCentreLevelsHeight
         + controlCentreConnectivityHeight
 
     // =================================
@@ -1095,6 +1096,9 @@ QtObject {
 
 
     property int controlCentreMediaHeight: 112
+
+    // Volume + brightness card: two 34 px rows, 6 px gap, 10 px padding.
+    property int controlCentreLevelsHeight: 94
     // =================================
     // CONNECTIVITY DETAILS LAYOUT
     // =================================

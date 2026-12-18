@@ -67,6 +67,7 @@ visual component starts a process.
 | `InputManager` | `hyprctl` keyboard layouts, clipboard history (`wl-paste` + `cliphist`) |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
+| `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl`); polls every 2 s only while the Control Centre is open; coalesces slider drags |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Popups) |
 | `CapabilityManager` | One-shot `command -v` detection of optional programs |
 

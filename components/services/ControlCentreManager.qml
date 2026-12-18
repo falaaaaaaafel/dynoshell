@@ -13,6 +13,29 @@ QtObject {
     required property var systemActionsService
 
     required property var quickToggleService
+    required property var levelsService
+
+    // =================================
+    // VOLUME AND BRIGHTNESS
+    // =================================
+
+    readonly property int volumeLevel: levelsService.volume
+    readonly property bool volumeMuted: levelsService.muted
+    readonly property bool volumeAvailable: levelsService.volumeAvailable
+    readonly property int brightnessLevel: levelsService.brightness
+    readonly property bool brightnessAvailable: levelsService.brightnessAvailable
+
+    function setVolume(percent) {
+        return levelsService.setVolume(percent)
+    }
+
+    function toggleMute() {
+        return levelsService.toggleMute()
+    }
+
+    function setBrightness(percent) {
+        return levelsService.setBrightness(percent)
+    }
 
     // =================================
     // SYSTEM ACTIONS

@@ -287,7 +287,6 @@ for path, text in qml_sources.items():
 # 18. Warn about icon assets that no code refers to (reserved ones are listed here).
 reserved_icons = {
     # Assets for features that exist as service code but have no UI yet.
-    'control-centre/brightness', 'control-centre/volume', 'control-centre/volume-muted',
     'control-centre/clear-all',
 }
 code_strings: set[str] = set()

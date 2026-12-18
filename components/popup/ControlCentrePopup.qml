@@ -575,6 +575,35 @@ Item {
 
 
     // =================================
+    // VOLUME AND BRIGHTNESS
+    // =================================
+
+    LevelSliders {
+        id: levelSliders
+
+        enabled: !root.modalDialogOpen
+
+        x: root.settings.controlCentrePadding
+
+        y: mediaPlayerCard.y
+            + mediaPlayerCard.height
+            + root.settings.controlCentreSectionSpacing
+
+        width: root.width
+            - root.settings.controlCentrePadding * 2
+
+        opacity:
+            root.expandedSection !== ""
+            ? root.settings.controlCentreExpandedDimOpacity
+            : 1
+
+        settings: root.settings
+        manager: root.manager
+
+        sharedSurfaceRadius: root.sharedSurfaceRadius
+    }
+
+    // =================================
     // CONNECTIVITY CARDS
     // =================================
 
@@ -587,8 +616,8 @@ Item {
 
         x: root.settings.controlCentrePadding
 
-        y: mediaPlayerCard.y
-            + mediaPlayerCard.height
+        y: levelSliders.y
+            + levelSliders.height
             + root.settings.controlCentreSectionSpacing
 
         width: root.width

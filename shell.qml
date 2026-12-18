@@ -706,6 +706,17 @@ PanelWindow {
     }
 
     // =================================
+    // VOLUME AND BRIGHTNESS SERVICE
+    // =================================
+
+    SystemLevelsManager {
+        id: levelsBackend
+
+        monitoring:
+            panel.activePopup === "control-centre"
+    }
+
+    // =================================
     // CONTROL CENTRE MANAGER
     // =================================
 
@@ -717,6 +728,7 @@ PanelWindow {
         mediaService: mediaBackend
         systemActionsService: systemActionsBackend
         quickToggleService: quickToggleBackend
+        levelsService: levelsBackend
     }
 }
 

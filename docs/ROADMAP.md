@@ -14,7 +14,7 @@ session by this audit (see [TESTING.md](TESTING.md)).
 | Calendar | `CalendarPopup` | Present |
 | Weather (location, country, units in Settings > Popups) | `WeatherPopup`, `WeatherManager` | Present |
 | Power management | `PowerPopup`, `PowerManager` | Present; needs UPower |
-| Control Centre: Wi-Fi, Bluetooth, media, toggles | `ControlCentrePopup`, services | Present |
+| Control Centre: Wi-Fi, Bluetooth, media, volume and brightness sliders, toggles | `ControlCentrePopup`, services | Present |
 | Screenshot / screen recording, DND, Caffeine, LocalSend | `QuickToggleManager` | Present; external tools required |
 | Clipboard history, emoji picker, layout picker | `InputPopup`, `InputManager` | Present |
 | Notification banner and centre | `NotificationManager` | Present; Mako only |
@@ -24,8 +24,8 @@ session by this audit (see [TESTING.md](TESTING.md)).
 | Non-Hyprland compositors, X11 | — | Not implemented |
 
 Single clipboard item delete, Bluetooth *Forget*, right-click layout cycling and missing-tool detection
-(*Settings > About*) are wired up (not yet exercised in a live Quickshell session). Icon assets for brightness,
-volume and "clear all" are still waiting for their features.
+(*Settings > About*) are wired up (not yet exercised in a live Quickshell session). The "clear all" icon is still
+waiting for its feature.
 
 ## Recommended additions
 
@@ -33,8 +33,7 @@ Ordered by value for the effort. Items marked *(service exists)* only need UI wi
 
 ### Finish what is half-built
 1. ~~Wire the existing backends~~ — done (see Unreleased in the changelog).
-2. **Brightness and volume sliders in the Control Centre** (icons are already in `assets/icons`), via
-   `brightnessctl` and `wpctl`/`pactl` in a new `AudioBrightnessManager` service; add a mute toggle.
+2. ~~Brightness and volume sliders~~ — done (see the changelog).
 3. ~~Weather settings and service~~ — done (see the changelog).
 4. **Notification actions and history**: expose notification action buttons, per-app mute, and grouped history;
    put a small adapter in front of Mako so `swaync`/`dunst` or Quickshell's own notification server can be used.

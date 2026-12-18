@@ -21,6 +21,8 @@ QtObject {
         { name: "grim", feature: "Screenshot" },
         { name: "wf-recorder", feature: "Screen recording" },
         { name: "pactl", feature: "Recording microphone" },
+        { name: "wpctl", feature: "Volume slider" },
+        { name: "brightnessctl", feature: "Brightness slider" },
         { name: "lspci", feature: "GPU name in Dashboard" },
         { name: "localsend", feature: "LocalSend" }
     ]
