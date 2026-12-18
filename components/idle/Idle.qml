@@ -10,6 +10,16 @@ Item {
 
     required property real surfaceHeight
 
+    // Rendered surface width and the transient state (level HUD / mini
+    // media). `transient` may be null; then the idle content is unchanged.
+    property real surfaceWidth: compactWidth
+    property var liveState: null
+
+    readonly property string transientMode:
+        liveState ? liveState.mode : ""
+
+    readonly property real transientInset: 20
+
     readonly property real surfaceProgress: {
         const compactHeight =
             root.settings.pillHeight
@@ -95,6 +105,17 @@ Item {
         timeSource: root.timeSource
         surfaceProgress: root.surfaceProgress
 
+        opacity: root.transientMode === "" ? 1 : 0
+
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+
+            NumberAnimation {
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
+        }
+
         width: implicitWidth
         height: implicitHeight
 
@@ -105,6 +126,70 @@ Item {
         y:
             root.settings.hoverAreaPaddingY
             + (root.surfaceHeight - height) / 2
+    }
+
+    // =================================
+    // TRANSIENT STATES
+    // =================================
+
+    Loader {
+        id: hudLoader
+
+        active: root.transientMode === "hud" || opacity > 0.01
+
+        x: (root.width - width) / 2
+        y: root.settings.hoverAreaPaddingY + (root.surfaceHeight - height) / 2
+
+        width: Math.max(0, root.surfaceWidth - root.transientInset * 2)
+        height: root.settings.pillHeight
+
+        opacity: root.transientMode === "hud" ? 1 : 0
+
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+
+            NumberAnimation {
+                duration: 160
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        sourceComponent: IdleHud {
+            settings: root.settings
+            hud: root.liveState.hud
+        }
+    }
+
+    Loader {
+        id: mediaLoader
+
+        active: root.transientMode === "media" || opacity > 0.01
+
+        x: (root.width - width) / 2
+        y: root.settings.hoverAreaPaddingY + (root.surfaceHeight - height) / 2
+
+        width: Math.max(0, root.surfaceWidth - root.transientInset * 2)
+        height: Math.max(0, root.surfaceHeight - 14)
+
+        opacity: root.transientMode === "media" ? 1 : 0
+
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+
+            NumberAnimation {
+                duration: 160
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        sourceComponent: IdleMediaMini {
+            settings: root.settings
+
+            title: root.liveState.mediaTitle
+            artist: root.liveState.mediaArtist
+            artUrl: root.liveState.mediaArtUrl
+            playing: root.liveState.mediaPlaying
+        }
     }
 
     // =================================

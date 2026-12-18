@@ -340,6 +340,10 @@ PanelWindow {
 
             property string profilesJson: "{}"
             property string keybindingsJson: "{}"
+
+            property bool idleHudEnabled: true
+            property bool idleMediaMiniEnabled: true
+            property int idleMediaMiniSeconds: 5
         }
     }
 
@@ -412,6 +416,7 @@ PanelWindow {
 
         settings: appSettings
         systemInfoManager: systemInfoBackend
+        idleTransient: idleTransientBackend
         systemActionsManager: systemActionsBackend
         commandManager: commandBackend
         applicationManager: applicationBackend
@@ -911,8 +916,23 @@ PanelWindow {
     SystemLevelsManager {
         id: levelsBackend
 
+        // Also polled while the HUD is on, so brightness keys are noticed.
         monitoring:
             panel.activePopup === "control-centre"
+            || userPreferences.idleHudEnabled
+    }
+
+    // =================================
+    // IDLE LEVEL HUD AND MINI MEDIA
+    // =================================
+
+    IdleTransientManager {
+        id: idleTransientBackend
+
+        settings: appSettings
+        source: controlCentreManager
+
+        idleActive: !island.moduleOpen
     }
 
     // =================================

@@ -25,6 +25,10 @@ QtObject {
     readonly property int brightnessLevel: levelsService.brightness
     readonly property bool brightnessAvailable: levelsService.brightnessAvailable
 
+    function refreshLevels() {
+        levelsService.refresh()
+    }
+
     function setVolume(percent) {
         return levelsService.setVolume(percent)
     }

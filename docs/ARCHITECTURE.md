@@ -11,7 +11,8 @@ as [TESTING.md](TESTING.md) says.
 - a workspace-reservation window and the Settings overlay window,
 - **one** instance of every shared service (`PowerManager`, `InputManager`, `SystemInfoManager`,
   `CommandManager`, `ApplicationManager`, `ConnectivityManager`, `MediaManager`, `SystemActionsManager`,
-  `NotificationManager`, `QuickToggleManager`, `ControlCentreManager`),
+  `NotificationManager`, `QuickToggleManager`, `ControlCentreManager`, `ConfigManager`, `KeybindingsManager`,
+  `IdleTransientManager`),
 - the persisted preferences (`FileView` + `JsonAdapter` writing `settings.json`),
 - `panel.activePopup`: a single string naming the open popup, which is why at most one popup is open at a time.
 
@@ -68,6 +69,10 @@ visual component starts a process.
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
 | `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); polls every 2 s only while the Control Centre is open; coalesces slider drags; monitors are probed once |
+| `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
+| `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.conf` and applies changes with `hyprctl keyword bind/unbind` |
+| `IdleTransientManager` | Level HUD (volume/brightness changes, `pactl subscribe` plus the level poll) and mini media display; exposes `mode` to the idle surface (`IdleTransient.js`) |
+| `SystemMetricsManager` | Live CPU, load, temperature, swap and network readings for the dashboard (`/proc`, sysfs); polls only while the dashboard is open (owned by `SystemDashboardPopup`) |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Popups) |
 | `CapabilityManager` | One-shot `command -v` detection of optional programs |
 

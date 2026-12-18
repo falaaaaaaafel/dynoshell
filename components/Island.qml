@@ -27,6 +27,12 @@ Item {
     required property var commandManager
     required property var applicationManager
 
+    // Optional: level HUD / mini media state (IdleTransientManager).
+    property var idleTransient: null
+
+    readonly property string idleTransientMode:
+        idleTransient ? idleTransient.mode : ""
+
     signal moduleRequested(string moduleId)
     signal surfaceMorphFinished()
 
@@ -200,10 +206,19 @@ Item {
     // TARGET GEOMETRY
     // =================================
 
-    readonly property real idleTargetWidth: idleHovered ? idle.expandedWidth : idle.compactWidth
+    readonly property real idleTargetWidth:
+        idleTransientMode === "hud"
+        ? Math.max(settings.idleHudWidth, idle.compactWidth)
+        : idleTransientMode === "media"
+        ? Math.max(settings.idleMediaWidth, idle.compactWidth)
+        : idleHovered ? idle.expandedWidth : idle.compactWidth
 
     readonly property real idleTargetHeight:
-        idleHovered
+        idleTransientMode === "hud"
+        ? settings.pillHeight
+        : idleTransientMode === "media"
+        ? settings.idleMediaHeight
+        : idleHovered
         ? settings.expandedHeight
         : settings.pillHeight
 
@@ -754,6 +769,8 @@ Item {
         settings: root.settings
         timeSource: systemClock
         surfaceHeight: morphController.surfaceHeight
+        surfaceWidth: morphController.surfaceWidth
+        liveState: root.idleTransient
 
         expanded: root.idleHovered
                 // Keep Idle hover separate from System Tray.

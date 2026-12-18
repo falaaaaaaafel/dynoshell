@@ -372,6 +372,15 @@ QtObject {
         )
     }
 
+    // Idle transient states (level HUD and mini media display).
+    property bool idleHudEnabled: root.preferences.idleHudEnabled
+    property bool idleMediaMiniEnabled: root.preferences.idleMediaMiniEnabled
+    property int idleMediaMiniSeconds: root.preferences.idleMediaMiniSeconds
+
+    property int idleHudWidth: 230
+    property int idleMediaWidth: 320
+    readonly property real idleMediaHeight: Math.max(expandedHeight, 56)
+
     // Idle hover geometry.
     property int hoverHorizontalPadding: 22
     property int hoverAreaPaddingX: 24

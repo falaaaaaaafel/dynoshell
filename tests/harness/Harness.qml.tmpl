@@ -71,6 +71,17 @@ PREFS_PROPS
         y: appSettings.topOffset
     }
 
+    // Stand-in for IdleTransientManager (level HUD / mini media).
+    QtObject {
+        id: liveMock
+        property string mode: ""
+        property var hud: ({ kind: "volume", percent: 40, icon: "volume", label: "40%" })
+        property string mediaTitle: "Track"
+        property string mediaArtist: "Artist"
+        property url mediaArtUrl: ""
+        property bool mediaPlaying: true
+    }
+
     // ---- helpers --------------------------------------------------------
     function r2(v) { return Math.round(v * 100) / 100 }
 
@@ -113,6 +124,9 @@ PREFS_PROPS
                        power: island.powerClosing, input: island.inputClosing,
                        controlCentre: island.controlCentreClosing },
             activeModuleId: island.activeModuleId,
+            live: { mode: island.idleTransient ? island.idleTransient.mode : "",
+                    hudW: appSettings.idleHudWidth, mediaW: appSettings.idleMediaWidth,
+                    mediaH: appSettings.idleMediaHeight, pillH: appSettings.pillHeight },
             viewports: vps
         }
     }
@@ -138,6 +152,10 @@ PREFS_PROPS
         else if (a === "close") island.closeModules()
         else if (a === "none") activePopup = ""
         else if (a.indexOf("req:") === 0) request(a.substring(4))
+        else if (a.indexOf("live:") === 0) {
+            liveMock.mode = a.substring(5) === "none" ? "" : a.substring(5)
+            island.idleTransient = liveMock
+        }
         else if (a.indexOf("cfg:") === 0) {
             const kv = a.substring(4).split("=")
             appSettings[kv[0]] = Number(kv[1])

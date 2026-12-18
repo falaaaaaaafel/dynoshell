@@ -773,6 +773,46 @@ Item {
                     root.preferences.hoverContentVerticalInset = Math.round(value)
             }
 
+            SettingsToggle {
+                settings: root.settings
+
+                title: "Volume and brightness HUD"
+                description: "Show a level bar in the idle Island when volume or brightness changes."
+
+                value: root.preferences.idleHudEnabled
+
+                onValueEdited: value =>
+                    root.preferences.idleHudEnabled = value
+            }
+
+            SettingsToggle {
+                settings: root.settings
+
+                title: "Mini media display"
+                description: "Show the track in the idle Island when a new song starts."
+
+                value: root.preferences.idleMediaMiniEnabled
+
+                onValueEdited: value =>
+                    root.preferences.idleMediaMiniEnabled = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Mini media duration"
+
+                value: root.preferences.idleMediaMiniSeconds
+
+                minimum: 2
+                maximum: 30
+                stepSize: 1
+                unit: " s"
+
+                onValueEdited: value =>
+                    root.preferences.idleMediaMiniSeconds = Math.round(value)
+            }
+
             SettingsSlider {
                 settings: root.settings
 

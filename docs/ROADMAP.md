@@ -19,7 +19,10 @@ session by this audit (see [TESTING.md](TESTING.md)).
 | Clipboard history, emoji picker, layout picker | `InputPopup`, `InputManager` | Present |
 | Notification banner and centre | `NotificationManager` | Present; Mako only |
 | Settings window (General, Appearance, Idle & Layout, Animation, Popups, Shadows, About) | `components/settings/` | Present |
-| Persistent preferences (`settings.json`) | `shell.qml` | Present; no migrations, no export |
+| Persistent preferences (`~/.config/dynoshell/settings.json`): schema, migrations, validation, export/import, profiles | `shell.qml`, `ConfigManager` | Present; `FileView` I/O unverified live |
+| Keybindings page (Hyprland binds via `hyprctl`) | `KeybindingsManager` | Present; unverified live |
+| Idle level HUD and mini media display | `IdleTransientManager` | Present; unverified live |
+| Dashboard live metrics (CPU, temperature, network, swap, load) | `SystemMetricsManager` | Present |
 | Multi-monitor instances, hot-plug | — | Not implemented |
 | Non-Hyprland compositors, X11 | — | Not implemented |
 
@@ -40,10 +43,7 @@ Ordered by value for the effort. Items marked *(service exists)* only need UI wi
    on the banner (only the history list has them).
 
 ### Robustness
-5. **Config store**: versioned schema with migrations, validation/clamping on load, atomic and debounced
-   writes (currently every change calls `writeAdapter()` immediately), and a documented location under
-   `$XDG_CONFIG_HOME` rather than inside the install directory.
-6. **Import / export and profiles** (e.g. "work", "presentation"), plus *Reset to defaults* in Settings.
+5. ~~Config store~~ and 6. ~~import / export and profiles~~ — done (see the changelog).
 7. **Per-monitor Island** with screen identity, per-screen overrides and hot-plug cleanup; services stay shared.
 8. **Capability detection in the UI**: grey out or hide toggles whose tool is missing (`grim`, `wf-recorder`,
    `makoctl`, ...) instead of failing silently; surface the result of `check-dependencies.sh` in *Settings > About*.

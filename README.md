@@ -35,14 +35,32 @@ qs ipc call island close
 qs ipc call toggles caffeine        # also: dnd, screenshot, recording
 ```
 
-Popup names: `dashboard`, `spotlight`, `calendar`, `weather`, `power`, `input`, `control-centre`. If more than
-one shell instance runs, add `--newest` or `--pid`; see `qs ipc --help`.
+Popup names: `dashboard`, `spotlight`, `calendar`, `weather`, `power`, `input`, `control-centre`. Toggles:
+`dnd`, `caffeine`, `screenshot`, `recording`, `darkmode`. If more than one shell instance runs, add `--newest` or
+`--pid`; see `qs ipc --help`.
+
+You do not have to write these binds by hand: **Settings > Keybindings** assigns a shortcut to each action
+(click the field and press the keys), applies it to the running Hyprland with `hyprctl keyword bind` and writes
+`~/.config/dynoshell/keybinds.conf`. Add `source = ~/.config/dynoshell/keybinds.conf` to `hyprland.conf` to keep
+them after a reload.
+
+## Notifications (Mako)
+
+DynoShell draws its own banner and history from Mako. To stop Mako drawing a second banner, append
+`config/mako-dynoshell.conf` to your Mako config; see [docs/MAKO.md](docs/MAKO.md).
+
+## Idle HUD and mini media
+
+The idle Island shows a level bar when volume or brightness changes and a mini media display when a new track
+starts. Both can be switched off in *Settings > Idle & Layout*.
 
 ## Preferences
 
-Preferences edited in the Settings window are written to `settings.json` next to `shell.qml`
-(`FileView` + `JsonAdapter`, declared in `shell.qml`). The file is per-user state: it is git-ignored, and
-`scripts/install.sh` preserves it across upgrades. Delete it to return to the defaults.
+Preferences edited in the Settings window are saved (debounced, atomic) to
+`~/.config/dynoshell/settings.json` (`$XDG_CONFIG_HOME` is honoured), outside the install directory, so upgrades
+never touch them. `scripts/install.sh` copies a `settings.json` from an older install location once. The file is
+versioned (`schemaVersion`), migrated and validated on load; values out of range are clamped to their default.
+*Settings > Configuration* resets to defaults, exports/imports a file and keeps named profiles.
 
 ## Project map
 
@@ -79,6 +97,7 @@ for what is and is not covered.
 
 - [Architecture](docs/ARCHITECTURE.md) — responsibilities, popup lifecycle, invariants
 - [Testing](docs/TESTING.md) — what each check proves and what still needs the real shell
+- [Mako integration](docs/MAKO.md)
 - [Compatibility](docs/COMPATIBILITY.md)
 - [Roadmap](docs/ROADMAP.md) — feature status and recommended additions
 - [Audit 2026-12-18](docs/AUDIT.md) — what was removed, fixed and restructured, with evidence
@@ -88,5 +107,4 @@ for what is and is not covered.
 
 - One Island for the primary screen; no per-monitor instances or hot-plug handling.
 - Hyprland-oriented (`hyprctl`, `hyprlock`); notifications are Mako-oriented.
-- No config migrations, import/export or profiles (the file only carries a `schemaVersion`).
 - Weather uses the public Open-Meteo API (no key); it needs network access.

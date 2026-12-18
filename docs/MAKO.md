@@ -14,7 +14,7 @@ The shell then runs `makoctl mode -a dynoshell` when it starts and
 notifications `invisible` (tracked, not drawn). Closing the shell restores
 Mako's banners.
 
-Turn the behaviour off in Settings → Notifications-related options
+Turn the behaviour off in *Settings > Popups*
 ("Hide Mako's own banners") or by setting
 `notificationSuppressDaemonBanners` to `false`.
 

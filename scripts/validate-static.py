@@ -377,6 +377,20 @@ for name in schema:
     if name not in adapter:
         errors.append(f'ConfigSchema.js entry {name} has no property in the shell.qml JsonAdapter')
 
+# 13. Documentation parity: every service and every harness scenario must be
+# described, so docs do not drift from the code on later updates.
+architecture_doc = (ROOT / 'docs' / 'ARCHITECTURE.md').read_text(encoding='utf-8')
+for service in sorted((ROOT / 'components' / 'services').glob('*.qml')):
+    if service.stem not in architecture_doc:
+        errors.append(f'docs/ARCHITECTURE.md does not mention {service.stem}')
+
+testing_doc = (ROOT / 'docs' / 'TESTING.md').read_text(encoding='utf-8')
+for unit_test in sorted((ROOT / 'tests' / 'unit').glob('*.test.cjs')):
+    # Documented by the module it tests: "config-store" -> ConfigStore.
+    module = ''.join(part.capitalize() for part in unit_test.name.removesuffix('.test.cjs').split('-'))
+    if module not in testing_doc and unit_test.name not in testing_doc:
+        warnings.append(f'docs/TESTING.md does not mention {module}')
+
 print(f'Project: {ROOT}')
 print(f'QML files: {len(qml_files)}')
 print(f'JavaScript files: {len(js_files)}')

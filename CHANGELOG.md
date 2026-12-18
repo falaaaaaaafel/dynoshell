@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Renamed
+- The project is now **DynoShell**. Install target `~/.config/quickshell/dynoshell`; the installer migrates a
+  `settings.json` from `quickshell/dynamic-island-lab` once and leaves the old directory untouched.
+
+### Added (0.3.0)
+- Config store: preferences live in `~/.config/dynoshell/settings.json` (not in the install tree), saved debounced
+  and atomically, versioned with migrations, validated against `ConfigSchema.js` (checked against the adapter by
+  `validate-static.py`), with reset, export/import and named profiles (*Settings > Configuration*).
+- Control Centre: dark-mode quick toggle (also `qs ipc call toggles darkmode`); the toggle row keeps its layout, the
+  six buttons share the width.
+- Dashboard: live CPU usage, temperature, network up/down with sparklines, swap and load average
+  (`SystemMetricsManager`, `SystemMetrics.js`); polling runs only while the dashboard is open. Default dashboard
+  height 440 -> 560.
+- Media card: the blurred, darkened artwork background is now drawn for both the compact and the large card.
+- Notification banner: enters and leaves with the popup transition, shows action buttons when expanded, and the
+  details line no longer prints `[object Object]` for actions. The history list gets the same edge fade as the other
+  scrolling popups.
+- Mako banners can be hidden (`docs/MAKO.md`, `config/mako-dynoshell.conf`): the shell sets the Mako mode `dynoshell`
+  while it runs. Toggle in *Settings > Popups*.
+- Keybindings page: one shortcut per shell action, captured from the keyboard or typed, conflict-checked, applied
+  with `hyprctl` and written to `keybinds.conf` (`Keybindings.js`, `KeybindingsManager`).
+- Idle level HUD (volume/brightness) and mini media display inside the idle Island (`IdleTransientManager`,
+  `IdleTransient.js`, harness scenario `idle-live`). Switches and duration in *Settings > Idle & Layout*.
+- Tests: `ConfigStore`, `Keybindings`, `SystemMetrics`, `IdleTransient`; `ConfigManager` service test.
+
 ### Added
 - Settings: text fields now accept typing. The settings overlay requested no keyboard focus from the compositor
   (`WlrKeyboardFocus.None`); it now uses `OnDemand` (focus follows a click). Unverified on a real compositor.

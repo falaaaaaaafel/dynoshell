@@ -98,6 +98,14 @@ def invariant_violations(step: dict) -> list[str]:
     for key, label in (("w", "width"), ("h", "height"), ("r", "radius")):
         if abs(surface[key] - target[key]) > TOLERANCE:
             found.append(f"surface {label} {surface[key]} != target {target[key]}")
+    live = step.get("live", {})
+    if live.get("mode") and not step["moduleOpen"]:
+        want_w = live["hudW"] if live["mode"] == "hud" else live["mediaW"]
+        want_h = live["pillH"] if live["mode"] == "hud" else live["mediaH"]
+        if surface["w"] < want_w - TOLERANCE:
+            found.append(f"{live['mode']} surface width {surface['w']} < {want_w}")
+        if abs(surface["h"] - want_h) > TOLERANCE:
+            found.append(f"{live['mode']} surface height {surface['h']} != {want_h}")
     if step["contentMode"] == "transition":
         found.append("contentMode stuck at 'transition'")
     stale = [name for name, closing in step["closing"].items() if closing]
