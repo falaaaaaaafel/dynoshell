@@ -1,6 +1,5 @@
 
 import QtQuick
-import "../data/IdleTransient.js" as IdleTransient
 
 Item {
     id: root
@@ -11,14 +10,17 @@ Item {
 
     required property real surfaceHeight
 
-    // Rendered surface width and the transient state (level HUD / mini
-    // media player). `liveState` may be null; then the idle content is unchanged.
+    // Rendered surface width and the live state (level HUD, mini media
+    // player). `liveState` may be null; then the idle content is unchanged.
     property real surfaceWidth: compactWidth
     property var liveState: null
 
-    // The mini media player gives way to the clock and date while hovered.
+    // "hud" replaces the idle content; the media player decorates it.
     readonly property string transientMode:
-        IdleTransient.visibleMode(liveState ? liveState.mode : "", hovered)
+        liveState ? liveState.mode : ""
+
+    readonly property bool mediaVisible:
+        liveState ? liveState.mediaVisible : false
 
     readonly property real transientInset: 20
 
@@ -73,9 +75,11 @@ Item {
     // CONTENT GEOMETRY
     // =================================
 
+    // With media the cover and waveform carry their own edge padding (and
+    // scale with the content), so the surface adds none.
     readonly property real compactWidth:
         content.compactContentWidth
-        + settings.horizontalPadding * 2
+        + (mediaVisible ? 0 : settings.horizontalPadding * 2)
 
     readonly property real expandedWidth:
         Math.max(
@@ -83,7 +87,7 @@ Item {
             Math.ceil(
                 content.expandedContentWidth
                 * settings.effectiveHoverContentScale
-                + settings.hoverHorizontalPadding * 2
+                + (mediaVisible ? 0 : settings.hoverHorizontalPadding * 2)
             )
         )
 
@@ -101,6 +105,10 @@ Item {
         id: content
 
         settings: root.settings
+
+        mediaVisible: root.mediaVisible
+        mediaPlaying: root.liveState ? root.liveState.mediaPlaying : false
+        mediaArtUrl: root.liveState ? root.liveState.mediaArtUrl : ""
 
         onLogoActivated: root.dashboardRequested()
 
@@ -159,38 +167,6 @@ Item {
         sourceComponent: IdleHud {
             settings: root.settings
             hud: root.liveState.hud
-        }
-    }
-
-    Loader {
-        id: mediaLoader
-
-        active: root.transientMode === "media" || opacity > 0.01
-
-        x: (root.width - width) / 2
-        y: root.settings.hoverAreaPaddingY + (root.surfaceHeight - height) / 2
-
-        width: Math.max(0, root.surfaceWidth - root.transientInset * 2)
-        height: Math.max(0, root.surfaceHeight - 14)
-
-        opacity: root.transientMode === "media" ? 1 : 0
-
-        Behavior on opacity {
-            enabled: root.settings.motion.global.motionEnabled
-
-            NumberAnimation {
-                duration: 160
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        sourceComponent: IdleMediaMini {
-            settings: root.settings
-
-            title: root.liveState.mediaTitle
-            artist: root.liveState.mediaArtist
-            artUrl: root.liveState.mediaArtUrl
-            playing: root.liveState.mediaPlaying
         }
     }
 

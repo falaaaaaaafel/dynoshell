@@ -99,13 +99,11 @@ def invariant_violations(step: dict) -> list[str]:
         if abs(surface[key] - target[key]) > TOLERANCE:
             found.append(f"surface {label} {surface[key]} != target {target[key]}")
     live = step.get("live", {})
-    if live.get("mode") and not step["moduleOpen"]:
-        want_w = live["hudW"] if live["mode"] == "hud" else live["mediaW"]
-        want_h = live["pillH"] if live["mode"] == "hud" else live["mediaH"]
-        if surface["w"] < want_w - TOLERANCE:
-            found.append(f"{live['mode']} surface width {surface['w']} < {want_w}")
-        if abs(surface["h"] - want_h) > TOLERANCE:
-            found.append(f"{live['mode']} surface height {surface['h']} != {want_h}")
+    if live.get("mode") == "hud" and not step["moduleOpen"]:
+        if surface["w"] < live["hudW"] - TOLERANCE:
+            found.append(f"hud surface width {surface['w']} < {live['hudW']}")
+        if abs(surface["h"] - live["pillH"]) > TOLERANCE:
+            found.append(f"hud surface height {surface['h']} != {live['pillH']}")
     if step["contentMode"] == "transition":
         found.append("contentMode stuck at 'transition'")
     stale = [name for name, closing in step["closing"].items() if closing]
@@ -116,6 +114,26 @@ def invariant_violations(step: dict) -> list[str]:
         found.append("several popup viewports visible: " + ", ".join(visible))
     if step["activePopup"] == "" and not step["moduleOpen"] and visible:
         found.append("popup viewport visible while the module is closed: " + ", ".join(visible))
+    return found
+
+
+def media_width_problems(steps: list[dict]) -> list[str]:
+    """The idle surface with the player is wider than without it by exactly the
+    cover + waveform decoration (cover left, waveform right, same surface)."""
+    plain = next((s for s in steps
+                  if s["label"] == "idle" and not s["moduleOpen"]), None)
+    if plain is None:
+        return []
+    found = []
+    for step in steps:
+        live = step.get("live", {})
+        if (live.get("mediaVisible") and not live.get("mode")
+                and not step["moduleOpen"] and step["activePopup"] == ""):
+            want = plain["surface"]["w"] + live["mediaExtraW"]
+            got = step["surface"]["w"]
+            if abs(got - want) > 1.0:
+                found.append(f"step '{step['label']}': media idle width {got}, expected {want:.1f} "
+                             f"(plain {plain['surface']['w']} + decoration {live['mediaExtraW']:.1f})")
     return found
 
 
@@ -147,6 +165,7 @@ def main() -> int:
         for step in run["results"]:
             for text in invariant_violations(step):
                 problems.append(f"step '{step['label']}': {text}")
+        problems.extend(media_width_problems(run["results"]))
         for warning in run["warnings"]:
             # Weather fetches use the network, which is unavailable in CI sandboxes.
             if "[Weather]" in warning:

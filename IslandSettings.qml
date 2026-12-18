@@ -440,8 +440,26 @@ QtObject {
     property bool mediaAccentEnabled: root.preferences.mediaAccentEnabled
 
     property int idleHudWidth: 230
-    property int idleMediaWidth: 320
-    readonly property real idleMediaHeight: Math.max(expandedHeight, 56)
+
+    // Gap between the round cover and the surface edge (idle and pill module).
+    property int idleMediaArtPadding: root.preferences.idleMediaArtPadding
+
+    // Cover and waveform on the ends of the idle surface and of the pill module.
+    readonly property int mediaWaveBars: 5
+    readonly property real mediaWaveBarWidth: 2.5
+    readonly property real mediaWaveBarSpacing: 2.5
+    readonly property real mediaWaveWidth:
+        mediaWaveBars * mediaWaveBarWidth + (mediaWaveBars - 1) * mediaWaveBarSpacing
+
+    function mediaDecor(surfaceHeight, trailingPad) {
+        return LayoutMath.mediaDecor(
+            surfaceHeight,
+            idleMediaArtPadding,
+            itemSpacing,
+            trailingPad,
+            mediaWaveWidth
+        )
+    }
 
     // Idle hover geometry.
     property int hoverHorizontalPadding: 22

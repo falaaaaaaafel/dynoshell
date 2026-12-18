@@ -807,7 +807,7 @@ Item {
                 settings: root.settings
 
                 title: "Mini media player"
-                description: "While a player has a track (playing or paused), the idle Island shows its cover, title and a waveform. Hover for the clock."
+                description: "While a player has a track (playing or paused), the idle Island shows its round cover on the left and a waveform on the right of the clock. The pill module gets them on its ends."
 
                 value: root.preferences.idleMediaMiniEnabled
 
@@ -825,6 +825,23 @@ Item {
 
                 onValueEdited: value =>
                     root.preferences.mediaAccentEnabled = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Cover padding"
+                description: "Gap between the round cover and the edge of the surface. Smaller values give a bigger cover."
+
+                value: root.preferences.idleMediaArtPadding
+
+                minimum: 0
+                maximum: 8
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.idleMediaArtPadding = Math.round(value)
             }
 
             SettingsSlider {

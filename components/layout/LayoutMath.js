@@ -370,3 +370,26 @@ function baselineBottomGap(boxHeight, lineHeight, ascent) {
 function opticalBalanceOffset(topGap, bottomGap) {
     return (numberOr(topGap, 0) - numberOr(bottomGap, 0)) / 2
 }
+
+// Cover (circle) and waveform that sit on the ends of a pill of `height`.
+// `padding` is the gap between the cover and the surface edge (top, bottom
+// and side), so the circle stays concentric with the rounded end.
+//   art      cover diameter
+//   leading  width from the surface edge to the content, cover included
+//   trailing width from the content to the surface edge, waveform included
+//   waveHeight tallest waveform bar
+function mediaDecor(height, padding, gap, trailingPad, waveWidth) {
+    var box = Math.max(0, numberOr(height, 0))
+    var edge = Math.max(0, Math.min(numberOr(padding, 0), (box - 8) / 2))
+    var space = Math.max(0, numberOr(gap, 0))
+    var wave = Math.max(0, numberOr(waveWidth, 0))
+    var art = Math.max(0, box - edge * 2)
+
+    return {
+        padding: edge,
+        art: art,
+        leading: edge + art + space,
+        trailing: space + wave + Math.max(0, numberOr(trailingPad, 0)),
+        waveHeight: Math.round(art * 0.8)
+    }
+}

@@ -1,4 +1,5 @@
 import QtQuick
+import "../media"
 
 Item {
     id: root
@@ -7,19 +8,58 @@ Item {
     required property var timeSource
     required property real surfaceProgress
 
+    // Mini media player: the cover sits on the left end and the waveform on
+    // the right end of the same surface. Both are part of this scaled content,
+    // so the hovered surface shows the idle layout, scaled.
+    property bool mediaVisible: false
+    property bool mediaPlaying: false
+    property url mediaArtUrl: ""
+
     signal logoActivated()
 
     readonly property bool logoHovered:
         osLogo.pointerHovered
 
-    readonly property real compactContentWidth:
+    readonly property var decor:
+        root.settings.mediaDecor(
+            root.settings.pillHeight,
+            root.settings.horizontalPadding
+        )
+
+    // Space taken on each side by the cover and the waveform (0 without media).
+    readonly property real leadingWidth:
+        mediaVisible ? decor.leading : 0
+
+    readonly property real trailingWidth:
+        mediaVisible ? decor.trailing : 0
+
+    readonly property real compactTextWidth:
         contentRow.implicitWidth
 
-    readonly property real expandedContentWidth:
+    readonly property real expandedTextWidth:
         Math.max(
             contentRow.implicitWidth,
             dateContent.naturalWidth
         )
+
+    // Includes the cover and waveform and the padding around them when media
+    // is shown; the surface adds its own side padding only without media.
+    readonly property real compactContentWidth:
+        leadingWidth + compactTextWidth + trailingWidth
+
+    readonly property real expandedContentWidth:
+        leadingWidth + expandedTextWidth + trailingWidth
+
+    // Text width and content left edge follow the morph progress.
+    readonly property real currentTextWidth:
+        compactTextWidth
+        + (expandedTextWidth - compactTextWidth) * progress
+
+    readonly property real currentContentWidth:
+        leadingWidth + currentTextWidth + trailingWidth
+
+    readonly property real contentLeft:
+        (width - currentContentWidth) / 2
 
     // =================================
     // UNIFIED MORPH PROGRESS
@@ -151,17 +191,76 @@ Item {
     // CONTENT LAYOUT
     // =================================
 
+    // ---------------------------------
+    // MEDIA: COVER (LEFT) AND WAVEFORM (RIGHT)
+    // ---------------------------------
+
+    CircleArtwork {
+        settings: root.settings
+
+        x: root.contentLeft + root.decor.padding
+        anchors.verticalCenter: parent.verticalCenter
+
+        diameter: root.decor.art
+        source: root.mediaArtUrl
+
+        glyphColor: root.settings.idleColors.clockColor
+
+        opacity: root.mediaVisible ? (root.mediaPlaying ? 1.0 : 0.72) : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    Waveform {
+        settings: root.settings
+
+        x: root.contentLeft + root.currentContentWidth
+           - root.settings.horizontalPadding
+           - width
+        anchors.verticalCenter: parent.verticalCenter
+
+        barCount: root.settings.mediaWaveBars
+        barWidth: root.settings.mediaWaveBarWidth
+        barSpacing: root.settings.mediaWaveBarSpacing
+        maxHeight: root.decor.waveHeight
+        restHeight: 2.5
+
+        playing: root.mediaPlaying
+        color: root.settings.mediaTinted(root.settings.idleColors.clockColor, 1.0)
+
+        opacity: root.mediaVisible ? 1.0 : 0.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
     Column {
         id: contentColumn
 
-        anchors.centerIn: parent
+        x: root.contentLeft + root.leadingWidth
+        anchors.verticalCenter: parent.verticalCenter
 
         // Optical vertical alignment.
         anchors.verticalCenterOffset:
             -root.opticalOffset
             * root.progress
 
-        width: root.width
+        width: root.currentTextWidth
 
         spacing:
             root.currentDateSpacing
@@ -212,7 +311,7 @@ Item {
 
             revealProgress: root.progress
 
-            width: root.width
+            width: parent.width
             height: root.currentDateHeight
         }
     }

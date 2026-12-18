@@ -368,6 +368,7 @@ PanelWindow {
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
             property bool idleMediaMiniEnabled: true
+            property int idleMediaArtPadding: 3
             property bool mediaAccentEnabled: true
         }
     }

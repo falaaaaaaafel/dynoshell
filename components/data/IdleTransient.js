@@ -55,24 +55,16 @@ function mediaPresent(title) {
     return String(title || "").trim() !== ""
 }
 
-// The media player stays on the idle surface for as long as a track exists.
-// Hovering the idle surface shows the clock and date instead.
-function visibleMode(mode, hovered) {
-    return mode === "media" && hovered ? "" : mode
+// Only the level HUD replaces the idle content. The media player is not a
+// mode: its cover and waveform decorate the idle surface (see IdleContent).
+function pickMode(hudActive) {
+    return hudActive ? "hud" : ""
 }
 
-// HUD has priority over the media display.
-function pickMode(hudActive, mediaActive) {
-    return hudActive ? "hud" : mediaActive ? "media" : ""
-}
-
-// Width/height of the idle surface for a mode, from the settings numbers.
+// Width/height of the idle surface while a mode is shown (null otherwise).
 function surfaceSize(mode, sizes) {
     if (mode === "hud")
         return { width: sizes.hudWidth, height: sizes.pillHeight }
-
-    if (mode === "media")
-        return { width: sizes.mediaWidth, height: sizes.mediaHeight }
 
     return null
 }

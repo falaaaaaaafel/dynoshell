@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Services.UPower
 import QtQuick
 import "../layout"
+import "../media"
 
 Item {
     id: root
@@ -13,7 +14,9 @@ Item {
     // Currently active popup module.
     property string activeModuleId: ""
 
-    // Mini media player (IdleTransientManager); hidden when absent.
+    // Mini media player (IdleTransientManager): the cover sits on the left end
+    // and the waveform on the right end of the module, like on the idle surface.
+    // Both take no room without a track.
     property bool mediaPresent: false
     property bool mediaPlaying: false
     property url mediaArtUrl: ""
@@ -81,9 +84,28 @@ Item {
     // MODULE DIMENSIONS
     // =================================
 
+    // Same cover and waveform size as the idle surface; the taller module
+    // keeps the cover concentric with the rounded end.
+    readonly property var decor:
+        settings.mediaDecor(settings.pillHeight, 0)
+
+    readonly property real mediaEdge:
+        (settings.moduleHeight - decor.art) / 2
+
+    readonly property real leadingWidth:
+        mediaPresent
+        ? mediaEdge + decor.art + settings.itemSpacing
+        : settings.moduleHorizontalPadding
+
+    readonly property real trailingWidth:
+        mediaPresent
+        ? settings.itemSpacing + settings.mediaWaveWidth + mediaEdge
+        : settings.moduleHorizontalPadding
+
     implicitWidth:
-        moduleRow.implicitWidth
-        + settings.moduleHorizontalPadding * 2
+        leadingWidth
+        + moduleRow.implicitWidth
+        + trailingWidth
 
     implicitHeight: settings.moduleHeight
 
@@ -97,8 +119,9 @@ Item {
         width: implicitWidth
         height: parent.height
 
-        // Always center the same-width module group.
-        x: (parent.width - width) / 2
+        // Always center the same-width module group (cover and waveform
+        // included) and keep it beside the cover.
+        x: (parent.width - root.implicitWidth) / 2 + root.leadingWidth
         y: 0
 
         // Never distribute extra surface width into gaps.
@@ -200,23 +223,6 @@ Item {
                 root.moduleRequested(requestedId)
         }
 
-        // Mini media player (cover + waveform); takes no room without a track.
-        MediaPill {
-
-            id: mediaPill
-
-            settings: root.settings
-
-            present: root.mediaPresent
-            playing: root.mediaPlaying
-            artUrl: root.mediaArtUrl
-
-            active: root.activeModuleId === "control-centre"
-
-            onActivated: (requestedId) =>
-                root.moduleRequested(requestedId)
-        }
-
         // Control Centre
         ModuleButton {
 
@@ -233,5 +239,99 @@ Item {
                 root.moduleRequested(requestedId)
         }
 
+    }
+
+    // =================================
+    // MEDIA: COVER (LEFT) AND WAVEFORM (RIGHT)
+    // =================================
+
+    readonly property real contentLeft:
+        (width - implicitWidth) / 2
+
+    readonly property bool mediaHighlighted:
+        coverHover.hovered
+        || waveHover.hovered
+        || coverTap.pressed
+        || waveTap.pressed
+        || root.activeModuleId === "control-centre"
+
+    CircleArtwork {
+        settings: root.settings
+
+        x: root.contentLeft + root.mediaEdge
+        anchors.verticalCenter: parent.verticalCenter
+
+        diameter: root.decor.art
+        source: root.mediaArtUrl
+
+        glyphColor: root.settings.pillColors.moduleIconColor
+
+        visible: root.mediaPresent
+        opacity: root.mediaPlaying ? 1.0 : 0.7
+    }
+
+    Waveform {
+        settings: root.settings
+
+        x: root.contentLeft + root.implicitWidth - root.mediaEdge - width
+        anchors.verticalCenter: parent.verticalCenter
+
+        barCount: root.settings.mediaWaveBars
+        barWidth: root.settings.mediaWaveBarWidth
+        barSpacing: root.settings.mediaWaveBarSpacing
+        maxHeight: root.decor.waveHeight
+        restHeight: 2.5
+
+        visible: root.mediaPresent
+        playing: root.mediaPlaying
+
+        color: root.mediaHighlighted
+            ? root.settings.pillColors.activeColor
+            : root.settings.mediaTinted(root.settings.pillColors.moduleIconColor, 1.0)
+    }
+
+    // Clicking the cover or the waveform opens the Control Centre.
+    Item {
+        x: root.contentLeft
+        width: root.leadingWidth
+        height: parent.height
+
+        visible: root.mediaPresent
+
+        TapHandler {
+            id: coverTap
+
+            acceptedButtons: Qt.LeftButton
+
+            onTapped: root.moduleRequested("control-centre")
+        }
+
+        HoverHandler {
+            id: coverHover
+
+            cursorShape: Qt.PointingHandCursor
+        }
+    }
+
+    Item {
+        x: root.contentLeft + root.implicitWidth - root.trailingWidth
+        width: root.trailingWidth
+        height: parent.height
+
+        visible: root.mediaPresent
+
+        TapHandler {
+            id: waveTap
+
+            acceptedButtons: Qt.LeftButton
+
+            onTapped: root.moduleRequested("control-centre")
+        }
+
+        HoverHandler {
+            id: waveHover
+
+            cursorShape: Qt.PointingHandCursor
+        }
     }
 }

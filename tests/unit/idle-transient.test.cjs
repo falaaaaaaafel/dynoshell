@@ -37,19 +37,13 @@ check(() => assert.equal(m.mediaPresent('  '), false));
 check(() => assert.equal(m.mediaPresent(''), false));
 check(() => assert.equal(m.mediaPresent(undefined), false));
 check(() => assert.equal(m.mediaPresent(null), false));
-// Hover reveals the clock; the HUD is never hidden by hover.
-check(() => assert.equal(m.visibleMode('media', true), ''));
-check(() => assert.equal(m.visibleMode('media', false), 'media'));
-check(() => assert.equal(m.visibleMode('hud', true), 'hud'));
-check(() => assert.equal(m.visibleMode('', true), ''));
-
-check(() => assert.equal(m.pickMode(true, true), 'hud'));            // the HUD has priority
-check(() => assert.equal(m.pickMode(true, false), 'hud'));
-check(() => assert.equal(m.pickMode(false, true), 'media'));
-check(() => assert.equal(m.pickMode(false, false), ''));
-const sizes = { hudWidth: 220, pillHeight: 30, mediaWidth: 300, mediaHeight: 54 };
+// Only the HUD is a mode; media decorates the idle surface.
+check(() => assert.equal(m.pickMode(true), 'hud'));
+check(() => assert.equal(m.pickMode(false), ''));
+check(() => assert.equal(m.visibleMode, undefined));                   // hover no longer swaps the player for the clock
+const sizes = { hudWidth: 220, pillHeight: 30 };
 check(() => assert.deepEqual(plain(m.surfaceSize('hud', sizes)), { width: 220, height: 30 }));
-check(() => assert.deepEqual(plain(m.surfaceSize('media', sizes)), { width: 300, height: 54 }));
+check(() => assert.equal(m.surfaceSize('media', sizes), null));
 check(() => assert.equal(m.surfaceSize('', sizes), null));
 
 console.log(`IdleTransient tests passed (${cases} cases).`);

@@ -80,7 +80,8 @@ PREFS_PROPS
         property string mediaArtist: "Artist"
         property url mediaArtUrl: ""
         property bool mediaPlaying: true
-        readonly property bool mediaActive: mode === "media"
+        property bool mediaVisible: false
+        readonly property bool mediaActive: mediaVisible
     }
 
     // ---- helpers --------------------------------------------------------
@@ -126,8 +127,11 @@ PREFS_PROPS
                        controlCentre: island.controlCentreClosing },
             activeModuleId: island.activeModuleId,
             live: { mode: island.idleTransient ? island.idleTransient.mode : "",
-                    hudW: appSettings.idleHudWidth, mediaW: appSettings.idleMediaWidth,
-                    mediaH: appSettings.idleMediaHeight, pillH: appSettings.pillHeight },
+                    mediaVisible: island.idleTransient ? island.idleTransient.mediaVisible : false,
+                    hudW: appSettings.idleHudWidth, pillH: appSettings.pillHeight,
+                    mediaExtraW: appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading
+                        + appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).trailing
+                        - appSettings.horizontalPadding * 2 },
             viewports: vps
         }
     }
@@ -154,7 +158,11 @@ PREFS_PROPS
         else if (a === "none") activePopup = ""
         else if (a.indexOf("req:") === 0) request(a.substring(4))
         else if (a.indexOf("live:") === 0) {
-            liveMock.mode = a.substring(5) === "none" ? "" : a.substring(5)
+            const kind = a.substring(5)
+            // "media" shows the player and ends any HUD; "hud" keeps the player; "none" clears both.
+            liveMock.mode = kind === "hud" ? "hud" : ""
+            if (kind === "media") liveMock.mediaVisible = true
+            if (kind === "none") liveMock.mediaVisible = false
             island.idleTransient = liveMock
         }
         else if (a.indexOf("cfg:") === 0) {

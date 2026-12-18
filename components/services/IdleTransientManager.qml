@@ -3,8 +3,8 @@ import "../data/IdleTransient.js" as IdleTransient
 
 // Live idle states: the level HUD (short-lived: volume / brightness changed)
 // and the mini media player (lasts while a track exists, playing or paused).
-// The idle surface reads `mode` ("hud", "media" or "") and the matching data;
-// nothing else here touches the layout.
+// The idle surface reads `mode` ("hud" or ""), `mediaVisible` and the matching
+// data; nothing else here touches the layout.
 QtObject {
     id: root
 
@@ -29,12 +29,13 @@ QtObject {
     readonly property bool mediaActive:
         IdleTransient.mediaPresent(root.mediaTitle)
 
+    // Cover and waveform on the idle surface and the pill module.
+    readonly property bool mediaVisible:
+        root.mediaActive && root.mediaEnabled
+
     readonly property string mode:
         root.idleActive
-        ? IdleTransient.pickMode(
-            root.hudActive && root.hudEnabled,
-            root.mediaActive && root.mediaEnabled
-        )
+        ? IdleTransient.pickMode(root.hudActive && root.hudEnabled)
         : ""
 
     property var hud: ({ kind: "volume", percent: 0, icon: "volume", label: "" })

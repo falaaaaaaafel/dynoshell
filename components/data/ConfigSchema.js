@@ -63,6 +63,7 @@ var SCHEMA = [
     // Saved profiles: one JSON object { name: values } (see ConfigStore.js).
     { k: "idleHudEnabled", t: "bool", d: true },
     { k: "idleMediaMiniEnabled", t: "bool", d: true },
+    { k: "idleMediaArtPadding", t: "int", d: 3, min: 0, max: 8 },
     { k: "clipboardRecordingEnabled", t: "bool", d: true },
     { k: "mediaAccentEnabled", t: "bool", d: true },
     { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },

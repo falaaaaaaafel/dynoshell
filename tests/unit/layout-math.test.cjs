@@ -75,4 +75,20 @@ check(() => near(m.opticalBalanceOffset(3, 7), -2, 'content moves down'));
 check(() => near(m.opticalBalanceOffset(5, 5), 0, 'balanced content stays'));
 check(() => near(m.opticalBalanceOffset('x', undefined), 0, 'garbage is zero'));
 
+// Media decoration (cover left, waveform right)
+check(() => {
+    const d = m.mediaDecor(30, 3, 8, 10, 22.5);
+    assert.equal(d.art, 24); assert.equal(d.padding, 3);
+    assert.equal(d.leading, 3 + 24 + 8);
+    near(d.trailing, 8 + 22.5 + 10, 'trailing');
+    assert.equal(d.waveHeight, 19);
+});
+check(() => assert.equal(m.mediaDecor(30, 0, 8, 10, 20).art, 30));                // no padding: cover fills the height
+check(() => assert.equal(m.mediaDecor(30, 99, 8, 10, 20).art, 8));                // the cover never vanishes
+check(() => assert.equal(m.mediaDecor(30, -4, 8, 10, 20).padding, 0));
+check(() => {
+    const d = m.mediaDecor('x', undefined, 'y', null, NaN);
+    for (const [k, v] of Object.entries(d)) assert.ok(Number.isFinite(v), `mediaDecor.${k} is not finite`);
+});
+
 console.log(`LayoutMath tests passed (${cases} cases).`);
