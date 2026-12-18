@@ -981,6 +981,70 @@ Item {
             }
 
             Text {
+                text: "Control Centre"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            SettingsChoice {
+                settings: root.settings
+
+                title: "Caffeine turns itself off after"
+                options: [
+                    { value: "0", label: "Never" },
+                    { value: "30", label: "30 min" },
+                    { value: "60", label: "1 hour" },
+                    { value: "120", label: "2 hours" }
+                ]
+
+                value: String(root.preferences.caffeineAutoStopMinutes)
+
+                onValueEdited: nextValue =>
+                    root.preferences.caffeineAutoStopMinutes = Number(nextValue)
+            }
+
+            SettingsToggle {
+                settings: root.settings
+
+                title: "Do Not Disturb schedule"
+                description: "Turn Do Not Disturb on and off automatically. Do Not Disturb you switched on yourself is left alone when the window ends."
+
+                value: root.preferences.dndScheduleEnabled
+
+                onValueEdited: value =>
+                    root.preferences.dndScheduleEnabled = value
+            }
+
+            SettingsTextField {
+                settings: root.settings
+
+                title: "Schedule starts at"
+                description: "24-hour time, e.g. 22:00."
+                placeholder: "22:00"
+                maximumLength: 5
+
+                value: root.preferences.dndScheduleStart
+
+                onValueEdited: nextValue =>
+                    root.preferences.dndScheduleStart = nextValue
+            }
+
+            SettingsTextField {
+                settings: root.settings
+
+                title: "Schedule ends at"
+                description: "If this is earlier than the start, the window crosses midnight."
+                placeholder: "07:00"
+                maximumLength: 5
+
+                value: root.preferences.dndScheduleEnd
+
+                onValueEdited: nextValue =>
+                    root.preferences.dndScheduleEnd = nextValue
+            }
+
+            Text {
                 text: "Weather"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20

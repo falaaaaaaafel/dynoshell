@@ -10,6 +10,7 @@ import Quickshell.Wayland
 import "components/theme"
 import "components/popup"
 import "components/notifications"
+import "components/data/IpcRoutes.js" as IpcRoutes
 
 
 PanelWindow {
@@ -136,6 +137,72 @@ PanelWindow {
     }
 
     // =================================
+    // COMMAND-LINE CONTROL (qs ipc)
+    // =================================
+    //
+    //   qs ipc call island toggle spotlight     (dashboard, spotlight, calendar,
+    //                                            weather, power, input, control-centre)
+    //   qs ipc call island close
+    //   qs ipc call island settings
+    //   qs ipc call toggles dnd | caffeine | screenshot | recording
+    //
+    // Bind these in Hyprland, e.g.
+    //   bind = SUPER, space, exec, qs ipc call island toggle spotlight
+
+    IpcHandler {
+        target: "island"
+
+        function toggle(popup: string): void {
+            const id = IpcRoutes.resolvePopup(popup)
+
+            if (id === "") {
+                console.warn(
+                    "[Ipc] Unknown popup:", popup,
+                    "- expected one of:", IpcRoutes.names().join(", ")
+                )
+                return
+            }
+
+            if (!island.moduleOpen)
+                island.openModules()
+
+            panel.activePopup =
+                panel.activePopup === id
+                ? ""
+                : id
+        }
+
+        function close(): void {
+            panel.activePopup = ""
+            island.closeModules()
+        }
+
+        function settings(): void {
+            panel.settingsWindowOpen = true
+        }
+    }
+
+    IpcHandler {
+        target: "toggles"
+
+        function dnd(): void {
+            controlCentreManager.toggleQuickDnd()
+        }
+
+        function caffeine(): void {
+            controlCentreManager.toggleQuickCaffeine()
+        }
+
+        function screenshot(): void {
+            controlCentreManager.captureQuickScreenshot()
+        }
+
+        function recording(): void {
+            controlCentreManager.toggleQuickRecording()
+        }
+    }
+
+    // =================================
     // PERSISTENT USER PREFERENCES
     // =================================
 
@@ -195,6 +262,12 @@ PanelWindow {
 
             property real motionSpeed: 1.15
             property string motionPreset: "snappy"
+
+            // Control Centre automation (Settings > Popups).
+            property bool dndScheduleEnabled: false
+            property string dndScheduleStart: "22:00"
+            property string dndScheduleEnd: "07:00"
+            property int caffeineAutoStopMinutes: 0
 
             // Weather (Settings > Popups). Neutral default location.
             property string weatherLocationName: "Jakarta, Indonesia"

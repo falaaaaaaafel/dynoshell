@@ -24,6 +24,20 @@ scripts/install.sh              # -> ~/.config/quickshell/dynamic-island-lab
 `MacTahoe-blue` (see `//@ pragma IconTheme` in `shell.qml`) is a **system** icon theme used for tray and
 application icons. It is not bundled; install it from your distribution or change the pragma.
 
+## Control from the command line
+
+Bind shell actions in Hyprland through Quickshell's IPC:
+
+```text
+bind = SUPER, space, exec, qs ipc call island toggle spotlight
+bind = SUPER, C, exec, qs ipc call island toggle control-centre
+qs ipc call island close
+qs ipc call toggles caffeine        # also: dnd, screenshot, recording
+```
+
+Popup names: `dashboard`, `spotlight`, `calendar`, `weather`, `power`, `input`, `control-centre`. If more than
+one shell instance runs, add `--newest` or `--pid`; see `qs ipc --help`.
+
 ## Preferences
 
 Preferences edited in the Settings window are written to `settings.json` next to `shell.qml`

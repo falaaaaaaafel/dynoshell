@@ -12,6 +12,7 @@ scripts/run-tests.sh          # everything below that can run without Quickshell
 | Unit tests | `node tests/unit/<name>.test.cjs` | `Calculator`, `ColorMath`, `LayoutMath`, `PaletteCatalog`, `OsLogoCatalog` behaviour | Anything that needs the QML engine |
 | Shell syntax | `bash -n scripts/*.sh` | Scripts parse | Script behaviour (the install/upgrade path was exercised once in a sandbox HOME; there is no automated test) |
 | Weather service | `python3 -I tests/harness/weather_service_test.py --python <python-with-PySide6>` | The real `WeatherManager` against a local fake Open-Meteo server: success, caching, not found, HTTP error, invalid JSON, incomplete data, empty location, settings change, stale-response handling | Real network behaviour, real API schema changes |
+| Toggles service | `python3 -I tests/harness/toggles_service_test.py --python <python-with-PySide6>` | The real `QuickToggleManager` against a fake `Quickshell.Io` (stubs/Quickshell/Io) and a fake Mako: DND schedule (window opens/closes, user-enabled DND left alone, invalid times, disabling) and Caffeine auto-stop | Real `makoctl`/`systemd-inhibit` behaviour |
 | Harness | `python3 -I tests/harness/run.py --python <python-with-PySide6>` | The real `Island`, `IslandSettings` and popup layers settle correctly for 4 scripted scenarios (196-step popup matrix, reduced motion, auto-close, size settings) | See below |
 | qmllint | `qmllint` (Qt 6) | Syntax and many type errors | Quickshell types are unknown to a stock Qt install, so expect hundreds of `unqualified`/`import` warnings; compare against a baseline rather than expecting zero |
 
@@ -46,6 +47,8 @@ state machine, not a substitute for running the shell.
 3. Toggle Animations off and Reduced motion in Settings and repeat (2) (the regression the harness covers
    only in mocked form).
 4. Change a setting, restart, confirm it persisted; delete `settings.json` and confirm a clean first start.
-5. Notification banner and centre with Mako; DND; screenshot and recording; clipboard history.
-6. Run `scripts/install.sh` twice and confirm `settings.json` survives and a backup exists.
-7. Measure idle CPU/RAM and morph frame time before publishing any number.
+5. `qs ipc call island toggle spotlight` (and the other popup names) from a terminal and from a Hyprland bind;
+   DND schedule across a real window boundary; Caffeine auto-stop.
+6. Notification banner and centre with Mako; DND; screenshot and recording; clipboard history.
+7. Run `scripts/install.sh` twice and confirm `settings.json` survives and a backup exists.
+8. Measure idle CPU/RAM and morph frame time before publishing any number.

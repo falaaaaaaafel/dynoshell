@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Added
+- `qs ipc` control: `island toggle <popup>`, `island close`, `island settings`, and `toggles dnd|caffeine|screenshot|recording`
+  (see README). Popup names are resolved by the pure `IpcRoutes.js`.
+- Do Not Disturb schedule (Settings > Popups): start/end time, overnight windows supported; it only switches off
+  what it switched on itself. Pure logic in `DndSchedule.js`.
+- Caffeine auto-stop (Never, 30 min, 1 h, 2 h).
+- Tests: `DndSchedule`, `IpcRoutes`, and a service test of the real `QuickToggleManager` against a fake
+  `Quickshell.Io` (new test stubs under `tests/harness/stubs/Quickshell/Io`).
 - Control Centre: volume slider with mute (click the icon) and brightness slider (never below 5 %), backed by
   `SystemLevelsManager` (`wpctl`, `brightnessctl`) and the pure `SystemLevels.js`. A row is dimmed and shows
   "n/a" when its tool is missing. The collapsed Control Centre is 108 px taller (`controlCentreLevelsHeight`).

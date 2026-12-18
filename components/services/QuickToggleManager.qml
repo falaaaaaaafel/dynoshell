@@ -1,6 +1,7 @@
 
 import QtQuick
 import Quickshell.Io
+import "../data/DndSchedule.js" as DndSchedule
 
 QtObject {
     id: root
@@ -157,6 +158,64 @@ QtObject {
             activeModes.indexOf(
                 root.settings.controlCentreDndMode
             ) >= 0
+
+        root.dndStateChecked = true
+    }
+
+    // =================================
+    // DND SCHEDULE
+    // =================================
+
+    // The schedule only undoes what it did itself: DND that the user turned
+    // on by hand is never switched off when the window ends.
+    property bool dndStateChecked: false
+    property bool scheduleWindowWasActive: false
+    property bool scheduleTurnedDndOn: false
+
+    function evaluateDndSchedule() {
+        if (!root.settings.dndScheduleEnabled) {
+            root.scheduleWindowWasActive = false
+            root.scheduleTurnedDndOn = false
+            return
+        }
+
+        // Read the real state first; decide on the next tick.
+        if (!root.dndStateChecked || root.dndBusy) {
+            root.refreshDndState()
+            return
+        }
+
+        const active = DndSchedule.isActive(
+            DndSchedule.minutesOfDay(new Date()),
+            DndSchedule.parseTime(root.settings.dndScheduleStart),
+            DndSchedule.parseTime(root.settings.dndScheduleEnd)
+        )
+
+        if (active === root.scheduleWindowWasActive)
+            return
+
+        if (active) {
+            if (!root.dndEnabled) {
+                root.scheduleTurnedDndOn = true
+                root.toggleDnd()
+            }
+        } else if (root.scheduleTurnedDndOn) {
+            if (root.dndEnabled)
+                root.toggleDnd()
+
+            root.scheduleTurnedDndOn = false
+        }
+
+        root.scheduleWindowWasActive = active
+    }
+
+    property var dndScheduleTimer: Timer {
+        interval: 20000
+        repeat: true
+        running: root.settings.dndScheduleEnabled
+        triggeredOnStart: true
+
+        onTriggered: root.evaluateDndSchedule()
     }
 
     function refreshDndState() {
@@ -186,6 +245,7 @@ QtObject {
     function toggleCaffeine() {
 
         if (caffeineProcess.running) {
+            root.caffeineAutoStopTimer.stop()
             root.caffeineStopRequested = true
             caffeineProcess.running = false
             return
@@ -197,6 +257,25 @@ QtObject {
             root.settings.controlCentreCaffeineCommand
 
         caffeineProcess.running = true
+
+        // Optional automatic stop (Settings > Popups).
+        const minutes = Number(root.settings.caffeineAutoStopMinutes)
+
+        if (minutes > 0) {
+            root.caffeineAutoStopTimer.interval = minutes * 60 * 1000
+            root.caffeineAutoStopTimer.restart()
+        }
+    }
+
+    property var caffeineAutoStopTimer: Timer {
+        repeat: false
+
+        onTriggered: {
+            if (caffeineProcess.running) {
+                root.caffeineStopRequested = true
+                caffeineProcess.running = false
+            }
+        }
     }
 
     // =================================
@@ -394,6 +473,7 @@ QtObject {
             }
 
             root.caffeineStopRequested = false
+            root.caffeineAutoStopTimer.stop()
         }
     }
 

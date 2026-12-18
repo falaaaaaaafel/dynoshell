@@ -50,12 +50,13 @@ Ordered by value for the effort. Items marked *(service exists)* only need UI wi
    `XDG_PICTURES_DIR` environment variable, which is not normally exported).
 
 ### Usability
-10. **Keyboard access**: global shortcuts / `IpcHandler` commands (`qs ipc call island toggle spotlight`) so
-    popups can be opened from Hyprland binds; Escape and arrow-key navigation inside every popup.
-11. **Do Not Disturb schedule and focus modes**; a timer for Caffeine.
+10. ~~IPC commands for Hyprland binds~~ and ~~DND schedule / Caffeine timer~~ — done. Still open: Escape and arrow-key
+    navigation inside every popup.
+11. **Focus modes** (named bundles such as DND + Caffeine).
 12. **Calendar events** (read-only, e.g. via an ICS file or `khal`) and a world-clock row.
 13. **Battery health, power-profile switching** (`powerprofilesctl`) in the Power popup.
-14. **VPN / hotspot / airplane-mode toggles** in the Control Centre.
+14. **VPN / hotspot / airplane-mode toggles** in the Control Centre. Needs a `nmcli`/`rfkill` service, new icons
+    and a wider toggle row (it holds five buttons today).
 15. **Clipboard**: pin items, search, privacy mode (do not record).
 16. **Accessibility**: a font-scale setting and a contrast-ratio check in the palette unit tests.
 
