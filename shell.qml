@@ -924,6 +924,8 @@ PanelWindow {
         suppressDaemonBanners:
             userPreferences.notificationSuppressDaemonBanners
 
+        dndActive: controlCentreManager.quickToggleDndEnabled
+
         onMutedAppsEdited: text =>
             userPreferences.notificationMutedApps = text
     }

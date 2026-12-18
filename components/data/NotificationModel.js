@@ -152,3 +152,22 @@ var BANNER_MODE = "dynoshell"
 function suppressCommand(enable) {
     return ["makoctl", "mode", enable ? "-a" : "-r", BANNER_MODE]
 }
+
+// Mako reports urgency as 0/1/2 or as a word, depending on the version.
+function isCritical(item) {
+    var urgency = item ? item.urgency : undefined
+
+    return Number(urgency) === 2 || String(urgency || "").toLowerCase() === "critical"
+}
+
+// Which new notifications may raise a banner. Muted applications never do.
+// While Do Not Disturb is on only critical ones do (they are meant to break
+// through); everything still reaches the history.
+function bannerCandidates(items, mutedText, dnd) {
+    return (Array.isArray(items) ? items : []).filter(function (item) {
+        if (isMuted(mutedText, item.app))
+            return false
+
+        return !dnd || isCritical(item)
+    })
+}

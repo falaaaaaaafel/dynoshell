@@ -77,4 +77,17 @@ for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'v
     });
 }
 
+// Banner candidates: mute and Do Not Disturb
+const inbox = [{ id: 1, app: 'Mail', urgency: 1 }, { id: 2, app: 'Slack', urgency: 1 }, { id: 3, app: 'Alarm', urgency: 2 }, { id: 4, app: 'Sys', urgency: 'critical' }];
+const ids = (list) => plain(list).map(i => i.id);
+check(() => assert.deepEqual(ids(m.bannerCandidates(inbox, '[]', false)), [1, 2, 3, 4]));
+check(() => assert.deepEqual(ids(m.bannerCandidates(inbox, '["slack"]', false)), [1, 3, 4]));
+check(() => assert.deepEqual(ids(m.bannerCandidates(inbox, '[]', true)), [3, 4]));                 // DND: only critical
+check(() => assert.deepEqual(ids(m.bannerCandidates(inbox, '["Alarm"]', true)), [4]));             // mute still wins
+check(() => assert.deepEqual(ids(m.bannerCandidates(undefined, '[]', true)), []));
+check(() => assert.equal(m.isCritical({ urgency: '2' }), true));
+check(() => assert.equal(m.isCritical({ urgency: 'CRITICAL' }), true));
+check(() => assert.equal(m.isCritical({ urgency: 0 }), false));
+check(() => assert.equal(m.isCritical({}), false));
+
 console.log(`NotificationModel tests passed (${cases} cases).`);

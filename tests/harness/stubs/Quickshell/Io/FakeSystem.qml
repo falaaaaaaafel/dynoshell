@@ -8,6 +8,7 @@ QtObject {
 
     property var log: []
     property bool dndOn: false
+    property string notificationsJson: "[]"   // what `makoctl list -j` prints
     property var longRunning: []
 
     // Screen brightness / volume model (SystemLevelsManager tests).
@@ -20,7 +21,7 @@ QtObject {
     property var held: []
 
     function reset() {
-        log = []; dndOn = false; longRunning = []
+        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; holdSets = false; held = []
     }
@@ -60,6 +61,10 @@ QtObject {
 
         if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd.length === 2) {
             finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
+        } else if (cmd[0] === "makoctl" && cmd[1] === "list") {
+            finish(proc, 0, notificationsJson)
+        } else if (cmd[0] === "dbus-monitor" || cmd[0] === "pactl") {
+            longRunning.push(proc)
         } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd[2] === "-t") {
             dndOn = !dndOn
             finish(proc, 0)

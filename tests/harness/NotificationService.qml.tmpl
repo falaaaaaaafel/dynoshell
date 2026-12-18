@@ -1,0 +1,88 @@
+import QtQuick
+import Quickshell.Io
+import "project/components/services"
+
+// Drives the REAL NotificationManager together with the REAL QuickToggleManager,
+// wired as in shell.qml (dndActive follows the Do Not Disturb toggle).
+Item {
+    id: stage
+    signal finished()
+
+    function hhmm(offsetMinutes) {
+        const d = new Date(Date.now() + offsetMinutes * 60000)
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
+    }
+
+    QtObject {
+        id: fakeSettings
+        property string controlCentreDndMode: "do-not-disturb"
+        property var controlCentreDndQueryCommand: ["makoctl", "mode"]
+        property var controlCentreDndToggleCommand: ["makoctl", "mode", "-t", "do-not-disturb"]
+        property var controlCentreCaffeineCommand: ["systemd-inhibit", "--what=idle", "sleep", "infinity"]
+        property bool dndScheduleEnabled: false
+        property string dndScheduleStart: "22:00"
+        property string dndScheduleEnd: "07:00"
+        property int caffeineAutoStopMinutes: 0
+        property bool controlCentreRecordingMicEnabled: false
+        property int controlCentreRecordingStopSignal: 2
+    }
+
+    QuickToggleManager { id: toggles; settings: fakeSettings }
+
+    NotificationManager {
+        id: notifications
+        dndActive: toggles.dndEnabled
+        suppressDaemonBanners: false
+    }
+
+    property var inbox: []
+
+    function post(id, app, urgency) {
+        inbox = inbox.concat([{ id: id, app_name: app, summary: "s" + id, body: "", urgency: urgency, actions: {} }])
+        FakeSystem.notificationsJson = JSON.stringify(inbox)
+        notifications.refresh()
+    }
+
+    function snap(label) {
+        console.log("RESULT " + JSON.stringify({
+            label: label, dnd: toggles.dndEnabled, banner: notifications.bannerVisible,
+            bannerId: notifications.bannerNotification ? notifications.bannerNotification.id : -1,
+            history: notifications.notifications.length
+        }))
+    }
+
+    property var steps: [
+        { name: "startup-snapshot-is-silent", run: () => {} },
+        { name: "normal-banner-without-dnd", run: () => post(1, "Mail", 1) },
+        { name: "close-banner", run: () => notifications.closeBanner() },
+        { name: "manual-dnd-on", run: () => { FakeSystem.dndOn = true; toggles.refreshDndState() } },
+        { name: "dnd-holds-banner-keeps-history", run: () => post(3, "Chat", 1) },
+        { name: "critical-breaks-through-dnd", run: () => post(4, "Alarm", 2) },
+        { name: "dnd-off", run: () => { FakeSystem.dndOn = false; toggles.refreshDndState(); notifications.closeBanner() } },
+        { name: "banner-before-dnd", run: () => post(5, "Chat", 1) },
+        { name: "dnd-on-closes-visible-banner", run: () => { FakeSystem.dndOn = true; toggles.refreshDndState() } },
+        { name: "dnd-off-again", run: () => { FakeSystem.dndOn = false; toggles.refreshDndState() } },
+        { name: "schedule-window-opens", run: () => {
+            fakeSettings.dndScheduleStart = hhmm(-5); fakeSettings.dndScheduleEnd = hhmm(60)
+            fakeSettings.dndScheduleEnabled = true; toggles.evaluateDndSchedule() } },
+        { name: "scheduled-dnd-holds-banner", run: () => post(6, "Chat", 1) }
+    ]
+
+    property int index: -1
+
+    Timer {
+        id: pump
+        interval: 200
+        repeat: false
+        onTriggered: { stage.snap(stage.steps[stage.index].name); stage.next() }
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        steps[index].run()
+        pump.restart()
+    }
+
+    Component.onCompleted: Qt.callLater(next)
+}

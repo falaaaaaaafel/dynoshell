@@ -42,6 +42,24 @@ QtObject {
     }
 
     // =================================
+    // DO NOT DISTURB
+    // =================================
+
+    // Bound to the Do Not Disturb toggle (manual or scheduled). While it is
+    // on, only critical notifications raise a banner; the history still
+    // collects everything.
+    property bool dndActive: false
+
+    onDndActiveChanged: {
+        if (
+            root.dndActive
+            && root.bannerNotification
+            && !NotificationModel.isCritical(root.bannerNotification)
+        )
+            root.closeBanner()
+    }
+
+    // =================================
     // DAEMON BANNER SUPPRESSION
     // =================================
 
@@ -250,8 +268,10 @@ QtObject {
                     root.lastError = ""
 
                     // No banner for the initial snapshot or muted applications.
-                    const bannerCandidates = newNotifications.filter(
-                        item => !root.isAppMuted(item.app)
+                    const bannerCandidates = NotificationModel.bannerCandidates(
+                        newNotifications,
+                        root.mutedAppsText,
+                        root.dndActive
                     )
 
                     if (
