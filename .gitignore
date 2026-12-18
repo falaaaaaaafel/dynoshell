@@ -1,0 +1,16 @@
+# Local runtime/debug output
+*.log
+*.qslog
+*.core
+core.*
+
+# Build and package output
+build/
+dist/
+*.zip
+*.tar.gz
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,1150 @@
+import QtQuick
+import "../layout"
+import "."
+import "../theme/PaletteCatalog.js" as PaletteCatalog
+import "../theme"
+import "pages"
+import "../data/OsLogoCatalog.js" as OsLogoCatalog
+import "../popup"
+import "../theme"
+import "../popup"
+
+Item {
+    id: root
+
+    required property var settings
+    required property var preferences
+
+    signal closeRequested()
+
+    property string currentPage: "general"
+
+    onCurrentPageChanged: {
+        pageFlick.contentY = 0
+    }
+
+    readonly property var pages: [
+        { id: "general", label: "General", icon: "general" },
+        { id: "appearance", label: "Appearance", icon: "appearance" },
+        { id: "idle", label: "Idle & Layout", icon: "layout" },
+        { id: "animation", label: "Animation", icon: "animation" },
+        { id: "popups", label: "Popups", icon: "popups" },
+        { id: "shadow", label: "Shadows", icon: "shadow" },
+        { id: "about", label: "About", icon: "about" }
+    ]
+    readonly property real innerInset:
+    root.settings.settingsWindowInset
+
+    readonly property real mainSurfaceX:
+        innerInset
+        + root.settings.settingsSidebarWidth
+        + root.settings.settingsWindowGap
+
+    readonly property real mainContentX:
+        mainSurfaceX
+        + root.settings.settingsPageInset
+    // =================================
+    // BACKDROP
+    // =================================
+
+    Rectangle {
+        anchors.fill: parent
+        color: "#99000000"
+    }
+
+    MouseArea {
+        anchors.fill: parent
+
+        onClicked:
+            root.closeRequested()
+    }
+    
+    //Global Shadow
+    GlobalShadow {
+        anchors.fill: card
+
+        shadowSettings:
+            root.settings.shadowSettings
+
+        cornerRadius:
+            card.radius
+    }
+    // =================================
+    // SETTINGS WINDOW
+    // =================================
+
+    GlobalShadow {
+        anchors.fill: card
+
+        z: 0
+
+        shadowSettings:
+            root.settings.shadowSettings
+
+        cornerRadius:
+            card.radius
+    }
+
+    Rectangle {
+    id: card
+
+    width:
+        Math.min(
+            920,
+            Math.max(320, root.width - 48)
+        )
+
+    height:
+        Math.min(
+            660,
+            Math.max(420, root.height - 48)
+        )
+
+    anchors.centerIn: parent
+
+    radius:
+        root.settings.settingsWindowRadius
+
+    color:
+        root.settings.popupColors.common.surfaceContainer
+        
+        Rectangle {
+        id: mainSurface
+
+        x: root.mainSurfaceX
+        y: root.innerInset
+
+        width:
+            card.width
+            - root.mainSurfaceX
+            - root.innerInset
+
+        height:
+            card.height
+            - root.innerInset * 2
+
+        radius: root.settings.concentricRadius(
+            card.radius,
+            root.innerInset,
+            width,
+            height
+        )
+
+        color:
+            root.settings.popupColors.common.surface
+    }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+
+        // =================================
+        // SIDEBAR BACKGROUND
+        // =================================
+
+        Rectangle {
+            id: sidebarSurface
+
+            x: root.innerInset
+            y: root.innerInset
+
+            width: root.settings.settingsSidebarWidth
+            height: card.height - root.innerInset * 2
+
+            radius: root.settings.concentricRadius(
+                card.radius,
+                root.innerInset,
+                width,
+                height
+            )
+
+            color:
+                root.settings.popupColors.common.surfaceContainerHigh
+        }
+
+        // =================================
+        // SIDEBAR TITLE
+        // =================================
+
+        Text {
+            x: root.innerInset + 14
+            y: 25
+
+            text: "Dynamic Island"
+
+            color: root.settings.popupColors.common.text
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 16
+            font.weight: Font.DemiBold
+        }
+
+        Text {
+            x: root.mainContentX
+            y: 49
+
+            text: "System Settings"
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.pixelSize: 10
+        }
+
+        // =================================
+        // NAVIGATION
+        // =================================
+
+        Column {
+            x: root.innerInset + 12
+            y: 96
+            width: root.settings.settingsSidebarWidth - 24
+
+            spacing: 6
+
+            Repeater {
+                model: root.pages
+
+                delegate: Rectangle {
+                    required property var modelData
+
+                    width: parent.width
+                    height: 40
+
+                    radius: 11
+
+                    color:
+                        root.currentPage === modelData.id
+                        ? root.settings.popupColors.common.accentContainer
+                        : "transparent"
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        spacing: 12
+
+                        AdaptiveIcon {
+                            width: 18
+                            height: 18
+
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            settings: root.settings
+
+                            source:
+                                root.settings.settingsIconSource(modelData.icon)
+
+                            tintColor:
+                                root.settings.popupColors.common.text
+
+                            tintEnabled: true
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            text: modelData.label
+
+                            color: root.settings.popupColors.common.text
+
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+
+                        cursorShape: Qt.PointingHandCursor
+
+                        onClicked:
+                            root.currentPage = modelData.id
+                    }
+                }
+            }
+        }
+
+        // =================================
+        // MAIN HEADER
+        // =================================
+
+        Text {
+            x: 236
+            y: 25
+
+            text: "Settings"
+
+            color: root.settings.popupColors.common.text
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 23
+            font.weight: Font.DemiBold
+        }
+
+        Text {
+            x: 236
+            y: 56
+
+            text: "Customize your Dynamic Island experience."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 10
+        }
+
+        // =================================
+        // CLOSE BUTTON
+        // =================================
+
+        Rectangle {
+            width: 34
+            height: 34
+
+            radius: 17
+
+            x:
+                mainSurface.x
+                + mainSurface.width
+                - root.settings.settingsPageInset
+                - width
+
+            y: root.innerInset + 8
+
+            color:
+                closeHover.hovered
+                ? root.settings.popupColors.common.hover
+                : "transparent"
+
+            Text {
+                anchors.centerIn: parent
+
+                text: "×"
+
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 22
+            }
+
+            HoverHandler {
+                id: closeHover
+            }
+
+            MouseArea {
+                anchors.fill: parent
+
+                cursorShape: Qt.PointingHandCursor
+
+                onClicked:
+                    root.closeRequested()
+            }
+        }
+
+        // =================================
+        // PAGE VIEWPORT
+        // =================================
+
+        Flickable {
+            id: pageFlick
+
+            x: root.mainContentX
+            y: 96
+
+            width:
+                mainSurface.width
+                - root.settings.settingsPageInset * 2
+
+            height:
+                mainSurface.height
+                - (y - mainSurface.y)
+                - root.settings.settingsPageInset
+
+            clip: true
+
+            contentWidth: width
+            contentHeight: pageLoader.height
+
+            boundsBehavior: Flickable.StopAtBounds
+
+            Loader {
+                id: pageLoader
+
+                width: pageFlick.width
+
+                height:
+                    item
+                    ? item.implicitHeight
+                    : 0
+
+                sourceComponent:
+                    root.currentPage === "general"
+                    ? generalPage
+
+                    : root.currentPage === "appearance"
+                    ? appearancePage
+
+                    : root.currentPage === "idle"
+                    ? idlePage
+
+                    : root.currentPage === "animation"
+                    ? animationPage
+
+                    : root.currentPage === "popups"
+                    ? popupPage
+
+                    : root.currentPage === "shadow"
+                    ? shadowPage
+
+                    : aboutPage
+            }
+        }
+
+        // =================================
+        // SETTINGS PAGE EDGE FADE
+        // =================================
+
+        EdgeFade {
+            anchors.fill: pageFlick
+
+            targetView: pageFlick
+
+            surfaceColor:
+                root.settings.popupColors.common.surface
+
+            fadeSize: 32
+            strength: 0.92
+
+            z: 30
+        }
+    }
+
+    // =================================
+    // GENERAL PAGE
+    // =================================
+
+    Component {
+        id: generalPage
+
+        Column {
+            width: pageFlick.width
+            spacing: 18
+
+            Text {
+                text: "General"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Island top offset"
+                description: "Distance between the Island and the top edge."
+
+                value: root.preferences.topOffset
+
+                minimum: 8
+                maximum: 48
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.topOffset = Math.round(value)
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Window spacing"
+                description: "Distance between the Island and tiled application windows."
+
+                value: root.preferences.idleWindowGap
+
+                minimum: 0
+                maximum: 32
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.idleWindowGap = Math.round(value)
+            }
+        }
+    }
+
+    // =================================
+    // APPEARANCE PAGE
+    // =================================
+
+    Component {
+        id: appearancePage
+
+        Column {
+            width: pageFlick.width
+            spacing: 18
+
+            Text {
+                text: "Appearance"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            Text {
+                text: "Appearance mode"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 12
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 8
+
+                Repeater {
+                    model: ["dark", "light"]
+
+                    delegate: Rectangle {
+                        width: 130
+                        height: 42
+
+                        radius: 12
+
+                        color:
+                            root.preferences.appearanceMode === modelData
+                            ? root.settings.popupColors.common.accentContainer
+                            : root.settings.popupColors.common.surfaceContainerHigh
+
+                        Text {
+                            anchors.centerIn: parent
+
+                            text:
+                                modelData === "dark"
+                                ? "Dark"
+                                : "Light"
+
+                            color: root.settings.popupColors.common.text
+                            font.pixelSize: 11
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+
+                            onClicked:
+                                root.preferences.appearanceMode = modelData
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: "Accent theme"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 12
+            }
+
+            Text {
+                text: "Operating System Logo"
+
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 12
+                font.weight: Font.Medium
+            }
+
+            Text {
+                width: parent.width
+
+                text: "Choose the operating system identity displayed on Dynamic Island."
+
+                color: root.settings.popupColors.common.secondaryText
+                font.pixelSize: 10
+                wrapMode: Text.WordWrap
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 10
+
+                Repeater {
+                    model: OsLogoCatalog.entries
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: 116
+                        height: 92
+
+                        radius: 12
+
+                        color:
+                            root.preferences.osLogoId === modelData.id
+                            ? root.settings.popupColors.common.accentContainer
+                            : root.settings.popupColors.common.surfaceContainerHigh
+
+                        border.width:
+                            root.preferences.osLogoId === modelData.id ? 1 : 0
+
+                        border.color:
+                            root.settings.popupColors.common.accent
+
+                        Image {
+                            anchors.top: parent.top
+                            anchors.topMargin: 8
+                            anchors.horizontalCenter: parent.horizontalCenter
+
+                            width: 34
+                            height: 34
+
+                            source:
+                                root.settings.osLogoSourceFor(modelData.id)
+
+                            sourceSize.width: 96
+                            sourceSize.height: 96
+
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                        }
+
+                        Text {
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 8
+
+                            anchors.horizontalCenter: parent.horizontalCenter
+
+                            width: parent.width - 8
+
+                            text: modelData.label
+
+                            horizontalAlignment: Text.AlignHCenter
+
+                            color: root.settings.popupColors.common.text
+
+                            font.pixelSize: 9
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked:
+                                root.preferences.osLogoId = modelData.id
+                        }
+                    }
+                }
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 10
+
+                Repeater {
+                    model: PaletteCatalog.getThemeList()
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: 174
+                        height: 54
+
+                        radius: 13
+
+                        color:
+                            root.preferences.accentThemeId === modelData.id
+                            ? root.settings.popupColors.common.accentContainer
+                            : root.settings.popupColors.common.surfaceContainerHigh
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            spacing: 10
+
+                            Rectangle {
+                                width: 22
+                                height: 22
+
+                                radius: 11
+
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                color:
+                                    PaletteCatalog.getPalette(
+                                        modelData.id,
+                                        root.preferences.appearanceMode
+                                    ).primary
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                text: modelData.label
+
+                                color: root.settings.popupColors.common.text
+                                font.pixelSize: 11
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+
+                            onClicked:
+                                root.preferences.accentThemeId = modelData.id
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // =================================
+    // IDLE & LAYOUT PAGE
+    // =================================
+
+    Component {
+        id: idlePage
+
+        Column {
+            width: pageFlick.width
+            spacing: 18
+
+            Text {
+                text: "Idle & Layout"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Hover magnification"
+                description: "Content scale when the Idle surface is hovered."
+
+                value: root.preferences.hoverContentScale
+
+                minimum: 1.0
+                maximum: 1.4
+                stepSize: 0.01
+                decimals: 2
+                unit: "×"
+
+                onValueEdited: value =>
+                    root.preferences.hoverContentScale = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Vertical content inset"
+
+                value: root.preferences.hoverContentVerticalInset
+
+                minimum: 0
+                maximum: 12
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.hoverContentVerticalInset = Math.round(value)
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Date spacing"
+
+                value: root.preferences.dateSpacing
+
+                minimum: 0
+                maximum: 12
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.dateSpacing = Math.round(value)
+            }
+        }
+    }
+
+    // =================================
+    // ANIMATION PAGE
+    // =================================
+
+    Component {
+        id: animationPage
+
+        Column {
+            width: pageFlick.width
+            spacing: 18
+
+            Text {
+                text: "Animation"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            SettingsToggle {
+                settings: root.settings
+                title: "Enable animations"
+                description: "Enable animated transitions throughout the shell."
+
+                value: root.preferences.animationsEnabled
+
+                onValueEdited: value =>
+                    root.preferences.animationsEnabled = value
+            }
+
+            SettingsToggle {
+                settings: root.settings
+                title: "Reduced motion"
+                description: "Minimize animated movement."
+
+                value: root.preferences.reducedMotion
+
+                onValueEdited: value =>
+                    root.preferences.reducedMotion = value
+            }
+
+            SettingsToggle {
+                settings: root.settings
+                title: "Low resource mode"
+                description: "Reduce visual effects and animation workload."
+
+                value: root.preferences.lowResourceMode
+
+                onValueEdited: value =>
+                    root.preferences.lowResourceMode = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Animation speed"
+
+                value: root.preferences.motionSpeed
+
+                minimum: 0.5
+                maximum: 2.0
+                stepSize: 0.05
+                decimals: 2
+                unit: "×"
+
+                onValueEdited: value =>
+                    root.preferences.motionSpeed = value
+            }
+
+            Text {
+                text: "Motion preset"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 12
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 8
+
+                Repeater {
+                    model: [
+                        { id: "snappy", label: "Snappy" },
+                        { id: "smooth", label: "Smooth" },
+                        { id: "gentle-spring", label: "Gentle spring" }
+                    ]
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: 125
+                        height: 40
+
+                        radius: 12
+
+                        color:
+                            root.preferences.motionPreset === modelData.id
+                            ? root.settings.popupColors.common.accentContainer
+                            : root.settings.popupColors.common.surfaceContainerHigh
+
+                        Text {
+                            anchors.centerIn: parent
+
+                            text: modelData.label
+
+                            color: root.settings.popupColors.common.text
+                            font.pixelSize: 10
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+
+                            onClicked:
+                                root.preferences.motionPreset = modelData.id
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // =================================
+    // POPUP PAGE
+    // =================================
+
+    Component {
+        id: popupPage
+
+        Column {
+            width: pageFlick.width
+            spacing: 18
+
+            Text {
+                text: "Popup geometry"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Dashboard gap"
+
+                value: root.preferences.dashboardPopupGap
+                minimum: 0
+                maximum: 40
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.dashboardPopupGap = Math.round(value)
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Spotlight gap"
+
+                value: root.preferences.spotlightPopupGap
+                minimum: 0
+                maximum: 40
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.spotlightPopupGap = Math.round(value)
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Dashboard width"
+
+                value: root.preferences.dashboardPopupWidth
+                minimum: 360
+                maximum: 640
+                stepSize: 10
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.dashboardPopupWidth = Math.round(value)
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                enabled:
+                    !root.preferences.spotlightPopupMatchModuleWidth
+
+                opacity:
+                    enabled ? 1.0 : 0.45
+
+                title: "Spotlight width"
+
+                value: root.preferences.spotlightPopupWidth
+                minimum: 420
+                maximum: 800
+                stepSize: 10
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.spotlightPopupWidth = Math.round(value)
+
+            SettingsToggle {
+                settings: root.settings
+
+                title: "Match Pill Module width"
+                description: "Use the same width as the active Pill Module."
+
+                value:
+                    root.preferences.spotlightPopupMatchModuleWidth
+
+                onValueEdited: value =>
+                    root.preferences.spotlightPopupMatchModuleWidth = value
+            }
+            }
+        }
+    }
+
+    // =================================
+    // SHADOW PAGE
+    // =================================
+
+    Component {
+        id: shadowPage
+
+        Column {
+            width: pageFlick.width
+            spacing: 18
+
+            Text {
+                text: "Global Shadows"
+
+                color:
+                    root.settings.popupColors.common.text
+
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            SettingsToggle {
+                settings: root.settings
+
+                title: "Enable shadows"
+
+                description:
+                    "Control shadows across all shared surfaces."
+
+                value:
+                    root.preferences.shadowEnabled
+
+                onValueEdited: value =>
+                    root.preferences.shadowEnabled = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Opacity"
+
+                value:
+                    root.preferences.shadowOpacity
+
+                minimum: 0
+                maximum: 1
+                stepSize: 0.01
+                decimals: 2
+
+                onValueEdited: value =>
+                    root.preferences.shadowOpacity = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Blur"
+
+                value:
+                    root.preferences.shadowBlur
+
+                minimum: 0
+                maximum: 48
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.shadowBlur = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Spread"
+
+                value:
+                    root.preferences.shadowSpread
+
+                minimum: 0
+                maximum: 16
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.shadowSpread = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Horizontal offset"
+
+                value:
+                    root.preferences.shadowOffsetX
+
+                minimum: -24
+                maximum: 24
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.shadowOffsetX = value
+            }
+
+            SettingsSlider {
+                settings: root.settings
+
+                title: "Vertical offset"
+
+                value:
+                    root.preferences.shadowOffsetY
+
+                minimum: -24
+                maximum: 24
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.shadowOffsetY = value
+            }
+        }
+    }
+
+    // =================================
+    // ABOUT PAGE
+    // =================================
+
+    Component {
+        id: aboutPage
+
+        Column {
+            width: pageFlick.width
+            spacing: 12
+
+            Text {
+                text: "About"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 20
+                font.weight: Font.Medium
+            }
+
+            Text {
+                text: "Morph Shell · Dynamic Island"
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 13
+            }
+
+            Text {
+                width: parent.width
+
+                text: "A modular Quickshell desktop shell for Hyprland, built around a centralized geometry, appearance and motion system."
+
+                color: root.settings.popupColors.common.secondaryText
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                text: "Preferences are stored in settings.json."
+
+                color: root.settings.popupColors.common.secondaryText
+                font.pixelSize: 10
+            }
+        }
+    }
+}

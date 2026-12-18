@@ -1,0 +1,31 @@
+import QtQuick
+
+Item {
+    id: root
+
+    required property var settings
+    required property var timeSource
+
+    implicitWidth: clockText.implicitWidth
+    implicitHeight: settings.pillHeight
+
+    width: implicitWidth
+    height: implicitHeight
+    Text {
+        id: clockText
+
+        anchors.centerIn: parent
+
+        text: Qt.formatDateTime(
+            root.timeSource.date,
+            root.settings.clockFormat
+        )
+
+        color: root.settings.idleColors.clockColor
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: root.settings.clockFontSize
+        font.weight: root.settings.mediumFontWeight
+        font.letterSpacing: root.settings.letterSpacing
+    }
+}

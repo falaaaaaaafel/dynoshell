@@ -1,0 +1,455 @@
+import QtQuick
+import Quickshell.Io
+
+QtObject {
+    id: root
+
+    // =================================
+    // NOTIFICATION STATE
+    // =================================
+
+    property var notifications: []
+
+    readonly property int notificationCount:
+        notifications.length
+
+    readonly property bool hasNotifications:
+        notificationCount > 0
+
+    property string lastError: ""
+
+    // =================================
+    // NOTIFICATION BANNER STATE
+    // =================================
+
+    property bool initialSnapshotLoaded: false
+
+    property var bannerNotification: null
+
+    property bool bannerVisible: false
+    property int bannerAutoHideDelay: 4000
+
+    // Serialized individual dismiss operations.
+    property var dismissQueue: []
+
+    property bool refreshQueued: false
+
+    // Bounded recovery for the event-driven D-Bus monitor.
+    // Attempts reset only after the monitor delivers real output.
+    property int monitorRestartAttempts: 0
+    property int monitorMaxRestartAttempts: 3
+    property bool monitorRecoveryEnabled: true
+
+    // =================================
+    // REFRESH
+    // =================================
+
+    function refresh() {
+        if (refreshProcess.running) {
+            refreshQueued = true
+            return
+        }
+
+        refreshProcess.running = true
+    }
+    
+    // =================================
+    // BANNER DISMISSAL
+    // =================================
+
+    function closeBanner() {
+
+        // Always stop pending auto-hide.
+        bannerAutoHideTimer.stop()
+
+        root.bannerVisible = false
+        root.bannerNotification = null
+    }
+
+    function clearAll() {
+        if (
+            !root.hasNotifications
+            || clearProcess.running
+        )
+            return
+
+        root.closeBanner()
+
+        root.dismissQueue = []
+
+        root.lastError = ""
+        clearProcess.running = true
+    }
+
+    function dismissNotification(notificationId) {
+
+        const id = Number(notificationId)
+
+        if (!Number.isInteger(id) || id < 0)
+            return
+
+        // Hide matching active banner.
+        if (
+            root.bannerNotification
+            && Number(root.bannerNotification.id) === id
+        ) {
+            root.closeBanner()
+        }
+
+        root.dismissQueue =
+            root.dismissQueue.concat([id])
+
+        root.startDismissQueue()
+    }
+
+    function startDismissQueue() {
+
+        if (
+            dismissProcess.running
+            || root.dismissQueue.length === 0
+        )
+            return
+
+        const id = Number(root.dismissQueue[0])
+
+        root.dismissQueue =
+            root.dismissQueue.slice(1)
+
+        dismissProcess.notificationId = id
+        dismissProcess.running = true
+    }
+
+    // =================================
+    // BANNER AUTO HIDE
+    // =================================
+
+    property var bannerAutoHideTimer: Timer {
+        interval: root.bannerAutoHideDelay
+        repeat: false
+
+        onTriggered:
+            root.closeBanner()
+    }
+
+    // =================================
+    // CHANGE DEBOUNCE
+    // Event-driven, not periodic polling.
+    // =================================
+
+    property var refreshDebounceTimer: Timer {
+        interval: 80
+        repeat: false
+
+        onTriggered:
+            root.refresh()
+    }
+
+    // =================================
+    // LIST PROCESS
+    // =================================
+
+    property var refreshProcess: Process {
+        id: refreshProcessObject
+
+        command: [
+            "makoctl",
+            "list",
+            "-j"
+        ]
+
+        stdout: StdioCollector {
+            id: notificationListOutput
+
+            onStreamFinished: {
+                try {
+                    const parsed = JSON.parse(
+                        notificationListOutput.text || "[]"
+                    )
+
+                    if (!Array.isArray(parsed)) {
+                        throw new Error(
+                            "Mako returned an invalid notification list."
+                        )
+                    }
+
+                    // Identify newly received notification IDs.
+                    const previousIds = new Set(
+                        root.notifications.map(item => String(item.id))
+                    )
+
+                    const newNotifications = parsed.filter(
+                        item => !previousIds.has(String(item.id))
+                    )
+
+                    // Update notification model.
+                    root.notifications = parsed
+
+                    root.lastError = ""
+
+                    // Do not generate banners for the initial snapshot.
+                    if (
+                        root.initialSnapshotLoaded
+                        && newNotifications.length > 0
+                    ) {
+                        // Display the latest new entry in the returned list.
+                        root.bannerNotification =
+                            newNotifications[newNotifications.length - 1]
+
+                        root.bannerVisible = true
+
+                        // Restart timeout for every incoming notification.
+                        root.bannerAutoHideTimer.restart()
+                    }
+
+                    root.initialSnapshotLoaded = true
+
+                    console.log(
+                        "[NotificationCentre] Notifications:",
+                        parsed.length
+                    )
+
+                } catch (error) {
+                    root.lastError = String(error)
+
+                    console.warn(
+                        "[NotificationCentre] Parse failed:",
+                        error
+                    )
+                }
+            }
+        }
+
+        stderr: StdioCollector {
+            id: notificationListError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                root.lastError =
+                    String(notificationListError.text || "")
+                    || "Unable to retrieve notifications."
+
+                console.warn(
+                    "[NotificationCentre]",
+                    root.lastError
+                )
+            }
+
+            if (root.refreshQueued) {
+                root.refreshQueued = false
+                Qt.callLater(root.refresh)
+            }
+        }
+    }
+
+    // =================================
+    // CLEAR ALL PROCESS
+    // =================================
+
+    property var clearProcess: Process {
+        id: clearProcessObject
+
+        command: [
+            "makoctl",
+            "dismiss",
+            "-a"
+        ]
+
+        stderr: StdioCollector {
+            id: clearError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+
+            if (exitCode !== 0) {
+
+                root.lastError =
+                    String(clearError.text || "")
+                    || "Unable to clear notifications."
+
+                console.warn(
+                    "[NotificationCentre:ClearAll]",
+                    root.lastError
+                )
+
+                return
+            }
+
+            root.refreshDebounceTimer.stop()
+
+            root.refresh()
+        }
+    }
+
+    // =================================
+    // INDIVIDUAL DISMISS PROCESS
+    // =================================
+
+    property var dismissProcess: Process {
+        id: dismissProcessObject
+
+        property int notificationId: 0
+
+        command: [
+            "makoctl",
+            "dismiss",
+            "-n",
+            String(notificationId)
+        ]
+
+        stderr: StdioCollector {
+            id: dismissError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+
+            if (exitCode !== 0) {
+
+                root.lastError =
+                    String(dismissError.text || "")
+                    || "Unable to dismiss notification."
+
+                console.warn(
+                    "[NotificationCentre]",
+                    root.lastError
+                )
+            }
+
+            root.refresh()
+
+            Qt.callLater(root.startDismissQueue)
+        }
+    }
+
+    // =================================
+    // LIVE NOTIFICATION MONITOR
+    // =================================
+
+    property var notificationMonitor: Process {
+        id: notificationMonitorProcess
+
+        command: [
+            "dbus-monitor",
+            "--session",
+            "type='signal',sender='org.freedesktop.Notifications',path='/fr/emersion/Mako',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',arg0='fr.emersion.Mako'"
+        ]
+
+        running: true
+
+        stdout: SplitParser {
+            onRead: data => {
+                const line = String(data)
+
+                // Real monitor traffic confirms the process is healthy.
+                root.monitorRestartAttempts = 0
+                root.notificationMonitorRestartTimer.stop()
+
+                if (line.includes("member=PropertiesChanged"))
+                    root.refreshDebounceTimer.restart()
+            }
+        }
+
+        stderr: SplitParser {
+            onRead: data => {
+                console.warn(
+                    "[NotificationCentre:DBus]",
+                    data
+                )
+            }
+        }
+
+        onExited: (exitCode, exitStatus) => {
+
+            root.refreshDebounceTimer.stop()
+
+            if (!root.monitorRecoveryEnabled)
+                return
+
+            root.refresh()
+
+            if (root.monitorRestartAttempts >= root.monitorMaxRestartAttempts) {
+                root.lastError =
+                    "Notification D-Bus monitor stopped after "
+                    + root.monitorMaxRestartAttempts
+                    + " recovery attempts. Check dbus-monitor availability."
+
+                console.warn(
+                    "[NotificationCentre:DBus]",
+                    root.lastError
+                )
+
+                return
+            }
+
+            root.monitorRestartAttempts++
+
+            // Exponential backoff: 1s, 2s, 4s. Bounded to three attempts.
+            root.notificationMonitorRestartTimer.interval =
+                Math.min(
+                    1000 * Math.pow(2, root.monitorRestartAttempts - 1),
+                    4000
+                )
+
+            if (exitCode !== 0) {
+                root.lastError =
+                    "Notification D-Bus monitor exited with code "
+                    + exitCode
+                    + ". Retry "
+                    + root.monitorRestartAttempts
+                    + "/"
+                    + root.monitorMaxRestartAttempts
+                    + "."
+
+                console.warn(
+                    "[NotificationCentre:DBus]",
+                    root.lastError
+                )
+            }
+
+            root.notificationMonitorRestartTimer.restart()
+        }
+    }
+
+    // =================================
+    // DBUS MONITOR RECOVERY
+    // =================================
+
+    property var notificationMonitorRestartTimer: Timer {
+
+        interval: 1000
+
+        repeat: false
+
+        onTriggered: {
+            if (
+                root.monitorRecoveryEnabled
+                && !root.notificationMonitor.running
+                && root.monitorRestartAttempts <= root.monitorMaxRestartAttempts
+            ) {
+                console.info(
+                    "[NotificationCentre:DBus]",
+                    "Restarting notification monitor (attempt ",
+                    root.monitorRestartAttempts,
+                    ")."
+                )
+
+                root.notificationMonitor.running = true
+            }
+        }
+    }
+
+    // =================================
+    // INITIALIZATION
+    // =================================
+
+    Component.onCompleted: {
+        Qt.callLater(root.refresh)
+    }
+
+    Component.onDestruction: {
+        root.monitorRecoveryEnabled = false
+        root.notificationMonitorRestartTimer.stop()
+        root.bannerAutoHideTimer.stop()
+        root.refreshDebounceTimer.stop()
+    }
+}

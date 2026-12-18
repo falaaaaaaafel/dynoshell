@@ -1,0 +1,228 @@
+import QtQuick
+import "../../layout"
+
+Rectangle {
+    id: root
+
+    required property var settings
+    required property string selectedTab
+
+    property real sharedSurfaceRadius:
+        settings.inputPopupRadius
+
+    signal tabSelected(string tab)
+
+    implicitWidth:
+        settings.inputPopupSidebarWidth
+
+    radius: root.sharedSurfaceRadius
+
+    color:
+        root.settings.popupColors.input.card
+
+    // =================================
+    // SIDEBAR HEADING
+    // =================================
+
+    Item {
+        x: root.settings.inputSidebarInset
+
+        y: root.settings.inputSidebarHeadingTop
+
+        width:
+            parent.width
+            - root.settings.inputSidebarInset * 2
+
+        height:
+            root.settings.inputSidebarHeadingHeight
+
+        Column {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing:
+                root.settings.inputSidebarHeadingSpacing
+
+            Text {
+                text: "Input"
+
+                color:
+                    root.settings.popupColors.input.text
+
+                font.family:
+                    root.settings.fontFamily
+
+                font.pixelSize:
+                    root.settings.inputSidebarHeadingFontSize
+
+                font.weight: Font.Bold
+
+                font.letterSpacing:
+                    root.settings.inputSidebarHeadingLetterSpacing
+            }
+        }
+    }
+
+    // =================================
+    // SEPARATOR
+    // =================================
+
+    Rectangle {
+        x: root.settings.inputSidebarInset
+
+        y: root.settings.inputSidebarDividerTop
+
+        width:
+            parent.width
+            - root.settings.inputSidebarInset * 2
+
+        height:
+            root.settings.inputSidebarDividerHeight
+
+        color:
+            root.settings.popupColors.input.outline
+    }
+
+    // =================================
+    // NAVIGATION ITEMS
+    // =================================
+
+    Column {
+        id: navColumn
+
+        x: root.settings.inputSidebarNavigationInset
+
+        y: root.settings.inputSidebarNavigationTop
+
+        width:
+            parent.width
+            - root.settings.inputSidebarNavigationInset * 2
+
+        spacing:
+            root.settings.inputSidebarNavigationSpacing
+
+        Repeater {
+            model: [
+                {
+                    id: "keyboard",
+                    title: "Keyboard",
+                    icon: root.settings.inputIconSource("keyboard")
+                },
+                {
+                    id: "clipboard",
+                    title: "Clipboard",
+                    icon: root.settings.inputIconSource("clipboard")
+                },
+                {
+                    id: "emoji",
+                    title: "Emoji",
+                    icon: root.settings.inputIconSource("emoji")
+                }
+            ]
+
+            delegate: Rectangle {
+                id: navItem
+
+                required property var modelData
+
+                width: navColumn.width
+
+                height:
+                    root.settings.inputPopupItemHeight
+
+                radius: root.sharedSurfaceRadius
+
+                readonly property bool selected:
+                    root.selectedTab === modelData.id
+
+                color: selected
+                    ? root.settings.popupColors.input.selected
+                    : navHover.hovered
+                        ? root.settings.popupColors.input.hover
+                        : "transparent"
+
+                // -------------------------
+                // NAVIGATION CONTENT
+                // -------------------------
+
+                Row {
+                    anchors.fill: parent
+
+                    anchors.leftMargin:
+                        root.settings.inputSidebarItemContentInset
+
+                    spacing:
+                        root.settings.inputSidebarItemContentSpacing
+
+                    Item {
+                        width:
+                            root.settings.inputSidebarIconColumnWidth
+
+                        height: parent.height
+
+                        AdaptiveIcon {
+                            settings: root.settings
+
+                            anchors.centerIn: parent
+
+                            width:
+                                root.settings.inputPopupNavigationIconSize
+
+                            height: width
+
+                            source: navItem.modelData.icon
+
+                            tintColor:
+                                navItem.selected
+                                ? root.settings.popupColors.input.text
+                                : root.settings.popupColors.input.secondaryText
+
+                            fillMode:
+                                Image.PreserveAspectFit
+                        }
+                    }
+
+                    Text {
+                        height: parent.height
+
+                        text:
+                            navItem.modelData.title
+
+                        color:
+                            root.settings.popupColors.input.text
+
+                        font.family:
+                            root.settings.fontFamily
+
+                        font.pixelSize:
+                            root.settings.inputSidebarItemFontSize
+
+                        verticalAlignment:
+                            Text.AlignVCenter
+                    }
+                }
+
+                // -------------------------
+                // INTERACTION
+                // -------------------------
+
+                HoverHandler {
+                    id: navHover
+
+                    cursorShape:
+                        Qt.PointingHandCursor
+                }
+
+                TapHandler {
+                    acceptedButtons:
+                        Qt.LeftButton
+
+                    onTapped:
+                        root.tabSelected(
+                            navItem.modelData.id
+                        )
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,351 @@
+
+import QtQuick
+import "../../layout"
+import ".."
+
+Item {
+    id: pageRoot
+
+    required property var controller
+
+    anchors.fill: parent
+
+    visible:
+        controller.selectedTab === "clipboard"
+
+    // =================================
+    // PUBLIC SEARCH FOCUS
+    // =================================
+
+    function focusSearch() {
+        if (
+            !controller.active
+            || controller.selectedTab !== "clipboard"
+            || controller.layoutPickerOpen
+        ) {
+            return
+        }
+
+        clipboardSearchInput.forceActiveFocus()
+    }
+
+    // CLIPBOARD CONTENT
+    Column {
+        anchors.fill: parent
+
+        spacing: 10
+
+        // Heading
+        Item {
+            width: parent.width
+            height: 34
+
+            Column {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+
+                spacing: 2
+
+                Text {
+                    text: "Clipboard"
+                    color: controller.settings.popupColors.input.text
+                    font.family: controller.settings.fontFamily
+                    font.pixelSize: 17
+                    font.weight: Font.Medium
+                }
+
+                Text {
+                    text: controller.inputManager.clipboardItems.length
+                        + " saved items"
+
+                    color: controller.settings.popupColors.input.secondaryText
+
+                    font.family: controller.settings.fontFamily
+                    font.pixelSize: 9
+                }
+            }
+
+            Rectangle {
+                id: clipboardClearButton
+
+                width: 48
+                height: 26
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+
+                radius: 10
+
+                color: clearHover.hovered
+                    ? controller.settings.popupColors.input.hover
+                    : "transparent"
+
+                Text {
+                    anchors.centerIn: parent
+
+                    text: "Clear"
+
+                    color: controller.settings.popupColors.input.accent
+
+                    font.family: controller.settings.fontFamily
+                    font.pixelSize: 10
+                }
+
+                HoverHandler {
+                    id: clearHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                TapHandler {
+                    onTapped:
+                        controller.inputManager.clearClipboardHistory()
+                }
+            }
+        }
+
+        // Search
+        Rectangle {
+            width: parent.width
+            height: 34
+
+            radius: 10
+
+            color: controller.settings.popupColors.input.card
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+
+                    spacing: 7
+
+                    Item {
+                        width: controller.settings.inputPopupSearchIconSize
+                        height: parent.height
+
+                        AdaptiveIcon {
+                            settings: controller.settings
+
+                            anchors.centerIn: parent
+
+                            width: controller.settings.inputPopupSearchIconSize
+                            height: controller.settings.inputPopupSearchIconSize
+
+                            source: controller.settings.inputIconSource("search")
+
+                            tintColor: controller.settings.popupColors.input.secondaryText
+
+                            fillMode: Image.PreserveAspectFit
+                        }
+                    }
+                            
+                    Item {
+                        width: 1
+                        height: 1
+                    }
+
+                    TextInput {
+                        id: clipboardSearchInput
+
+                        focus:
+                            controller.active
+                            && controller.selectedTab === "clipboard"
+                            && !controller.layoutPickerOpen
+
+                        selectionColor: controller.settings.popupColors.input.accent
+                        selectedTextColor: controller.settings.onAccentColor
+
+                        activeFocusOnPress: true
+                        selectByMouse: true
+                        cursorVisible: activeFocus
+
+                        width: parent.width - 25
+                        height: parent.height
+
+                        text: controller.clipboardSearch
+
+                        color: controller.settings.popupColors.input.text
+
+                        font.family: controller.settings.fontFamily
+                        font.pixelSize: 10
+
+                        verticalAlignment: TextInput.AlignVCenter
+
+                        onTextChanged:
+                        controller.clipboardSearch = text
+
+                        Text {
+                            anchors.fill: parent
+
+                            text: "Search clipboard"
+
+                            color: controller.settings.popupColors.input.secondaryText
+
+                            font: clipboardSearchInput.font
+
+                            verticalAlignment: Text.AlignVCenter
+
+                            visible:
+                                clipboardSearchInput.text.length === 0
+                        }
+                    }
+                }
+            }
+
+            // Clipboard history
+            Item {
+                width: parent.width
+                height: parent.height - 92
+
+                ListView {
+                    id: clipboardListView
+
+                    anchors.fill: parent
+
+                    spacing: 6
+                    clip: true
+
+                    model: controller.filteredClipboardItems
+
+                    delegate: Rectangle {
+                        id: clipboardItem
+
+                        required property var modelData
+
+                        width: clipboardListView.width
+                        height: 55
+
+                        radius: 10
+
+                        color: clipboardHover.hovered
+                            ? controller.settings.popupColors.input.hover
+                            : controller.settings.popupColors.input.card
+
+                        Row {
+                            anchors.fill: parent
+
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+
+                            spacing: 9
+
+                            Rectangle {
+                                width: 34
+                                height: 34
+
+                                radius: controller.settings.popupContentRadius(
+                                    controller.sharedSurfaceRadius,
+                                    controller.settings.inputPopupContentPadding,
+                                    2,
+                                    width,
+                                    height
+                                )
+
+                                color: controller.settings.popupColors.input.hover
+
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                AdaptiveIcon {
+                                    settings: controller.settings
+
+                                    anchors.centerIn: parent
+
+                                    width: 18
+                                    height: 18
+
+                                    source: controller.settings.inputIconSource(
+                                        clipboardItem.modelData.isImage
+                                        ? "image"
+                                        : "text"
+                                    )
+
+                                    tintColor: controller.settings.popupColors.input.secondaryText
+
+                                    fillMode: Image.PreserveAspectFit
+                                }
+                            }
+
+                            Column {
+                                width: parent.width - 65
+                                height: parent.height
+
+                                spacing: 2
+
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Text {
+                                    width: parent.width
+                                    height: 28
+
+                                    text: clipboardItem.modelData.preview
+
+                                    color: controller.settings.popupColors.input.text
+
+                                    font.family: controller.settings.fontFamily
+                                    font.pixelSize: 10
+
+                                    elide: Text.ElideRight
+                                    wrapMode: Text.NoWrap
+
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+
+                                Text {
+                                    width: parent.width
+
+                                    text: clipboardItem.modelData.mime
+
+                                    color: controller.settings.popupColors.input.secondaryText
+
+                                    font.family: controller.settings.fontFamily
+                                    font.pixelSize: 8
+
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
+
+                        HoverHandler {
+                            id: clipboardHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped:
+                                controller.inputManager.restoreClipboardItem(
+                                clipboardItem.modelData
+                            )
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+
+                        visible:
+                            controller.filteredClipboardItems.length === 0
+                            && !controller.inputManager.clipboardLoading
+
+                        text: controller.inputManager.clipboardError
+                            || "No clipboard items"
+
+                        color: controller.settings.popupColors.input.secondaryText
+
+                        font.family: controller.settings.fontFamily
+                        font.pixelSize: 11
+                    }
+                }
+
+                EdgeFade {
+                    anchors.fill: clipboardListView
+
+                    targetView: clipboardListView
+
+                    surfaceColor: controller.settings.popupColors.input.edgeFadeSurface
+
+                    fadeSize: controller.settings.inputPopupEdgeFadeSize
+                    strength: controller.settings.inputPopupEdgeFadeStrength
+                }
+            }
+        }
+}    
+

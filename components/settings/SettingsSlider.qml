@@ -1,0 +1,177 @@
+import QtQuick
+
+Item {
+    id: root
+
+    required property var settings
+    required property string title
+    required property real value
+    required property real minimum
+    required property real maximum
+
+    property string description: ""
+    property string unit: ""
+    property real stepSize: 1
+    property int decimals: 0
+
+    signal valueEdited(real nextValue)
+
+    width: parent ? parent.width : 360
+    height: 82
+
+    readonly property real progress:
+        maximum > minimum
+        ? Math.max(
+            0,
+            Math.min(
+                1,
+                (value - minimum)
+                / (maximum - minimum)
+            )
+        )
+        : 0
+
+    function updateFromPosition(position) {
+
+        if (maximum <= minimum)
+            return
+
+        const ratio = Math.max(
+            0,
+            Math.min(1, position / sliderTrack.width)
+        )
+
+        const rawValue =
+            minimum + (maximum - minimum) * ratio
+
+        const steps = Math.round(
+            (rawValue - minimum)
+            / Math.max(stepSize, 0.0001)
+        )
+
+        const nextValue = Math.max(
+            minimum,
+            Math.min(
+                maximum,
+                minimum + steps * stepSize
+            )
+        )
+
+        root.valueEdited(
+            Number(nextValue.toFixed(3))
+        )
+    }
+
+    Column {
+        anchors.fill: parent
+        spacing: 4
+
+        Item {
+            width: parent.width
+            height: 20
+
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+
+                text: root.title
+
+                color: root.settings.popupColors.common.text
+
+                font.family: root.settings.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.Medium
+            }
+
+            Text {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+
+                text:
+                    Number(root.value).toFixed(root.decimals)
+                    + root.unit
+
+                color: root.settings.popupColors.common.secondaryText
+
+                font.family: root.settings.fontFamily
+                font.pixelSize: 11
+            }
+        }
+
+        Text {
+            width: parent.width
+
+            text: root.description
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 10
+            wrapMode: Text.WordWrap
+        }
+
+        Item {
+            id: sliderTrack
+
+            width: parent.width
+            height: 24
+
+            Rectangle {
+                x: 0
+                y: 10
+
+                width: parent.width
+                height: 4
+
+                radius: 2
+
+                color:
+                    root.settings.popupColors.common.surfaceContainerHigh
+            }
+
+            Rectangle {
+                x: 0
+                y: 10
+
+                width: parent.width * root.progress
+                height: 4
+
+                radius: 2
+
+                color: root.settings.popupColors.common.accent
+            }
+
+            Rectangle {
+                width: 14
+                height: 14
+                radius: 7
+
+                x: Math.max(
+                    0,
+                    Math.min(
+                        parent.width - width,
+                        parent.width * root.progress - width / 2
+                    )
+                )
+
+                y: 5
+
+                color: root.settings.popupColors.common.accent
+            }
+
+            MouseArea {
+                anchors.fill: parent
+
+                cursorShape: Qt.PointingHandCursor
+
+                onPressed: mouse =>
+                    root.updateFromPosition(mouse.x)
+
+                onPositionChanged: mouse => {
+                    if (pressed)
+                        root.updateFromPosition(mouse.x)
+                }
+            }
+        }
+    }
+}

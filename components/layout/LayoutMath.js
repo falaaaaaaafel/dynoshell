@@ -1,0 +1,334 @@
+.pragma library
+
+// =========================================
+// UNIVERSAL LAYOUT MATHEMATICS
+// =========================================
+
+var SAFE_MAX = 1000000000
+
+var EPSILON = 0.0001
+
+// =========================================
+// 1. SAFE NUMBERS & CONSTRAINTS
+// =========================================
+
+function numberOr(value, fallback) {
+    var result = Number(value)
+
+    return isFinite(result)
+        ? result
+        : fallback
+}
+
+function clamp(value, minimum, maximum) {
+    var min = Math.max(0, numberOr(minimum, 0))
+    var max = Math.max(min, numberOr(maximum, SAFE_MAX))
+    var current = numberOr(value, min)
+
+    return Math.max(
+        min,
+        Math.min(current, max)
+    )
+}
+
+// =========================================
+// 2. CONCENTRIC CORNER RADIUS
+// =========================================
+
+function concentricRadius(
+    parentRadius,
+    inset,
+    childWidth,
+    childHeight
+) {
+    var radius = Math.max(
+        0,
+        numberOr(parentRadius, 0)
+        - Math.max(0, numberOr(inset, 0))
+    )
+
+    // A rounded rectangle radius cannot exceed
+    // half of its smallest dimension.
+
+    if (
+        typeof childWidth !== "undefined"
+        && typeof childHeight !== "undefined"
+    ) {
+        var width = Math.max(
+            0,
+            numberOr(childWidth, 0)
+        )
+
+        var height = Math.max(
+            0,
+            numberOr(childHeight, 0)
+        )
+
+        radius = Math.min(
+            radius,
+            Math.min(width, height) / 2
+        )
+    }
+
+    return radius
+}
+
+
+// =========================================
+// 2A. CONCENTRIC POPUP CONTENT PADDING
+// =========================================
+//
+// Effective radius = parent radius - outer inset
+//
+// Content padding = clamp(
+//     effective radius * ratio,
+//     minimum padding,
+//     maximum padding
+// )
+//
+// All four edges use the same calculated inset.
+
+function concentricPadding(
+    parentRadius,
+    outerInset,
+    ratio,
+    minimum,
+    maximum,
+    availableWidth,
+    availableHeight
+) {
+    var effectiveRadius = Math.max(
+        0,
+        numberOr(parentRadius, 0)
+        - Math.max(0, numberOr(outerInset, 0))
+    )
+
+    var minPadding = Math.max(
+        0,
+        numberOr(minimum, 0)
+    )
+
+    var maxPadding = Math.max(
+        minPadding,
+        numberOr(maximum, minPadding)
+    )
+
+    // Keep padding proportional to the available surface.
+    if (
+        typeof availableWidth !== "undefined"
+        && typeof availableHeight !== "undefined"
+    ) {
+        var dimensionLimit =
+            Math.min(
+                Math.max(0, numberOr(availableWidth, 0)),
+                Math.max(0, numberOr(availableHeight, 0))
+            ) * 0.25
+
+        minPadding = Math.min(minPadding, dimensionLimit)
+
+        maxPadding = Math.max(
+            minPadding,
+            Math.min(maxPadding, dimensionLimit)
+        )
+    }
+
+    var desiredPadding =
+        effectiveRadius
+        * clamp(ratio, 0, 1)
+
+    return clamp(
+        Math.max(minPadding, desiredPadding),
+        minPadding,
+        maxPadding
+    )
+}
+
+
+// Capsule radius based on actual dimensions.
+
+function capsuleRadius(width, height) {
+    return Math.max(
+        0,
+        Math.min(
+            numberOr(width, 0),
+            numberOr(height, 0)
+        ) / 2
+    )
+}
+
+// Radius generated from font metrics and padding.
+
+function pillRadius(lineHeight, verticalPadding) {
+    var line = Math.max(0, numberOr(lineHeight, 0))
+    var padding = Math.max(0, numberOr(verticalPadding, 0))
+
+    return padding + line / 2
+}
+
+// =========================================
+// 3. OPTICAL SPACING
+// =========================================
+
+// Video formula:
+//
+// gap = max(py, px - (lh - cap) / 2)
+
+function opticalGap(
+    horizontalPadding,
+    verticalPadding,
+    lineHeight,
+    capitalHeight
+) {
+    var px = Math.max(0, numberOr(horizontalPadding, 0))
+    var py = Math.max(0, numberOr(verticalPadding, 0))
+
+    var line = Math.max(0, numberOr(lineHeight, 0))
+
+    var cap = clamp(
+        capitalHeight,
+        0,
+        line
+    )
+
+    var correction = Math.max(
+        0,
+        (line - cap) / 2
+    )
+
+    return Math.max(
+        py,
+        px - correction
+    )
+}
+
+// Video formula:
+//
+// icon margin-inline-start = py - px
+
+function opticalStartCompensation(
+    verticalPadding,
+    horizontalPadding
+) {
+    return numberOr(verticalPadding, 0)
+        - numberOr(horizontalPadding, 0)
+}
+
+// Video formula:
+//
+// label margin-inline-end =
+// r * (1 - PI / 4) * (r / pillRadius)
+
+function opticalEndCompensation(
+    cornerRadius,
+    pillRadiusValue
+) {
+    var pill = Math.max(
+        EPSILON,
+        numberOr(pillRadiusValue, 0)
+    )
+
+    var radius = clamp(
+        cornerRadius,
+        0,
+        pill
+    )
+
+    return radius
+        * (1 - Math.PI / 4)
+        * (radius / pill)
+}
+
+
+// =========================================
+// 3A. COMPLETE VIDEO PILL GEOMETRY
+// =========================================
+
+function pillGeometry(
+    fontPixelSize,
+    lineHeight,
+    capitalHeight,
+    verticalPaddingEm,
+    horizontalPaddingEm
+) {
+    var em = Math.max(
+        0,
+        numberOr(fontPixelSize, 0)
+    )
+
+    // Video: py = 0.5em, px = 1em.
+    var py = em * Math.max(
+        0,
+        numberOr(verticalPaddingEm, 0.5)
+    )
+
+    var px = em * Math.max(
+        0,
+        numberOr(horizontalPaddingEm, 1.0)
+    )
+
+    // Actual font measurements.
+    var lh = Math.max(
+        0,
+        numberOr(lineHeight, 0)
+    )
+
+    var cap = clamp(capitalHeight, 0, lh)
+
+    // Parent pill.
+    var height = lh + 2 * py
+    var parentRadius = pillRadius(lh, py)
+
+    // Child icon.
+    var iconSize = lh
+    var iconInset = py
+
+    // True concentric relationship:
+    // parentRadius - iconInset = iconRadius.
+
+    var iconRadius = concentricRadius(
+        parentRadius,
+        iconInset,
+        iconSize,
+        iconSize
+    )
+
+    // Optical text spacing.
+    var gap = opticalGap(
+        px,
+        py,
+        lh,
+        cap
+    )
+
+    // Logical start compensation.
+    var startCompensation =
+        opticalStartCompensation(py, px)
+
+    // Optical edge compensation.
+    var edgeCompensation =
+        opticalEndCompensation(
+            parentRadius,
+            parentRadius
+        )
+
+    return {
+        verticalPadding: py,
+        horizontalPadding: px,
+
+        lineHeight: lh,
+        capitalHeight: cap,
+
+        pillHeight: height,
+        pillRadius: parentRadius,
+
+        iconSize: iconSize,
+        iconInset: iconInset,
+        iconRadius: iconRadius,
+
+        contentGap: gap,
+
+        iconStartCompensation: startCompensation,
+        endEdgeCompensation: edgeCompensation
+    }
+}
+

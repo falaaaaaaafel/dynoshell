@@ -1,0 +1,680 @@
+import QtQuick
+import Quickshell.Hyprland
+import Quickshell.Io
+
+Item {
+    id: root
+
+    width: 0
+    height: 0
+    visible: false
+
+    required property var settings
+
+    // =================================
+    // KEYBOARD STATE
+    // =================================
+
+    property string keyboardName: ""
+    property string keyboardLayoutName: ""
+    property string keyboardLayoutCode: "--"
+
+    property var configuredLayouts: []
+
+    // =================================
+    // AVAILABLE KEYBOARD LAYOUTS
+    // =================================
+
+    readonly property var availableLayouts: [
+        { code: "us", name: "English (US)" },
+        { code: "ara", name: "Arabic" },
+        { code: "id", name: "Indonesian" },
+        { code: "gb", name: "English (UK)" },
+        { code: "de", name: "German" },
+        { code: "fr", name: "French" },
+        { code: "es", name: "Spanish" },
+        { code: "it", name: "Italian" },
+        { code: "tr", name: "Turkish" },
+        { code: "ru", name: "Russian" },
+        { code: "ua", name: "Ukrainian" },
+        { code: "pl", name: "Polish" },
+        { code: "cz", name: "Czech" },
+        { code: "br", name: "Portuguese (Brazil)" },
+        { code: "pt", name: "Portuguese" },
+        { code: "jp", name: "Japanese" },
+        { code: "kr", name: "Korean" },
+        { code: "gr", name: "Greek" },
+        { code: "il", name: "Hebrew" },
+        { code: "ir", name: "Persian" },
+        { code: "th", name: "Thai" },
+        { code: "vn", name: "Vietnamese" },
+        { code: "se", name: "Swedish" },
+        { code: "no", name: "Norwegian" },
+        { code: "dk", name: "Danish" },
+        { code: "fi", name: "Finnish" },
+        { code: "nl", name: "Dutch" },
+        { code: "in", name: "Hindi" }
+    ]
+
+    property bool layoutConfigBusy: false
+    property string layoutUpdateMessage: ""
+    property string pendingLayoutString: ""
+
+    readonly property int activeLayoutIndex: {
+        for (let i = 0; i < configuredLayouts.length; i++) {
+            if (
+                codeForLayout(configuredLayouts[i])
+                === keyboardLayoutCode
+            ) {
+                return i
+            }
+        }
+
+        return -1
+    }
+
+    readonly property string activeLayoutLabel:
+        activeLayoutIndex >= 0
+        ? layoutTitle(configuredLayouts[activeLayoutIndex])
+        : keyboardLayoutName || "Unknown"
+
+    function codeForLayout(layoutName) {
+        const cleanName = String(layoutName || "")
+            .replace(/\s*\([^)]*\)\s*$/, "")
+            .trim()
+            .toLowerCase()
+
+        const xkbAliases = {
+            us: "EN",
+            ara: "AR",
+            id: "ID",
+            gb: "EN",
+            de: "DE",
+            fr: "FR",
+            es: "ES",
+            it: "IT",
+            tr: "TR",
+            ru: "RU",
+            ua: "UA",
+            pl: "PL",
+            cz: "CZ",
+            br: "BR",
+            pt: "PT",
+            jp: "JP",
+            kr: "KO",
+            gr: "GR",
+            il: "HE",
+            ir: "FA",
+            th: "TH",
+            vn: "VN",
+            se: "SV",
+            no: "NO",
+            dk: "DA",
+            fi: "FI",
+            nl: "NL",
+            in: "HI"
+        }
+
+        if (xkbAliases[cleanName])
+            return xkbAliases[cleanName]
+
+        const aliases = root.settings.keyboardLayoutCodes
+
+        if (aliases[cleanName])
+            return aliases[cleanName]
+
+        const letters = cleanName.replace(/[^a-z]/g, "")
+
+        return letters.length >= 2
+            ? letters.slice(0, 2).toUpperCase()
+            : "--"
+    }
+
+    function layoutTitle(layout) {
+        const entry = availableLayouts.find(
+            item => item.code === layout
+        )
+
+        return entry
+            ? entry.name
+            : String(layout).toUpperCase()
+    }
+
+    function parseKeyboardDevices(output) {
+        try {
+            const data = JSON.parse(output)
+            const keyboards = data.keyboards || []
+
+            let mainKeyboard =
+                keyboards.find(keyboard => keyboard.main)
+
+            if (!mainKeyboard && keyboards.length > 0)
+                mainKeyboard = keyboards[0]
+
+            if (!mainKeyboard)
+                return
+
+            keyboardName = mainKeyboard.name || ""
+
+            keyboardLayoutName =
+                mainKeyboard.active_keymap
+                || mainKeyboard.layout
+                || ""
+
+            keyboardLayoutCode =
+                codeForLayout(keyboardLayoutName)
+
+        } catch (error) {
+            console.warn(
+                "[Input] Keyboard detection failed:",
+                error
+            )
+        }
+    }
+
+    function parseConfiguredLayouts(output) {
+        try {
+            const data = JSON.parse(output)
+            const layoutString = String(data.str || "")
+
+            configuredLayouts = layoutString
+                .split(",")
+                .map(layout => layout.trim())
+                .filter(layout => layout.length > 0)
+
+        } catch (error) {
+            console.warn(
+                "[Input] Layout configuration failed:",
+                error
+            )
+        }
+    }
+
+    function refreshKeyboardState() {
+        if (!keyboardDevicesQuery.running)
+            keyboardDevicesQuery.running = true
+
+        if (!keyboardLayoutsQuery.running)
+            keyboardLayoutsQuery.running = true
+    }
+
+    // Select a specific configured layout.
+    function switchToLayout(index) {
+        if (
+            index < 0
+            || index >= configuredLayouts.length
+            || keyboardLayoutSwitch.running
+        ) {
+            return false
+        }
+
+        keyboardLayoutSwitch.command = [
+            "hyprctl",
+            "switchxkblayout",
+            "all",
+            String(index)
+        ]
+
+        keyboardLayoutSwitch.running = true
+
+        return true
+    }
+
+    function switchToNextLayout() {
+        if (configuredLayouts.length < 2)
+            return false
+
+        return switchToLayout(
+            (activeLayoutIndex + 1) % configuredLayouts.length
+        )
+    }
+
+    // =================================
+    // ADD KEYBOARD INPUT
+    // =================================
+
+    function addKeyboardLayout(layoutCode) {
+        const code = String(layoutCode)
+            .trim()
+            .toLowerCase()
+
+        const supported = availableLayouts.some(
+            item => item.code === code
+        )
+
+        if (!supported || layoutConfigBusy)
+            return false
+
+        if (configuredLayouts.includes(code)) {
+            layoutUpdateMessage = "Layout already added"
+            return false
+        }
+
+        const nextLayouts =
+            configuredLayouts.concat([code])
+
+        pendingLayoutString = nextLayouts.join(",")
+
+        layoutUpdateMessage = "Adding " + layoutTitle(code)
+        layoutConfigBusy = true
+
+        layoutAddProcess.command = [
+            "sh",
+            "-c",
+            "set -eu; mkdir -p \"$HOME/.config/hypr/conf.d\"; printf 'input {\\n    kb_layout = %s\\n}\\n' \"$1\" > \"$HOME/.config/hypr/conf.d/morph-shell-keyboard.conf\"; hyprctl keyword input:kb_layout \"$1\"",
+            "morph-shell",
+            pendingLayoutString
+        ]
+
+        layoutAddProcess.running = true
+
+        return true
+    }
+
+    // =================================
+    // CLIPBOARD STATE
+    // =================================
+
+    property var clipboardItems: []
+
+    property bool clipboardLoading: false
+    property string clipboardError: ""
+
+    function parseClipboardList(output) {
+        const lines = String(output).split(/\r?\n/)
+        const items = []
+
+        for (const line of lines) {
+            if (!line.trim())
+                continue
+
+            const fields = line.split("\t")
+
+            if (fields.length < 2)
+                continue
+
+            const id = fields.shift()
+
+            let mime = "unknown"
+            let preview = ""
+
+            // Three-column format: id, mime, preview.
+            if (fields.length >= 2) {
+                mime = fields.shift()
+                preview = fields.join("\t")
+            } else {
+                // Default cliphist format: id, preview.
+                preview = fields[0]
+            }
+
+            items.push({
+                id: id,
+                mime: mime,
+                preview: preview || "Clipboard item",
+                isImage:
+                    mime.startsWith("image/")
+                    || /^\[image/i.test(preview)
+            })
+        }
+
+        clipboardItems = items
+    }
+
+    function refreshClipboard() {
+        if (clipboardList.running)
+            return
+
+        clipboardLoading = true
+        clipboardError = ""
+
+        clipboardList.running = true
+    }
+
+    // Restore a selected item.
+    function restoreClipboardItem(item) {
+        if (!item || clipboardRestore.running)
+            return false
+
+        const id = String(item.id)
+        const mime = String(item.mime || "")
+
+        if (
+            mime
+            && mime !== "unknown"
+        ) {
+            clipboardRestore.command = [
+                "sh",
+                "-c",
+                'cliphist decode "$1" | wl-copy --type "$2"',
+                "input-manager",
+                id,
+                mime
+            ]
+        } else {
+            clipboardRestore.command = [
+                "sh",
+                "-c",
+                'cliphist decode "$1" | wl-copy',
+                "input-manager",
+                id
+            ]
+        }
+
+        clipboardRestore.running = true
+
+        return true
+    }
+
+    // Delete one history entry.
+    function deleteClipboardItem(id) {
+        if (clipboardDelete.running)
+            return false
+
+        clipboardDelete.command = [
+            "sh",
+            "-c",
+            'printf "%s\\n" "$1" | cliphist delete',
+            "input-manager",
+            String(id)
+        ]
+
+        clipboardDelete.running = true
+
+        return true
+    }
+
+    // Clear all clipboard history.
+    function clearClipboardHistory() {
+        if (clipboardWipe.running)
+            return false
+
+        clipboardWipe.running = true
+
+        return true
+    }
+
+    // Copy text or emoji into the clipboard.
+    function copyText(value) {
+        if (clipboardCopy.running)
+            return false
+
+        clipboardCopy.command = [
+            "sh",
+            "-c",
+            'printf "%s" "$1" | wl-copy',
+            "input-manager",
+            String(value)
+        ]
+
+        clipboardCopy.running = true
+
+        return true
+    }
+
+    // =================================
+    // KEYBOARD PROCESSES
+    // =================================
+
+    Process {
+        id: keyboardDevicesQuery
+
+        command: [
+            "hyprctl",
+            "devices",
+            "-j"
+        ]
+
+        stdout: StdioCollector {
+            onStreamFinished:
+                root.parseKeyboardDevices(this.text)
+        }
+    }
+
+    Process {
+        id: keyboardLayoutsQuery
+
+        command: [
+            "hyprctl",
+            "getoption",
+            "input:kb_layout",
+            "-j"
+        ]
+
+        stdout: StdioCollector {
+            onStreamFinished:
+                root.parseConfiguredLayouts(this.text)
+        }
+    }
+
+    Process {
+        id: layoutAddProcess
+
+        onExited: (exitCode, exitStatus) => {
+            root.layoutConfigBusy = false
+
+            if (exitCode === 0) {
+                root.layoutUpdateMessage =
+                    "Layout added. Add the Hyprland source entry to keep it after restart."
+
+                root.refreshKeyboardState()
+
+            } else {
+                root.layoutUpdateMessage =
+                    "Unable to apply this keyboard layout."
+
+                console.warn(
+                    "[Input] Failed to add keyboard layout:",
+                    exitCode
+                )
+            }
+        }
+    }
+
+    Process {
+        id: keyboardLayoutSwitch
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                console.warn(
+                    "[Input] Unable to switch keyboard layout"
+                )
+            }
+
+            root.refreshKeyboardState()
+        }
+    }
+
+    // Listen for live layout changes.
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            if (event.name !== "activelayout")
+                return
+
+            const data = String(event.data)
+            const separator = data.indexOf(",")
+
+            if (separator < 0)
+                return
+
+            const eventKeyboard = data
+                .slice(0, separator)
+                .trim()
+
+            const eventLayout = data
+                .slice(separator + 1)
+                .trim()
+
+            if (
+                root.keyboardName
+                && eventKeyboard !== root.keyboardName
+            ) {
+                return
+            }
+
+            if (!root.keyboardName)
+                root.keyboardName = eventKeyboard
+
+            root.keyboardLayoutName = eventLayout
+
+            root.keyboardLayoutCode =
+                root.codeForLayout(eventLayout)
+        }
+    }
+
+    // =================================
+    // CLIPBOARD PROCESSES
+    // =================================
+
+    // One event-driven watcher.
+    // Reuse an existing cliphist watcher if present.
+    
+    // =================================
+    // CLIPBOARD WATCHER
+    // =================================
+
+    // One event-driven watcher owned by InputManager.
+    // =================================
+    // TEXT CLIPBOARD WATCHER
+    // =================================
+
+    Process {
+        id: clipboardTextWatcher
+
+        command: [
+            "wl-paste",
+            "--type",
+            "text",
+            "--watch",
+            "cliphist",
+            "store"
+        ]
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                console.warn(
+                    "[Input] Text clipboard watcher stopped:",
+                    exitCode
+                )
+            }
+        }
+    }
+
+    // =================================
+    // IMAGE CLIPBOARD WATCHER
+    // =================================
+
+    Process {
+        id: clipboardImageWatcher
+
+        command: [
+            "wl-paste",
+            "--type",
+            "image",
+            "--watch",
+            "cliphist",
+            "store"
+        ]
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                console.warn(
+                    "[Input] Image clipboard watcher stopped:",
+                    exitCode
+                )
+            }
+        }
+    }
+
+    // Capture the current clipboard once at startup.
+    Process {
+        id: clipboardSeed
+
+        command: [
+            "sh",
+            "-c",
+            "wl-paste --no-newline 2>/dev/null | cliphist store >/dev/null 2>&1 || true"
+        ]
+
+        onExited: (exitCode, exitStatus) => {
+            root.refreshClipboard()
+        }
+    }
+
+    Process {
+        id: clipboardList
+
+        command: [
+            "cliphist",
+            "list",
+            "-fields",
+            "id,mime,preview"
+        ]
+
+        stdout: StdioCollector {
+            onStreamFinished:
+                root.parseClipboardList(this.text)
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            root.clipboardLoading = false
+
+            if (exitCode !== 0) {
+                root.clipboardError =
+                    "Unable to read clipboard history"
+            }
+        }
+    }
+
+    Process {
+        id: clipboardRestore
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                console.warn("[Input] Clipboard restore failed")
+
+            root.refreshClipboard()
+        }
+    }
+
+    Process {
+        id: clipboardDelete
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                console.warn("[Input] Clipboard delete failed")
+
+            root.refreshClipboard()
+        }
+    }
+
+    Process {
+        id: clipboardWipe
+
+        command: ["cliphist", "wipe"]
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                console.warn("[Input] Clipboard history clear failed")
+
+            root.refreshClipboard()
+        }
+    }
+
+    Process {
+        id: clipboardCopy
+    }
+
+    // =================================
+    // INITIALIZATION
+    // =================================
+
+    Component.onCompleted: {
+        refreshKeyboardState()
+
+        clipboardTextWatcher.running = true
+        clipboardImageWatcher.running = true
+        clipboardSeed.running = true
+    }
+}

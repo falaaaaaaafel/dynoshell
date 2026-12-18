@@ -1,0 +1,1116 @@
+import QtQuick
+import Quickshell
+import "../animations/containers"
+import "../data/Calculator.js" as Calculator
+
+FocusScope {
+    id: root
+
+    focus: root.active
+
+    required property var settings
+    required property var commandManager
+    required property var applicationManager
+
+    property bool active: false
+
+    property real sharedSurfaceParentRadius:
+        settings.spotlightPopupRadius
+
+    property real sharedSurfaceSideInset:
+        settings.spotlightPopupOuterInset
+
+    signal closeRequested()
+
+    readonly property real sharedSurfaceRadius:
+        settings.concentricRadius(
+            sharedSurfaceParentRadius,
+            sharedSurfaceSideInset,
+            width,
+            height
+        )
+
+    implicitWidth:
+        settings.spotlightPopupWidth
+
+    implicitHeight:
+        settings.spotlightPopupHeight
+
+    width: implicitWidth
+    height: implicitHeight
+
+    // =================================
+    // SEARCH STATE
+    // =================================
+
+    property string query: ""
+
+    property string selectedCategory: "All"
+
+    property int applicationRevision: 0
+
+    readonly property var categories: [
+        "All",
+        "Internet",
+        "Development",
+        "Graphics",
+        "Multimedia",
+        "Office",
+        "System",
+        "Utilities"
+    ]
+
+    readonly property bool commandMode:
+        query.trim().startsWith(">")
+
+    readonly property string commandText:
+        commandMode
+        ? query.trim().slice(1).trim()
+        : ""
+
+    readonly property var calculationResult:
+        Calculator.evaluate(query)
+
+    // =================================
+    // SEARCH NORMALIZATION
+    // =================================
+
+    function normalizeSearchText(value) {
+
+        let text = String(value || "").toLowerCase()
+
+        if (typeof text.normalize === "function") {
+            text = text.normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+        }
+
+        return text
+            .replace(/[._\/-]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+    }
+    
+    
+    // =================================
+    // APPLICATION CATEGORY FILTER
+    // =================================
+
+    function matchesCategory(entry) {
+
+        if (root.selectedCategory === "All")
+            return true
+
+        const categories = entry.categories || []
+
+        const categoryMap = {
+
+            "Internet": [
+                "Network",
+                "WebBrowser"
+            ],
+
+            "Development": [
+                "Development",
+                "IDE",
+                "Debugger"
+            ],
+
+            "Graphics": [
+                "Graphics",
+                "2DGraphics",
+                "3DGraphics"
+            ],
+
+            "Multimedia": [
+                "AudioVideo",
+                "Audio",
+                "Video"
+            ],
+
+            "Office": [
+                "Office",
+                "WordProcessor",
+                "Spreadsheet",
+                "Presentation"
+            ],
+
+            "System": [
+                "System",
+                "Settings",
+                "PackageManager",
+                "TerminalEmulator"
+            ],
+
+            "Utilities": [
+                "Utility",
+                "Accessories",
+                "FileManager"
+            ]
+        }
+
+        const accepted =
+            categoryMap[root.selectedCategory] || []
+
+        return accepted.some(category =>
+            categories.includes(category)
+        )
+    }
+
+    // =================================
+    // FUZZY FIELD SCORING
+    // Root-level function.
+    // =================================
+
+    function fuzzyFieldScore(value, query) {
+
+        const text =
+            root.normalizeSearchText(value)
+
+        if (!text)
+            return Infinity
+
+        // 1. Exact match.
+        if (text === query)
+            return 0
+
+        // 2. Prefix match.
+        if (text.startsWith(query)) {
+            return 10
+                + (text.length - query.length) * 0.01
+        }
+
+        // 3. Substring match.
+        const substringIndex =
+            text.indexOf(query)
+
+        if (substringIndex >= 0) {
+            return 20
+                + substringIndex * 2
+                + (text.length - query.length) * 0.01
+        }
+
+        // 4. Consecutive word-prefix match.
+        const words = text.split(" ")
+        const terms = query.split(" ")
+
+        let wordIndex = 0
+        let wordScore = 30
+        let allWordsMatched = true
+
+        for (const term of terms) {
+
+            let foundIndex = -1
+
+            for (
+                let i = wordIndex;
+                i < words.length;
+                i++
+            ) {
+                if (words[i].startsWith(term)) {
+                    foundIndex = i
+                    break
+                }
+            }
+
+            if (foundIndex < 0) {
+                allWordsMatched = false
+                break
+            }
+
+            wordScore +=
+                foundIndex * 5
+                + (
+                    words[foundIndex].length
+                    - term.length
+                ) * 0.1
+
+            wordIndex = foundIndex + 1
+        }
+
+        if (allWordsMatched)
+            return wordScore
+
+        // 5. Fuzzy subsequence match.
+        const candidate =
+            text.replace(/\s/g, "")
+
+        const fuzzyQuery =
+            query.replace(/\s/g, "")
+
+        let cursor = 0
+        let gaps = 0
+
+        for (const character of fuzzyQuery) {
+
+            const position =
+                candidate.indexOf(character, cursor)
+
+            if (position < 0)
+                return Infinity
+
+            gaps += position - cursor
+
+            cursor = position + 1
+        }
+
+        return 80
+            + gaps * 2
+            + (
+                candidate.length
+                - fuzzyQuery.length
+            ) * 0.01
+    }
+
+    // =================================
+    // APPLICATION SEARCH SCORE
+    // =================================
+
+    function applicationSearchScore(entry, query) {
+
+        const keywordText =
+            Array.isArray(entry.keywords)
+            ? entry.keywords.join(" ")
+            : String(entry.keywords || "")
+
+        const scores = [
+
+            // Application name.
+            root.fuzzyFieldScore(
+                entry.name,
+                query
+            ),
+
+            // Desktop entry ID.
+            root.fuzzyFieldScore(
+                entry.id,
+                query
+            ) + 4,
+
+            // Startup class.
+            root.fuzzyFieldScore(
+                entry.startupClass,
+                query
+            ) + 8,
+
+            // Generic name.
+            root.fuzzyFieldScore(
+                entry.genericName,
+                query
+            ) + 15,
+
+            // Keywords.
+            root.fuzzyFieldScore(
+                keywordText,
+                query
+            ) + 20,
+
+            // Description.
+            root.fuzzyFieldScore(
+                entry.comment,
+                query
+            ) + 30
+        ]
+
+        return Math.min(...scores)
+    }
+
+
+    // =================================
+    // APPLICATION SEARCH
+    // =================================
+
+    readonly property var filteredApplications: {
+
+        // React to changes in the desktop application index.
+        const revision = root.applicationRevision
+
+        const entries = [
+            ...DesktopEntries.applications.values
+        ]
+
+        const search = normalizeSearchText(root.query)
+
+        if (root.commandMode)
+            return []
+
+        const rankedResults = []
+
+        for (const entry of entries) {
+
+            // Preserve selected category.
+            if (!root.matchesCategory(entry))
+                continue
+
+            // Keep all applications when search is empty.
+            if (!search) {
+
+                rankedResults.push({
+                    entry: entry,
+                    score: 100
+                })
+
+                continue
+            }
+
+            const score =
+                root.applicationSearchScore(
+                    entry,
+                    search
+                )
+
+            if (Number.isFinite(score)) {
+
+                rankedResults.push({
+                    entry: entry,
+                    score: score
+                })
+            }
+        }
+
+        // Best result first.
+        rankedResults.sort((a, b) => {
+
+            const scoreDifference =
+                a.score - b.score
+
+            if (scoreDifference !== 0)
+                return scoreDifference
+
+            return String(a.entry.name || "")
+                .localeCompare(
+                    String(b.entry.name || "")
+                )
+        })
+
+        return rankedResults
+            .slice(
+                0,
+                root.settings.spotlightPopupMaxResults
+            )
+            .map(result => result.entry)
+    }
+
+    // =================================
+    // APPLICATION MODEL
+    // =================================
+
+    ScriptModel {
+        id: applicationModel
+
+        values:
+            root.filteredApplications
+    }
+
+    Connections {
+        target: DesktopEntries
+
+        function onApplicationsChanged() {
+            root.applicationRevision++
+        }
+    }
+
+    // =================================
+    // APPLICATION LAUNCHER
+    // =================================
+
+    function launchApplication(entry) {
+
+        if (root.applicationManager.launch(entry))
+            root.closeRequested()
+    }
+
+    // =================================
+    // COMMAND EXECUTION
+    // Delegated to the shared CommandManager.
+    // =================================
+
+    readonly property bool commandBusy:
+        root.commandManager.running
+
+    readonly property string commandOutput:
+        root.commandManager.output
+
+    readonly property string commandError:
+        root.commandManager.error
+
+    readonly property int commandExitCode:
+        root.commandManager.exitCode
+
+    function runCommand() {
+        root.commandManager.execute(root.commandText)
+    }
+
+    function submitQuery() {
+
+        if (root.commandMode) {
+            root.runCommand()
+            return
+        }
+
+        if (root.calculationResult.valid)
+            return
+
+        const entries = root.filteredApplications
+
+        if (entries.length > 0)
+            root.launchApplication(entries[0])
+    }
+
+    // =================================
+    // SEARCH KEYBOARD FOCUS
+    // =================================
+
+    function requestSearchFocus() {
+        if (
+            !root.active
+            || !root.visible
+            || !root.enabled
+        )
+            return
+
+        Qt.callLater(() => {
+
+            if (
+                !root.active
+                || !root.visible
+                || !root.enabled
+            )
+                return
+
+            // Activate the Spotlight focus scope.
+            root.forceActiveFocus()
+
+            // Transfer actual text input focus.
+            searchField.forceActiveFocus()
+
+            searchField.cursorPosition =
+                searchField.text.length
+        })
+    }
+
+    // =================================
+    // ACTIVATION
+    // =================================
+
+    onActiveChanged: {
+
+        if (!root.active)
+            return
+
+        root.query = ""
+
+        root.selectedCategory = "All"
+
+        root.commandManager.clearOutput()
+
+        root.requestSearchFocus()
+    }
+
+    // =================================
+    // MAIN SURFACE
+    // =================================
+
+    // =================================
+    // SPOTLIGHT CONTENT
+    // =================================
+
+    MotionReveal {
+        Rectangle {
+            anchors.fill: parent
+
+            radius: root.sharedSurfaceRadius
+
+            color:
+                root.settings.popupColors.common.surfaceContainer
+
+            border.width:
+                root.settings.surfaceOutlineEnabled
+                ? root.settings.surfaceOutlineWidth
+                : 0
+
+            border.color:
+                root.settings.popupColors.common.outline
+        }
+
+        anchors.fill: parent
+
+        settings: root.settings
+
+        active: root.active
+
+        profile: "popup"
+
+        Column {
+
+            id: contentColumn
+
+            anchors.fill: parent
+
+            anchors.margins:
+                root.settings.spotlightPopupPadding
+
+            spacing:
+                root.settings.spotlightPopupSectionSpacing
+
+            // =================================
+            // SEARCH FIELD
+            // =================================
+
+            Rectangle {
+
+                id: searchBar
+
+                width: parent.width
+
+                height:
+                    root.settings.spotlightPopupSearchHeight
+
+                radius: height / 2
+
+                color:
+                    root.settings.popupColors.common.surfaceContainerHigh
+
+                Row {
+
+                    anchors.fill: parent
+
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 6
+
+                    spacing: 8
+
+                    Image {
+                            id: searchIcon
+                            width: 18
+                            height: 18
+                            // Pertahankan properti lainnya.
+
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        source:
+                            root.settings.inputIconSource("search")
+
+                        fillMode:
+                            Image.PreserveAspectFit
+                    }
+
+                    TextInput {
+
+                        id: searchField
+
+                        width: Math.max(
+                            0,
+                            parent.width
+                            - searchIcon.width
+                            - closeButton.width
+                            - (runButton.visible ? runButton.width : 0)
+                            - parent.spacing * (runButton.visible ? 3 : 2)
+                        )
+
+                        height: parent.height
+
+                        verticalAlignment:
+                            TextInput.AlignVCenter
+
+                        color:
+                            root.settings.popupColors.common.text
+
+                        selectionColor:
+                            root.settings.popupColors.common.accent
+
+                        selectedTextColor:
+                            root.settings.popupColors.common.onAccent
+
+                        font.family:
+                            root.settings.fontFamily
+
+                        font.pixelSize: root.settings.spotlightPopupFontSize
+
+                        selectByMouse: true
+
+                        clip: true
+
+                        focus: root.active
+
+                        text: root.query
+
+                        onTextEdited: {
+
+                            root.query = text
+
+                            root.commandManager.clearOutput()
+                        }
+                        activeFocusOnTab: true
+
+                        Keys.onReturnPressed:
+                            root.submitQuery()
+
+                        Keys.onEscapePressed:
+                            root.closeRequested()
+
+                        Text {
+
+                            anchors.fill: parent
+
+                            visible:
+                                searchField.text.length === 0
+
+                            text:
+                                "Search applications, commands or calculate..."
+
+                            color:
+                                root.settings.popupColors.common.secondaryText
+
+                            font.family:
+                                root.settings.fontFamily
+
+                            font.pixelSize: 11
+
+                            verticalAlignment:
+                                Text.AlignVCenter
+                        }
+                    }
+
+                    // Run command button.
+                    Rectangle {
+                        id: runButton
+
+                        width: 54
+                        height: 28
+
+                        radius: 14
+
+                        visible: root.commandMode
+
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        color:
+                            root.settings.popupColors.common.accentContainer
+
+                        Text {
+
+                            anchors.centerIn: parent
+
+                            text: "Run"
+
+                            color:
+                                root.settings.popupColors.common.onAccentContainer
+
+                            font.pixelSize: 10
+                            font.weight: Font.Medium
+                        }
+
+                        TapHandler {
+                            onTapped:
+                                root.runCommand()
+                        }
+                    }
+
+                    // Close.
+                    Rectangle {
+                        id: closeButton
+                       width: 28
+                        height: 28
+                        radius: 14
+
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        color:
+                            closeHover.hovered
+                            ? root.settings.popupColors.common.hover
+                            : "transparent"
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14
+                            height: 14
+                            source: root.settings.inputIconSource("close")
+                            sourceSize: Qt.size(32, 32)
+                            fillMode: Image.PreserveAspectFit
+                        }
+
+                        HoverHandler {
+                            id: closeHover
+
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped:
+                                root.closeRequested()
+                        }
+                    }
+                }
+            }
+
+            // =================================
+            // APPLICATION CATEGORIES
+            // =================================
+
+            Grid {
+
+                id: categoryGrid
+
+                width: parent.width
+
+                columns: 4
+
+                spacing:
+                    root.settings.spotlightPopupCategorySpacing
+
+                Repeater {
+
+                    model: root.categories
+
+                    delegate: Rectangle {
+
+                        required property string modelData
+
+                        width:
+                            (
+                                categoryGrid.width
+                                - categoryGrid.spacing * 3
+                            ) / 4
+
+                        height:
+                            root.settings.spotlightPopupCategoryHeight
+
+                        radius: height / 2
+
+                        color:
+                            root.selectedCategory === modelData
+                            ? root.settings.popupColors.common.selected
+                            : root.settings.popupColors.common.surfaceContainerHigh
+
+                        Text {
+
+                            anchors.centerIn: parent
+
+                            text: modelData
+
+                            color:
+                                root.selectedCategory === modelData
+                                ? root.settings.popupColors.common.onSelected
+                                : root.settings.popupColors.common.secondaryText
+
+                            font.pixelSize: 9
+
+                            elide: Text.ElideRight
+                        }
+
+                        HoverHandler {
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped:
+                                root.selectedCategory = modelData
+                        }
+                    }
+                }
+            }
+
+            // =================================
+            // CALCULATOR RESULT
+            // =================================
+
+            Rectangle {
+
+                width: parent.width
+
+                height: 42
+
+                radius: root.settings.popupContentRadius(
+    root.sharedSurfaceParentRadius,
+    root.settings.spotlightPopupPadding,
+    0,
+    width,
+    height
+)
+
+                visible:
+                    !root.commandMode
+                    && root.query.trim().length > 0
+                    && root.calculationResult.valid
+
+                color:
+                    root.settings.popupColors.common.accentContainer
+
+                Row {
+
+                    anchors.fill: parent
+
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+
+                    spacing: 8
+
+                    Text {
+
+                        text: "Calculator"
+
+                        color:
+                            root.settings.popupColors.common.onAccentContainer
+
+                        font.pixelSize: 10
+
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Item {
+                        width: 1
+                        height: 1
+                    }
+
+                    Text {
+
+                        text:
+                            String(root.calculationResult.value)
+
+                        color:
+                            root.settings.popupColors.common.onAccentContainer
+
+                        font.pixelSize: 15
+                        font.weight: Font.Medium
+
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
+            // =================================
+            // COMMAND OUTPUT
+            // =================================
+
+            Rectangle {
+
+                id: commandPanel
+
+                width: parent.width
+
+                height: 96
+
+                visible: root.commandMode
+
+                radius: root.settings.popupContentRadius(
+    root.sharedSurfaceParentRadius,
+    root.settings.spotlightPopupPadding,
+    0,
+    width,
+    height
+)
+
+                color:
+                    root.settings.popupColors.common.surfaceContainerHigh
+
+                Column {
+
+                    anchors.fill: parent
+
+                    anchors.margins: 10
+
+                    spacing: 5
+
+                    Text {
+
+                        text:
+                            root.commandBusy
+                            ? "Executing command..."
+                            : root.commandError.length > 0
+                                ? "Command error"
+                                : root.commandOutput.length > 0
+                                    ? "Command output"
+                                    : "Press Enter or Run to execute"
+
+                        color:
+                            root.settings.popupColors.common.secondaryText
+
+                        font.pixelSize: 9
+                    }
+
+                    Text {
+
+                        width: parent.width
+
+                        text:
+                            root.commandError.length > 0
+                            ? root.commandError
+                            : root.commandOutput
+
+                        color:
+                            root.settings.popupColors.common.text
+
+                        font.family: "monospace"
+                        font.pixelSize: 9
+
+                        wrapMode: Text.WordWrap
+
+                        maximumLineCount: 4
+
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            // =================================
+            // APPLICATION RESULTS
+            // =================================
+
+            ListView {
+
+                id: resultsList
+
+                width: parent.width
+
+                height: Math.max(
+                    70,
+                    contentColumn.height
+                    - searchBar.height
+                    - categoryGrid.height
+                    - (root.calculationResult.valid ? 42 : 0)
+                    - (root.commandMode ? commandPanel.height : 0)
+                    - root.settings.spotlightPopupSectionSpacing * 4
+                )
+
+                visible:
+                    !root.commandMode
+                    && root.filteredApplications.length > 0
+
+                clip: true
+
+                spacing: 4
+
+                model: applicationModel
+
+                delegate: Rectangle {
+
+                    required property var modelData
+
+                    width: resultsList.width
+
+                    height:
+                        root.settings.spotlightPopupResultHeight
+
+                    radius: root.settings.popupContentRadius(
+    root.sharedSurfaceParentRadius,
+    root.settings.spotlightPopupPadding,
+    0,
+    width,
+    height
+)
+
+                    color:
+                        resultMouse.containsMouse
+                        ? root.settings.popupColors.common.hover
+                        : "transparent"
+
+                    Row {
+
+                        anchors.fill: parent
+
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+
+                        spacing: 10
+
+                        Image {
+
+                            width: 28
+                            height: 28
+
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            source:
+                                Quickshell.iconPath(
+                                    modelData.icon,
+                                    "application-x-executable"
+                                )
+
+                            fillMode:
+                                Image.PreserveAspectFit
+
+                            asynchronous: true
+                        }
+
+                        Column {
+
+                            width:
+                                parent.width - 48
+
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            spacing: 2
+
+                            Text {
+
+                                width: parent.width
+
+                                text:
+                                    modelData.name
+
+                                color:
+                                    root.settings.popupColors.common.text
+
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+
+                                maximumLineCount: 1
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+
+                                width: parent.width
+
+                                text:
+                                    modelData.genericName
+                                    || modelData.comment
+                                    || ""
+
+                                color:
+                                    root.settings.popupColors.common.secondaryText
+
+                                font.pixelSize: 9
+
+                                maximumLineCount: 1
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    MouseArea {
+
+                        id: resultMouse
+
+                        anchors.fill: parent
+
+                        hoverEnabled: true
+
+                        acceptedButtons: Qt.LeftButton
+
+                        onClicked:
+                            root.launchApplication(modelData)
+                    }
+                }
+            }
+
+            Text {
+
+                visible:
+                    !root.commandMode
+                    && root.filteredApplications.length === 0
+                    && !root.calculationResult.valid
+
+                text:
+                    root.query.trim().length > 0
+                    ? "No matching applications"
+                    : "Applications will appear here"
+
+                color:
+                    root.settings.popupColors.common.secondaryText
+
+                font.pixelSize: 10
+            }
+        }
+    }
+}

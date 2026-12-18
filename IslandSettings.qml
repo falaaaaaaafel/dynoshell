@@ -1,0 +1,1215 @@
+import QtQuick
+import Quickshell
+import "components/animations/config"
+import "components/layout/LayoutMath.js" as LayoutMath
+import "components/animations"
+import "components/theme/idle"
+import "components/theme/pill"
+import "components/theme/popup"
+import "components/theme"
+import "components/data/OsLogoCatalog.js" as OsLogoCatalog
+import "components/theme"
+
+
+QtObject {
+    
+    id: root
+    // =================================
+    // CENTRALIZED COLOR MANAGEMENT
+    // =================================
+
+    required property var colorManager
+    required property var preferences
+    readonly property url settingsEditorUrl:
+        Qt.resolvedUrl("IslandSettings.qml")
+
+    // Central motion controller.
+    property MotionController motion: MotionController {
+        global: MotionGlobal {
+
+            animationsEnabled:
+                root.preferences.animationsEnabled
+
+            reducedMotion:
+                root.preferences.reducedMotion
+
+            lowResourceMode:
+                root.preferences.lowResourceMode
+
+            speed:
+                root.preferences.motionSpeed
+
+            preset:
+                root.preferences.motionPreset
+        }
+    }
+
+    property string accentThemeId: root.preferences.accentThemeId
+
+    property string appearanceMode: root.preferences.appearanceMode
+
+    // =================================
+    // GLOBAL SHADOW SYSTEM
+    // =================================
+
+    property ShadowSettings shadowSettings: ShadowSettings {
+        preferences: root.preferences
+    }
+
+    readonly property real shadowBottomExtent:
+        shadowSettings.enabled
+        ? Math.max(
+            0,
+            shadowSettings.blur
+            + shadowSettings.spread
+            + Math.max(0, shadowSettings.offsetY)
+        ) + 2
+        : 0
+
+    // =================================
+    // IDLE COLOR SYSTEM
+    // =================================
+
+    property IdleColorSettings idleColors: IdleColorSettings {
+        themeId: root.accentThemeId
+        appearanceMode: root.appearanceMode
+    }
+
+    // =================================
+    // PILL COLOR SYSTEM
+    // =================================
+
+    property PillColorSettings pillColors: PillColorSettings {
+        themeId: root.accentThemeId
+        appearanceMode: root.appearanceMode
+    }
+
+    readonly property bool isDarkAppearance:
+        appearanceMode !== "light"
+
+    // =================================
+    // POPUP COLOR SYSTEM
+    // =================================
+
+    property PopupColorSettings popupColors: PopupColorSettings {
+        themeId: root.accentThemeId
+        appearanceMode: root.appearanceMode
+
+        sharedSurfaceColor: root.idleColors.surfaceColor
+    }
+
+    // =================================
+    // SEMANTIC COLOR TOKENS
+    // =================================
+
+    readonly property color surfaceColor:
+        colorManager.surface
+
+    readonly property color surfaceContainerHighColor:
+        colorManager.surfaceContainerHigh
+
+    readonly property color surfaceOutlineColor:
+        colorManager.surfaceOutline
+
+    // Keep neutral text foreground tied to the active appearance mode.
+    // This avoids falling back to Qt Quick's default black text if a
+    // downstream palette binding is unavailable during component creation.
+    readonly property color onSurfaceColor:
+        isDarkAppearance ? "#FFFFFF" : "#1A202A"
+
+    // =================================
+    // ACCENT
+    // =================================
+
+    readonly property color onAccentColor:
+        colorManager.onPrimary
+
+    // =================================
+    // INTERACTION STATES
+    // =================================
+
+    // =================================
+    // SEMANTIC STATUS COLORS
+    // =================================
+
+    // =================================
+    // TYPOGRAPHY TOKENS
+    // =================================
+
+    // Qt falls back to an installed sans-serif font if Roboto is unavailable.
+    property string fontFamily: "sans-serif"
+    property real letterSpacing: 0
+    property int normalFontWeight: Font.Normal
+    property int mediumFontWeight: Font.Medium
+
+    // =================================
+    // UNIVERSAL PILL GEOMETRY TOKENS
+    // =================================
+
+    property real pillVerticalPaddingEm: 0.5
+    property real pillHorizontalPaddingEm: 1.0
+
+    property real adaptivePillMaximumWidth: 360
+
+    // =================================
+    // ICON PACK
+    // =================================
+
+    // Custom packs should provide SVGs in this directory and, optionally,
+    // a "light" subdirectory for light appearance variants.
+    property string iconPackDirectory: "assets/icons"
+    property bool useThemeVariantIcons: true
+    property bool useOsLogoForSystemButton: true
+
+    // =================================
+    // OPERATING SYSTEM LOGO
+    // =================================
+
+    function osLogoSourceFor(id) {
+        const entry = OsLogoCatalog.getById(String(id))
+
+        const source = entry
+            ? entry.source
+            : "assets/os-logos/cachyos.svg"
+
+        return Qt.resolvedUrl(source)
+    }
+
+    readonly property url resolvedOsLogoSource:
+        osLogoSourceFor(root.preferences.osLogoId)
+
+    readonly property string resolvedIconDirectory:
+        iconPackDirectory
+        + (isDarkAppearance || !useThemeVariantIcons ? "" : "/light")
+
+    function generalIconSource(name) {
+        return Qt.resolvedUrl(
+            resolvedIconDirectory + "/" + String(name) + ".svg"
+        )
+    }
+
+    readonly property url systemInfoIconSource:
+        Qt.resolvedUrl(resolvedIconDirectory + "/system-info.svg")
+
+    readonly property url weatherIconSource:
+        Qt.resolvedUrl(resolvedIconDirectory + "/weather.svg")
+
+    readonly property url batteryIconSource:
+        Qt.resolvedUrl(resolvedIconDirectory + "/battery.svg")
+
+    readonly property url controlCentreIconSource:
+        Qt.resolvedUrl(resolvedIconDirectory + "/control-centre.svg")
+
+    readonly property url keyboardIconSource:
+    Qt.resolvedUrl(resolvedIconDirectory + "/keyboard.svg")
+
+    // Keyboard layout abbreviations
+    property var keyboardLayoutCodes: ({
+        "english": "EN",
+        "arabic": "AR",
+        "indonesian": "ID",
+        "german": "DE",
+        "french": "FR",
+        "spanish": "ES",
+        "russian": "RU",
+        "persian": "FA",
+        "turkish": "TR"
+    })
+
+    // =================================
+    // GEOMETRY TOKENS
+    // =================================
+
+    // =================================
+    // CONCENTRIC CORNER RADIUS SYSTEM
+    // =================================
+
+    
+    // =================================
+    // UNIVERSAL LAYOUT ENGINE API
+    // =================================
+
+    function concentricRadius(
+        parentRadius,
+        inset,
+        childWidth,
+        childHeight
+    ) {
+        return LayoutMath.concentricRadius(
+            parentRadius,
+            inset,
+            childWidth,
+            childHeight
+        )
+    }
+
+
+    // =================================
+    // UNIVERSAL POPUP CONTENT GEOMETRY
+    // =================================
+
+    property real popupContentPaddingRatio: 0.75
+
+    readonly property real popupContentPaddingMinimum:
+        spacingUnit * 2
+
+    readonly property real popupContentPaddingMaximum:
+        spacingUnit * 6
+
+    function concentricPopupPadding(
+        parentRadius,
+        outerInset,
+        availableWidth,
+        availableHeight
+    ) {
+        return LayoutMath.concentricPadding(
+            parentRadius,
+            outerInset,
+            popupContentPaddingRatio,
+            popupContentPaddingMinimum,
+            popupContentPaddingMaximum,
+            availableWidth,
+            availableHeight
+        )
+    }
+
+
+    // =================================
+    // UNIVERSAL POPUP RADIUS SYSTEM
+    // =================================
+
+    property int popupNestedInset: 4
+
+    function popupContentRadius(
+        outerRadius,
+        contentInset,
+        depth,
+        childWidth,
+        childHeight
+    ) {
+        const totalInset =
+            Math.max(0, contentInset)
+            + Math.max(0, depth) * popupNestedInset
+
+        return concentricRadius(
+            outerRadius,
+            totalInset,
+            childWidth,
+            childHeight
+        )
+    }
+
+    function capsuleRadius(width, height) {
+        return LayoutMath.capsuleRadius(width, height)
+    }
+
+    function pillGeometry(
+        fontPixelSize,
+        lineHeight,
+        capitalHeight
+    ) {
+        return LayoutMath.pillGeometry(
+            fontPixelSize,
+            lineHeight,
+            capitalHeight,
+            pillVerticalPaddingEm,
+            pillHorizontalPaddingEm
+        )
+    }
+
+
+    property int pillHeight: 30
+    property real pillRadiusRatio: 0.5
+    property bool surfaceOutlineEnabled: false
+    property real surfaceOutlineWidth: 0.5
+    property int horizontalPadding: 10
+    property int topOffset: root.preferences.topOffset
+    // =================================
+    // IDLE WORKSPACE SPACING
+    // =================================
+
+    // User-adjustable window spacing.
+    // This will be exposed in Settings GUI.
+    property int idleWindowGap: root.preferences.idleWindowGap
+
+    // Current Hyprland top outer-gap compensation.
+    property int idleWorkspaceTopGapCompensation: 25
+
+    readonly property int idleReservedTopHeight:
+        Math.max(
+            1,
+            Math.ceil(
+                topOffset
+                + expandedHeight
+                + idleWindowGap
+                - idleWorkspaceTopGapCompensation
+            )
+        )
+
+    // =================================
+    // SETTINGS WINDOW GEOMETRY
+    // =================================
+
+    property int settingsWindowRadius: 28
+
+    property int settingsWindowInset: 12
+    property int settingsWindowGap: 12
+
+    property int settingsSidebarWidth: 196
+
+    property int settingsPageInset: 16
+
+    function settingsIconSource(name) {
+        return Qt.resolvedUrl(
+            iconPackDirectory
+            + "/settings/"
+            + String(name)
+            + ".svg"
+        )
+    }
+
+    // Idle hover geometry.
+    property int hoverHorizontalPadding: 22
+    property int hoverAreaPaddingX: 24
+    property int hoverAreaPaddingY: 8
+    property int hoverMinWidth: 120
+
+    // Spacing scale.
+    property int spacingUnit: 4
+    property int itemSpacing: 8
+    property int dateSpacing: root.preferences.dateSpacing
+
+    // Idle hover content geometry.
+    property int hoverContentVerticalInset: root.preferences.hoverContentVerticalInset
+    property int hoverContentHeaderHeight: 24
+
+    // Keep top and bottom padding symmetrical.
+    property real hoverContentOpticalOffset: 0
+
+    // Idle content.
+    property int logoSize: 16
+    property int clockFontSize: 14
+    property int dateFontSize: 10
+    property string clockFormat: "HH:mm"
+    property string dateFormat: "ddd, dd MMM"
+    property real hoverContentScale: root.preferences.hoverContentScale
+
+    readonly property real effectiveHoverContentScale:
+    motion.global.lowResourceMode
+    ? 1.0 + (hoverContentScale - 1.0) * 0.5
+    : hoverContentScale
+
+   readonly property real expandedHeight:
+    Math.ceil(
+        (
+            pillHeight
+            + dateSpacing
+            + Math.max(dateFontSize + 2, 12)
+            + hoverContentVerticalInset * 2
+        ) * effectiveHoverContentScale
+    ) 
+
+    // Pill Module geometry.
+    property int moduleHeight: 44
+    property int moduleHorizontalPadding: 12
+    property int moduleSpacing: 4
+    property int moduleItemPadding: 2
+
+    // =================================
+    // SYSTEM TRAY GEOMETRY
+    // =================================
+
+    property int systemTrayHeight: pillHeight
+
+    // Reveal shortly before Idle morph completes.
+    property real systemTrayRevealProgress: 0.82
+
+    // System Tray fade-in/fade-out duration.
+    property int systemTrayFadeDuration: 160
+    property int systemTrayIconSize: 16
+    property int systemTrayIconHitSize: 28
+    property int systemTrayIconSpacing: 8
+
+    property int systemTrayHorizontalPadding: 10
+    property int systemTrayGap: 8
+
+    property int systemTrayMaxVisibleItems: 3
+
+    property int systemTrayExpandControlWidth: 16
+    property int systemTrayExpandIconSize: 13
+
+    // =================================
+    // NOTIFICATION CENTRE
+    // =================================
+
+    property int notificationCentreHeight: systemTrayHeight
+    property int notificationCentreGap: systemTrayGap
+    property int notificationCentreIconSize: 16
+
+    // =================================
+    // FULLSCREEN POPUP
+    // =================================
+
+    property int notificationCentrePopupWidth: 560
+    property int notificationCentrePopupPadding: 20
+    property int notificationCentrePopupHeaderHeight: 42
+    property int notificationCentrePopupSectionSpacing: 12
+    property int notificationCentrePopupRadius: 30
+
+    property int notificationCentrePopupMaxHeight: 760
+
+    // Notification list.
+    property int notificationCentrePopupRowHeight: 92
+    property int notificationCentrePopupRowSpacing: 10
+    property int notificationCentrePopupMaxRows: 8
+
+    // Surface.
+    property real notificationCentrePopupSurfaceOpacity: 0.94
+    property real notificationCentrePopupRowOpacity: 0.52
+    property real notificationCentrePopupBackdropOpacity: 0.48
+
+    // Typography.
+    property int notificationCentreHeaderFontSize: 15
+    property int notificationCentreAppFontSize: 10
+    property int notificationCentreSummaryFontSize: 12
+    property int notificationCentreBodyFontSize: 11
+
+    // =================================
+    // FLOATING NOTIFICATION BANNER
+    // =================================
+
+    property int notificationBannerWidth: 420
+    property int notificationBannerExpandedWidth: 500
+
+    property int notificationBannerCollapsedHeight: 92
+    property int notificationBannerExpandedHeight: 226
+
+    // Align banner with the Island's top position.
+    property int notificationBannerTopMargin: topOffset
+
+    property int notificationBannerRadius: 26
+
+    property real notificationBannerSurfaceOpacity: 1.0
+
+    // Pill Module typography.
+    property int moduleClockFontSize: 13
+    property int moduleDateFontSize: 11
+    property int moduleTextFontSize: 11
+    property string moduleClockFormat: "HH:mm"
+    property string moduleDateFormat: "ddd, dd MMM"
+
+    // Delayed module collapse.
+    property int moduleCloseDelay: 450
+
+    
+    // =================================
+    // SYSTEM DASHBOARD
+    // =================================
+
+    property int dashboardPopupWidth: root.preferences.dashboardPopupWidth
+    property int dashboardPopupHeight: root.preferences.dashboardPopupHeight
+
+    property int dashboardPopupGap: root.preferences.dashboardPopupGap
+    property int dashboardPopupOuterInset: 20
+    property int dashboardPopupRadius: 32
+
+    property int dashboardPopupPadding: 16
+    property int dashboardPopupHeaderHeight: 34
+
+    property int dashboardPopupCardHeight: 58
+    property int dashboardPopupCardSpacing: 8
+
+    property int dashboardPopupTitleFontSize: 15
+    property int dashboardPopupLabelFontSize: 10
+    property int dashboardPopupValueFontSize: 11
+
+    // =================================
+    // SPOTLIGHT SEARCH
+    // =================================
+
+    property bool spotlightPopupMatchModuleWidth: root.preferences.spotlightPopupMatchModuleWidth
+
+    property int spotlightPopupWidth: root.preferences.spotlightPopupWidth
+    property int spotlightPopupHeight: root.preferences.spotlightPopupHeight
+
+    property int spotlightPopupGap: root.preferences.spotlightPopupGap
+    property int spotlightPopupOuterInset: 20
+    property int spotlightPopupRadius: 32
+
+    property int spotlightPopupPadding: 16
+    property int spotlightPopupSearchHeight: 42
+
+    property int spotlightPopupCategoryHeight: 28
+    property int spotlightPopupCategorySpacing: 6
+    property int spotlightPopupSectionSpacing: 10
+
+    property int spotlightPopupResultHeight: 50
+    property int spotlightPopupMaxResults: 40
+
+    property int spotlightPopupFontSize: 12
+    
+    // =================================
+    // CALENDAR POPUP SETTINGS
+    // =================================
+
+    // Window geometry
+    property int calendarPopupWidth: 360
+    property int calendarPopupHeight: 440
+    property int calendarPopupGap: 12
+
+    // Calendar layout
+    // Equal outer spacing around the calendar.
+    property int calendarPopupOuterInset: 20
+
+    // Calendar geometry
+    property int calendarPopupRadius: 36
+
+    readonly property real calendarContentPadding:
+        concentricPopupPadding(
+            calendarPopupRadius,
+            calendarPopupOuterInset,
+            calendarPopupWidth,
+            calendarPopupHeight
+        )
+
+    property int calendarCellSize: 36
+
+    // Localization
+    property string calendarLocaleName: "en_GB"
+
+    // =================================
+    // WEATHER POPUP SETTINGS
+    // =================================
+
+    // Location
+    property string weatherLocationName:
+        "Nanga Pinoh, Melawi, Indonesia"
+
+    property string weatherCountryCode: "ID"
+
+    // Forecast options
+    property int weatherForecastDays: 5
+    property int weatherHourlyItems: 6
+
+    property string weatherTemperatureUnit: "celsius"
+    property string weatherWindSpeedUnit: "kmh"
+
+    // Refresh policy
+    property int weatherCacheMinutes: 30
+
+    // Popup geometry
+    property int weatherPopupWidth: 360
+    property int weatherPopupHeight: 448
+    property int weatherPopupGap: 12
+
+    readonly property real weatherContentPadding:
+        concentricPopupPadding(
+            weatherPopupRadius,
+            weatherPopupOuterInset,
+            weatherPopupWidth,
+            weatherPopupHeight
+        )
+    
+    property int weatherPopupOuterInset: 20
+    property int weatherPopupRadius: 36
+
+    // Loading and refresh
+    property bool weatherAutoRefresh: true
+
+    // Condition icon directory
+    readonly property string resolvedWeatherIconDirectory:
+        resolvedIconDirectory + "/weather"
+
+    // Weather API attribution
+    readonly property string weatherAttribution:
+        "Weather data by Open-Meteo"
+
+    // Convert WMO weather codes into descriptions.
+    function weatherDescription(code) {
+        if (code === 0) return "Clear sky"
+        if (code === 1) return "Mainly clear"
+        if (code === 2) return "Partly cloudy"
+        if (code === 3) return "Overcast"
+
+        if (code === 45 || code === 48)
+            return "Fog"
+
+        if (code >= 51 && code <= 57)
+            return "Drizzle"
+
+        if (code >= 61 && code <= 67)
+            return "Rain"
+
+        if (code >= 71 && code <= 77)
+            return "Snow"
+
+        if (code >= 80 && code <= 82)
+            return "Rain showers"
+
+        if (code === 85 || code === 86)
+            return "Snow showers"
+
+        if (code >= 95 && code <= 99)
+            return "Thunderstorm"
+
+        return "Unknown conditions"
+    }
+
+    // Select the appropriate condition icon.
+    function weatherIconFile(code, isDay) {
+        if (code === 0)
+            return isDay ? "clear-day.svg" : "clear-night.svg"
+
+        if (code === 1 || code === 2)
+            return "partly-cloudy.svg"
+
+        if (code === 3)
+            return "cloudy.svg"
+
+        if (code === 45 || code === 48)
+            return "fog.svg"
+
+        if (
+            (code >= 51 && code <= 67)
+            || (code >= 80 && code <= 82)
+        )
+            return "rain.svg"
+
+        if (
+            (code >= 71 && code <= 77)
+            || code === 85
+            || code === 86
+        )
+            return "snow.svg"
+
+        if (code >= 95 && code <= 99)
+            return "thunderstorm.svg"
+
+        return "partly-cloudy.svg"
+    }
+
+    function weatherIconForCode(code, isDay) {
+        return Qt.resolvedUrl(
+            resolvedWeatherIconDirectory
+            + "/"
+            + weatherIconFile(code, isDay)
+        )
+    }
+
+    // =================================
+    // POWER MANAGEMENT POPUP
+    // =================================
+
+    // Popup geometry
+    property int powerPopupWidth: 360
+    property int powerPopupHeight: 420
+    property int powerPopupGap: 12
+    
+    readonly property real powerContentPadding:
+        concentricPopupPadding(
+            powerPopupRadius,
+            powerPopupOuterInset,
+            powerPopupWidth,
+            powerPopupHeight
+        )
+
+    property int powerPopupOuterInset: 20
+    property int powerPopupRadius: 36
+
+
+    // Mode cards
+    property int powerModeTileHeight: 82
+    property int powerModeTileSpacing: 8
+    property int powerPopupSectionSpacing: 10
+
+    // Theme-aware power icons
+    function powerModeIconSource(mode) {
+        return Qt.resolvedUrl(
+            resolvedIconDirectory
+            + "/power/"
+            + mode
+            + ".svg"
+        )
+    }    
+
+    // =================================
+    // INPUT & KEYBOARD POPUP
+    // =================================
+
+    property int inputPopupWidth: 500
+    property int inputPopupHeight: 440
+    property int inputPopupGap: 12
+    property int inputPopupOuterInset: 20
+    property int inputPopupRadius: 30
+
+    // =================================
+    // INPUT POPUP — CONTENT GEOMETRY
+    // =================================
+
+    readonly property real inputPopupContentPadding:
+        concentricPopupPadding(
+            inputPopupRadius,
+            inputPopupOuterInset,
+            inputPopupWidth,
+            inputPopupHeight
+        )
+
+    property int inputPopupSidebarWidth: 126
+
+    // =================================
+    // INPUT SIDEBAR
+    // =================================
+
+    property int inputSidebarInset: 14
+
+    property int inputSidebarHeadingTop: 14
+    property int inputSidebarHeadingHeight: 28
+    property int inputSidebarHeadingSpacing: 3
+    property int inputSidebarHeadingFontSize: 12
+    property real inputSidebarHeadingLetterSpacing: 1
+
+    property int inputSidebarDividerTop: 44
+    property int inputSidebarDividerHeight: 1
+
+    property int inputSidebarNavigationInset: 10
+    property int inputSidebarNavigationTop: 54
+    property int inputSidebarNavigationSpacing: 6
+
+    property int inputSidebarItemContentInset: 10
+    property int inputSidebarItemContentSpacing: 9
+    property int inputSidebarIconColumnWidth: 20
+    property int inputSidebarItemFontSize: 10
+
+    // Concentric nested radius tokens.
+
+    property int inputPopupItemHeight: 44
+    property int inputPopupEmojiCellSize: 42
+    readonly property string resolvedInputIconDirectory:
+        resolvedIconDirectory + "/input"
+
+    function inputIconSource(name) {
+        return Qt.resolvedUrl(
+            resolvedInputIconDirectory + "/" + name + ".svg"
+        )
+    }
+
+    // Icon dimensions
+    property int inputPopupNavigationIconSize: 18
+    property int inputPopupSearchIconSize: 16
+
+    // Input popup edge fade.
+    property real inputPopupEdgeFadeSize: 36
+    property real inputPopupEdgeFadeStrength: 0.96
+
+    // =================================
+    // CONTROL CENTRE — GEOMETRY
+    // =================================
+
+    property int controlCentreWidth: 400
+
+    property int controlCentreHeaderHeight: 38
+
+    property int controlCentreGap: 12
+    property int controlCentreOuterInset: 20
+    property int controlCentrePadding: 16
+
+    // RESTORED ORIGINAL CONFIGURATION
+    property int controlCentreRadius: 34
+
+    property int controlCentreCardSpacing: 10
+    property int controlCentreSectionSpacing: 14
+
+    // Collapsed Control Centre:
+    // Header + Media Player + Connectivity.
+    // Excludes optional Power Actions and Details.
+
+    readonly property int controlCentreHeight:
+        controlCentrePadding * 2
+        + controlCentreHeaderHeight
+        + controlCentreSectionSpacing * 2
+        + controlCentreMediaHeight
+        + controlCentreConnectivityHeight
+
+    // =================================
+    // CONTROL CENTRE — ICONS
+    // =================================
+
+    property int controlCentreIconSize: 20
+    property int controlCentreLargeIconSize: 26
+
+    property int controlCentrePowerButtonSize: 38
+
+    property int controlCentrePowerActionSize: 76
+    property int controlCentrePowerActionSpacing: 12
+    property int controlCentrePowerActionIconSize: 30
+
+    // =================================
+    // CONTROL CENTRE — SYSTEM ACTIONS
+    // =================================
+
+    // Commands are argument arrays, not shell strings.
+    // This allows SystemActionsManager to execute them safely.
+
+    property var controlCentreSystemCommands: ({
+        shutdown: ["systemctl", "poweroff"],
+        reboot: ["systemctl", "reboot"],
+
+        // Disabled until hyprshutdown is installed.
+        logout: ["hyprshutdown"],
+
+        lock: ["hyprlock"]
+    })
+
+    // =================================
+    // SYSTEM ACTION DIALOG COPY
+    // =================================
+
+    property var controlCentrePowerDialogCopy: ({
+
+        shutdown: ({
+            title: "Shut down?",
+            message: "Your computer will be powered off.",
+            confirm: "Shut down"
+        }),
+
+        reboot: ({
+            title: "Restart your computer?",
+            message: "Your computer will restart.",
+            confirm: "Restart"
+        }),
+
+        logout: ({
+            title: "Log out?",
+            message: "Your current desktop session will end.",
+            confirm: "Log out"
+        }),
+
+        fallback: ({
+            title: "Confirm action",
+            message: "",
+            confirm: "Confirm"
+        })
+    })
+
+    // =================================
+    // POWER ACTION CONFIRMATION
+    // =================================
+
+    property int controlCentrePowerDialogMaxWidth: 320
+
+    property int controlCentrePowerDialogInset: 12
+    property int controlCentrePowerDialogContentInset: 14
+    property int controlCentrePowerDialogSpacing: 8
+
+    property int controlCentrePowerDialogButtonWidth: 82
+    property int controlCentrePowerDialogButtonHeight: 28
+
+    property int controlCentrePowerDialogTitleFontSize: 14
+    property int controlCentrePowerDialogFontSize: 10
+
+    property real controlCentrePowerDialogBackdropOpacity: 0.76
+
+    // =================================
+    // CONTROL CENTRE — ICON ASSETS
+    // =================================
+
+    readonly property string resolvedControlCentreIconDirectory:
+        resolvedIconDirectory + "/control-centre"
+
+    function controlCentreAssetIconSource(name) {
+        return Qt.resolvedUrl(
+            resolvedControlCentreIconDirectory
+            + "/"
+            + String(name)
+            + ".svg"
+        )
+    }
+
+    
+    // =================================
+    // CONTROL CENTRE — SEMANTIC COLORS
+    // =================================
+
+    // Card hierarchy.
+    // Typography.
+    // Accent.
+    // Borders and progress.
+    // =================================
+    // CONTROL CENTRE — COMPONENT SIZES
+    // =================================
+
+    property int controlCentreConnectivityHeight: 112
+
+    // =================================
+    // CONNECTIVITY DEVICE LIST
+    // =================================
+
+    property int controlCentreDeviceRowHeight: 40
+    property int controlCentreDeviceRowSpacing: 4
+
+    // Maximum number of simultaneously visible devices.
+    property int controlCentreDeviceVisibleCount: 3
+
+    property int controlCentreDeviceEmptyStateHeight: 52
+
+    property int controlCentreDeviceEdgeFadeSize: 24
+    property real controlCentreDeviceEdgeFadeStrength: 0.96
+
+    property int controlCentreQuickToggleHeight: 76
+
+
+    // =================================
+    // QUICK TOGGLE CONFIGURATION
+    // =================================
+
+    property int controlCentreQuickToggleSpacing: 8
+    property int controlCentreQuickToggleIconSize: 30
+
+    property string controlCentreDndMode:
+        "do-not-disturb"
+
+    // Accessible names are not rendered as labels.
+    // They remain available to accessibility tools.
+
+    readonly property var controlCentreQuickToggleItems: [
+        {
+            id: "dnd",
+            icon: "dnd",
+            accessibleName: "Do Not Disturb"
+        },
+        {
+            id: "caffeine",
+            icon: "caffeine",
+            accessibleName: "Caffeine"
+        },
+        {
+            id: "screenshot",
+            icon: "screenshot",
+            accessibleName: "Screenshot"
+        },
+        {
+            id: "recording",
+            icon: "screen-recording",
+            accessibleName: "Screen Recording"
+        },
+        {
+            id: "localsend",
+            icon: "network",
+            accessibleName: "LocalSend"
+        }
+    ]
+
+    // =================================
+    // QUICK TOGGLE COMMANDS
+    // =================================
+
+    readonly property var controlCentreDndQueryCommand: [
+        "makoctl",
+        "mode"
+    ]
+
+    readonly property var controlCentreDndToggleCommand: [
+        "makoctl",
+        "mode",
+        "-t",
+        controlCentreDndMode
+    ]
+
+    readonly property var controlCentreCaffeineCommand: [
+        "systemd-inhibit",
+        "--what=idle",
+        "--mode=block",
+        "--who=Dynamic Island",
+        "--why=Prevent automatic idle",
+        "sleep",
+        "infinity"
+    ]
+
+    readonly property var controlCentreLocalSendCommand: [
+        "localsend"
+    ]
+
+    // =================================
+    // QUICK TOGGLE OUTPUT DIRECTORIES
+    // =================================
+
+    function controlCentreUserDirectory(variable, fallback) {
+        const configured = Quickshell.env(variable)
+
+        if (configured && configured.length > 0)
+            return configured
+
+        return (
+            Quickshell.env("HOME") || "."
+        ) + "/" + fallback
+    }
+
+    readonly property string controlCentreScreenshotDirectory:
+        controlCentreUserDirectory(
+            "XDG_PICTURES_DIR",
+            "Pictures"
+        ) + "/Screenshots"
+
+    readonly property string controlCentreRecordingDirectory:
+        controlCentreUserDirectory(
+            "XDG_VIDEOS_DIR",
+            "Videos"
+        ) + "/ScreenRecordings"
+
+    // =================================
+    // SCREENSHOT SCRIPT
+    // =================================
+
+    readonly property string controlCentreScreenshotScript:
+        "set -euo pipefail\n"
+        + "mkdir -p -- \"$OUTPUT_DIR\"\n"
+        + "output=\"$OUTPUT_DIR/screenshot-$(date +%Y%m%d-%H%M%S).png\"\n"
+        + "grim \"$output\"\n"
+        + "wl-copy --type image/png < \"$output\""
+
+    readonly property var controlCentreScreenshotCommand: [
+        "bash",
+        "-c",
+        controlCentreScreenshotScript
+    ]
+
+    // =================================
+    // SCREEN RECORDING SCRIPT
+    // =================================
+    property bool controlCentreRecordingMicEnabled: false
+
+    readonly property string controlCentreRecordingScript:
+        "set -euo pipefail\n"
+        + "mkdir -p -- \"$OUTPUT_DIR\"\n"
+        + "output=\"$OUTPUT_DIR/recording-$(date +%Y%m%d-%H%M%S).mp4\"\n"
+        + "args=(-f \"$output\")\n"
+        + "if [[ \"${RECORD_MIC:-0}\" == \"1\" ]]; then\n"
+        + "    args+=(\"--audio=${RECORDING_AUDIO_SOURCE}\")\n"
+        + "fi\n"
+        + "exec wf-recorder \"${args[@]}\""
+
+    readonly property var controlCentreRecordingCommand: [
+        "bash",
+        "-c",
+        controlCentreRecordingScript
+    ]
+
+    // Linux SIGINT. Used to finalize WF-recorder.
+    property int controlCentreRecordingStopSignal: 2
+
+
+    property int controlCentreMediaHeight: 112
+    // =================================
+    // CONNECTIVITY DETAILS LAYOUT
+    // =================================
+
+    property int controlCentreDetailsHeaderHeight: 30
+    property int controlCentreDetailsHeaderFontSize: 15
+    property int controlCentreDetailsActionsHeight: 34
+    property int controlCentreDetailsContentSpacing: 8
+
+    // =================================
+    // CONNECTIVITY FORGET DIALOG
+    // =================================
+
+    property int controlCentreForgetDialogMaxWidth: 300
+    property int controlCentreForgetDialogHeight: 150
+    property int controlCentreForgetDialogHorizontalInset: 12
+    property int controlCentreForgetDialogContentInset: 14
+
+    property int controlCentreForgetDialogSpacing: 7
+
+    property int controlCentreForgetDialogTitleHeight: 20
+    property int controlCentreForgetDialogMessageHeight: 36
+    property int controlCentreForgetDialogErrorHeight: 14
+
+    property int controlCentreForgetDialogButtonWidth: 72
+    property int controlCentreForgetDialogButtonHeight: 28
+
+    property int controlCentreForgetDialogTitleFontSize: 14
+    property int controlCentreForgetDialogFontSize: 10
+    property int controlCentreForgetDialogErrorFontSize: 9
+
+    property real controlCentreForgetBackdropOpacity: 0.76
+
+    property real controlCentreExpandedDimOpacity: 0.40
+
+    // =================================
+    // CONNECTIVITY INTERACTIONS
+    // =================================
+
+    // iOS-style connectivity switch
+    property int controlCentreRadioToggleWidth: 52
+    property int controlCentreRadioToggleHeight: 30
+    property int controlCentreRadioToggleThumbSize: 22
+    property int controlCentreRadioToggleInset: 4
+    property int controlCentreRadioToggleBorderWidth: 1
+
+    // Scan action.
+    property int controlCentreScanButtonSize: 32
+    property int controlCentreScanIconSize: 18
+
+    // Connectivity availability state.
+    property real controlCentreUnavailableOpacity: 0.45
+
+    // Maximum scan duration in milliseconds.
+    property int controlCentreScanTimeout: 25000
+
+    // Automatically calculate the height needed
+    // for the configured number of visible devices.
+
+    readonly property int controlCentreConnectivityDetailsHeight:
+        controlCentrePadding * 2
+        + controlCentreDetailsHeaderHeight
+        + controlCentreDetailsActionsHeight
+        + controlCentreDetailsContentSpacing * 2
+        + controlCentreDeviceVisibleCount * controlCentreDeviceRowHeight
+        + Math.max(
+            0,
+            controlCentreDeviceVisibleCount - 1
+        ) * controlCentreDeviceRowSpacing
+
+
+    // =================================
+    // CONTROL CENTRE — MEDIA PLAYER
+    // =================================
+
+    // Artwork geometry.
+    property int controlCentreMediaArtworkSize: 78
+    property int controlCentreMediaArtworkInset: 10
+
+    // Content geometry.
+    property int controlCentreMediaContentGap: 12
+    property int controlCentreMediaInfoTop: 14
+    property int controlCentreMediaInfoSpacing: 4
+
+    // Playback controls.
+    property int controlCentreMediaControlButtonSize: 28
+    property int controlCentreMediaControlSpacing: 8
+    property int controlCentreMediaIconSize: 22
+    property int controlCentreMediaPrimaryIconSize: 26
+
+    readonly property int controlCentreMediaControlsWidth:
+        controlCentreMediaControlButtonSize * 3
+        + controlCentreMediaControlSpacing * 2
+
+    property real controlCentreMediaDisabledOpacity: 0.48
+
+    // Gaussian-style artwork blur.
+    property real controlCentreMediaBlurAmount: 0.85
+    property int controlCentreMediaBlurMax: 40
+
+    property real controlCentreMediaArtworkOpacity: 0.62
+    property real controlCentreMediaOverlayOpacity: 0.48
+
+    // Progress indicator.
+    property int controlCentreMediaProgressHeight: 6
+    property int controlCentreMediaProgressBottomInset: 12
+
+    // Typography.
+    property int controlCentreMediaTitleFontSize: 13
+    property int controlCentreMediaArtistFontSize: 10
+    property int controlCentreMediaAlbumFontSize: 9
+
+
+}
