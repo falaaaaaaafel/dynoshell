@@ -418,3 +418,14 @@ function dashboardLayout(width, padding, spacing, header, identity, live, infoRo
 
     return { gauge: gauge, height: height }
 }
+
+// Opacity of content that appears while a surface morph runs. Nothing shows
+// before the morph reaches `start`; from there the content fades in and is
+// fully visible when the morph reaches its target (progress 1). Smoothstep, so
+// both ends have no kink. `progress` above 1 (spring overshoot) stays at 1.
+function revealWindow(progress, start) {
+    var from = Math.max(0, Math.min(0.99, numberOr(start, 0)))
+    var t = Math.max(0, Math.min(1, (numberOr(progress, 0) - from) / (1 - from)))
+
+    return t * t * (3 - 2 * t)
+}

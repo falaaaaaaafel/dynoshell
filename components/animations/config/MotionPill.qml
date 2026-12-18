@@ -15,6 +15,11 @@ QtObject {
     property real revealStartScale: 0.965
     property real revealDistance: 3
 
+    // The module content stays hidden until the surface morph has covered this
+    // share of its way, then fades in and is complete when the morph reaches
+    // its target. 0 would fade in from the first frame.
+    property real revealStartProgress: 0.35
+
     // Global performance policy.
     property bool lowResourceMode: false
 

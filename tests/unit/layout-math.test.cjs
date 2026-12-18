@@ -106,4 +106,18 @@ check(() => {
 });
 check(() => assert.ok(Number.isFinite(m.dashboardLayout('x', null, undefined, 'y', NaN, {}, [], 'z').height)));
 
+// Reveal window: hidden before `start`, complete at progress 1, smooth in between
+check(() => assert.equal(m.revealWindow(0, 0.35), 0));
+check(() => assert.equal(m.revealWindow(0.35, 0.35), 0));
+check(() => assert.equal(m.revealWindow(1, 0.35), 1));
+check(() => assert.equal(m.revealWindow(1.07, 0.35), 1));                 // spring overshoot stays at 1
+check(() => assert.equal(m.revealWindow(-0.2, 0.35), 0));
+check(() => near(m.revealWindow(0.675, 0.35), 0.5, 'halfway through the window'));
+check(() => {
+    let last = 0;
+    for (let p = 0; p <= 1.0001; p += 0.05) { const v = m.revealWindow(p, 0.35); assert.ok(v >= last - 1e-12, 'monotonic'); last = v; }
+});
+check(() => assert.equal(m.revealWindow(0.5, 0), m.revealWindow(0.5, undefined)));   // missing start = fade from the first frame
+check(() => assert.ok(Number.isFinite(m.revealWindow('x', 5))));
+
 console.log(`LayoutMath tests passed (${cases} cases).`);

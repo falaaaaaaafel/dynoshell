@@ -117,6 +117,32 @@ def invariant_violations(step: dict) -> list[str]:
     return found
 
 
+def reveal_problems(step: dict, start: float = 0.35) -> list[str]:
+    """While the module opens, its viewport stays inside the surface and its
+    opacity never runs ahead of how far the surface has grown."""
+    found = []
+    samples = [s for s in step.get("samples", []) if s["vis"] and s["open"]]
+    if not samples:
+        return found
+    for s in samples:
+        left, right = s["vx"], s["vx"] + s["vw"]
+        if left < s["sx"] - 0.6 or right > s["sx"] + s["sw"] + 0.6:
+            found.append(f"module viewport [{left}, {right}] sticks out of the surface "
+                         f"[{s['sx']}, {s['sx'] + s['sw']}]")
+        if s["vh"] > s["sh"] + 0.6:
+            found.append(f"module viewport height {s['vh']} > surface height {s['sh']}")
+    # While the module is being revealed its opacity follows the morph
+    # progress through the reveal window (hidden until `start`, complete at 1).
+    for s in samples:
+        if s["cm"] != "transition":
+            continue                           # module already open: switching popups keeps it as it is
+        t = max(0.0, min(1.0, (s["mp"] - start) / (1 - start)))
+        allowed = t * t * (3 - 2 * t)
+        if s["op"] > allowed + 0.03:
+            found.append(f"module opacity {s['op']} ahead of the morph (progress {s['mp']}, allowed {allowed:.2f})")
+    return found
+
+
 def media_width_problems(steps: list[dict]) -> list[str]:
     """The idle surface with the player is wider than without it by exactly the
     cover + waveform decoration (cover left, waveform right, same surface)."""
@@ -163,7 +189,7 @@ def main() -> int:
         if len(run["results"]) != run["steps"]:
             problems.append(f"only {len(run['results'])}/{run['steps']} steps reported")
         for step in run["results"]:
-            for text in invariant_violations(step):
+            for text in invariant_violations(step) + reveal_problems(step):
                 problems.append(f"step '{step['label']}': {text}")
         problems.extend(media_width_problems(run["results"]))
         for warning in run["warnings"]:

@@ -182,12 +182,27 @@ PREFS_PROPS
     property int elapsedMs: 0
     property var pendingActions: []
 
+    // One reading of the surface and of the module viewport per tick, so a
+    // morph in flight can be checked (content must not run ahead of the surface).
+    property var samples: []
+
+    function sample() {
+        const v = island.moduleViewportItem
+        const s = island.surfaceInputRegion
+        if (samples.length < 80)
+            samples.push({ sx: r2(s.x), sw: r2(s.width), sh: r2(s.height), vis: v.visible,
+                           vw: r2(v.width), vh: r2(v.height), vx: r2(v.x), vy: r2(v.y),
+                           op: r2(island.moduleRevealOpacity), mp: r2(island.surfaceMorphProgress), cm: island.contentMode, open: island.moduleOpen,
+                           target: r2(island.moduleContentWidth) })
+    }
+
     Timer {
         id: pump
         interval: 40
         repeat: true
         running: false
         onTriggered: {
+            stage.sample()
             if (stage.pendingActions.length > 0) {
                 const item = stage.pendingActions[0]
                 item.delay -= 40
@@ -207,6 +222,7 @@ PREFS_PROPS
                 const step = stage.scenario[stage.stepIndex]
                 const out = stage.snap(step.name)
                 out.settled = stage.stableMs >= 480
+                out.samples = stage.samples
                 console.log("RESULT " + JSON.stringify(out))
                 stage.next()
             }
@@ -223,7 +239,7 @@ PREFS_PROPS
         }
         const step = scenario[stepIndex]
         pendingActions = step.actions.map(a => (typeof a === "string") ? { action: a, delay: 0 } : { action: a[0], delay: a[1] })
-        elapsedMs = 0; stableMs = 0; lastSig = ""
+        elapsedMs = 0; stableMs = 0; lastSig = ""; samples = []
         pump.running = true
     }
 

@@ -880,13 +880,21 @@ Item {
     // PILL MODULE CONTENT VIEWPORT
     // =================================
 
+    // Exposed for the harness: the part of the module that is visible.
+    readonly property alias moduleViewportItem: moduleViewport
+    readonly property real moduleRevealOpacity: pillModule.opacity
+    readonly property real surfaceMorphProgress: morphController.morphProgress
+
     Item {
         id: moduleViewport
 
         visible: root.moduleOpen
 
-        width: root.moduleContentWidth
-        height: root.settings.moduleHeight
+        // Clipped to what the surface covers right now, so the module never
+        // shows outside the surface while it is still growing. The module
+        // keeps its final layout and is centred on the surface.
+        width: Math.min(root.moduleContentWidth, surface.width)
+        height: Math.min(root.settings.moduleHeight, surface.height)
 
         x: surface.x + (surface.width - width) / 2
         y: 0
@@ -918,11 +926,11 @@ Item {
             mediaPlaying: root.idleTransient ? root.idleTransient.mediaPlaying : false
             mediaArtUrl: root.idleTransient ? root.idleTransient.mediaArtUrl : ""
 
-            x: 0
-            y: 0
+            width: root.moduleContentWidth
+            height: root.settings.moduleHeight
 
-            width: parent.width
-            height: parent.height
+            x: (parent.width - width) / 2
+            y: (parent.height - height) / 2
 
             enabled: root.moduleOpen
 

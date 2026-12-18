@@ -1,5 +1,6 @@
 import QtQuick
 import "../animations"
+import "../layout/LayoutMath.js" as LayoutMath
 
 Item {
     id: root
@@ -69,22 +70,24 @@ Item {
         if (!island.moduleOpen)
             return 0
 
+        // Switching between popups keeps the module as it is.
         if (island.contentMode !== "transition")
             return 1
-        if (island.anyPopupOpen)
-            return 1
 
+        // Opening straight into a popup morphs to the popup's size; opening
+        // the module alone morphs to the module's size. Wait until the morph
+        // that was started is the one that belongs to this opening.
         if (
-            Math.abs(morphToWidth - island.moduleContentWidth) > 0.5
-            || Math.abs(
-                morphToHeight - island.settings.moduleHeight
-            ) > 0.5
+            Math.abs(morphToWidth - island.targetSurfaceWidth) > 0.5
+            || Math.abs(morphToHeight - island.targetSurfaceHeight) > 0.5
         )
             return 0
 
-        return Math.max(
-            0,
-            Math.min(1, morphProgress)
+        // Content appears as the surface grows around it (the viewport is
+        // clipped to the surface), and is complete when the morph arrives.
+        return LayoutMath.revealWindow(
+            morphProgress,
+            island.settings.motion.pill.revealStartProgress
         )
     }
 
