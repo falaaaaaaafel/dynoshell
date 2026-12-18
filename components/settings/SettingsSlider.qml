@@ -17,7 +17,8 @@ Item {
     signal valueEdited(real nextValue)
 
     width: parent ? parent.width : 360
-    height: 82
+    implicitHeight: controls.implicitHeight
+    height: implicitHeight
 
     readonly property real progress:
         maximum > minimum
@@ -63,7 +64,9 @@ Item {
     }
 
     Column {
-        anchors.fill: parent
+        id: controls
+
+        width: parent.width
         spacing: 4
 
         Item {
@@ -100,6 +103,9 @@ Item {
 
         Text {
             width: parent.width
+
+            visible: root.description.length > 0
+            height: visible ? implicitHeight : 0
 
             text: root.description
 

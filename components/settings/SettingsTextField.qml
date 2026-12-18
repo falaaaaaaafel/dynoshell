@@ -89,6 +89,17 @@ Item {
 
             onEditingFinished: commit()
 
+            // Typing breaks the declarative binding; re-sync when the
+            // stored value changes from elsewhere (reset, import).
+            Connections {
+                target: root
+
+                function onValueChanged() {
+                    if (input.text !== root.value)
+                        input.text = root.value
+                }
+            }
+
             Text {
                 visible: input.text.length === 0 && !input.activeFocus
 

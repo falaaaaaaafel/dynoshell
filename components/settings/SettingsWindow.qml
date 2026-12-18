@@ -180,7 +180,7 @@ Item {
         }
 
         Text {
-            x: root.mainContentX
+            x: root.innerInset + 14
             y: 49
 
             text: "System Settings"
@@ -268,7 +268,7 @@ Item {
         // =================================
 
         Text {
-            x: 236
+            x: root.mainContentX
             y: 25
 
             text: "Settings"
@@ -281,7 +281,7 @@ Item {
         }
 
         Text {
-            x: 236
+            x: root.mainContentX
             y: 56
 
             text: "Customize your Dynamic Island experience."
@@ -946,6 +946,19 @@ Item {
                     root.preferences.dashboardPopupWidth = Math.round(value)
             }
 
+            SettingsToggle {
+                settings: root.settings
+
+                title: "Match Pill Module width"
+                description: "Use the same width as the active Pill Module."
+
+                value:
+                    root.preferences.spotlightPopupMatchModuleWidth
+
+                onValueEdited: value =>
+                    root.preferences.spotlightPopupMatchModuleWidth = value
+            }
+
             SettingsSlider {
                 settings: root.settings
 
@@ -965,19 +978,6 @@ Item {
 
                 onValueEdited: value =>
                     root.preferences.spotlightPopupWidth = Math.round(value)
-
-            SettingsToggle {
-                settings: root.settings
-
-                title: "Match Pill Module width"
-                description: "Use the same width as the active Pill Module."
-
-                value:
-                    root.preferences.spotlightPopupMatchModuleWidth
-
-                onValueEdited: value =>
-                    root.preferences.spotlightPopupMatchModuleWidth = value
-            }
             }
 
             Text {

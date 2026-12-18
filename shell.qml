@@ -736,7 +736,7 @@ PanelWindow {
             WlrLayer.Overlay
 
         WlrLayershell.keyboardFocus:
-            WlrKeyboardFocus.None
+            WlrKeyboardFocus.OnDemand
 
         SettingsWindow {
             anchors.fill: parent
