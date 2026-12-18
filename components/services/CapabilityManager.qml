@@ -1,0 +1,60 @@
+import QtQuick
+import Quickshell.Io
+
+// Detects once, at startup, which optional external programs are installed.
+// Mirrors scripts/check-dependencies.sh. Nothing is executed except
+// `command -v`, so detection has no side effects.
+QtObject {
+    id: root
+
+    // [program, feature that needs it]
+    readonly property var catalog: [
+        { name: "hyprctl", feature: "Keyboard layouts" },
+        { name: "hyprlock", feature: "Lock screen" },
+        { name: "hyprshutdown", feature: "Log out" },
+        { name: "systemd-inhibit", feature: "Caffeine" },
+        { name: "makoctl", feature: "Notifications and Do Not Disturb" },
+        { name: "dbus-monitor", feature: "Live notification updates" },
+        { name: "wl-paste", feature: "Clipboard history" },
+        { name: "wl-copy", feature: "Clipboard and screenshot copy" },
+        { name: "cliphist", feature: "Clipboard history" },
+        { name: "grim", feature: "Screenshot" },
+        { name: "wf-recorder", feature: "Screen recording" },
+        { name: "pactl", feature: "Recording microphone" },
+        { name: "lspci", feature: "GPU name in Dashboard" },
+        { name: "localsend", feature: "LocalSend" }
+    ]
+
+    property bool ready: false
+    property var available: []
+
+    readonly property var missing: root.ready
+        ? root.catalog.filter(item => root.available.indexOf(item.name) < 0)
+        : []
+
+    function has(name) {
+        // Until detection finishes assume present, so nothing flickers disabled.
+        return !root.ready || root.available.indexOf(String(name)) >= 0
+    }
+
+    readonly property var detectProcess: Process {
+        running: true
+
+        command: [
+            "sh",
+            "-c",
+            'for t in "$@"; do command -v "$t" >/dev/null 2>&1 && printf "%s\\n" "$t"; done; exit 0',
+            "capability-manager"
+        ].concat(root.catalog.map(item => item.name))
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.available = this.text
+                    .split("\n")
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0)
+                root.ready = true
+            }
+        }
+    }
+}

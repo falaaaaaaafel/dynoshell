@@ -29,7 +29,8 @@ No claims are made yet for Intel, AMD or NVIDIA performance, fractional scaling,
 
 ## External programs
 
-`scripts/check-dependencies.sh` reports which of these are installed. Only `qs` is required; the others disable
+`scripts/check-dependencies.sh` reports which of these are installed, and *Settings > About* lists the missing ones
+(`CapabilityManager`, which runs `command -v` once at start-up). Only `qs` is required; the others disable
 just the feature listed.
 
 | Program | Used for |

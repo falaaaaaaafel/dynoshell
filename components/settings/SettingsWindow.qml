@@ -12,6 +12,9 @@ Item {
     required property var settings
     required property var preferences
 
+    // Optional: detected external programs (CapabilityManager).
+    property var capabilities: null
+
     signal closeRequested()
 
     property string currentPage: "general"
@@ -1141,6 +1144,34 @@ Item {
 
                 color: root.settings.popupColors.common.secondaryText
                 font.pixelSize: 10
+            }
+
+            Text {
+                visible: root.capabilities !== null && root.capabilities.ready
+
+                text: root.capabilities && root.capabilities.missing.length === 0
+                    ? "All optional tools were found."
+                    : "Optional tools not found:"
+
+                color: root.settings.popupColors.common.text
+                font.pixelSize: 12
+                topPadding: 6
+            }
+
+            Repeater {
+                model: root.capabilities ? root.capabilities.missing : []
+
+                delegate: Text {
+                    required property var modelData
+
+                    width: pageFlick.width
+
+                    text: modelData.name + " — " + modelData.feature
+
+                    color: root.settings.popupColors.common.secondaryText
+                    font.pixelSize: 10
+                    elide: Text.ElideRight
+                }
             }
         }
     }

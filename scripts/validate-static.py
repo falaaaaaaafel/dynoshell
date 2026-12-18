@@ -208,7 +208,7 @@ if 'StdioCollector' in command_service_text:
 
 # 12. Ensure global command/application services are composed once.
 shell_text = (ROOT / 'shell.qml').read_text(encoding='utf-8', errors='replace')
-for component in ('CommandManager', 'ApplicationManager', 'SystemActionsManager'):
+for component in ("CommandManager", "ApplicationManager", "SystemActionsManager", "CapabilityManager"):
     count = len(re.findall(rf'\b{component}\s*\{{', shell_text))
     if count != 1:
         errors.append(f'shell.qml: expected exactly one {component}, found {count}')

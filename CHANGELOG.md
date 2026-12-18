@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Clipboard history: delete a single item (trash button on the hovered row).
+- Control Centre: *Forget* for paired, disconnected Bluetooth devices (shares the Wi-Fi confirmation dialog).
+- Keyboard indicator: right or middle click cycles to the next layout (left click still opens the Input popup).
+- `CapabilityManager`: detects optional external programs once at start-up; *Settings > About* lists missing ones.
+- Unit tests: emoji data shape, WCAG contrast of every palette's on-colour pairs.
+
 ## 0.2.0-audit — 2026-12-18
 
 Full audit; details and evidence in `docs/AUDIT.md`.

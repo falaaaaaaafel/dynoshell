@@ -23,18 +23,16 @@ session by this audit (see [TESTING.md](TESTING.md)).
 | Multi-monitor instances, hot-plug | — | Not implemented |
 | Non-Hyprland compositors, X11 | — | Not implemented |
 
-Implemented as service code but **not reachable from the UI yet**: deleting one clipboard item
-(`InputManager.deleteClipboardItem`), cycling the keyboard layout (`switchToNextLayout`), forgetting a paired
-Bluetooth device (`ConnectivityManager.forgetBluetooth`). Icon assets for brightness, volume and "clear all"
-are also waiting for their features.
+Single clipboard item delete, Bluetooth *Forget*, right-click layout cycling and missing-tool detection
+(*Settings > About*) are wired up (not yet exercised in a live Quickshell session). Icon assets for brightness,
+volume and "clear all" are still waiting for their features.
 
 ## Recommended additions
 
 Ordered by value for the effort. Items marked *(service exists)* only need UI wiring.
 
 ### Finish what is half-built
-1. **Wire the existing backends** *(service exists)*: per-item clipboard delete, click-to-cycle keyboard layout,
-   "forget device" for Bluetooth.
+1. ~~Wire the existing backends~~ — done (see Unreleased in the changelog).
 2. **Brightness and volume sliders in the Control Centre** (icons are already in `assets/icons`), via
    `brightnessctl` and `wpctl`/`pactl` in a new `AudioBrightnessManager` service; add a mute toggle.
 3. **Weather settings**: location search, units and refresh interval in Settings, with a neutral default

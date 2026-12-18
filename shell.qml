@@ -595,6 +595,10 @@ PanelWindow {
         id: systemInfoBackend
     }
 
+    CapabilityManager {
+        id: capabilityBackend
+    }
+
     CommandManager {
         id: commandBackend
     }
@@ -653,6 +657,7 @@ PanelWindow {
 
             settings: appSettings
             preferences: userPreferences
+            capabilities: capabilityBackend
 
             onCloseRequested:
                 panel.settingsWindowOpen = false
