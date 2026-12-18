@@ -166,13 +166,7 @@ QtObject {
     // =================================
 
     function osLogoSourceFor(id) {
-        const entry = OsLogoCatalog.getById(String(id))
-
-        const source = entry
-            ? entry.source
-            : "assets/os-logos/cachyos.svg"
-
-        return Qt.resolvedUrl(source)
+        return Qt.resolvedUrl(OsLogoCatalog.sourceFor(id))
     }
 
     readonly property url resolvedOsLogoSource:

@@ -1,87 +1,70 @@
 .pragma library
 
-// Official assets with identifiable sources.
-var officialEntries = [
-    {
-        id: "cachyos",
-        label: "CachyOS",
-        family: "Linux",
-        source: "assets/os-logos/cachyos.svg",
-        sourceKind: "CachyOS official artwork"
-    },
-    {
-        id: "ubuntu",
-        label: "Ubuntu",
-        family: "Linux",
-        source: "assets/os-logos/ubuntu.svg",
-        sourceKind: "Canonical brand asset"
+// Operating-system logos selectable in Settings > General.
+//
+// Every logo lives in assets/os-logos/<id>.svg and is self-contained
+// (no external references), so the catalog never depends on a system
+// icon theme. See assets/os-logos/NOTICE.md for provenance and trademarks.
+//
+// To add a logo: drop <id>.svg into assets/os-logos/ and add one row here.
+// scripts/validate-static.py fails if a row has no matching file.
+
+var DEFAULT_ID = "cachyos"
+
+// [id, display label]
+var rows = [
+    ["cachyos", "CachyOS"],
+    ["ubuntu", "Ubuntu"],
+    ["alpine", "Alpine Linux"],
+    ["android", "Android"],
+    ["antergos", "Antergos"],
+    ["arch", "Arch Linux"],
+    ["artix", "Artix Linux"],
+    ["chakra", "Chakra"],
+    ["debian", "Debian"],
+    ["deepin", "Deepin"],
+    ["devuan", "Devuan"],
+    ["elementary", "elementary OS"],
+    ["endeavouros", "EndeavourOS"],
+    ["fedora", "Fedora"],
+    ["freebsd", "FreeBSD"],
+    ["gentoo", "Gentoo"],
+    ["kali-linux", "Kali Linux"],
+    ["kaos", "KaOS"],
+    ["korora", "Korora"],
+    ["kubuntu", "Kubuntu"],
+    ["linux-lite", "Linux Lite"],
+    ["linux-mint", "Linux Mint"],
+    ["lubuntu", "Lubuntu"],
+    ["mageia", "Mageia"],
+    ["manjaro", "Manjaro"],
+    ["mx", "MX Linux"],
+    ["neon", "KDE neon"],
+    ["nixos", "NixOS"],
+    ["opensuse", "openSUSE"],
+    ["parrot", "Parrot OS"],
+    ["pop-os", "Pop!_OS"],
+    ["puppy-linux", "Puppy Linux"],
+    ["qubes", "Qubes OS"],
+    ["raspbian", "Raspbian"],
+    ["rhel", "Red Hat Enterprise Linux"],
+    ["solus", "Solus"],
+    ["steamos", "SteamOS"],
+    ["ubuntu-budgie", "Ubuntu Budgie"],
+    ["ubuntu-mate", "Ubuntu MATE"],
+    ["ubuntu-studio", "Ubuntu Studio"],
+    ["vanilla-os", "Vanilla OS"],
+    ["void", "Void Linux"],
+    ["zorin", "Zorin OS"]
+]
+
+var entries = rows.map(function (row) {
+    return {
+        id: row[0],
+        label: row[1],
+        source: "assets/os-logos/" + row[0] + ".svg"
     }
-]
-
-// Existing artwork from the MacTahoe Icon Theme.
-// These are theme artwork, not claims of official master logos.
-var themeEntries = [
-    ["alpine", "Alpine Linux", "Linux", ""],
-    ["android", "Android", "Mobile", ""],
-    ["antergos", "Antergos", "Linux", "Legacy"],
-    ["arch", "Arch Linux", "Linux", ""],
-    ["artix", "Artix Linux", "Linux", ""],
-    ["chakra", "Chakra", "Linux", "Legacy"],
-    ["debian", "Debian", "Linux", ""],
-    ["deepin", "Deepin", "Linux", ""],
-    ["devuan", "Devuan", "Linux", ""],
-    ["elementary", "elementary OS", "Linux", ""],
-    ["endeavouros", "EndeavourOS", "Linux", ""],
-    ["fedora", "Fedora", "Linux", ""],
-    ["freebsd", "FreeBSD", "BSD", ""],
-    ["gentoo", "Gentoo", "Linux", ""],
-    ["kali-linux", "Kali Linux", "Linux", ""],
-    ["kaos", "KaOS", "Linux", ""],
-    ["korora", "Korora", "Linux", "Legacy"],
-    ["kubuntu", "Kubuntu", "Ubuntu flavour", ""],
-    ["linux-lite", "Linux Lite", "Linux", ""],
-    ["linux-mint", "Linux Mint", "Linux", ""],
-    ["lubuntu", "Lubuntu", "Ubuntu flavour", ""],
-    ["mageia", "Mageia", "Linux", ""],
-    ["manjaro", "Manjaro", "Linux", ""],
-    ["mx", "MX Linux", "Linux", ""],
-    ["neon", "KDE neon", "Linux", ""],
-    ["nixos", "NixOS", "Linux", ""],
-    ["opensuse", "openSUSE", "Linux", ""],
-    ["parrot", "Parrot OS", "Linux", ""],
-    ["pop-os", "Pop!_OS", "Linux", ""],
-    ["puppy-linux", "Puppy Linux", "Linux", ""],
-    ["qubes", "Qubes OS", "Linux", ""],
-    ["raspbian", "Raspbian", "Linux", "Legacy branding"],
-    ["rhel", "Red Hat Enterprise Linux", "Linux", ""],
-    ["solus", "Solus", "Linux", ""],
-    ["steamos", "SteamOS", "Linux", ""],
-    ["ubuntu-budgie", "Ubuntu Budgie", "Ubuntu flavour", ""],
-    ["ubuntu-mate", "Ubuntu MATE", "Ubuntu flavour", ""],
-    ["ubuntu-studio", "Ubuntu Studio", "Ubuntu flavour", ""],
-    ["vanilla-os", "Vanilla OS", "Linux", ""],
-    ["void", "Void Linux", "Linux", ""],
-    ["zorin", "Zorin OS", "Linux", ""]
-]
-
-var entries = officialEntries.slice()
-
-for (var i = 0; i < themeEntries.length; ++i) {
-    var item = themeEntries[i]
-
-    entries.push({
-        id: item[0],
-        label: item[1],
-        family: item[2],
-        status: item[3],
-        source:
-            "MacTahoe-icon-theme/src/apps/scalable/"
-            + "distributor-logo-"
-            + item[0]
-            + ".svg",
-        sourceKind: "MacTahoe icon theme"
-    })
-}
+})
 
 function getById(id) {
     for (var i = 0; i < entries.length; ++i) {
@@ -90,4 +73,12 @@ function getById(id) {
     }
 
     return null
+}
+
+// Path (relative to the project root) of the logo for `id`,
+// falling back to the default logo for unknown ids.
+function sourceFor(id) {
+    var entry = getById(String(id)) || getById(DEFAULT_ID)
+
+    return entry.source
 }
