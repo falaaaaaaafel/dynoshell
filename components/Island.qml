@@ -208,59 +208,88 @@ Item {
 
     
     // =================================
-    // UNIVERSAL POPUP WIDTH
+    // ACTIVE POPUP SPEC
     // =================================
 
-    readonly property real activePopupContentWidth: {
-        if (dashboardPopupOpen)
-            return settings.dashboardPopupWidth
+    // Geometry contract of the popup that is currently open, or null while
+    // none is. Every popup supplies the same four numbers, so the surface
+    // width, height and radius below do not need a branch per popup:
+    //   contentWidth - natural width of the popup content
+    //   outerInset   - equal margin between popup and surface edge
+    //   height       - surface height while the popup is open
+    //   radius       - popup corner radius setting (0 = plain pill radius)
+    readonly property var activePopupSpec: {
+        if (dashboardPopupOpen) {
+            return {
+                contentWidth: settings.dashboardPopupWidth,
+                outerInset: settings.dashboardPopupOuterInset,
+                height: dashboardExpandedHeight,
+                radius: settings.dashboardPopupRadius
+            }
+        }
 
-        if (spotlightPopupOpen)
-            return spotlightPopupViewportWidth
+        if (spotlightPopupOpen) {
+            return {
+                contentWidth: spotlightPopupViewportWidth,
+                outerInset: settings.spotlightPopupOuterInset,
+                height: spotlightExpandedHeight,
+                radius: settings.spotlightPopupRadius
+            }
+        }
 
-        if (controlCentrePopupOpen)
-            return settings.controlCentreWidth
+        if (controlCentrePopupOpen) {
+            return {
+                contentWidth: settings.controlCentreWidth,
+                outerInset: settings.controlCentreOuterInset,
+                height: controlCentreExpandedHeight,
+                radius: settings.controlCentreRadius
+            }
+        }
 
-        if (calendarPopupOpen)
-            return settings.calendarPopupWidth
+        if (calendarPopupOpen) {
+            return {
+                contentWidth: settings.calendarPopupWidth,
+                outerInset: settings.calendarPopupOuterInset,
+                height: calendarExpandedHeight,
+                radius: settings.calendarPopupRadius
+            }
+        }
 
-        if (weatherPopupOpen)
-            return settings.weatherPopupWidth
+        if (weatherPopupOpen) {
+            return {
+                contentWidth: settings.weatherPopupWidth,
+                outerInset: settings.weatherPopupOuterInset,
+                height: weatherExpandedHeight,
+                radius: settings.weatherPopupRadius
+            }
+        }
 
-        if (powerPopupOpen)
-            return settings.powerPopupWidth
+        if (powerPopupOpen) {
+            return {
+                contentWidth: settings.powerPopupWidth,
+                outerInset: settings.powerPopupOuterInset,
+                height: powerExpandedHeight,
+                radius: settings.powerPopupRadius
+            }
+        }
 
-        if (inputPopupOpen)
-            return settings.inputPopupWidth   
+        if (inputPopupOpen) {
+            return {
+                contentWidth: settings.inputPopupWidth,
+                outerInset: settings.inputPopupOuterInset,
+                height: inputExpandedHeight,
+                radius: settings.inputPopupRadius
+            }
+        }
 
-        return 0
+        return null
     }
 
-    readonly property real activePopupOuterInset: {
-        if (dashboardPopupOpen)
-            return settings.dashboardPopupOuterInset
+    readonly property real activePopupContentWidth:
+        activePopupSpec ? activePopupSpec.contentWidth : 0
 
-        if (spotlightPopupOpen)
-            return settings.spotlightPopupOuterInset
-
-
-        if (controlCentrePopupOpen)
-            return settings.controlCentreOuterInset
-
-        if (calendarPopupOpen)
-            return settings.calendarPopupOuterInset
-
-        if (weatherPopupOpen)
-            return settings.weatherPopupOuterInset
-
-        if (powerPopupOpen)
-            return settings.powerPopupOuterInset
-
-        if (inputPopupOpen)
-            return settings.inputPopupOuterInset
-
-        return 0
-    }
+    readonly property real activePopupOuterInset:
+        activePopupSpec ? activePopupSpec.outerInset : 0
 
     // Natural content width or popup width,
     // whichever is larger.
@@ -472,30 +501,10 @@ Item {
 
     // Surface height
     readonly property real targetSurfaceHeight:
-
         moduleOpen
         ? (
-            controlCentrePopupOpen
-            ? controlCentreExpandedHeight
-
-            : dashboardPopupOpen
-            ? dashboardExpandedHeight
-
-            : spotlightPopupOpen
-            ? spotlightExpandedHeight
-
-            : calendarPopupOpen
-            ? calendarExpandedHeight
-
-            : weatherPopupOpen
-            ? weatherExpandedHeight
-
-            : powerPopupOpen
-            ? powerExpandedHeight
-
-            : inputPopupOpen
-            ? inputExpandedHeight
-
+            activePopupSpec
+            ? activePopupSpec.height
             : settings.moduleHeight
         )
         : idleTargetHeight
@@ -512,30 +521,10 @@ Item {
         const targetHeight =
             Math.max(0, root.targetSurfaceHeight)
 
-        let popupRadius = 0
-
-        // Keep the same priority as targetSurfaceHeight.
-        if (root.moduleOpen && root.controlCentrePopupOpen) {
-            popupRadius = root.settings.controlCentreRadius
-
-        } else if (root.moduleOpen && root.dashboardPopupOpen) {
-            popupRadius = root.settings.dashboardPopupRadius
-
-        } else if (root.moduleOpen && root.spotlightPopupOpen) {
-            popupRadius = root.settings.spotlightPopupRadius
-
-        } else if (root.moduleOpen && root.calendarPopupOpen) {
-            popupRadius = root.settings.calendarPopupRadius
-
-        } else if (root.moduleOpen && root.weatherPopupOpen) {
-            popupRadius = root.settings.weatherPopupRadius
-
-        } else if (root.moduleOpen && root.powerPopupOpen) {
-            popupRadius = root.settings.powerPopupRadius
-
-        } else if (root.moduleOpen && root.inputPopupOpen) {
-            popupRadius = root.settings.inputPopupRadius
-        }
+        const popupRadius =
+            root.moduleOpen && root.activePopupSpec
+            ? root.activePopupSpec.radius
+            : 0
 
         // Popup surface radius.
         if (popupRadius > 0) {
@@ -594,44 +583,60 @@ Item {
         ) + Math.max(0, outerInset) * 2
     }
 
+    // Static sizing of every popup. The window reserves the largest of
+    // them up front, so opening a popup never resizes the window.
+    readonly property var popupReservations: [
+        {
+            width: settings.dashboardPopupWidth,
+            height: settings.dashboardPopupHeight,
+            gap: settings.dashboardPopupGap,
+            outerInset: settings.dashboardPopupOuterInset
+        },
+        {
+            width: settings.spotlightPopupWidth,
+            height: settings.spotlightPopupHeight,
+            gap: settings.spotlightPopupGap,
+            outerInset: settings.spotlightPopupOuterInset
+        },
+        {
+            width: settings.calendarPopupWidth,
+            height: settings.calendarPopupHeight,
+            gap: settings.calendarPopupGap,
+            outerInset: settings.calendarPopupOuterInset
+        },
+        {
+            width: settings.weatherPopupWidth,
+            height: settings.weatherPopupHeight,
+            gap: settings.weatherPopupGap,
+            outerInset: settings.weatherPopupOuterInset
+        },
+        {
+            width: settings.powerPopupWidth,
+            height: settings.powerPopupHeight,
+            gap: settings.powerPopupGap,
+            outerInset: settings.powerPopupOuterInset
+        },
+        {
+            width: settings.inputPopupWidth,
+            height: settings.inputPopupHeight,
+            gap: settings.inputPopupGap,
+            outerInset: settings.inputPopupOuterInset
+        },
+        {
+            width: settings.controlCentreWidth,
+            height: controlCentreMaximumHeight,
+            gap: settings.controlCentreGap,
+            outerInset: settings.controlCentreOuterInset
+        }
+    ]
+
     readonly property real reservedSurfaceWidth:
-        Math.max(
-            pillModule.implicitWidth,
-
-            expandedSurfaceWidth(
-                settings.dashboardPopupWidth,
-                settings.dashboardPopupOuterInset
+        popupReservations.reduce(
+            (widest, popup) => Math.max(
+                widest,
+                expandedSurfaceWidth(popup.width, popup.outerInset)
             ),
-
-            expandedSurfaceWidth(
-                settings.spotlightPopupWidth,
-                settings.spotlightPopupOuterInset
-            ),
-
-            expandedSurfaceWidth(
-                settings.calendarPopupWidth,
-                settings.calendarPopupOuterInset
-            ),
-
-            expandedSurfaceWidth(
-                settings.weatherPopupWidth,
-                settings.weatherPopupOuterInset
-            ),
-
-            expandedSurfaceWidth(
-                settings.powerPopupWidth,
-                settings.powerPopupOuterInset
-            ),
-
-            expandedSurfaceWidth(
-                settings.inputPopupWidth,
-                settings.inputPopupOuterInset
-            ),
-
-            expandedSurfaceWidth(
-                settings.controlCentreWidth,
-                settings.controlCentreOuterInset
-            )
+            pillModule.implicitWidth
         )
 
     implicitWidth: Math.max(
@@ -657,51 +662,16 @@ Item {
     }
 
     readonly property real reservedIslandHeight:
-        Math.max(
-            idleHitHeight,
-            moduleHitHeight,
-
-            popupReservationHeight(
-                settings.dashboardPopupHeight,
-                settings.dashboardPopupGap,
-                settings.dashboardPopupOuterInset
+        popupReservations.reduce(
+            (tallest, popup) => Math.max(
+                tallest,
+                popupReservationHeight(
+                    popup.height,
+                    popup.gap,
+                    popup.outerInset
+                )
             ),
-
-            popupReservationHeight(
-                settings.spotlightPopupHeight,
-                settings.spotlightPopupGap,
-                settings.spotlightPopupOuterInset
-            ),
-
-            popupReservationHeight(
-                settings.calendarPopupHeight,
-                settings.calendarPopupGap,
-                settings.calendarPopupOuterInset
-            ),
-
-            popupReservationHeight(
-                settings.weatherPopupHeight,
-                settings.weatherPopupGap,
-                settings.weatherPopupOuterInset
-            ),
-
-            popupReservationHeight(
-                settings.powerPopupHeight,
-                settings.powerPopupGap,
-                settings.powerPopupOuterInset
-            ),
-
-            popupReservationHeight(
-                settings.inputPopupHeight,
-                settings.inputPopupGap,
-                settings.inputPopupOuterInset
-            ),
-
-            popupReservationHeight(
-                controlCentreMaximumHeight,
-                settings.controlCentreGap,
-                settings.controlCentreOuterInset
-            )
+            Math.max(idleHitHeight, moduleHitHeight)
         ) + settings.hoverAreaPaddingY
 
     implicitHeight: reservedIslandHeight
