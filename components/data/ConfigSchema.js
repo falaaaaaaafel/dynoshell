@@ -55,7 +55,6 @@ var SCHEMA = [
     { k: "weatherWindSpeedUnit", t: "string", d: "kmh", oneOf: ["kmh", "ms", "mph", "kn"] },
 
     { k: "dashboardPopupWidth", t: "int", d: 460, min: 360, max: 640 },
-    { k: "dashboardPopupHeight", t: "int", d: 560, min: 400, max: 800 },
     { k: "spotlightPopupWidth", t: "int", d: 560, min: 420, max: 800 },
     { k: "spotlightPopupHeight", t: "int", d: 500, min: 360, max: 900 },
     { k: "spotlightPopupMatchModuleWidth", t: "bool", d: true },

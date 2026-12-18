@@ -355,7 +355,6 @@ PanelWindow {
             property string weatherWindSpeedUnit: "kmh"
 
             property int dashboardPopupWidth: 460
-            property int dashboardPopupHeight: 560
 
             property int spotlightPopupWidth: 560
             property int spotlightPopupHeight: 500

@@ -599,7 +599,6 @@ QtObject {
     // =================================
 
     property int dashboardPopupWidth: root.preferences.dashboardPopupWidth
-    property int dashboardPopupHeight: root.preferences.dashboardPopupHeight
 
     property int dashboardPopupGap: root.preferences.dashboardPopupGap
     property int dashboardPopupOuterInset: 20
@@ -610,6 +609,29 @@ QtObject {
 
     property int dashboardPopupCardHeight: 58
     property int dashboardPopupCardSpacing: 8
+
+    // Fixed rows of the dashboard. The popup is exactly as tall as its content
+    // (LayoutMath.dashboardLayout); the gauge row follows the popup width.
+    // `dashboardInfoRows` is the number of hardware chip rows (4 chips, 2 columns).
+    readonly property int dashboardIdentityHeight: 64
+    readonly property int dashboardLiveHeight: 88
+    readonly property int dashboardInfoRowHeight: 46
+    readonly property int dashboardInfoRows: 2
+
+    readonly property var dashboardLayout:
+        LayoutMath.dashboardLayout(
+            dashboardPopupWidth,
+            dashboardPopupPadding,
+            dashboardPopupCardSpacing,
+            dashboardPopupHeaderHeight,
+            dashboardIdentityHeight,
+            dashboardLiveHeight,
+            dashboardInfoRowHeight,
+            dashboardInfoRows
+        )
+
+    readonly property real dashboardGaugeHeight: dashboardLayout.gauge
+    readonly property real dashboardPopupHeight: dashboardLayout.height
 
     property int dashboardPopupTitleFontSize: 15
     property int dashboardPopupLabelFontSize: 10

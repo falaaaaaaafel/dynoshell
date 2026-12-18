@@ -277,7 +277,7 @@ Item {
                 id: identityCard
 
                 width: parent.width
-                height: 64
+                height: root.settings.dashboardIdentityHeight
 
                 radius: root.settings.popupContentRadius(
                     root.sharedSurfaceParentRadius,
@@ -393,18 +393,10 @@ Item {
                 readonly property real cellWidth:
                     (width - spacing * 2) / 3
 
-                // Gauges absorb whatever height the fixed rows leave.
+                // The popup is as tall as its content, so the gauge height is
+                // a setting-derived constant (see IslandSettings.dashboardLayout).
                 readonly property real cellHeight:
-                    Math.max(
-                        118,
-                        root.height
-                        - root.settings.dashboardPopupPadding * 2
-                        - root.settings.dashboardPopupHeaderHeight
-                        - identityCard.height
-                        - informationGrid.height
-                        - liveRow.height
-                        - root.settings.dashboardPopupCardSpacing * 5
-                    )
+                    root.settings.dashboardGaugeHeight
 
                 RingGauge {
                     width: gaugeRow.cellWidth
@@ -469,7 +461,7 @@ Item {
                 id: liveRow
 
                 width: parent.width
-                height: 88
+                height: root.settings.dashboardLiveHeight
 
                 spacing: root.settings.dashboardPopupCardSpacing
 
@@ -530,7 +522,7 @@ Item {
                         width:
                             (informationGrid.width - informationGrid.spacing) / 2
 
-                        height: 46
+                        height: root.settings.dashboardInfoRowHeight
 
                         radius: identityCard.radius
 

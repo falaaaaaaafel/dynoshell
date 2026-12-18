@@ -91,4 +91,19 @@ check(() => {
     for (const [k, v] of Object.entries(d)) assert.ok(Number.isFinite(v), `mediaDecor.${k} is not finite`);
 });
 
+// Dashboard: as tall as its content
+check(() => {
+    const d = m.dashboardLayout(460, 16, 8, 34, 64, 88, 46, 2);
+    assert.equal(d.gauge, 137);                                   // (460 - 32 - 16) / 3, rounded
+    assert.equal(d.height, 32 + 34 + 64 + 137 + 88 + (46 * 2 + 8) + 32);
+});
+check(() => assert.equal(m.dashboardLayout(360, 16, 8, 34, 64, 88, 46, 2).gauge, 130));   // never squashed
+check(() => assert.equal(m.dashboardLayout(900, 16, 8, 34, 64, 88, 46, 2).gauge, 190));   // never huge
+check(() => {
+    const a = m.dashboardLayout(460, 16, 8, 34, 64, 88, 46, 2).height;
+    const b = m.dashboardLayout(460, 16, 8, 34, 64, 88, 46, 4).height;
+    assert.equal(b - a, 46 * 2 + 8 * 2);                          // two more chip rows add exactly their height and gaps
+});
+check(() => assert.ok(Number.isFinite(m.dashboardLayout('x', null, undefined, 'y', NaN, {}, [], 'z').height)));
+
 console.log(`LayoutMath tests passed (${cases} cases).`);

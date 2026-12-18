@@ -393,3 +393,28 @@ function mediaDecor(height, padding, gap, trailingPad, waveWidth) {
         waveHeight: Math.round(art * 0.8)
     }
 }
+
+// Natural height of the system dashboard: every row has a fixed height except
+// the gauge row, which is as tall as a gauge cell is wide (within limits), so
+// the popup is exactly as tall as its content.
+//   rows = [ { count, height } ... ] extra fixed rows are summed as given.
+function dashboardLayout(width, padding, spacing, header, identity, live, infoRowHeight, infoRows) {
+    var pad = Math.max(0, numberOr(padding, 0))
+    var gap = Math.max(0, numberOr(spacing, 0))
+    var inner = Math.max(0, numberOr(width, 0) - pad * 2)
+    var cell = (inner - gap * 2) / 3
+    var gauge = Math.max(130, Math.min(190, Math.round(cell)))
+    var rows = Math.max(0, Math.round(numberOr(infoRows, 0)))
+    var info = rows * Math.max(0, numberOr(infoRowHeight, 0)) + Math.max(0, rows - 1) * gap
+
+    // Column children: header, identity, gauges, live metrics, hardware grid.
+    var height = pad * 2
+        + Math.max(0, numberOr(header, 0))
+        + Math.max(0, numberOr(identity, 0))
+        + gauge
+        + Math.max(0, numberOr(live, 0))
+        + info
+        + gap * 4
+
+    return { gauge: gauge, height: height }
+}
