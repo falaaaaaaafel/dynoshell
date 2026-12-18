@@ -17,7 +17,7 @@ been pushed, tagged or published.
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | 34 passed, 0 failed, **1 skipped (shellcheck is not installed here)**. `--strict` would fail on that skip; CI installs shellcheck. |
+| `scripts/run-tests.sh` | 35 passed, 0 failed, **1 skipped (shellcheck is not installed here)**. `--strict` would fail on that skip; CI installs shellcheck. |
 | Static validator | passes |
 | `shellcheck` | **not run** (not installed) |
 | `qmllint` | **not run** (not installed); CI runs it as informational |
@@ -71,7 +71,23 @@ been pushed, tagged or published.
 | Banner still doubled | Cause on your machine is most likely the missing `[mode=dynoshell]` section in the Mako config. The shell now detects that and offers a one-click fix; the installer can add it. **Not reproduced**, so not confirmed | mock |
 | Notification popup without backdrop | Done (`94fc59c`) | rendered |
 | Keybinding feature in Settings | Reimplemented for the Lua API (B1/B2) | mock; **belum diuji live** |
-| Mini media: circle artwork left, waveform right, shown while paused, in the pill, palette colours | Done (`a469d70`) | 12-step canvas test with generated covers and rendered in dark and light; **real player artwork (remote URLs) belum diuji** |
+| Mini media: circle artwork left, waveform right, shown while paused, in the pill, palette colours | Done (`a469d70`), redesigned in R2/R3 below | 12-step canvas test with generated covers and rendered in dark and light; **real player artwork (remote URLs) belum diuji** |
+
+## Follow-up requests (R and U findings)
+
+| ID | Request | Type | Status | Commit | Evidence | Test level |
+|---|---|---|---|---|---|---|
+| R1 | Hovered idle: edges too tight, gap between clock/logo and date too wide | Issue | Fixed | R1 commit | Cause: `expandedHeight` was computed from the 30 px pill height, but the header is shorter when expanded, so 6 px fell between clock and date. Now computed from the header height (22 px); edge inset default 8; migration 2 to 3 raises a stored 4. Unit tests (migration, 44 cases); rendered before and after (edges about 14 px, gap about 10 px) | mock + render |
+| R2 | Mini media on the idle surface: round cover (no border, padding in Settings) left, idle content, waveform right, width follows content; hover shows the same layout scaled | Update | Done | R2/R3 commit | The cover and waveform live inside the scaled idle content; `LayoutMath.mediaDecor` (unit tested); harness check that the idle surface with media is wider by exactly the decoration (fails when mutated); rendered compact, hovered, paused, dark and light | mock + render |
+| R3 | Pill module: cover leftmost, waveform rightmost | Update | Done, **one interpretation** (see below) | R2/R3 commit | Same decoration on the module ends; rendered | render |
+| R4 | Dashboard height adapts to its content | Issue | Done | R4 commit | Gauge row sized from the popup width, total height from `LayoutMath.dashboardLayout` (unit tested); `dashboardPopupHeight` preference removed; reserved-size and popup-matrix scenarios pass; rendered | mock + render |
+| U1 | While a popup is open DynoShell owns pointer and keyboard; a click outside closes the popups and returns input to the active application | Update | Done in code, **not live-tested** | U1 commit | `PopupInputGrab` uses Quickshell's `HyprlandFocusGrab` (documented in the Quickshell source). Hyprland source (`FocusGrab.cpp`, `InputManager.cpp`, read, not run): a press outside the whitelisted surfaces ends the grab and the application never receives that press. Service test with a stand-in grab (9 steps, one mutation shown to fail) | mock; **belum diuji live** |
+
+R3 interpretation: "attached to idle" was read as the cover and waveform keeping the same sizes and ends of the surface
+when it grows into the pill module. If you meant something else (for example a separate media pill), say so.
+
+The master prompt file (`PROMPT-dynoshell-release.md`) is not in the working container any more; these changes follow
+the rules recorded in the earlier session notes and this report.
 
 ## Live Hyprland checklist (for the owner)
 
