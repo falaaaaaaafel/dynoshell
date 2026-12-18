@@ -170,6 +170,18 @@ Column {
                             input.text = row.current
                     }
 
+                    // Escape cancels editing this field; it must not reach the
+                    // window-wide Escape shortcut that closes Settings.
+                    Keys.onShortcutOverride: event => {
+                        if (event.key === Qt.Key_Escape)
+                            event.accepted = true
+                    }
+
+                    Keys.onEscapePressed: {
+                        input.text = row.current
+                        input.focus = false
+                    }
+
                     // Typed text is committed with Enter or on focus loss.
                     onEditingFinished: {
                         if (input.text === row.current)

@@ -62,8 +62,8 @@ Item {
                 eventPoint.scenePosition.y
             )
 
-            // Jangan tutup dialog jika klik terjadi
-            // di dalam permukaan dialog.
+            // Do not close the dialog when the click
+            // lands inside the dialog surface.
             if (dialogSurface.contains(localPoint))
                 return
 

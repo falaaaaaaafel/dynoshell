@@ -776,7 +776,7 @@ Item {
 
         // =================================
         // GEOMETRY ANIMATION
-        // Sama dengan Power Actions
+        // Same as Power Actions
         // =================================
 
         Behavior on height {
@@ -791,7 +791,7 @@ Item {
 
         // =================================
         // OPACITY ANIMATION
-        // Sama dengan Power Actions
+        // Same as Power Actions
         // =================================
 
         Behavior on opacity {

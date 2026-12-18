@@ -75,8 +75,8 @@ QtObject {
                 return
             }
 
-            // Jangan salah mengambil audio output monitor
-            // ketika pengguna meminta input mikrofon.
+            // Never pick an audio output monitor when the
+            // user asked for a microphone input.
             if (source.endsWith(".monitor")) {
                 root.reportError(
                     "Microphone",

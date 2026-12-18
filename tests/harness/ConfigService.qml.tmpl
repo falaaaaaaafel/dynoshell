@@ -31,6 +31,7 @@ Item {
             topOffset: prefs.topOffset, appearanceMode: prefs.appearanceMode, motionSpeed: prefs.motionSpeed,
             schemaVersion: prefs.schemaVersion, blocked: mgr.saveBlocked, backups: stage.backups, dnd: prefs.dndScheduleEnabled,
             profiles: mgr.profileNames, muted: prefs.notificationMutedApps, location: prefs.weatherLocationName,
+            exportHasProfiles: stage.exported ? JSON.parse(stage.exported).values.profilesJson !== undefined : null,
             exportedValuesTopOffset: stage.exported ? JSON.parse(stage.exported).values.topOffset : -1
         }))
     }

@@ -22,8 +22,7 @@ PanelWindow {
     property string activePopup: ""
 
     focusable:
-    activePopup === "input-keyboard"
-    || activePopup === "spotlight"
+    activePopup !== ""
     || island.wifiPasswordDialogOpen
 
     anchors {
@@ -37,7 +36,9 @@ PanelWindow {
 
     color: "transparent"
 
-    // Enable keyboard input only for Input & Keyboard popup.
+    // Popups with a text field take the keyboard exclusively. Every other open
+    // popup takes it on demand (after a click) so Escape can close it; with no
+    // popup open the shell never holds the keyboard.
     WlrLayershell.keyboardFocus:
         (
             activePopup === "input-keyboard"
@@ -45,7 +46,20 @@ PanelWindow {
             || island.wifiPasswordDialogOpen
         )
         ? WlrKeyboardFocus.Exclusive
-        : WlrKeyboardFocus.None
+        : activePopup !== ""
+          ? WlrKeyboardFocus.OnDemand
+          : WlrKeyboardFocus.None
+
+    // Escape closes whichever popup is open.
+    Shortcut {
+        sequence: "Escape"
+        enabled: panel.activePopup !== ""
+
+        onActivated: {
+            panel.activePopup = ""
+            island.closeModules()
+        }
+    }
 
     exclusionMode: ExclusionMode.Ignore
 
@@ -891,6 +905,14 @@ PanelWindow {
 
         WlrLayershell.keyboardFocus:
             WlrKeyboardFocus.OnDemand
+
+        // Escape closes the Settings window.
+        Shortcut {
+            sequence: "Escape"
+            enabled: panel.settingsWindowOpen
+
+            onActivated: panel.settingsWindowOpen = false
+        }
 
         SettingsWindow {
             anchors.fill: parent

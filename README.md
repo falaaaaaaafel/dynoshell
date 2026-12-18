@@ -95,7 +95,7 @@ Preferences edited in the Settings window are saved (debounced, atomic) to
 `~/.config/dynoshell/settings.json` (`$XDG_CONFIG_HOME` is honoured), outside the install directory, so upgrades
 never touch them. `scripts/install.sh` copies a `settings.json` from an older install location once. The file is
 versioned (`schemaVersion`), migrated and validated on load; values out of range are clamped to their default.
-*Settings > Configuration* resets to defaults, exports/imports a file and keeps named profiles.
+*Settings > Configuration* resets to defaults, exports/imports a settings file (profiles are not part of it) and keeps named profiles.
 
 ## Project map
 

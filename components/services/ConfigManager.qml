@@ -128,9 +128,14 @@ QtObject {
         root.report("Settings reset to defaults (" + count + " changed).", false)
     }
 
+    // The export holds settings only. Saved profiles stay on this machine, the
+    // same as on import, so an export never carries a hidden second data set.
     function exportNow() {
+        const values = root.currentValues()
+        delete values.profilesJson
+
         root.exportReady(
-            ConfigStore.exportText(root.currentValues(), ConfigSchema.SCHEMA)
+            ConfigStore.exportText(values, ConfigSchema.SCHEMA)
         )
     }
 

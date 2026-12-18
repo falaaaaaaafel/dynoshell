@@ -196,7 +196,7 @@ Column {
         textFormat: Text.PlainText
         width: parent.width
 
-        text: "Export writes " + root.configDirectory + "/export.json. To import, place a file named import.json in the same folder."
+        text: "Export writes " + root.configDirectory + "/export.json (settings only; saved profiles stay on this machine). To import, place a file named import.json in the same folder."
 
         color: root.settings.popupColors.common.secondaryText
 

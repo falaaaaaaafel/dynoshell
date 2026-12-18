@@ -73,7 +73,7 @@ def main() -> int:
     expect("reset-keeps-profiles", topOffset=15, appearanceMode="dark", location="Jakarta, Indonesia", profiles=["Work"])
     # Profiles hold layout/appearance, not the personal weather location.
     expect("apply-profile", topOffset=20, appearanceMode="light", location="Jakarta, Indonesia")
-    expect("export", exportedValuesTopOffset=20)
+    expect("export", exportedValuesTopOffset=20, exportHasProfiles=False)
     expect("import-garbage", isError=True, topOffset=20)
     expect("import-valid", topOffset=30, dnd=True, isError=False, muted="[\"Slack\"]")
     expect("delete-profile", profiles=[])

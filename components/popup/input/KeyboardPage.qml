@@ -344,7 +344,7 @@ Item {
             color: controller.settings.popupColors.input.secondaryText
 
             font.family: controller.settings.fontFamily
-            font.pixelSize: 9
+            font.pixelSize: 10
 
             wrapMode: Text.WordWrap
             width: parent.width

@@ -351,64 +351,8 @@ Item {
         return true
     }
 
-    // =================================
-    // CONNECTIVITY DIAGNOSTICS
-    // =================================
-
     Component.onCompleted: {
         syncWifiDevice()
         syncBluetoothAdapter()
-
-        Qt.callLater(() => {
-            const networkDevices =
-                Networking.devices.values || []
-
-            const bluetoothAdapters =
-                Bluetooth.adapters.values || []
-
-            console.log(
-                "[Connectivity Audit] Network backend:",
-                NetworkBackendType.toString(Networking.backend)
-            )
-
-            console.log(
-                "[Connectivity Audit] Network device count:",
-                networkDevices.length
-            )
-
-            for (const device of networkDevices) {
-                console.log(
-                    "[Connectivity Audit] Network:",
-                    device.name,
-                    "| Type:",
-                    DeviceType.toString(device.type),
-                    "| Connected:",
-                    device.connected
-                )
-            }
-
-            console.log(
-                "[Connectivity Audit] Bluetooth adapter count:",
-                bluetoothAdapters.length
-            )
-
-            console.log(
-                "[Connectivity Audit] Default adapter:",
-                Bluetooth.defaultAdapter
-                    ? Bluetooth.defaultAdapter.adapterId
-                    : "None"
-            )
-
-            for (const adapter of bluetoothAdapters) {
-                console.log(
-                    "[Connectivity Audit] Bluetooth:",
-                    adapter.adapterId,
-                    "| Name:",
-                    adapter.name,
-                    "| Enabled:",
-                    adapter.enabled
-                )
-            }
-        })
     }
 }
