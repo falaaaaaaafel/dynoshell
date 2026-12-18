@@ -616,7 +616,7 @@ FocusScope {
                             root.settings.popupColors.common.accent
 
                         selectedTextColor:
-                            root.settings.popupColors.common.onAccent
+                            root.settings.popupColors.common.textOnAccent
 
                         font.family:
                             root.settings.fontFamily
@@ -694,7 +694,7 @@ FocusScope {
                             text: "Run"
 
                             color:
-                                root.settings.popupColors.common.onAccentContainer
+                                root.settings.popupColors.common.textOnAccentContainer
 
                             font.pixelSize: 10
                             font.weight: Font.Medium
@@ -854,7 +854,7 @@ FocusScope {
                         text: "Calculator"
 
                         color:
-                            root.settings.popupColors.common.onAccentContainer
+                            root.settings.popupColors.common.textOnAccentContainer
 
                         font.pixelSize: 10
 
@@ -874,7 +874,7 @@ FocusScope {
                             String(root.calculationResult.value)
 
                         color:
-                            root.settings.popupColors.common.onAccentContainer
+                            root.settings.popupColors.common.textOnAccentContainer
 
                         font.pixelSize: 15
                         font.weight: Font.Medium

@@ -53,7 +53,7 @@ function getIdlePalette(themeId, appearanceMode) {
         surface: surface,
         outline: outline,
 
-        clock: base.onSurface,
-        date: base.onSurfaceVariant
+        clock: base.textOnSurface,
+        date: base.textOnSurfaceVariant
     }
 }

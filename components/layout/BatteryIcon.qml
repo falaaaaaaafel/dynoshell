@@ -20,7 +20,7 @@ Item {
     property bool lowPower: false
     property bool showPercent: true
 
-    property color tintColor: settings.onSurfaceColor
+    property color tintColor: settings.textOnSurfaceColor
 
     readonly property color chargingColor: "#30D158"
     readonly property color lowPowerColor: "#FFD60A"

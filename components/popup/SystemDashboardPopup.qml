@@ -321,7 +321,7 @@ Item {
                         text: root.osName
 
                         color:
-                            root.settings.popupColors.common.onAccentContainer
+                            root.settings.popupColors.common.textOnAccentContainer
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 15
@@ -337,7 +337,7 @@ Item {
                         text: root.identityText
 
                         color:
-                            root.settings.popupColors.common.onAccentContainer
+                            root.settings.popupColors.common.textOnAccentContainer
                         opacity: 0.72
 
                         font.family: root.settings.fontFamily

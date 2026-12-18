@@ -52,11 +52,11 @@ QtObject {
     // FOREGROUND
     // =========================================
 
-    readonly property color onSurface:
-        palette.onSurface
+    readonly property color textOnSurface:
+        palette.textOnSurface
 
-    readonly property color onSurfaceVariant:
-        palette.onSurfaceVariant
+    readonly property color textOnSurfaceVariant:
+        palette.textOnSurfaceVariant
 
     // =========================================
     // ACCENT COLORS
@@ -65,20 +65,20 @@ QtObject {
     readonly property color primary:
         palette.primary
 
-    readonly property color onPrimary:
-        palette.onPrimary
+    readonly property color textOnPrimary:
+        palette.textOnPrimary
 
     readonly property color primaryContainer:
         palette.primaryContainer
 
-    readonly property color onPrimaryContainer:
-        palette.onPrimaryContainer
+    readonly property color textOnPrimaryContainer:
+        palette.textOnPrimaryContainer
 
     readonly property color selectedContainer:
         palette.selectedContainer
 
-    readonly property color onSelectedContainer:
-        palette.onSelectedContainer
+    readonly property color textOnSelectedContainer:
+        palette.textOnSelectedContainer
 
     // =========================================
     // INTERACTION STATES
@@ -97,18 +97,18 @@ QtObject {
     readonly property color success:
         palette.success
 
-    readonly property color onSuccess:
-        palette.onSuccess
+    readonly property color textOnSuccess:
+        palette.textOnSuccess
 
     readonly property color warning:
         palette.warning
 
-    readonly property color onWarning:
-        palette.onWarning
+    readonly property color textOnWarning:
+        palette.textOnWarning
 
     readonly property color error:
         palette.error
 
-    readonly property color onError:
-        palette.onError
+    readonly property color textOnError:
+        palette.textOnError
 }

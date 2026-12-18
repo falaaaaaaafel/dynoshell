@@ -383,7 +383,7 @@ Item {
                             text: actionChip.modelData.label
 
                             color:
-                                root.settings.popupColors.common.onAccentContainer
+                                root.settings.popupColors.common.textOnAccentContainer
 
                             font.family: root.settings.fontFamily
                             font.pixelSize:

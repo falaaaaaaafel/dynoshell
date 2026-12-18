@@ -195,7 +195,7 @@ FocusScope {
                         root.settings.popupColors.controlCentre.accent
 
                     selectedTextColor:
-                        root.settings.popupColors.common.onAccent
+                        root.settings.popupColors.common.textOnAccent
 
                     font.family: root.settings.fontFamily
                     font.pixelSize: 11
@@ -377,7 +377,7 @@ FocusScope {
                             : "Connect"
 
                         color:
-                            root.settings.popupColors.common.onAccent
+                            root.settings.popupColors.common.textOnAccent
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 10

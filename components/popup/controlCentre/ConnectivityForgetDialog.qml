@@ -306,7 +306,7 @@ Item {
                             text: "Forget"
 
                             color:
-                                root.settings.popupColors.common.onAccent
+                                root.settings.popupColors.common.textOnAccent
 
                             font.family:
                                 root.settings.fontFamily

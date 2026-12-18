@@ -54,8 +54,8 @@ const contrast = (a, b) => {
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
 };
-const pairs = [['onPrimary', 'primary', 4.5], ['onPrimaryContainer', 'primaryContainer', 4.5],
-               ['onSelectedContainer', 'selectedContainer', 4.5]];
+const pairs = [['textOnPrimary', 'primary', 4.5], ['textOnPrimaryContainer', 'primaryContainer', 4.5],
+               ['textOnSelectedContainer', 'selectedContainer', 4.5]];
 for (const id of themeIds) {
     for (const mode of ['dark', 'light']) {
         const palette = palettes.getPalette(id, mode);

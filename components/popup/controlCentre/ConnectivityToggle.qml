@@ -80,7 +80,7 @@ Rectangle {
 
         color:
             root.checked
-            ? root.settings.popupColors.common.onAccent
+            ? root.settings.popupColors.common.textOnAccent
             : root.settings.popupColors.controlCentre.text
 
         antialiasing: true

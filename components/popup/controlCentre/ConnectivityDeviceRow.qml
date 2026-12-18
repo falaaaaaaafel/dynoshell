@@ -302,7 +302,7 @@ height:
                                             color:
                                                 entry.connected
                                                 ? controller.settings.popupColors.controlCentre.text
-                                                : controller.settings.popupColors.common.onAccentContainer
+                                                : controller.settings.popupColors.common.textOnAccentContainer
 
                                             font.family: controller.settings.fontFamily
                                             font.pixelSize: 9

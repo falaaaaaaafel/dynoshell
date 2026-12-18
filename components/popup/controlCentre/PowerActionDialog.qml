@@ -57,13 +57,13 @@ Item {
     readonly property color confirmForeground: {
         switch (action) {
         case "shutdown":
-            return settings.popupColors.common.onError
+            return settings.popupColors.common.textOnError
 
         case "reboot":
-            return settings.popupColors.common.onWarning
+            return settings.popupColors.common.textOnWarning
 
         default:
-            return settings.popupColors.common.onAccent
+            return settings.popupColors.common.textOnAccent
         }
     }
 

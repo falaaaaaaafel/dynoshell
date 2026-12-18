@@ -115,15 +115,15 @@ QtObject {
     // Keep neutral text foreground tied to the active appearance mode.
     // This avoids falling back to Qt Quick's default black text if a
     // downstream palette binding is unavailable during component creation.
-    readonly property color onSurfaceColor:
+    readonly property color textOnSurfaceColor:
         isDarkAppearance ? "#FFFFFF" : "#1A202A"
 
     // =================================
     // ACCENT
     // =================================
 
-    readonly property color onAccentColor:
-        colorManager.onPrimary
+    readonly property color textOnAccentColor:
+        colorManager.textOnPrimary
 
     // =================================
     // INTERACTION STATES

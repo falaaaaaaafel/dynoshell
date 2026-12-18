@@ -19,8 +19,8 @@ var basePalettes = {
         surfaceOutline: "#343434",
         surfaceOutlineVariant: "#202020",
 
-        onSurface: "#F5F5F5",
-        onSurfaceVariant: "#B6B6B6",
+        textOnSurface: "#F5F5F5",
+        textOnSurfaceVariant: "#B6B6B6",
 
         hoverContainer: "#151515",
         pressedContainer: "#202020",
@@ -28,13 +28,13 @@ var basePalettes = {
         scrim: "#000000",
 
         success: "#8BD5A8",
-        onSuccess: "#0A2B1C",
+        textOnSuccess: "#0A2B1C",
 
         warning: "#F3C66D",
-        onWarning: "#352400",
+        textOnWarning: "#352400",
 
         error: "#FFB4AB",
-        onError: "#690005"
+        textOnError: "#690005"
     },
 
     light: {
@@ -46,21 +46,21 @@ var basePalettes = {
         surfaceOutline: "#727D8D",
         surfaceOutlineVariant: "#D2D8E2",
 
-        onSurface: "#1A202A",
-        onSurfaceVariant: "#505B6A",
+        textOnSurface: "#1A202A",
+        textOnSurfaceVariant: "#505B6A",
 
         hoverContainer: "#E7EDF6",
         pressedContainer: "#DCE4EF",
         scrim: "#172235",
 
         success: "#176B45",
-        onSuccess: "#FFFFFF",
+        textOnSuccess: "#FFFFFF",
 
         warning: "#805600",
-        onWarning: "#FFFFFF",
+        textOnWarning: "#FFFFFF",
 
         error: "#BA1A1A",
-        onError: "#FFFFFF"
+        textOnError: "#FFFFFF"
 
     }
 }
@@ -82,20 +82,20 @@ var accentThemes = {
 
         dark: {
             primary: "#B4CBEA",
-            onPrimary: "#1E3249",
+            textOnPrimary: "#1E3249",
             primaryContainer: "#304C6B",
-            onPrimaryContainer: "#E0ECFA",
+            textOnPrimaryContainer: "#E0ECFA",
             selectedContainer: "#304963",
-            onSelectedContainer: "#E0ECFA"
+            textOnSelectedContainer: "#E0ECFA"
         },
 
         light: {
             primary: "#355F91",
-            onPrimary: "#FFFFFF",
+            textOnPrimary: "#FFFFFF",
             primaryContainer: "#D6E5F7",
-            onPrimaryContainer: "#102C49",
+            textOnPrimaryContainer: "#102C49",
             selectedContainer: "#D8E7F8",
-            onSelectedContainer: "#102C49"
+            textOnSelectedContainer: "#102C49"
         }
     },
 
@@ -104,20 +104,20 @@ var accentThemes = {
 
         dark: {
             primary: "#A3D7BF",
-            onPrimary: "#15372A",
+            textOnPrimary: "#15372A",
             primaryContainer: "#28533E",
-            onPrimaryContainer: "#D1F3DF",
+            textOnPrimaryContainer: "#D1F3DF",
             selectedContainer: "#254437",
-            onSelectedContainer: "#D1F3DF"
+            textOnSelectedContainer: "#D1F3DF"
         },
 
         light: {
             primary: "#286B4C",
-            onPrimary: "#FFFFFF",
+            textOnPrimary: "#FFFFFF",
             primaryContainer: "#D1F0DD",
-            onPrimaryContainer: "#0D3A25",
+            textOnPrimaryContainer: "#0D3A25",
             selectedContainer: "#CDEAD9",
-            onSelectedContainer: "#0D3A25"
+            textOnSelectedContainer: "#0D3A25"
         }
     },
 
@@ -126,20 +126,20 @@ var accentThemes = {
 
         dark: {
             primary: "#D0BCFF",
-            onPrimary: "#34245D",
+            textOnPrimary: "#34245D",
             primaryContainer: "#4B3976",
-            onPrimaryContainer: "#E9DDFF",
+            textOnPrimaryContainer: "#E9DDFF",
             selectedContainer: "#45346B",
-            onSelectedContainer: "#E9DDFF"
+            textOnSelectedContainer: "#E9DDFF"
         },
 
         light: {
             primary: "#6750A4",
-            onPrimary: "#FFFFFF",
+            textOnPrimary: "#FFFFFF",
             primaryContainer: "#E9DDFF",
-            onPrimaryContainer: "#22005D",
+            textOnPrimaryContainer: "#22005D",
             selectedContainer: "#E4D8FA",
-            onSelectedContainer: "#22005D"
+            textOnSelectedContainer: "#22005D"
         }
     },
 
@@ -148,20 +148,20 @@ var accentThemes = {
 
         dark: {
             primary: "#FFB4D0",
-            onPrimary: "#4B1730",
+            textOnPrimary: "#4B1730",
             primaryContainer: "#66334B",
-            onPrimaryContainer: "#FFD9E7",
+            textOnPrimaryContainer: "#FFD9E7",
             selectedContainer: "#593047",
-            onSelectedContainer: "#FFD9E7"
+            textOnSelectedContainer: "#FFD9E7"
         },
 
         light: {
             primary: "#A23E69",
-            onPrimary: "#FFFFFF",
+            textOnPrimary: "#FFFFFF",
             primaryContainer: "#FFD9E7",
-            onPrimaryContainer: "#3E0922",
+            textOnPrimaryContainer: "#3E0922",
             selectedContainer: "#F8D2E1",
-            onSelectedContainer: "#3E0922"
+            textOnSelectedContainer: "#3E0922"
         }
     },
 
@@ -170,24 +170,24 @@ var accentThemes = {
 
         dark: {
             primary: "#FF8A3D",
-            onPrimary: "#301100",
+            textOnPrimary: "#301100",
 
             primaryContainer: "#6F2B0A",
-            onPrimaryContainer: "#FFDBC8",
+            textOnPrimaryContainer: "#FFDBC8",
 
             selectedContainer: "#5A2008",
-            onSelectedContainer: "#FFDBC8"
+            textOnSelectedContainer: "#FFDBC8"
         },
 
         light: {
             primary: "#A64200",
-            onPrimary: "#FFFFFF",
+            textOnPrimary: "#FFFFFF",
 
             primaryContainer: "#FFDBC8",
-            onPrimaryContainer: "#351000",
+            textOnPrimaryContainer: "#351000",
 
             selectedContainer: "#FFDCCB",
-            onSelectedContainer: "#351000"
+            textOnSelectedContainer: "#351000"
         }
     }
 }

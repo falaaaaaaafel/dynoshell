@@ -379,7 +379,7 @@ Item {
                                 String(root.manager.notificationCount)
 
                             color:
-                                root.settings.popupColors.common.onAccentContainer
+                                root.settings.popupColors.common.textOnAccentContainer
 
                             font.family:
                                 root.settings.fontFamily

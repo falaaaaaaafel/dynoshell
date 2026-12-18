@@ -468,13 +468,13 @@ Item {
                     readonly property color actionForeground: {
                         switch (modelData) {
                         case "shutdown":
-                            return root.settings.popupColors.common.onError
+                            return root.settings.popupColors.common.textOnError
 
                         case "reboot":
-                            return root.settings.popupColors.common.onWarning
+                            return root.settings.popupColors.common.textOnWarning
 
                         case "logout":
-                            return root.settings.popupColors.common.onSuccess
+                            return root.settings.popupColors.common.textOnSuccess
 
                         default:
                             return root.settings.popupColors.controlCentre.text

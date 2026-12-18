@@ -38,7 +38,7 @@ Rectangle {
             root.danger
             ? root.settings.popupColors.common.error
             : root.prominent
-              ? root.settings.popupColors.common.onAccentContainer
+              ? root.settings.popupColors.common.textOnAccentContainer
               : root.settings.popupColors.common.text
 
         font.family: root.settings.fontFamily

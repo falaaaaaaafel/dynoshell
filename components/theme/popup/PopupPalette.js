@@ -97,29 +97,29 @@ function getPopupPalette(
             outline: base.surfaceOutline,
             outlineVariant: base.surfaceOutlineVariant,
 
-            text: base.onSurface,
-            secondaryText: base.onSurfaceVariant,
+            text: base.textOnSurface,
+            secondaryText: base.textOnSurfaceVariant,
 
             accent: base.primary,
-            onAccent: base.onPrimary,
+            textOnAccent: base.textOnPrimary,
 
             accentContainer: base.primaryContainer,
-            onAccentContainer: base.onPrimaryContainer,
+            textOnAccentContainer: base.textOnPrimaryContainer,
 
             selected: base.selectedContainer,
-            onSelected: base.onSelectedContainer,
+            onSelected: base.textOnSelectedContainer,
 
             hover: popupHover,
             pressed: popupPressed,
 
             success: base.success,
-            onSuccess: base.onSuccess,
+            textOnSuccess: base.textOnSuccess,
 
             warning: base.warning,
-            onWarning: base.onWarning,
+            textOnWarning: base.textOnWarning,
 
             error: base.error,
-            onError: base.onError
+            textOnError: base.textOnError
         },
 
         // =================================
@@ -128,13 +128,13 @@ function getPopupPalette(
 
         calendar: {
             surface: popupContainer,
-            text: base.onSurface,
-            secondaryText: base.onSurfaceVariant,
+            text: base.textOnSurface,
+            secondaryText: base.textOnSurfaceVariant,
 
             accent: base.primary,
 
             selection: base.selectedContainer,
-            selectedText: base.onSelectedContainer,
+            selectedText: base.textOnSelectedContainer,
 
             today: popupHover
         },
@@ -145,8 +145,8 @@ function getPopupPalette(
 
         weather: {
             surface: popupContainer,
-            text: base.onSurface,
-            secondaryText: base.onSurfaceVariant,
+            text: base.textOnSurface,
+            secondaryText: base.textOnSurfaceVariant,
 
             accent: base.primary,
             icon: base.primary,
@@ -161,8 +161,8 @@ function getPopupPalette(
         power: {
             surface: popupContainer,
 
-            text: base.onSurface,
-            secondaryText: base.onSurfaceVariant,
+            text: base.textOnSurface,
+            secondaryText: base.textOnSurfaceVariant,
 
             accent: base.primary,
 
@@ -171,7 +171,7 @@ function getPopupPalette(
 
             // Active card uses the theme accent.
             selectedCard: base.primary,
-            selectedContent: base.onPrimary,
+            selectedContent: base.textOnPrimary,
 
             progressTrack: base.surfaceOutlineVariant
         },
@@ -188,8 +188,8 @@ function getPopupPalette(
 
             card: popupContainer,
 
-            text: base.onSurface,
-            secondaryText: base.onSurfaceVariant,
+            text: base.textOnSurface,
+            secondaryText: base.textOnSurfaceVariant,
 
             accent: base.primary,
 
@@ -207,13 +207,13 @@ function getPopupPalette(
             card: popupContainer,
             elevated: popupContainerHigh,
 
-            text: base.onSurface,
-            secondaryText: base.onSurfaceVariant,
+            text: base.textOnSurface,
+            secondaryText: base.textOnSurfaceVariant,
 
             accent: base.primary,
             outline: base.surfaceOutlineVariant,
 
-            mediaControl: base.onSurface,
+            mediaControl: base.textOnSurface,
             mediaProgress: base.primary,
             mediaProgressTrack: base.surfaceOutlineVariant
         }

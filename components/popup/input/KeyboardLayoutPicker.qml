@@ -116,7 +116,7 @@ MotionReveal {
                             && controller.layoutPickerOpen
 
                         selectionColor: controller.settings.popupColors.input.accent
-                        selectedTextColor: controller.settings.onAccentColor
+                        selectedTextColor: controller.settings.textOnAccentColor
 
                         activeFocusOnPress: true
                         selectByMouse: true

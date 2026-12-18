@@ -17,11 +17,11 @@ function getPillPalette(themeId, appearanceMode) {
         clearSurfaceColor: "transparent",
 
         // Normal state.
-        moduleIconColor: base.onSurface,
-        moduleLabelColor: base.onSurface,
+        moduleIconColor: base.textOnSurface,
+        moduleLabelColor: base.textOnSurface,
 
-        moduleClockColor: base.onSurface,
-        moduleSecondaryColor: base.onSurfaceVariant,
+        moduleClockColor: base.textOnSurface,
+        moduleSecondaryColor: base.textOnSurfaceVariant,
 
         // Active and hover state.
         activeColor: base.primary

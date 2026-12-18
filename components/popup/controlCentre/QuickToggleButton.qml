@@ -39,7 +39,7 @@ Item {
 
     readonly property color currentIconColor:
         active
-        ? settings.popupColors.common.onAccent
+        ? settings.popupColors.common.textOnAccent
         : settings.popupColors.controlCentre.text
 
     // =================================

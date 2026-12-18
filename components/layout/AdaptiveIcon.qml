@@ -10,7 +10,7 @@ Item {
     property url source: ""
 
     property color tintColor:
-        settings.onSurfaceColor
+        settings.textOnSurfaceColor
 
     property bool tintEnabled: true
     property bool asynchronous: true
