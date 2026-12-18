@@ -231,7 +231,10 @@ Item {
                         height: parent.height
                     }
 
-                    Image {
+                    AdaptiveIcon {
+                        settings: controller.settings
+                        tintColor: controller.settings.popupColors.input.text
+
                         width: 15
                         height: 15
 
@@ -241,9 +244,6 @@ Item {
 
                         source:
                             controller.settings.inputIconSource("check")
-
-                        sourceSize: Qt.size(32, 32)
-                        fillMode: Image.PreserveAspectFit
                     }
                 }
 

@@ -266,13 +266,13 @@ Item {
                 width: 26
                 height: 26
 
-                Image {
+                AdaptiveIcon {
+                    settings: root.settings
+                    tintColor: root.settings.popupColors.weather.text
                     anchors.centerIn: parent
                     width: 16
                     height: 16
                     source: root.settings.inputIconSource("refresh")
-                    sourceSize: Qt.size(32, 32)
-                    fillMode: Image.PreserveAspectFit
                 }
 
                 HoverHandler {

@@ -3,6 +3,7 @@ import Quickshell
 import QtQuick
 import QtQuick.Controls
 import "../animations/containers"
+import "../layout"
 
 Item {
     id: root
@@ -213,13 +214,13 @@ Item {
                             ? root.settings.popupColors.common.hover
                             : "transparent"
 
-                        Image {
+                        AdaptiveIcon {
+                            settings: root.settings
+                            tintColor: root.settings.popupColors.common.text
                             anchors.centerIn: parent
                             width: 14
                             height: 14
                             source: root.settings.controlCentreAssetIconSource("chevron-right")
-                            sourceSize: Qt.size(32, 32)
-                            fillMode: Image.PreserveAspectFit
                             rotation: 180
                         }
 
@@ -242,13 +243,13 @@ Item {
                             ? root.settings.popupColors.common.hover
                             : "transparent"
 
-                        Image {
+                        AdaptiveIcon {
+                            settings: root.settings
+                            tintColor: root.settings.popupColors.common.text
                             anchors.centerIn: parent
                             width: 14
                             height: 14
                             source: root.settings.controlCentreAssetIconSource("chevron-right")
-                            sourceSize: Qt.size(32, 32)
-                            fillMode: Image.PreserveAspectFit
                         }
 
                         HoverHandler {

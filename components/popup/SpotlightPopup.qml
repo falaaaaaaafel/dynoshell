@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../animations/containers"
+import "../layout"
 import "../data/Calculator.js" as Calculator
 
 FocusScope {
@@ -720,13 +721,13 @@ FocusScope {
                             ? root.settings.popupColors.common.hover
                             : "transparent"
 
-                        Image {
+                        AdaptiveIcon {
+                            settings: root.settings
+                            tintColor: root.settings.popupColors.common.text
                             anchors.centerIn: parent
                             width: 14
                             height: 14
                             source: root.settings.inputIconSource("close")
-                            sourceSize: Qt.size(32, 32)
-                            fillMode: Image.PreserveAspectFit
                         }
 
                         HoverHandler {
