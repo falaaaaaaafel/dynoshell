@@ -13,6 +13,14 @@ Item {
 height:
     controller.settings.controlCentreDeviceRowHeight
 
+                            // Saved Wi-Fi network or paired Bluetooth device
+                            // that is not currently connected.
+                            readonly property bool canForget:
+                                !connected
+                                && (controller.isWifi
+                                    ? entry.modelData.known === true
+                                    : entry.modelData.paired === true)
+
                             readonly property bool connected:
                                 modelData.connected
 
@@ -132,9 +140,7 @@ height:
                                 Column {
                                     width: {
                                         const actionWidth =
-                                            controller.isWifi
-                                            && entry.modelData.known
-                                            && !entry.connected
+                                            entry.canForget
                                             ? 138
                                             : 76
 
@@ -260,9 +266,7 @@ height:
                                     id: networkActions
 
                                     width:
-                                        controller.isWifi
-                                        && entry.modelData.known
-                                        && !entry.connected
+                                        entry.canForget
                                         ? 138
                                         : 76
 
@@ -342,10 +346,7 @@ height:
 
                                     // FORGET
                                     Rectangle {
-                                        visible:
-                                            controller.isWifi
-                                            && entry.modelData.known
-                                            && !entry.connected
+                                        visible: entry.canForget
 
                                         width: 58
                                         height: 26

@@ -107,6 +107,10 @@ QtObject {
         return connectivityService.removeSavedWifiNetwork(network)
     }
 
+    function forgetBluetooth(device) {
+        return connectivityService.forgetBluetooth(device)
+    }
+
     // =================================
     // BLUETOOTH
     // =================================

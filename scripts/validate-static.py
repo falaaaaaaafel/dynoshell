@@ -288,7 +288,7 @@ for path, text in qml_sources.items():
 reserved_icons = {
     # Assets for features that exist as service code but have no UI yet.
     'control-centre/brightness', 'control-centre/volume', 'control-centre/volume-muted',
-    'control-centre/clear-all', 'input/trash',
+    'control-centre/clear-all',
 }
 code_strings: set[str] = set()
 for path in [*qml_files, *js_files]:

@@ -339,7 +339,12 @@ Item {
     }
 
     function forgetBluetooth(device) {
-        if (!device)
+        if (
+            !device
+            || !device.paired
+            || device.connected
+            || device.pairing
+        )
             return false
 
         device.forget()

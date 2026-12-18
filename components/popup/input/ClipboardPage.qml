@@ -266,7 +266,8 @@ Item {
                             }
 
                             Column {
-                                width: parent.width - 65
+                                // 30 px at the right are reserved for the delete button.
+                                width: parent.width - 95
                                 height: parent.height
 
                                 spacing: 2
@@ -305,16 +306,71 @@ Item {
                             }
                         }
 
+                        // Delete one history entry (shown while the row is hovered).
+                        Item {
+                            id: deleteButton
+
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            width: 26
+                            height: 26
+
+                            visible: clipboardHover.hovered
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: width / 2
+                                color: controller.settings.popupColors.input.accent
+                                opacity: deleteHover.hovered ? 0.22 : 0
+                            }
+
+                            AdaptiveIcon {
+                                settings: controller.settings
+
+                                anchors.centerIn: parent
+
+                                width: 14
+                                height: 14
+
+                                source: controller.settings.inputIconSource("trash")
+
+                                tintColor: controller.settings.popupColors.input.secondaryText
+
+                                fillMode: Image.PreserveAspectFit
+                            }
+
+                            HoverHandler {
+                                id: deleteHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+                        }
+
                         HoverHandler {
                             id: clipboardHover
                             cursorShape: Qt.PointingHandCursor
                         }
 
+                        // One handler decides between "delete" and "paste" so
+                        // the two never fire together.
                         TapHandler {
-                            onTapped:
+                            onTapped: (eventPoint) => {
+                                if (deleteButton.visible && deleteButton.contains(
+                                        deleteButton.mapFromItem(
+                                            clipboardItem,
+                                            eventPoint.position.x,
+                                            eventPoint.position.y))) {
+                                    controller.inputManager.deleteClipboardItem(
+                                        clipboardItem.modelData.id
+                                    )
+                                    return
+                                }
+
                                 controller.inputManager.restoreClipboardItem(
-                                clipboardItem.modelData
-                            )
+                                    clipboardItem.modelData
+                                )
+                            }
                         }
                     }
 

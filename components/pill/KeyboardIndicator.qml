@@ -35,4 +35,14 @@ Item {
         onActivated: (requestedId) =>
             root.activated(requestedId)
     }
+
+    // Left click opens the Input popup (see ModuleButton). Right or middle
+    // click cycles to the next configured keyboard layout without opening it.
+    TapHandler {
+        acceptedButtons: Qt.RightButton | Qt.MiddleButton
+
+        enabled: root.inputManager.configuredLayouts.length > 1
+
+        onTapped: root.inputManager.switchToNextLayout()
+    }
 }

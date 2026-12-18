@@ -21,6 +21,12 @@ Item {
 
     visible: root.network !== null
 
+    // Wi-Fi networks and Bluetooth devices share this dialog. Only
+    // Bluetooth devices expose "paired".
+    readonly property bool bluetoothTarget:
+        root.network !== null
+        && root.network.paired !== undefined
+
     z: 20
 
     // =================================
@@ -145,7 +151,7 @@ Item {
                     height:
                         root.settings.controlCentreForgetDialogTitleHeight
 
-                    text: "Forget network?"
+                    text: root.bluetoothTarget ? "Forget device?" : "Forget network?"
 
                     color:
                         root.settings.popupColors.controlCentre.text
@@ -167,7 +173,9 @@ Item {
 
                     text:
                         root.network
-                        ? `Remove "${root.network.name}" from saved networks?`
+                        ? (root.bluetoothTarget
+                            ? `Remove "${root.network.name || root.network.deviceName}" from paired devices?`
+                            : `Remove "${root.network.name}" from saved networks?`)
                         : ""
 
                     color:
@@ -319,16 +327,15 @@ Item {
                                     return
                                 }
 
-                                const removed =
-                                    root.manager.removeSavedWifiNetwork(
-                                        targetNetwork
-                                    )
+                                const removed = root.bluetoothTarget
+                                    ? root.manager.forgetBluetooth(targetNetwork)
+                                    : root.manager.removeSavedWifiNetwork(targetNetwork)
 
                                 if (removed) {
                                     root.closeRequested()
                                 } else {
                                     root.errorOccurred(
-                                        "Unable to forget this network."
+                                        root.bluetoothTarget ? "Unable to forget this device." : "Unable to forget this network."
                                     )
                                 }
                             }
