@@ -71,15 +71,7 @@ Item {
 
         if (island.contentMode !== "transition")
             return 1
-        if (
-            island.dashboardPopupOpen
-            || island.spotlightPopupOpen
-            || island.calendarPopupOpen
-            || island.weatherPopupOpen
-            || island.powerPopupOpen
-            || island.inputPopupOpen
-            || island.controlCentrePopupOpen
-        )
+        if (island.anyPopupOpen)
             return 1
 
         if (
@@ -183,47 +175,7 @@ Item {
 
         morphReturningToCompact = false
 
-        if (
-            island.calendarClosing
-            && !island.calendarPopupOpen
-        )
-            island.calendarClosing = false
-
-        if (
-            island.weatherClosing
-            && !island.weatherPopupOpen
-        )
-            island.weatherClosing = false
-
-        if (
-            island.powerClosing
-            && !island.powerPopupOpen
-        )
-            island.powerClosing = false
-
-        if (
-            island.inputClosing
-            && !island.inputPopupOpen
-        )
-            island.inputClosing = false
-
-        if (
-            island.controlCentreClosing
-            && !island.controlCentrePopupOpen
-        )
-            island.controlCentreClosing = false
-
-        if (
-            island.dashboardClosing
-            && !island.dashboardPopupOpen
-        )
-            island.dashboardClosing = false
-
-        if (
-            island.spotlightClosing
-            && !island.spotlightPopupOpen
-        )
-            island.spotlightClosing = false
+        island.clearSettledPopupClosingStates()
 
         if (island.contentMode === "transition") {
             island.contentMode =
@@ -240,6 +192,28 @@ Item {
         }
 
         surfaceMorphFinished()
+    }
+
+    // =================================
+    // SNAP (NO ANIMATION)
+    // =================================
+
+    // Jump straight to a geometry. The radius must be set together with
+    // width and height: finishSurfaceMorph() compares all three with the
+    // island's targets and re-schedules a new morph on any mismatch.
+    function snapSurfaceTo(width, height, radius) {
+        morphFromWidth = width
+        morphToWidth = width
+
+        morphFromHeight = height
+        morphToHeight = height
+
+        morphFromRadius = radius
+        morphToRadius = radius
+
+        morphProgress = 1
+
+        finishSurfaceMorph()
     }
 
     // =================================
@@ -274,15 +248,7 @@ Item {
                 (
                     island.moduleOpen
                     && nextHeight <= island.settings.moduleHeight + 0.5
-                    && (
-                      island.dashboardClosing
-                        || island.spotlightClosing
-                        || island.calendarClosing
-                        || island.weatherClosing
-                        || island.powerClosing
-                        || island.inputClosing
-                        || island.controlCentreClosing
-                    )
+                    && island.anyPopupClosing
                 )
                 ||
                 (
@@ -303,70 +269,21 @@ Item {
         // Stop previous transition before retargeting.
         morphAnimation.stop()
 
-        // Reduced motion.
-        if (!island.settings.motion.global.motionEnabled) {
-            morphFromWidth = nextWidth
-            morphToWidth = nextWidth
-
-            morphFromHeight = nextHeight
-            morphToHeight = nextHeight
-
-            morphProgress = 1
-
-            finishSurfaceMorph()
-            return
-        }
-
-        if (!island.settings.motion.global.motionEnabled) {
-
-            morphFromWidth = nextWidth
-            morphToWidth = nextWidth
-
-            morphFromHeight = nextHeight
-            morphToHeight = nextHeight
-
-            morphFromRadius = nextRadius
-            morphToRadius = nextRadius
-
-            morphProgress = 1
-
-            finishSurfaceMorph()
-            return
-        }
-
-        // Skip animation if geometry already matches.
+        // No animation needed: reduced motion is active, or the surface
+        // already has the target width and height. Snap every dimension,
+        // radius included, so finishSurfaceMorph() can confirm the target.
         if (
-            Math.abs(currentWidth - nextWidth)
-                <= island.settings.motion.morph.geometryEpsilon
-            &&
-            Math.abs(currentHeight - nextHeight)
-                <= island.settings.motion.morph.geometryEpsilon
+            !island.settings.motion.global.motionEnabled
+            || (
+                Math.abs(currentWidth - nextWidth)
+                    <= island.settings.motion.morph.geometryEpsilon
+                && Math.abs(currentHeight - nextHeight)
+                    <= island.settings.motion.morph.geometryEpsilon
+            )
         ) {
-            morphFromWidth = nextWidth
-            morphToWidth = nextWidth
-
-            morphFromHeight = nextHeight
-            morphToHeight = nextHeight
-
-            morphProgress = 1
-
-            finishSurfaceMorph()
+            snapSurfaceTo(nextWidth, nextHeight, nextRadius)
             return
         }
-
-        if (
-            Math.abs(currentWidth - nextWidth)
-                <= island.settings.motion.morph.geometryEpsilon
-            &&
-            Math.abs(currentHeight - nextHeight)
-                <= island.settings.motion.morph.geometryEpsilon
-            &&
-            Math.abs(currentRadius - nextRadius)
-                <= island.settings.motion.morph.geometryEpsilon
-        )
-
-        morphFromRadius = nextRadius
-        morphToRadius = nextRadius
 
         // Start from actual current geometry.
         morphFromWidth = currentWidth

@@ -108,34 +108,35 @@ Item {
     property bool spotlightClosing: false
 
     // =================================
-    // POPUP SURFACE INPUT LIFECYCLE
+    // POPUP STATE AGGREGATES
     // =================================
+
+    // At most one popup is open at a time (shell.qml routes a single
+    // activePopup); a popup that was just closed stays "closing" until
+    // the surface morph settles.
+
+    readonly property bool anyPopupOpen:
+        dashboardPopupOpen
+        || spotlightPopupOpen
+        || calendarPopupOpen
+        || weatherPopupOpen
+        || powerPopupOpen
+        || inputPopupOpen
+        || controlCentrePopupOpen
+
+    readonly property bool anyPopupClosing:
+        dashboardClosing
+        || spotlightClosing
+        || calendarClosing
+        || weatherClosing
+        || powerClosing
+        || inputClosing
+        || controlCentreClosing
 
     // The expanded Surface is needed for pointer input
     // only while a popup is opening, active or closing.
-
     readonly property bool popupSurfaceInputActive:
-
-        calendarPopupOpen
-        || calendarClosing
-
-        || weatherPopupOpen
-        || weatherClosing
-
-        || powerPopupOpen
-        || powerClosing
-
-        || inputPopupOpen
-        || inputClosing
-
-        || controlCentrePopupOpen
-        || controlCentreClosing
-
-        || dashboardPopupOpen
-        || dashboardClosing
-
-        || spotlightPopupOpen
-        || spotlightClosing
+        anyPopupOpen || anyPopupClosing
 
     readonly property string activeModuleId: {
 
@@ -179,10 +180,6 @@ Item {
 
         return ""
     }
-
-    // =================================
-    // UNIFIED POINTER STATE
-    // =================================
 
     // =================================
     // UNIFIED POINTER STATE
@@ -1026,6 +1023,7 @@ Item {
     // RESET POPUP CLOSING STATES
     // =================================
 
+    // Ends every popup exit transition at once.
     function resetPopupClosingStates() {
 
         calendarClosing = false
@@ -1106,16 +1104,7 @@ Item {
 
         // Never collapse while Idle is active
         // or a popup remains open.
-        if (
-            !moduleOpen
-            || dashboardPopupOpen
-            || spotlightPopupOpen
-            || calendarPopupOpen
-            || weatherPopupOpen
-            || powerPopupOpen
-            || inputPopupOpen
-            || controlCentrePopupOpen
-        ) {
+        if (!moduleOpen || anyPopupOpen) {
             closeTimer.stop()
             return
         }
@@ -1130,146 +1119,104 @@ Item {
         }
     }
 
-    onCalendarPopupOpenChanged: {
-        if (calendarPopupOpen) {
-            calendarClosing = false
-            weatherClosing = false
-            inputClosing = false
-            controlCentreClosing = false
-            closeTimer.stop()
-        } else if (moduleOpen) {
-            calendarClosing = true
-
-            if (!root.pointerWithinInteractiveArea)
-                closeTimer.restart()
-        }
-    }
-
-    onWeatherPopupOpenChanged: {
-        if (weatherPopupOpen) {
-            weatherClosing = false
-            calendarClosing = false
-            inputClosing = false
-            controlCentreClosing = false
-            closeTimer.stop()
-        } else if (moduleOpen) {
-            weatherClosing = true
-
-            if (!root.pointerWithinInteractiveArea)
-                closeTimer.restart()
-        }
-    }
-
-    onPowerPopupOpenChanged: {
-        if (powerPopupOpen) {
-            powerClosing = false
-            calendarClosing = false
-            weatherClosing = false
-            inputClosing = false
-            controlCentreClosing = false
-            closeTimer.stop()
-        } else if (moduleOpen) {
-            powerClosing = true
-
-            if (!root.pointerWithinInteractiveArea)
-                closeTimer.restart()
-        }
-    }
-
-   
-    onInputPopupOpenChanged: {
-        if (inputPopupOpen) {
-            inputClosing = false
-            calendarClosing = false
-            weatherClosing = false
-            powerClosing = false
-            controlCentreClosing = false
-
-            closeTimer.stop()
-        } else if (moduleOpen) {
-            inputClosing = true
-
-            if (!root.pointerWithinInteractiveArea)
-                closeTimer.restart()
-        }
-    }
-
     // =================================
-    // DASHBOARD LIFECYCLE
+    // POPUP LIFECYCLE
     // =================================
 
-    onDashboardPopupOpenChanged: {
-
-        if (dashboardPopupOpen) {
-
-            dashboardClosing = false
-            spotlightClosing = false
-
-            calendarClosing = false
-            weatherClosing = false
-            powerClosing = false
-            inputClosing = false
-            controlCentreClosing = false
-
+    // Every popup follows the same lifecycle:
+    //  - opening: retire every "closing" state (a newly opened popup
+    //    always replaces the previous one at once) and keep the
+    //    module open;
+    //  - closing: mark that popup "closing" so its viewport can play
+    //    the exit transition, and collapse the module after the usual
+    //    delay when the pointer is outside the island.
+    function popupOpenStateChanged(popupId, isOpen) {
+        if (isOpen) {
+            resetPopupClosingStates()
             closeTimer.stop()
+            return
+        }
 
-        } else if (moduleOpen) {
+        if (!moduleOpen)
+            return
 
+        markPopupClosing(popupId)
+
+        if (!pointerWithinInteractiveArea)
+            closeTimer.restart()
+    }
+
+    function markPopupClosing(popupId) {
+        switch (popupId) {
+        case "dashboard":
             dashboardClosing = true
-
-            if (!root.pointerWithinInteractiveArea)
-                closeTimer.restart()
+            break
+        case "spotlight":
+            spotlightClosing = true
+            break
+        case "calendar":
+            calendarClosing = true
+            break
+        case "weather":
+            weatherClosing = true
+            break
+        case "power":
+            powerClosing = true
+            break
+        case "input":
+            inputClosing = true
+            break
+        case "controlCentre":
+            controlCentreClosing = true
+            break
         }
     }
 
-    // =================================
-    // SPOTLIGHT LIFECYCLE
-    // =================================
-
-    onSpotlightPopupOpenChanged: {
-
-        if (spotlightPopupOpen) {
-
-            spotlightClosing = false
+    // Called when a morph settles: popups that are no longer open have
+    // finished leaving, so their "closing" state ends.
+    function clearSettledPopupClosingStates() {
+        if (!dashboardPopupOpen)
             dashboardClosing = false
 
+        if (!spotlightPopupOpen)
+            spotlightClosing = false
+
+        if (!calendarPopupOpen)
             calendarClosing = false
+
+        if (!weatherPopupOpen)
             weatherClosing = false
+
+        if (!powerPopupOpen)
             powerClosing = false
-            inputClosing = false
-            controlCentreClosing = false
 
-            closeTimer.stop()
-
-        } else if (moduleOpen) {
-
-            spotlightClosing = true
-
-            if (!root.pointerWithinInteractiveArea)
-                closeTimer.restart()
-        }
-    }
-
-    // ========================
-    // CONTROL CENTRE LIFECYCLE
-    // ========================
-    onControlCentrePopupOpenChanged: {
-        if (controlCentrePopupOpen) {
-            controlCentreClosing = false
-            calendarClosing = false
-            weatherClosing = false
-            powerClosing = false
+        if (!inputPopupOpen)
             inputClosing = false
 
-            closeTimer.stop()
-        } else if (moduleOpen) {
-            controlCentreClosing = true
-
-            if (!root.pointerWithinInteractiveArea)
-                closeTimer.restart()
-        }
+        if (!controlCentrePopupOpen)
+            controlCentreClosing = false
     }
 
+    onDashboardPopupOpenChanged:
+        popupOpenStateChanged("dashboard", dashboardPopupOpen)
+
+    onSpotlightPopupOpenChanged:
+        popupOpenStateChanged("spotlight", spotlightPopupOpen)
+
+    onCalendarPopupOpenChanged:
+        popupOpenStateChanged("calendar", calendarPopupOpen)
+
+    onWeatherPopupOpenChanged:
+        popupOpenStateChanged("weather", weatherPopupOpen)
+
+    onPowerPopupOpenChanged:
+        popupOpenStateChanged("power", powerPopupOpen)
+
+    onInputPopupOpenChanged:
+        popupOpenStateChanged("input", inputPopupOpen)
+
+    onControlCentrePopupOpenChanged:
+        popupOpenStateChanged("controlCentre", controlCentrePopupOpen)
 
     // =================================
     // MORPH ANIMATION
@@ -1331,13 +1278,7 @@ Item {
         onTriggered: {
             if (
                 !root.pointerWithinInteractiveArea
-                && !root.dashboardPopupOpen
-                && !root.spotlightPopupOpen
-                && !root.calendarPopupOpen
-                && !root.weatherPopupOpen
-                && !root.powerPopupOpen
-                && !root.inputPopupOpen
-                && !root.controlCentrePopupOpen
+                && !root.anyPopupOpen
             ) {
                 root.closeModules()
             }
