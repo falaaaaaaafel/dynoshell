@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Added
+- Weather: `WeatherManager` service + pure `WeatherModel.js`; location, country code and units are now persisted
+  preferences editable in *Settings > Popups*. The default location is the neutral "Jakarta, Indonesia" (existing
+  `settings.json` files have no weather keys, so they pick up this default).
+- Settings controls `SettingsTextField` and `SettingsChoice`.
+- Tests: `WeatherModel` unit tests and a service test of the real `WeatherManager` against a local fake API.
 - Clipboard history: delete a single item (trash button on the hovered row).
 - Control Centre: *Forget* for paired, disconnected Bluetooth devices (shares the Wi-Fi confirmation dialog).
 - Keyboard indicator: right or middle click cycles to the next layout (left click still opens the Input popup).

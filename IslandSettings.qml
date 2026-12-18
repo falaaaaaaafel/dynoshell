@@ -572,18 +572,23 @@ QtObject {
     // WEATHER POPUP SETTINGS
     // =================================
 
-    // Location
+    // Location, units (persisted preferences, edited in Settings > Popups).
+    // An empty country code searches worldwide.
     property string weatherLocationName:
-        "Nanga Pinoh, Melawi, Indonesia"
+        root.preferences.weatherLocationName
 
-    property string weatherCountryCode: "ID"
+    property string weatherCountryCode:
+        root.preferences.weatherCountryCode
 
     // Forecast options
     property int weatherForecastDays: 5
     property int weatherHourlyItems: 6
 
-    property string weatherTemperatureUnit: "celsius"
-    property string weatherWindSpeedUnit: "kmh"
+    property string weatherTemperatureUnit:
+        root.preferences.weatherTemperatureUnit
+
+    property string weatherWindSpeedUnit:
+        root.preferences.weatherWindSpeedUnit
 
     // Refresh policy
     property int weatherCacheMinutes: 30

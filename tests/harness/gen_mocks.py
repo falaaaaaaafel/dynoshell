@@ -10,7 +10,7 @@ from pathlib import Path
 root = Path(sys.argv[1]); out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 SERVICES = ["PowerManager","InputManager","ControlCentreManager","NotificationManager",
             "SystemInfoManager","SystemActionsManager","CommandManager","ApplicationManager",
-            "QuickToggleManager","MediaManager","ConnectivityManager"]
+            "QuickToggleManager","MediaManager","ConnectivityManager","WeatherManager"]
 
 def default_for(typ, name):
     t = typ

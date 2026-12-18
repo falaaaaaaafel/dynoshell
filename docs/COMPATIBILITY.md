@@ -45,7 +45,7 @@ just the feature listed.
 
 The `MacTahoe-blue` icon theme named in `shell.qml` is a system theme and is not bundled.
 
-Weather uses the public Open-Meteo HTTP API from `WeatherPopup.qml`; it needs network access.
+Weather uses the public Open-Meteo HTTP API (via `WeatherManager`); it needs network access.
 
 ## Runtime ABI
 

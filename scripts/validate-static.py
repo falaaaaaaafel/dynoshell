@@ -274,8 +274,8 @@ for path, text in qml_sources.items():
         errors.append(f'{path.relative_to(ROOT)}: duplicate import: {item}')
 
 # 17. Network I/O belongs in services, like process execution does (check 9).
-#     Known exception, tracked in docs/ROADMAP.md: WeatherPopup still fetches directly.
-network_allowlist = {'components/popup/WeatherPopup.qml'}
+#     (WeatherPopup used to be an exception; it now reads from WeatherManager.)
+network_allowlist: set[str] = set()
 for path, text in qml_sources.items():
     if 'components' not in path.parts or 'services' in path.parts:
         continue

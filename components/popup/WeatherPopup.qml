@@ -32,26 +32,22 @@ Item {
     height: implicitHeight
 
     // =================================
-    // WEATHER STATE
+    // WEATHER STATE (owned by WeatherManager)
     // =================================
 
-    property string status: "idle"
+    // The popup only renders; fetching, parsing and caching are in
+    // components/services/WeatherManager.qml.
+    required property var manager
+
+    readonly property string status: manager.status
     // idle, loading, ready, error
 
-    property string errorMessage: ""
-    property string locationLabel: settings.weatherLocationName
+    readonly property string errorMessage: manager.errorMessage
+    readonly property string locationLabel: manager.locationLabel
 
-    property var currentWeather: ({})
-    property var hourlyForecast: []
-    property var dailyForecast: []
-
-    property real latitude: 0
-    property real longitude: 0
-
-    property double lastUpdatedAt: 0
-
-    property var geocodingRequest: null
-    property var forecastRequest: null
+    readonly property var currentWeather: manager.currentWeather
+    readonly property var hourlyForecast: manager.hourlyForecast
+    readonly property var dailyForecast: manager.dailyForecast
 
     // =================================
     // UNITS
@@ -85,281 +81,22 @@ Item {
         return Math.round(Number(value)) + temperatureUnit
     }
 
-    function formatHour(value) {
-        return String(value).split("T")[1].slice(0, 5)
-    }
-
-    function formatDay(value) {
-        const date = new Date(value + "T12:00:00")
-
-        return Qt.locale(settings.calendarLocaleName)
-            .toString(date, "ddd")
-    }
-
-    function isDayAt(hourTime, dailyData) {
-        const dateKey = hourTime.slice(0, 10)
-        const index = dailyData.time.indexOf(dateKey)
-
-        if (index < 0)
-            return true
-
-        return hourTime >= dailyData.sunrise[index]
-            && hourTime < dailyData.sunset[index]
-    }
-
     // =================================
-    // CACHE AND REFRESH
+    // REFRESH
     // =================================
 
     function refreshWeather(forceRefresh) {
-        if (status === "loading")
-            return
-
-        const cacheDuration =
-            settings.weatherCacheMinutes * 60 * 1000
-
-        const cacheValid =
-            status === "ready"
-            && lastUpdatedAt > 0
-            && Date.now() - lastUpdatedAt < cacheDuration
-
-        if (!forceRefresh && cacheValid)
-            return
-
-        if (
-            !forceRefresh
-            && status === "ready"
-            && !settings.weatherAutoRefresh
-        ) {
-            return
-        }
-
-        status = "loading"
-        errorMessage = ""
-
-        requestLocation()
+        manager.refresh(forceRefresh)
     }
 
-    // =================================
-    // GEOCODING REQUEST
-    // =================================
+    // A changed location or unit invalidates the cached forecast.
+    Connections {
+        target: root.manager
 
-    function requestLocation() {
-        const locationName =
-            settings.weatherLocationName
-                .split(",")[0]
-                .trim()
-
-        const url =
-            "https://geocoding-api.open-meteo.com/v1/search"
-            + "?name=" + encodeURIComponent(locationName)
-            + "&count=5"
-            + "&language=en"
-            + "&format=json"
-            + "&countryCode="
-            + encodeURIComponent(settings.weatherCountryCode)
-
-        const request = new XMLHttpRequest()
-
-        geocodingRequest = request
-
-        request.onreadystatechange = function() {
-            if (request.readyState !== XMLHttpRequest.DONE)
-                return
-
-            if (request.status < 200 || request.status >= 300) {
-                root.showError(
-                    request.status === 0
-                    ? "Network connection failed."
-                    : "Unable to find the location."
-                )
-                return
-            }
-
-            try {
-                const data = JSON.parse(request.responseText)
-                const results = data.results || []
-
-                if (results.length === 0) {
-                    root.showError("Location not found.")
-                    return
-                }
-
-                const place = results[0]
-
-                root.latitude = Number(place.latitude)
-                root.longitude = Number(place.longitude)
-
-                root.locationLabel =
-                    place.name
-                    + ", "
-                    + (place.admin1 || place.country || "")
-
-                root.requestForecast()
-
-            } catch (error) {
-                root.showError("Invalid location response.")
-                console.warn("[Weather] Geocoding:", error)
-            }
+        function onRequestKeyChanged() {
+            if (root.active)
+                root.refreshWeather(false)
         }
-
-        request.open("GET", url, true)
-        request.send()
-    }
-
-    // =================================
-    // FORECAST REQUEST
-    // =================================
-
-    function requestForecast() {
-        const currentVariables =
-            "temperature_2m,"
-            + "relative_humidity_2m,"
-            + "apparent_temperature,"
-            + "weather_code,"
-            + "wind_speed_10m,"
-            + "is_day"
-
-        const hourlyVariables =
-            "temperature_2m,"
-            + "precipitation_probability,"
-            + "weather_code"
-
-        const dailyVariables =
-            "weather_code,"
-            + "temperature_2m_max,"
-            + "temperature_2m_min,"
-            + "sunrise,"
-            + "sunset"
-
-        const url =
-            "https://api.open-meteo.com/v1/forecast"
-            + "?latitude=" + latitude
-            + "&longitude=" + longitude
-            + "&current=" + currentVariables
-            + "&hourly=" + hourlyVariables
-            + "&daily=" + dailyVariables
-            + "&temperature_unit="
-            + encodeURIComponent(settings.weatherTemperatureUnit)
-            + "&wind_speed_unit="
-            + encodeURIComponent(settings.weatherWindSpeedUnit)
-            + "&timezone=auto"
-            + "&forecast_days="
-            + Math.max(1, Math.min(7, settings.weatherForecastDays))
-
-        const request = new XMLHttpRequest()
-
-        forecastRequest = request
-
-        request.onreadystatechange = function() {
-            if (request.readyState !== XMLHttpRequest.DONE)
-                return
-
-            if (request.status < 200 || request.status >= 300) {
-                root.showError(
-                    request.status === 0
-                    ? "Network connection failed."
-                    : "Unable to load weather forecast."
-                )
-                return
-            }
-
-            try {
-                const data = JSON.parse(request.responseText)
-                root.processForecast(data)
-
-            } catch (error) {
-                root.showError("Invalid weather response.")
-                console.warn("[Weather] Forecast:", error)
-            }
-        }
-
-        request.open("GET", url, true)
-        request.send()
-    }
-
-    // =================================
-    // PROCESS FORECAST DATA
-    // =================================
-
-    function processForecast(data) {
-        if (!data.current || !data.hourly || !data.daily) {
-            showError("Weather data is incomplete.")
-            return
-        }
-
-        currentWeather = data.current
-
-        const hourly = data.hourly
-        const daily = data.daily
-
-        const currentHour =
-            String(data.current.time).slice(0, 13)
-
-        let startIndex = hourly.time.findIndex(
-            time => String(time).slice(0, 13) >= currentHour
-        )
-
-        if (startIndex < 0)
-            startIndex = 0
-
-        const nextHours = []
-
-        const hourlyCount = Math.min(
-            settings.weatherHourlyItems,
-            hourly.time.length - startIndex
-        )
-
-        for (
-            let i = startIndex;
-            i < startIndex + hourlyCount;
-            i++
-        ) {
-            const time = String(hourly.time[i])
-
-            nextHours.push({
-                time: formatHour(time),
-                temperature: hourly.temperature_2m[i],
-                precipitation: hourly.precipitation_probability[i],
-                code: hourly.weather_code[i],
-                isDay: isDayAt(time, daily)
-            })
-        }
-
-        hourlyForecast = nextHours
-
-        const nextDays = []
-
-        const dailyCount = Math.min(
-            settings.weatherForecastDays,
-            daily.time.length
-        )
-
-        for (let i = 0; i < dailyCount; i++) {
-            nextDays.push({
-                day: formatDay(daily.time[i]),
-                date: daily.time[i],
-                code: daily.weather_code[i],
-                maximum: daily.temperature_2m_max[i],
-                minimum: daily.temperature_2m_min[i]
-            })
-        }
-
-        dailyForecast = nextDays
-
-        lastUpdatedAt = Date.now()
-        status = "ready"
-    }
-
-    // =================================
-    // ERROR HANDLING
-    // =================================
-
-    function showError(message) {
-        errorMessage = message
-        status = "error"
-
-        console.warn("[Weather]", message)
     }
 
     // =================================

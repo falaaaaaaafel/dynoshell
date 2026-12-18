@@ -8,7 +8,7 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 from PySide6.QtCore import QTimer, QUrl, QtMsgType, qInstallMessageHandler
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtNetwork import QNetworkProxy
+from PySide6.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
 from PySide6.QtQuick import QQuickView
 
 TAGS = {
@@ -29,9 +29,18 @@ qInstallMessageHandler(handler)
 app = QGuiApplication(sys.argv)
 
 # The Weather popup fetches from a public API when it opens. A test must never
-# reach the internet, so route every request to a closed local port: it then
-# fails immediately and locally, like a machine that is offline.
-QNetworkProxy.setApplicationProxy(QNetworkProxy(QNetworkProxy.HttpProxy, "127.0.0.1", 9))
+# reach the internet, so route every non-loopback request to a closed local
+# port: it then fails immediately and locally, like a machine that is offline.
+# Loopback stays open for the local servers used by service tests.
+class OfflineProxyFactory(QNetworkProxyFactory):
+    def queryProxy(self, query=QNetworkProxyQuery()):
+        if query.peerHostName() in ("127.0.0.1", "localhost"):
+            return [QNetworkProxy(QNetworkProxy.NoProxy)]
+        return [QNetworkProxy(QNetworkProxy.HttpProxy, "127.0.0.1", 9)]
+
+
+_proxy_factory = OfflineProxyFactory()
+QNetworkProxyFactory.setApplicationProxyFactory(_proxy_factory)
 view = QQuickView()
 view.engine().addImportPath(sys.argv[1])
 view.setSource(QUrl.fromLocalFile(sys.argv[2]))

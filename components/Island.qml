@@ -18,6 +18,7 @@ Item {
     required property var settings
     required property var powerManager
     required property var inputManager
+    required property var weatherManager
     required property var controlCentreService
     required property var panelWindow
     required property var notificationManager

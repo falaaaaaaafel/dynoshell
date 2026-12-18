@@ -12,6 +12,7 @@ done
 
 # Headless Qt Quick regression harness. Needs PySide6; skips itself if missing.
 python3 -I tests/harness/run.py --python "${QTPY:-python3}"
+python3 -I tests/harness/weather_service_test.py --python "${QTPY:-python3}"
 
 for script in scripts/*.sh; do
     bash -n "$script"

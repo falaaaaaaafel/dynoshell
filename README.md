@@ -75,4 +75,4 @@ for what is and is not covered.
 - One Island for the primary screen; no per-monitor instances or hot-plug handling.
 - Hyprland-oriented (`hyprctl`, `hyprlock`); notifications are Mako-oriented.
 - No config migrations, import/export or profiles (the file only carries a `schemaVersion`).
-- Weather talks to a public API directly from the popup component (planned to move into a service).
+- Weather uses the public Open-Meteo API (no key); it needs network access.

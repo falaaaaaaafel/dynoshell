@@ -11,6 +11,7 @@ scripts/run-tests.sh          # everything below that can run without Quickshell
 | Static validator | `python3 -I scripts/validate-static.py` | Relative imports resolve; no duplicate QML ids, imports or `IslandSettings` members; every `settings.x` reference exists; SVGs parse and have dark+light variants; dynamic icon names resolve; OS-logo catalogue and files agree and logos are self-contained; no orphan components; no process or network I/O in visual components (WeatherPopup is a tracked exception); bounded command output; single service instances; tree-size budget | That QML parses or binds correctly |
 | Unit tests | `node tests/unit/<name>.test.cjs` | `Calculator`, `ColorMath`, `LayoutMath`, `PaletteCatalog`, `OsLogoCatalog` behaviour | Anything that needs the QML engine |
 | Shell syntax | `bash -n scripts/*.sh` | Scripts parse | Script behaviour (the install/upgrade path was exercised once in a sandbox HOME; there is no automated test) |
+| Weather service | `python3 -I tests/harness/weather_service_test.py --python <python-with-PySide6>` | The real `WeatherManager` against a local fake Open-Meteo server: success, caching, not found, HTTP error, invalid JSON, incomplete data, empty location, settings change, stale-response handling | Real network behaviour, real API schema changes |
 | Harness | `python3 -I tests/harness/run.py --python <python-with-PySide6>` | The real `Island`, `IslandSettings` and popup layers settle correctly for 4 scripted scenarios (196-step popup matrix, reduced motion, auto-close, size settings) | See below |
 | qmllint | `qmllint` (Qt 6) | Syntax and many type errors | Quickshell types are unknown to a stock Qt install, so expect hundreds of `unqualified`/`import` warnings; compare against a baseline rather than expecting zero |
 
@@ -32,9 +33,8 @@ needs `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3`) and pass `--pyt
 `QTPY`. Without PySide6 the harness reports `SKIPPED`.
 
 **Limits.** The harness does not exercise `FileView`/`JsonAdapter`, `Process`, layer-shell windows, Hyprland,
-real pointer hover or input masks, multiple monitors, or performance (the Weather popup tries to fetch from the
-Open-Meteo API when it opens; the harness routes network requests to a closed local port so tests stay offline,
-and ignores the resulting `[Weather]` warning); only settled states are compared, not
+real pointer hover or input masks, multiple monitors, or performance (popups run against mocked services; the Qt test runner
+routes every non-loopback network request to a closed local port so tests stay offline); only settled states are compared, not
 transient frames; and mocked services hide real service behaviour. It is a regression net for the island's
 state machine, not a substitute for running the shell.
 

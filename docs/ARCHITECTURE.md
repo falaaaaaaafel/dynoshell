@@ -67,8 +67,11 @@ visual component starts a process.
 | `InputManager` | `hyprctl` keyboard layouts, clipboard history (`wl-paste` + `cliphist`) |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
+| `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Popups) |
+| `CapabilityManager` | One-shot `command -v` detection of optional programs |
 
-Known exception: `WeatherPopup.qml` performs its own `XMLHttpRequest` calls and parsing (see ROADMAP).
+`WeatherManager` owns the Open-Meteo requests, caching and error states; `components/data/WeatherModel.js` builds
+URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 
 ## Design tokens and theme
 

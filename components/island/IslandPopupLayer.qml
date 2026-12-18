@@ -297,6 +297,7 @@ Item {
             id: weatherContent
 
             settings: controller.settings
+            manager: controller.weatherManager
 
             sharedSurfaceParentRadius: surfaceItem.radius
 

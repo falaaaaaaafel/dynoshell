@@ -196,6 +196,12 @@ PanelWindow {
             property real motionSpeed: 1.15
             property string motionPreset: "snappy"
 
+            // Weather (Settings > Popups). Neutral default location.
+            property string weatherLocationName: "Jakarta, Indonesia"
+            property string weatherCountryCode: "ID"
+            property string weatherTemperatureUnit: "celsius"
+            property string weatherWindSpeedUnit: "kmh"
+
             property int dashboardPopupWidth: 460
             property int dashboardPopupHeight: 440
 
@@ -234,6 +240,7 @@ PanelWindow {
         spotlightPopupOpen: panel.activePopup === "spotlight"
         powerManager: powerBackend
         inputManager: inputService
+        weatherManager: weatherBackend
         controlCentreService: controlCentreManager
 
         panelWindow: panel
@@ -597,6 +604,12 @@ PanelWindow {
 
     CapabilityManager {
         id: capabilityBackend
+    }
+
+    WeatherManager {
+        id: weatherBackend
+
+        settings: appSettings
     }
 
     CommandManager {
