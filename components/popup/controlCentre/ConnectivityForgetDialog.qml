@@ -146,6 +146,7 @@ Item {
                     root.settings.controlCentreForgetDialogSpacing
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
 
                     height:
@@ -166,6 +167,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
 
                     height:
@@ -191,6 +193,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
 
                     height:
@@ -256,6 +259,7 @@ Item {
                             root.settings.popupColors.controlCentre.elevated
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
 
                             text: "Cancel"
@@ -296,6 +300,7 @@ Item {
                             root.settings.popupColors.controlCentre.accent
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
 
                             text: "Forget"

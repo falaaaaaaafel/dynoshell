@@ -23,6 +23,7 @@ Item {
         spacing: 4
 
         Text {
+            textFormat: Text.PlainText
             text: root.title
 
             color: root.settings.popupColors.common.text
@@ -33,6 +34,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
 
             text: root.description

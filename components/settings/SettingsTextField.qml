@@ -19,6 +19,7 @@ Item {
     height: 28 + (descriptionText.visible ? descriptionText.implicitHeight + 4 : 0) + 38
 
     Text {
+        textFormat: Text.PlainText
         id: titleText
 
         text: root.title
@@ -31,6 +32,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: descriptionText
 
         anchors.top: titleText.bottom
@@ -101,6 +103,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: input.text.length === 0 && !input.activeFocus
 
                 text: root.placeholder

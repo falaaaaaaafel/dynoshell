@@ -164,6 +164,7 @@ Item {
     // =================================
 
     Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
 
         visible: root.status === "loading"
@@ -190,6 +191,7 @@ Item {
         visible: root.status === "error"
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             anchors.horizontalCenter: parent.horizontalCenter
 
@@ -205,6 +207,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             font.family: root.settings.fontFamily
             anchors.horizontalCenter: parent.horizontalCenter
 
@@ -244,6 +247,7 @@ Item {
             height: 26
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -374,6 +378,7 @@ Item {
                 spacing: 2
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.formatTemperature(
                         root.currentWeather.temperature_2m
                     )
@@ -386,6 +391,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.settings.weatherDescription(
                         root.currentWeather.weather_code
                     )
@@ -398,6 +404,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text:
                         "Feels " + root.formatTemperature(
                             root.currentWeather.apparent_temperature
@@ -417,6 +424,7 @@ Item {
 
         // HOURLY TITLE
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             height: 18
 
@@ -448,6 +456,7 @@ Item {
                     spacing: 4
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
 
                         text: modelData.time
@@ -478,6 +487,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
 
                         text: root.formatTemperature(
@@ -496,6 +506,7 @@ Item {
 
         // DAILY TITLE
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             height: 18
 
@@ -537,6 +548,7 @@ Item {
                         (Number(modelData.maximum) - root.weekMinimum) / span
 
                     Text {
+                        textFormat: Text.PlainText
                         x: 0
                         width: 64
 
@@ -571,6 +583,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: lowText
 
                         x: 96
@@ -588,6 +601,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: highText
 
                         anchors.right: parent.right
@@ -645,6 +659,7 @@ Item {
 
         // ATTRIBUTION
         Text {
+            textFormat: Text.PlainText
             font.family: root.settings.fontFamily
             width: parent.width
             height: 12

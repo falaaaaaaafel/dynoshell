@@ -271,6 +271,7 @@ Item {
             : 1
 
         Text {
+            textFormat: Text.PlainText
             id: title
 
             text: "Control Centre"

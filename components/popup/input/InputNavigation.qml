@@ -44,6 +44,7 @@ Rectangle {
                 root.settings.inputSidebarHeadingSpacing
 
             Text {
+                textFormat: Text.PlainText
                 text: "Input"
 
                 color:
@@ -183,6 +184,7 @@ Rectangle {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         height: parent.height
 
                         text:

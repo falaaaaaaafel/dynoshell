@@ -64,6 +64,7 @@ Rectangle {
         spacing: 1
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
 
             text: root.label
@@ -77,6 +78,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
 
             text: root.value
@@ -91,6 +93,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
 
             text: root.detail

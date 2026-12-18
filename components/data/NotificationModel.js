@@ -9,7 +9,7 @@ function appKey(name) {
 }
 
 function appLabel(item) {
-    var name = String(item && item.app_name || "").trim()
+    var name = plainText(item && item.app_name).trim()
     return name.length > 0 ? name : "Application"
 }
 
@@ -24,18 +24,48 @@ function normalizeActions(raw) {
             var entry = raw[i]
 
             if (Array.isArray(entry) && entry.length >= 2)
-                actions.push({ key: String(entry[0]), label: String(entry[1]) })
+                actions.push({ key: String(entry[0]), label: plainText(entry[1]) })
             else if (entry && typeof entry === "object" && entry.key !== undefined)
-                actions.push({ key: String(entry.key), label: String(entry.label !== undefined ? entry.label : entry.key) })
+                actions.push({ key: String(entry.key), label: plainText(entry.label !== undefined ? entry.label : entry.key) })
         }
     } else if (raw && typeof raw === "object") {
         for (var key in raw)
-            actions.push({ key: String(key), label: String(raw[key]) })
+            actions.push({ key: String(key), label: plainText(raw[key]) })
     }
 
     return actions.filter(function (action) {
         return action.key !== "default" && action.label.length > 0
     })
+}
+
+var NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " " }
+
+// Notification text may carry Pango/HTML markup (the notification spec allows
+// <b>, <i>, <u>, <a>, <img>). It is shown as plain text: tags are removed
+// (<br> becomes a line break) and entities are decoded afterwards, so an
+// escaped "&lt;b&gt;" still reads as "<b>".
+function plainText(text) {
+    var out = String(text === undefined || text === null ? "" : text)
+        .replace(/<\s*br\s*\/?\s*>/gi, "\n")
+        .replace(/<\/?[a-zA-Z!][^>]*>/g, "")
+
+    out = out.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, function (whole, body) {
+        if (body.charAt(0) === "#") {
+            var code = body.charAt(1).toLowerCase() === "x"
+                ? parseInt(body.slice(2), 16)
+                : parseInt(body.slice(1), 10)
+
+            return code > 0 && code < 0x110000 && !(code >= 0xd800 && code < 0xe000)
+                ? String.fromCodePoint(code)
+                : ""
+        }
+
+        var named = NAMED_ENTITIES[body.toLowerCase()]
+
+        return named === undefined ? whole : named
+    })
+
+    return out
 }
 
 function normalize(item) {
@@ -46,6 +76,10 @@ function normalize(item) {
 
     copy.app = appLabel(item)
     copy.actions = normalizeActions(item && item.actions)
+
+    copy.summary = plainText(item && item.summary)
+    copy.body = plainText(item && item.body)
+    copy.app_name = plainText(item && item.app_name)
 
     return copy
 }

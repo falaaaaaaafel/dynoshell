@@ -121,6 +121,7 @@ FocusScope {
 
             // Title.
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 height: 18
 
@@ -136,6 +137,7 @@ FocusScope {
 
             // Network name.
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 height: 16
 
@@ -206,6 +208,7 @@ FocusScope {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.fill: parent
 
                     anchors.leftMargin: 10
@@ -238,6 +241,7 @@ FocusScope {
                     color: "transparent"
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
 
                         text:
@@ -267,6 +271,7 @@ FocusScope {
 
             // Connection error.
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
 
                 height:
@@ -322,6 +327,7 @@ FocusScope {
                         root.settings.popupColors.controlCentre.card
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
 
                         text: "Cancel"
@@ -362,6 +368,7 @@ FocusScope {
                         : 0.45
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
 
                         text:

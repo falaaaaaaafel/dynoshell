@@ -391,6 +391,22 @@ for unit_test in sorted((ROOT / 'tests' / 'unit').glob('*.test.cjs')):
     if module not in testing_doc and unit_test.name not in testing_doc:
         warnings.append(f'docs/TESTING.md does not mention {module}')
 
+# 14. Text from outside the project (notifications, SSIDs, media titles,
+# clipboard, command output) must never be parsed as rich text: every Text
+# item declares its textFormat.
+for qml_file in sorted(ROOT.rglob('*.qml')):
+    if 'tests' in qml_file.relative_to(ROOT).parts:
+        continue
+    source_text = qml_file.read_text(encoding='utf-8')
+    for opening in re.finditer(r'^[ \t]*Text \{[ \t]*$', source_text, re.M):
+        depth, index = 1, opening.end()
+        while index < len(source_text) and depth > 0:
+            depth += {'{': 1, '}': -1}.get(source_text[index], 0)
+            index += 1
+        if 'textFormat' not in source_text[opening.end():index]:
+            line_number = source_text.count('\n', 0, opening.start()) + 1
+            errors.append(f'{qml_file.relative_to(ROOT)}:{line_number}: Text without an explicit textFormat (use Text.PlainText)')
+
 print(f'Project: {ROOT}')
 print(f'QML files: {len(qml_files)}')
 print(f'JavaScript files: {len(js_files)}')

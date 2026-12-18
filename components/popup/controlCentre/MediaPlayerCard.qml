@@ -283,6 +283,7 @@ Item {
             spacing: root.settings.controlCentreMediaInfoSpacing
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
 
                 text:
@@ -304,6 +305,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
 
                 text:
@@ -322,6 +324,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
 
                 text: root.manager.mediaTrackAlbum

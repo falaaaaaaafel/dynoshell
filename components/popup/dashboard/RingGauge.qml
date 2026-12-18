@@ -101,6 +101,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
 
             text:
@@ -117,6 +118,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: caption
 
         anchors.top: ring.bottom
@@ -139,6 +141,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.top: caption.bottom
         anchors.topMargin: 2
         anchors.horizontalCenter: parent.horizontalCenter

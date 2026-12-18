@@ -122,6 +122,7 @@ Item {
             height: 26
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -135,6 +136,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -157,6 +159,7 @@ Item {
             height: 18
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -240,6 +243,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
 
                             text:
@@ -255,6 +259,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
 
                             text: modeCard.available
@@ -297,6 +302,7 @@ Item {
             height: 18
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -358,6 +364,7 @@ Item {
                         spacing: 1
 
                         Text {
+                            textFormat: Text.PlainText
                             text:
                                 root.powerManager.batteryPercentage >= 0
                                 ? root.powerManager.batteryPercentage + "%"
@@ -371,6 +378,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: root.powerManager.batteryStatus
 
                             color: root.settings.popupColors.power.secondaryText
@@ -414,6 +422,7 @@ Item {
                     height: 15
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -426,6 +435,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -445,6 +455,7 @@ Item {
                     height: 15
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -457,6 +468,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -485,6 +497,7 @@ Item {
                     height: 15
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -497,6 +510,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -516,6 +530,7 @@ Item {
                     height: 15
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -528,6 +543,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
 

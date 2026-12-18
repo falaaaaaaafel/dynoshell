@@ -42,6 +42,7 @@ Item {
         spacing: 3
 
             Text {
+                textFormat: Text.PlainText
                 text: "Keyboard input"
 
                 color: controller.settings.popupColors.input.text
@@ -52,6 +53,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: "Manage your active keyboard layout"
 
                 color: controller.settings.popupColors.input.secondaryText
@@ -87,6 +89,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
 
                     text: controller.inputManager.keyboardLayoutCode
@@ -105,6 +108,7 @@ Item {
                 spacing: 5
 
                 Text {
+                    textFormat: Text.PlainText
                     text: "Active layout"
 
                     color: controller.settings.popupColors.input.secondaryText
@@ -114,6 +118,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: controller.inputManager.activeLayoutLabel
 
                     color: controller.settings.popupColors.input.text
@@ -124,6 +129,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: controller.inputManager.keyboardName || "Keyboard device"
 
                     color: controller.settings.popupColors.input.secondaryText
@@ -139,6 +145,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         text: "Available layouts"
 
         color: controller.settings.popupColors.input.text
@@ -184,6 +191,7 @@ Item {
                     spacing: 10
 
                     Text {
+                        textFormat: Text.PlainText
                         width: 35
                         height: parent.height
 
@@ -202,6 +210,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         height: parent.height
 
                         text:
@@ -295,6 +304,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     height: parent.height
 
                     text: "Add keyboard input"
@@ -328,6 +338,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             text: controller.inputManager.layoutUpdateMessage || "Add another language to your keyboard."
 
             color: controller.settings.popupColors.input.secondaryText

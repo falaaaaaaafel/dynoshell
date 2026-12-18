@@ -12,6 +12,7 @@ Item {
     width: implicitWidth
     height: implicitHeight
     Text {
+        textFormat: Text.PlainText
         id: clockText
 
         anchors.centerIn: parent

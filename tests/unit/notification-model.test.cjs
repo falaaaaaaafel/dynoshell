@@ -90,4 +90,19 @@ check(() => assert.equal(m.isCritical({ urgency: 'CRITICAL' }), true));
 check(() => assert.equal(m.isCritical({ urgency: 0 }), false));
 check(() => assert.equal(m.isCritical({}), false));
 
+// Markup is removed, entities decoded
+check(() => assert.equal(m.plainText('<img src="http://example.test/x.png">Hello'), 'Hello'));
+check(() => assert.equal(m.plainText('<b>bold</b> and <i>it</i>'), 'bold and it'));
+check(() => assert.equal(m.plainText('<a href="http://x.test">link</a>'), 'link'));
+check(() => assert.equal(m.plainText('a<br>b<br/>c'), 'a\nb\nc'));
+check(() => assert.equal(m.plainText('Tom &amp; Jerry &lt;3 &quot;q&quot; &#39;s&#39; &#x41;&nbsp;z'), 'Tom & Jerry <3 "q" \'s\' A z'));
+check(() => assert.equal(m.plainText('&lt;b&gt;literal&lt;/b&gt;'), '<b>literal</b>'));          // escaped markup stays visible, not interpreted
+check(() => assert.equal(m.plainText('5 < 6 and 7 > 3'), '5 < 6 and 7 > 3'));                   // not a tag
+check(() => assert.equal(m.plainText('&#0; &#xD800; &unknown;'), ' &unknown;'));
+check(() => assert.equal(m.plainText(undefined), ''));
+check(() => {
+    const [n] = plain(m.arrange([{ id: 1, app_name: '<b>Mail</b>', summary: '<img src=x>Hi &amp; bye', body: '<u>b</u>', actions: { open: '<i>Open</i>' } }]));
+    assert.equal(n.app, 'Mail'); assert.equal(n.summary, 'Hi & bye'); assert.equal(n.body, 'b'); assert.equal(n.actions[0].label, 'Open');
+});
+
 console.log(`NotificationModel tests passed (${cases} cases).`);

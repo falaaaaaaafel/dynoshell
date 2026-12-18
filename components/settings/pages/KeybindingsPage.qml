@@ -15,6 +15,7 @@ Column {
     spacing: 12
 
     Text {
+        textFormat: Text.PlainText
         text: "Keybindings"
 
         color: root.settings.popupColors.common.text
@@ -25,6 +26,7 @@ Column {
     }
 
     Text {
+        textFormat: Text.PlainText
         width: parent.width
 
         text: "Shortcuts are applied to the running Hyprland immediately. To keep them after a Hyprland reload, add  source = " + root.configDirectory + "/keybinds.conf  to hyprland.conf."
@@ -37,6 +39,7 @@ Column {
     }
 
     Text {
+        textFormat: Text.PlainText
         width: parent.width
 
         visible: root.keybindingsManager.status.length > 0
@@ -92,6 +95,7 @@ Column {
             color: root.settings.popupColors.common.surfaceContainerHigh
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.right: field.left
@@ -176,6 +180,7 @@ Column {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.fill: parent
 
                         visible: input.text.length === 0 && !input.activeFocus
@@ -191,6 +196,7 @@ Column {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.fill: parent
 
                         visible: input.text.length === 0 && input.activeFocus

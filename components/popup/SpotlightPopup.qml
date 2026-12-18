@@ -646,6 +646,7 @@ FocusScope {
                             root.closeRequested()
 
                         Text {
+                            textFormat: Text.PlainText
 
                             anchors.fill: parent
 
@@ -685,6 +686,7 @@ FocusScope {
                             root.settings.popupColors.common.accentContainer
 
                         Text {
+                            textFormat: Text.PlainText
                             font.family: root.settings.fontFamily
 
                             anchors.centerIn: parent
@@ -781,6 +783,7 @@ FocusScope {
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         Text {
+                            textFormat: Text.PlainText
                             font.family: root.settings.fontFamily
 
                             anchors.centerIn: parent
@@ -845,6 +848,7 @@ FocusScope {
                     spacing: 8
 
                     Text {
+                        textFormat: Text.PlainText
                         font.family: root.settings.fontFamily
 
                         text: "Calculator"
@@ -863,6 +867,7 @@ FocusScope {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         font.family: root.settings.fontFamily
 
                         text:
@@ -913,6 +918,7 @@ FocusScope {
                     spacing: 5
 
                     Text {
+                        textFormat: Text.PlainText
                         font.family: root.settings.fontFamily
 
                         text:
@@ -931,6 +937,7 @@ FocusScope {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
 
                         width: parent.width
 
@@ -1044,6 +1051,7 @@ FocusScope {
                             spacing: 2
 
                             Text {
+                                textFormat: Text.PlainText
                                 font.family: root.settings.fontFamily
 
                                 width: parent.width
@@ -1062,6 +1070,7 @@ FocusScope {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 font.family: root.settings.fontFamily
 
                                 width: parent.width
@@ -1099,6 +1108,7 @@ FocusScope {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
 
                 visible:

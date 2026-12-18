@@ -27,6 +27,7 @@ Rectangle {
     opacity: root.enabled ? 1 : 0.45
 
     Text {
+        textFormat: Text.PlainText
         id: labelText
 
         anchors.centerIn: parent

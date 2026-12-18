@@ -16,6 +16,7 @@ Column {
     spacing: 8
 
     Text {
+        textFormat: Text.PlainText
         text: root.title
 
         color: root.settings.popupColors.common.text
@@ -45,6 +46,7 @@ Column {
                     : root.settings.popupColors.common.surfaceContainerHigh
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
 
                     text: parent.modelData.label

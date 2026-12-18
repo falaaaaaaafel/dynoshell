@@ -46,6 +46,7 @@ MotionReveal {
                     height: 32
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -139,6 +140,7 @@ MotionReveal {
                             controller.layoutSearch = text
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
 
                             text: "Search language..."
@@ -194,6 +196,7 @@ MotionReveal {
                                 spacing: 10
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: 32
                                     height: parent.height
 
@@ -209,6 +212,7 @@ MotionReveal {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     height: parent.height
 
                                     text: layoutOption.modelData.name
@@ -243,6 +247,7 @@ MotionReveal {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
 
                             visible: controller.addableLayouts.length === 0

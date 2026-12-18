@@ -240,6 +240,7 @@ Item {
                     spacing: 4
 
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
 
                         text:
@@ -264,6 +265,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
 
                         text:
@@ -293,6 +295,7 @@ Item {
 
             // Full notification body.
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
 
                 visible:
@@ -323,6 +326,7 @@ Item {
 
             // Additional metadata.
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
 
                 visible:
@@ -371,6 +375,7 @@ Item {
                             : root.settings.popupColors.common.accentContainer
 
                         Text {
+                            textFormat: Text.PlainText
                             id: chipLabel
 
                             anchors.centerIn: parent
@@ -409,6 +414,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: root.expanded
 
                 text: "Left click: close  ·  Right click: collapse"

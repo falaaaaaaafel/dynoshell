@@ -147,6 +147,7 @@ Item {
                     root.settings.controlCentrePowerDialogSpacing
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
 
                     text: "Screen Recording"
@@ -176,6 +177,7 @@ Item {
                         )
 
                     Text {
+                        textFormat: Text.PlainText
                         id: microphoneLabel
 
                         text: "Microphone"
@@ -217,6 +219,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
 
                     text:
@@ -263,6 +266,7 @@ Item {
                             root.settings.popupColors.controlCentre.accent
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
 
                             text: "Done"

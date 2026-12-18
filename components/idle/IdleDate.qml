@@ -32,6 +32,7 @@ Item {
         )
 
     Text {
+        textFormat: Text.PlainText
         id: dateText
 
         anchors.fill: parent

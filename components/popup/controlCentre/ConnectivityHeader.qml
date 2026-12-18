@@ -2,6 +2,7 @@
 import QtQuick
 
 Text {
+    textFormat: Text.PlainText
     id: root
 
     required property var settings

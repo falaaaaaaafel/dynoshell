@@ -81,6 +81,7 @@ Item {
         // ---------------------------------
 
         Text {
+            textFormat: Text.PlainText
             text: Qt.formatDateTime(
                 root.timeSource.date,
                 root.settings.moduleClockFormat
@@ -115,6 +116,7 @@ Item {
         // ---------------------------------
 
         Text {
+            textFormat: Text.PlainText
             text: Qt.formatDateTime(
                 root.timeSource.date,
                 root.settings.moduleDateFormat

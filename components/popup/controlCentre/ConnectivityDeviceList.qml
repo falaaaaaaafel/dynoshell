@@ -103,6 +103,7 @@ Item {
     // =================================
 
     Text {
+        textFormat: Text.PlainText
         anchors.fill: parent
 
         visible: root.entryCount === 0

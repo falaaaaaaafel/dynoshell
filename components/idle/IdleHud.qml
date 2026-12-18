@@ -69,6 +69,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: valueText
 
         anchors.right: parent.right

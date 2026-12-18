@@ -151,6 +151,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: Math.max(
                         0,
                         parent.width
@@ -199,6 +200,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: Math.max(
                         0,
                         parent.width - 13
@@ -237,6 +239,7 @@ Item {
             // =================================
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
 
                 text:

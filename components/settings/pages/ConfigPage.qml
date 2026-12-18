@@ -15,6 +15,7 @@ Column {
     spacing: 14
 
     Text {
+        textFormat: Text.PlainText
         text: "Configuration"
 
         color: root.settings.popupColors.common.text
@@ -25,6 +26,7 @@ Column {
     }
 
     Text {
+        textFormat: Text.PlainText
         width: parent.width
 
         text: "Settings are stored in " + root.configDirectory + "/settings.json and saved automatically."
@@ -38,6 +40,7 @@ Column {
 
     // Result of the last action.
     Text {
+        textFormat: Text.PlainText
         width: parent.width
 
         visible: root.configManager.status.length > 0
@@ -59,6 +62,7 @@ Column {
     // =================================
 
     Text {
+        textFormat: Text.PlainText
         text: "Profiles"
 
         color: root.settings.popupColors.common.text
@@ -69,6 +73,7 @@ Column {
     }
 
     Text {
+        textFormat: Text.PlainText
         width: parent.width
 
         text: "A profile stores appearance, layout, motion and popup sizes. Location, muted apps and the OS logo are not included."
@@ -95,6 +100,7 @@ Column {
             color: root.settings.popupColors.common.surfaceContainerHigh
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.leftMargin: 14
                 anchors.right: applyButton.left
@@ -142,6 +148,7 @@ Column {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: root.configManager.profileNames.length === 0
 
         text: "No profiles yet."
@@ -175,6 +182,7 @@ Column {
     // =================================
 
     Text {
+        textFormat: Text.PlainText
         text: "Backup"
 
         color: root.settings.popupColors.common.text
@@ -185,6 +193,7 @@ Column {
     }
 
     Text {
+        textFormat: Text.PlainText
         width: parent.width
 
         text: "Export writes " + root.configDirectory + "/export.json. To import, place a file named import.json in the same folder."

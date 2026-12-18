@@ -74,6 +74,7 @@ Item {
             height: 20
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -87,6 +88,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -102,6 +104,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
 
             visible: root.description.length > 0

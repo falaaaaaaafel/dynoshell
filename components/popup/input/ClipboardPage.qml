@@ -47,6 +47,7 @@ Item {
                 spacing: 2
 
                 Text {
+                    textFormat: Text.PlainText
                     text: "Clipboard"
                     color: controller.settings.popupColors.input.text
                     font.family: controller.settings.fontFamily
@@ -55,6 +56,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: controller.inputManager.clipboardItems.length
                         + " saved items"
 
@@ -81,6 +83,7 @@ Item {
                     : "transparent"
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
 
                     text: "Clear"
@@ -175,6 +178,7 @@ Item {
                         controller.clipboardSearch = text
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
 
                             text: "Search clipboard"
@@ -275,6 +279,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     height: 28
 
@@ -292,6 +297,7 @@ Item {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
 
                                     text: clipboardItem.modelData.mime
@@ -375,6 +381,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
 
                         visible:

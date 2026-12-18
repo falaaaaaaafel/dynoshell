@@ -176,6 +176,7 @@ Item {
         // =================================
 
         Text {
+            textFormat: Text.PlainText
             x: root.innerInset + 14
             y: 25
 
@@ -189,6 +190,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             font.family: root.settings.fontFamily
             x: root.innerInset + 14
             y: 49
@@ -250,6 +252,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
 
                             text: modelData.label
@@ -278,6 +281,7 @@ Item {
         // =================================
 
         Text {
+            textFormat: Text.PlainText
             x: root.mainContentX
             y: 25
 
@@ -291,6 +295,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             x: root.mainContentX
             y: 56
 
@@ -326,6 +331,7 @@ Item {
                 : "transparent"
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 anchors.centerIn: parent
 
@@ -445,6 +451,7 @@ Item {
             spacing: 18
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "General"
                 color: root.settings.popupColors.common.text
@@ -500,6 +507,7 @@ Item {
             spacing: 18
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Appearance"
                 color: root.settings.popupColors.common.text
@@ -508,6 +516,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Appearance mode"
                 color: root.settings.popupColors.common.text
@@ -533,6 +542,7 @@ Item {
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         Text {
+                            textFormat: Text.PlainText
                             font.family: root.settings.fontFamily
                             anchors.centerIn: parent
 
@@ -556,6 +566,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Accent theme"
                 color: root.settings.popupColors.common.text
@@ -563,6 +574,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Operating System Logo"
 
@@ -572,6 +584,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 width: parent.width
 
@@ -627,6 +640,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             font.family: root.settings.fontFamily
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 8
@@ -698,6 +712,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 font.family: root.settings.fontFamily
                                 anchors.verticalCenter: parent.verticalCenter
 
@@ -732,6 +747,7 @@ Item {
             spacing: 18
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Idle & Layout"
                 color: root.settings.popupColors.common.text
@@ -843,6 +859,7 @@ Item {
             spacing: 18
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Animation"
                 color: root.settings.popupColors.common.text
@@ -901,6 +918,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Motion preset"
                 color: root.settings.popupColors.common.text
@@ -932,6 +950,7 @@ Item {
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         Text {
+                            textFormat: Text.PlainText
                             font.family: root.settings.fontFamily
                             anchors.centerIn: parent
 
@@ -965,6 +984,7 @@ Item {
             spacing: 18
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Popup geometry"
                 color: root.settings.popupColors.common.text
@@ -1052,6 +1072,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Control Centre"
                 color: root.settings.popupColors.common.text
@@ -1141,6 +1162,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Weather"
                 color: root.settings.popupColors.common.text
@@ -1221,6 +1243,7 @@ Item {
             spacing: 18
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Global Shadows"
 
@@ -1367,6 +1390,7 @@ Item {
             spacing: 12
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "About"
                 color: root.settings.popupColors.common.text
@@ -1375,6 +1399,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "DynoShell"
                 color: root.settings.popupColors.common.text
@@ -1382,6 +1407,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 width: parent.width
 
@@ -1393,6 +1419,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 text: "Preferences are stored in ~/.config/dynoshell/settings.json."
 
@@ -1401,6 +1428,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 visible: root.capabilities !== null && root.capabilities.ready
 

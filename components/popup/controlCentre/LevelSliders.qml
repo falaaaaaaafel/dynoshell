@@ -247,6 +247,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: percentText
 
             anchors.right: parent.right

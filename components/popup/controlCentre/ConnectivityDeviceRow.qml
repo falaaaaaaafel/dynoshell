@@ -159,6 +159,7 @@ height:
                                     spacing: 0
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         height: 20
 
@@ -182,6 +183,7 @@ height:
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         height: 16
 
@@ -292,6 +294,7 @@ height:
                                         opacity: entry.changing ? 0.5 : 1
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
 
                                             text: entry.actionLabel
@@ -358,6 +361,7 @@ height:
                                             controller.settings.popupColors.controlCentre.elevated
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
 
                                             text: "Forget"

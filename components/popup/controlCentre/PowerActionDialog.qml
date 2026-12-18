@@ -182,6 +182,7 @@ Item {
                     root.settings.controlCentrePowerDialogSpacing
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
 
                     text: root.actionTitle
@@ -198,6 +199,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
 
                     text: root.actionMessage
@@ -214,6 +216,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     
                     visible: root.errorText.length > 0
@@ -271,6 +274,7 @@ Item {
                             root.settings.popupColors.controlCentre.card
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
 
                             text: "Cancel"
@@ -310,6 +314,7 @@ Item {
                             : root.confirmColor
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
 
                             text:

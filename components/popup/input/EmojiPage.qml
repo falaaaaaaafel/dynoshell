@@ -44,6 +44,7 @@ Item {
                     spacing: 3
 
                     Text {
+                        textFormat: Text.PlainText
                         text: "Emoji"
                         height: 20
 
@@ -55,6 +56,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: controller.emojiCount + " available emoji"
                         height: 12
 
@@ -135,6 +137,7 @@ Item {
                                 controller.emojiSearch = text
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.fill: parent
 
                                 text: "Search emoji"
@@ -164,6 +167,7 @@ Item {
                     spacing: 5
 
                     Text {
+                        textFormat: Text.PlainText
                         text: "Recent"
 
                         color: controller.settings.popupColors.input.secondaryText
@@ -194,6 +198,7 @@ Item {
                                 : "transparent"
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
 
                                 text: recentItem.modelData
@@ -258,6 +263,7 @@ Item {
                                     : controller.settings.popupColors.input.card
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: categoryLabel
 
                                     anchors.centerIn: parent
@@ -330,6 +336,7 @@ Item {
                                 : "transparent"
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
 
                                 text: emojiCell.modelData.emoji
@@ -355,6 +362,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
 
                         visible: controller.filteredEmojis.length === 0

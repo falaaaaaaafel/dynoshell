@@ -208,6 +208,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width - 84
 
                     height: parent.height
@@ -314,6 +315,7 @@ Item {
                     spacing: 3
 
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
 
                         text: root.osName
@@ -329,6 +331,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
 
                         text: root.identityText
@@ -359,6 +362,7 @@ Item {
                         root.settings.popupColors.common.surfaceContainer
 
                     Text {
+                        textFormat: Text.PlainText
                         id: uptimeLabel
 
                         anchors.centerIn: parent
@@ -542,6 +546,7 @@ Item {
                             spacing: 3
 
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
 
                                 text:
@@ -560,6 +565,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
 
                                 text: modelData.value
@@ -581,6 +587,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 visible: root.systemInfo.loading
 
@@ -593,6 +600,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
                 visible:
                     root.systemInfo.errorMessage.length > 0

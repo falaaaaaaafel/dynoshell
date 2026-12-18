@@ -141,6 +141,7 @@ Item {
                     spacing: 1
 
                     Text {
+                        textFormat: Text.PlainText
                         text: Qt.formatDateTime(
                             systemClock.date,
                             "HH:mm"
@@ -154,6 +155,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: root.calendarLocale.toString(
                             systemClock.date,
                             "dddd, d MMMM yyyy"
@@ -176,6 +178,7 @@ Item {
                 height: 34
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -327,6 +330,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
 
                         text: dayDelegate.model.day
@@ -364,6 +368,7 @@ Item {
                 height: 28
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -379,6 +384,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
 

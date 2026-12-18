@@ -213,6 +213,7 @@ Item {
     // =================================
 
     Text {
+        textFormat: Text.PlainText
         visible: root.hasLabel
 
         x: root.labelX

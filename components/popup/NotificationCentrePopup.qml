@@ -335,6 +335,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: headerTitle
 
                         anchors.left: headerIcon.right
@@ -371,6 +372,7 @@ Item {
                             root.settings.popupColors.common.accentContainer
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
 
                             text:
@@ -408,6 +410,7 @@ Item {
                             : "transparent"
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
 
                             text: "Close"
@@ -487,6 +490,7 @@ Item {
                         height: 30
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.left: parent.left
                             anchors.leftMargin: 4
                             anchors.right: muteChip.left
@@ -528,6 +532,7 @@ Item {
                                 root.settings.popupColors.common.outlineVariant
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: muteLabel
 
                                 anchors.centerIn: parent
@@ -645,6 +650,7 @@ Item {
                                 spacing: 2
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
 
                                     text:
@@ -763,6 +769,7 @@ Item {
                                         : root.settings.popupColors.common.surfaceContainerHigh
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.fill: parent
                                         anchors.leftMargin: 8
                                         anchors.rightMargin: 8

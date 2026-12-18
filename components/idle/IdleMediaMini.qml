@@ -62,6 +62,7 @@ Item {
         color: Qt.rgba(root.secondary.r, root.secondary.g, root.secondary.b, 0.25)
 
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: "♪"
             color: root.foreground
@@ -94,6 +95,7 @@ Item {
         spacing: 1
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
 
             text: root.title
@@ -109,6 +111,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
 
             visible: text.length > 0
