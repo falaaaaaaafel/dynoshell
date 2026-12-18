@@ -16,18 +16,20 @@ Item {
 %%PROPS%%
     }
     property string exported: ""
+    property int backups: 0
 
     ConfigManager {
         id: mgr
         preferences: stage.prefs
         onExportReady: text => stage.exported = text
+        onBackupRequested: stage.backups++
     }
 
     function snap(label) {
         console.log("RESULT " + JSON.stringify({
             label: label, status: mgr.status, isError: mgr.statusIsError,
             topOffset: prefs.topOffset, appearanceMode: prefs.appearanceMode, motionSpeed: prefs.motionSpeed,
-            schemaVersion: prefs.schemaVersion, dnd: prefs.dndScheduleEnabled,
+            schemaVersion: prefs.schemaVersion, blocked: mgr.saveBlocked, backups: stage.backups, dnd: prefs.dndScheduleEnabled,
             profiles: mgr.profileNames, muted: prefs.notificationMutedApps, location: prefs.weatherLocationName,
             exportedValuesTopOffset: stage.exported ? JSON.parse(stage.exported).values.topOffset : -1
         }))
@@ -49,7 +51,21 @@ Item {
             prefs.notificationMutedApps = "[\"Slack\"]"
             mgr.importText(JSON.stringify({ format: "dynoshell-settings", schemaVersion: 2,
                 values: { topOffset: 30, dndScheduleEnabled: true, profilesJson: "{}" } })) } },
-        { name: "delete-profile", run: () => mgr.deleteProfile("Work") }
+        { name: "delete-profile", run: () => mgr.deleteProfile("Work") },
+        { name: "legacy-file-without-version", run: () => {
+            stage.backups = 0; mgr.saveBlocked = false
+            prefs.schemaVersion = 0; prefs.topOffset = 5000
+            mgr.normalizeLoaded() } },
+        { name: "unreadable-file", run: () => {
+            stage.backups = 0; mgr.saveBlocked = false
+            mgr.loadFailed("damaged JSON") } },
+        { name: "newer-file-left-alone", run: () => {
+            stage.backups = 0; mgr.saveBlocked = false
+            prefs.schemaVersion = 99; prefs.topOffset = 9999
+            mgr.normalizeLoaded() } },
+        { name: "first-run-is-current", run: () => {
+            mgr.saveBlocked = false; prefs.schemaVersion = 0
+            mgr.firstRun() } }
     ]
 
     property int index: -1

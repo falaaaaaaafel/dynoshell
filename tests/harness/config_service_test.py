@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 9
+TOTAL = 13
 
 
 def main() -> int:
@@ -77,6 +77,12 @@ def main() -> int:
     expect("import-garbage", isError=True, topOffset=20)
     expect("import-valid", topOffset=30, dnd=True, isError=False, muted="[\"Slack\"]")
     expect("delete-profile", profiles=[])
+    # A file without a version is migrated and backed up first.
+    expect("legacy-file-without-version", schemaVersion=2, topOffset=48, backups=1, blocked=False)
+    # A damaged or newer file is never rewritten: saving is blocked, a backup is requested.
+    expect("unreadable-file", blocked=True, backups=1, isError=True)
+    expect("newer-file-left-alone", blocked=True, backups=1, schemaVersion=99, topOffset=9999, isError=True)
+    expect("first-run-is-current", schemaVersion=2, blocked=False)
 
     if len(steps) != TOTAL:
         problems.append(f"only {len(steps)}/{TOTAL} steps reported")

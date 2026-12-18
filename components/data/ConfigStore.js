@@ -226,23 +226,39 @@ function importText(text, schema, migrations) {
 // PROFILES  (stored as one JSON object string: { name: values })
 // =================================
 
+// Stored profile: { schemaVersion, values }. A flat object (written before
+// profiles carried a version) is read as schema 1. Maps use null-prototype
+// objects so a name such as "constructor" or "__proto__" is just a name.
 function parseProfiles(text) {
     try {
         var parsed = JSON.parse(String(text || "{}"))
 
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-            return {}
+            return Object.create(null)
 
-        var profiles = {}
+        var profiles = Object.create(null)
 
-        for (var name in parsed)
+        Object.keys(parsed).forEach(function (name) {
             if (validProfileName(name) && parsed[name] && typeof parsed[name] === "object")
                 profiles[name] = parsed[name]
+        })
 
         return profiles
     } catch (error) {
-        return {}
+        return Object.create(null)
     }
+}
+
+function hasProfile(profiles, name) {
+    return Object.prototype.hasOwnProperty.call(profiles, name)
+}
+
+// { version, values } for either profile format.
+function profileEntry(raw) {
+    if (raw && typeof raw.schemaVersion === "number" && raw.values && typeof raw.values === "object")
+        return { version: raw.schemaVersion, values: raw.values }
+
+    return { version: 1, values: raw }
 }
 
 function validProfileName(name) {
@@ -282,7 +298,7 @@ function saveProfile(text, name, values, schema) {
 
     var profiles = parseProfiles(text)
 
-    profiles[trimmed] = profileValues(values, schema)
+    profiles[trimmed] = { schemaVersion: SCHEMA_VERSION, values: profileValues(values, schema) }
 
     return { ok: true, error: "", text: JSON.stringify(profiles) }
 }
@@ -290,19 +306,26 @@ function saveProfile(text, name, values, schema) {
 function deleteProfile(text, name) {
     var profiles = parseProfiles(text)
 
-    delete profiles[name]
+    if (hasProfile(profiles, name))
+        delete profiles[name]
 
     return JSON.stringify(profiles)
 }
 
 // Returns { ok, error, values, problems }.
-function profileForApply(text, name, schema) {
+function profileForApply(text, name, schema, migrations) {
     var profiles = parseProfiles(text)
 
-    if (!profiles[name])
+    if (!hasProfile(profiles, name))
         return { ok: false, error: "No such profile.", values: {}, problems: [] }
 
-    var checked = validate(schema, profiles[name])
+    var entry = profileEntry(profiles[name])
+
+    if (entry.version > SCHEMA_VERSION)
+        return { ok: false, error: "This profile was saved by a newer DynoShell.", values: {}, problems: [] }
+
+    var migrated = migrate(entry.values, entry.version, migrations)
+    var checked = validate(schema, migrated.values)
 
     return { ok: true, error: "", values: checked.values, problems: checked.problems }
 }

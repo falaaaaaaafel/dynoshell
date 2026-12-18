@@ -68,4 +68,13 @@ check(() => assert.equal(m.invokeCommand(3, ''), null));
 check(() => assert.deepEqual(plain(m.suppressCommand(true)), ['makoctl', 'mode', '-a', 'dynoshell']));
 check(() => assert.deepEqual(plain(m.suppressCommand(false)), ['makoctl', 'mode', '-r', 'dynoshell']));
 
+// Application names that collide with Object.prototype must not break grouping
+for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+    check(() => {
+        const out = plain(m.arrange([{ id: 1, app_name: name }, { id: 2, app_name: name }, { id: 3, app_name: 'Mail' }]));
+        assert.equal(out.length, 3, name);
+        assert.deepEqual(out.filter(i => i.app === name).map(i => i.groupCount), [2, 2], name);
+    });
+}
+
 console.log(`NotificationModel tests passed (${cases} cases).`);

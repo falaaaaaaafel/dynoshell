@@ -61,7 +61,8 @@ function arrange(list) {
     items.sort(function (a, b) { return Number(b.id) - Number(a.id) })
 
     var order = []
-    var groups = {}
+    // Null prototype: an application called "constructor" is only a name.
+    var groups = Object.create(null)
 
     items.forEach(function (item) {
         var key = appKey(item.app)

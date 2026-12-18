@@ -44,14 +44,65 @@ QtObject {
         return Object.keys(changed).length
     }
 
+    // True when saving would destroy data (a newer or unreadable file).
+    // shell.qml does not write the settings file while this is set.
+    property bool saveBlocked: false
+
+    // Emitted before a load changes anything that will be written back, so
+    // the original file can be copied to settings.json.bak first.
+    signal backupRequested()
+
+    // No settings file yet: the defaults about to be written are current.
+    function firstRun() {
+        root.preferences.schemaVersion = ConfigStore.SCHEMA_VERSION
+    }
+
+    // The file could not be read as settings (damaged JSON, permissions).
+    function loadFailed(reason) {
+        root.saveBlocked = true
+        root.backupRequested()
+
+        root.report(
+            "The settings file could not be read (" + reason
+            + "). It was left untouched and changes are not saved until it is fixed or removed.",
+            true
+        )
+    }
+
     // After the file was loaded: migrate old versions, fix invalid values.
+    // schemaVersion is 0 when the file has no such field (a pre-0.3 file).
     function normalizeLoaded() {
+        const stored = Number(root.preferences.schemaVersion)
+
+        if (stored > ConfigStore.SCHEMA_VERSION) {
+            root.saveBlocked = true
+            root.backupRequested()
+
+            root.report(
+                "The settings file was written by a newer DynoShell (schema "
+                + stored + "). It is left untouched and changes are not saved.",
+                true
+            )
+
+            return 0
+        }
+
+        const version = stored >= 1 ? stored : 1
+
         const migrated = ConfigStore.migrate(
             root.currentValues(),
-            root.preferences.schemaVersion
+            version
         )
 
         const checked = ConfigStore.validate(ConfigSchema.SCHEMA, migrated.values)
+
+        const pending = Object.keys(
+            ConfigStore.changedValues(root.currentValues(), checked.values)
+        ).length
+
+        if (version < ConfigStore.SCHEMA_VERSION || pending > 0)
+            root.backupRequested()
+
         const fixed = root.apply(checked.values)
 
         if (root.preferences.schemaVersion !== ConfigStore.SCHEMA_VERSION)

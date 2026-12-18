@@ -243,7 +243,11 @@ PanelWindow {
         interval: 400
         repeat: false
 
-        onTriggered: preferencesFile.writeAdapter()
+        // Never overwrite a newer or unreadable file (see ConfigManager).
+        onTriggered: {
+            if (!configBackend.saveBlocked)
+                preferencesFile.writeAdapter()
+        }
     }
 
     FileView {
@@ -260,10 +264,15 @@ PanelWindow {
         onLoaded:
             configBackend.normalizeLoaded()
 
-        // First run: write the defaults so the file exists.
+        // First run: write the defaults so the file exists. Any other
+        // failure leaves the file alone (copied to .bak, saving disabled).
         onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
+            if (error === FileViewError.FileNotFound) {
+                configBackend.firstRun()
                 preferencesSaveTimer.restart()
+            } else {
+                configBackend.loadFailed(String(error))
+            }
         }
 
         onSaveFailed: error => {
@@ -277,8 +286,9 @@ PanelWindow {
         JsonAdapter {
             id: userPreferences
 
-            // Raised by ConfigManager after migrating an older file.
-            property int schemaVersion: 2
+            // 0 = the file has no version (written before 0.3); raised to the
+            // current version by ConfigManager after migrating.
+            property int schemaVersion: 0
             property string osLogoId: "cachyos"
 
             property string accentThemeId: "amber"
@@ -367,11 +377,30 @@ PanelWindow {
         preferences: userPreferences
 
         onExportReady: text => exportFile.setText(text)
+
+        onBackupRequested: {
+            if (preferencesFile.path !== "")
+                settingsBackup.running = true
+        }
+    }
+
+    // Copy of the settings file taken before a migration or a repair.
+    Process {
+        id: settingsBackup
+
+        command: [
+            "sh", "-c",
+            "[ -f \"$1\" ] && cp -p \"$1\" \"$1.bak\"; exit 0",
+            "sh", preferencesFile.path
+        ]
     }
 
     // Export target; import reads import.json from the same directory.
     FileView {
         id: exportFile
+
+        // Only written to; do not try to read a file that does not exist yet.
+        preload: false
 
         path: panel.configDirectory + "/export.json"
 

@@ -79,7 +79,7 @@ check(() => {
     assert.equal(saved.ok, true);
     const profiles = JSON.parse(saved.text);
     assert.deepEqual(Object.keys(profiles), ['Work']);
-    assert.deepEqual(profiles.Work, { topOffset: 20 });                                // personal values and junk excluded
+    assert.deepEqual(profiles.Work, { schemaVersion: store.SCHEMA_VERSION, values: { topOffset: 20 } });                                // personal values and junk excluded
     text = saved.text;
     assert.deepEqual(plain(store.profileNames(store.saveProfile(text, 'alpha', {}, SCHEMA).text)), ['alpha', 'Work']);
     assert.equal(store.profileForApply(text, 'Work', SCHEMA).values.topOffset, 20);
@@ -92,5 +92,27 @@ check(() => assert.deepEqual(plain(store.parseProfiles('garbage')), {}));
 check(() => assert.deepEqual(plain(store.parseProfiles('[1]')), {}));
 check(() => assert.deepEqual(plain(store.parseProfiles('{"ok":{},"bad":5}')), { ok: {} }));
 check(() => assert.equal(store.profileForApply('{"p":{"topOffset":1}}', 'p', SCHEMA).values.topOffset, 8));   // clamped on apply
+
+// Profiles: versioned, legacy flat format, hostile names
+check(() => assert.equal(store.profileForApply('{"old":{"topOffset":9}}', 'old', SCHEMA).values.topOffset, 9));          // legacy flat profile
+check(() => assert.equal(store.profileForApply('{"p":{"schemaVersion":99,"values":{}}}', 'p', SCHEMA).ok, false));       // saved by a newer build
+check(() => assert.match(store.profileForApply('{"p":{"schemaVersion":99,"values":{}}}', 'p', SCHEMA).error, /newer/));
+check(() => {                                                                                                          // old profile runs through migrations
+    const seen = [];
+    const migrations = { 1: (v) => { seen.push('1->2'); return v; } };
+    store.profileForApply('{"old":{"topOffset":9}}', 'old', SCHEMA, migrations);
+    assert.deepEqual(seen, ['1->2']);
+});
+for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    check(() => {
+        assert.equal(store.profileForApply('{}', name, SCHEMA).ok, false, name);                       // not found, not an inherited function
+        const saved = store.saveProfile('{}', name, { topOffset: 20 }, SCHEMA);
+        assert.equal(saved.ok, true, name);
+        assert.deepEqual(plain(store.profileNames(saved.text)), [name], name);
+        assert.equal(store.profileForApply(saved.text, name, SCHEMA).values.topOffset, 20, name);
+        assert.deepEqual(plain(store.profileNames(store.deleteProfile(saved.text, name))), [], name);
+    });
+}
+check(() => assert.deepEqual(plain(store.profileNames('{"__proto__":{"a":1}}')), ['__proto__']));
 
 console.log(`ConfigStore tests passed (${cases} cases).`);
