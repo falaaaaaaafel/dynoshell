@@ -8,10 +8,15 @@ import "../data/SystemLevels.js" as SystemLevels
 // One brightness value drives every screen: the built-in panel and each
 // external monitor that answers DDC/CI are set to the same percentage.
 //
-// While `monitoring` is true the values are re-read every two seconds so
-// changes made elsewhere show up. Slider drags are coalesced: at most one set
-// command runs at a time and only the newest requested value is applied after
-// it finishes. Each feature is "available" only after its tool answered once.
+// While `monitoring` is true, changes made elsewhere are noticed without
+// polling the volume: `pactl subscribe` reports sink events and the volume is
+// re-read once per burst of events. If pactl is missing or keeps failing, the
+// volume falls back to the slow timer. Brightness has no event source that
+// works for every driver, so it is re-read on a slow timer (only while
+// monitoring and only if a backlight answered). Slider drags are coalesced: at
+// most one set command runs at a time and only the newest requested value is
+// applied after it finishes. Each feature is "available" only after its tool
+// answered once; tools that never answered are not polled again.
 QtObject {
     id: root
 
@@ -32,18 +37,69 @@ QtObject {
 
     property double lastDdcDetect: 0
 
+    // Slow poll for what has no event source (milliseconds; tests lower it).
+    property int pollInterval: 4000
+    property real backoffScale: 1.0         // tests shorten the restart delay
+
+    // `pactl subscribe` state. After `maxPactlFailures` quick exits in a row
+    // the event source is abandoned and volume joins the slow poll.
+    property bool pactlLive: false
+    property int pactlFailures: 0
+    readonly property int maxPactlFailures: 4
+    readonly property bool pactlAbandoned: pactlFailures >= maxPactlFailures
+    property double pactlStartedAt: 0
+
     // Newest value waiting for the running set command; -1 = none.
     property int pendingVolume: -1
     property int pendingBrightness: -1
 
-    function refresh() {
+    function refreshVolume() {
         if (!volumeQuery.running && !volumeSet.running && root.pendingVolume < 0)
             volumeQuery.running = true
+    }
 
+    function refreshBrightness() {
         if (!brightnessQuery.running && !root.brightnessBusy && root.pendingBrightness < 0)
             brightnessQuery.running = true
+    }
 
+    function refresh() {
+        root.refreshVolume()
+        root.refreshBrightness()
         root.detectExternalDisplays(false)
+    }
+
+    // The event source ended. A restart is only possible once the process is
+    // gone, and only after a growing delay, so a broken pactl cannot spin.
+    function pactlStopped() {
+        if (!root.pactlLive)
+            return
+
+        root.pactlLive = false
+
+        if (!root.monitoring)
+            return
+
+        if (Date.now() - root.pactlStartedAt > 60000)
+            root.pactlFailures = 0
+        else
+            root.pactlFailures += 1
+
+        if (!root.pactlAbandoned) {
+            pactlRestart.interval = Math.max(
+                1, Math.round(SystemLevels.restartDelay(root.pactlFailures - 1) * root.backoffScale))
+            pactlRestart.start()
+        }
+    }
+
+    // What the slow timer re-reads: brightness if a backlight answered, and
+    // volume only while no event source is delivering changes.
+    function pollTick() {
+        if (root.internalBrightnessAvailable)
+            root.refreshBrightness()
+
+        if (root.volumeAvailable && !root.pactlLive)
+            root.refreshVolume()
     }
 
     // ddcutil is slow (seconds), so displays are probed once and then only
@@ -196,7 +252,7 @@ QtObject {
     }
 
     readonly property var brightnessQuery: Process {
-        command: ["brightnessctl", "-m"]
+        command: SystemLevels.BRIGHTNESS_QUERY_COMMAND
 
         stdout: StdioCollector {
             onStreamFinished: {
@@ -258,19 +314,66 @@ QtObject {
         onExited: Qt.callLater(root.flushBrightness)
     }
 
+    // Volume events. One read follows a burst of events (a slider drag in
+    // another app emits dozens).
+    readonly property var volumeEvents: Process {
+        command: SystemLevels.PACTL_SUBSCRIBE_COMMAND
+        running: root.monitoring && root.volumeAvailable && !root.pactlAbandoned && !pactlRestart.running
+
+        stdout: SplitParser {
+            onRead: data => {
+                if (!SystemLevels.isVolumeEvent(data))
+                    return
+
+                root.pactlFailures = 0
+                volumeEventDebounce.restart()
+            }
+        }
+
+        onRunningChanged: {
+            if (running) {
+                root.pactlLive = true
+                root.pactlStartedAt = Date.now()
+            } else {
+                root.pactlStopped()
+            }
+        }
+
+        // `exited` and the running flag can both report the end; the first
+        // one wins (pactlLive guards the second).
+        onExited: root.pactlStopped()
+    }
+
+    readonly property var volumeEventDebounce: Timer {
+        interval: 120
+        repeat: false
+
+        onTriggered: root.refreshVolume()
+    }
+
+    readonly property var pactlRestart: Timer {
+        repeat: false
+    }
+
     readonly property var pollTimer: Timer {
-        interval: 2000
+        interval: root.pollInterval
         repeat: true
         running: root.monitoring
+            && (root.internalBrightnessAvailable || (root.volumeAvailable && !root.pactlLive))
 
-        onTriggered: root.refresh()
+        onTriggered: root.pollTick()
     }
 
     onMonitoringChanged: {
-        if (root.monitoring) {
-            root.refresh()
-            root.detectExternalDisplays(Date.now() - root.lastDdcDetect > 60000)
+        if (!root.monitoring) {
+            pactlRestart.stop()
+            return
         }
+
+        // A new monitoring session gives pactl a fresh chance.
+        root.pactlFailures = 0
+        root.refresh()
+        root.detectExternalDisplays(Date.now() - root.lastDdcDetect > 60000)
     }
 
     Component.onCompleted: root.refresh()

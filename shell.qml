@@ -953,7 +953,7 @@ PanelWindow {
     SystemLevelsManager {
         id: levelsBackend
 
-        // Also polled while the HUD is on, so brightness keys are noticed.
+        // Also watched while the HUD is on: volume by pactl events, brightness by a slow timer.
         monitoring:
             panel.activePopup === "control-centre"
             || userPreferences.idleHudEnabled

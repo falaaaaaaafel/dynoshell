@@ -30,15 +30,20 @@ function parseVolume(text) {
     }
 }
 
-// `brightnessctl -m` -> "intel_backlight,backlight,4800,50%,9600".
-// Returns the percentage (0-100) of the first device or null.
+// Only real backlight devices are controlled. Without `--class=backlight`
+// brightnessctl also lists keyboard LEDs and other classes first.
+var BRIGHTNESS_QUERY_COMMAND = ["brightnessctl", "--class=backlight", "-m"]
+
+// `brightnessctl --class=backlight -m` -> "intel_backlight,backlight,4800,50%,9600".
+// Fields: device, class, current, percent, max. Returns the percentage (0-100)
+// of the first backlight device or null. Lines of another class are ignored.
 function parseBrightness(text) {
     var lines = String(text || "").split("\n")
 
     for (var i = 0; i < lines.length; ++i) {
         var fields = lines[i].trim().split(",")
 
-        if (fields.length < 5)
+        if (fields.length < 5 || fields[1] !== "backlight")
             continue
 
         var match = /^([0-9]+)%$/.exec(fields[3])
@@ -50,6 +55,26 @@ function parseBrightness(text) {
     return null
 }
 
+// =================================
+// EVENTS (no polling for volume)
+// =================================
+
+var PACTL_SUBSCRIBE_COMMAND = ["pactl", "subscribe"]
+
+// `pactl subscribe` prints "Event 'change' on sink #52". Only the output
+// device (sink) and server defaults matter; streams ("sink-input") and
+// sources are ignored so playback does not cause constant re-reads.
+function isVolumeEvent(line) {
+    return /^Event '(change|new|remove)' on (sink|server)(\s|$)/.test(String(line || "").trim())
+}
+
+// Delay before restarting a stopped `pactl subscribe`: 1 s, 2 s, 4 s ... 30 s.
+function restartDelay(failures) {
+    var count = Math.max(0, Math.min(10, Math.round(Number(failures) || 0)))
+
+    return Math.min(30000, 1000 * Math.pow(2, count))
+}
+
 function volumeSetCommand(percent) {
     var level = clampPercent(percent, 0, 100) / 100
 
@@ -57,7 +82,7 @@ function volumeSetCommand(percent) {
 }
 
 function brightnessSetCommand(percent) {
-    return ["brightnessctl", "set", clampPercent(percent, MINIMUM_BRIGHTNESS, 100) + "%"]
+    return ["brightnessctl", "--class=backlight", "set", clampPercent(percent, MINIMUM_BRIGHTNESS, 100) + "%"]
 }
 
 // =================================

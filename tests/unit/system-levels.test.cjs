@@ -21,7 +21,19 @@ check(() => assert.equal(m.parseVolume('Could not connect to PipeWire'), null));
 
 check(() => assert.equal(m.parseBrightness('intel_backlight,backlight,4800,50%,9600\n'), 50));
 check(() => assert.equal(m.parseBrightness('amdgpu_bl1,backlight,255,100%,255'), 100));
-check(() => assert.equal(m.parseBrightness('\nx,leds,0,0%,1\ny,backlight,5,12%,40'), 0));  // first device wins
+check(() => assert.equal(m.parseBrightness('\nx,leds,0,0%,1\ny,backlight,5,12%,40'), 12));  // other classes are ignored
+check(() => assert.equal(m.parseBrightness('a,backlight,1,10%,10\nb,backlight,5,50%,10'), 10));  // first backlight wins
+check(() => assert.equal(m.parseBrightness('kbd_backlight,leds,0,0%,3'), null));
+check(() => assert.deepEqual(plain(m.BRIGHTNESS_QUERY_COMMAND), ['brightnessctl', '--class=backlight', '-m']));
+check(() => assert.equal(m.isVolumeEvent("Event 'change' on sink #52"), true));
+check(() => assert.equal(m.isVolumeEvent("Event 'change' on server #-1"), true));
+check(() => assert.equal(m.isVolumeEvent("Event 'new' on sink #3\n"), true));
+check(() => assert.equal(m.isVolumeEvent("Event 'change' on sink-input #7"), false));
+check(() => assert.equal(m.isVolumeEvent("Event 'change' on source #1"), false));
+check(() => assert.equal(m.isVolumeEvent(''), false));
+check(() => assert.equal(m.isVolumeEvent(null), false));
+check(() => assert.deepEqual([0, 1, 2, 3, 5, 9, 50].map(m.restartDelay), [1000, 2000, 4000, 8000, 30000, 30000, 30000]));
+check(() => assert.equal(m.restartDelay('x'), 1000));
 check(() => assert.equal(m.parseBrightness(''), null));
 check(() => assert.equal(m.parseBrightness('No devices found'), null));
 check(() => assert.equal(m.parseBrightness('a,b,c'), null));
@@ -30,9 +42,9 @@ check(() => assert.deepEqual(plain(m.volumeSetCommand(45)), ['wpctl', 'set-volum
 check(() => assert.equal(m.volumeSetCommand(250)[5], '1.00'));
 check(() => assert.equal(m.volumeSetCommand(-3)[5], '0.00'));
 check(() => assert.equal(m.volumeSetCommand('x')[5], '0.00'));
-check(() => assert.deepEqual(plain(m.brightnessSetCommand(60)), ['brightnessctl', 'set', '60%']));
-check(() => assert.equal(m.brightnessSetCommand(0)[2], `${m.MINIMUM_BRIGHTNESS}%`));   // never fully dark
-check(() => assert.equal(m.brightnessSetCommand(1000)[2], '100%'));
+check(() => assert.deepEqual(plain(m.brightnessSetCommand(60)), ['brightnessctl', '--class=backlight', 'set', '60%']));
+check(() => assert.equal(m.brightnessSetCommand(0)[3], `${m.MINIMUM_BRIGHTNESS}%`));   // never fully dark
+check(() => assert.equal(m.brightnessSetCommand(1000)[3], '100%'));
 
 
 // DDC/CI external monitors

@@ -16,11 +16,12 @@ Item {
         return FakeSystem.log.filter(l => l.indexOf(prefix) === 0).length
     }
 
-    function makeManager() {
+    function makeManager(props) {
         if (mgr)
             mgr.destroy()
         FakeSystem.log = []
-        mgr = managerComponent.createObject(stage)
+        FakeSystem.longRunning = []
+        mgr = managerComponent.createObject(stage, props || {})
     }
 
     function snap(label) {
@@ -34,10 +35,16 @@ Item {
             panel: FakeSystem.internalPercent,
             monitor6: FakeSystem.ddcDisplay(6) ? FakeSystem.ddcDisplay(6).value : -1,
             monitor9: FakeSystem.ddcDisplay(9) ? FakeSystem.ddcDisplay(9).value : -1,
-            panelSets: count("brightnessctl set"),
+            panelSets: count("brightnessctl --class=backlight set"),
             ddcSets: FakeSystem.log.filter(l => l.indexOf("setvcp") >= 0).length,
             volumeSets: count("wpctl set-volume"),
-            wpctlVolume: Math.round(FakeSystem.wpctlVolume * 100)
+            wpctlVolume: Math.round(FakeSystem.wpctlVolume * 100),
+            volumeReads: count("wpctl get-volume"),
+            brightnessReads: count("brightnessctl --class=backlight -m"),
+            pactlStarts: count("pactl subscribe"),
+            pactlRunning: FakeSystem.pactlProcs().length,
+            pactlLive: mgr.pactlLive,
+            pactlAbandoned: mgr.pactlAbandoned
         }))
     }
 
@@ -73,7 +80,34 @@ Item {
             FakeSystem.hasInternalPanel = false
             FakeSystem.ddcDisplays = []
             makeManager() } },
-        { name: "nothing-set-refused", run: () => { console.log("REFUSED " + mgr.setBrightness(50)) } }
+        { name: "nothing-set-refused", run: () => { console.log("REFUSED " + mgr.setBrightness(50)) } },
+
+        // ---- P1: events instead of a 2 s poll -------------------------------
+        { name: "events-start", run: () => {
+            FakeSystem.hasInternalPanel = true
+            makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },
+        // Volume is not polled while pactl delivers events; brightness is.
+        { name: "events-quiet", run: () => {} },
+        { name: "stream-event-ignored", run: () => {
+            FakeSystem.wpctlVolume = 0.3
+            FakeSystem.emitPactl("Event 'change' on sink-input #9") } },
+        { name: "sink-burst-reads-once", run: () => {
+            for (let i = 0; i < 4; ++i)
+                FakeSystem.emitPactl("Event 'change' on sink #5") } },
+        { name: "pactl-dies-and-restarts", run: () => FakeSystem.killPactl() },
+        { name: "monitoring-off-stops-events", run: () => { mgr.monitoring = false } },
+        { name: "monitoring-off-quiet", run: () => {} },
+
+        { name: "pactl-missing", run: () => {
+            FakeSystem.pactlBroken = true
+            makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },
+        { name: "pactl-missing-polls-volume", run: () => {} },
+
+        { name: "no-backlight-start", run: () => {
+            FakeSystem.pactlBroken = false
+            FakeSystem.hasInternalPanel = false
+            makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },
+        { name: "no-backlight-not-polled", run: () => {} }
     ]
 
     property int index: -1

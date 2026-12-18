@@ -19,8 +19,26 @@ QtObject {
     // While true, set commands stay "running" until release() is called.
     property bool holdSets: false
     property var held: []
+    // `pactl subscribe` model: broken = exits at once (missing tool).
+    property bool pactlBroken: false
+
+    function pactlProcs() { return longRunning.filter(p => p.command[0] === "pactl") }
+
+    // Feeds one output line to the running `pactl subscribe`.
+    function emitPactl(line) {
+        pactlProcs().forEach(p => p.stdout.read(line))
+    }
+
+    // The running `pactl subscribe` dies on its own (no change to `running`).
+    function killPactl() {
+        pactlProcs().forEach(p => {
+            longRunning.splice(longRunning.indexOf(p), 1)
+            Qt.callLater(() => p.exited(1, 0))
+        })
+    }
 
     function reset() {
+        pactlBroken = false
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; holdSets = false; held = []
@@ -63,18 +81,23 @@ QtObject {
             finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
         } else if (cmd[0] === "makoctl" && cmd[1] === "list") {
             finish(proc, 0, notificationsJson)
+        } else if (cmd[0] === "pactl" && pactlBroken) {
+            Qt.callLater(() => proc.exited(127, 0))
         } else if (cmd[0] === "dbus-monitor" || cmd[0] === "pactl") {
             longRunning.push(proc)
         } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd[2] === "-t") {
             dndOn = !dndOn
             finish(proc, 0)
-        } else if (cmd[0] === "brightnessctl" && cmd[1] === "-m") {
+        } else if (cmd[0] === "brightnessctl" && cmd[1] !== "--class=backlight") {
+            // Without the class filter a real brightnessctl would also touch LEDs.
+            finish(proc, 1, "")
+        } else if (cmd[0] === "brightnessctl" && cmd[2] === "-m") {
             if (hasInternalPanel)
-                finish(proc, 0, "intel_backlight,backlight," + internalPercent * 10 + "," + internalPercent + "%,1000\n")
+                finish(proc, 0, "kbd_backlight,leds,0,0%,3\nintel_backlight,backlight," + internalPercent * 10 + "," + internalPercent + "%,1000\n")
             else
                 finish(proc, 1, "")
-        } else if (cmd[0] === "brightnessctl" && cmd[1] === "set") {
-            const value = parseInt(cmd[2])
+        } else if (cmd[0] === "brightnessctl" && cmd[2] === "set") {
+            const value = parseInt(cmd[3])
             finishSet(proc, () => { internalPercent = value })
         } else if (cmd[0] === "wpctl" && cmd[1] === "get-volume") {
             finish(proc, 0, "Volume: " + wpctlVolume.toFixed(2) + "\n")

@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 13
+TOTAL = 24
 
 
 def main() -> int:
@@ -72,6 +72,38 @@ def main() -> int:
     expect("laptop-set", panel=65, panelSets=1, ddcSets=0)
     expect("nothing-controllable", available=False, internal=False, externals=0)
     expect("nothing-set-refused", panelSets=0, ddcSets=0)
+    # P1: events replace the 2 s poll. Volume is read once at start and then only
+    # after a sink event; brightness (no event source) is polled slowly.
+    start, quiet = steps.get("events-start", {}), steps.get("events-quiet", {})
+    expect("events-start", pactlLive=True, pactlStarts=1, pactlRunning=1)
+    if quiet and start:
+        if quiet["volumeReads"] != start["volumeReads"]:
+            problems.append(f"volume was polled while pactl was live ({start['volumeReads']} -> {quiet['volumeReads']})")
+        if quiet["brightnessReads"] <= start["brightnessReads"]:
+            problems.append("brightness was not re-read by the slow poll")
+    ignored, burst = steps.get("stream-event-ignored", {}), steps.get("sink-burst-reads-once", {})
+    if ignored and quiet and ignored["volumeReads"] != quiet["volumeReads"]:
+        problems.append("a sink-input event caused a volume read")
+    expect("stream-event-ignored", volume=60)
+    expect("sink-burst-reads-once", volume=30)
+    if burst and ignored and burst["volumeReads"] != ignored["volumeReads"] + 1:
+        problems.append(f"4 sink events caused {burst['volumeReads'] - ignored['volumeReads']} volume reads, expected 1")
+    expect("pactl-dies-and-restarts", pactlStarts=2, pactlRunning=1, pactlLive=True)
+    expect("monitoring-off-stops-events", pactlRunning=0, pactlLive=False)
+    off, off_quiet = steps.get("monitoring-off-stops-events", {}), steps.get("monitoring-off-quiet", {})
+    if off and off_quiet and (off["volumeReads"], off["brightnessReads"]) != (off_quiet["volumeReads"], off_quiet["brightnessReads"]):
+        problems.append("reads continued after monitoring was switched off")
+    # A missing pactl backs off, gives up after 4 tries and falls back to polling volume.
+    expect("pactl-missing", pactlAbandoned=True, pactlStarts=4, pactlLive=False)
+    missing, polled = steps.get("pactl-missing", {}), steps.get("pactl-missing-polls-volume", {})
+    if missing and polled and polled["volumeReads"] <= missing["volumeReads"]:
+        problems.append("volume was not polled after pactl was abandoned")
+    expect("pactl-missing-polls-volume", pactlStarts=4)
+    # No backlight: nothing to poll for brightness.
+    nb, nbq = steps.get("no-backlight-start", {}), steps.get("no-backlight-not-polled", {})
+    expect("no-backlight-start", internal=False)
+    if nb and nbq and nbq["brightnessReads"] != nb["brightnessReads"]:
+        problems.append("brightness kept being polled without a backlight")
     if refused != ["false"]:
         problems.append(f"setBrightness with nothing controllable returned {refused!r}, expected ['false']")
 
