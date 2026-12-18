@@ -1,6 +1,56 @@
 # Changelog
 
-## Unreleased
+## 0.3.0-beta.1 - 2026-12-18
+
+First beta of DynoShell. Verified by unit tests, mock-level QML service tests and a sandboxed installer test; **not yet
+run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what was and was not tested).
+
+### Added
+- Mini media player in the idle Island: round artwork on the left, title/artist, waveform on the right. It stays while a
+  track exists, also when paused (hover reveals the clock). The same artwork and waveform appear in the pill module.
+- Artwork palette: pill-module and dashboard content colours glide (RGB) to an accent taken from the active artwork
+  (`MediaAccentExtractor`, `ColorExtract.js`); switch in *Settings > Idle & Layout > Colours from the artwork*.
+  `idleMediaMiniSeconds` was removed (the player no longer times out).
+- Apple and Windows OS logos (45 logos in total).
+- Interactive installer (colour, progress, summary; `--yes --dry-run --autostart --mako --add-to-hyprland ...`) and a
+  leftovers-aware uninstaller. Nothing outside DynoShell's own directories changes unless you opt in.
+- Mako status in *Settings > Popups* with an **Add to Mako config** button (backup first); mode sections
+  `[mode=dynoshell]` and `[mode=do-not-disturb]` in `config/mako-dynoshell.conf`.
+- Clipboard recording switch; copies flagged by password managers are skipped; no second watcher if one is running.
+- Quick toggles whose program is missing are dimmed and inert (`ToggleRequirements.js`).
+- Escape closes popups and the Settings overlay.
+- `LICENSE` (GPL-3.0-or-later), `NOTICE`, `scripts/package.sh` (reproducible archive + SHA-256), CI workflow,
+  version label in *Settings > About*.
+
+### Changed
+- Hyprland support is the **Lua config only** (Hyprland 0.55+). Shortcuts and keyboard layouts are applied with
+  `hyprctl eval`; files are `keybinds.lua`, `input.lua`, `autostart.lua` in `~/.config/dynoshell/`.
+- `qs ipc` calls use `-c dynoshell` (installed) or `-p <dir>`.
+- Volume follows `pactl subscribe` instead of polling; brightness is polled slowly and only when a backlight answers;
+  `brightnessctl --class=backlight` is used so keyboard/LED devices are ignored.
+- Do Not Disturb also holds DynoShell's own banner (critical notifications break through).
+- Notification centre: no dimming backdrop (a click outside still closes it).
+- Plain `Image` icons (chevrons, refresh, close, check, search) go through `AdaptiveIcon` and follow the popup text
+  colour in dark and light mode.
+- Colour properties `on<Colour>` were renamed `textOn<Colour>` (QML read them as signal handlers).
+- Export now holds settings only; profiles stay in `settings.json`.
+- The Notification centre lists what `makoctl list` returns; dismissed items (`makoctl history`) are not merged.
+
+### Fixed
+- All `Text` items render `PlainText`; notification markup is stripped and entities decoded (no rich-text injection).
+- App name `constructor` (and other `Object.prototype` names) no longer breaks grouping/muting.
+- A newer or unreadable `settings.json` is never overwritten; migrations back the old file up first.
+- Black pill text when tinting palette colours (hex strings were read as colour components).
+- `export.json` is no longer preloaded (a warning on every start).
+- Leftover `[Connectivity Audit]` log lines removed.
+- Keyboard layouts no longer go into a file Hyprland ignores.
+
+### Not done / known limits
+- One monitor is assumed (multi-monitor support, group G, is not implemented).
+- The popup registry and the split of `SettingsWindow.qml` (group F) are not done.
+- Several labels still use 8-9 px fonts.
+
+## 0.3.0 development notes (before the beta)
 
 ### Renamed
 - The project is now **DynoShell**. Install target `~/.config/quickshell/dynoshell`; the installer migrates a

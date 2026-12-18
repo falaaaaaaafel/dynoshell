@@ -6,7 +6,7 @@ built-in Settings window.
 
 - **Target:** Linux Wayland with Hyprland (developed on CachyOS).
 - **Baseline:** Quickshell 0.3.x built against Qt 6.12.x.
-- **Status:** a runnable single-monitor shell, **not** a production release. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Status:** `0.3.0-beta.1`, a single-monitor shell that has been tested with unit tests, mocks and a sandboxed installer but **not yet on a live Hyprland session**; not a production release. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Run
 
@@ -86,8 +86,11 @@ second one. Turn the switch off to stop recording; use the Clear button in the I
 
 ## Idle HUD and mini media
 
-The idle Island shows a level bar when volume or brightness changes and a mini media display when a new track
-starts. Both can be switched off in *Settings > Idle & Layout*.
+The idle Island shows a level bar when volume or brightness changes. While a media player has a track (playing or
+paused) it shows a mini player: round artwork on the left, title and artist, a waveform on the right (hover shows the
+clock). The pill module gets the same artwork and waveform as a small item. When *Colours from the artwork* is on,
+the pill-module and dashboard content colours glide to an accent taken from the current artwork. All of this can be
+switched off in *Settings > Idle & Layout*.
 
 ## Preferences
 
@@ -141,5 +144,5 @@ for what is and is not covered.
 ## Known limitations
 
 - One Island for the primary screen; no per-monitor instances or hot-plug handling.
-- Hyprland-oriented (`hyprctl`, `hyprlock`); notifications are Mako-oriented.
+- Hyprland with the **Lua config** only (0.55+); notifications are Mako-oriented.
 - Weather uses the public Open-Meteo API (no key); it needs network access.

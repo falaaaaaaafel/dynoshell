@@ -20,8 +20,8 @@ session by this audit (see [TESTING.md](TESTING.md)).
 | Notification banner and centre | `NotificationManager` | Present; Mako only |
 | Settings window (General, Appearance, Idle & Layout, Animation, Popups, Shadows, About) | `components/settings/` | Present |
 | Persistent preferences (`~/.config/dynoshell/settings.json`): schema, migrations, validation, export/import, profiles | `shell.qml`, `ConfigManager` | Present; `FileView` I/O unverified live |
-| Keybindings page (Hyprland binds via `hyprctl`) | `KeybindingsManager` | Present; unverified live |
-| Idle level HUD and mini media display | `IdleTransientManager` | Present; unverified live |
+| Keybindings page (Hyprland Lua binds via `hyprctl eval`) | `KeybindingsManager` | Present; unverified live |
+| Idle level HUD and persistent mini media player (circle artwork, waveform), pill media item, artwork palette | `IdleTransientManager`, `IdleMediaMini`, `MediaPill`, `MediaAccentExtractor` | Present; unverified live |
 | Dashboard live metrics (CPU, temperature, network, swap, load) | `SystemMetricsManager` | Present |
 | Multi-monitor instances, hot-plug | — | Not implemented |
 | Non-Hyprland compositors, X11 | — | Not implemented |
