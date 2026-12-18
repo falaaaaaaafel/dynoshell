@@ -3,6 +3,7 @@ import Quickshell
 import "../animations/containers"
 import "../layout"
 import "../data/Calculator.js" as Calculator
+import "../data/SpotlightSelection.js" as SpotlightSelection
 
 FocusScope {
     id: root
@@ -49,6 +50,35 @@ FocusScope {
     property string selectedCategory: "All"
 
     property int applicationRevision: 0
+
+    // Arrow-key selection in the results. -1 = none: it starts with the first
+    // arrow press (see SpotlightSelection.js). A new search, another category
+    // or a changed result list drops it.
+    property int selectedIndex: -1
+
+    onQueryChanged: root.selectedIndex = -1
+    onSelectedCategoryChanged: root.selectedIndex = -1
+
+    onFilteredApplicationsChanged:
+        root.selectedIndex =
+            SpotlightSelection.clamp(
+                root.selectedIndex,
+                root.filteredApplications.length
+            )
+
+    function moveSelection(key) {
+        if (root.commandMode || root.filteredApplications.length === 0)
+            return
+
+        root.selectedIndex =
+            SpotlightSelection.move(
+                root.selectedIndex,
+                key,
+                root.filteredApplications.length
+            )
+
+        resultsList.positionViewAtIndex(root.selectedIndex, ListView.Contain)
+    }
 
     readonly property var categories: [
         "All",
@@ -450,8 +480,14 @@ FocusScope {
 
         const entries = root.filteredApplications
 
-        if (entries.length > 0)
-            root.launchApplication(entries[0])
+        const index =
+            SpotlightSelection.target(
+                root.selectedIndex,
+                entries.length
+            )
+
+        if (index >= 0)
+            root.launchApplication(entries[index])
     }
 
     // =================================
@@ -498,6 +534,8 @@ FocusScope {
         root.query = ""
 
         root.selectedCategory = "All"
+
+        root.selectedIndex = -1
 
         root.commandManager.clearOutput()
 
@@ -642,6 +680,12 @@ FocusScope {
 
                         Keys.onReturnPressed:
                             root.submitQuery()
+
+                        Keys.onDownPressed:
+                            root.moveSelection("down")
+
+                        Keys.onUpPressed:
+                            root.moveSelection("up")
 
                         Keys.onEscapePressed:
                             root.closeRequested()
@@ -995,6 +1039,10 @@ FocusScope {
                 delegate: Rectangle {
 
                     required property var modelData
+                    required property int index
+
+                    readonly property bool selected:
+                        index === root.selectedIndex
 
                     width: resultsList.width
 
@@ -1010,7 +1058,7 @@ FocusScope {
 )
 
                     color:
-                        resultMouse.containsMouse
+                        resultMouse.containsMouse || selected
                         ? root.settings.popupColors.common.hover
                         : "transparent"
 
