@@ -71,9 +71,10 @@ visual component starts a process.
 | `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); while the Control Centre or the level HUD is active, volume follows `pactl subscribe` events (restart with backoff, falls back to a slow timer after 4 quick exits) and brightness is re-read every 4 s only if a backlight answered; coalesces slider drags; monitors are probed once |
 | `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
 | `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload |
-| `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` to the idle surface (`IdleTransient.js`) |
+| `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
 | `SystemMetricsManager` | Live CPU, load, temperature, swap and network readings for the dashboard (`/proc`, sysfs); polls only while the dashboard is open (owned by `SystemDashboardPopup`) |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Popups) |
+| `PopupInputGrab` | Compositor focus grab (`hyprland_focus_grab_v1` through Quickshell's `HyprlandFocusGrab`): while a popup or the notification centre is open, DynoShell owns pointer and keyboard input; the first click outside DynoShell's windows ends the grab, returns input to the active application and emits `dismissed`, which closes the popups (Hyprland consumes that click). Not active for the Settings window, which is full screen |
 | `CapabilityManager` | One-shot `command -v` detection of optional programs |
 
 `NotificationManager` (Mako) keeps the history arranged by `components/data/NotificationModel.js` (newest first,
@@ -93,8 +94,11 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 
 ## Media and artwork colour
 
-`IdleMediaMini` (idle Island) and `MediaPill` (pill module) render the current MPRIS track: round artwork on the left,
-decorative `Waveform` bars on the right, shown while a track with a title exists, also when paused. `MediaAccentExtractor`
+The mini player is not a separate surface. While a track with a title exists (playing or paused) `IdleContent` puts a
+round cover (`CircleArtwork`) on the left end and decorative `Waveform` bars on the right end of the idle content, and
+`PillModule` does the same on the ends of the module. The surface width follows the content
+(`LayoutMath.mediaDecor`); the hovered idle surface is the same layout scaled with the rest of the content. The
+cover padding is *Settings > Idle & Layout > Cover padding*. `MediaAccentExtractor`
 (`components/theme/`) reads a 32x32 `Canvas` copy of the artwork and `ColorExtract.js` picks a dominant, readable accent for
 the current surface. `shell.qml` binds the result to `IslandSettings.mediaAccentSource`; `IslandSettings` glides
 `mediaAccent` in RGB (900 ms `ColorAnimation`) and `PillColorSettings.tinted()` / the dashboard accent properties mix it into

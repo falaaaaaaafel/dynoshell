@@ -6,8 +6,13 @@ First beta of DynoShell. Verified by unit tests, mock-level QML service tests an
 run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what was and was not tested).
 
 ### Added
-- Mini media player in the idle Island: round artwork on the left, title/artist, waveform on the right. It stays while a
-  track exists, also when paused (hover reveals the clock). The same artwork and waveform appear in the pill module.
+- Mini media player on the idle Island: a round cover (no border) on the left end, the usual clock in the middle and a
+  waveform on the right end of one surface whose width follows its content. It stays while a track exists, also when
+  paused. Hovering shows the same layout scaled. The pill module gets the cover and the waveform on its ends.
+  *Settings > Idle & Layout > Cover padding* sets the gap between the cover and the surface edge.
+- Popup input grab (`PopupInputGrab`, Hyprland `hyprland_focus_grab_v1`): while a popup or the notification centre is
+  open, DynoShell takes pointer and keyboard input; the first click outside DynoShell's windows closes the popups and
+  returns input to the active application (the click is consumed). Not live-tested.
 - Artwork palette: pill-module and dashboard content colours glide (RGB) to an accent taken from the active artwork
   (`MediaAccentExtractor`, `ColorExtract.js`); switch in *Settings > Idle & Layout > Colours from the artwork*.
   `idleMediaMiniSeconds` was removed (the player no longer times out).
@@ -23,6 +28,13 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   version label in *Settings > About*.
 
 ### Changed
+- Hovered idle spacing: the expanded height was computed from the 30 px pill height although the header is shorter, so
+  the surplus sat between the clock and the date. It now uses the real header height (22 px) and the edge inset default
+  is 8 px. A stored inset of 4 (the old default) is raised to 8 by settings migration 2 to 3.
+- The dashboard is exactly as tall as its content; the gauge row follows the popup width. The `dashboardPopupHeight`
+  preference was removed (an old value in `settings.json` is ignored).
+- The idle media state is no longer a separate "media" mode; `idleMediaMiniSeconds`, `idleMediaWidth` and
+  `idleMediaHeight` are gone.
 - Hyprland support is the **Lua config only** (Hyprland 0.55+). Shortcuts and keyboard layouts are applied with
   `hyprctl eval`; files are `keybinds.lua`, `input.lua`, `autostart.lua` in `~/.config/dynoshell/`.
 - `qs ipc` calls use `-c dynoshell` (installed) or `-p <dir>`.

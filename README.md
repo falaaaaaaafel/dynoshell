@@ -87,8 +87,9 @@ second one. Turn the switch off to stop recording; use the Clear button in the I
 ## Idle HUD and mini media
 
 The idle Island shows a level bar when volume or brightness changes. While a media player has a track (playing or
-paused) it shows a mini player: round artwork on the left, title and artist, a waveform on the right (hover shows the
-clock). The pill module gets the same artwork and waveform as a small item. When *Colours from the artwork* is on,
+paused) the idle surface grows to show a round cover on its left end and a waveform on its right end, with the usual
+clock in between (hovering shows the same layout, scaled). The pill module gets the cover and the waveform on its ends.
+The gap between the cover and the surface edge is *Cover padding* in Settings. When *Colours from the artwork* is on,
 the pill-module and dashboard content colours glide to an accent taken from the current artwork. All of this can be
 switched off in *Settings > Idle & Layout*.
 

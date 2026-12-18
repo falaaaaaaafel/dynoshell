@@ -61,6 +61,31 @@ PanelWindow {
         }
     }
 
+    // While a popup is open DynoShell owns the pointer and the keyboard: no
+    // application receives clicks or keys. The first click outside DynoShell's
+    // windows closes the popups and hands input back to the active
+    // application (that click is consumed by the compositor). The Settings
+    // window is full screen and closes on its own backdrop, so it is left out.
+    PopupInputGrab {
+        id: popupInputGrab
+
+        windows: [panel, notificationOverlayWindow]
+
+        wanted:
+            !panel.settingsWindowOpen
+            && (
+                panel.activePopup !== ""
+                || island.wifiPasswordDialogOpen
+                || island.notificationCentrePopupOpen
+            )
+
+        onDismissed: {
+            panel.activePopup = ""
+            island.closeModules()
+            island.closeNotificationCentrePopup()
+        }
+    }
+
     exclusionMode: ExclusionMode.Ignore
 
     // =================================
@@ -662,9 +687,19 @@ PanelWindow {
         WlrLayershell.layer:
             WlrLayer.Overlay
 
-        // No keyboard focus stealing.
+        // The banner never takes the keyboard; the open notification centre
+        // does (on demand), so Escape can close it.
         WlrLayershell.keyboardFocus:
-            WlrKeyboardFocus.None
+            island.notificationCentrePopupOpen
+            ? WlrKeyboardFocus.OnDemand
+            : WlrKeyboardFocus.None
+
+        Shortcut {
+            sequence: "Escape"
+            enabled: island.notificationCentrePopupOpen
+
+            onActivated: island.closeNotificationCentrePopup()
+        }
 
         // =================================
         // INPUT MASK

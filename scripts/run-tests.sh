@@ -62,10 +62,11 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     done
 
     run "canvas: media accent" python3 -I tests/harness/media_accent_test.py --python "$QTPY"
+    run "service: popup input grab" python3 -I tests/harness/popup_grab_test.py --python "$QTPY"
 else
-    SKIPPED=$((SKIPPED + 7))
+    SKIPPED=$((SKIPPED + 8))
     SKIPS+=("harness and service tests (PySide6 not available; set QTPY)")
-    echo "SKIPPED: PySide6 not available - 7 harness checks did not run."
+    echo "SKIPPED: PySide6 not available - 8 harness checks did not run."
 fi
 
 for script in scripts/*.sh; do
