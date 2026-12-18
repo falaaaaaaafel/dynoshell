@@ -55,11 +55,12 @@ var SCHEMA = [
     { k: "weatherWindSpeedUnit", t: "string", d: "kmh", oneOf: ["kmh", "ms", "mph", "kn"] },
 
     { k: "dashboardPopupWidth", t: "int", d: 460, min: 360, max: 640 },
-    { k: "dashboardPopupHeight", t: "int", d: 440, min: 360, max: 800 },
+    { k: "dashboardPopupHeight", t: "int", d: 560, min: 400, max: 800 },
     { k: "spotlightPopupWidth", t: "int", d: 560, min: 420, max: 800 },
     { k: "spotlightPopupHeight", t: "int", d: 500, min: 360, max: 900 },
     { k: "spotlightPopupMatchModuleWidth", t: "bool", d: true },
 
     // Saved profiles: one JSON object { name: values } (see ConfigStore.js).
+    { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "profilesJson", t: "string", d: "{}", maxLength: 65536 }
 ]

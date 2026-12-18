@@ -18,6 +18,7 @@ Item {
 
     // Configuration page (reset, export / import, profiles).
     property var configManager: null
+    property var keybindingsManager: null
     property string configDirectory: ""
 
     signal closeRequested()
@@ -36,6 +37,7 @@ Item {
         { id: "animation", label: "Animation", icon: "animation" },
         { id: "popups", label: "Popups", icon: "popups" },
         { id: "shadow", label: "Shadows", icon: "shadow" },
+        { id: "keybindings", label: "Keybindings", icon: "keybindings" },
         { id: "config", label: "Configuration", icon: "general" },
         { id: "about", label: "About", icon: "about" }
     ]
@@ -401,6 +403,9 @@ Item {
 
                     : root.currentPage === "shadow"
                     ? shadowPage
+
+                    : root.currentPage === "keybindings"
+                    ? keybindingsPage
 
                     : root.currentPage === "config"
                     ? configPage
@@ -1291,6 +1296,16 @@ Item {
     // =================================
     // ABOUT PAGE
     // =================================
+
+    Component {
+        id: keybindingsPage
+
+        KeybindingsPage {
+            settings: root.settings
+            keybindingsManager: root.keybindingsManager
+            configDirectory: root.configDirectory
+        }
+    }
 
     Component {
         id: configPage

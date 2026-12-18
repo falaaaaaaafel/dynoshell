@@ -1,0 +1,284 @@
+.pragma library
+
+// Keyboard shortcuts for shell actions. A shortcut is stored as text such as
+// "SUPER+SHIFT+space" and turned into Hyprland bindings that call the shell's
+// IPC (`qs ipc call ...`). Everything here is pure and unit-tested.
+
+// Fixed command table: user text never becomes part of a command, only a
+// validated shortcut does.
+var ACTIONS = [
+    { id: "spotlight", label: "Spotlight", ipc: ["island", "toggle", "spotlight"], suggested: "SUPER+space" },
+    { id: "control-centre", label: "Control Centre", ipc: ["island", "toggle", "control-centre"], suggested: "SUPER+C" },
+    { id: "dashboard", label: "System dashboard", ipc: ["island", "toggle", "dashboard"], suggested: "SUPER+D" },
+    { id: "calendar", label: "Calendar", ipc: ["island", "toggle", "calendar"], suggested: "" },
+    { id: "weather", label: "Weather", ipc: ["island", "toggle", "weather"], suggested: "" },
+    { id: "power", label: "Power menu", ipc: ["island", "toggle", "power"], suggested: "" },
+    { id: "input", label: "Emoji and clipboard", ipc: ["island", "toggle", "input"], suggested: "SUPER+period" },
+    { id: "close", label: "Close popups", ipc: ["island", "close"], suggested: "" },
+    { id: "settings", label: "Settings", ipc: ["island", "settings"], suggested: "" },
+    { id: "dnd", label: "Do Not Disturb", ipc: ["toggles", "dnd"], suggested: "" },
+    { id: "caffeine", label: "Caffeine", ipc: ["toggles", "caffeine"], suggested: "" },
+    { id: "screenshot", label: "Screenshot", ipc: ["toggles", "screenshot"], suggested: "" },
+    { id: "recording", label: "Screen recording", ipc: ["toggles", "recording"], suggested: "" },
+    { id: "darkmode", label: "Dark mode", ipc: ["toggles", "darkmode"], suggested: "" }
+]
+
+var MODIFIERS = ["SUPER", "SHIFT", "CTRL", "ALT"]
+
+var NAMED_KEYS = {
+    space: "space", return: "Return", enter: "Return", tab: "Tab", escape: "Escape",
+    esc: "Escape", left: "left", right: "right", up: "up", down: "down",
+    comma: "comma", period: "period", slash: "slash", grave: "grave",
+    minus: "minus", equal: "equal", print: "Print",
+    backspace: "BackSpace", delete: "Delete", home: "Home", end: "End",
+    pageup: "Prior", pagedown: "Next"
+}
+
+function actionIds() {
+    return ACTIONS.map(function (a) { return a.id })
+}
+
+function action(id) {
+    for (var i = 0; i < ACTIONS.length; ++i)
+        if (ACTIONS[i].id === id)
+            return ACTIONS[i]
+
+    return null
+}
+
+// Canonical form ("SUPER+SHIFT+space"), or "" when the text is not a valid
+// shortcut. Modifiers are ordered SUPER, SHIFT, CTRL, ALT.
+function normalizeSpec(text) {
+    var parts = String(text || "").split("+").map(function (p) { return p.trim() })
+
+    if (parts.length < 2 || parts.some(function (p) { return p === "" }))
+        return ""
+
+    var keyPart = parts[parts.length - 1]
+    var mods = parts.slice(0, -1).map(function (m) { return m.toUpperCase() })
+
+    mods = mods.map(function (m) { return m === "WIN" || m === "META" || m === "MOD4" ? "SUPER" : m === "CONTROL" ? "CTRL" : m })
+
+    for (var i = 0; i < mods.length; ++i)
+        if (MODIFIERS.indexOf(mods[i]) < 0 || mods.indexOf(mods[i]) !== i)
+            return ""
+
+    var lower = keyPart.toLowerCase()
+    var key
+
+    if (/^[a-z]$/.test(lower))
+        key = lower.toUpperCase()
+    else if (/^[0-9]$/.test(lower))
+        key = lower
+    else if (/^f([1-9]|1[0-2])$/.test(lower))
+        key = lower.toUpperCase()
+    else if (Object.prototype.hasOwnProperty.call(NAMED_KEYS, lower))
+        key = NAMED_KEYS[lower]
+    else if (/^XF86[A-Za-z]+$/.test(keyPart))
+        key = keyPart
+    else
+        return ""
+
+    mods.sort(function (a, b) { return MODIFIERS.indexOf(a) - MODIFIERS.indexOf(b) })
+
+    return mods.concat([key]).join("+")
+}
+
+// {id: spec} from stored JSON; unknown actions and invalid shortcuts dropped.
+function parseBindings(text) {
+    var raw
+
+    try {
+        raw = JSON.parse(String(text || "{}"))
+    } catch (e) {
+        return {}
+    }
+
+    var out = {}
+
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        return out
+
+    ACTIONS.forEach(function (a) {
+        if (Object.prototype.hasOwnProperty.call(raw, a.id)) {
+            var spec = normalizeSpec(raw[a.id])
+            if (spec !== "")
+                out[a.id] = spec
+        }
+    })
+
+    return out
+}
+
+function serialize(bindings) {
+    var ordered = {}
+
+    ACTIONS.forEach(function (a) {
+        if (bindings[a.id])
+            ordered[a.id] = bindings[a.id]
+    })
+
+    return JSON.stringify(ordered)
+}
+
+// Which other action already uses this shortcut ("" if none).
+function conflictWith(bindings, id, spec) {
+    for (var other in bindings)
+        if (other !== id && bindings[other] === spec)
+            return other
+
+    return ""
+}
+
+// Returns { ok, text, error }; text is the new stored JSON.
+function setBinding(text, id, input) {
+    if (!action(id))
+        return { ok: false, text: text, error: "Unknown action." }
+
+    var bindings = parseBindings(text)
+    var raw = String(input || "").trim()
+
+    if (raw === "") {
+        delete bindings[id]
+        return { ok: true, text: serialize(bindings), error: "" }
+    }
+
+    var spec = normalizeSpec(raw)
+
+    if (spec === "")
+        return { ok: false, text: text, error: "Use modifiers and a key, e.g. SUPER+SHIFT+space." }
+
+    var clash = conflictWith(bindings, id, spec)
+
+    if (clash !== "")
+        return { ok: false, text: text, error: spec + " is already used by " + action(clash).label + "." }
+
+    bindings[id] = spec
+
+    return { ok: true, text: serialize(bindings), error: "" }
+}
+
+function suggested() {
+    var out = {}
+
+    ACTIONS.forEach(function (a) { if (a.suggested) out[a.id] = a.suggested })
+
+    return serialize(out)
+}
+
+// "SUPER+SHIFT+space" -> "SUPER SHIFT, space" (Hyprland mods, key).
+function hyprKeys(spec) {
+    var parts = spec.split("+")
+
+    return parts.slice(0, -1).join(" ") + ", " + parts[parts.length - 1]
+}
+
+function ipcCommand(id) {
+    var a = action(id)
+
+    return a ? ["qs", "ipc", "call"].concat(a.ipc) : null
+}
+
+// `bind = SUPER, space, exec, qs ipc call island toggle spotlight`
+function bindLine(id, spec) {
+    var command = ipcCommand(id)
+
+    return command ? "bind = " + hyprKeys(spec) + ", exec, " + command.join(" ") : ""
+}
+
+// Content of keybinds.conf (sourced from hyprland.conf).
+function confText(bindings) {
+    var lines = [
+        "# Generated by DynoShell (Settings > Keybindings). Do not edit by hand.",
+        "# Add to hyprland.conf:  source = ~/.config/dynoshell/keybinds.conf"
+    ]
+
+    ACTIONS.forEach(function (a) {
+        if (bindings[a.id])
+            lines.push(bindLine(a.id, bindings[a.id]))
+    })
+
+    return lines.join("\n") + "\n"
+}
+
+// argv lists that bring a running Hyprland from `previous` to `next`.
+// Unbinding first lets a changed or removed shortcut stop working at once.
+function liveCommands(previous, next) {
+    var commands = []
+
+    ACTIONS.forEach(function (a) {
+        var before = previous[a.id] || ""
+        var after = next[a.id] || ""
+
+        if (before === after)
+            return
+
+        if (before !== "")
+            commands.push(["hyprctl", "keyword", "unbind", hyprKeys(before).replace(", ", ",")])
+
+        if (after !== "")
+            commands.push([
+                "hyprctl", "keyword", "bind",
+                hyprKeys(after).replace(", ", ",") + ",exec," + ipcCommand(a.id).join(" ")
+            ])
+    })
+
+    return commands
+}
+
+// At shell start Hyprland may already hold the same bindings (from the
+// generated file), so each one is unbound before it is bound: no duplicates.
+function startupCommands(bindings) {
+    var commands = []
+
+    ACTIONS.forEach(function (a) {
+        if (!bindings[a.id])
+            return
+
+        var keys = hyprKeys(bindings[a.id]).replace(", ", ",")
+
+        commands.push(["hyprctl", "keyword", "unbind", keys])
+        commands.push(["hyprctl", "keyword", "bind", keys + ",exec," + ipcCommand(a.id).join(" ")])
+    })
+
+    return commands
+}
+
+// Qt key codes -> shortcut text, for the "press a shortcut" field.
+var QT_MODS = { SHIFT: 0x02000000, CTRL: 0x04000000, ALT: 0x08000000, META: 0x10000000 }
+
+var QT_NAMED = {
+    0x20: "space", 0x01000004: "Return", 0x01000005: "Return", 0x01000001: "Tab",
+    0x01000012: "left", 0x01000013: "up", 0x01000014: "right", 0x01000015: "down",
+    0x2c: "comma", 0x2e: "period", 0x2f: "slash", 0x60: "grave", 0x2d: "minus",
+    0x3d: "equal", 0x01000009: "Print"
+}
+
+// Returns "" for a lone modifier or an unsupported key.
+function specFromQtKey(key, modifiers) {
+    var name = ""
+
+    if (key >= 0x41 && key <= 0x5a)
+        name = String.fromCharCode(key)
+    else if (key >= 0x30 && key <= 0x39)
+        name = String.fromCharCode(key)
+    else if (key >= 0x01000030 && key <= 0x0100003b)
+        name = "F" + (key - 0x01000030 + 1)
+    else if (Object.prototype.hasOwnProperty.call(QT_NAMED, key))
+        name = QT_NAMED[key]
+
+    if (name === "")
+        return ""
+
+    var mods = []
+
+    if (modifiers & QT_MODS.META) mods.push("SUPER")
+    if (modifiers & QT_MODS.SHIFT) mods.push("SHIFT")
+    if (modifiers & QT_MODS.CTRL) mods.push("CTRL")
+    if (modifiers & QT_MODS.ALT) mods.push("ALT")
+
+    if (mods.length === 0)
+        return ""
+
+    return normalizeSpec(mods.concat([name]).join("+"))
+}

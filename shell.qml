@@ -200,6 +200,11 @@ PanelWindow {
         function recording(): void {
             controlCentreManager.toggleQuickRecording()
         }
+
+        function darkmode(): void {
+            userPreferences.appearanceMode =
+                userPreferences.appearanceMode === "light" ? "dark" : "light"
+        }
     }
 
     // =================================
@@ -253,7 +258,7 @@ PanelWindow {
             preferencesSaveTimer.restart()
 
         onLoaded:
-            configManager.normalizeLoaded()
+            configBackend.normalizeLoaded()
 
         // First run: write the defaults so the file exists.
         onLoadFailed: error => {
@@ -326,7 +331,7 @@ PanelWindow {
             property string weatherWindSpeedUnit: "kmh"
 
             property int dashboardPopupWidth: 460
-            property int dashboardPopupHeight: 440
+            property int dashboardPopupHeight: 560
 
             property int spotlightPopupWidth: 560
             property int spotlightPopupHeight: 500
@@ -334,11 +339,26 @@ PanelWindow {
             property bool spotlightPopupMatchModuleWidth: true
 
             property string profilesJson: "{}"
+            property string keybindingsJson: "{}"
         }
     }
 
+    KeybindingsManager {
+        id: keybindingsBackend
+
+        bindingsText: userPreferences.keybindingsJson
+
+        configDirectory: panel.configDirectory
+
+        // Only once the config directory exists (see configPrepare).
+        ready: preferencesFile.path !== ""
+
+        onBindingsEdited: text =>
+            userPreferences.keybindingsJson = text
+    }
+
     ConfigManager {
-        id: configManager
+        id: configBackend
 
         preferences: userPreferences
 
@@ -362,12 +382,12 @@ PanelWindow {
         stdout: StdioCollector {
             id: importOutput
 
-            onStreamFinished: configManager.importText(importOutput.text)
+            onStreamFinished: configBackend.importText(importOutput.text)
         }
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0)
-                configManager.report("No import.json found in " + panel.configDirectory + ".", true)
+                configBackend.report("No import.json found in " + panel.configDirectory + ".", true)
         }
     }
 
@@ -836,7 +856,8 @@ PanelWindow {
             settings: appSettings
             preferences: userPreferences
             capabilities: capabilityBackend
-            configManager: configManager
+            configManager: configBackend
+            keybindingsManager: keybindingsBackend
             configDirectory: panel.configDirectory
 
             onImportRequested:

@@ -258,7 +258,7 @@ function profileNames(text) {
 }
 
 // Profiles hold appearance and layout, not machine-specific or personal values.
-var PROFILE_EXCLUDED = ["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId"]
+var PROFILE_EXCLUDED = ["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson"]
 
 function profileValues(values, schema) {
     var out = {}

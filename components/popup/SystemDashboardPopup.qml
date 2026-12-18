@@ -1,6 +1,8 @@
 import QtQuick
 import "../animations/containers"
 import "../data/DashboardModel.js" as DashboardModel
+import "../data/SystemMetrics.js" as SystemMetrics
+import "../services"
 import "dashboard"
 
 Item {
@@ -12,6 +14,12 @@ Item {
     required property var systemActionsManager
 
     property bool active: false
+
+    // Live readings; polls only while the dashboard is open. Replaceable so
+    // tests and previews can feed fixed data.
+    property var metrics: SystemMetricsManager {
+        active: root.active
+    }
 
     property real sharedSurfaceParentRadius:
         settings.dashboardPopupRadius
@@ -72,8 +80,32 @@ Item {
             label: "GPU",
             value: DashboardModel.shortGpu(systemInfo.info.gpu),
             hint: ""
+        },
+        {
+            label: "Swap",
+            value: root.metrics.swapPercent === null
+                ? "None"
+                : Math.round(root.metrics.swapPercent) + "% used",
+            hint: ""
+        },
+        {
+            label: "Load average",
+            value: root.metrics.load === null
+                ? "--"
+                : root.metrics.load.map(v => v.toFixed(2)).join("  "),
+            hint: "1 · 5 · 15 min"
         }
     ]
+
+    readonly property string cpuLiveText:
+        root.metrics.cpuPercent === null
+        ? "--"
+        : Math.round(root.metrics.cpuPercent) + "%"
+
+    readonly property string cpuLiveDetail:
+        root.metrics.tempC === null
+        ? "No temperature sensor"
+        : Math.round(root.metrics.tempC) + " °C"
 
     // =================================
     // LAZY SNAPSHOT
@@ -365,7 +397,8 @@ Item {
                         - root.settings.dashboardPopupHeaderHeight
                         - identityCard.height
                         - informationGrid.height
-                        - root.settings.dashboardPopupCardSpacing * 4
+                        - liveRow.height
+                        - root.settings.dashboardPopupCardSpacing * 5
                     )
 
                 RingGauge {
@@ -420,6 +453,53 @@ Item {
                     lowIsBad: true
                     warnAt: 80
                     criticalAt: 90
+                }
+            }
+
+            // =================================
+            // LIVE METRICS
+            // =================================
+
+            Row {
+                id: liveRow
+
+                width: parent.width
+                height: 88
+
+                spacing: root.settings.dashboardPopupCardSpacing
+
+                MetricCard {
+                    width: (liveRow.width - liveRow.spacing) / 2
+                    height: liveRow.height
+
+                    radius: identityCard.radius
+
+                    settings: root.settings
+
+                    label: "CPU usage"
+                    value: root.cpuLiveText
+                    detail: root.cpuLiveDetail
+
+                    history: root.metrics.cpuHistory
+                    maxValue: 100
+                }
+
+                MetricCard {
+                    width: (liveRow.width - liveRow.spacing) / 2
+                    height: liveRow.height
+
+                    radius: identityCard.radius
+
+                    settings: root.settings
+
+                    label: "Network"
+                    value: "↓ " + SystemMetrics.formatRate(root.metrics.downBytes)
+                    detail: "↑ " + SystemMetrics.formatRate(root.metrics.upBytes)
+
+                    history: root.metrics.downHistory
+                    history2: root.metrics.upHistory
+                    maxValue: 0
+                    floor: 10240
                 }
             }
 
