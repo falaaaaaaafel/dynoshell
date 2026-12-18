@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reports which external programs Morph Shell can use. Detection only: it never
+# Reports which external programs DynoShell can use. Detection only: it never
 # installs packages or changes system files.
 #
 # "required" tools stop the shell from launching; every other tool only disables
@@ -21,7 +21,7 @@ check_command() {
     fi
 }
 
-printf 'Morph Shell dependency report\n'
+printf 'DynoShell dependency report\n'
 printf '=============================\n'
 
 printf '\nCore\n'

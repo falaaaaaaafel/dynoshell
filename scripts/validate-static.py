@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free static checks for the Morph Shell source tree.
+"""Dependency-free static checks for the DynoShell source tree.
 
 This is not a replacement for qmllint or a Quickshell runtime test.
 """
@@ -340,6 +340,42 @@ if total_bytes > BUDGET_BYTES:
         f'source tree is {total_bytes / 1048576:.1f} MiB (budget {BUDGET_BYTES // 1048576} MiB); '
         'did a third-party asset tree get vendored again?'
     )
+
+# 12. ConfigSchema.js must describe exactly the JsonAdapter in shell.qml
+# (names, types, defaults); every preference then has validation, reset and
+# profile support in one place.
+shell_source = (ROOT / 'shell.qml').read_text(encoding='utf-8')
+adapter_block = shell_source[shell_source.index('JsonAdapter {'):]
+adapter = {}
+for kind, name, default in re.findall(
+        r'^\s*property\s+(bool|int|real|string)\s+(\w+)\s*:\s*(.+?)\s*$', adapter_block, re.M):
+    adapter[name] = (kind, default)
+
+schema_source = (ROOT / 'components' / 'data' / 'ConfigSchema.js').read_text(encoding='utf-8')
+schema = {}
+for name, kind, default in re.findall(
+        r'\{\s*k:\s*"(\w+)",\s*t:\s*"(\w+)",\s*d:\s*("(?:[^"\\]|\\.)*"|[-\d.]+|true|false)', schema_source):
+    schema[name] = (kind, default)
+
+def _same_default(a: str, b: str) -> bool:
+    try:
+        return float(a) == float(b)
+    except ValueError:
+        return a == b
+
+for name, (kind, default) in adapter.items():
+    if name == 'schemaVersion':
+        continue
+    if name not in schema:
+        errors.append(f'shell.qml preference {name} is missing from ConfigSchema.js')
+    elif schema[name][0] != kind:
+        errors.append(f'{name}: type {kind} in shell.qml but {schema[name][0]} in ConfigSchema.js')
+    elif not _same_default(default, schema[name][1]):
+        errors.append(f'{name}: default {default} in shell.qml but {schema[name][1]} in ConfigSchema.js')
+
+for name in schema:
+    if name not in adapter:
+        errors.append(f'ConfigSchema.js entry {name} has no property in the shell.qml JsonAdapter')
 
 print(f'Project: {ROOT}')
 print(f'QML files: {len(qml_files)}')

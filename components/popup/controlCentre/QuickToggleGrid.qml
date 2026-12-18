@@ -29,6 +29,8 @@ Item {
 
         case "recording": return manager.quickToggleRecordingActive
 
+        case "darkmode": return settings.appearanceMode !== "light"
+
         default: return false
         }
     }
@@ -74,6 +76,11 @@ Item {
 
         case "localsend":
             manager.openQuickLocalSend()
+            break
+
+        case "darkmode":
+            settings.preferences.appearanceMode =
+                settings.appearanceMode === "light" ? "dark" : "light"
             break
         }
     }

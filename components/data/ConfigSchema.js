@@ -1,0 +1,64 @@
+.pragma library
+
+// Declarative description of every persisted preference: type, default and
+// constraints. It must list exactly the properties of the JsonAdapter in
+// shell.qml (same names, types and defaults); scripts/validate-static.py
+// enforces that, so there is one place to look when a preference is added.
+//
+//   t: "bool" | "int" | "real" | "string"
+//   d: default value
+//   min / max: numeric range (values outside are clamped)
+//   oneOf: allowed strings
+//   pattern: regular expression a string must match
+//   maxLength: longest accepted string
+
+var HHMM = "^([01]\\d|2[0-3]):[0-5]\\d$"
+
+var SCHEMA = [
+    { k: "osLogoId", t: "string", d: "cachyos", maxLength: 64 },
+    { k: "accentThemeId", t: "string", d: "amber", maxLength: 64 },
+    { k: "appearanceMode", t: "string", d: "dark", oneOf: ["dark", "light"] },
+
+    { k: "shadowEnabled", t: "bool", d: true },
+    { k: "shadowColor", t: "string", d: "#000000", pattern: "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+    { k: "shadowOpacity", t: "real", d: 0.28, min: 0, max: 1 },
+    { k: "shadowBlur", t: "real", d: 24, min: 0, max: 48 },
+    { k: "shadowSpread", t: "real", d: 0, min: 0, max: 16 },
+    { k: "shadowOffsetX", t: "real", d: 0, min: -24, max: 24 },
+    { k: "shadowOffsetY", t: "real", d: 8, min: -24, max: 24 },
+
+    { k: "topOffset", t: "int", d: 15, min: 8, max: 48 },
+    { k: "idleWindowGap", t: "int", d: 6, min: 0, max: 32 },
+    { k: "dashboardPopupGap", t: "int", d: 12, min: 0, max: 40 },
+    { k: "spotlightPopupGap", t: "int", d: 12, min: 0, max: 40 },
+    { k: "hoverContentScale", t: "real", d: 1.2, min: 1, max: 1.4 },
+    { k: "hoverContentVerticalInset", t: "int", d: 4, min: 0, max: 12 },
+    { k: "dateSpacing", t: "int", d: 0, min: 0, max: 12 },
+
+    { k: "animationsEnabled", t: "bool", d: true },
+    { k: "reducedMotion", t: "bool", d: false },
+    { k: "lowResourceMode", t: "bool", d: false },
+    { k: "motionSpeed", t: "real", d: 1.15, min: 0.5, max: 2 },
+    { k: "motionPreset", t: "string", d: "snappy", oneOf: ["snappy", "gentle-spring", "smooth", "custom", "reduced-motion"] },
+
+    { k: "dndScheduleEnabled", t: "bool", d: false },
+    { k: "dndScheduleStart", t: "string", d: "22:00", pattern: HHMM },
+    { k: "dndScheduleEnd", t: "string", d: "07:00", pattern: HHMM },
+    { k: "caffeineAutoStopMinutes", t: "int", d: 0, min: 0, max: 1440 },
+    { k: "controlCentreMediaLarge", t: "bool", d: false },
+    { k: "notificationMutedApps", t: "string", d: "[]", maxLength: 4096 },
+
+    { k: "weatherLocationName", t: "string", d: "Jakarta, Indonesia", maxLength: 64 },
+    { k: "weatherCountryCode", t: "string", d: "ID", pattern: "^([A-Za-z]{2})?$" },
+    { k: "weatherTemperatureUnit", t: "string", d: "celsius", oneOf: ["celsius", "fahrenheit"] },
+    { k: "weatherWindSpeedUnit", t: "string", d: "kmh", oneOf: ["kmh", "ms", "mph", "kn"] },
+
+    { k: "dashboardPopupWidth", t: "int", d: 460, min: 360, max: 640 },
+    { k: "dashboardPopupHeight", t: "int", d: 440, min: 360, max: 800 },
+    { k: "spotlightPopupWidth", t: "int", d: 560, min: 420, max: 800 },
+    { k: "spotlightPopupHeight", t: "int", d: 500, min: 360, max: 900 },
+    { k: "spotlightPopupMatchModuleWidth", t: "bool", d: true },
+
+    // Saved profiles: one JSON object { name: values } (see ConfigStore.js).
+    { k: "profilesJson", t: "string", d: "{}", maxLength: 65536 }
+]

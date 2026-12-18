@@ -5,6 +5,7 @@ import "../theme/PaletteCatalog.js" as PaletteCatalog
 import "../theme"
 import "../data/OsLogoCatalog.js" as OsLogoCatalog
 import "../popup"
+import "pages"
 
 Item {
     id: root
@@ -15,7 +16,12 @@ Item {
     // Optional: detected external programs (CapabilityManager).
     property var capabilities: null
 
+    // Configuration page (reset, export / import, profiles).
+    property var configManager: null
+    property string configDirectory: ""
+
     signal closeRequested()
+    signal importRequested()
 
     property string currentPage: "general"
 
@@ -30,6 +36,7 @@ Item {
         { id: "animation", label: "Animation", icon: "animation" },
         { id: "popups", label: "Popups", icon: "popups" },
         { id: "shadow", label: "Shadows", icon: "shadow" },
+        { id: "config", label: "Configuration", icon: "general" },
         { id: "about", label: "About", icon: "about" }
     ]
     readonly property real innerInset:
@@ -170,7 +177,7 @@ Item {
             x: root.innerInset + 14
             y: 25
 
-            text: "Dynamic Island"
+            text: "DynoShell"
 
             color: root.settings.popupColors.common.text
 
@@ -285,7 +292,7 @@ Item {
             x: root.mainContentX
             y: 56
 
-            text: "Customize your Dynamic Island experience."
+            text: "Customize your DynoShell experience."
 
             color: root.settings.popupColors.common.secondaryText
 
@@ -394,6 +401,9 @@ Item {
 
                     : root.currentPage === "shadow"
                     ? shadowPage
+
+                    : root.currentPage === "config"
+                    ? configPage
 
                     : aboutPage
             }
@@ -560,7 +570,7 @@ Item {
                 font.family: root.settings.fontFamily
                 width: parent.width
 
-                text: "Choose the operating system identity displayed on Dynamic Island."
+                text: "Choose the operating system identity displayed on the DynoShell island."
 
                 color: root.settings.popupColors.common.secondaryText
                 font.pixelSize: 10
@@ -1271,6 +1281,18 @@ Item {
     // =================================
 
     Component {
+        id: configPage
+
+        ConfigPage {
+            settings: root.settings
+            configManager: root.configManager
+            configDirectory: root.configDirectory
+
+            onImportRequested: root.importRequested()
+        }
+    }
+
+    Component {
         id: aboutPage
 
         Column {
@@ -1287,7 +1309,7 @@ Item {
 
             Text {
                 font.family: root.settings.fontFamily
-                text: "Morph Shell · Dynamic Island"
+                text: "DynoShell"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 13
             }
@@ -1305,7 +1327,7 @@ Item {
 
             Text {
                 font.family: root.settings.fontFamily
-                text: "Preferences are stored in settings.json."
+                text: "Preferences are stored in ~/.config/dynoshell/settings.json."
 
                 color: root.settings.popupColors.common.secondaryText
                 font.pixelSize: 10

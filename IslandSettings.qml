@@ -1020,6 +1020,11 @@ QtObject {
             id: "localsend",
             icon: "network",
             accessibleName: "LocalSend"
+        },
+        {
+            id: "darkmode",
+            icon: "darkmode",
+            accessibleName: "Dark Mode"
         }
     ]
 
@@ -1043,7 +1048,7 @@ QtObject {
         "systemd-inhibit",
         "--what=idle",
         "--mode=block",
-        "--who=Dynamic Island",
+        "--who=DynoShell",
         "--why=Prevent automatic idle",
         "sleep",
         "infinity"

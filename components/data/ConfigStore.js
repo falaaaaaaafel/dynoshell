@@ -1,0 +1,308 @@
+.pragma library
+
+// Pure logic of the configuration store: versioned schema migration,
+// validation and clamping, export/import text, and named profiles.
+// The schema (ConfigSchema.js) is passed in. No I/O; unit-tested with Node
+// (tests/unit/config-store.test.cjs).
+
+var SCHEMA_VERSION = 2
+var FORMAT = "dynoshell-settings"
+
+// MIGRATIONS[n] upgrades values written by schema version n to n + 1.
+//   1 -> 2: settings.json becomes a validated, versioned file; values were
+//           written by hand-edited or older builds, so nothing is renamed,
+//           only the version is raised and validation runs afterwards.
+var MIGRATIONS = {
+    1: function (values) { return values }
+}
+
+// Returns { values, from, to, applied } for values written by `version`.
+function migrate(values, version, migrations, target) {
+    var steps = migrations || MIGRATIONS
+    var goal = target === undefined ? SCHEMA_VERSION : target
+    var current = Number(version)
+    var result = shallowCopy(values)
+    var applied = 0
+
+    if (!isFinite(current) || current < 1)
+        current = 1
+
+    var from = current
+
+    while (current < goal) {
+        var step = steps[current]
+
+        if (typeof step !== "function")
+            break
+
+        result = step(result)
+        current++
+        applied++
+    }
+
+    return { values: result, from: from, to: current, applied: applied }
+}
+
+function shallowCopy(object) {
+    var copy = {}
+
+    for (var key in object)
+        copy[key] = object[key]
+
+    return copy
+}
+
+function defaults(schema) {
+    var values = {}
+
+    for (var i = 0; i < schema.length; ++i)
+        values[schema[i].k] = schema[i].d
+
+    return values
+}
+
+function findEntry(schema, key) {
+    for (var i = 0; i < schema.length; ++i)
+        if (schema[i].k === key)
+            return schema[i]
+
+    return null
+}
+
+// Coerces one value. Returns { ok, value, note }; when ok is false the
+// default is returned in `value`.
+function coerce(entry, raw) {
+    var fallback = { ok: false, value: entry.d }
+
+    if (entry.t === "bool") {
+        if (typeof raw === "boolean")
+            return { ok: true, value: raw }
+
+        return fallback
+    }
+
+    if (entry.t === "int" || entry.t === "real") {
+        var number = typeof raw === "number" ? raw : NaN
+
+        if (!isFinite(number))
+            return fallback
+
+        if (entry.t === "int")
+            number = Math.round(number)
+
+        var low = entry.min === undefined ? -Infinity : entry.min
+        var high = entry.max === undefined ? Infinity : entry.max
+        var clamped = Math.max(low, Math.min(high, number))
+
+        return { ok: true, value: clamped, note: clamped !== number ? "clamped" : "" }
+    }
+
+    if (entry.t === "string") {
+        if (typeof raw !== "string")
+            return fallback
+
+        if (entry.maxLength !== undefined && raw.length > entry.maxLength)
+            return fallback
+
+        if (entry.oneOf && entry.oneOf.indexOf(raw) < 0)
+            return fallback
+
+        if (entry.pattern && !new RegExp(entry.pattern).test(raw))
+            return fallback
+
+        return { ok: true, value: raw }
+    }
+
+    return fallback
+}
+
+// Keeps known keys only; invalid values fall back to their default.
+// Keys that are absent stay absent (a profile or import may be partial).
+// Returns { values, problems: [string] }.
+function validate(schema, values) {
+    var clean = {}
+    var problems = []
+
+    for (var key in values) {
+        var entry = findEntry(schema, key)
+
+        if (!entry) {
+            if (key !== "schemaVersion")
+                problems.push("Unknown setting ignored: " + key)
+
+            continue
+        }
+
+        var result = coerce(entry, values[key])
+
+        if (!result.ok)
+            problems.push("Invalid value for " + key + "; using the default.")
+        else if (result.note === "clamped")
+            problems.push("Value for " + key + " was out of range and was clamped.")
+
+        clean[key] = result.value
+    }
+
+    return { values: clean, problems: problems }
+}
+
+// Values that differ from the given current values.
+function changedValues(current, next) {
+    var changed = {}
+
+    for (var key in next)
+        if (current[key] !== next[key])
+            changed[key] = next[key]
+
+    return changed
+}
+
+// =================================
+// EXPORT / IMPORT
+// =================================
+
+function exportText(values, schema) {
+    var out = {}
+
+    for (var i = 0; i < schema.length; ++i) {
+        var key = schema[i].k
+
+        if (values[key] !== undefined)
+            out[key] = values[key]
+    }
+
+    return JSON.stringify({
+        format: FORMAT,
+        schemaVersion: SCHEMA_VERSION,
+        values: out
+    }, null, 2)
+}
+
+// Returns { ok, error, values, problems, migratedFrom }.
+function importText(text, schema, migrations) {
+    var parsed
+
+    try {
+        parsed = JSON.parse(String(text || ""))
+    } catch (error) {
+        return { ok: false, error: "The file is not valid JSON.", values: {}, problems: [] }
+    }
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+        return { ok: false, error: "Unexpected file content.", values: {}, problems: [] }
+
+    var version = parsed.schemaVersion
+    var payload = parsed.values
+
+    // A bare settings.json (flat object written by the adapter) is accepted too.
+    if (parsed.format === undefined && payload === undefined) {
+        payload = parsed
+        version = parsed.schemaVersion === undefined ? 1 : parsed.schemaVersion
+    } else if (parsed.format !== FORMAT || !payload || typeof payload !== "object") {
+        return { ok: false, error: "This is not a DynoShell settings file.", values: {}, problems: [] }
+    }
+
+    if (Number(version) > SCHEMA_VERSION)
+        return {
+            ok: false,
+            error: "The file was written by a newer DynoShell (schema " + version + ").",
+            values: {},
+            problems: []
+        }
+
+    var migrated = migrate(payload, version, migrations)
+    var checked = validate(schema, migrated.values)
+
+    return {
+        ok: true,
+        error: "",
+        values: checked.values,
+        problems: checked.problems,
+        migratedFrom: migrated.from
+    }
+}
+
+// =================================
+// PROFILES  (stored as one JSON object string: { name: values })
+// =================================
+
+function parseProfiles(text) {
+    try {
+        var parsed = JSON.parse(String(text || "{}"))
+
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+            return {}
+
+        var profiles = {}
+
+        for (var name in parsed)
+            if (validProfileName(name) && parsed[name] && typeof parsed[name] === "object")
+                profiles[name] = parsed[name]
+
+        return profiles
+    } catch (error) {
+        return {}
+    }
+}
+
+function validProfileName(name) {
+    var text = String(name === undefined ? "" : name)
+
+    return text.length > 0 && text.length <= 32 && text === text.trim() && !/[\u0000-\u001f]/.test(text)
+}
+
+function profileNames(text) {
+    return Object.keys(parseProfiles(text)).sort(function (a, b) {
+        return a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0
+    })
+}
+
+// Profiles hold appearance and layout, not machine-specific or personal values.
+var PROFILE_EXCLUDED = ["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId"]
+
+function profileValues(values, schema) {
+    var out = {}
+
+    for (var i = 0; i < schema.length; ++i) {
+        var key = schema[i].k
+
+        if (PROFILE_EXCLUDED.indexOf(key) < 0 && values[key] !== undefined)
+            out[key] = values[key]
+    }
+
+    return out
+}
+
+// Returns { ok, error, text }.
+function saveProfile(text, name, values, schema) {
+    var trimmed = String(name === undefined ? "" : name).trim()
+
+    if (!validProfileName(trimmed))
+        return { ok: false, error: "Use 1 to 32 characters for the profile name.", text: String(text || "{}") }
+
+    var profiles = parseProfiles(text)
+
+    profiles[trimmed] = profileValues(values, schema)
+
+    return { ok: true, error: "", text: JSON.stringify(profiles) }
+}
+
+function deleteProfile(text, name) {
+    var profiles = parseProfiles(text)
+
+    delete profiles[name]
+
+    return JSON.stringify(profiles)
+}
+
+// Returns { ok, error, values, problems }.
+function profileForApply(text, name, schema) {
+    var profiles = parseProfiles(text)
+
+    if (!profiles[name])
+        return { ok: false, error: "No such profile.", values: {}, problems: [] }
+
+    var checked = validate(schema, profiles[name])
+
+    return { ok: true, error: "", values: checked.values, problems: checked.problems }
+}

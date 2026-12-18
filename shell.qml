@@ -206,14 +206,60 @@ PanelWindow {
     // PERSISTENT USER PREFERENCES
     // =================================
 
+    // Preferences live outside the source tree so upgrades never touch them:
+    //   $XDG_CONFIG_HOME/dynoshell/settings.json  (default ~/.config/dynoshell)
+    readonly property string configDirectory:
+        (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
+        + "/dynoshell"
+
+    // Creates the directory and, once, copies the settings.json that older
+    // builds wrote next to shell.qml. The file is opened only afterwards.
+    Process {
+        id: configPrepare
+
+        command: [
+            "sh", "-c",
+            'mkdir -p "$1"; [ -f "$1/settings.json" ] || cp "$2" "$1/settings.json" 2>/dev/null; exit 0',
+            "sh",
+            panel.configDirectory,
+            Quickshell.shellPath("settings.json")
+        ]
+
+        running: true
+
+        onExited: preferencesFile.path = panel.configDirectory + "/settings.json"
+    }
+
+    // Writes are debounced (a slider drag changes a value many times a
+    // second) and FileView replaces the file atomically.
+    Timer {
+        id: preferencesSaveTimer
+
+        interval: 400
+        repeat: false
+
+        onTriggered: preferencesFile.writeAdapter()
+    }
+
     FileView {
         id: preferencesFile
 
-        path:
-            Quickshell.shellPath("settings.json")
+        // Set by configPrepare once the directory exists.
+        path: ""
+
+        atomicWrites: true
 
         onAdapterUpdated:
-            writeAdapter()
+            preferencesSaveTimer.restart()
+
+        onLoaded:
+            configManager.normalizeLoaded()
+
+        // First run: write the defaults so the file exists.
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound)
+                preferencesSaveTimer.restart()
+        }
 
         onSaveFailed: error => {
             console.warn(
@@ -226,7 +272,8 @@ PanelWindow {
         JsonAdapter {
             id: userPreferences
 
-            property int schemaVersion: 1
+            // Raised by ConfigManager after migrating an older file.
+            property int schemaVersion: 2
             property string osLogoId: "cachyos"
 
             property string accentThemeId: "amber"
@@ -284,6 +331,42 @@ PanelWindow {
             property int spotlightPopupHeight: 500
 
             property bool spotlightPopupMatchModuleWidth: true
+
+            property string profilesJson: "{}"
+        }
+    }
+
+    ConfigManager {
+        id: configManager
+
+        preferences: userPreferences
+
+        onExportReady: text => exportFile.setText(text)
+    }
+
+    // Export target; import reads import.json from the same directory.
+    FileView {
+        id: exportFile
+
+        path: panel.configDirectory + "/export.json"
+
+        atomicWrites: true
+    }
+
+    Process {
+        id: importReader
+
+        command: ["cat", panel.configDirectory + "/import.json"]
+
+        stdout: StdioCollector {
+            id: importOutput
+
+            onStreamFinished: configManager.importText(importOutput.text)
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                configManager.report("No import.json found in " + panel.configDirectory + ".", true)
         }
     }
 
@@ -746,6 +829,11 @@ PanelWindow {
             settings: appSettings
             preferences: userPreferences
             capabilities: capabilityBackend
+            configManager: configManager
+            configDirectory: panel.configDirectory
+
+            onImportRequested:
+                importReader.running = true
 
             onCloseRequested:
                 panel.settingsWindowOpen = false

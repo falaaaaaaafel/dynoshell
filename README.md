@@ -1,6 +1,6 @@
-# Morph Shell / Dynamic Island
+# DynoShell
 
-A [Quickshell](https://quickshell.org) (QML) desktop shell with a compact "Dynamic Island" bar, popups
+A [Quickshell](https://quickshell.org) (QML) desktop shell with a compact "island" bar, popups
 (dashboard, spotlight, calendar, weather, power, input, control centre), a notification centre and a
 built-in Settings window.
 
@@ -18,7 +18,7 @@ or install it (keeps a timestamped backup of the previous install and carries yo
 
 ```sh
 scripts/check-dependencies.sh   # report only, installs nothing
-scripts/install.sh              # -> ~/.config/quickshell/dynamic-island-lab
+scripts/install.sh              # -> ~/.config/quickshell/dynoshell
 ```
 
 `MacTahoe-blue` (see `//@ pragma IconTheme` in `shell.qml`) is a **system** icon theme used for tray and

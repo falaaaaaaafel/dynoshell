@@ -14,14 +14,15 @@ Item {
 
     height: settings.controlCentreMediaHeight
 
-    // Large card: artwork becomes a blurred, darkened full-card background
-    // and the content sits on top of it. Compact card: thumbnail only.
+    // Both sizes draw the artwork as a blurred, darkened, rounded card
+    // background with the content on top. The large card additionally uses a
+    // bigger thumbnail and stacks its content.
     readonly property bool large: settings.controlCentreMediaLarge
 
     // Over artwork the palette is not guaranteed to contrast, so text and
     // controls switch to fixed light colours on the dark scrim.
     readonly property bool overArtwork:
-        large && backgroundArtwork.status === Image.Ready
+        backgroundArtwork.status === Image.Ready
 
     readonly property color primaryText:
         overArtwork
@@ -77,7 +78,7 @@ Item {
         clip: true
 
         // =================================
-        // BACKGROUND ARTWORK (large card only)
+        // BACKGROUND ARTWORK
         // =================================
 
         Image {
@@ -87,10 +88,7 @@ Item {
 
             visible: false
 
-            source:
-                root.large
-                ? root.manager.mediaTrackArtUrl
-                : ""
+            source: root.manager.mediaTrackArtUrl
 
             sourceSize: Qt.size(width, height)
             fillMode: Image.PreserveAspectCrop

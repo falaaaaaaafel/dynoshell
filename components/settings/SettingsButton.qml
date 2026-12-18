@@ -1,0 +1,59 @@
+import QtQuick
+
+// Pill button for settings actions. `danger` tints it with the error colour.
+Rectangle {
+    id: root
+
+    required property var settings
+    required property string label
+
+    property bool danger: false
+    property bool prominent: false
+
+    signal clicked()
+
+    implicitWidth: labelText.implicitWidth + 28
+    implicitHeight: 34
+
+    radius: height / 2
+
+    color:
+        hover.hovered
+        ? root.settings.popupColors.common.hover
+        : root.prominent
+          ? root.settings.popupColors.common.accentContainer
+          : root.settings.popupColors.common.surfaceContainerHigh
+
+    opacity: root.enabled ? 1 : 0.45
+
+    Text {
+        id: labelText
+
+        anchors.centerIn: parent
+
+        text: root.label
+
+        color:
+            root.danger
+            ? root.settings.popupColors.common.error
+            : root.prominent
+              ? root.settings.popupColors.common.onAccentContainer
+              : root.settings.popupColors.common.text
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+        font.weight: Font.Medium
+    }
+
+    HoverHandler {
+        id: hover
+
+        cursorShape: Qt.PointingHandCursor
+    }
+
+    TapHandler {
+        enabled: root.enabled
+
+        onTapped: root.clicked()
+    }
+}
