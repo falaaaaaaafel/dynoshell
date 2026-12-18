@@ -23,6 +23,20 @@
 | X11 | Not supported/verified | Current architecture relies on Wayland-specific APIs |
 | ARM64 | Not tested | Quickshell/Qt build and dependency availability |
 
+## Minimum versions
+
+What the code relies on. "Verified" would mean run live; nothing below has been run on a live system by the
+developers of this release candidate, so each line states where the requirement comes from.
+
+| Component | Needed | Source of the requirement |
+|---|---|---|
+| Hyprland | 0.55 or newer, **Lua configuration** (`hyprland.lua`); hyprlang `hyprland.conf` is not supported | `hyprctl eval` / `hl.bind` / `hl.unbind` (Hyprland wiki); API names not run live |
+| Quickshell | 0.3.x | development baseline |
+| Qt | 6.12.x | development baseline |
+| Mako | 1.8 or newer | `makoctl list`, `history`, `mode -a/-r`, `invoke` appear in the 1.8 man page; `list -j` is not documented there (see docs/MAKO.md) |
+| cliphist | any; `list -fields` is used when supported, otherwise plain `cliphist list` | fallback in `InputManager` (mock level) |
+| `ps` (procps) | any | detects a clipboard watcher you already run |
+
 ## Hardware and display matrix
 
 No claims are made yet for Intel, AMD or NVIDIA performance, fractional scaling, portrait displays, mixed-DPI displays, or hot-plug behavior. The existing source creates a single Island composition. A multi-monitor implementation requires a screen identity/configuration model and shared service ownership before it can be considered supported.

@@ -415,6 +415,24 @@ print(f'IslandSettings properties: {len(setting_names)}')
 print(f'OS logos: {len(catalog_ids)}')
 print(f'Tree size: {total_bytes / 1048576:.1f} MiB')
 
+# 15b. External programs: CapabilityManager, scripts/check-dependencies.sh and
+# docs/COMPATIBILITY.md must name the same set, so the three cannot drift.
+capability_text = (ROOT / 'components/services/CapabilityManager.qml').read_text(encoding='utf-8')
+capability_names = set(re.findall(r'\{\s*name:\s*"([^"]+)"', capability_text))
+deps_text = (ROOT / 'scripts/check-dependencies.sh').read_text(encoding='utf-8')
+deps_names = set(re.findall(r'^check_command\s+(\S+)\s', deps_text, flags=re.M))
+# `qs` is required (not detectable from inside the shell); qmllint is development-only.
+deps_names -= {'qs', 'qmllint'}
+if capability_names != deps_names:
+    errors.append(
+        'CapabilityManager.qml and scripts/check-dependencies.sh differ: '
+        + ', '.join(sorted(capability_names ^ deps_names)))
+compat_text = (ROOT / 'docs/COMPATIBILITY.md').read_text(encoding='utf-8')
+for name in sorted(capability_names | deps_names):
+    if f'`{name}`' not in compat_text:
+        errors.append(f'docs/COMPATIBILITY.md does not list `{name}`')
+
+
 if warnings:
     for warning in warnings:
         print(f'WARN: {warning}')
@@ -427,3 +445,4 @@ if errors:
 
 print('Static validation passed.')
 print('Note: this does not parse or execute QML; run qmllint/qs on the target system.')
+

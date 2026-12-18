@@ -12,6 +12,7 @@ QtObject {
         { name: "hyprctl", feature: "Keyboard layouts" },
         { name: "hyprlock", feature: "Lock screen" },
         { name: "hyprshutdown", feature: "Log out" },
+        { name: "systemctl", feature: "Shut down and restart" },
         { name: "systemd-inhibit", feature: "Caffeine" },
         { name: "makoctl", feature: "Notifications and Do Not Disturb" },
         { name: "dbus-monitor", feature: "Live notification updates" },

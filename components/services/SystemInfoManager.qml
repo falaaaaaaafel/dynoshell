@@ -25,7 +25,7 @@ QtObject {
 
         "printf 'kernel=%s\\n' \"$(uname -r)\"",
 
-        "printf 'hostname=%s\\n' \"$(hostname)\"",
+        "printf 'hostname=%s\\n' \"$(uname -n)\"",
 
         "printf 'session=%s\\n' \"${XDG_CURRENT_DESKTOP:-${XDG_SESSION_DESKTOP:-Unknown}}\"",
 

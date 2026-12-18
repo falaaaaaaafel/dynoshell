@@ -294,7 +294,10 @@ Item {
     property bool clipboardLoading: false
     property string clipboardError: ""
 
-    function parseClipboardList(output) {
+    // Older cliphist versions have no `-fields`; the plain list is used then.
+    property bool clipboardPlainList: false
+
+    function parseClipboardList(output, plain) {
         const lines = String(output).split(/\r?\n/)
         const items = []
 
@@ -313,12 +316,12 @@ Item {
             let preview = ""
 
             // Three-column format: id, mime, preview.
-            if (fields.length >= 2) {
+            if (!plain && fields.length >= 2) {
                 mime = fields.shift()
                 preview = fields.join("\t")
             } else {
-                // Default cliphist format: id, preview.
-                preview = fields[0]
+                // Default cliphist format: id, preview (the preview may hold tabs).
+                preview = fields.join("\t")
             }
 
             items.push({
@@ -642,19 +645,23 @@ Item {
     Process {
         id: clipboardList
 
-        command: [
-            "cliphist",
-            "list",
-            "-fields",
-            "id,mime,preview"
-        ]
+        command: root.clipboardPlainList
+            ? ["cliphist", "list"]
+            : ["cliphist", "list", "-fields", "id,mime,preview"]
 
         stdout: StdioCollector {
             onStreamFinished:
-                root.parseClipboardList(this.text)
+                root.parseClipboardList(this.text, root.clipboardPlainList)
         }
 
         onExited: (exitCode, exitStatus) => {
+            // Retry once with the plain list, and remember it.
+            if (exitCode !== 0 && !root.clipboardPlainList) {
+                root.clipboardPlainList = true
+                clipboardList.running = true
+                return
+            }
+
             root.clipboardLoading = false
 
             if (exitCode !== 0) {
