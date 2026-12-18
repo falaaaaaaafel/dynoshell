@@ -32,7 +32,7 @@ var SCHEMA = [
     { k: "dashboardPopupGap", t: "int", d: 12, min: 0, max: 40 },
     { k: "spotlightPopupGap", t: "int", d: 12, min: 0, max: 40 },
     { k: "hoverContentScale", t: "real", d: 1.2, min: 1, max: 1.4 },
-    { k: "hoverContentVerticalInset", t: "int", d: 4, min: 0, max: 12 },
+    { k: "hoverContentVerticalInset", t: "int", d: 8, min: 0, max: 12 },
     { k: "dateSpacing", t: "int", d: 0, min: 0, max: 12 },
 
     { k: "animationsEnabled", t: "bool", d: true },

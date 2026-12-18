@@ -26,6 +26,11 @@ check(() => {
     assert.equal(r.from, 1); assert.equal(r.to, store.SCHEMA_VERSION); assert.equal(r.applied, store.SCHEMA_VERSION - 1);
 });
 check(() => assert.equal(store.migrate({}, store.SCHEMA_VERSION).applied, 0));
+// 2 -> 3: the old default edge inset (4) is raised to the new default (8); a chosen value stays.
+check(() => assert.equal(store.migrate({ hoverContentVerticalInset: 4 }, 2).values.hoverContentVerticalInset, 8));
+check(() => assert.equal(store.migrate({ hoverContentVerticalInset: 9 }, 2).values.hoverContentVerticalInset, 9));
+check(() => assert.equal(store.migrate({ hoverContentVerticalInset: 4 }, 3).values.hoverContentVerticalInset, 4));   // already current: untouched
+check(() => assert.equal('hoverContentVerticalInset' in store.migrate({}, 2).values, false));                       // absent stays absent
 check(() => assert.equal(store.migrate({}, 'junk').from, 1));
 check(() => {
     const steps = { 1: (v) => ({ ...v, renamed: v.old, old: undefined }), 2: (v) => ({ ...v, two: true }) };

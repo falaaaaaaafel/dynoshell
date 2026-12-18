@@ -456,7 +456,7 @@ QtObject {
 
     // Idle hover content geometry.
     property int hoverContentVerticalInset: root.preferences.hoverContentVerticalInset
-    property int hoverContentHeaderHeight: 24
+    property int hoverContentHeaderHeight: 22
 
     // Manual trim added to the computed optical balance (see IdleContent).
     property real hoverContentOpticalOffset: 0
@@ -477,7 +477,7 @@ QtObject {
    readonly property real expandedHeight:
     Math.ceil(
         (
-            pillHeight
+            hoverContentHeaderHeight
             + dateSpacing
             + Math.max(dateFontSize + 2, 12)
             + hoverContentVerticalInset * 2

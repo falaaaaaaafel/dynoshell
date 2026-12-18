@@ -329,7 +329,7 @@ PanelWindow {
             property int spotlightPopupGap: 12
 
             property real hoverContentScale: 1.20
-            property int hoverContentVerticalInset: 4
+            property int hoverContentVerticalInset: 8
             property int dateSpacing: 0
 
             property bool animationsEnabled: true

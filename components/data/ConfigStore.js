@@ -5,15 +5,27 @@
 // The schema (ConfigSchema.js) is passed in. No I/O; unit-tested with Node
 // (tests/unit/config-store.test.cjs).
 
-var SCHEMA_VERSION = 2
+var SCHEMA_VERSION = 3
 var FORMAT = "dynoshell-settings"
 
 // MIGRATIONS[n] upgrades values written by schema version n to n + 1.
 //   1 -> 2: settings.json becomes a validated, versioned file; values were
 //           written by hand-edited or older builds, so nothing is renamed,
 //           only the version is raised and validation runs afterwards.
+//   2 -> 3: the hovered idle surface spent 6 px of its height on the gap between
+//           the clock and the date and only 4 px on the edges. The default
+//           edge inset is now 7; a stored 4 (the old default) is raised to
+//           it, any other value was chosen by the user and is kept.
 var MIGRATIONS = {
-    1: function (values) { return values }
+    1: function (values) { return values },
+    2: function (values) {
+        var next = shallowCopy(values)
+
+        if (next.hoverContentVerticalInset === 4)
+            next.hoverContentVerticalInset = 8
+
+        return next
+    }
 }
 
 // Returns { values, from, to, applied } for values written by `version`.
