@@ -364,6 +364,11 @@ PanelWindow {
 
         configDirectory: panel.configDirectory
 
+        shellQmlPath: Quickshell.shellPath("shell.qml")
+        configHome:
+            Quickshell.env("XDG_CONFIG_HOME")
+            || (Quickshell.env("HOME") + "/.config")
+
         // Only once the config directory exists (see configPrepare).
         ready: preferencesFile.path !== ""
 
@@ -815,6 +820,7 @@ PanelWindow {
         id: inputService
 
         settings: appSettings
+        configDirectory: panel.configDirectory
     }
 
     SystemInfoManager {

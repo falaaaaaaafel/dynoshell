@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../data/Keybindings.js" as Keybindings
 
 Item {
     id: root
@@ -10,6 +11,10 @@ Item {
     visible: false
 
     required property var settings
+
+    // DynoShell's config directory; the layout list is written there
+    // (input.lua). Nothing in the user's Hyprland config is modified.
+    property string configDirectory: ""
 
     // =================================
     // KEYBOARD STATE
@@ -258,12 +263,17 @@ Item {
         layoutUpdateMessage = "Adding " + layoutTitle(code)
         layoutConfigBusy = true
 
+        // Writes <config>/input.lua atomically, then applies the layouts to the
+        // running Hyprland (Lua config, 0.55+). The arguments are positional
+        // parameters, never spliced into the script.
         layoutAddProcess.command = [
             "sh",
             "-c",
-            "set -eu; mkdir -p \"$HOME/.config/hypr/conf.d\"; printf 'input {\\n    kb_layout = %s\\n}\\n' \"$1\" > \"$HOME/.config/hypr/conf.d/morph-shell-keyboard.conf\"; hyprctl keyword input:kb_layout \"$1\"",
-            "morph-shell",
-            pendingLayoutString
+            "set -eu; mkdir -p \"$1\"; tmp=\"$1/input.lua.tmp.$$\"; printf '%s' \"$3\" > \"$tmp\"; mv -f \"$tmp\" \"$1/input.lua\"; out=$(hyprctl eval \"$2\" 2>&1) || true; case \"$out\" in ok*) ;; *) printf '%s' \"$out\" >&2; exit 1 ;; esac",
+            "dynoshell",
+            root.configDirectory,
+            Keybindings.layoutLua(pendingLayoutString),
+            Keybindings.layoutFileText(pendingLayoutString)
         ]
 
         layoutAddProcess.running = true
@@ -454,7 +464,8 @@ Item {
 
             if (exitCode === 0) {
                 root.layoutUpdateMessage =
-                    "Layout added. Add the Hyprland source entry to keep it after restart."
+                    "Layout added. To keep it after a restart add  dofile(\""
+                    + root.configDirectory + "/input.lua\")  to hyprland.lua."
 
                 root.refreshKeyboardState()
 
