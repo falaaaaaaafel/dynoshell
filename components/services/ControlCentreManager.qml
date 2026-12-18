@@ -36,12 +36,6 @@ QtObject {
         return systemActionsService.runAction(action)
     }
 
-    function canRunSystemAction(action) {
-        return systemActionsService
-            .commandForAction(action)
-            .length > 0
-    }
-
     // =================================
     // SYSTEM ACTION CONNECTIONS
     // =================================
@@ -77,9 +71,6 @@ QtObject {
     readonly property bool wifiEnabled:
         connectivityService.wifiEnabled
 
-    readonly property string wifiStatus:
-        connectivityService.wifiStatus
-
     readonly property bool wifiScanning:
         connectivityService.wifiScanning
 
@@ -88,10 +79,6 @@ QtObject {
 
     readonly property var connectedWifiNetwork:
         connectivityService.connectedWifiNetwork
-
-    function toggleWifi() {
-        return connectivityService.toggleWifi()
-    }
 
     function setWifiEnabled(enabled) {
         return connectivityService.setWifiEnabled(enabled)
@@ -130,9 +117,6 @@ QtObject {
     readonly property bool bluetoothEnabled:
         connectivityService.bluetoothEnabled
 
-    readonly property string bluetoothStatus:
-        connectivityService.bluetoothStatus
-
     readonly property bool bluetoothScanning:
         connectivityService.bluetoothScanning
 
@@ -141,10 +125,6 @@ QtObject {
 
     readonly property var connectedBluetoothDevices:
         connectivityService.connectedBluetoothDevices
-
-    function toggleBluetooth() {
-        return connectivityService.toggleBluetooth()
-    }
 
     function setBluetoothEnabled(enabled) {
         return connectivityService.setBluetoothEnabled(enabled)
@@ -170,10 +150,6 @@ QtObject {
         return connectivityService.pairBluetooth(device)
     }
 
-    function forgetBluetooth(device) {
-        return connectivityService.forgetBluetooth(device)
-    }
-
     // =================================
     // POWER MANAGEMENT
     // =================================
@@ -187,22 +163,12 @@ QtObject {
     readonly property string batteryStatus:
         powerService.batteryStatus
 
-    readonly property string activePowerMode:
-        powerService.activeMode
-
     readonly property bool maxModeAvailable:
         powerService.maxModeAvailable
-
-    function setPowerMode(mode) {
-        return powerService.setMode(mode)
-    }
 
     // =================================
     // MEDIA MANAGEMENT
     // =================================
-
-    readonly property bool mediaAvailable:
-        mediaService.available
 
     readonly property string mediaTrackTitle:
         mediaService.trackTitle

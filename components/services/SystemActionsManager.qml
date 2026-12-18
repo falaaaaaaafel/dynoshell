@@ -24,36 +24,6 @@ QtObject {
     signal actionDispatched(string action)
 
     // =================================
-    // SETTINGS ENTRY POINT
-    // =================================
-
-    function openSettingsEditor() {
-
-        const settingsUrl = root.settings.settingsEditorUrl
-
-        if (!settingsUrl) {
-            root.lastError = "Settings source URL is unavailable."
-            return false
-        }
-
-        root.settingsEditorProcess.command = [
-            "xdg-open",
-            settingsUrl.toString()
-        ]
-
-        root.settingsEditorProcess.startDetached()
-        return true
-    }
-
-    // =================================
-    // SETTINGS EDITOR PROCESS
-    // =================================
-
-    // Kept separate from lock/logout processes so launching the editor
-    // cannot replace a safety-critical detached system action.
-    property var settingsEditorProcess: Process {}
-
-    // =================================
     // COMMAND RESOLUTION
     // =================================
 

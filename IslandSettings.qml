@@ -8,7 +8,6 @@ import "components/theme/pill"
 import "components/theme/popup"
 import "components/theme"
 import "components/data/OsLogoCatalog.js" as OsLogoCatalog
-import "components/theme"
 
 
 QtObject {
@@ -20,8 +19,6 @@ QtObject {
 
     required property var colorManager
     required property var preferences
-    readonly property url settingsEditorUrl:
-        Qt.resolvedUrl("IslandSettings.qml")
 
     // Central motion controller.
     property MotionController motion: MotionController {

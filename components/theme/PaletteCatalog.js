@@ -67,7 +67,7 @@ var basePalettes = {
 
 // =========================================
 // TECHNICAL COLORS
-// // =========================================
+// =========================================
 
 var technicalColors = {
     mediaMask: "#FFFFFF"
@@ -226,7 +226,7 @@ function getPalette(themeId, appearanceMode) {
 }
 
 // =========================================
-// THEME LIST FOR FUTURE SETTINGS UI
+// THEME LIST (Settings > Appearance)
 // =========================================
 
 function getThemeList() {
@@ -237,8 +237,4 @@ function getThemeList() {
         { id: "rose", label: "Rose" },
         { id: "amber", label: "Amber" }
     ]
-}
-
-function isValidTheme(themeId) {
-    return accentThemes[themeId] !== undefined
 }

@@ -319,8 +319,8 @@ PanelWindow {
                 return
             }
 
-            console.log(
-                "Unknown module requested:",
+            console.warn(
+                "[Shell] Unknown module requested:",
                 requestedId
             )
         }

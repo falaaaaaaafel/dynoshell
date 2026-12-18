@@ -216,9 +216,6 @@ Item {
         }
     }
 
-    readonly property bool connectivityDialogOpen:
-        connectivityDetails.modalDialogOpen
-
     readonly property bool wifiPasswordDialogOpen:
         connectivityDetails.wifiPasswordDialogVisible
         || connectivityDetails.wifiPasswordDialogClosing

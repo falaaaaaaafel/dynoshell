@@ -203,11 +203,6 @@ QtObject {
 
                     root.initialSnapshotLoaded = true
 
-                    console.log(
-                        "[NotificationCentre] Notifications:",
-                        parsed.length
-                    )
-
                 } catch (error) {
                     root.lastError = String(error)
 

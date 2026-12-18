@@ -349,8 +349,6 @@ Item {
 
         lastUpdatedAt = Date.now()
         status = "ready"
-
-        console.log("[Weather] Forecast updated:", locationLabel)
     }
 
     // =================================

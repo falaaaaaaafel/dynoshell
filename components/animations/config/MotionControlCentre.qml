@@ -8,9 +8,6 @@ QtObject {
     property int revealDuration: 220
     property int fadeDuration: 160
 
-    // Faster connectivity detail dismissal.
-    property int detailsCloseDuration: 140
-
     // Interaction colors.
     property int colorDuration: 160
 

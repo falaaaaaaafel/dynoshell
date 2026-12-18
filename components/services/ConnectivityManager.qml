@@ -31,16 +31,7 @@ Item {
             device => device.type === DeviceType.Wifi
         )
 
-        onValuesChanged: {
-            root.syncWifiDevice()
-
-            console.log(
-                "[Connectivity Model] Wi-Fi:",
-                root.wifiDevice
-                    ? root.wifiDevice.name
-                    : "Unavailable"
-            )
-        }
+        onValuesChanged: root.syncWifiDevice()
     }
 
     ScriptModel {
@@ -49,22 +40,6 @@ Item {
         values: root.wifiDevice
             ? root.wifiDevice.networks.values
             : []
-
-        onValuesChanged: {
-            console.log(
-                "[Connectivity Networks] Count:",
-                values.length
-            )
-
-            for (const network of values) {
-                if (network.connected) {
-                    console.log(
-                        "[Connectivity Networks] Connected:",
-                        network.name
-                    )
-                }
-            }
-        }
     }
 
     ScriptModel {
@@ -72,16 +47,7 @@ Item {
 
         values: Bluetooth.adapters.values
 
-        onValuesChanged: {
-            root.syncBluetoothAdapter()
-
-            console.log(
-                "[Connectivity Model] Bluetooth:",
-                root.bluetoothAdapter
-                    ? root.bluetoothAdapter.adapterId
-                    : "Unavailable"
-            )
-        }
+        onValuesChanged: root.syncBluetoothAdapter()
     }
 
     // =================================
@@ -194,30 +160,6 @@ Item {
         ) ?? null
     }
 
-    readonly property string connectedWifiName:
-        connectedWifiNetwork
-        ? connectedWifiNetwork.name
-        : ""
-
-    readonly property string wifiStatus: {
-        if (!wifiAvailable)
-            return "Unavailable"
-
-        if (!wifiHardwareEnabled)
-            return "Hardware blocked"
-
-        if (!wifiEnabled)
-            return "Off"
-
-        if (wifiDevice && wifiDevice.connected) {
-            return connectedWifiNetwork
-                ? connectedWifiNetwork.name
-                : "Connected"
-        }
-
-        return "Not connected"
-    }
-
     function setWifiEnabled(enabled) {
         if (!wifiHardwareEnabled)
             return false
@@ -227,10 +169,6 @@ Item {
 
         Networking.wifiEnabled = enabled
         return true
-    }
-
-    function toggleWifi() {
-        return setWifiEnabled(!wifiEnabled)
     }
 
     function startWifiScan() {
@@ -338,20 +276,6 @@ Item {
     readonly property int connectedBluetoothCount:
         connectedBluetoothDevices.length
 
-    readonly property string bluetoothStatus: {
-        if (!bluetoothAvailable)
-            return "Unavailable"
-
-        if (!bluetoothEnabled)
-            return "Off"
-
-        if (connectedBluetoothCount > 0) {
-            return connectedBluetoothDevices[0].name
-        }
-
-        return "Not connected"
-    }
-
     function setBluetoothEnabled(enabled) {
         if (!bluetoothAvailable)
             return false
@@ -361,10 +285,6 @@ Item {
 
         bluetoothAdapter.enabled = enabled
         return true
-    }
-
-    function toggleBluetooth() {
-        return setBluetoothEnabled(!bluetoothEnabled)
     }
 
     function startBluetoothScan() {

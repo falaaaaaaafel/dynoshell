@@ -3,10 +3,7 @@ import "../layout"
 import "."
 import "../theme/PaletteCatalog.js" as PaletteCatalog
 import "../theme"
-import "pages"
 import "../data/OsLogoCatalog.js" as OsLogoCatalog
-import "../popup"
-import "../theme"
 import "../popup"
 
 Item {

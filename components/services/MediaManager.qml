@@ -129,11 +129,4 @@ Item {
                 root.activePlayer.positionChanged()
         }
     }
-
-    Component.onCompleted: {
-        console.log(
-            "[Media Manager] Initialized. Players:",
-            Mpris.players.values.length
-        )
-    }
 }

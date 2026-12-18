@@ -17,12 +17,6 @@ QtObject {
     // PALETTE RESOLUTION
     // =========================================
 
-    readonly property var availableThemes:
-        PaletteCatalog.getThemeList()
-
-    readonly property bool validTheme:
-        PaletteCatalog.isValidTheme(themeId)
-
     readonly property var palette:
         PaletteCatalog.getPalette(
             themeId,
@@ -117,34 +111,4 @@ QtObject {
 
     readonly property color onError:
         palette.onError
-
-    Component.onCompleted: {
-        console.log(
-            "[ColorManager] Initialized"
-        )
-
-        console.log(
-            "[ColorManager] Theme:",
-            themeId
-        )
-
-        console.log(
-            "[ColorManager] Appearance:",
-            appearanceMode
-        )
-    }
-
-    onThemeIdChanged: {
-        console.log(
-            "[ColorManager] Theme changed:",
-            themeId
-        )
-    }
-
-    onAppearanceModeChanged: {
-        console.log(
-            "[ColorManager] Appearance changed:",
-            appearanceMode
-        )
-    }
 }

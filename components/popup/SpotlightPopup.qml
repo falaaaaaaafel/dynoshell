@@ -433,9 +433,6 @@ FocusScope {
     readonly property string commandError:
         root.commandManager.error
 
-    readonly property int commandExitCode:
-        root.commandManager.exitCode
-
     function runCommand() {
         root.commandManager.execute(root.commandText)
     }

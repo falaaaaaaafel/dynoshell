@@ -2,7 +2,6 @@
 import Quickshell
 import QtQuick
 import QtQuick.Controls
-import "../animations"
 import "../animations/containers"
 
 Item {

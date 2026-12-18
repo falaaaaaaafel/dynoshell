@@ -1,6 +1,5 @@
 
 import QtQuick
-import "../animations"
 
 Item {
     id: root
@@ -75,11 +74,6 @@ Item {
                 + settings.hoverHorizontalPadding * 2
             )
         )
-
-    readonly property real activeScale:
-        expanded
-        ? settings.effectiveHoverContentScale
-        : 1.0
 
     implicitWidth: compactWidth
 
