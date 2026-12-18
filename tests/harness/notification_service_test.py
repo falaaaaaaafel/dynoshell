@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 12
+TOTAL = 16
 
 
 def main() -> int:
@@ -72,6 +72,10 @@ def main() -> int:
     # Scheduled Do Not Disturb behaves like manual.
     expect("schedule-window-opens", dnd=True)
     expect("scheduled-dnd-holds-banner", banner=False, history=5)
+    # (The one earlier removal is the start-up clean-up while suppression was off.)
+    expect("suppression-reasserted", modeAdds=2, modeRemoves=1)
+    expect("suppression-off", modeAdds=2, modeRemoves=2)
+    expect("suppression-off-stays-off", modeAdds=2, modeRemoves=2)
 
     if len(steps) != TOTAL:
         problems.append(f"only {len(steps)}/{TOTAL} steps reported")

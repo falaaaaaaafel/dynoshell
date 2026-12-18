@@ -900,6 +900,7 @@ PanelWindow {
             capabilities: capabilityBackend
             configManager: configBackend
             keybindingsManager: keybindingsBackend
+            notificationManager: notificationBackend
             configDirectory: panel.configDirectory
 
             onImportRequested:
@@ -933,6 +934,10 @@ PanelWindow {
             userPreferences.notificationSuppressDaemonBanners
 
         dndActive: controlCentreManager.quickToggleDndEnabled
+
+        configHome:
+            Quickshell.env("XDG_CONFIG_HOME")
+            || (Quickshell.env("HOME") + "/.config")
 
         onMutedAppsEdited: text =>
             userPreferences.notificationMutedApps = text

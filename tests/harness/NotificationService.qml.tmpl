@@ -47,7 +47,9 @@ Item {
         console.log("RESULT " + JSON.stringify({
             label: label, dnd: toggles.dndEnabled, banner: notifications.bannerVisible,
             bannerId: notifications.bannerNotification ? notifications.bannerNotification.id : -1,
-            history: notifications.notifications.length
+            history: notifications.notifications.length,
+            modeAdds: FakeSystem.log.filter(l => l === "exec:makoctl mode -a dynoshell").length,
+            modeRemoves: FakeSystem.log.filter(l => l === "exec:makoctl mode -r dynoshell").length
         }))
     }
 
@@ -65,7 +67,14 @@ Item {
         { name: "schedule-window-opens", run: () => {
             fakeSettings.dndScheduleStart = hhmm(-5); fakeSettings.dndScheduleEnd = hhmm(60)
             fakeSettings.dndScheduleEnabled = true; toggles.evaluateDndSchedule() } },
-        { name: "scheduled-dnd-holds-banner", run: () => post(6, "Chat", 1) }
+        { name: "scheduled-dnd-holds-banner", run: () => post(6, "Chat", 1) },
+        // P5: the mode is asserted twice (hot reload ordering) and removed once.
+        { name: "suppression-on", run: () => {
+            notifications.suppressionRecheckDelay = 60
+            notifications.suppressDaemonBanners = true } },
+        { name: "suppression-reasserted", run: () => {} },
+        { name: "suppression-off", run: () => { notifications.suppressDaemonBanners = false } },
+        { name: "suppression-off-stays-off", run: () => {} }
     ]
 
     property int index: -1

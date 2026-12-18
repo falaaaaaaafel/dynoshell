@@ -19,6 +19,7 @@ Item {
     // Configuration page (reset, export / import, profiles).
     property var configManager: null
     property var keybindingsManager: null
+    property var notificationManager: null
     property string configDirectory: ""
 
     signal closeRequested()
@@ -1131,6 +1132,67 @@ Item {
 
                 onValueEdited: value =>
                     root.preferences.notificationSuppressDaemonBanners = value
+            }
+
+            Column {
+                id: makoConfigBox
+
+                width: parent.width
+                spacing: 8
+                visible: root.notificationManager !== null
+
+                // Checked each time this page opens.
+                onVisibleChanged: if (visible && root.notificationManager) root.notificationManager.checkMakoConfig()
+
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+
+                    readonly property string state:
+                        root.notificationManager ? root.notificationManager.makoConfigState : "unknown"
+
+                    text: state === "ok"
+                        ? "Mako config: ready (dynoshell and do-not-disturb modes found)."
+                        : state === "missing"
+                          ? "Mako config: the dynoshell mode is missing, so Mako still draws a second banner."
+                          : state === "nofile"
+                            ? "Mako config: no file found, so Mako still draws a second banner."
+                            : "Mako config: checking..."
+
+                    color: state === "ok"
+                        ? root.settings.popupColors.common.secondaryText
+                        : root.settings.popupColors.common.error
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 11
+                }
+
+                SettingsButton {
+                    settings: root.settings
+
+                    label: "Add to Mako config"
+                    prominent: true
+
+                    visible: root.notificationManager
+                        && root.notificationManager.makoConfigState !== "ok"
+                        && root.notificationManager.makoConfigState !== "unknown"
+
+                    onClicked: root.notificationManager.installMakoConfig()
+                }
+
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+
+                    visible: text !== ""
+                    text: root.notificationManager ? root.notificationManager.makoConfigMessage : ""
+
+                    color: root.settings.popupColors.common.secondaryText
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 10
+                }
             }
 
             SettingsToggle {

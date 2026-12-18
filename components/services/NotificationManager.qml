@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../data/MakoConfig.js" as MakoConfig
 import "../data/NotificationModel.js" as NotificationModel
 
 QtObject {
@@ -68,10 +69,90 @@ QtObject {
     // mode (see docs/MAKO.md), so each notification appears only once.
     property bool suppressDaemonBanners: true
 
+    // On a hot reload the old instance removes the mode while it is being
+    // destroyed, which can land after this instance added it. The mode is
+    // therefore asserted a second time shortly afterwards (it is idempotent).
+    property int suppressionRecheckDelay: 1500
+
+    // =================================
+    // MAKO CONFIG CHECK
+    // =================================
+
+    // Without the [mode=dynoshell] section in Mako's config the daemon keeps
+    // drawing its own banner (the "double banner"). Settings shows this state
+    // and can append the missing sections after a backup.
+    property string configHome: ""
+    property string makoConfigState: "unknown"      // unknown | ok | missing | nofile
+    property string makoConfigMissing: ""
+    property string makoConfigMessage: ""
+    readonly property string makoConfigPath: MakoConfig.configPath(root.configHome)
+
+    function checkMakoConfig() {
+        if (!root.configHome || makoConfigRead.running)
+            return
+
+        makoConfigRead.command = MakoConfig.readCommand(root.makoConfigPath)
+        makoConfigRead.running = true
+    }
+
+    function installMakoConfig() {
+        if (!root.configHome || makoConfigWrite.running || root.makoConfigState === "ok")
+            return false
+
+        makoConfigWrite.command =
+            MakoConfig.installCommand(root.makoConfigPath, root.makoConfigMissing)
+        makoConfigWrite.running = true
+
+        return true
+    }
+
+    property var makoConfigRead: Process {
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parsed = MakoConfig.parseRead(this.text)
+
+                root.makoConfigState = parsed.state
+                root.makoConfigMissing = parsed.missing
+            }
+        }
+    }
+
+    property var makoConfigWrite: Process {
+        stderr: StdioCollector {
+            id: makoConfigWriteError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            root.makoConfigMessage = exitCode === 0
+                ? "Added to " + root.makoConfigPath + " (a backup was kept next to it) and Mako was reloaded."
+                : "Could not update the Mako config: "
+                    + (String(makoConfigWriteError.text).trim() || "exit code " + exitCode)
+
+            root.checkMakoConfig()
+        }
+    }
+
+    onConfigHomeChanged: root.checkMakoConfig()
+
     function applySuppression() {
         Quickshell.execDetached(
             NotificationModel.suppressCommand(root.suppressDaemonBanners)
         )
+
+        if (root.suppressDaemonBanners)
+            suppressionRecheck.restart()
+        else
+            suppressionRecheck.stop()
+    }
+
+    property var suppressionRecheck: Timer {
+        interval: root.suppressionRecheckDelay
+        repeat: false
+
+        onTriggered: {
+            if (root.suppressDaemonBanners)
+                Quickshell.execDetached(NotificationModel.suppressCommand(true))
+        }
     }
 
     onSuppressDaemonBannersChanged: {
@@ -559,6 +640,7 @@ QtObject {
         // Give the banners back to Mako when the shell exits.
         Quickshell.execDetached(NotificationModel.suppressCommand(false))
 
+        root.suppressionRecheck.stop()
         root.monitorRecoveryEnabled = false
         root.notificationMonitorRestartTimer.stop()
         root.bannerAutoHideTimer.stop()

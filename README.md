@@ -65,7 +65,7 @@ hl.on("hyprland.start", function () hl.exec_cmd("qs -c dynoshell --no-duplicate"
 
 ## Notifications (Mako)
 
-DynoShell draws its own banner and history from Mako. To stop Mako drawing a second banner, append
+DynoShell draws its own banner and notification centre from what Mako currently holds. To stop Mako drawing a second banner, append
 `config/mako-dynoshell.conf` to your Mako config; see [docs/MAKO.md](docs/MAKO.md).
 
 ## Clipboard history and privacy
