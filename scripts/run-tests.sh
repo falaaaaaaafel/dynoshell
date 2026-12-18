@@ -14,6 +14,7 @@ done
 python3 -I tests/harness/run.py --python "${QTPY:-python3}"
 python3 -I tests/harness/weather_service_test.py --python "${QTPY:-python3}"
 python3 -I tests/harness/toggles_service_test.py --python "${QTPY:-python3}"
+python3 -I tests/harness/levels_service_test.py --python "${QTPY:-python3}"
 
 for script in scripts/*.sh; do
     bash -n "$script"

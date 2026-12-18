@@ -59,3 +59,86 @@ function volumeSetCommand(percent) {
 function brightnessSetCommand(percent) {
     return ["brightnessctl", "set", clampPercent(percent, MINIMUM_BRIGHTNESS, 100) + "%"]
 }
+
+// =================================
+// EXTERNAL MONITORS (DDC/CI via ddcutil)
+// =================================
+
+// `ddcutil detect --brief` lists "Display N" blocks (usable) and
+// "Invalid display" blocks (no DDC/CI), each with an "I2C bus: /dev/i2c-N"
+// line and optionally "Monitor: MFG:MODEL:SERIAL".
+// Returns [{ bus, name }] for the usable displays.
+function parseDdcDisplays(text) {
+    var lines = String(text || "").split("\n")
+    var displays = []
+    var current = null
+
+    for (var i = 0; i < lines.length; ++i) {
+        var line = lines[i]
+
+        if (/^Display\s+\d+/i.test(line)) {
+            current = { bus: -1, name: "" }
+            displays.push(current)
+            continue
+        }
+
+        if (/^\S/.test(line)) {          // "Invalid display", "Phantom display"...
+            current = null
+            continue
+        }
+
+        if (!current)
+            continue
+
+        var bus = /I2C bus:\s*\/dev\/i2c-(\d+)/i.exec(line)
+        if (bus)
+            current.bus = Number(bus[1])
+
+        var monitor = /Monitor:\s*(.+)$/i.exec(line)
+        if (monitor) {
+            var parts = monitor[1].trim().split(":")
+            current.name = (parts.length > 1 ? parts[1] : parts[0]).trim()
+        }
+    }
+
+    return displays.filter(function (display) { return display.bus >= 0 })
+}
+
+// `ddcutil getvcp 10 --brief` -> "VCP 10 C 40 100" (current 40 of max 100).
+// Returns { percent (0-100), max } or null ("VCP 10 ERR", empty output, max 0).
+function parseDdcBrightness(text) {
+    var match = /^VCP\s+10\s+C\s+(\d+)\s+(\d+)/m.exec(String(text || ""))
+
+    if (!match || Number(match[2]) <= 0)
+        return null
+
+    return {
+        percent: clampPercent(Number(match[1]) / Number(match[2]) * 100, 0, 100),
+        max: Number(match[2])
+    }
+}
+
+var DDC_DETECT_COMMAND = ["ddcutil", "detect", "--brief"]
+
+function ddcGetCommand(bus) {
+    return ["ddcutil", "--bus", String(Math.round(Number(bus))), "getvcp", "10", "--brief"]
+}
+
+// One process sets every display in turn. `displays` is [{ bus, max }]; the
+// percentage is scaled to each display's own maximum. Arguments are passed
+// as "bus:value" positional parameters, never interpolated into the script.
+function ddcSetCommand(displays, percent) {
+    var level = clampPercent(percent, MINIMUM_BRIGHTNESS, 100)
+    var script = 'for a in "$@"; do ddcutil --bus "${a%%:*}" setvcp 10 "${a#*:}" --noverify; done'
+    var command = ["sh", "-c", script, "sh"]
+
+    for (var i = 0; i < displays.length; ++i) {
+        var max = Math.max(1, Math.round(Number(displays[i].max) || 100))
+
+        command.push(
+            Math.round(Number(displays[i].bus)) + ":" + Math.round(level * max / 100)
+        )
+    }
+
+    return command
+}

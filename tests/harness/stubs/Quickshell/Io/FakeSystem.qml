@@ -10,15 +10,48 @@ QtObject {
     property bool dndOn: false
     property var longRunning: []
 
-    function reset() { log = []; dndOn = false; longRunning = [] }
+    // Screen brightness / volume model (SystemLevelsManager tests).
+    property bool hasInternalPanel: true
+    property int internalPercent: 50
+    property var ddcDisplays: []          // [{ bus, max, value }]
+    property real wpctlVolume: 0.45
+    // While true, set commands stay "running" until release() is called.
+    property bool holdSets: false
+    property var held: []
 
-    function finish(proc, code, stdoutText) {
+    function reset() {
+        log = []; dndOn = false; longRunning = []
+        hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
+        wpctlVolume = 0.45; holdSets = false; held = []
+    }
+
+    function release() {
+        const pending = held
+        held = []
+        pending.forEach(entry => finish(entry.proc, 0, undefined, entry.apply))
+    }
+
+    function ddcDisplay(bus) { return ddcDisplays.find(d => d.bus === bus) }
+
+    function finish(proc, code, stdoutText, apply) {
         Qt.callLater(() => {
-            if (stdoutText !== undefined && proc.stdout)
+            if (apply)
+                apply()
+            if (stdoutText !== undefined && proc.stdout) {
                 proc.stdout.text = stdoutText
+                proc.stdout.streamFinished()
+            }
             proc.running = false
             proc.exited(code, 0)
         })
+    }
+
+    // Set commands can be held back to test coalescing.
+    function finishSet(proc, apply) {
+        if (holdSets)
+            held.push({ proc: proc, apply: apply })
+        else
+            finish(proc, 0, undefined, apply)
     }
 
     function start(proc) {
@@ -30,6 +63,32 @@ QtObject {
         } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd[2] === "-t") {
             dndOn = !dndOn
             finish(proc, 0)
+        } else if (cmd[0] === "brightnessctl" && cmd[1] === "-m") {
+            if (hasInternalPanel)
+                finish(proc, 0, "intel_backlight,backlight," + internalPercent * 10 + "," + internalPercent + "%,1000\n")
+            else
+                finish(proc, 1, "")
+        } else if (cmd[0] === "brightnessctl" && cmd[1] === "set") {
+            const value = parseInt(cmd[2])
+            finishSet(proc, () => { internalPercent = value })
+        } else if (cmd[0] === "wpctl" && cmd[1] === "get-volume") {
+            finish(proc, 0, "Volume: " + wpctlVolume.toFixed(2) + "\n")
+        } else if (cmd[0] === "wpctl" && cmd[1] === "set-volume") {
+            const level = parseFloat(cmd[cmd.length - 1])
+            finishSet(proc, () => { wpctlVolume = level })
+        } else if (cmd[0] === "ddcutil" && cmd[1] === "detect") {
+            finish(proc, 0, ddcDisplays.map((d, i) => "Display " + (i + 1) + "\n   I2C bus:  /dev/i2c-" + d.bus + "\n   Monitor:  FAK:Fake " + d.bus + ":1\n").join("\n"))
+        } else if (cmd[0] === "ddcutil" && cmd[3] === "getvcp") {
+            const display = ddcDisplay(parseInt(cmd[2]))
+            finish(proc, display ? 0 : 1, display ? "VCP 10 C " + display.value + " " + display.max + "\n" : "")
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("setvcp") >= 0) {
+            const targets = cmd.slice(4)
+            finishSet(proc, () => targets.forEach(t => {
+                const parts = t.split(":")
+                const display = ddcDisplay(parseInt(parts[0]))
+                if (display)
+                    display.value = parseInt(parts[1])
+            }))
         } else if (cmd[0] === "systemd-inhibit") {
             longRunning.push(proc)       // stays "running" until stopped
         } else {

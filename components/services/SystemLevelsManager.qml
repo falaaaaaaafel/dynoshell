@@ -2,7 +2,11 @@ import QtQuick
 import Quickshell.Io
 import "../data/SystemLevels.js" as SystemLevels
 
-// Output volume (PipeWire, `wpctl`) and screen brightness (`brightnessctl`).
+// Output volume (PipeWire, `wpctl`) and screen brightness (`brightnessctl` for
+// the built-in panel, `ddcutil` / DDC-CI for external monitors).
+//
+// One brightness value drives every screen: the built-in panel and each
+// external monitor that answers DDC/CI are set to the same percentage.
 //
 // While `monitoring` is true the values are re-read every two seconds so
 // changes made elsewhere show up. Slider drags are coalesced: at most one set
@@ -18,7 +22,15 @@ QtObject {
     property bool volumeAvailable: false
 
     property int brightness: 0
-    property bool brightnessAvailable: false
+
+    // Built-in panel (brightnessctl) and external monitors (ddcutil).
+    property bool internalBrightnessAvailable: false
+    property var externalDisplays: []          // [{ bus, name, max }]
+
+    readonly property bool brightnessAvailable:
+        internalBrightnessAvailable || externalDisplays.length > 0
+
+    property double lastDdcDetect: 0
 
     // Newest value waiting for the running set command; -1 = none.
     property int pendingVolume: -1
@@ -28,8 +40,50 @@ QtObject {
         if (!volumeQuery.running && !volumeSet.running && root.pendingVolume < 0)
             volumeQuery.running = true
 
-        if (!brightnessQuery.running && !brightnessSet.running && root.pendingBrightness < 0)
+        if (!brightnessQuery.running && !root.brightnessBusy && root.pendingBrightness < 0)
             brightnessQuery.running = true
+
+        root.detectExternalDisplays(false)
+    }
+
+    // ddcutil is slow (seconds), so displays are probed once and then only
+    // when the Control Centre is reopened after a minute or more.
+    function detectExternalDisplays(force) {
+        if (ddcDetect.running || ddcGet.running)
+            return
+
+        if (!force && root.lastDdcDetect !== 0)
+            return
+
+        root.lastDdcDetect = Date.now()
+        ddcDetect.running = true
+    }
+
+    // Probes the detected displays one after another.
+    property var ddcProbeQueue: []
+    property var ddcProbeResults: []
+
+    function probeNextDisplay() {
+        if (root.ddcProbeQueue.length === 0) {
+            root.externalDisplays = root.ddcProbeResults
+
+            // Without a built-in panel, show the first external one.
+            if (!root.internalBrightnessAvailable
+                    && root.ddcProbeResults.length > 0
+                    && root.pendingBrightness < 0
+                    && !root.brightnessBusy) {
+                root.brightness = root.ddcProbeResults[0].percent
+            }
+
+            return
+        }
+
+        const display = root.ddcProbeQueue[0]
+        root.ddcProbeQueue = root.ddcProbeQueue.slice(1)
+
+        ddcGet.display = display
+        ddcGet.command = SystemLevels.ddcGetCommand(display.bus)
+        ddcGet.running = true
     }
 
     // =================================
@@ -70,6 +124,9 @@ QtObject {
     // BRIGHTNESS
     // =================================
 
+    readonly property bool brightnessBusy:
+        brightnessSet.running || ddcSet.running
+
     function setBrightness(percent) {
         if (!root.brightnessAvailable)
             return false
@@ -86,12 +143,21 @@ QtObject {
     }
 
     function flushBrightness() {
-        if (brightnessSet.running || root.pendingBrightness < 0)
+        if (root.brightnessBusy || root.pendingBrightness < 0)
             return
 
-        brightnessSet.command = SystemLevels.brightnessSetCommand(root.pendingBrightness)
+        const value = root.pendingBrightness
         root.pendingBrightness = -1
-        brightnessSet.running = true
+
+        if (root.internalBrightnessAvailable) {
+            brightnessSet.command = SystemLevels.brightnessSetCommand(value)
+            brightnessSet.running = true
+        }
+
+        if (root.externalDisplays.length > 0) {
+            ddcSet.command = SystemLevels.ddcSetCommand(root.externalDisplays, value)
+            ddcSet.running = true
+        }
     }
 
     // =================================
@@ -136,9 +202,9 @@ QtObject {
             onStreamFinished: {
                 const parsed = SystemLevels.parseBrightness(this.text)
 
-                root.brightnessAvailable = parsed !== null
+                root.internalBrightnessAvailable = parsed !== null
 
-                if (parsed !== null && root.pendingBrightness < 0 && !brightnessSet.running)
+                if (parsed !== null && root.pendingBrightness < 0 && !root.brightnessBusy)
                     root.brightness = parsed
             }
         }
@@ -151,6 +217,47 @@ QtObject {
         })
     }
 
+    readonly property var ddcDetect: Process {
+        command: SystemLevels.DDC_DETECT_COMMAND
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.ddcProbeResults = []
+                root.ddcProbeQueue = SystemLevels.parseDdcDisplays(this.text)
+            }
+        }
+
+        // Continue only once the process is gone: a Process cannot be
+        // restarted from inside its own stream callback.
+        onExited: root.probeNextDisplay()
+    }
+
+    readonly property var ddcGet: Process {
+        property var display: null
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parsed = SystemLevels.parseDdcBrightness(this.text)
+
+                if (parsed !== null && ddcGet.display) {
+                    root.ddcProbeResults = root.ddcProbeResults.concat([{
+                        bus: ddcGet.display.bus,
+                        name: ddcGet.display.name,
+                        max: parsed.max,
+                        percent: parsed.percent
+                    }])
+                }
+            }
+        }
+
+        onExited: root.probeNextDisplay()
+    }
+
+    // Writing to a monitor takes a while; later drags are coalesced.
+    readonly property var ddcSet: Process {
+        onExited: Qt.callLater(root.flushBrightness)
+    }
+
     readonly property var pollTimer: Timer {
         interval: 2000
         repeat: true
@@ -160,8 +267,10 @@ QtObject {
     }
 
     onMonitoringChanged: {
-        if (root.monitoring)
+        if (root.monitoring) {
             root.refresh()
+            root.detectExternalDisplays(Date.now() - root.lastDdcDetect > 60000)
+        }
     }
 
     Component.onCompleted: root.refresh()

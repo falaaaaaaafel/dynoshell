@@ -34,4 +34,40 @@ check(() => assert.deepEqual(plain(m.brightnessSetCommand(60)), ['brightnessctl'
 check(() => assert.equal(m.brightnessSetCommand(0)[2], `${m.MINIMUM_BRIGHTNESS}%`));   // never fully dark
 check(() => assert.equal(m.brightnessSetCommand(1000)[2], '100%'));
 
+
+// DDC/CI external monitors
+const detect = [
+    'Display 1',
+    '   I2C bus:             /dev/i2c-6',
+    '   DRM connector:       card1-DP-1',
+    '   Monitor:             DEL:DELL U2720Q:ABC123',
+    '',
+    'Invalid display',
+    '   I2C bus:             /dev/i2c-4',
+    '   Monitor:             :BAD:',
+    '',
+    'Display 2',
+    '   I2C bus:             /dev/i2c-9',
+    '',
+].join('\n');
+check(() => assert.deepEqual(plain(m.parseDdcDisplays(detect)), [{ bus: 6, name: 'DELL U2720Q' }, { bus: 9, name: '' }]));
+check(() => assert.deepEqual(plain(m.parseDdcDisplays('')), []));
+check(() => assert.deepEqual(plain(m.parseDdcDisplays('No displays found.\n')), []));
+check(() => assert.deepEqual(plain(m.parseDdcDisplays('Display 1\n   DRM connector: x\n')), []));   // no bus -> unusable
+check(() => assert.deepEqual(plain(m.parseDdcBrightness('VCP 10 C 40 100\n')), { percent: 40, max: 100 }));
+check(() => assert.deepEqual(plain(m.parseDdcBrightness('VCP 10 C 150 300')), { percent: 50, max: 300 }));
+check(() => assert.equal(m.parseDdcBrightness('VCP 10 ERR'), null));
+check(() => assert.equal(m.parseDdcBrightness('VCP 10 C 5 0'), null));
+check(() => assert.equal(m.parseDdcBrightness(undefined), null));
+check(() => assert.deepEqual(plain(m.ddcGetCommand(6)), ['ddcutil', '--bus', '6', 'getvcp', '10', '--brief']));
+check(() => assert.deepEqual(plain(m.DDC_DETECT_COMMAND), ['ddcutil', 'detect', '--brief']));
+{
+    const cmd = plain(m.ddcSetCommand([{ bus: 6, max: 100 }, { bus: 9, max: 255 }], 50));
+    assert.equal(cmd[0], 'sh'); assert.equal(cmd[1], '-c'); assert.equal(cmd[3], 'sh');
+    assert.deepEqual(cmd.slice(4), ['6:50', '9:128']); cases++;
+    assert.deepEqual(plain(m.ddcSetCommand([], 50)).slice(4), []); cases++;
+    assert.deepEqual(plain(m.ddcSetCommand([{ bus: 6, max: 100 }], 0)).slice(4), ['6:5']); cases++;   // never fully dark
+    assert.ok(!m.ddcSetCommand([{ bus: 6, max: 100 }], 50)[2].includes('6:50')); cases++;             // values never inside the script
+}
+
 console.log(`SystemLevels tests passed (${cases} cases).`);

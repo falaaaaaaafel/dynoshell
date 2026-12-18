@@ -126,14 +126,46 @@ Item {
 
             height: row.height
 
-            readonly property real ratio: Math.max(0, Math.min(1, row.level / 100))
+            // While dragging, the bar follows the pointer directly (no wait
+            // for wpctl / brightnessctl to answer). Otherwise it follows the
+            // reported level and eases towards changes made elsewhere.
+            property real dragRatio: 0
+            property real settledRatio: Math.max(0, Math.min(1, row.level / 100))
+
+            readonly property real ratio:
+                drag.pressed ? dragRatio : settledRatio
+
+            Behavior on settledRatio {
+                enabled:
+                    !drag.pressed
+                    && root.settings.motion.global.motionEnabled
+
+                NumberAnimation {
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            // Last percentage sent; avoids a command per pixel.
+            property int lastRequested: -1
+
+            property real trackHeight: drag.pressed ? 8 : 6
+            property real thumbSize: drag.pressed ? 18 : 14
+
+            Behavior on trackHeight {
+                NumberAnimation { duration: 90 }
+            }
+
+            Behavior on thumbSize {
+                NumberAnimation { duration: 90 }
+            }
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
 
                 width: parent.width
-                height: 6
-                radius: 3
+                height: track.trackHeight
+                radius: height / 2
 
                 color: root.settings.popupColors.controlCentre.mediaProgressTrack
 
@@ -151,34 +183,65 @@ Item {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
 
-                x: Math.max(0, Math.min(parent.width - width, parent.width * track.ratio - width / 2))
+                x: Math.max(
+                    0,
+                    Math.min(
+                        parent.width - width,
+                        parent.width * track.ratio - width / 2
+                    )
+                )
 
-                width: 14
-                height: 14
-                radius: 7
+                width: track.thumbSize
+                height: track.thumbSize
+                radius: width / 2
 
                 color: root.settings.popupColors.controlCentre.accent
             }
 
             MouseArea {
+                id: drag
+
                 anchors.fill: parent
 
                 enabled: row.available
 
                 cursorShape: Qt.PointingHandCursor
 
+                preventStealing: true
+
                 function request(position) {
                     const ratio = Math.max(0, Math.min(1, position / width))
+                    const percent = Math.max(row.minimum, Math.round(ratio * 100))
 
-                    row.levelRequested(
-                        Math.max(row.minimum, Math.round(ratio * 100))
-                    )
+                    // Bar and thumb never go below the allowed minimum.
+                    track.dragRatio = percent / 100
+
+                    if (percent === track.lastRequested)
+                        return
+
+                    track.lastRequested = percent
+                    row.levelRequested(percent)
                 }
 
                 onPressed: mouse => request(mouse.x)
+
                 onPositionChanged: mouse => {
                     if (pressed)
                         request(mouse.x)
+                }
+
+                onReleased: track.lastRequested = -1
+                onCanceled: track.lastRequested = -1
+
+                // Mouse wheel / touchpad: 2 % per notch.
+                onWheel: wheel => {
+                    const direction = wheel.angleDelta.y > 0 ? 1 : -1
+                    const percent = Math.max(
+                        row.minimum,
+                        Math.min(100, row.level + direction * 2)
+                    )
+
+                    row.levelRequested(percent)
                 }
             }
         }

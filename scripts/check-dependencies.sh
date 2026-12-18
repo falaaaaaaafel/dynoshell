@@ -53,7 +53,8 @@ check_command pactl      optional "screen recording with microphone"
 
 printf '\nVolume and brightness\n'
 check_command wpctl      optional "Control Centre volume slider (PipeWire/WirePlumber)"
-check_command brightnessctl optional "Control Centre brightness slider"
+check_command brightnessctl optional "Control Centre brightness slider (built-in panel)"
+check_command ddcutil optional "Control Centre brightness slider (external monitors, DDC/CI)"
 
 printf '\nOptional integrations\n'
 check_command localsend  optional "Control Centre > LocalSend"
