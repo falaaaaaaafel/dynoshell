@@ -108,10 +108,25 @@ Item {
         return details.join("   •   ")
     }
 
+    // The shadow enters and leaves exactly like the banner (same opacity and
+    // same transform); otherwise it stays full size and solid behind a banner
+    // that is already fading and shrinking, then vanishes in one frame.
     GlobalShadow {
         anchors.fill: bannerSurface
 
         z: -1
+
+        opacity: root.reveal
+
+        transform: [
+            Translate { y: -(1 - root.reveal) * 14 },
+            Scale {
+                origin.x: bannerSurface.width / 2
+                origin.y: 0
+                xScale: 0.96 + 0.04 * root.reveal
+                yScale: 0.96 + 0.04 * root.reveal
+            }
+        ]
 
         shadowSettings:
             root.settings.shadowSettings

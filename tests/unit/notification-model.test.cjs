@@ -105,4 +105,14 @@ check(() => {
     assert.equal(n.app, 'Mail'); assert.equal(n.summary, 'Hi & bye'); assert.equal(n.body, 'b'); assert.equal(n.actions[0].label, 'Open');
 });
 
+// Group headers the list shows (the panel is sized to rows + headers)
+check(() => assert.equal(m.sectionCount([], 8), 0));
+check(() => assert.equal(m.sectionCount([{ app: 'A' }], 8), 1));
+check(() => assert.equal(m.sectionCount([{ app: 'A' }, { app: 'A' }, { app: 'B' }], 8), 2));
+check(() => assert.equal(m.sectionCount([{ app: 'A' }, { app: 'B' }, { app: 'C' }], 2), 2));        // only the visible rows count
+check(() => assert.equal(m.sectionCount([{ app: 'A' }, { app: 'A' }, { app: 'B' }], 0), 0));
+check(() => assert.equal(m.sectionCount(null, 3), 0));
+check(() => assert.equal(m.sectionCount([{ app: 'A' }, null, { app: 'A' }], 3), 3));                  // an unreadable entry is its own run, never a crash
+check(() => assert.equal(m.sectionCount([{ app: 'constructor' }, { app: 'toString' }], 2), 2));
+
 console.log(`NotificationModel tests passed (${cases} cases).`);

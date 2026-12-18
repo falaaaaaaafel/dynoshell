@@ -293,6 +293,29 @@ for path, text in qml_sources.items():
     for item in sorted({i for i in imports if imports.count(i) > 1}):
         errors.append(f'{path.relative_to(ROOT)}: duplicate import: {item}')
 
+# 16b. An overlay that is positioned by x/y/anchors must not be a child of a layout (Column, Row,
+#      Flow, Grid): the layout re-positions it as an ordinary item. (The notification list's edge
+#      fade used to sit inside its Column, so it was laid out under the list and never covered it.)
+LAYOUT_PARENTS = {'Column', 'Row', 'Flow', 'Grid', 'ColumnLayout', 'RowLayout', 'GridLayout'}
+OVERLAYS = {'EdgeFade', 'ScrollEdgeMask'}
+for path, text in qml_sources.items():
+    clean = strip_comments_and_strings(text)
+    for match in re.finditer(r'\b(' + '|'.join(OVERLAYS) + r')\s*\{', clean):
+        depth, i = 0, match.start() - 1
+        while i >= 0:
+            if clean[i] == '}':
+                depth += 1
+            elif clean[i] == '{':
+                if depth == 0:
+                    break
+                depth -= 1
+            i -= 1
+        parent = re.findall(r'(\w+)\s*$', clean[:i])
+        if parent and parent[0] in LAYOUT_PARENTS:
+            line = clean[:match.start()].count('\n') + 1
+            errors.append(f'{path.relative_to(ROOT)}:{line}: {match.group(1)} is a child of a {parent[0]} '
+                          '(the layout would move it); put it next to the layout instead')
+
 # 17. Network I/O belongs in services, like process execution does (check 9).
 #     (WeatherPopup used to be an exception; it now reads from WeatherManager.)
 network_allowlist: set[str] = set()

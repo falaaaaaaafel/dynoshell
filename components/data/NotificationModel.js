@@ -121,6 +121,26 @@ function arrange(list) {
     return result
 }
 
+// Number of group headers the list shows for its first `limit` notifications
+// (one per run of the same application; `arrange` keeps an application together).
+function sectionCount(list, limit) {
+    var rows = Math.max(0, Math.floor(Number(limit)) || 0)
+    var items = Array.isArray(list) ? list.slice(0, rows) : []
+    var count = 0
+    var previous
+
+    items.forEach(function (item, index) {
+        var app = item ? item.app : undefined
+
+        if (index === 0 || app !== previous)
+            count++
+
+        previous = app
+    })
+
+    return count
+}
+
 // =================================
 // MUTE LIST (stored as a JSON array string in the preferences)
 // =================================

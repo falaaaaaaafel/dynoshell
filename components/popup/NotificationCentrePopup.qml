@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import "../layout"
 import "../theme"
+import "../data/NotificationModel.js" as NotificationModel
 
 Item {
     id: root
@@ -96,11 +97,16 @@ Item {
             settings.notificationCentrePopupMaxRows
         )
 
+    // Rows, the gaps between them and one header per application. Without the
+    // headers the list was always taller than its viewport, so the last row
+    // was cut off even for a handful of notifications.
     readonly property real naturalListHeight:
         visibleRowCount
         * settings.notificationCentrePopupRowHeight
         + Math.max(0, visibleRowCount - 1)
         * settings.notificationCentrePopupRowSpacing
+        + NotificationModel.sectionCount(manager.notifications, visibleRowCount)
+        * settings.notificationCentrePopupGroupHeaderHeight
 
     readonly property real maximumPanelHeight:
         Math.max(
@@ -142,6 +148,10 @@ Item {
         + listViewportHeight
 
     anchors.fill: parent
+
+    // For layout tests.
+    readonly property alias listView: notificationList
+    readonly property alias listEdgeMaskItem: listEdgeMask
 
     // =================================
     // ICON RESOLUTION
@@ -447,6 +457,11 @@ Item {
 
                     clip: true
 
+                    // The list dissolves into the panel at both edges (alpha
+                    // mask: no strip of surface colour has to match the panel).
+                    layer.enabled: listEdgeMask.active
+                    layer.effect: listEdgeMask.effect
+
                     spacing:
                         root.settings.notificationCentrePopupRowSpacing
 
@@ -474,7 +489,7 @@ Item {
                             ).length
 
                         width: notificationList.width
-                        height: 30
+                        height: root.settings.notificationCentrePopupGroupHeaderHeight
 
                         Text {
                             textFormat: Text.PlainText
@@ -849,27 +864,16 @@ Item {
                         }
                     }
                 }
-
-            // Edge fade, same component and tokens as the other
-            // scrolling popups, so the list dissolves into the surface.
-            EdgeFade {
-                x: popupContent.x + notificationList.x
-                y: popupContent.y + notificationList.y
-
-                width: notificationList.width
-                height: notificationList.height
-
-                targetView: notificationList
-
-                surfaceColor:
-                    root.settings.popupColors.common.surface
-
-                fadeSize:
-                    root.settings.inputPopupEdgeFadeSize
-
-                strength:
-                    root.settings.inputPopupEdgeFadeStrength
             }
+
+            // Alpha mask that makes the list dissolve at its edges.
+            ScrollEdgeMask {
+                id: listEdgeMask
+
+                view: notificationList
+
+                fadeSize: root.settings.inputPopupEdgeFadeSize
+                strength: root.settings.inputPopupEdgeFadeStrength
             }
         }
     }

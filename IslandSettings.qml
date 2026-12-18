@@ -592,6 +592,7 @@ QtObject {
     // Notification list.
     property int notificationCentrePopupRowHeight: 92
     property int notificationCentrePopupRowSpacing: 10
+    property int notificationCentrePopupGroupHeaderHeight: 30
     property int notificationCentrePopupMaxRows: 8
 
     // Surface.
