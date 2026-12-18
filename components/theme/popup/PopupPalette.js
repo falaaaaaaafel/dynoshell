@@ -3,6 +3,7 @@
 
 .import "../PaletteCatalog.js" as PaletteCatalog
 .import "../ColorMath.js" as ColorMath
+.import "../AccentDerive.js" as AccentDerive
 
 // ========================================
 // POPUP PALETTE
@@ -31,18 +32,27 @@ var toneConfig = {
     }
 }
 
+// `mediaHex` / `mediaStrength` move the accent towards the colour of the cover
+// that is playing (see AccentDerive); strength 0 leaves the theme untouched.
 function getPopupPalette(
     themeId,
     appearanceMode,
-    sharedSurfaceColor
+    sharedSurfaceColor,
+    mediaHex,
+    mediaStrength
 ) {
     var mode = appearanceMode === "light"
         ? "light"
         : "dark"
 
-    var base = PaletteCatalog.getPalette(
-        themeId,
-        mode
+    var base = AccentDerive.apply(
+        PaletteCatalog.getPalette(
+            themeId,
+            mode
+        ),
+        mode,
+        mediaHex,
+        mediaStrength
     )
 
     var tones = toneConfig[mode]

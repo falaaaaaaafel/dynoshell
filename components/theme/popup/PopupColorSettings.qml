@@ -8,6 +8,11 @@ QtObject {
     required property string appearanceMode
     required property color sharedSurfaceColor
 
+    // Colour of the cover that is playing and how far the accent has moved
+    // towards it (0 = the chosen theme). Animated by IslandSettings.
+    property color mediaAccent: "#808080"
+    property real mediaStrength: 0
+
     // =================================
     // RESOLVED PALETTE
     // =================================
@@ -16,7 +21,9 @@ QtObject {
     PopupPalette.getPopupPalette(
         root.themeId,
         root.appearanceMode,
-        root.sharedSurfaceColor
+        root.sharedSurfaceColor,
+        root.mediaAccent.toString(),
+        root.mediaStrength
     )
 
     // =================================

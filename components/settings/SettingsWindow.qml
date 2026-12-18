@@ -816,7 +816,7 @@ Item {
                 settings: root.settings
 
                 title: "Colours from the artwork"
-                description: "Tint the pill module and the dashboard with the colour of the cover that is playing."
+                description: "While a track is playing, the system accent follows the colour of its cover. It returns to your accent theme when nothing plays."
 
                 value: root.preferences.mediaAccentEnabled
 

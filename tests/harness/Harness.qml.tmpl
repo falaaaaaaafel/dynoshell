@@ -123,6 +123,10 @@ PREFS_PROPS
             contentMode: island.contentMode,
             surface: { w: r2(surf.width), h: r2(surf.height), r: r2(surf.radius) },
             hovered: island.idleHovered,
+            accent: { strength: r2(appSettings.mediaAccentStrength),
+                      popup: String(appSettings.popupColors.common.accent),
+                      onAccent: String(appSettings.popupColors.common.textOnAccent),
+                      container: String(appSettings.popupColors.common.accentContainer) },
             idleCentres: idleCentres(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
@@ -159,6 +163,7 @@ PREFS_PROPS
     function sig() {
         const s = island.surfaceInputRegion
         return [r2(s.width), r2(s.height), r2(s.radius), island.contentMode,
+                r2(appSettings.mediaAccentStrength), String(appSettings.popupColors.common.accent),
                 island.dashboardClosing, island.spotlightClosing, island.calendarClosing,
                 island.weatherClosing, island.powerClosing, island.inputClosing,
                 island.controlCentreClosing].join("|")
@@ -191,6 +196,11 @@ PREFS_PROPS
             pointerRequested(p.x, p.y)
         }
         else if (a === "hover:off") pointerRequested(stage.width - 2, stage.height - 2)
+        else if (a.indexOf("accent:") === 0) {
+            // The colour of the cover that is playing ("none" = no cover colour).
+            const v = a.substring(7)
+            appSettings.mediaAccentSource = (v === "none") ? "" : v
+        }
         else if (a.indexOf("cfg:") === 0) {
             const kv = a.substring(4).split("=")
             appSettings[kv[0]] = Number(kv[1])

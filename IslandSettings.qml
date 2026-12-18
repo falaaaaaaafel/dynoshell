@@ -159,6 +159,9 @@ QtObject {
         appearanceMode: root.appearanceMode
 
         sharedSurfaceColor: root.idleColors.surfaceColor
+
+        mediaAccent: root.mediaAccent
+        mediaStrength: root.mediaAccentStrength
     }
 
     // =================================
@@ -184,8 +187,9 @@ QtObject {
     // ACCENT
     // =================================
 
+    // Follows the artwork accent, like every other accent token.
     readonly property color textOnAccentColor:
-        colorManager.textOnPrimary
+        popupColors.common.textOnAccent
 
     // =================================
     // INTERACTION STATES

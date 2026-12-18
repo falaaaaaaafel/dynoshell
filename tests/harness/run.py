@@ -202,6 +202,41 @@ def idle_centre_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def accent_problems(steps: list[dict]) -> list[str]:
+    """The system accent follows the cover colour while media colours are on and
+    returns to the chosen theme accent as soon as they are not."""
+    found = []
+    theme = next((s for s in steps if s["label"] == "theme"), None)
+    if theme is None:
+        return found
+
+    def hexrgb(value):
+        value = value.lstrip("#")[-6:]
+        return [int(value[i:i + 2], 16) for i in (0, 2, 4)]
+
+    wanted = {
+        "media-colour": "#e05030", "other-track": "#30a0e0", "reduced-motion-media": "#40c080",
+        "switched-on-again": "#e05030",
+    }
+    restored = {"theme", "media-stops", "switched-off", "reduced-motion", "reduced-motion-stops"}
+    for step in steps:
+        label, accent = step["label"], step.get("accent")
+        if accent is None:
+            continue
+        if label in wanted:
+            if abs(accent["strength"] - 1) > 0.02:
+                found.append(f"step '{label}': accent strength {accent['strength']}, expected 1")
+            if max(abs(a - b) for a, b in zip(hexrgb(accent["popup"]), hexrgb(wanted[label]))) > 2:
+                found.append(f"step '{label}': popup accent {accent['popup']} is not the cover colour {wanted[label]}")
+        elif label in restored:
+            if accent["strength"] > 0.02:
+                found.append(f"step '{label}': accent strength {accent['strength']}, expected 0")
+            if accent["popup"] != theme["accent"]["popup"] or accent["onAccent"] != theme["accent"]["onAccent"]:
+                found.append(f"step '{label}': accent {accent['popup']}/{accent['onAccent']} is not the theme "
+                             f"{theme['accent']['popup']}/{theme['accent']['onAccent']}")
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--python", default=os.environ.get("QTPY", sys.executable),
@@ -233,6 +268,8 @@ def main() -> int:
         problems.extend(media_width_problems(run["results"]))
         problems.extend(hover_radius_problems(run["results"]))
         problems.extend(idle_centre_problems(run["results"]))
+        if run["scenario"] == "accent":
+            problems.extend(accent_problems(run["results"]))
         for warning in run["warnings"]:
             # Weather fetches use the network, which is unavailable in CI sandboxes.
             if "[Weather]" in warning:
