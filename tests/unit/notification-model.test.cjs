@@ -64,4 +64,8 @@ check(() => assert.equal(m.invokeCommand(3, 'a b'), null));
 check(() => assert.equal(m.invokeCommand(3, '--help'), null));   // a key can never look like a flag
 check(() => assert.equal(m.invokeCommand(3, ''), null));
 
+// Banner suppression
+check(() => assert.deepEqual(plain(m.suppressCommand(true)), ['makoctl', 'mode', '-a', 'dynoshell']));
+check(() => assert.deepEqual(plain(m.suppressCommand(false)), ['makoctl', 'mode', '-r', 'dynoshell']));
+
 console.log(`NotificationModel tests passed (${cases} cases).`);

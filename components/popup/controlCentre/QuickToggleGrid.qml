@@ -79,8 +79,9 @@ Item {
             break
 
         case "darkmode":
-            settings.preferences.appearanceMode =
+            settings.setAppearanceMode(
                 settings.appearanceMode === "light" ? "dark" : "light"
+            )
             break
         }
     }

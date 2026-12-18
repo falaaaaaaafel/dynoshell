@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "../data/NotificationModel.js" as NotificationModel
 
@@ -39,6 +40,28 @@ QtObject {
             NotificationModel.toggleMuted(root.mutedAppsText, app)
         )
     }
+
+    // =================================
+    // DAEMON BANNER SUPPRESSION
+    // =================================
+
+    // The shell draws its own banner. While this is on, the Mako mode
+    // "dynoshell" is active; the user's Mako config hides banners in that
+    // mode (see docs/MAKO.md), so each notification appears only once.
+    property bool suppressDaemonBanners: true
+
+    function applySuppression() {
+        Quickshell.execDetached(
+            NotificationModel.suppressCommand(root.suppressDaemonBanners)
+        )
+    }
+
+    onSuppressDaemonBannersChanged: {
+        if (root.initialized)
+            root.applySuppression()
+    }
+
+    property bool initialized: false
 
     // =================================
     // NOTIFICATION ACTIONS
@@ -507,10 +530,15 @@ QtObject {
     // =================================
 
     Component.onCompleted: {
+        root.initialized = true
+        root.applySuppression()
         Qt.callLater(root.refresh)
     }
 
     Component.onDestruction: {
+        // Give the banners back to Mako when the shell exits.
+        Quickshell.execDetached(NotificationModel.suppressCommand(false))
+
         root.monitorRecoveryEnabled = false
         root.notificationMonitorRestartTimer.stop()
         root.bannerAutoHideTimer.stop()

@@ -317,6 +317,7 @@ PanelWindow {
             property int caffeineAutoStopMinutes: 0
             property bool controlCentreMediaLarge: false
             property string notificationMutedApps: "[]"
+            property bool notificationSuppressDaemonBanners: true
 
             // Weather (Settings > Popups). Neutral default location.
             property string weatherLocationName: "Jakarta, Indonesia"
@@ -654,6 +655,12 @@ PanelWindow {
 
                 onCloseRequested:
                     notificationBackend.closeBanner()
+
+                onActionRequested: (notificationId, actionKey) =>
+                    notificationBackend.invokeAction(
+                        notificationId,
+                        actionKey
+                    )
             }
         }
     }
@@ -858,6 +865,9 @@ PanelWindow {
         id: notificationBackend
 
         mutedAppsText: userPreferences.notificationMutedApps
+
+        suppressDaemonBanners:
+            userPreferences.notificationSuppressDaemonBanners
 
         onMutedAppsEdited: text =>
             userPreferences.notificationMutedApps = text

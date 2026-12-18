@@ -46,6 +46,7 @@ var SCHEMA = [
     { k: "dndScheduleEnd", t: "string", d: "07:00", pattern: HHMM },
     { k: "caffeineAutoStopMinutes", t: "int", d: 0, min: 0, max: 1440 },
     { k: "controlCentreMediaLarge", t: "bool", d: false },
+    { k: "notificationSuppressDaemonBanners", t: "bool", d: true },
     { k: "notificationMutedApps", t: "string", d: "[]", maxLength: 4096 },
 
     { k: "weatherLocationName", t: "string", d: "Jakarta, Indonesia", maxLength: 64 },

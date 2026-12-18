@@ -14,17 +14,44 @@ Item {
     property bool expanded: false
 
     signal closeRequested()
+    signal actionRequested(var notificationId, string actionKey)
 
     property alias inputRegion: bannerSurface
 
     anchors.fill: parent
 
-    visible:
-        root.active
-        && root.notification !== null
+    // The manager clears `notification` the moment the banner closes; the
+    // last one is kept so the exit transition still shows its content.
+    property var shown: null
 
-    onNotificationChanged:
+    // 0 = hidden, 1 = fully revealed. Same motion channel and gate as the
+    // popups, so the banner enters and leaves like every other surface.
+    property real reveal: root.active && root.notification !== null ? 1 : 0
+
+    Behavior on reveal {
+        enabled: root.settings.motion.global.motionEnabled
+
+        IslandTransitionAnimation {
+            settings: root.settings
+            channel: "popup-reveal"
+        }
+    }
+
+    visible:
+        root.shown !== null
+        && root.reveal > 0.001
+
+    onNotificationChanged: {
         root.expanded = false
+
+        if (root.notification !== null)
+            root.shown = root.notification
+    }
+
+    readonly property var shownActions:
+        root.shown && Array.isArray(root.shown.actions)
+        ? root.shown.actions
+        : []
 
     // =================================
     // ICON RESOLUTION
@@ -62,10 +89,10 @@ Item {
 
     readonly property string detailsText: {
 
-        if (!root.notification)
+        if (!root.shown)
             return ""
 
-        const item = root.notification
+        const item = root.shown
 
         const details = []
 
@@ -77,16 +104,6 @@ Item {
 
         if (item.desktop_entry)
             details.push("Application: " + item.desktop_entry)
-
-        const actionTitles = Object.values(
-            item.actions || {}
-        )
-
-        if (actionTitles.length > 0) {
-            details.push(
-                "Actions: " + actionTitles.join(" · ")
-            )
-        }
 
         return details.join("   •   ")
     }
@@ -126,6 +143,18 @@ Item {
             ? root.settings.notificationBannerExpandedHeight
             : root.settings.notificationBannerCollapsedHeight
 
+        opacity: root.reveal
+
+        transform: [
+            Translate { y: -(1 - root.reveal) * 14 },
+            Scale {
+                origin.x: bannerSurface.width / 2
+                origin.y: 0
+                xScale: 0.96 + 0.04 * root.reveal
+                yScale: 0.96 + 0.04 * root.reveal
+            }
+        ]
+
         radius:
             root.settings.notificationBannerRadius
 
@@ -157,6 +186,9 @@ Item {
             anchors.fill: parent
             anchors.margins: 16
 
+            // Above the whole-banner pointer area so action chips get clicks.
+            z: 11
+
             spacing: 9
 
             // Application and summary.
@@ -183,8 +215,8 @@ Item {
 
                         source:
                             root.resolveIcon(
-                                root.notification
-                                ? root.notification.app_icon
+                                root.shown
+                                ? root.shown.app_icon
                                 : ""
                             )
 
@@ -211,9 +243,9 @@ Item {
                         width: parent.width
 
                         text:
-                            root.notification
+                            root.shown
                             ? String(
-                                root.notification.app_name
+                                root.shown.app_name
                                 || "Application"
                             )
                             : ""
@@ -235,9 +267,9 @@ Item {
                         width: parent.width
 
                         text:
-                            root.notification
+                            root.shown
                             ? String(
-                                root.notification.summary || ""
+                                root.shown.summary || ""
                             )
                             : ""
 
@@ -265,12 +297,12 @@ Item {
 
                 visible:
                     root.expanded
-                    && root.notification
-                    && String(root.notification.body || "").length > 0
+                    && root.shown
+                    && String(root.shown.body || "").length > 0
 
                 text:
-                    root.notification
-                    ? String(root.notification.body || "")
+                    root.shown
+                    ? String(root.shown.body || "")
                     : ""
 
                 color:
@@ -310,6 +342,70 @@ Item {
 
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
+            }
+
+            // Notification actions (expanded banner only).
+            Row {
+                visible:
+                    root.expanded
+                    && root.shownActions.length > 0
+
+                spacing: 8
+
+                Repeater {
+                    model: root.shownActions
+
+                    delegate: Rectangle {
+                        id: actionChip
+
+                        required property var modelData
+
+                        height: 30
+                        width: chipLabel.implicitWidth + 24
+
+                        radius: height / 2
+
+                        color:
+                            chipArea.containsMouse
+                            ? root.settings.popupColors.common.hover
+                            : root.settings.popupColors.common.accentContainer
+
+                        Text {
+                            id: chipLabel
+
+                            anchors.centerIn: parent
+
+                            text: actionChip.modelData.label
+
+                            color:
+                                root.settings.popupColors.common.onAccentContainer
+
+                            font.family: root.settings.fontFamily
+                            font.pixelSize:
+                                root.settings.notificationCentreAppFontSize
+                            font.weight: Font.Medium
+                        }
+
+                        MouseArea {
+                            id: chipArea
+
+                            anchors.fill: parent
+
+                            z: 20
+
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: {
+                                root.actionRequested(
+                                    root.shown.id,
+                                    actionChip.modelData.key
+                                )
+                                root.closeRequested()
+                            }
+                        }
+                    }
+                }
             }
 
             Text {

@@ -1046,6 +1046,18 @@ Item {
             SettingsToggle {
                 settings: root.settings
 
+                title: "Hide Mako's own banners"
+                description: "Stops each notification appearing twice. Needs the dynoshell mode in your Mako config (docs/MAKO.md)."
+
+                value: root.preferences.notificationSuppressDaemonBanners
+
+                onValueEdited: value =>
+                    root.preferences.notificationSuppressDaemonBanners = value
+            }
+
+            SettingsToggle {
+                settings: root.settings
+
                 title: "Do Not Disturb schedule"
                 description: "Turn Do Not Disturb on and off automatically. Do Not Disturb you switched on yourself is left alone when the window ends."
 

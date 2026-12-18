@@ -45,6 +45,10 @@ QtObject {
 
     property string appearanceMode: root.preferences.appearanceMode
 
+    function setAppearanceMode(mode) {
+        root.preferences.appearanceMode = mode
+    }
+
     // =================================
     // GLOBAL SHADOW SYSTEM
     // =================================

@@ -855,6 +855,27 @@ Item {
                         }
                     }
                 }
+
+            // Edge fade, same component and tokens as the other
+            // scrolling popups, so the list dissolves into the surface.
+            EdgeFade {
+                x: popupContent.x + notificationList.x
+                y: popupContent.y + notificationList.y
+
+                width: notificationList.width
+                height: notificationList.height
+
+                targetView: notificationList
+
+                surfaceColor:
+                    root.settings.popupColors.common.surface
+
+                fadeSize:
+                    root.settings.inputPopupEdgeFadeSize
+
+                strength:
+                    root.settings.inputPopupEdgeFadeStrength
+            }
             }
         }
     }

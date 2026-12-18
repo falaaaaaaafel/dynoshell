@@ -144,3 +144,10 @@ function invokeCommand(id, key) {
 
     return ["makoctl", "invoke", "-n", String(number), action]
 }
+
+// Mako mode that hides the daemon's own banners while DynoShell draws them.
+var BANNER_MODE = "dynoshell"
+
+function suppressCommand(enable) {
+    return ["makoctl", "mode", enable ? "-a" : "-r", BANNER_MODE]
+}
