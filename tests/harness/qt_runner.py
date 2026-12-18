@@ -8,6 +8,7 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 from PySide6.QtCore import QTimer, QUrl, QtMsgType, qInstallMessageHandler
 from PySide6.QtGui import QGuiApplication
+from PySide6.QtNetwork import QNetworkProxy
 from PySide6.QtQuick import QQuickView
 
 TAGS = {
@@ -26,6 +27,11 @@ def handler(mode, context, message):
 
 qInstallMessageHandler(handler)
 app = QGuiApplication(sys.argv)
+
+# The Weather popup fetches from a public API when it opens. A test must never
+# reach the internet, so route every request to a closed local port: it then
+# fails immediately and locally, like a machine that is offline.
+QNetworkProxy.setApplicationProxy(QNetworkProxy(QNetworkProxy.HttpProxy, "127.0.0.1", 9))
 view = QQuickView()
 view.engine().addImportPath(sys.argv[1])
 view.setSource(QUrl.fromLocalFile(sys.argv[2]))

@@ -32,8 +32,9 @@ needs `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3`) and pass `--pyt
 `QTPY`. Without PySide6 the harness reports `SKIPPED`.
 
 **Limits.** The harness does not exercise `FileView`/`JsonAdapter`, `Process`, layer-shell windows, Hyprland,
-real pointer hover or input masks, multiple monitors, or performance (the Weather popup also tries to reach
-the Open-Meteo API, which fails harmlessly in a sandbox and is ignored by the harness); only settled states are compared, not
+real pointer hover or input masks, multiple monitors, or performance (the Weather popup tries to fetch from the
+Open-Meteo API when it opens; the harness routes network requests to a closed local port so tests stay offline,
+and ignores the resulting `[Weather]` warning); only settled states are compared, not
 transient frames; and mocked services hide real service behaviour. It is a regression net for the island's
 state machine, not a substitute for running the shell.
 
