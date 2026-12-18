@@ -31,7 +31,7 @@ Rectangle {
             return c.error
         if (bad >= warnAt)
             return c.warning
-        return c.accent
+        return root.settings.dashboardAccent
     }
 
     // Grows with the card, between 58 and 76 px.

@@ -1,5 +1,6 @@
 import QtQuick
 import "../animations/containers"
+import "../layout"
 import "../data/DashboardModel.js" as DashboardModel
 import "../data/SystemMetrics.js" as SystemMetrics
 import "../services"
@@ -182,7 +183,10 @@ Item {
                         ? root.settings.popupColors.common.hover
                         : "transparent"
 
-                    Image {
+                    AdaptiveIcon {
+                        settings: root.settings
+                        tintColor: root.settings.popupColors.common.text
+
                         anchors.centerIn: parent
 
                         width: 18
@@ -190,9 +194,6 @@ Item {
 
                         source:
                             root.settings.inputIconSource("search")
-
-                        fillMode:
-                            Image.PreserveAspectFit
                     }
 
                     HoverHandler {
@@ -287,7 +288,7 @@ Item {
                 )
 
                 color:
-                    root.settings.popupColors.common.accentContainer
+                    root.settings.dashboardAccentContainer
 
                 Image {
                     id: identityLogo
@@ -321,7 +322,7 @@ Item {
                         text: root.osName
 
                         color:
-                            root.settings.popupColors.common.textOnAccentContainer
+                            root.settings.dashboardTextOnAccentContainer
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 15
@@ -337,7 +338,7 @@ Item {
                         text: root.identityText
 
                         color:
-                            root.settings.popupColors.common.textOnAccentContainer
+                            root.settings.dashboardTextOnAccentContainer
                         opacity: 0.72
 
                         font.family: root.settings.fontFamily

@@ -1,11 +1,10 @@
 import QtQuick
-import Quickshell.Io
 import "../data/IdleTransient.js" as IdleTransient
 
-// Short-lived idle states: the level HUD (volume / brightness changed) and the
-// mini media display (new track or playback started). The idle surface reads
-// `mode` ("hud", "media" or "") and the matching data; nothing else here
-// touches the layout.
+// Live idle states: the level HUD (short-lived: volume / brightness changed)
+// and the mini media player (lasts while a track exists, playing or paused).
+// The idle surface reads `mode` ("hud", "media" or "") and the matching data;
+// nothing else here touches the layout.
 QtObject {
     id: root
 
@@ -25,7 +24,10 @@ QtObject {
     // =================================
 
     property bool hudActive: false
-    property bool mediaActive: false
+
+    // A track exists (playing or paused): the player stays on the surface.
+    readonly property bool mediaActive:
+        IdleTransient.mediaPresent(root.mediaTitle)
 
     readonly property string mode:
         root.idleActive
@@ -75,35 +77,6 @@ QtObject {
     }
 
     // =================================
-    // MEDIA CHANGES
-    // =================================
-
-    readonly property var mediaReading: ({
-        key: IdleTransient.mediaKey(root.mediaTitle, root.mediaArtist),
-        playing: root.mediaPlaying
-    })
-
-    property var lastMedia: null
-
-    onMediaReadingChanged: {
-        const started = root.armed
-            && IdleTransient.mediaStarted(
-                root.lastMedia,
-                root.mediaReading.key,
-                root.mediaReading.playing
-            )
-
-        root.lastMedia = root.mediaReading
-
-        if (!started)
-            return
-
-        root.mediaActive = true
-        mediaTimer.interval = Math.max(2, root.settings.idleMediaMiniSeconds) * 1000
-        mediaTimer.restart()
-    }
-
-    // =================================
     // TIMERS
     // =================================
 
@@ -113,63 +86,13 @@ QtObject {
         onTriggered: root.hudActive = false
     }
 
-    property var mediaTimer: Timer {
-        id: mediaTimer
-        interval: 5000
-        onTriggered: root.mediaActive = false
-    }
-
     property var armTimer: Timer {
         interval: 3000
         running: true
 
         onTriggered: {
             root.lastLevels = root.levelReading
-            root.lastMedia = root.mediaReading
             root.armed = true
-        }
-    }
-
-    // =================================
-    // FAST VOLUME DETECTION
-    // =================================
-
-    // `pactl subscribe` reports sink changes as they happen, so the HUD does
-    // not wait for the two-second level poll. Brightness has no event source
-    // and relies on the poll.
-    property var volumeEvents: Process {
-        command: ["pactl", "subscribe"]
-
-        running: root.hudEnabled
-
-        stdout: SplitParser {
-            onRead: data => {
-                const line = String(data)
-
-                if (line.includes("on sink") || line.includes("on server"))
-                    refreshDebounce.restart()
-            }
-        }
-
-        // pactl missing or the audio server restarted: retry quietly.
-        onExited: {
-            if (root.hudEnabled)
-                restartTimer.restart()
-        }
-    }
-
-    property var refreshDebounce: Timer {
-        id: refreshDebounce
-        interval: 80
-        onTriggered: root.source.refreshLevels()
-    }
-
-    property var restartTimer: Timer {
-        id: restartTimer
-        interval: 10000
-        onTriggered: {
-            if (root.hudEnabled)
-                root.volumeEvents.running = true
         }
     }
 }

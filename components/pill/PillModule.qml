@@ -13,6 +13,11 @@ Item {
     // Currently active popup module.
     property string activeModuleId: ""
 
+    // Mini media player (IdleTransientManager); hidden when absent.
+    property bool mediaPresent: false
+    property bool mediaPlaying: false
+    property url mediaArtUrl: ""
+
     signal moduleRequested(string moduleId)
 
     // =================================
@@ -190,6 +195,23 @@ Item {
             inputManager: root.inputManager
 
             active: root.activeModuleId === "input-keyboard"
+
+            onActivated: (requestedId) =>
+                root.moduleRequested(requestedId)
+        }
+
+        // Mini media player (cover + waveform); takes no room without a track.
+        MediaPill {
+
+            id: mediaPill
+
+            settings: root.settings
+
+            present: root.mediaPresent
+            playing: root.mediaPlaying
+            artUrl: root.mediaArtUrl
+
+            active: root.activeModuleId === "control-centre"
 
             onActivated: (requestedId) =>
                 root.moduleRequested(requestedId)

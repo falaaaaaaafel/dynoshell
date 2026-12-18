@@ -17,7 +17,7 @@ Rectangle {
     property real maxValue: 100
     property real floor: 1
 
-    property color accentColor: settings.popupColors.common.accent
+    property color accentColor: settings.dashboardAccent
     property color accent2Color: settings.popupColors.common.secondaryText
 
     color: settings.popupColors.common.surfaceContainerHigh

@@ -60,10 +60,12 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     for service in weather toggles levels config notification; do
         run "service: $service" python3 -I "tests/harness/${service}_service_test.py" --python "$QTPY"
     done
+
+    run "canvas: media accent" python3 -I tests/harness/media_accent_test.py --python "$QTPY"
 else
-    SKIPPED=$((SKIPPED + 6))
+    SKIPPED=$((SKIPPED + 7))
     SKIPS+=("harness and service tests (PySide6 not available; set QTPY)")
-    echo "SKIPPED: PySide6 not available - 6 harness checks did not run."
+    echo "SKIPPED: PySide6 not available - 7 harness checks did not run."
 fi
 
 for script in scripts/*.sh; do

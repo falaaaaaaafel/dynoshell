@@ -20,6 +20,7 @@ Item {
     property var configManager: null
     property var keybindingsManager: null
     property var notificationManager: null
+    property string appVersion: ""
     property string configDirectory: ""
 
     signal closeRequested()
@@ -805,8 +806,8 @@ Item {
             SettingsToggle {
                 settings: root.settings
 
-                title: "Mini media display"
-                description: "Show the track in the idle Island when a new song starts."
+                title: "Mini media player"
+                description: "While a player has a track (playing or paused), the idle Island shows its cover, title and a waveform. Hover for the clock."
 
                 value: root.preferences.idleMediaMiniEnabled
 
@@ -814,20 +815,16 @@ Item {
                     root.preferences.idleMediaMiniEnabled = value
             }
 
-            SettingsSlider {
+            SettingsToggle {
                 settings: root.settings
 
-                title: "Mini media duration"
+                title: "Colours from the artwork"
+                description: "Tint the pill module and the dashboard with the colour of the cover that is playing."
 
-                value: root.preferences.idleMediaMiniSeconds
-
-                minimum: 2
-                maximum: 30
-                stepSize: 1
-                unit: " s"
+                value: root.preferences.mediaAccentEnabled
 
                 onValueEdited: value =>
-                    root.preferences.idleMediaMiniSeconds = Math.round(value)
+                    root.preferences.mediaAccentEnabled = value
             }
 
             SettingsSlider {
@@ -1475,7 +1472,9 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
-                text: "DynoShell"
+                text: root.appVersion !== ""
+                    ? "DynoShell " + root.appVersion
+                    : "DynoShell"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 13
             }

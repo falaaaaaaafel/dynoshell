@@ -1,8 +1,8 @@
 .pragma library
 
-// Decisions for the short-lived idle states: the level HUD (volume or
-// brightness changed) and the mini media display (track changed). Pure and
-// unit-tested; the manager only feeds it readings.
+// Decisions for the live idle states: the level HUD (short-lived: volume or
+// brightness changed) and the mini media player (lasts while a track exists).
+// Pure and unit-tested; the manager only feeds it readings.
 
 function clampPercent(value) {
     var n = Number(value)
@@ -50,23 +50,15 @@ function describeLevel(kind, reading) {
     return { kind: "brightness", percent: level, icon: "brightness", label: level + "%" }
 }
 
-// Identity of what is playing; empty when nothing is.
-function mediaKey(title, artist) {
-    var t = String(title || "").trim()
-
-    if (t === "")
-        return ""
-
-    return t + "\u0001" + String(artist || "").trim()
+// A player has a track (playing or paused) when it reports a title.
+function mediaPresent(title) {
+    return String(title || "").trim() !== ""
 }
 
-// Show the mini display when a new track starts or playback begins.
-// `previous` is { key, playing } from the last reading (null at start).
-function mediaStarted(previous, key, playing) {
-    if (!previous || key === "" || !playing)
-        return false
-
-    return key !== previous.key || !previous.playing
+// The media player stays on the idle surface for as long as a track exists.
+// Hovering the idle surface shows the clock and date instead.
+function visibleMode(mode, hovered) {
+    return mode === "media" && hovered ? "" : mode
 }
 
 // HUD has priority over the media display.

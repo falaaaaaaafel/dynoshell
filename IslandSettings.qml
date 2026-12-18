@@ -77,12 +77,74 @@ QtObject {
     }
 
     // =================================
+    // ARTWORK ACCENT
+    // =================================
+
+    // Colour of the cover that is playing ("#rrggbb"), or "" for none. Set by
+    // shell.qml from MediaAccentExtractor. `mediaAccent` and `mediaAccentStrength`
+    // follow it smoothly: the colour moves through RGB, the strength fades the
+    // tint in and out, so a new track never flashes.
+    property string mediaAccentSource: ""
+
+    readonly property bool mediaAccentOn:
+        mediaAccentEnabled && mediaAccentSource !== ""
+
+    // The last colour is kept while the tint fades out, so nothing jumps.
+    property color mediaAccent: "#808080"
+
+    onMediaAccentSourceChanged: {
+        if (mediaAccentSource !== "")
+            mediaAccent = mediaAccentSource
+    }
+
+    // While no tint is visible the colour is set at once; afterwards it glides.
+    Behavior on mediaAccent {
+        enabled:
+            root.mediaAccentStrength > 0.02
+            && root.motion.global.motionEnabled
+
+        ColorAnimation {
+            duration: 900
+            easing.type: Easing.InOutQuad
+        }
+    }
+
+    property real mediaAccentStrength: mediaAccentOn ? 1.0 : 0.0
+
+    Behavior on mediaAccentStrength {
+        enabled: root.motion.global.motionEnabled
+
+        NumberAnimation {
+            duration: 700
+            easing.type: Easing.InOutQuad
+        }
+    }
+
+    // `base` moved towards the artwork colour (see PillColorSettings.tinted).
+    function mediaTinted(base, weight) {
+        return pillColors.tinted(base, weight)
+    }
+
+    // Dashboard accents (ring arcs, chart lines, header chip).
+    readonly property color dashboardAccent:
+        mediaTinted(popupColors.common.accent, 1.0)
+
+    readonly property color dashboardAccentContainer:
+        mediaTinted(popupColors.common.accentContainer, 0.35)
+
+    readonly property color dashboardTextOnAccentContainer:
+        mediaTinted(popupColors.common.textOnAccentContainer, 0.45)
+
+    // =================================
     // PILL COLOR SYSTEM
     // =================================
 
     property PillColorSettings pillColors: PillColorSettings {
         themeId: root.accentThemeId
         appearanceMode: root.appearanceMode
+
+        mediaAccent: root.mediaAccent
+        mediaStrength: root.mediaAccentStrength
     }
 
     readonly property bool isDarkAppearance:
@@ -375,7 +437,7 @@ QtObject {
     // Idle transient states (level HUD and mini media display).
     property bool idleHudEnabled: root.preferences.idleHudEnabled
     property bool idleMediaMiniEnabled: root.preferences.idleMediaMiniEnabled
-    property int idleMediaMiniSeconds: root.preferences.idleMediaMiniSeconds
+    property bool mediaAccentEnabled: root.preferences.mediaAccentEnabled
 
     property int idleHudWidth: 230
     property int idleMediaWidth: 320

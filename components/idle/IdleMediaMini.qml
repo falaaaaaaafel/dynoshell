@@ -1,8 +1,9 @@
 import QtQuick
-import QtQuick.Effects
+import "../media"
 
-// Mini media display for the idle surface: rounded artwork, title and artist,
-// and a small level animation while playing.
+// Mini media player on the idle surface: the cover as a circle on the left,
+// title and artist in the middle, a waveform on the right. Shown for as long
+// as a player has a track, playing or paused.
 Item {
     id: root
 
@@ -13,82 +14,49 @@ Item {
     required property url artUrl
     required property bool playing
 
-    readonly property color foreground: settings.idleColors.clockColor
+    // Idle text colours, moved towards the artwork colour (see IslandSettings).
+    readonly property color foreground:
+        settings.mediaTinted(settings.idleColors.clockColor, 0.35)
+
     readonly property color secondary: settings.idleColors.dateColor
+
+    readonly property color accent:
+        settings.mediaTinted(settings.idleColors.clockColor, 1.0)
 
     readonly property real artSize: Math.min(height, 40)
 
-    Image {
-        id: artSource
+    CircleArtwork {
+        id: art
 
-        width: root.artSize
-        height: root.artSize
+        settings: root.settings
 
-        visible: false
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
 
+        diameter: root.artSize
         source: root.artUrl
-        sourceSize: Qt.size(root.artSize * 2, root.artSize * 2)
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-    }
 
-    Item {
-        id: artMask
+        glyphColor: root.foreground
 
-        width: root.artSize
-        height: root.artSize
+        ringColor: root.accent
+        ringWidth: root.settings.mediaAccentStrength > 0.02 ? 1.5 : 0
 
-        visible: false
-        layer.enabled: true
+        opacity: root.playing ? 1.0 : 0.72
 
-        Rectangle {
-            anchors.fill: parent
-            radius: Math.round(root.artSize * 0.28)
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
         }
-    }
-
-    Rectangle {
-        id: artFallback
-
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-
-        width: root.artSize
-        height: root.artSize
-        radius: Math.round(root.artSize * 0.28)
-
-        visible: artSource.status !== Image.Ready
-
-        color: Qt.rgba(root.secondary.r, root.secondary.g, root.secondary.b, 0.25)
-
-        Text {
-            textFormat: Text.PlainText
-            anchors.centerIn: parent
-            text: "♪"
-            color: root.foreground
-            font.pixelSize: root.artSize * 0.5
-        }
-    }
-
-    MultiEffect {
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-
-        width: root.artSize
-        height: root.artSize
-
-        visible: artSource.status === Image.Ready
-
-        source: artSource
-
-        maskEnabled: true
-        maskSource: artMask
     }
 
     Column {
-        anchors.left: parent.left
-        anchors.leftMargin: root.artSize + 10
-        anchors.right: bars.left
+        anchors.left: art.right
+        anchors.leftMargin: 10
+        anchors.right: wave.left
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
 
@@ -128,54 +96,17 @@ Item {
         }
     }
 
-    // Level bars: animated while playing, flat when paused.
-    Row {
-        id: bars
+    Waveform {
+        id: wave
+
+        settings: root.settings
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
 
-        spacing: 3
+        playing: root.playing
+        color: root.accent
 
-        Repeater {
-            model: 4
-
-            delegate: Rectangle {
-                id: bar
-
-                required property int index
-
-                width: 3
-                height: root.playing ? 6 + animated : 6
-                radius: 1.5
-
-                color: root.foreground
-
-                property real animated: 0
-
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-
-                SequentialAnimation on animated {
-                    running:
-                        root.playing
-                        && root.visible
-                        && root.settings.motion.global.motionEnabled
-
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        to: 10 + (bar.index % 2) * 4
-                        duration: 320 + bar.index * 70
-                        easing.type: Easing.InOutSine
-                    }
-
-                    NumberAnimation {
-                        to: 0
-                        duration: 320 + bar.index * 70
-                        easing.type: Easing.InOutSine
-                    }
-                }
-            }
-        }
+        maxHeight: Math.min(root.height - 8, 22)
     }
 }

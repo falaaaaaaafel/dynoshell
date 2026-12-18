@@ -1,5 +1,6 @@
 
 import QtQuick
+import "../data/IdleTransient.js" as IdleTransient
 
 Item {
     id: root
@@ -11,12 +12,13 @@ Item {
     required property real surfaceHeight
 
     // Rendered surface width and the transient state (level HUD / mini
-    // media). `transient` may be null; then the idle content is unchanged.
+    // media player). `liveState` may be null; then the idle content is unchanged.
     property real surfaceWidth: compactWidth
     property var liveState: null
 
+    // The mini media player gives way to the clock and date while hovered.
     readonly property string transientMode:
-        liveState ? liveState.mode : ""
+        IdleTransient.visibleMode(liveState ? liveState.mode : "", hovered)
 
     readonly property real transientInset: 20
 

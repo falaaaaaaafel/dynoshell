@@ -7,6 +7,7 @@ import "island"
 import "tray"
 import "notifications"
 import "theme"
+import "data/IdleTransient.js" as IdleTransient
 
 Item {
     id: root
@@ -30,8 +31,12 @@ Item {
     // Optional: level HUD / mini media state (IdleTransientManager).
     property var idleTransient: null
 
-    readonly property string idleTransientMode:
+    readonly property string idleRawMode:
         idleTransient ? idleTransient.mode : ""
+
+    // The mini media player gives way to the clock and date while hovered.
+    readonly property string idleTransientMode:
+        IdleTransient.visibleMode(idleRawMode, idleHovered)
 
     signal moduleRequested(string moduleId)
     signal surfaceMorphFinished()
@@ -211,7 +216,13 @@ Item {
         ? Math.max(settings.idleHudWidth, idle.compactWidth)
         : idleTransientMode === "media"
         ? Math.max(settings.idleMediaWidth, idle.compactWidth)
-        : idleHovered ? idle.expandedWidth : idle.compactWidth
+        : idleHovered
+        // Never narrower than the player it replaced, so the pointer that
+        // revealed the clock stays inside the surface.
+        ? (idleRawMode === "media"
+            ? Math.max(idle.expandedWidth, settings.idleMediaWidth)
+            : idle.expandedWidth)
+        : idle.compactWidth
 
     readonly property real idleTargetHeight:
         idleTransientMode === "hud"
@@ -219,7 +230,7 @@ Item {
         : idleTransientMode === "media"
         ? settings.idleMediaHeight
         : idleHovered
-        ? settings.expandedHeight
+        ? (idleRawMode === "media" ? settings.idleMediaHeight : settings.expandedHeight)
         : settings.pillHeight
 
     
@@ -911,6 +922,14 @@ Item {
             timeSource: systemClock
             inputManager: root.inputManager
             activeModuleId: root.activeModuleId
+
+            mediaPresent:
+                root.idleTransient
+                && root.settings.idleMediaMiniEnabled
+                && root.idleTransient.mediaActive
+
+            mediaPlaying: root.idleTransient ? root.idleTransient.mediaPlaying : false
+            mediaArtUrl: root.idleTransient ? root.idleTransient.mediaArtUrl : ""
 
             x: 0
             y: 0

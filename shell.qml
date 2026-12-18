@@ -368,7 +368,7 @@ PanelWindow {
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
             property bool idleMediaMiniEnabled: true
-            property int idleMediaMiniSeconds: 5
+            property bool mediaAccentEnabled: true
         }
     }
 
@@ -413,6 +413,14 @@ PanelWindow {
             "[ -f \"$1\" ] && cp -p \"$1\" \"$1.bak\"; exit 0",
             "sh", preferencesFile.path
         ]
+    }
+
+    // Release label shown in Settings > About; the VERSION file is the single
+    // source (scripts/install.sh and scripts/package.sh read it too).
+    FileView {
+        id: versionFile
+
+        path: Quickshell.shellPath("VERSION")
     }
 
     // Export target; import reads import.json from the same directory.
@@ -924,6 +932,7 @@ PanelWindow {
             keybindingsManager: keybindingsBackend
             notificationManager: notificationBackend
             configDirectory: panel.configDirectory
+            appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
             onImportRequested:
                 importReader.running = true
@@ -999,6 +1008,27 @@ PanelWindow {
         source: controlCentreManager
 
         idleActive: !island.moduleOpen
+    }
+
+    // =================================
+    // ARTWORK ACCENT
+    // =================================
+
+    // One colour from the cover that is playing, readable on the island
+    // surface. IslandSettings glides to it (RGB) for the pill module and the
+    // dashboard.
+    MediaAccentExtractor {
+        id: mediaAccentExtractor
+
+        source: idleTransientBackend.mediaArtUrl
+        active: userPreferences.mediaAccentEnabled && idleTransientBackend.mediaActive
+        surfaceColor: appSettings.idleColors.surfaceColor
+    }
+
+    Binding {
+        target: appSettings
+        property: "mediaAccentSource"
+        value: mediaAccentExtractor.accent
     }
 
     // =================================

@@ -7,6 +7,26 @@ QtObject {
     required property string themeId
     required property string appearanceMode
 
+    // Colour of the playing cover and how strongly it tints the module
+    // content (0 = theme colours only). Both are animated by IslandSettings.
+    property color mediaAccent: "#808080"
+    property real mediaStrength: 0
+
+    // `base` moved towards the artwork colour by `weight` (0-1) of the
+    // current strength. Palette values are strings, so they are converted.
+    // Linear in RGB, so animating `mediaAccent` / `mediaStrength` glides.
+    function tinted(base, weight) {
+        const from = Qt.color(base)
+        const k = Math.max(0, Math.min(1, root.mediaStrength * weight))
+
+        return Qt.rgba(
+            from.r + (root.mediaAccent.r - from.r) * k,
+            from.g + (root.mediaAccent.g - from.g) * k,
+            from.b + (root.mediaAccent.b - from.b) * k,
+            from.a
+        )
+    }
+
     readonly property var resolvedPalette:
         PillPalette.getPillPalette(
             root.themeId,
@@ -19,19 +39,19 @@ QtObject {
 
     // Module content
     readonly property color moduleIconColor:
-        resolvedPalette.moduleIconColor
+        tinted(resolvedPalette.moduleIconColor, 0.9)
 
     readonly property color moduleLabelColor:
-        resolvedPalette.moduleLabelColor
+        tinted(resolvedPalette.moduleLabelColor, 0.9)
 
     // Clock and date
     readonly property color moduleClockColor:
-        resolvedPalette.moduleClockColor
+        tinted(resolvedPalette.moduleClockColor, 0.9)
 
     readonly property color moduleSecondaryColor:
-        resolvedPalette.moduleSecondaryColor
+        tinted(resolvedPalette.moduleSecondaryColor, 0.6)
 
     // Interaction
     readonly property color activeColor:
-    resolvedPalette.activeColor
+        tinted(resolvedPalette.activeColor, 0.5)
 }
