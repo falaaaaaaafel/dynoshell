@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Headless Island regression harness.
+
+Instantiates the REAL Island, IslandSettings and popup layers under Qt Quick
+(offscreen) with stubbed Quickshell modules and auto-generated service mocks,
+drives scripted popup scenarios, and checks invariants on every settled step.
+
+It needs a Python that has PySide6 (pip install PySide6). Point to it with
+--python or $QTPY. Without PySide6 the run is skipped (exit code 0, "SKIPPED").
+
+What it does NOT cover: Quickshell types (FileView, Process, layer-shell,
+Hyprland), real pointer hover and input masks, multiple monitors, performance,
+and transient frames (only settled states are compared). See docs/TESTING.md.
+
+usage:
+  run.py [--python PY] [--scenario NAME ...] [--save DIR] [--project DIR]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parents[1]
+TOLERANCE = 0.5  # px
+
+
+def has_pyside(python: str) -> bool:
+    try:
+        return subprocess.run(
+            [python, "-c", "import PySide6.QtQuick"], capture_output=True
+        ).returncode == 0
+    except OSError:
+        return False
+
+
+def run_scenario(python: str, project: Path, name: str) -> dict:
+    scenario = json.loads((HERE / "scenarios" / f"{name}.json").read_text())
+    work = Path(tempfile.mkdtemp(prefix="island-harness-"))
+    try:
+        (work / "project").symlink_to(project)
+        subprocess.run(
+            [sys.executable, "-I", str(HERE / "gen_mocks.py"), str(project), str(work / "mocks")],
+            check=True, stdout=subprocess.DEVNULL,
+        )
+
+        # Mirror the persisted preferences declared in shell.qml's JsonAdapter.
+        shell = (project / "shell.qml").read_text()
+        block = shell[shell.index("JsonAdapter {"):]
+        props = re.findall(
+            r'^\s*property\s+(bool|int|real|string)\s+(\w+)\s*:\s*(.+?)\s*$', block, re.M
+        )
+        lines = []
+        for kind, prop, default in props:
+            lines.append(f"        property {kind} {prop}: {default}")
+
+        template = (HERE / "Harness.qml.tmpl").read_text()
+        (work / "Harness.qml").write_text(
+            template.replace("PREFS_PROPS", "\n".join(lines))
+                    .replace("SCENARIO_JSON", json.dumps(scenario))
+        )
+
+        timeout = max(30, len(scenario) * 5 + 20)
+        proc = subprocess.run(
+            [python, str(HERE / "qt_runner.py"), str(HERE / "stubs"),
+             str(work / "Harness.qml"), str(timeout)],
+            capture_output=True, text=True, timeout=timeout + 60,
+        )
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    results, warnings = [], []
+    for line in proc.stdout.splitlines():
+        if "RESULT " in line:
+            results.append(json.loads(line.split("RESULT ", 1)[1]))
+        elif line.startswith(("W|", "C|", "E|", "F|")) or "TIMEOUT" in line:
+            warnings.append(line)
+    return {
+        "scenario": name, "steps": len(scenario), "results": results,
+        "warnings": warnings, "returncode": proc.returncode,
+        "stderr": proc.stderr[-2000:],
+    }
+
+
+def invariant_violations(step: dict) -> list[str]:
+    """Properties that must hold whenever the island has settled."""
+    found = []
+    if not step.get("settled"):
+        found.append("never settled within 4 s")
+    surface, target = step["surface"], step["target"]
+    for key, label in (("w", "width"), ("h", "height"), ("r", "radius")):
+        if abs(surface[key] - target[key]) > TOLERANCE:
+            found.append(f"surface {label} {surface[key]} != target {target[key]}")
+    if step["contentMode"] == "transition":
+        found.append("contentMode stuck at 'transition'")
+    stale = [name for name, closing in step["closing"].items() if closing]
+    if stale:
+        found.append("stale closing flags: " + ", ".join(stale))
+    visible = [name for name, vp in step["viewports"].items() if vp["visible"]]
+    if len(visible) > 1:
+        found.append("several popup viewports visible: " + ", ".join(visible))
+    if step["activePopup"] == "" and not step["moduleOpen"] and visible:
+        found.append("popup viewport visible while the module is closed: " + ", ".join(visible))
+    return found
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("--python", default=os.environ.get("QTPY", sys.executable),
+                        help="Python with PySide6 (default: $QTPY or this interpreter)")
+    parser.add_argument("--scenario", action="append",
+                        help="scenario name (default: all in tests/harness/scenarios)")
+    parser.add_argument("--save", metavar="DIR", help="write raw results as DIR/<scenario>.json")
+    parser.add_argument("--project", metavar="DIR", default=str(PROJECT),
+                        help="project root to test (default: the tree containing this harness)")
+    args = parser.parse_args()
+    project = Path(args.project).resolve()
+
+    if not has_pyside(args.python):
+        print("SKIPPED: PySide6 not available (pip install PySide6, then pass --python or set QTPY).")
+        return 0
+
+    names = args.scenario or sorted(p.stem for p in (HERE / "scenarios").glob("*.json"))
+    failures = 0
+    for name in names:
+        run = run_scenario(args.python, project, name)
+        problems = []
+        if run["returncode"] != 0:
+            problems.append(f"runner exited with {run['returncode']}: {run['stderr'].strip()[-300:]}")
+        if len(run["results"]) != run["steps"]:
+            problems.append(f"only {len(run['results'])}/{run['steps']} steps reported")
+        for step in run["results"]:
+            for text in invariant_violations(step):
+                problems.append(f"step '{step['label']}': {text}")
+        for warning in run["warnings"]:
+            # Weather fetches use the network, which is unavailable in CI sandboxes.
+            if "[Weather]" in warning:
+                continue
+            problems.append(f"qt warning: {warning[:200]}")
+
+        status = "FAIL" if problems else "ok"
+        print(f"{status:4} {name}: {len(run['results'])}/{run['steps']} steps")
+        for problem in problems[:12]:
+            print(f"       - {problem}")
+        if len(problems) > 12:
+            print(f"       ... +{len(problems) - 12} more")
+        failures += bool(problems)
+
+        if args.save:
+            Path(args.save).mkdir(parents=True, exist_ok=True)
+            (Path(args.save) / f"{name}.json").write_text(json.dumps(run, indent=1))
+
+    print("Harness FAILED." if failures else "Harness passed.")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

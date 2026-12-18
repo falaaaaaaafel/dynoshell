@@ -1,0 +1,5 @@
+module Quickshell
+singleton Quickshell Quickshell.qml
+SystemClock SystemClock.qml
+singleton DesktopEntries DesktopEntries.qml
+ScriptModel ScriptModel.qml

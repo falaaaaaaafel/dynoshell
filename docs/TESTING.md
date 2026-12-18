@@ -1,0 +1,50 @@
+# Testing
+
+```sh
+scripts/run-tests.sh          # everything below that can run without Quickshell
+```
+
+## Layers
+
+| Layer | Command | What it proves | What it does not prove |
+|---|---|---|---|
+| Static validator | `python3 -I scripts/validate-static.py` | Relative imports resolve; no duplicate QML ids, imports or `IslandSettings` members; every `settings.x` reference exists; SVGs parse and have dark+light variants; dynamic icon names resolve; OS-logo catalogue and files agree and logos are self-contained; no orphan components; no process or network I/O in visual components (WeatherPopup is a tracked exception); bounded command output; single service instances; tree-size budget | That QML parses or binds correctly |
+| Unit tests | `node tests/unit/<name>.test.cjs` | `Calculator`, `ColorMath`, `LayoutMath`, `PaletteCatalog`, `OsLogoCatalog` behaviour | Anything that needs the QML engine |
+| Shell syntax | `bash -n scripts/*.sh` | Scripts parse | Script behaviour (the install/upgrade path was exercised once in a sandbox HOME; there is no automated test) |
+| Harness | `python3 -I tests/harness/run.py --python <python-with-PySide6>` | The real `Island`, `IslandSettings` and popup layers settle correctly for 4 scripted scenarios (196-step popup matrix, reduced motion, auto-close, size settings) | See below |
+| qmllint | `qmllint` (Qt 6) | Syntax and many type errors | Quickshell types are unknown to a stock Qt install, so expect hundreds of `unqualified`/`import` warnings; compare against a baseline rather than expecting zero |
+
+### The harness
+
+`tests/harness/run.py` loads the real QML under Qt Quick (offscreen, software rendering). Quickshell modules
+are replaced by minimal stubs in `tests/harness/stubs/`, and the eleven services are replaced by mocks
+generated from the declarations of the real service files (`gen_mocks.py`), so UI bindings see the same
+property surface. After every scripted step it waits for the island to settle and checks:
+
+- rendered surface width/height/radius equal the target (±0.5 px);
+- `contentMode` is not stuck at `transition`;
+- no popup remains in the `closing` state;
+- at most one popup viewport is visible, and none while the module is closed;
+- no unexpected Qt warnings.
+
+Install PySide6 into a virtual environment (`python3 -m venv venv && venv/bin/pip install PySide6`; it also
+needs `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3`) and pass `--python venv/bin/python` or set
+`QTPY`. Without PySide6 the harness reports `SKIPPED`.
+
+**Limits.** The harness does not exercise `FileView`/`JsonAdapter`, `Process`, layer-shell windows, Hyprland,
+real pointer hover or input masks, multiple monitors, or performance (the Weather popup also tries to reach
+the Open-Meteo API, which fails harmlessly in a sandbox and is ignored by the harness); only settled states are compared, not
+transient frames; and mocked services hide real service behaviour. It is a regression net for the island's
+state machine, not a substitute for running the shell.
+
+## What still needs the real shell (Hyprland + Quickshell, on the target machine)
+
+1. `qs --path "$PWD" --no-duplicate` starts without errors in the log.
+2. Open and switch between every popup, with the pointer inside and outside the island; confirm the
+   input region follows the popup and does not leak after closing.
+3. Toggle Animations off and Reduced motion in Settings and repeat (2) (the regression the harness covers
+   only in mocked form).
+4. Change a setting, restart, confirm it persisted; delete `settings.json` and confirm a clean first start.
+5. Notification banner and centre with Mako; DND; screenshot and recording; clipboard history.
+6. Run `scripts/install.sh` twice and confirm `settings.json` survives and a backup exists.
+7. Measure idle CPU/RAM and morph frame time before publishing any number.

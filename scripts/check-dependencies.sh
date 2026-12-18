@@ -1,34 +1,79 @@
 #!/usr/bin/env bash
+# Reports which external programs Morph Shell can use. Detection only: it never
+# installs packages or changes system files.
+#
+# "required" tools stop the shell from launching; every other tool only disables
+# the feature listed next to it.
 set -u
 
+FOUND=0
+MISSING_REQUIRED=0
+
 check_command() {
-    local name="$1"
-    local required="$2"
+    local name="$1" required="$2" feature="$3"
     if command -v "$name" >/dev/null 2>&1; then
-        printf 'FOUND   %-22s %s\n' "$name" "$(command -v "$name")"
+        printf 'FOUND    %-16s %s\n' "$name" "$(command -v "$name")"
     elif [[ "$required" == "required" ]]; then
-        printf 'MISSING %-22s required for shell launch\n' "$name"
-        return 1
+        printf 'MISSING  %-16s required: %s\n' "$name" "$feature"
+        MISSING_REQUIRED=1
     else
-        printf 'OPTIONAL %-21s not found\n' "$name"
+        printf 'OPTIONAL %-16s not found: %s\n' "$name" "$feature"
     fi
 }
 
 printf 'Morph Shell dependency report\n'
 printf '=============================\n'
-status=0
-check_command qs required || status=1
-check_command dbus-monitor optional || true
-check_command makoctl optional || true
-check_command notify-send optional || true
-check_command lspci optional || true
-check_command xdg-open optional || true
-check_command qmllint optional || true
+
+printf '\nCore\n'
+check_command qs         required "Quickshell launches the shell"
+
+printf '\nCompositor (Hyprland)\n'
+check_command hyprctl    optional "keyboard layout indicator, input device detection"
+check_command hyprlock   optional "Control Centre > Lock"
+check_command hyprshutdown optional "Control Centre > Log out (disabled until installed)"
+
+printf '\nSystem actions\n'
+check_command systemctl  optional "Control Centre > Shut down / Restart"
+check_command systemd-inhibit optional "Control Centre > Caffeine"
+check_command lspci      optional "GPU line in System Dashboard"
+
+printf '\nNotifications (Mako)\n'
+check_command makoctl    optional "notification list, dismiss and Do Not Disturb"
+check_command dbus-monitor optional "live notification updates"
+
+printf '\nClipboard and input\n'
+check_command wl-paste   optional "clipboard history capture"
+check_command wl-copy    optional "clipboard / screenshot copy"
+check_command cliphist   optional "clipboard history in the Input popup"
+
+printf '\nCapture\n'
+check_command grim       optional "Control Centre > Screenshot"
+check_command wf-recorder optional "Control Centre > Screen recording"
+check_command pactl      optional "screen recording with microphone"
+
+printf '\nOptional integrations\n'
+check_command localsend  optional "Control Centre > LocalSend"
+check_command qmllint    optional "development only: static QML checks"
+
+printf '\nIcon theme\n'
+# shell.qml pins "MacTahoe-blue" for tray/application icons. This is a SYSTEM
+# icon theme and is not bundled (OS logos are bundled in assets/os-logos).
+theme_found=0
+for dir in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons" /usr/share/icons; do
+    if [[ -d "$dir/MacTahoe-blue" ]]; then
+        printf 'FOUND    %-16s %s\n' "MacTahoe-blue" "$dir/MacTahoe-blue"
+        theme_found=1
+        break
+    fi
+done
+if [[ "$theme_found" == 0 ]]; then
+    printf 'OPTIONAL %-16s not found: system-tray and application icons may not resolve (install it or change the pragma in shell.qml)\n' "MacTahoe-blue"
+fi
 
 if command -v qs >/dev/null 2>&1; then
-    printf '\nQuickshell version output:\n'
+    printf '\nQuickshell version:\n'
     qs --version 2>&1 | head -n 3 || true
 fi
 
 printf '\nThis script only detects dependencies. It does not install packages or change system files.\n'
-exit "$status"
+exit "$MISSING_REQUIRED"

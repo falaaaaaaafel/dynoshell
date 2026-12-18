@@ -1,45 +1,98 @@
-# Architecture — current source and target direction
+# Architecture
 
-## Current composition
+This describes the source as it is today. Statements about behaviour at run time were verified only as far
+as [TESTING.md](TESTING.md) says.
 
-` shell.qml ` is the current composition root. It creates the main panel, Island instance, auxiliary notification overlay, workspace reservation window, and shared service objects. This works for the existing single-monitor configuration but is not yet a clean multi-monitor application root.
+## Composition
 
-`Island.qml` owns the main Island state, module selection, popup lifecycle flags, geometry targets, and coordination with `IslandMorphController` and `IslandPopupLayer`. It is still a relatively large controller and is a high-priority extraction candidate, but should not be split until state transitions are covered by tests.
+`shell.qml` is the composition root. It declares
 
-`IslandSurface.qml` renders the shared surface and derives its radius from active popup state. `IslandMorphController.qml` owns the morph lifecycle and transition completion. `IslandPopupLayer.qml` hosts popup viewports as children of the shared Island window. Dashboard and Spotlight correctly follow this popup path; Notification Centre remains a separate overlay window because its presentation intentionally differs.
+- the main `PanelWindow` that hosts the `Island`, and an auxiliary window for the notification overlay,
+- a workspace-reservation window and the Settings overlay window,
+- **one** instance of every shared service (`PowerManager`, `InputManager`, `SystemInfoManager`,
+  `CommandManager`, `ApplicationManager`, `ConnectivityManager`, `MediaManager`, `SystemActionsManager`,
+  `NotificationManager`, `QuickToggleManager`, `ControlCentreManager`),
+- the persisted preferences (`FileView` + `JsonAdapter` writing `settings.json`),
+- `panel.activePopup`: a single string naming the open popup, which is why at most one popup is open at a time.
 
-## Responsibility map
+`IslandSettings.qml` is the configuration object injected everywhere as `settings`. It contains the colour
+bindings, layout/motion tokens and the definitions of the system commands the services run. Preferences
+declared in `shell.qml` override matching tokens.
 
-| Area | Current location | Responsibility |
-|---|---|---|
-| Composition root | `shell.qml` | Construct windows, global managers and Island |
-| Runtime configuration | `IslandSettings.qml` | Appearance, geometry, typography, icon and motion tokens |
-| Island state | `components/Island.qml` | Popup state, module state and target geometry |
-| Morph lifecycle | `components/island/IslandMorphController.qml` | Morph start/finish and return-to-compact handling |
-| Shared surface | `components/island/IslandSurface.qml` | Surface rendering and corner radius |
-| Popup composition | `components/island/IslandPopupLayer.qml` | Popup viewport clipping and placement |
-| System services | `components/services/` | Network, power, input, media, notification, system info, application launching, command execution and system actions |
-| Theme | `components/theme/` | Palette resolution and color utilities |
-| Motion | `components/animations/` | Reusable transition and spring behavior |
+## The Island
 
-## Key invariants
+| File | Responsibility |
+|---|---|
+| `components/Island.qml` | State machine: which module/popup is open, target geometry, close timing |
+| `components/island/IslandMorphController.qml` | Animates the shared surface from its current to its target size/radius; reports completion |
+| `components/island/IslandSurface.qml` | Draws the surface, input region and shadow |
+| `components/island/IslandPopupLayer.qml` | One clipped viewport per popup, inside the island's window |
+| `components/island/IslandHoverLayer.qml` | Hover/pointer tracking for the compact bar |
 
-1. Dashboard, Spotlight, Calendar, Weather, Power, Input and Control Centre are child popup components in the shared Island window; they must not create independent fullscreen windows.
-2. Notification Centre is the intentional exception: it uses a dedicated overlay window and an input region limited to the notification panel/banner.
-3. Horizontal popup inset controls left/right geometry. Vertical/bottom inset controls viewport height. Never use a width-derived horizontal inset in a height calculation.
-4. Workspace reservation is independent of popup visibility. Opening a popup must not release the Idle work-area reservation.
-5. Global services must be instantiated once per application session, not once per visual module or display.
-6. System information is snapshot/event-driven; do not add a polling timer for static hardware facts.
-7. Morph spring and popup geometry changes must be tested independently. Do not compensate for geometry bugs by changing global damping.
+### Popup lifecycle
 
-## Target architecture, staged
+Every popup has an `<name>PopupOpen` input (bound from `panel.activePopup`) and a `<name>Closing` flag.
 
-The master design calls for distinct application, core, configuration, platform, service, module, design, settings, and test layers. The source has not yet been fully migrated into that structure. The next safe extractions are:
+1. **Open:** `popupOpenStateChanged(id, true)` clears every `*Closing` flag and stops the close timer. The
+   new popup replaces the previous one immediately.
+2. **Close:** `popupOpenStateChanged(id, false)` marks that popup *closing* (its viewport keeps rendering
+   while the surface morphs back) and, if the pointer is outside the island, restarts the close timer.
+3. **Settle:** when the morph finishes, `finishSurfaceMorph()` calls `clearSettledPopupClosingStates()`, which
+   ends the closing state of every popup that is not open.
 
-- `ConfigStore` and schema-backed persistence, with compatibility migration from `IslandSettings.qml` defaults.
-- `ScreenManager`/per-screen composition, after a screen identity/configuration model is designed.
-- Platform capability providers for notifications, audio, network, power, screenshots and recording.
-- A dedicated Settings application that edits validated user configuration rather than editing QML source.
-- Smaller state controllers extracted from `Island.qml` only after transition coverage exists.
+`popupSurfaceInputActive` (= any popup open or closing) keeps the input region on the popup surface.
 
-Do not create empty folders or wrapper types just to match a directory diagram. Each new module must own meaningful state or behavior and have a testable interface.
+### Geometry of the open popup
+
+`activePopupSpec` is the single place that maps "which popup is open" to `{ contentWidth, outerInset, height,
+radius }` (or `null`). `activePopupContentWidth`, `activePopupOuterInset`, `targetSurfaceHeight` and
+`targetSurfaceRadius` read from it. `popupReservations` lists, per popup, the width and height the window must
+reserve; `reservedSurfaceWidth` / `reservedIslandHeight` take the maximum over it.
+
+Adding a popup therefore still touches: its `*PopupOpen` / `*Closing` properties, `activePopupSpec`,
+`popupReservations`, `markPopupClosing` / `clearSettledPopupClosingStates`, a viewport in `IslandPopupLayer`,
+and the routing in `shell.qml`. A data-driven popup registry would collapse this (see [ROADMAP.md](ROADMAP.md)).
+
+## Services (`components/services/`)
+
+All access to the operating system lives here: `Process` execution, D-Bus monitoring, Quickshell service APIs
+(UPower, Networking, MPRIS, desktop entries, system tray). `scripts/validate-static.py` fails the build if a
+visual component starts a process.
+
+| Service | Talks to |
+|---|---|
+| `CommandManager`, `ApplicationManager`, `SystemActionsManager` | Spotlight commands (streamed, bounded output), application launching, power/lock/logout actions |
+| `ConnectivityManager` | Quickshell Networking (NetworkManager) and Bluetooth |
+| `QuickToggleManager`, `ControlCentreManager` | Screenshot (`grim`), recording (`wf-recorder`), DND (`makoctl`), caffeine (`systemd-inhibit`), LocalSend; facade for the control-centre popup |
+| `InputManager` | `hyprctl` keyboard layouts, clipboard history (`wl-paste` + `cliphist`) |
+| `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
+| `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
+
+Known exception: `WeatherPopup.qml` performs its own `XMLHttpRequest` calls and parsing (see ROADMAP).
+
+## Design tokens and theme
+
+`components/theme/` resolves a palette from `PaletteCatalog.js` (accent theme × dark/light) through
+`ColorManager`; `ColorMath.js` blends colours. `components/animations/` holds motion presets;
+`MotionGlobal.motionEnabled` is false when animations are disabled, reduced motion is on, or the preset is
+`reduced-motion`, and the island then snaps instead of animating.
+
+## Invariants
+
+1. Dashboard, Spotlight, Calendar, Weather, Power, Input and Control Centre are child viewports of the shared
+   Island window, never separate windows. Notification Centre is the one intentional extra overlay window.
+2. A popup viewport's height uses the vertical `*PopupSideInset`; the horizontal `*PopupHorizontalInset`
+   positions it left/right. Never use a width-derived inset in a height calculation (checked by the validator).
+3. Workspace reservation does not depend on popup visibility.
+4. Shared services are instantiated once per session, not once per module or screen (checked by the validator).
+5. Static hardware facts are read once as a snapshot, not polled.
+6. Whenever the island is settled, the rendered surface equals the target surface, no popup is "closing", and
+   at most one popup viewport is visible. `tests/harness` asserts this for every scripted scenario.
+7. External I/O (processes, network, D-Bus) belongs in `components/services/`.
+8. Do not compensate for geometry bugs by changing global spring damping.
+
+## Dependency direction
+
+`shell.qml` → `Island` → (`island/*`, popups, pills) → `IslandSettings` / theme / motion. Services are
+injected as properties; popups read them but do not own them. Pure logic (`Calculator.js`, `LayoutMath.js`,
+`ColorMath.js`, `PaletteCatalog.js`, `OsLogoCatalog.js`) is plain JavaScript with Node unit tests.

@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.2.0-audit — 2026-12-18
+
+Full audit; details and evidence in `docs/AUDIT.md`.
+
+### Fixed
+- The island's morph never finished when animations were off, *Reduced motion* was on, or the `reduced-motion`
+  preset was selected (the snap path left the radius unsynchronised): stuck `transition` content mode, wrong
+  corner radius, closed popups left visible.
+- `scripts/install.sh` now carries the user's `settings.json` over on upgrade (and no longer copies `.git`).
+- `scripts/run-tests.sh` now syntax-checks every shell script (previously only the first).
+
+### Removed
+- Vendored `MacTahoe-icon-theme/` (11,642 files, ~60 MB). The 41 OS logos actually used are bundled in
+  `assets/os-logos/` with provenance in `NOTICE.md`; the tree went from 29 MB to 1.7 MB.
+- Orphan files: `ShadowPage.qml`, two unused OS-logo SVGs, four unused icon pairs, the author's `settings.json`
+  (now git-ignored), and four outdated documents.
+- 28 dead members across the services, motion tokens and theme code, duplicate/unused imports and
+  per-event debug logging.
+
+### Changed
+- `Island.qml`: one popup lifecycle function replaces seven copied handlers; `activePopupSpec` and
+  `popupReservations` replace parallel if-chains for popup width, inset, height, radius and reserved size.
+- `IslandMorphController`: a single `snapSurfaceTo()` for every no-animation path.
+- `OsLogoCatalog.js` is a plain data table resolved against `assets/os-logos/`.
+- `scripts/check-dependencies.sh` reports every external program the shell actually uses.
+- Documentation rewritten to match the code (README, ARCHITECTURE, COMPATIBILITY); added TESTING, ROADMAP, AUDIT.
+
+### Added
+- Validator checks: logo catalogue ↔ files, self-contained logos, orphan components, duplicate imports, network
+  I/O outside services, unreferenced icons, tree-size budget.
+- Unit tests for `LayoutMath`, `PaletteCatalog`, `OsLogoCatalog`.
+- `tests/harness/`: headless Qt Quick regression harness for the Island state machine (needs PySide6).
+
 ## 0.1.2-idle-alignment
 
 - Kept the Idle content width and center stable between compact and hovered states.
@@ -25,4 +58,4 @@
 - Added static project validation, unit tests, dependency report, and safe backup-based install/uninstall scripts.
 - Replaced stale project documentation with current architecture, capability, compatibility and validation status.
 
-This is a stabilization milestone, not a production release. See `docs/RELEASE.md` and `docs/REBUILD_PLAN.md` for remaining work.
+This was a stabilization milestone, not a production release.

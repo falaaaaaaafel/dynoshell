@@ -30,8 +30,12 @@ def strip_comments_and_strings(source: str) -> str:
         source,
     )
 
-qml_files = sorted(ROOT.rglob('*.qml'))
-js_files = sorted(ROOT.rglob('*.js'))
+def project_files(pattern: str) -> list[Path]:
+    # tests/ holds Quickshell stubs for the harness; they are not shell source.
+    return sorted(p for p in ROOT.rglob(pattern) if 'tests' not in p.relative_to(ROOT).parts)
+
+qml_files = project_files('*.qml')
+js_files = project_files('*.js')
 svg_files = sorted((ROOT / 'assets').rglob('*.svg'))
 
 # 1. Validate relative QML imports.
@@ -227,11 +231,104 @@ if node:
 else:
     warnings.append('Node.js not found; JavaScript syntax checks skipped.')
 
+# 14. OS logo catalogue and files must agree, and logos must be self-contained.
+logo_dir = ROOT / 'assets' / 'os-logos'
+catalog_text = (ROOT / 'components' / 'data' / 'OsLogoCatalog.js').read_text(encoding='utf-8', errors='replace')
+catalog_ids = re.findall(r'^\s*\[\s*"([^"]+)"\s*,\s*"[^"]*"\s*\]', catalog_text, re.M)
+default_match = re.search(r'var\s+DEFAULT_ID\s*=\s*"([^"]+)"', catalog_text)
+logo_files = {p.stem for p in logo_dir.glob('*.svg')}
+
+if not catalog_ids:
+    errors.append('OsLogoCatalog.js: no logo rows found')
+if len(set(catalog_ids)) != len(catalog_ids):
+    errors.append('OsLogoCatalog.js: duplicate logo ids')
+if not default_match or default_match.group(1) not in catalog_ids:
+    errors.append('OsLogoCatalog.js: DEFAULT_ID is not a catalogued logo')
+for missing in sorted(set(catalog_ids) - logo_files):
+    errors.append(f'assets/os-logos/{missing}.svg: listed in OsLogoCatalog.js but missing')
+for orphan in sorted(logo_files - set(catalog_ids)):
+    errors.append(f'assets/os-logos/{orphan}.svg: not listed in OsLogoCatalog.js (orphan file)')
+for path in sorted(logo_dir.glob('*.svg')):
+    svg_text = path.read_text(encoding='utf-8', errors='replace')
+    # Only data: URIs and in-document fragments are allowed; anything else would
+    # make the logo depend on files outside the tree.
+    for ref in re.findall(r'(?:xlink:)?href\s*=\s*["\']([^"\']+)["\']', svg_text):
+        if not (ref.startswith('#') or ref.startswith('data:')):
+            errors.append(f'{path.relative_to(ROOT)}: external reference {ref[:60]!r}')
+
+# 15. Every component under components/ must be used by some other QML file.
+qml_sources = {path: path.read_text(encoding='utf-8', errors='replace') for path in qml_files}
+for path in qml_files:
+    if path.parent == ROOT:
+        continue  # shell.qml / IslandSettings.qml are entry points
+    type_name = path.stem
+    pattern = re.compile(rf'\b{re.escape(type_name)}\b')
+    if not any(pattern.search(strip_comments_and_strings(text))
+               for other, text in qml_sources.items() if other != path):
+        errors.append(f'{path.relative_to(ROOT)}: component is never instantiated (orphan file)')
+
+# 16. No duplicate import lines inside one QML file.
+for path, text in qml_sources.items():
+    imports = [m.group(0).strip() for m in re.finditer(r'^\s*import\s+.+$', text, re.M)]
+    for item in sorted({i for i in imports if imports.count(i) > 1}):
+        errors.append(f'{path.relative_to(ROOT)}: duplicate import: {item}')
+
+# 17. Network I/O belongs in services, like process execution does (check 9).
+#     Known exception, tracked in docs/ROADMAP.md: WeatherPopup still fetches directly.
+network_allowlist = {'components/popup/WeatherPopup.qml'}
+for path, text in qml_sources.items():
+    if 'components' not in path.parts or 'services' in path.parts:
+        continue
+    if re.search(r'\bXMLHttpRequest\b|\bfetch\s*\(', strip_comments_and_strings(text)):
+        relative = path.relative_to(ROOT).as_posix()
+        message = f'{relative}: network I/O belongs in a service, not a visual component'
+        (warnings if relative in network_allowlist else errors).append(message)
+
+# 18. Warn about icon assets that no code refers to (reserved ones are listed here).
+reserved_icons = {
+    # Assets for features that exist as service code but have no UI yet.
+    'control-centre/brightness', 'control-centre/volume', 'control-centre/volume-muted',
+    'control-centre/clear-all', 'input/trash',
+}
+code_strings: set[str] = set()
+for path in [*qml_files, *js_files]:
+    source = path.read_text(encoding='utf-8', errors='replace')
+    for double, single in re.findall(r'"([^"\n]*)"|\'([^\'\n]*)\'', source):
+        code_strings.add(double or single)
+
+icons_dir = ROOT / 'assets' / 'icons'      # (icon_root is re-bound by check 10's loop)
+for icon in sorted(icons_dir.rglob('*.svg')):
+    relative = icon.relative_to(icons_dir)
+    if relative.parts[0] == 'light':
+        continue
+    key = relative.with_suffix('').as_posix()          # e.g. control-centre/wifi
+    name = relative.stem
+    used = any(
+        s in (name, key, name + '.svg', key + '.svg') or s.endswith('/' + key) or s.endswith('/' + name + '.svg')
+        for s in code_strings
+    )
+    if not used and key not in reserved_icons:
+        warnings.append(f'assets/icons/{key}.svg (and light/): never referenced by code')
+for key in sorted(reserved_icons):
+    if not (icons_dir / f'{key}.svg').is_file():
+        warnings.append(f'reserved icon {key}.svg no longer exists; update reserved_icons in validate-static.py')
+
+# 19. Guard against re-vendoring large third-party trees.
+BUDGET_BYTES = 8 * 1024 * 1024
+total_bytes = sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and '.git' not in p.parts)
+if total_bytes > BUDGET_BYTES:
+    errors.append(
+        f'source tree is {total_bytes / 1048576:.1f} MiB (budget {BUDGET_BYTES // 1048576} MiB); '
+        'did a third-party asset tree get vendored again?'
+    )
+
 print(f'Project: {ROOT}')
 print(f'QML files: {len(qml_files)}')
 print(f'JavaScript files: {len(js_files)}')
 print(f'SVG assets: {len(svg_files)}')
 print(f'IslandSettings properties: {len(setting_names)}')
+print(f'OS logos: {len(catalog_ids)}')
+print(f'Tree size: {total_bytes / 1048576:.1f} MiB')
 
 if warnings:
     for warning in warnings:

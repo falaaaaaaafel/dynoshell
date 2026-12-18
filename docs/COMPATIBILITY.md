@@ -27,6 +27,25 @@
 
 No claims are made yet for Intel, AMD or NVIDIA performance, fractional scaling, portrait displays, mixed-DPI displays, or hot-plug behavior. The existing source creates a single Island composition. A multi-monitor implementation requires a screen identity/configuration model and shared service ownership before it can be considered supported.
 
+## External programs
+
+`scripts/check-dependencies.sh` reports which of these are installed. Only `qs` is required; the others disable
+just the feature listed.
+
+| Program | Used for |
+|---|---|
+| `hyprctl`, `hyprlock`, `hyprshutdown` | Keyboard layouts, lock, log out |
+| `systemctl`, `systemd-inhibit` | Shut down / restart, Caffeine |
+| `makoctl`, `dbus-monitor` | Notification list, dismiss, DND, live updates (Mako only) |
+| `wl-paste`, `wl-copy`, `cliphist` | Clipboard history, screenshot copy |
+| `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, microphone source |
+| `lspci` | GPU name in the System Dashboard |
+| `localsend` | Optional LocalSend toggle |
+
+The `MacTahoe-blue` icon theme named in `shell.qml` is a system theme and is not bundled.
+
+Weather uses the public Open-Meteo HTTP API from `WeatherPopup.qml`; it needs network access.
+
 ## Runtime ABI
 
 Quickshell is linked to a specific Qt build. A Quickshell binary built against a different Qt minor/patch ABI may fail or crash after system upgrades. Use a package built for the installed Qt version and follow the distribution's Quickshell rebuild instructions. Do not treat a successful QML static check as ABI validation.

@@ -21,6 +21,16 @@ cleanup() { [[ -d "$STAGING" ]] && rm -rf -- "$STAGING"; }
 trap cleanup EXIT
 
 cp -a "$SOURCE_ROOT/." "$STAGING/"
+rm -rf -- "$STAGING/.git"
+
+# settings.json is written by the running shell (Settings window) next to
+# shell.qml, so it lives inside the install directory. Carry the user's
+# existing preferences over, otherwise every upgrade would reset them.
+PRESERVED_SETTINGS=0
+if [[ -f "$TARGET/settings.json" ]]; then
+    cp -p -- "$TARGET/settings.json" "$STAGING/settings.json"
+    PRESERVED_SETTINGS=1
+fi
 
 if [[ -e "$TARGET" ]]; then
     mv -- "$TARGET" "$BACKUP"
@@ -29,7 +39,10 @@ fi
 
 if mv -- "$STAGING" "$TARGET"; then
     echo "Installed Morph Shell source to: $TARGET"
-    echo "User data was not migrated or deleted. Review the backup before removing it."
+    if [[ "$PRESERVED_SETTINGS" == 1 ]]; then
+        echo "Existing preferences (settings.json) were carried over."
+    fi
+    echo "Nothing was deleted. Review the backup before removing it."
 else
     if [[ -d "$BACKUP" && ! -e "$TARGET" ]]; then
         mv -- "$BACKUP" "$TARGET"

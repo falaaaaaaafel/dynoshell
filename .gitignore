@@ -14,3 +14,11 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# User preferences are written at runtime by the shell (Settings window).
+# They are per-user state, not source; scripts/install.sh carries them over.
+/settings.json
+
+# Python / test tooling output
+__pycache__/
+*.pyc

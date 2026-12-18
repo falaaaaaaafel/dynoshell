@@ -1,0 +1,41 @@
+"""Runs the generated Harness.qml headlessly. Executed by run.py with a Python
+that has PySide6 installed. usage: qt_runner.py <import-path> <qml-file> <timeout-seconds>"""
+import os
+import sys
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QUICK_BACKEND", "software")
+
+from PySide6.QtCore import QTimer, QUrl, QtMsgType, qInstallMessageHandler
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQuick import QQuickView
+
+TAGS = {
+    QtMsgType.QtDebugMsg: "D",
+    QtMsgType.QtInfoMsg: "I",
+    QtMsgType.QtWarningMsg: "W",
+    QtMsgType.QtCriticalMsg: "C",
+    QtMsgType.QtFatalMsg: "F",
+}
+
+
+def handler(mode, context, message):
+    source = (context.file or "").split("/")[-1]
+    print(f"{TAGS[mode]}|{source}:{context.line}|{message}", flush=True)
+
+
+qInstallMessageHandler(handler)
+app = QGuiApplication(sys.argv)
+view = QQuickView()
+view.engine().addImportPath(sys.argv[1])
+view.setSource(QUrl.fromLocalFile(sys.argv[2]))
+
+if view.status() != QQuickView.Status.Ready:
+    for error in view.errors():
+        print("E|load|" + error.toString(), flush=True)
+    sys.exit(3)
+
+view.show()
+view.rootObject().finished.connect(app.quit)
+QTimer.singleShot(int(sys.argv[3]) * 1000, lambda: (print("TIMEOUT", flush=True), app.quit()))
+app.exec()

@@ -4,10 +4,18 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-python3 scripts/validate-static.py
-node tests/unit/calculator.test.cjs
-node tests/unit/color-math.test.cjs
-bash -n scripts/check-dependencies.sh scripts/install.sh scripts/uninstall.sh
+python3 -I scripts/validate-static.py
+
+for test in tests/unit/*.test.cjs; do
+    node "$test"
+done
+
+# Headless Qt Quick regression harness. Needs PySide6; skips itself if missing.
+python3 -I tests/harness/run.py --python "${QTPY:-python3}"
+
+for script in scripts/*.sh; do
+    bash -n "$script"
+done
 
 echo "All available static and unit checks passed."
-echo "QML runtime, qmllint and compositor tests must be run on the target system."
+echo "QML runtime, qmllint and compositor tests must be run on the target system (see docs/TESTING.md)."

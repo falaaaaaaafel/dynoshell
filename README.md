@@ -1,96 +1,78 @@
 # Morph Shell / Dynamic Island
 
-Morph Shell is a Quickshell/QML desktop-shell project with a compact Dynamic Island interface, modular popup components, system integrations, and a centralized visual/motion configuration.
+A [Quickshell](https://quickshell.org) (QML) desktop shell with a compact "Dynamic Island" bar, popups
+(dashboard, spotlight, calendar, weather, power, input, control centre), a notification centre and a
+built-in Settings window.
 
-This repository is a **stabilization and architecture-preparation build**, not yet a production release. The existing shell is preserved while confirmed correctness defects, static validation, recovery behavior, and project documentation are improved.
-
-## Current baseline
-
-- Primary target: Linux Wayland with Hyprland.
-- Runtime baseline used by the source: Quickshell 0.3.x / Qt 6.12.x.
-- Entry point: `shell.qml`.
-- Main configuration object: `IslandSettings.qml`.
-- The current runtime is still a single-shell composition. Full independent multi-monitor instances are not implemented yet.
-- `IslandSettings.qml` is still a source-level configuration object. A persistent graphical Settings application is not implemented yet.
+- **Target:** Linux Wayland with Hyprland (developed on CachyOS).
+- **Baseline:** Quickshell 0.3.x built against Qt 6.12.x.
+- **Status:** a runnable single-monitor shell, **not** a production release. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Run
-
-From the extracted project directory:
 
 ```sh
 qs --path "$PWD" --no-duplicate
 ```
 
-For the existing user installation, the historical path is:
+or install it (keeps a timestamped backup of the previous install and carries your `settings.json` over):
 
 ```sh
-qs --path "$HOME/.config/quickshell/dynamic-island-lab" --no-duplicate
+scripts/check-dependencies.sh   # report only, installs nothing
+scripts/install.sh              # -> ~/.config/quickshell/dynamic-island-lab
 ```
 
-Do not overwrite a working configuration without a backup. The installer script creates a timestamped backup before replacing the target directory.
+`MacTahoe-blue` (see `//@ pragma IconTheme` in `shell.qml`) is a **system** icon theme used for tray and
+application icons. It is not bundled; install it from your distribution or change the pragma.
+
+## Preferences
+
+Preferences edited in the Settings window are written to `settings.json` next to `shell.qml`
+(`FileView` + `JsonAdapter`, declared in `shell.qml`). The file is per-user state: it is git-ignored, and
+`scripts/install.sh` preserves it across upgrades. Delete it to return to the defaults.
 
 ## Project map
 
 ```text
-shell.qml                         Composition root / primary panel
-IslandSettings.qml                Central appearance, geometry, motion tokens
-components/Island.qml             Island state and geometry orchestration
-components/island/                Surface, popup layer, hover and morph controllers
-components/idle/                  Idle logo, clock and date
-components/pill/                  Pill modules and indicators
-components/popup/                 Calendar, weather, power, dashboard, spotlight,
-                                  control centre, input and notification UI
-components/services/              Shared system, command and application services/managers
-components/animations/            Shared animation behaviors and configuration
-components/theme/                 Palette and color calculation
-components/tray/                  System tray UI
-components/notifications/         Notification pill and banner
-assets/icons/                     Dark icon assets
-assets/icons/light/               Light icon variants
-scripts/                          Safe install, dependency and static checks
-tests/unit/                       Small executable JavaScript tests
-docs/                             Architecture, compatibility and rebuild status
+shell.qml                     Composition root: windows, services, persisted preferences
+IslandSettings.qml            Design tokens + layout/motion/colour configuration + system command definitions
+components/Island.qml         Island state: which popup is open, target geometry, close timing
+components/island/            Surface, popup layer, hover layer, morph controller
+components/idle|pill|tray|notifications/   Compact-bar content
+components/popup/             One file per popup (+ controlCentre/, input/ sub-components)
+components/settings/          Settings window
+components/services/          All OS access (processes, D-Bus, Quickshell service APIs)
+components/theme|animations/  Palettes, colour maths, motion tokens and behaviours
+components/data|layout/       Pure JavaScript (calculator, logo catalogue, layout maths, emoji data)
+assets/icons/ (+ light/)      UI icons, dark and light variants
+assets/os-logos/              Selectable distribution logos (see NOTICE.md there)
+scripts/                      install, uninstall, dependency report, static validator, test runner
+tests/unit/                   Node tests for the pure JavaScript modules
+tests/harness/                Headless Qt Quick regression harness for the Island state machine
+docs/                         Architecture, testing, compatibility, roadmap, audit
 ```
 
-## Validation
-
-Run the dependency-free static checks:
+## Checks
 
 ```sh
 scripts/run-tests.sh
 ```
 
-These checks validate relative imports, SVG XML, duplicate QML ids, duplicate settings declarations, known settings references, Calculator and color-math behavior, and service/UI command boundaries. They do **not** replace `qmllint`, QML language-server checks, or a runtime test.
+Runs the static validator, the Node unit tests, a syntax check of every shell script and (when PySide6 is
+available) the headless harness. It does **not** start Quickshell: see [docs/TESTING.md](docs/TESTING.md)
+for what is and is not covered.
 
-If `qmllint` is available on the target machine, also run it against the project. Then launch the shell and inspect the Quickshell log for runtime binding/type errors.
+## Documentation
 
-## Dependencies and platform notes
+- [Architecture](docs/ARCHITECTURE.md) — responsibilities, popup lifecycle, invariants
+- [Testing](docs/TESTING.md) — what each check proves and what still needs the real shell
+- [Compatibility](docs/COMPATIBILITY.md)
+- [Roadmap](docs/ROADMAP.md) — feature status and recommended additions
+- [Audit 2026-12-18](docs/AUDIT.md) — what was removed, fixed and restructured, with evidence
+- [Changelog](CHANGELOG.md)
 
-Run:
+## Known limitations
 
-```sh
-scripts/check-dependencies.sh
-```
-
-The script reports detected commands and optional integrations. It does not install packages or modify the system. Some features depend on optional desktop services such as Mako, NetworkManager, BlueZ, PipeWire, UPower, MPRIS, `dbus-monitor`, `lspci`, and desktop entry metadata.
-
-See:
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Feature and rebuild status](docs/REBUILD_PLAN.md)
-- [Compatibility matrix](docs/COMPATIBILITY.md)
-- [Validation record](docs/VALIDATION.md)
-
-## Important limitations
-
-The following are still future milestones and must not be advertised as complete:
-
-- Graphical macOS-inspired Settings application.
-- Persistent versioned JSON settings store, migrations, import/export and profiles.
-- Full multi-monitor instance/state isolation and hot-plug handling.
-- Complete compositor/platform adapter layer for non-Hyprland Wayland compositors.
-- Validated X11 fallback.
-- Runtime performance benchmark and compatibility test matrix.
-- Full installer/uninstaller verification on each supported distribution.
-
-The current project is kept runnable as a single-monitor Hyprland-oriented shell while these larger migrations are designed and tested incrementally.
+- One Island for the primary screen; no per-monitor instances or hot-plug handling.
+- Hyprland-oriented (`hyprctl`, `hyprlock`); notifications are Mako-oriented.
+- No config migrations, import/export or profiles (the file only carries a `schemaVersion`).
+- Weather talks to a public API directly from the popup component (planned to move into a service).

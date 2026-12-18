@@ -1,0 +1,202 @@
+import QtQuick
+import "project"
+import "project/components"
+import "project/components/theme"
+import "mocks"
+
+Item {
+    id: stage
+    width: 1600
+    height: 900
+
+    signal finished()
+
+    property string activePopup: ""
+    property var scenario: SCENARIO_JSON
+    property var results: []
+    property int stepIndex: -1
+
+    // ---- persisted preferences (mirrors shell.qml JsonAdapter, auto-extracted) ----
+    QtObject {
+        id: prefs
+PREFS_PROPS
+    }
+
+    ColorManager {
+        id: palette
+        themeId: appSettings.accentThemeId
+        appearanceMode: appSettings.appearanceMode
+    }
+
+    IslandSettings {
+        id: appSettings
+        preferences: prefs
+        colorManager: palette
+    }
+
+    PowerManagerMock { id: powerM }
+    InputManagerMock { id: inputM }
+    ControlCentreManagerMock { id: ccM }
+    NotificationManagerMock { id: notifM }
+    SystemInfoManagerMock { id: sysInfoM }
+    SystemActionsManagerMock { id: sysActM }
+    CommandManagerMock { id: cmdM }
+    ApplicationManagerMock { id: appM }
+
+    Island {
+        id: island
+
+        settings: appSettings
+        systemInfoManager: sysInfoM
+        systemActionsManager: sysActM
+        commandManager: cmdM
+        applicationManager: appM
+        powerManager: powerM
+        inputManager: inputM
+        controlCentreService: ccM
+        notificationManager: notifM
+        panelWindow: stage
+
+        dashboardPopupOpen: stage.activePopup === "dashboard"
+        spotlightPopupOpen: stage.activePopup === "spotlight"
+        calendarPopupOpen: stage.activePopup === "calendar-clock"
+        weatherPopupOpen: stage.activePopup === "weather"
+        powerPopupOpen: stage.activePopup === "power-management"
+        inputPopupOpen: stage.activePopup === "input-keyboard"
+        controlCentrePopupOpen: stage.activePopup === "control-centre"
+
+        x: (stage.width - width) / 2
+        y: appSettings.topOffset
+    }
+
+    // ---- helpers --------------------------------------------------------
+    function r2(v) { return Math.round(v * 100) / 100 }
+
+    function findLayer() {
+        for (let i = 0; i < island.children.length; ++i) {
+            const c = island.children[i]
+            if (c.controlCentreContentTargetHeight !== undefined)
+                return c
+        }
+        return null
+    }
+
+    readonly property var zNames: ({ "8": "dashboard", "9": "spotlight", "3": "calendar",
+                                     "4": "weather", "5": "power", "6": "input", "7": "controlCentre" })
+
+    function snap(label) {
+        const layer = findLayer()
+        const surf = island.surfaceInputRegion
+        const vps = {}
+        if (layer) {
+            for (let i = 0; i < layer.children.length; ++i) {
+                const v = layer.children[i]
+                const n = zNames[String(v.z)]
+                if (!n) continue
+                vps[n] = { visible: v.visible, enabled: v.enabled,
+                           x: r2(v.x), y: r2(v.y), w: r2(v.width), h: r2(v.height) }
+            }
+        }
+        return {
+            label: label,
+            activePopup: activePopup,
+            moduleOpen: island.moduleOpen,
+            contentMode: island.contentMode,
+            surface: { w: r2(surf.width), h: r2(surf.height), r: r2(surf.radius) },
+            island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
+            target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
+                      r: r2(island.targetSurfaceRadius) },
+            closing: { dashboard: island.dashboardClosing, spotlight: island.spotlightClosing,
+                       calendar: island.calendarClosing, weather: island.weatherClosing,
+                       power: island.powerClosing, input: island.inputClosing,
+                       controlCentre: island.controlCentreClosing },
+            activeModuleId: island.activeModuleId,
+            viewports: vps
+        }
+    }
+
+    function sig() {
+        const s = island.surfaceInputRegion
+        return [r2(s.width), r2(s.height), r2(s.radius), island.contentMode,
+                island.dashboardClosing, island.spotlightClosing, island.calendarClosing,
+                island.weatherClosing, island.powerClosing, island.inputClosing,
+                island.controlCentreClosing].join("|")
+    }
+
+    // Same routing rules as shell.qml onModuleRequested.
+    function request(id) {
+        const target = id === "system-info" ? "dashboard" : id
+        // A user can only click a module button while the module is open.
+        if (!island.moduleOpen) island.openModules()
+        activePopup = (activePopup === target) ? "" : target
+    }
+
+    function act(a) {
+        if (a === "open") island.openModules()
+        else if (a === "close") island.closeModules()
+        else if (a === "none") activePopup = ""
+        else if (a.indexOf("req:") === 0) request(a.substring(4))
+        else if (a.indexOf("cfg:") === 0) {
+            const kv = a.substring(4).split("=")
+            appSettings[kv[0]] = Number(kv[1])
+        }
+        else if (a.indexOf("pref:") === 0) {
+            const kv = a.substring(5).split("=")
+            prefs[kv[0]] = (kv[1] === "true") ? true : (kv[1] === "false") ? false : kv[1]
+        }
+        else console.warn("HARNESS unknown action", a)
+    }
+
+    // ---- step machine ---------------------------------------------------
+    property string lastSig: ""
+    property int stableMs: 0
+    property int elapsedMs: 0
+    property var pendingActions: []
+
+    Timer {
+        id: pump
+        interval: 40
+        repeat: true
+        running: false
+        onTriggered: {
+            if (stage.pendingActions.length > 0) {
+                const item = stage.pendingActions[0]
+                item.delay -= 40
+                if (item.delay <= 0) {
+                    stage.pendingActions.shift()
+                    stage.act(item.action)
+                    stage.lastSig = ""; stage.stableMs = 0
+                }
+                stage.elapsedMs += 40
+                return
+            }
+            stage.elapsedMs += 40
+            const s = stage.sig()
+            if (s === stage.lastSig) stage.stableMs += 40
+            else { stage.stableMs = 0; stage.lastSig = s }
+            if (stage.stableMs >= 480 || stage.elapsedMs >= 4000) {
+                const step = stage.scenario[stage.stepIndex]
+                const out = stage.snap(step.name)
+                out.settled = stage.stableMs >= 480
+                console.log("RESULT " + JSON.stringify(out))
+                stage.next()
+            }
+        }
+    }
+
+    function next() {
+        stepIndex++
+        if (stepIndex >= scenario.length) {
+            pump.running = false
+            console.log("HARNESS_DONE")
+            finished()
+            return
+        }
+        const step = scenario[stepIndex]
+        pendingActions = step.actions.map(a => (typeof a === "string") ? { action: a, delay: 0 } : { action: a[0], delay: a[1] })
+        elapsedMs = 0; stableMs = 0; lastSig = ""
+        pump.running = true
+    }
+
+    Component.onCompleted: Qt.callLater(next)
+}
