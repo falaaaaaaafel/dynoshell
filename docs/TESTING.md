@@ -9,7 +9,7 @@ scripts/run-tests.sh          # everything below that can run without Quickshell
 | Layer | Command | What it proves | What it does not prove |
 |---|---|---|---|
 | Static validator | `python3 -I scripts/validate-static.py` | Relative imports resolve; no duplicate QML ids, imports or `IslandSettings` members; every `settings.x` reference exists; SVGs parse and have dark+light variants; dynamic icon names resolve; OS-logo catalogue and files agree and logos are self-contained; no orphan components; no process or network I/O in visual components (WeatherPopup is a tracked exception); bounded command output; single service instances; tree-size budget | That QML parses or binds correctly |
-| Unit tests | `node tests/unit/<name>.test.cjs` | `Calculator`, `ColorMath`, `LayoutMath`, `PaletteCatalog`, `OsLogoCatalog`, `ConfigStore`, `Keybindings`, `SystemMetrics`, `IdleTransient`, `NotificationModel`, `ColorExtract`, `ClipboardRecording`, `ToggleRequirements` and `MakoConfig` (run their shell snippets against fake `wl-paste`, `cliphist`, `makoctl`), `SystemLevels`, `DashboardModel`, `DndSchedule`, `EmojiData`, `IpcRoutes`, `WeatherModel` behaviour | Anything that needs the QML engine |
+| Unit tests | `node tests/unit/<name>.test.cjs` | `Calculator`, `ColorMath`, `LayoutMath`, `PaletteCatalog`, `OsLogoCatalog`, `ConfigStore`, `Keybindings`, `SpotlightSelection`, `SpotlightSelection`, `SystemMetrics`, `IdleTransient`, `NotificationModel`, `ColorExtract`, `ClipboardRecording`, `ToggleRequirements` and `MakoConfig` (run their shell snippets against fake `wl-paste`, `cliphist`, `makoctl`), `SystemLevels`, `DashboardModel`, `DndSchedule`, `EmojiData`, `IpcRoutes`, `WeatherModel` behaviour | Anything that needs the QML engine |
 | Shell syntax | `bash -n scripts/*.sh` | Scripts parse | Script behaviour (covered by the installer test below) |
 | Weather service | `python3 -I tests/harness/weather_service_test.py --python <python-with-PySide6>` | The real `WeatherManager` against a local fake Open-Meteo server: success, caching, not found, HTTP error, invalid JSON, incomplete data, empty location, settings change, stale-response handling | Real network behaviour, real API schema changes |
 | Installer | `tests/install-test.sh` | `install.sh` and `uninstall.sh` in a temporary `HOME` with fake `qs`/`makoctl`: fresh install, dry run, missing Quickshell, upgrade with backup, legacy settings carry-over, Mako config edit (backup, no duplicates, reload), `autostart.lua`, opt-in `hyprland.lua` edit, `XDG_CONFIG_HOME`, uninstall and its leftovers message | Real Hyprland/Mako, a real terminal (checked by hand through a pseudo-terminal only) |
@@ -18,7 +18,7 @@ scripts/run-tests.sh          # everything below that can run without Quickshell
 | Levels service | `python3 -I tests/harness/levels_service_test.py --python <python-with-PySide6>` | The real `SystemLevelsManager` against the fake system: one slider value reaching the panel and every DDC/CI monitor (scaled per monitor), drag coalescing for brightness and volume, minimum brightness, desktop (monitors only) and laptop (no ddcutil) cases; volume follows `pactl subscribe` events (stream events ignored, bursts read once, restart after death, backoff and fallback to a slow poll when pactl is missing), no brightness polling without a backlight, nothing runs after monitoring stops | Real `ddcutil`/`brightnessctl`/`wpctl` behaviour |
 | Toggles service | `python3 -I tests/harness/toggles_service_test.py --python <python-with-PySide6>` | The real `QuickToggleManager` against a fake `Quickshell.Io` (stubs/Quickshell/Io) and a fake Mako: DND schedule (window opens/closes, user-enabled DND left alone, invalid times, disabling) and Caffeine auto-stop | Real `makoctl`/`systemd-inhibit` behaviour |
 | Config service | `python3 -I tests/harness/config_service_test.py --python <python-with-PySide6>` | The real `ConfigManager`: load normalisation, reset, export/import, profiles | `FileView` reads/writes, atomic rename |
-| Harness | `python3 -I tests/harness/run.py --python <python-with-PySide6>` | The real `Island`, `IslandSettings` and popup layers settle correctly for 5 scripted scenarios (196-step popup matrix, reduced motion, auto-close, size settings, idle HUD / mini media geometry) | See below |
+| Harness | `python3 -I tests/harness/run.py --python <python-with-PySide6>` | The real `Island`, `IslandSettings` and popup layers settle correctly for 6 scripted scenarios (196-step popup matrix, reduced motion, auto-close, size settings, idle HUD / mini media geometry, idle hover) | See below |
 | qmllint | `qmllint` (Qt 6) | Syntax and many type errors | Quickshell types are unknown to a stock Qt install, so expect hundreds of `unqualified`/`import` warnings; compare against a baseline rather than expecting zero |
 
 ### The harness
@@ -26,12 +26,19 @@ scripts/run-tests.sh          # everything below that can run without Quickshell
 `tests/harness/run.py` loads the real QML under Qt Quick (offscreen, software rendering). Quickshell modules
 are replaced by minimal stubs in `tests/harness/stubs/`, and the eleven services are replaced by mocks
 generated from the declarations of the real service files (`gen_mocks.py`), so UI bindings see the same
-property surface. After every scripted step it waits for the island to settle and checks:
+property surface. Every 40 ms while a step runs it also samples the surface and the module viewport, and drives the real pointer
+(`hover:on` / `hover:off` use `QTest.mouseMove`, so the real `HoverHandler` reacts). After every scripted step it waits
+for the island to settle and checks:
 
 - rendered surface width/height/radius equal the target (±0.5 px);
 - `contentMode` is not stuck at `transition`;
 - no popup remains in the `closing` state;
 - at most one popup viewport is visible, and none while the module is closed;
+- while the module opens, the viewport stays inside the surface and its opacity never runs ahead of the morph
+  (`reveal_problems`);
+- idle with media is wider than idle without it by exactly the decoration (`media_width_problems`);
+- the resting idle surface is a pill; the hovered one is a box whose radius equals `hoverSurfaceRadius`
+  (`hover_radius_problems`);
 - no unexpected Qt warnings.
 
 Install PySide6 into a virtual environment (`python3 -m venv venv && venv/bin/pip install PySide6`; it also
@@ -39,7 +46,7 @@ needs `libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3`) and pass `--pyt
 `QTPY`. Without PySide6 the harness reports `SKIPPED`.
 
 **Limits.** The harness does not exercise `FileView`/`JsonAdapter`, `Process`, layer-shell windows, Hyprland,
-real pointer hover or input masks, multiple monitors, or performance (popups run against mocked services; the Qt test runner
+the compositor-level pointer (the harness moves a Qt pointer only), input masks, multiple monitors, or performance (popups run against mocked services; the Qt test runner
 routes every non-loopback network request to a closed local port so tests stay offline); only settled states are compared, not
 transient frames; and mocked services hide real service behaviour. It is a regression net for the island's
 state machine, not a substitute for running the shell.

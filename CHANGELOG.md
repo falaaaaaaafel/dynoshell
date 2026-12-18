@@ -28,6 +28,15 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   version label in *Settings > About*.
 
 ### Changed
+- Opening the pill module: its content no longer appears before the island has finished growing. The content is clipped
+  to the current island and fades in over the second part of the morph (progress 0.35 to 1.0,
+  `motion.pill.revealStartProgress`), so it is fully visible when the island first reaches its size.
+- Spotlight: Up and Down select an application. Nothing is selected until the first arrow press; Enter opens the
+  selected result, or the first one when nothing is selected. The selection resets when the query or category changes.
+- Hovered idle island: a rounded box instead of a pill. The corner radius is the radius of the nearest content plus its
+  distance to the edge (12.2 px with a cover, 22.8 px without, at the default scale); a live HUD stays a pill.
+- Idle media: the cover is a circle at rest and becomes a rounded square (corner ratio 0.30) while the idle island is
+  hovered, animating with the island.
 - Hovered idle spacing: the expanded height was computed from the 30 px pill height although the header is shorter, so
   the surplus sat between the clock and the date. It now uses the real header height (22 px) and the edge inset default
   is 8 px. A stored inset of 4 (the old default) is raised to 8 by settings migration 2 to 3.

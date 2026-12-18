@@ -8,16 +8,16 @@ been pushed, tagged or published.
 
 ## Test levels
 
-* **diuji live**: run on a real Hyprland + Quickshell session. *Nothing has this level yet.*
-* **diuji dengan mock**: run against the real QML or script with a stub (offscreen Qt Quick with Quickshell stubs, fake
+* **tested live**: run on a real Hyprland + Quickshell session. *Nothing has this level yet.*
+* **tested with mocks**: run against the real QML or script with a stub (offscreen Qt Quick with Quickshell stubs, fake
   `hyprctl`/`makoctl`/`pactl`/`brightnessctl`/`wl-paste`/`cliphist`, temporary `HOME`).
-* **belum diuji**: written but never executed.
+* **not tested**: written but never executed.
 
 ## Gates
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | 35 passed, 0 failed, **1 skipped (shellcheck is not installed here)**. `--strict` would fail on that skip; CI installs shellcheck. |
+| `scripts/run-tests.sh` | 36 passed, 0 failed, **1 skipped (shellcheck is not installed here)**. `--strict` would fail on that skip; CI installs shellcheck. |
 | Static validator | passes |
 | `shellcheck` | **not run** (not installed) |
 | `qmllint` | **not run** (not installed); CI runs it as informational |
@@ -37,7 +37,7 @@ been pushed, tagged or published.
 | B6 | Unsafe migration | Fixed | `f1106f4` | versions, backup before migrating, never overwrite newer/unreadable file (`saveBlocked`); config harness 13 steps | mock (`FileView` itself is a stub) |
 | B7 | Keyboard layout file | Fixed | `a4bf6af` | written atomically to `<config>/input.lua`, applied via `hyprctl eval`; shell snippet run with fake `hyprctl` (rc 0 on ok, 1 on error) | mock |
 | B8 | run-tests skips silently | Fixed | `f5c44d3` | summary line, `--strict` fails on skips | live (script run here) |
-| B9 | LICENSE, VERSION, package, CI, .gitignore | Fixed | `93c1a4f` | GPL-3.0-or-later `LICENSE`, `NOTICE`, `VERSION` 0.3.0-beta.1, `scripts/package.sh` (two builds are byte-identical), `.github/workflows/ci.yml`; the workflow was **never executed** | package script: live here; CI: belum diuji |
+| B9 | LICENSE, VERSION, package, CI, .gitignore | Fixed | `93c1a4f` | GPL-3.0-or-later `LICENSE`, `NOTICE`, `VERSION` 0.3.0-beta.1, `scripts/package.sh` (two builds are byte-identical), `.github/workflows/ci.yml`; the workflow was **never executed** | package script: live here; CI: not tested |
 | P1 | Polling | Fixed (partly) | `1127234` | volume follows `pactl subscribe` with backoff and fallback; brightness is **still polled** every 4 s, only when a backlight answers. CPU use was **not measured** | mock |
 | P2 | `brightnessctl --class=backlight` | Fixed | `1127234` | query and set commands; parser accepts only class `backlight`; 49 unit cases | mock |
 | P3 | Clipboard switch | Fixed | `6a177f6` | setting, password-manager hint skipped, external watcher detected; 20 unit cases with fake tools; README privacy section | mock |
@@ -46,7 +46,7 @@ been pushed, tagged or published.
 | P6 | `uname -n`, cliphist fallback, dependency lists, minimum versions | Fixed | `6fa8788` | validator check 15b compares the lists; COMPATIBILITY minimum versions table | mock; the minimum versions come from documentation, not from testing old releases |
 | P7 | Disable toggles for missing tools | Fixed | `5f59326` | `ToggleRequirements.js`, 23 unit cases; button dims and is inert, **no visible tooltip** (About lists the missing programs) | mock |
 | P8 | Installer sandbox tests | Fixed | `c55c596` | 50 checks in a temporary `HOME` with fake `qs`/`makoctl`; also driven through a pseudo-terminal for colour/UTF-8 | mock; never run on a real system |
-| P9 | Escape closes popups; font audit | Partly | `fb2ca90` | `Shortcut` for Escape and focus mode `OnDemand` added; the Keybindings key field handles Escape itself; `KeyboardPage` message font 9 to 10 px. **Other 8-9 px labels remain** | Escape: **belum diuji** with real key focus |
+| P9 | Escape closes popups; font audit | Partly | `fb2ca90` | `Shortcut` for Escape and focus mode `OnDemand` added; the Keybindings key field handles Escape itself; `KeyboardPage` message font 9 to 10 px. **Other 8-9 px labels remain** | Escape: **not tested** with real key focus |
 | P10 | English comments, audit logs, export/import | Fixed | `fb2ca90` | comments translated; `[Connectivity Audit]` removed; export holds settings only (test fails without the fix) | mock |
 
 ### Findings that were wrong, deferred or only partly done
@@ -67,11 +67,11 @@ been pushed, tagged or published.
 |---|---|---|
 | Apple and Windows OS logos | Done (`77ca525`); drawn for this project, NOTICE records it | rendered and viewed; unit test counts 45 logos |
 | Terminal installer with graphics | Done (`c55c596`) | pseudo-terminal and sandbox `HOME` |
-| Icons in dark and light mode | Plain `Image` icons moved to `AdaptiveIcon` (`65fe1a0`, `b9c8f41`); the validator already checks that dark and light variants have the same shapes | rendered in both modes (dashboard, weather); other popups **belum diuji** visually |
+| Icons in dark and light mode | Plain `Image` icons moved to `AdaptiveIcon` (`65fe1a0`, `b9c8f41`); the validator already checks that dark and light variants have the same shapes | rendered in both modes (dashboard, weather); other popups **not tested** visually |
 | Banner still doubled | Cause on your machine is most likely the missing `[mode=dynoshell]` section in the Mako config. The shell now detects that and offers a one-click fix; the installer can add it. **Not reproduced**, so not confirmed | mock |
 | Notification popup without backdrop | Done (`94fc59c`) | rendered |
-| Keybinding feature in Settings | Reimplemented for the Lua API (B1/B2) | mock; **belum diuji live** |
-| Mini media: circle artwork left, waveform right, shown while paused, in the pill, palette colours | Done (`a469d70`), redesigned in R2/R3 below | 12-step canvas test with generated covers and rendered in dark and light; **real player artwork (remote URLs) belum diuji** |
+| Keybinding feature in Settings | Reimplemented for the Lua API (B1/B2) | mock; **not tested live** |
+| Mini media: circle artwork left, waveform right, shown while paused, in the pill, palette colours | Done (`a469d70`), redesigned in R2/R3 below | 12-step canvas test with generated covers and rendered in dark and light; **real player artwork (remote URLs) not tested** |
 
 ## Follow-up requests (R and U findings)
 
@@ -81,7 +81,11 @@ been pushed, tagged or published.
 | R2 | Mini media on the idle surface: round cover (no border, padding in Settings) left, idle content, waveform right, width follows content; hover shows the same layout scaled | Update | Done | `88b77d0` | The cover and waveform live inside the scaled idle content; `LayoutMath.mediaDecor` (unit tested); harness check that the idle surface with media is wider by exactly the decoration (fails when mutated); rendered compact, hovered, paused, dark and light | mock + render |
 | R3 | Pill module: cover leftmost, waveform rightmost | Update | Done, **one interpretation** (see below) | `88b77d0` | Same decoration on the module ends; rendered | render |
 | R4 | Dashboard height adapts to its content | Issue | Done | `adf72d8` | Gauge row sized from the popup width, total height from `LayoutMath.dashboardLayout` (unit tested); `dashboardPopupHeight` preference removed; reserved-size and popup-matrix scenarios pass; rendered | mock + render |
-| U1 | While a popup is open DynoShell owns pointer and keyboard; a click outside closes the popups and returns input to the active application | Update | Done in code, **not live-tested** | `bd8c209` | `PopupInputGrab` uses Quickshell's `HyprlandFocusGrab` (documented in the Quickshell source). Hyprland source (`FocusGrab.cpp`, `InputManager.cpp`, read, not run): a press outside the whitelisted surfaces ends the grab and the application never receives that press. Service test with a stand-in grab (9 steps, one mutation shown to fail) | mock; **belum diuji live** |
+| R5 | Pill module content appeared before the island finished morphing | Issue | Fixed | `4426365` | Cause: the module viewport was as wide as the content and clipped to itself, not to the growing surface; the fade started at progress 0. Now clipped to the surface, fade window 0.35 to 1.0 of the morph progress (`revealWindow`, unit tested). Harness samples every 40 ms: viewport inside surface, opacity never ahead of the morph; both checks fail when the old code is restored (two mutations). Spring measured: first reaches target at about 110 ms, so the content is complete then, not late | mock |
+| R6 | Spotlight: choose an application with the arrow keys, active only after the first arrow press | Update | Done | `2ac7520` | `SpotlightSelection.js` (21 unit cases). The QML wiring (key handlers, highlight, scroll) loads in the popup matrix but the key presses themselves were **not** driven | mock (logic); **UI keys not tested** |
+| R7 | Hovered idle: a box with a relevant corner radius | Update | Done | `721c4f5` | Radius = nearest content radius + its edge distance (concentric), capped at half the short side: 12.24 px with media, 22.8 px without, at defaults. 10 unit cases incl. corner clearance; harness `idle-hover` moves a real Qt pointer and compares the rendered radius with the formula (fails when the branch is disabled); rendered dark and light | mock + render |
+| R8 | Idle media: cover becomes a rounded square while hovered | Update | Done | `f94778f` | `CoverArtwork` (renamed from `CircleArtwork`) takes a corner ratio, 0.5 at rest to 0.30 hovered, following the surface progress; rendered dark and light. The animation in motion was **not** viewed (only the end states) | render |
+| U1 | While a popup is open DynoShell owns pointer and keyboard; a click outside closes the popups and returns input to the active application | Update | Done in code, **not live-tested** | `bd8c209` | `PopupInputGrab` uses Quickshell's `HyprlandFocusGrab` (documented in the Quickshell source). Hyprland source (`FocusGrab.cpp`, `InputManager.cpp`, read, not run): a press outside the whitelisted surfaces ends the grab and the application never receives that press. Service test with a stand-in grab (9 steps, one mutation shown to fail) | mock; **not tested live** |
 
 R3 interpretation: "attached to idle" was read as the cover and waveform keeping the same sizes and ends of the surface
 when it grows into the pill module. If you meant something else (for example a separate media pill), say so.

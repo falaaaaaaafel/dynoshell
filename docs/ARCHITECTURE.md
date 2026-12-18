@@ -92,6 +92,18 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 `MotionGlobal.motionEnabled` is false when animations are disabled, reduced motion is on, or the preset is
 `reduced-motion`, and the island then snaps instead of animating.
 
+## Island shape and reveal
+
+* **Reveal.** The pill-module viewport is clipped to the current surface and `PillModule` fades in with
+  `LayoutMath.revealWindow(morphProgress, 0.35)` (smoothstep), so content never shows outside a growing island yet is
+  complete when the spring first reaches its target (about 110 ms of a 430 ms settle).
+* **Hovered idle radius.** `LayoutMath.hoverSurfaceRadius`: surface radius = radius of the nearest content + its edge
+  inset (concentric rule), capped at half the short side. With media that content is the cover (corner ratio
+  `mediaCoverHoverRatio`, scaled), without media the header row (a pill of `hoverContentHeaderHeight`, scaled).
+  `Island.targetSurfaceRadius` uses it only for hovered idle without a HUD; the morph controller interpolates it.
+* **Spotlight selection** is pure (`components/data/SpotlightSelection.js`): index -1 means none, the first arrow press
+  selects result 0, later presses clamp at the ends.
+
 ## Media and artwork colour
 
 The mini player is not a separate surface. While a track with a title exists (playing or paused) `IdleContent` puts a

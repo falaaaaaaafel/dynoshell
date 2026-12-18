@@ -45,6 +45,8 @@ qs -c dynoshell ipc call island close
 qs -c dynoshell ipc call toggles caffeine        # also: dnd, screenshot, recording, darkmode
 ```
 
+In Spotlight, Up and Down select a result (active after the first press); Enter opens the selected one.
+
 Popup names: `dashboard`, `spotlight`, `calendar`, `weather`, `power`, `input`, `control-centre`.
 
 ### Keyboard shortcuts (Hyprland with a Lua config)
