@@ -700,6 +700,16 @@ QtObject {
         )
     }
 
+    // Hero illustration for the current-conditions card. The artwork carries
+    // its own sky colours and is identical in dark and light appearance, so
+    // text drawn over it uses a fixed light colour on a scrim.
+    function weatherHeroSource(code, isDay) {
+        return Qt.resolvedUrl(
+            "assets/weather-hero/"
+            + weatherIconFile(code, isDay)
+        )
+    }
+
     // =================================
     // POWER MANAGEMENT POPUP
     // =================================

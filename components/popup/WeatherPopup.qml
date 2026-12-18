@@ -1,6 +1,7 @@
 
 import QtQuick
 import QtQml
+import QtQuick.Effects
 import "../layout"
 import "../animations/containers"
 
@@ -76,6 +77,19 @@ Item {
             Boolean(isDay)
         )
     }
+
+    // Shared scale for the daily range bars.
+    readonly property real weekMinimum:
+        dailyForecast.reduce(
+            (low, day) => Math.min(low, Number(day.minimum)),
+            Infinity
+        )
+
+    readonly property real weekMaximum:
+        dailyForecast.reduce(
+            (high, day) => Math.max(high, Number(day.maximum)),
+            -Infinity
+        )
 
     function formatTemperature(value) {
         return Math.round(Number(value)) + temperatureUnit
@@ -268,102 +282,134 @@ Item {
 
         // CURRENT CONDITIONS
         Rectangle {
-            width: parent.width
-            height: 112
+            id: conditionCard
 
-            radius: 10
+            width: parent.width
+            height: 104
+
+            radius: 14
 
             color: root.settings.popupColors.weather.conditionCard
 
-            Column {
+            clip: true
+
+            // Hero illustration, rounded by the same mask as the card.
+            Image {
+                id: heroImage
+
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 5
 
-                Row {
-                    width: parent.width
-                    height: 60
+                visible: false
 
-                    Column {
-                        width: parent.width - 68
-                        spacing: 0
+                source: root.settings.weatherHeroSource(
+                    root.currentWeather.weather_code,
+                    root.currentWeather.is_day === 1
+                )
 
-                        Text {
-                            text: root.formatTemperature(
-                                root.currentWeather.temperature_2m
-                            )
+                sourceSize: Qt.size(width * 2, height * 2)
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
 
-                            color: root.settings.popupColors.weather.text
+            Item {
+                id: heroMask
 
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: 32
-                            font.weight: Font.Medium
-                        }
+                anchors.fill: parent
 
-                        Text {
-                            text: root.settings.weatherDescription(
-                                root.currentWeather.weather_code
-                            )
+                visible: false
+                layer.enabled: true
 
-                            color: root.settings.popupColors.weather.secondaryText
+                Rectangle {
+                    anchors.fill: parent
 
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: 11
-                        }
-                    }
+                    radius: conditionCard.radius
 
-                    AdaptiveIcon {
-                        settings: root.settings
+                    antialiasing: true
+                }
+            }
 
-                        width: 52
-                        height: 52
+            MultiEffect {
+                anchors.fill: parent
 
-                        tintColor:
-                            root.settings.popupColors.weather.icon
+                source: heroImage
 
-                        source: root.weatherIcon(
-                            root.currentWeather.weather_code,
-                            root.currentWeather.is_day === 1
-                        )
+                autoPaddingEnabled: false
 
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                    }
+                maskEnabled: true
+                maskSource: heroMask
+            }
+
+            // Scrim: keeps the text readable on any illustration.
+            Rectangle {
+                anchors.fill: parent
+
+                radius: conditionCard.radius
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+
+                    GradientStop { position: 0.0; color: "#99000000" }
+                    GradientStop { position: 0.55; color: "#33000000" }
+                    GradientStop { position: 1.0; color: "#00000000" }
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+
+                radius: conditionCard.radius
+
+                gradient: Gradient {
+                    GradientStop { position: 0.45; color: "#00000000" }
+                    GradientStop { position: 1.0; color: "#80000000" }
+                }
+            }
+
+            Column {
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+
+                spacing: 2
+
+                Text {
+                    text: root.formatTemperature(
+                        root.currentWeather.temperature_2m
+                    )
+
+                    color: "#FFFFFF"
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 34
+                    font.weight: Font.Medium
                 }
 
-                Row {
-                    width: parent.width
-                    spacing: 8
+                Text {
+                    text: root.settings.weatherDescription(
+                        root.currentWeather.weather_code
+                    )
 
-                    Text {
-                        text: "Feels "
-                            + root.formatTemperature(
-                                root.currentWeather.apparent_temperature
-                            )
+                    color: "#F2F2F2"
 
-                        color: root.settings.popupColors.weather.secondaryText
-                        font.pixelSize: 9
-                    }
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                }
 
-                    Text {
-                        text: "Humidity "
-                            + root.currentWeather.relative_humidity_2m
-                            + "%"
+                Text {
+                    text:
+                        "Feels " + root.formatTemperature(
+                            root.currentWeather.apparent_temperature
+                        )
+                        + "  ·  " + root.currentWeather.relative_humidity_2m + "%"
+                        + "  ·  " + Math.round(
+                            root.currentWeather.wind_speed_10m
+                        ) + " " + root.windUnit
 
-                        color: root.settings.popupColors.weather.secondaryText
-                        font.pixelSize: 9
-                    }
+                    color: "#E6E6E6"
 
-                    Text {
-                        text: "Wind "
-                            + Math.round(
-                                root.currentWeather.wind_speed_10m
-                            )
-                            + " " + root.windUnit
-
-                        color: root.settings.popupColors.weather.secondaryText
-                        font.pixelSize: 9
-                    }
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 10
                 }
             }
         }
@@ -387,8 +433,7 @@ Item {
             id: hourlyRow
 
             width: parent.width
-            height: 62
-            spacing: 0
+            height: 64
 
             Repeater {
                 model: root.hourlyForecast
@@ -399,7 +444,7 @@ Item {
                     width: hourlyRow.width
                            / Math.max(1, root.hourlyForecast.length)
 
-                    spacing: 3
+                    spacing: 4
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -407,21 +452,24 @@ Item {
                         text: modelData.time
 
                         color: root.settings.popupColors.weather.secondaryText
+                        font.family: root.settings.fontFamily
                         font.pixelSize: 9
                     }
 
                     AdaptiveIcon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+
                         settings: root.settings
 
-                        width: 52
-                        height: 52
+                        width: 26
+                        height: 26
 
                         tintColor:
                             root.settings.popupColors.weather.icon
 
                         source: root.weatherIcon(
-                            root.currentWeather.weather_code,
-                            root.currentWeather.is_day === 1
+                            modelData.code,
+                            modelData.isDay
                         )
 
                         fillMode: Image.PreserveAspectFit
@@ -437,6 +485,7 @@ Item {
 
                         color: root.settings.popupColors.weather.text
 
+                        font.family: root.settings.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.Medium
                     }
@@ -459,78 +508,135 @@ Item {
         }
 
         // DAILY FORECAST
+        // Columns: day | icon | low | range bar | high
         Column {
             id: dailyList
 
             width: parent.width
-            spacing: 1
+            spacing: 2
 
             Repeater {
                 model: root.dailyForecast
 
-                delegate: Row {
+                delegate: Item {
+                    id: dayRow
+
                     required property var modelData
 
                     width: dailyList.width
-                    height: 24
+                    height: 26
+
+                    readonly property real span:
+                        Math.max(1, root.weekMaximum - root.weekMinimum)
+
+                    readonly property real startRatio:
+                        (Number(modelData.minimum) - root.weekMinimum) / span
+
+                    readonly property real endRatio:
+                        (Number(modelData.maximum) - root.weekMinimum) / span
 
                     Text {
-                        width: parent.width * 0.32
+                        x: 0
+                        width: 64
 
                         anchors.verticalCenter: parent.verticalCenter
 
                         text: modelData.day
 
                         color: root.settings.popupColors.weather.text
-                        font.pixelSize: 10
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 11
+
+                        elide: Text.ElideRight
                     }
 
                     AdaptiveIcon {
+                        x: 68
+
+                        anchors.verticalCenter: parent.verticalCenter
+
                         settings: root.settings
 
-                        width: 52
-                        height: 52
+                        width: 20
+                        height: 20
 
                         tintColor:
                             root.settings.popupColors.weather.icon
 
-                        source: root.weatherIcon(
-                            root.currentWeather.weather_code,
-                            root.currentWeather.is_day === 1
-                        )
+                        source: root.weatherIcon(modelData.code, true)
 
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                     }
 
-                    Item {
-                        width: parent.width * 0.12
-                        height: 1
+                    Text {
+                        id: lowText
+
+                        x: 96
+                        width: 34
+
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        text: root.formatTemperature(modelData.minimum)
+
+                        horizontalAlignment: Text.AlignRight
+
+                        color: root.settings.popupColors.weather.secondaryText
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 11
                     }
 
                     Text {
+                        id: highText
+
+                        anchors.right: parent.right
+                        width: 34
+
                         anchors.verticalCenter: parent.verticalCenter
 
-                        text: root.formatTemperature(
-                            modelData.maximum
-                        )
+                        text: root.formatTemperature(modelData.maximum)
+
+                        horizontalAlignment: Text.AlignRight
 
                         color: root.settings.popupColors.weather.text
-
-                        font.pixelSize: 10
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 11
                         font.weight: Font.Medium
                     }
 
-                    Text {
+                    Item {
+                        id: rangeArea
+
+                        x: lowText.x + lowText.width + 8
+                        width: highText.x - 8 - x
+
                         anchors.verticalCenter: parent.verticalCenter
+                        height: 5
 
-                        text: " / "
-                            + root.formatTemperature(
-                                modelData.minimum
-                            )
+                        Rectangle {
+                            anchors.fill: parent
 
-                        color: root.settings.popupColors.weather.secondaryText
-                        font.pixelSize: 10
+                            radius: height / 2
+
+                            color:
+                                root.settings.popupColors.common.surfaceContainerHigh
+                        }
+
+                        Rectangle {
+                            x: parent.width * dayRow.startRatio
+
+                            width:
+                                Math.max(
+                                    parent.height,
+                                    parent.width
+                                    * (dayRow.endRatio - dayRow.startRatio)
+                                )
+
+                            height: parent.height
+                            radius: height / 2
+
+                            color: root.settings.popupColors.weather.accent
+                        }
                     }
                 }
             }
