@@ -67,9 +67,14 @@ visual component starts a process.
 | `InputManager` | `hyprctl` keyboard layouts, clipboard history (`wl-paste` + `cliphist`) |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
-| `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl`); polls every 2 s only while the Control Centre is open; coalesces slider drags |
+| `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); polls every 2 s only while the Control Centre is open; coalesces slider drags; monitors are probed once |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Popups) |
 | `CapabilityManager` | One-shot `command -v` detection of optional programs |
+
+`NotificationManager` (Mako) keeps the history arranged by `components/data/NotificationModel.js` (newest first,
+grouped by application), suppresses banners for muted applications (`notificationMutedApps`, a JSON array owned by the
+preferences) and runs `makoctl invoke` for action buttons. `components/data/DashboardModel.js` shortens the system
+snapshot for the dashboard.
 
 `WeatherManager` owns the Open-Meteo requests, caching and error states; `components/data/WeatherModel.js` builds
 URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.

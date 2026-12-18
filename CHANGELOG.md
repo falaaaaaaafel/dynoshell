@@ -3,6 +3,29 @@
 ## Unreleased
 
 ### Added
+- Settings: text fields now accept typing. The settings overlay requested no keyboard focus from the compositor
+  (`WlrKeyboardFocus.None`); it now uses `OnDemand` (focus follows a click). Unverified on a real compositor.
+- Dashboard: redesigned as an identity card (OS logo, short name, host, kernel, uptime), three ring gauges (memory,
+  storage, battery) and compact CPU/GPU chips. Long strings are shortened by the pure `DashboardModel.js`
+  ("AMD Ryzen 7 5800H with Radeon Graphics" becomes "Ryzen 7 5800H").
+- Weather: hero illustration behind the current conditions (`assets/weather-hero/`, one per condition, readable in
+  dark and light through a fixed scrim); hourly and daily rows use each hour's/day's own condition icon at 26/20 px
+  (they used the *current* condition at 52 px); the 5-day forecast is a day / icon / low / range bar / high table.
+- Media card: compact (thumbnail) or large (artwork as a blurred, darkened, rounded background) — *Settings > Popups >
+  Large media card*. Text and controls switch to light colours over the artwork.
+- Battery: iOS-style glyph (outline, level fill, number knocked out of the fill, cap; green when charging, yellow in
+  power-saver, red at 20 % or below) in the pill and the Power popup. The pill button now shows the glyph with the
+  percentage inside instead of an icon plus text. No public reference for an "iOS 27" glyph could be found; this
+  follows the current iOS design as I know it.
+- Brightness slider also sets external monitors via DDC/CI (`ddcutil`); one value drives every screen.
+- Volume/brightness sliders follow the pointer immediately while dragging, ease towards external changes, grow while
+  pressed, support the mouse wheel, and send one command per percentage step.
+- Notifications: action buttons (up to two per entry, `makoctl invoke`), history grouped by application with a count,
+  per-application mute (no banner; history kept; stored as `notificationMutedApps`), pure `NotificationModel.js`.
+- Tests: `DashboardModel`, `NotificationModel`, DDC parsing and optical-balance maths; a service test of the real
+  `SystemLevelsManager` (`tests/harness/levels_service_test.py`).
+- `scripts/validate-static.py`: dark and light icon variants must have identical shapes.
+
 - `qs ipc` control: `island toggle <popup>`, `island close`, `island settings`, and `toggles dnd|caffeine|screenshot|recording`
   (see README). Popup names are resolved by the pure `IpcRoutes.js`.
 - Do Not Disturb schedule (Settings > Popups): start/end time, overnight windows supported; it only switches off
@@ -23,6 +46,20 @@
 - Keyboard indicator: right or middle click cycles to the next layout (left click still opens the Input popup).
 - `CapabilityManager`: detects optional external programs once at start-up; *Settings > About* lists missing ones.
 - Unit tests: emoji data shape, WCAG contrast of every palette's on-colour pairs.
+
+### Fixed
+- Settings window: header title/subtitle overlapped ("System Settings" was placed in the content column); the
+  *Match Pill Module width* toggle was nested inside the *Spotlight width* slider and overlapped it; sliders without a
+  description left a blank line.
+- `AdaptiveIcon`: MultiEffect colorization keeps the source luminance, so dark (light-mode) glyphs tinted with a light
+  colour came out dim. Glyphs are normalised to white first, so `tintColor` is exact in both appearances.
+- 14 icons had a different shape in the light variant than in the dark one; the light variants now match.
+- Text without `font.family` (37 places in Settings, Spotlight, Weather, Dashboard) fell back to the system font.
+- Idle: the logo and clock were top-aligned in the header row and sat 3 px low when expanded; the visible gap above the
+  clock and below the date is now balanced optically (`LayoutMath.opticalBalanceOffset`).
+
+### Removed
+- Unused `batteryIconSource` and `assets/icons/battery.svg`, the unused `mediaMask` palette key.
 
 ## 0.2.0-audit — 2026-12-18
 

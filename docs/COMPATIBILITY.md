@@ -41,6 +41,7 @@ just the feature listed.
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history, screenshot copy |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, microphone source |
 | `wpctl`, `brightnessctl` | Control Centre volume and brightness sliders (PipeWire/WirePlumber; backlight device) |
+| `ddcutil` | Brightness slider also drives external monitors over DDC/CI. Needs the `i2c-dev` kernel module and access to `/dev/i2c-*` (usually the `i2c` group). Monitors are probed once (it takes seconds); each is scaled to its own maximum. Unverified on real hardware |
 | `lspci` | GPU name in the System Dashboard |
 | `localsend` | Optional LocalSend toggle |
 

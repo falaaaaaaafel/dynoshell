@@ -332,3 +332,41 @@ function pillGeometry(
     }
 }
 
+
+
+// =========================================
+// 6. OPTICAL VERTICAL BALANCE
+// =========================================
+//
+// A text box is taller than its glyphs. Capital letters sit between the
+// baseline and the cap height, so the *visible* gap above and below stacked
+// content differs from the gap between the boxes (the same slack that
+// opticalGap() compensates horizontally).
+//
+// Distance from the top of a text box to the top of its capitals, for a
+// line box of `boxHeight` whose text line is `lineHeight` tall with the given
+// `ascent` (the line is centred in the box).
+function capTopGap(boxHeight, lineHeight, ascent, capitalHeight) {
+    var box = Math.max(0, numberOr(boxHeight, 0))
+    var line = Math.max(0, numberOr(lineHeight, 0))
+    var baseline = (box - line) / 2 + Math.max(0, numberOr(ascent, 0))
+
+    return Math.max(0, baseline - Math.max(0, numberOr(capitalHeight, 0)))
+}
+
+// Distance from the baseline to the bottom of the text box (capitals have no
+// descender, so the baseline is the visible bottom edge).
+function baselineBottomGap(boxHeight, lineHeight, ascent) {
+    var box = Math.max(0, numberOr(boxHeight, 0))
+    var line = Math.max(0, numberOr(lineHeight, 0))
+    var baseline = (box - line) / 2 + Math.max(0, numberOr(ascent, 0))
+
+    return Math.max(0, box - baseline)
+}
+
+// Centred content whose visible top gap is `topGap` and bottom gap is
+// `bottomGap` must move up by half of the difference (down when negative)
+// so both visible gaps become equal.
+function opticalBalanceOffset(topGap, bottomGap) {
+    return (numberOr(topGap, 0) - numberOr(bottomGap, 0)) / 2
+}

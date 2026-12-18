@@ -185,9 +185,6 @@ QtObject {
     readonly property url weatherIconSource:
         Qt.resolvedUrl(resolvedIconDirectory + "/weather.svg")
 
-    readonly property url batteryIconSource:
-        Qt.resolvedUrl(resolvedIconDirectory + "/battery.svg")
-
     readonly property url controlCentreIconSource:
         Qt.resolvedUrl(resolvedIconDirectory + "/control-centre.svg")
 
@@ -294,6 +291,18 @@ QtObject {
         return LayoutMath.capsuleRadius(width, height)
     }
 
+    function capTopGap(boxHeight, lineHeight, ascent, capitalHeight) {
+        return LayoutMath.capTopGap(boxHeight, lineHeight, ascent, capitalHeight)
+    }
+
+    function baselineBottomGap(boxHeight, lineHeight, ascent) {
+        return LayoutMath.baselineBottomGap(boxHeight, lineHeight, ascent)
+    }
+
+    function opticalBalanceOffset(topGap, bottomGap) {
+        return LayoutMath.opticalBalanceOffset(topGap, bottomGap)
+    }
+
     function pillGeometry(
         fontPixelSize,
         lineHeight,
@@ -374,7 +383,7 @@ QtObject {
     property int hoverContentVerticalInset: root.preferences.hoverContentVerticalInset
     property int hoverContentHeaderHeight: 24
 
-    // Keep top and bottom padding symmetrical.
+    // Manual trim added to the computed optical balance (see IdleContent).
     property real hoverContentOpticalOffset: 0
 
     // Idle content.

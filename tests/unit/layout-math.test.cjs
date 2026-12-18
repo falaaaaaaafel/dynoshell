@@ -65,4 +65,14 @@ check(() => {
         assert.ok(Number.isFinite(value), `pillGeometry.${key} is not finite for invalid input`);
 });
 
+// Optical vertical balance
+check(() => near(m.baselineBottomGap(12, 12, 9), 3, 'baseline gap'));
+check(() => near(m.baselineBottomGap(20, 12, 9), 7, 'baseline gap, taller box'));
+check(() => near(m.capTopGap(12, 12, 9, 7), 2, 'cap top gap'));
+check(() => near(m.capTopGap(12, 12, 9, 20), 0, 'cap taller than ascent never negative'));
+check(() => near(m.opticalBalanceOffset(7, 3), 2, 'content moves up by half the difference'));
+check(() => near(m.opticalBalanceOffset(3, 7), -2, 'content moves down'));
+check(() => near(m.opticalBalanceOffset(5, 5), 0, 'balanced content stays'));
+check(() => near(m.opticalBalanceOffset('x', undefined), 0, 'garbage is zero'));
+
 console.log(`LayoutMath tests passed (${cases} cases).`);

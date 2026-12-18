@@ -205,6 +205,7 @@ Item {
         }
 
         Text {
+            font.family: root.settings.fontFamily
             anchors.horizontalCenter: parent.horizontalCenter
 
             text: "Retry"
@@ -644,6 +645,7 @@ Item {
 
         // ATTRIBUTION
         Text {
+            font.family: root.settings.fontFamily
             width: parent.width
             height: 12
 

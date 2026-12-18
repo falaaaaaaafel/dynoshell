@@ -685,6 +685,7 @@ FocusScope {
                             root.settings.popupColors.common.accentContainer
 
                         Text {
+                            font.family: root.settings.fontFamily
 
                             anchors.centerIn: parent
 
@@ -780,6 +781,7 @@ FocusScope {
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         Text {
+                            font.family: root.settings.fontFamily
 
                             anchors.centerIn: parent
 
@@ -843,6 +845,7 @@ FocusScope {
                     spacing: 8
 
                     Text {
+                        font.family: root.settings.fontFamily
 
                         text: "Calculator"
 
@@ -860,6 +863,7 @@ FocusScope {
                     }
 
                     Text {
+                        font.family: root.settings.fontFamily
 
                         text:
                             String(root.calculationResult.value)
@@ -909,6 +913,7 @@ FocusScope {
                     spacing: 5
 
                     Text {
+                        font.family: root.settings.fontFamily
 
                         text:
                             root.commandBusy
@@ -1039,6 +1044,7 @@ FocusScope {
                             spacing: 2
 
                             Text {
+                                font.family: root.settings.fontFamily
 
                                 width: parent.width
 
@@ -1056,6 +1062,7 @@ FocusScope {
                             }
 
                             Text {
+                                font.family: root.settings.fontFamily
 
                                 width: parent.width
 
@@ -1092,6 +1099,7 @@ FocusScope {
             }
 
             Text {
+                font.family: root.settings.fontFamily
 
                 visible:
                     !root.commandMode

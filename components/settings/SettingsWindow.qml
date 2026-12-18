@@ -180,6 +180,7 @@ Item {
         }
 
         Text {
+            font.family: root.settings.fontFamily
             x: root.innerInset + 14
             y: 49
 
@@ -316,6 +317,7 @@ Item {
                 : "transparent"
 
             Text {
+                font.family: root.settings.fontFamily
                 anchors.centerIn: parent
 
                 text: "×"
@@ -428,6 +430,7 @@ Item {
             spacing: 18
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "General"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -482,6 +485,7 @@ Item {
             spacing: 18
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Appearance"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -489,6 +493,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Appearance mode"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 12
@@ -513,6 +518,7 @@ Item {
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         Text {
+                            font.family: root.settings.fontFamily
                             anchors.centerIn: parent
 
                             text:
@@ -535,12 +541,14 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Accent theme"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 12
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Operating System Logo"
 
                 color: root.settings.popupColors.common.text
@@ -549,6 +557,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 width: parent.width
 
                 text: "Choose the operating system identity displayed on Dynamic Island."
@@ -603,6 +612,7 @@ Item {
                         }
 
                         Text {
+                            font.family: root.settings.fontFamily
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 8
 
@@ -673,6 +683,7 @@ Item {
                             }
 
                             Text {
+                                font.family: root.settings.fontFamily
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 text: modelData.label
@@ -706,6 +717,7 @@ Item {
             spacing: 18
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Idle & Layout"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -776,6 +788,7 @@ Item {
             spacing: 18
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Animation"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -833,6 +846,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Motion preset"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 12
@@ -863,6 +877,7 @@ Item {
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         Text {
+                            font.family: root.settings.fontFamily
                             anchors.centerIn: parent
 
                             text: modelData.label
@@ -895,6 +910,7 @@ Item {
             spacing: 18
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Popup geometry"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -981,6 +997,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Control Centre"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -1057,6 +1074,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Weather"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -1136,6 +1154,7 @@ Item {
             spacing: 18
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Global Shadows"
 
                 color:
@@ -1259,6 +1278,7 @@ Item {
             spacing: 12
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "About"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 20
@@ -1266,12 +1286,14 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Morph Shell · Dynamic Island"
                 color: root.settings.popupColors.common.text
                 font.pixelSize: 13
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 width: parent.width
 
                 text: "A modular Quickshell desktop shell for Hyprland, built around a centralized geometry, appearance and motion system."
@@ -1282,6 +1304,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 text: "Preferences are stored in settings.json."
 
                 color: root.settings.popupColors.common.secondaryText
@@ -1289,6 +1312,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 visible: root.capabilities !== null && root.capabilities.ready
 
                 text: root.capabilities && root.capabilities.missing.length === 0
@@ -1304,6 +1328,7 @@ Item {
                 model: root.capabilities ? root.capabilities.missing : []
 
                 delegate: Text {
+                    font.family: root.settings.fontFamily
                     required property var modelData
 
                     width: pageFlick.width

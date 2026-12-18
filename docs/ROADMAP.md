@@ -35,8 +35,9 @@ Ordered by value for the effort. Items marked *(service exists)* only need UI wi
 1. ~~Wire the existing backends~~ — done (see Unreleased in the changelog).
 2. ~~Brightness and volume sliders~~ — done (see the changelog).
 3. ~~Weather settings and service~~ — done (see the changelog).
-4. **Notification actions and history**: expose notification action buttons, per-app mute, and grouped history;
-   put a small adapter in front of Mako so `swaync`/`dunst` or Quickshell's own notification server can be used.
+4. ~~Notification actions, per-app mute, grouped history~~ — done for Mako (see the changelog). **Still open:** an
+   adapter in front of Mako so `swaync`/`dunst` or Quickshell's own notification server can be used; action buttons
+   on the banner (only the history list has them).
 
 ### Robustness
 5. **Config store**: versioned schema with migrations, validation/clamping on load, atomic and debounced

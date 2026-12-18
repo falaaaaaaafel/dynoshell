@@ -79,6 +79,61 @@ Item {
         )
 
     // =================================
+    // OPTICAL VERTICAL BALANCE
+    // =================================
+    //
+    // Boxes are centred, glyphs are not: the date's line box has empty space
+    // under its baseline and the header's box is taller than the logo. The
+    // visible gap above the header and below the date are measured at full
+    // expansion and the content is shifted by half of their difference so
+    // both read equal (see LayoutMath.opticalBalanceOffset).
+
+    FontMetrics {
+        id: dateMetrics
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: root.settings.dateFontSize
+        font.weight: root.settings.normalFontWeight
+    }
+
+    FontMetrics {
+        id: clockMetrics
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: root.settings.clockFontSize
+        font.weight: root.settings.mediumFontWeight
+    }
+
+    readonly property real headerBoxHeight:
+        root.settings.hoverContentHeaderHeight
+
+    // Top-most visible pixel of the header: the logo or the clock digits.
+    readonly property real visibleTopGap:
+        Math.min(
+            (headerBoxHeight - root.settings.logoSize) / 2,
+            root.settings.capTopGap(
+                headerBoxHeight,
+                clockMetrics.height,
+                clockMetrics.ascent,
+                clockMetrics.capitalHeight
+            )
+        )
+
+    readonly property real visibleBottomGap:
+        root.settings.baselineBottomGap(
+            Math.max(root.settings.dateFontSize + 2, 12),
+            dateMetrics.height,
+            dateMetrics.ascent
+        )
+
+    readonly property real opticalOffset:
+        root.settings.hoverContentOpticalOffset
+        + root.settings.opticalBalanceOffset(
+            visibleTopGap,
+            visibleBottomGap
+        )
+
+    // =================================
     // CONTENT GEOMETRY
     // =================================
 
@@ -103,7 +158,7 @@ Item {
 
         // Optical vertical alignment.
         anchors.verticalCenterOffset:
-            -root.settings.hoverContentOpticalOffset
+            -root.opticalOffset
             * root.progress
 
         width: root.width
@@ -123,8 +178,13 @@ Item {
             height: root.currentHeaderHeight
             spacing: root.settings.itemSpacing
 
+            // Both children take the header's own height. Their implicit
+            // height is the pill height (30), taller than the expanded
+            // header (24); top-aligned in the Row, their glyphs sat 3 px low.
             OsLogo {
                 id: osLogo
+
+                height: contentRow.height
 
                 settings: root.settings
 
@@ -133,6 +193,8 @@ Item {
             }
 
             Clock {
+                height: contentRow.height
+
                 settings: root.settings
                 timeSource: root.timeSource
             }

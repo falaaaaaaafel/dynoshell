@@ -269,6 +269,7 @@ PanelWindow {
             property string dndScheduleEnd: "07:00"
             property int caffeineAutoStopMinutes: 0
             property bool controlCentreMediaLarge: false
+            property string notificationMutedApps: "[]"
 
             // Weather (Settings > Popups). Neutral default location.
             property string weatherLocationName: "Jakarta, Indonesia"
@@ -767,6 +768,11 @@ PanelWindow {
 
     NotificationManager {
         id: notificationBackend
+
+        mutedAppsText: userPreferences.notificationMutedApps
+
+        onMutedAppsEdited: text =>
+            userPreferences.notificationMutedApps = text
     }
 
     // =================================

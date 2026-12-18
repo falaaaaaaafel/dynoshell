@@ -501,6 +501,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 visible: root.systemInfo.loading
 
                 text: "Updating system information..."
@@ -512,6 +513,7 @@ Item {
             }
 
             Text {
+                font.family: root.settings.fontFamily
                 visible:
                     root.systemInfo.errorMessage.length > 0
 
