@@ -1,0 +1,115 @@
+# Release report: DynoShell 0.3.0-beta.1
+
+Decision: **siap sebagai beta.**
+
+The live Hyprland checklist (below) could not be run: the work was done in a container without Hyprland, Quickshell,
+Mako, `hyprctl`, `qmllint` or `shellcheck`. By the release rules, that caps the decision at "beta". Nothing here has
+been pushed, tagged or published.
+
+## Test levels
+
+* **diuji live**: run on a real Hyprland + Quickshell session. *Nothing has this level yet.*
+* **diuji dengan mock**: run against the real QML or script with a stub (offscreen Qt Quick with Quickshell stubs, fake
+  `hyprctl`/`makoctl`/`pactl`/`brightnessctl`/`wl-paste`/`cliphist`, temporary `HOME`).
+* **belum diuji**: written but never executed.
+
+## Gates
+
+| Gate | Result |
+|---|---|
+| `scripts/run-tests.sh` | 34 passed, 0 failed, **1 skipped (shellcheck is not installed here)**. `--strict` would fail on that skip; CI installs shellcheck. |
+| Static validator | passes |
+| `shellcheck` | **not run** (not installed) |
+| `qmllint` | **not run** (not installed); CI runs it as informational |
+| Install, upgrade, uninstall in a temporary `HOME` | 50 checks pass (`tests/install-test.sh`) |
+| Archive extracted into an empty directory, tests run | 34 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test |
+| Live Hyprland checklist | **not run** |
+
+## Findings
+
+| ID | Finding | Status | Commit | Evidence | Test level |
+|---|---|---|---|---|---|
+| B1 | Keybinds must use the Lua API (`hyprctl eval`) | Fixed | `a4bf6af` | `Keybindings.js` Lua-only, 117 unit cases; manager checks stdout `ok`, re-applies on reload | mock (fake `hyprctl`); Lua API names come from web documentation, **not verified live** |
+| B2 | IPC must select the instance | Fixed | `a4bf6af` | `qs -c dynoshell` / `qs -p dir` in `IpcRoutes`, README; unit tested | mock |
+| B3 | DND vs DynoShell's own banner | Fixed | `0a0c819`, `84e1003` | `bannerCandidates` honours DND, critical passes; service test (manual and scheduled DND) | mock |
+| B4 | PlainText and sanitising | Fixed | `bbe734f`, `06743b4` | every `Text` is `PlainText`, validator check enforces it; markup/entities unit tests | mock |
+| B5 | App name `constructor` | Fixed | `f1106f4` | `Object.create(null)` maps; unit cases for `constructor`, `__proto__`, `toString` | mock |
+| B6 | Unsafe migration | Fixed | `f1106f4` | versions, backup before migrating, never overwrite newer/unreadable file (`saveBlocked`); config harness 13 steps | mock (`FileView` itself is a stub) |
+| B7 | Keyboard layout file | Fixed | `a4bf6af` | written atomically to `<config>/input.lua`, applied via `hyprctl eval`; shell snippet run with fake `hyprctl` (rc 0 on ok, 1 on error) | mock |
+| B8 | run-tests skips silently | Fixed | `f5c44d3` | summary line, `--strict` fails on skips | live (script run here) |
+| B9 | LICENSE, VERSION, package, CI, .gitignore | Fixed | `93c1a4f` | GPL-3.0-or-later `LICENSE`, `NOTICE`, `VERSION` 0.3.0-beta.1, `scripts/package.sh` (two builds are byte-identical), `.github/workflows/ci.yml`; the workflow was **never executed** | package script: live here; CI: belum diuji |
+| P1 | Polling | Fixed (partly) | `1127234` | volume follows `pactl subscribe` with backoff and fallback; brightness is **still polled** every 4 s, only when a backlight answers. CPU use was **not measured** | mock |
+| P2 | `brightnessctl --class=backlight` | Fixed | `1127234` | query and set commands; parser accepts only class `backlight`; 49 unit cases | mock |
+| P3 | Clipboard switch | Fixed | `6a177f6` | setting, password-manager hint skipped, external watcher detected; 20 unit cases with fake tools; README privacy section | mock |
+| P4 | Notification history claim | Fixed by rewording | `84e1003` | the centre shows `makoctl list`; `makoctl history` is not merged, so the docs no longer claim it | docs |
+| P5 | Stale Mako mode, hot reload | Fixed | `84e1003` | mode re-asserted by a timer; config check and "Add to Mako config" button; 32 unit cases (symlinks, odd paths); service test 16 steps | mock |
+| P6 | `uname -n`, cliphist fallback, dependency lists, minimum versions | Fixed | `6fa8788` | validator check 15b compares the lists; COMPATIBILITY minimum versions table | mock; the minimum versions come from documentation, not from testing old releases |
+| P7 | Disable toggles for missing tools | Fixed | `5f59326` | `ToggleRequirements.js`, 23 unit cases; button dims and is inert, **no visible tooltip** (About lists the missing programs) | mock |
+| P8 | Installer sandbox tests | Fixed | `c55c596` | 50 checks in a temporary `HOME` with fake `qs`/`makoctl`; also driven through a pseudo-terminal for colour/UTF-8 | mock; never run on a real system |
+| P9 | Escape closes popups; font audit | Partly | `fb2ca90` | `Shortcut` for Escape and focus mode `OnDemand` added; the Keybindings key field handles Escape itself; `KeyboardPage` message font 9 to 10 px. **Other 8-9 px labels remain** | Escape: **belum diuji** with real key focus |
+| P10 | English comments, audit logs, export/import | Fixed | `fb2ca90` | comments translated; `[Connectivity Audit]` removed; export holds settings only (test fails without the fix) | mock |
+
+### Findings that were wrong, deferred or only partly done
+
+* **P4:** resolved by changing the claim, not the code. Merging `makoctl history` would show dismissed items as if
+  they were pending.
+* **P1:** the finding asked for less polling. Volume is now event driven; brightness has no event source in these
+  tools and stays on a slow poll. No CPU figure was measured.
+* **P9:** only one font was raised; the rest of the 8-9 px labels need a design decision.
+* **Group F:** the colour property rename is done (`on<Colour>` to `textOn<Colour>`, `228017b`). The **popup registry and
+  the split of `SettingsWindow.qml` (about 1500 lines) are not done.** The release prompt classes them as post-release
+  work.
+* **Group G (multi-monitor):** **not implemented.** The README and the changelog state the single-monitor limit.
+
+## Requests from the owner outside the finding list
+
+| Request | Status | Test level |
+|---|---|---|
+| Apple and Windows OS logos | Done (`77ca525`); drawn for this project, NOTICE records it | rendered and viewed; unit test counts 45 logos |
+| Terminal installer with graphics | Done (`c55c596`) | pseudo-terminal and sandbox `HOME` |
+| Icons in dark and light mode | Plain `Image` icons moved to `AdaptiveIcon` (`65fe1a0`, `b9c8f41`); the validator already checks that dark and light variants have the same shapes | rendered in both modes (dashboard, weather); other popups **belum diuji** visually |
+| Banner still doubled | Cause on your machine is most likely the missing `[mode=dynoshell]` section in the Mako config. The shell now detects that and offers a one-click fix; the installer can add it. **Not reproduced**, so not confirmed | mock |
+| Notification popup without backdrop | Done (`94fc59c`) | rendered |
+| Keybinding feature in Settings | Reimplemented for the Lua API (B1/B2) | mock; **belum diuji live** |
+| Mini media: circle artwork left, waveform right, shown while paused, in the pill, palette colours | Done (`a469d70`) | 12-step canvas test with generated covers and rendered in dark and light; **real player artwork (remote URLs) belum diuji** |
+
+## Live Hyprland checklist (for the owner)
+
+Use a throwaway session or a spare user if possible. The installer touches nothing outside DynoShell's directories
+unless you pass an option.
+
+1. `scripts/install.sh --dry-run`, read the plan, then `scripts/install.sh`.
+2. `qs -c dynoshell` starts without QML errors in the log. Settings shows the version `0.3.0-beta.1`.
+3. Settings > Popups: the Mako line says *ok*; if not, press **Add to Mako config**. Send `notify-send test`: exactly one
+   banner. Turn Do Not Disturb on: no banner; `notify-send -u critical` still shows one.
+4. Settings > Keybindings: assign a shortcut, press it. It must work at once and still work after `hyprctl reload`.
+   If a bind fails, the log says so (`hyprctl eval` output).
+5. Add a keyboard layout in the Input popup; check `hyprctl devices` shows it.
+6. Play and pause a track: the idle Island keeps the circle artwork and waveform; the pill shows the small item; the
+   pill text and dashboard take the artwork's colours; repeat with light mode.
+7. Change volume with the keys: the HUD follows; `pactl subscribe` appears once in `ps`.
+8. Brightness slider on the laptop panel and an external monitor (if any).
+9. Press Escape in each popup and in Settings.
+10. Reboot with `--autostart`: the shell starts once; the shortcuts work.
+11. `scripts/uninstall.sh`, then check the leftovers message.
+
+Do not test shutdown/reboot/logout from the Power popup on a session you care about, and use a temporary
+`CLIPHIST_DB_PATH` when testing the clipboard.
+
+## Draft release notes
+
+See `CHANGELOG.md`, section *0.3.0-beta.1*. Summary: persistent mini media player with artwork colours, Apple and
+Windows logos, interactive installer, Lua-only Hyprland keybindings, Mako status and fix button, clipboard privacy
+switch, safer config migration, plain-text rendering of notifications. Known limits: single monitor, not tested live.
+
+## Commands for the owner (nothing was run)
+
+```sh
+git status                      # review
+scripts/run-tests.sh --strict   # needs shellcheck and PySide6
+scripts/package.sh dist         # dist/dynoshell-0.3.0-beta.1.tar.xz + .sha256
+git tag -a v0.3.0-beta.1 -m "DynoShell 0.3.0-beta.1"
+git push origin HEAD v0.3.0-beta.1
+gh release create v0.3.0-beta.1 dist/dynoshell-0.3.0-beta.1.tar.xz dist/dynoshell-0.3.0-beta.1.tar.xz.sha256 \
+  --prerelease --title "DynoShell 0.3.0-beta.1" --notes-file docs/RELEASE_REPORT.md
+```
