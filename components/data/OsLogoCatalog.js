@@ -17,6 +17,7 @@ var rows = [
     ["ubuntu", "Ubuntu"],
     ["alpine", "Alpine Linux"],
     ["android", "Android"],
+    ["apple", "Apple macOS"],
     ["antergos", "Antergos"],
     ["arch", "Arch Linux"],
     ["artix", "Artix Linux"],
@@ -55,6 +56,7 @@ var rows = [
     ["ubuntu-studio", "Ubuntu Studio"],
     ["vanilla-os", "Vanilla OS"],
     ["void", "Void Linux"],
+    ["windows", "Microsoft Windows"],
     ["zorin", "Zorin OS"]
 ]
 

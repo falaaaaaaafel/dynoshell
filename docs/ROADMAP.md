@@ -7,7 +7,7 @@ session by this audit (see [TESTING.md](TESTING.md)).
 
 | Feature | Where | Status |
 |---|---|---|
-| Idle island, clock, date, OS logo (43 selectable) | `components/idle/`, `assets/os-logos/` | Present |
+| Idle island, clock, date, OS logo (45 selectable) | `components/idle/`, `assets/os-logos/` | Present |
 | Pill modules, battery, keyboard layout, system tray | `components/pill/`, `components/tray/` | Present |
 | Dashboard (system snapshot) | `SystemDashboardPopup`, `SystemInfoManager` | Present; best-effort data |
 | Spotlight (apps, calculator, commands) | `SpotlightPopup`, `Calculator.js` | Present |

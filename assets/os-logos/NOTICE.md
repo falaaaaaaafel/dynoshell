@@ -8,6 +8,7 @@ and listed in `components/data/OsLogoCatalog.js`.
 | Files | Source |
 |---|---|
 | `cachyos.svg`, `ubuntu.svg` | Artwork supplied with the original project (CachyOS and Canonical branding). |
+| `apple.svg`, `windows.svg` | Drawn for this project (simple vector tiles in the same style); they are project works under the project licence. They depict the Apple and Microsoft marks only to identify the operating system. |
 | All other files | Copied unchanged from `src/apps/scalable/distributor-logo-<id>.svg` of the [MacTahoe icon theme](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice. The theme itself is no longer vendored in this repository. |
 
 The MacTahoe files are theme artwork, not official master logos. The upstream
