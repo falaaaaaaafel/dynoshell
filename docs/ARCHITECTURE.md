@@ -95,7 +95,7 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 ## Media and artwork colour
 
 The mini player is not a separate surface. While a track with a title exists (playing or paused) `IdleContent` puts a
-round cover (`CircleArtwork`) on the left end and decorative `Waveform` bars on the right end of the idle content, and
+round cover (`CoverArtwork`) on the left end and decorative `Waveform` bars on the right end of the idle content, and
 `PillModule` does the same on the ends of the module. The surface width follows the content
 (`LayoutMath.mediaDecor`); the hovered idle surface is the same layout scaled with the rest of the content. The
 cover padding is *Settings > Idle & Layout > Cover padding*. `MediaAccentExtractor`

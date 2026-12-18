@@ -255,7 +255,7 @@ Item {
         || waveTap.pressed
         || root.activeModuleId === "control-centre"
 
-    CircleArtwork {
+    CoverArtwork {
         settings: root.settings
 
         x: root.contentLeft + root.mediaEdge

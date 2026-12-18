@@ -451,6 +451,10 @@ QtObject {
     readonly property real mediaWaveWidth:
         mediaWaveBars * mediaWaveBarWidth + (mediaWaveBars - 1) * mediaWaveBarSpacing
 
+    // Corner ratio of the cover when the idle surface is hovered: a rounded
+    // square (0.5 would be a circle, which is the compact shape).
+    readonly property real mediaCoverHoverRatio: 0.30
+
     function mediaDecor(surfaceHeight, trailingPad) {
         return LayoutMath.mediaDecor(
             surfaceHeight,

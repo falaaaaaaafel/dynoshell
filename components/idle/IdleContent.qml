@@ -195,7 +195,7 @@ Item {
     // MEDIA: COVER (LEFT) AND WAVEFORM (RIGHT)
     // ---------------------------------
 
-    CircleArtwork {
+    CoverArtwork {
         settings: root.settings
 
         x: root.contentLeft + root.decor.padding
@@ -203,6 +203,12 @@ Item {
 
         diameter: root.decor.art
         source: root.mediaArtUrl
+
+        // A circle while idle, a rounded square once the surface is hovered;
+        // follows the same progress as the surface growth.
+        radiusRatio:
+            0.5
+            + (root.settings.mediaCoverHoverRatio - 0.5) * root.progress
 
         glyphColor: root.settings.idleColors.clockColor
 

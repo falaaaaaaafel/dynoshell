@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Effects
 
-// Cover image cropped to a circle. Shows a note glyph on a soft disc while no
-// image is available (no cover, still loading, load error).
+// Cover image with rounded corners: a circle (`radiusRatio` 0.5) or a rounded
+// square (smaller ratio). Shows a note glyph on a soft plate while no image is
+// available (no cover, still loading, load error).
 Item {
     id: root
 
@@ -10,6 +11,11 @@ Item {
 
     property url source: ""
     property real diameter: 32
+
+    // Corner radius as a share of the side: 0.5 is a circle.
+    property real radiusRatio: 0.5
+    readonly property real cornerRadius:
+        diameter * Math.max(0, Math.min(0.5, radiusRatio))
 
     // Fallback colours; the parent passes the colours of its own surface.
     property color glyphColor: settings.idleColors.clockColor
@@ -51,13 +57,13 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: width / 2
+            radius: root.cornerRadius
         }
     }
 
     Rectangle {
         anchors.fill: parent
-        radius: width / 2
+        radius: root.cornerRadius
 
         visible: !root.ready
         color: root.discColor
@@ -85,7 +91,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: width / 2
+        radius: root.cornerRadius
 
         visible: root.ringWidth > 0
 
