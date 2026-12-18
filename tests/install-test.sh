@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Installer sandbox test: install, upgrade, Mako/Hyprland edits and uninstall run
+# against a temporary HOME with fake `qs` and `makoctl`. Nothing outside the
+# temporary directory is read or written.
+#
+#   tests/install-test.sh
+set -u
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="$(mktemp -d)"
+trap 'rm -rf -- "$WORK"' EXIT
+
+FAILED=0
+CHECKS=0
+check() { # check <description> <command...>
+    local description=$1
+    shift
+    CHECKS=$((CHECKS + 1))
+    if ! "$@" >/dev/null 2>&1; then
+        echo "FAIL: $description"
+        FAILED=$((FAILED + 1))
+    fi
+}
+absent() { [[ ! -e "$1" ]]; }
+contains() { grep -qF -- "$2" "$1"; }
+lacks() { ! grep -qF -- "$2" "$1"; }
+count_of() { grep -cF -- "$2" "$1" | grep -qx "$3"; }
+
+new_home() { # new_home <name> : prints the HOME path
+    local home="$WORK/$1/home"
+    mkdir -p "$home" "$WORK/$1/bin"
+    printf '#!/bin/sh\nexit 0\n' > "$WORK/$1/bin/qs"
+    printf '#!/bin/sh\necho "$@" >> "%s/makoctl.log"\n' "$WORK/$1" > "$WORK/$1/bin/makoctl"
+    chmod +x "$WORK/$1/bin/qs" "$WORK/$1/bin/makoctl"
+    echo "$home"
+}
+
+# run_script <name> <script> <args...> : runs with the sandbox HOME, no terminal
+run_script() {
+    local name=$1 script=$2
+    shift 2
+    env -i HOME="$WORK/$name/home" PATH="$WORK/$name/bin:/usr/bin:/bin" LANG=C \
+        bash "$ROOT/scripts/$script" "$@" </dev/null
+}
+
+# ---- fresh install, nothing asked for -------------------------------------
+H=$(new_home fresh)
+out=$(run_script fresh install.sh --yes --no-color 2>&1); status=$?
+check "fresh install succeeds" test "$status" -eq 0
+check "shell.qml installed" test -f "$H/.config/quickshell/dynoshell/shell.qml"
+check "VERSION installed" test -f "$H/.config/quickshell/dynoshell/VERSION"
+check "tests are not installed" absent "$H/.config/quickshell/dynoshell/tests"
+check "run-tests.sh is not installed" absent "$H/.config/quickshell/dynoshell/scripts/run-tests.sh"
+check "validator is not installed" absent "$H/.config/quickshell/dynoshell/scripts/validate-static.py"
+check "no .git in the install" absent "$H/.config/quickshell/dynoshell/.git"
+check "uninstall script is installed" test -f "$H/.config/quickshell/dynoshell/scripts/uninstall.sh"
+check "no autostart without being asked" absent "$H/.config/dynoshell/autostart.lua"
+check "no mako config without being asked" absent "$H/.config/mako/config"
+check "no hypr directory touched" absent "$H/.config/hypr"
+check "output names the start command" grep -q 'qs -c dynoshell' <<<"$out"
+
+# ---- dry run changes nothing ----------------------------------------------
+H=$(new_home dry)
+run_script dry install.sh --dry-run --autostart --mako --no-color >/dev/null 2>&1
+check "dry run exits cleanly" test "$?" -eq 0
+check "dry run creates nothing" test -z "$(find "$H" -mindepth 1 -print -quit)"
+
+# ---- missing Quickshell ----------------------------------------------------
+H=$(new_home noqs)
+rm -f "$WORK/noqs/bin/qs"
+out=$(run_script noqs install.sh --yes --no-color 2>&1); status=$?
+check "missing qs stops the installer" test "$status" -eq 1
+check "missing qs explains itself" grep -q 'Quickshell' <<<"$out"
+check "missing qs creates no install" absent "$H/.config/quickshell/dynoshell"
+
+# ---- upgrade: backup, settings kept ----------------------------------------
+H=$(new_home upgrade)
+mkdir -p "$H/.config/quickshell/dynoshell" "$H/.config/dynoshell"
+echo OLD-INSTALL-MARKER > "$H/.config/quickshell/dynoshell/shell.qml"
+echo '{"schemaVersion":2,"marker":"mine"}' > "$H/.config/dynoshell/settings.json"
+run_script upgrade install.sh --yes --no-color >/dev/null 2>&1
+check "upgrade succeeds" test "$?" -eq 0
+check "new shell.qml is in place" lacks "$H/.config/quickshell/dynoshell/shell.qml" OLD-INSTALL-MARKER
+backup=$(find "$H/.local/state/dynoshell/backups" -maxdepth 1 -name 'dynoshell-*' | head -1)
+check "previous install was backed up" contains "$backup/shell.qml" OLD-INSTALL-MARKER
+check "settings.json untouched" contains "$H/.config/dynoshell/settings.json" '"marker":"mine"'
+
+# ---- settings from the old location are carried over once -----------------
+H=$(new_home migrate)
+mkdir -p "$H/.config/quickshell/dynamic-island-lab"
+echo '{"legacy":true}' > "$H/.config/quickshell/dynamic-island-lab/settings.json"
+run_script migrate install.sh --yes --no-color >/dev/null 2>&1
+check "legacy settings carried over" contains "$H/.config/dynoshell/settings.json" legacy
+check "legacy directory left alone" test -f "$H/.config/quickshell/dynamic-island-lab/settings.json"
+
+# ---- Mako: backup, original kept, reload, idempotent -----------------------
+H=$(new_home mako)
+mkdir -p "$H/.config/mako"
+printf 'font=monospace 10\n[mode=do-not-disturb]\ninvisible=0\n' > "$H/.config/mako/config"
+run_script mako install.sh --yes --mako --no-color >/dev/null 2>&1
+check "mako install succeeds" test "$?" -eq 0
+check "mako config keeps the user's text" contains "$H/.config/mako/config" 'font=monospace 10'
+check "mako config gets the dynoshell mode" contains "$H/.config/mako/config" '[mode=dynoshell]'
+check "user's do-not-disturb section is not duplicated" count_of "$H/.config/mako/config" '[mode=do-not-disturb]' 1
+check "mako backup exists" test -n "$(find "$H/.config/mako" -name 'config.dynoshell-bak.*' -print -quit)"
+check "makoctl reload was called" contains "$WORK/mako/makoctl.log" reload
+run_script mako install.sh --yes --mako --no-color >/dev/null 2>&1
+check "second run adds nothing" count_of "$H/.config/mako/config" '[mode=dynoshell]' 1
+check "second run makes no extra mako backup" test "$(find "$H/.config/mako" -name 'config.dynoshell-bak.*' | wc -l)" -eq 1
+
+# ---- autostart and hyprland.lua -------------------------------------------
+H=$(new_home hypr)
+mkdir -p "$H/.config/hypr"
+printf -- '-- my config\nhl.config({})\n' > "$H/.config/hypr/hyprland.lua"
+before=$(sha256sum "$H/.config/hypr/hyprland.lua")
+run_script hypr install.sh --yes --autostart --no-mako --no-color >/dev/null 2>&1
+check "autostart.lua written" test -f "$H/.config/dynoshell/autostart.lua"
+check "autostart starts the named config" contains "$H/.config/dynoshell/autostart.lua" 'qs -c dynoshell --no-duplicate'
+check "autostart loads keybinds.lua safely" contains "$H/.config/dynoshell/autostart.lua" 'pcall(dofile, "'"$H"'/.config/dynoshell/keybinds.lua")'
+check "hyprland.lua unchanged without consent" test "$(sha256sum "$H/.config/hypr/hyprland.lua")" = "$before"
+run_script hypr install.sh --yes --autostart --add-to-hyprland --no-mako --no-color >/dev/null 2>&1
+check "hyprland.lua keeps the user's text" contains "$H/.config/hypr/hyprland.lua" 'hl.config({})'
+check "hyprland.lua gets one dofile line" count_of "$H/.config/hypr/hyprland.lua" 'autostart.lua' 1
+check "hyprland.lua backup exists" test -n "$(find "$H/.local/state/dynoshell/backups" -name 'hyprland.lua.*' -print -quit)"
+run_script hypr install.sh --yes --autostart --add-to-hyprland --no-mako --no-color >/dev/null 2>&1
+check "hyprland.lua not edited twice" count_of "$H/.config/hypr/hyprland.lua" 'autostart.lua' 1
+
+# ---- XDG_CONFIG_HOME is honoured -------------------------------------------
+H=$(new_home xdg)
+env -i HOME="$H" XDG_CONFIG_HOME="$WORK/xdg/cfg" PATH="$WORK/xdg/bin:/usr/bin:/bin" LANG=C \
+    bash "$ROOT/scripts/install.sh" --yes --autostart --no-color </dev/null >/dev/null 2>&1
+check "install goes to XDG_CONFIG_HOME" test -f "$WORK/xdg/cfg/quickshell/dynoshell/shell.qml"
+check "autostart goes to XDG_CONFIG_HOME" test -f "$WORK/xdg/cfg/dynoshell/autostart.lua"
+check "nothing in ~/.config when XDG is set" absent "$H/.config"
+
+# ---- uninstall -------------------------------------------------------------
+H=$(new_home fresh)       # installed above, settings dir exists
+mkdir -p "$H/.config/dynoshell"
+echo keep > "$H/.config/dynoshell/settings.json"
+out=$(run_script fresh uninstall.sh --yes 2>&1); status=$?
+check "uninstall succeeds" test "$status" -eq 0
+check "install directory moved away" absent "$H/.config/quickshell/dynoshell"
+check "uninstall backup exists" test -f "$(find "$H/.local/state/dynoshell/backups" -maxdepth 1 -name 'dynoshell-uninstalled-*' | head -1)/shell.qml"
+check "settings are left in place" contains "$H/.config/dynoshell/settings.json" keep
+check "uninstall explains the leftovers" grep -q 'Left in place on purpose' <<<"$out"
+check "uninstall names the Mako recovery command" grep -q 'makoctl mode -r dynoshell' <<<"$out"
+out=$(run_script fresh uninstall.sh --yes 2>&1)
+check "second uninstall is a no-op" grep -q 'nothing to do' <<<"$out"
+out=$(run_script fresh uninstall.sh 2>&1 </dev/null)
+check "uninstall without --yes and without input does not delete" grep -q 'nothing to do' <<<"$out"
+
+if [[ "$FAILED" -gt 0 ]]; then
+    echo "install-test: $FAILED of $CHECKS checks failed"
+    exit 1
+fi
+echo "install-test: all $CHECKS checks passed"

@@ -1,21 +1,33 @@
 #!/usr/bin/env bash
+# Moves the installed shell to a backup. Nothing is deleted; the message at the
+# end lists what this script deliberately leaves behind.
+#
+#   scripts/uninstall.sh          asks first
+#   scripts/uninstall.sh --yes    does not ask
 set -euo pipefail
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 TARGET="$CONFIG_HOME/quickshell/dynoshell"
+USER_CONFIG="$CONFIG_HOME/dynoshell"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 BACKUP_ROOT="$STATE_HOME/dynoshell/backups"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$BACKUP_ROOT/dynoshell-uninstalled-$STAMP-$$"
 
+case "${1:-}" in
+    ""|--yes|-y) ;;
+    -h|--help) sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
+esac
+
 if [[ ! -e "$TARGET" ]]; then
-    echo "DynoShell configuration not found: $TARGET"
+    echo "DynoShell is not installed at $TARGET; nothing to do."
     exit 0
 fi
 
-if [[ "${1:-}" != "--yes" ]]; then
-    printf 'Move %s to backup (no user data will be deleted)? [y/N] ' "$TARGET"
-    read -r answer
+if [[ "${1:-}" != "--yes" && "${1:-}" != "-y" ]]; then
+    printf 'Move %s to a backup? Your settings are kept. [y/N] ' "$TARGET"
+    read -r answer || answer=""
     case "$answer" in
         y|Y|yes|YES) ;;
         *) echo "Cancelled."; exit 0 ;;
@@ -24,5 +36,16 @@ fi
 
 mkdir -p "$BACKUP_ROOT"
 mv -- "$TARGET" "$BACKUP"
-echo "Configuration moved to: $BACKUP"
-echo "No user files were permanently deleted."
+
+echo "DynoShell moved to: $BACKUP"
+echo
+echo "Left in place on purpose (remove them by hand if you want them gone):"
+echo "  - $USER_CONFIG   settings.json, profiles, keybinds.lua, input.lua, autostart.lua"
+echo "  - the line that loads autostart.lua in $CONFIG_HOME/hypr/hyprland.lua (if you added it)"
+echo "    Remove it, or Hyprland will report an error for the missing file."
+echo "  - the [mode=dynoshell] and [mode=do-not-disturb] sections in $CONFIG_HOME/mako/config"
+echo "    They only hide Mako's banners while those modes are active; harmless without DynoShell."
+echo "    If banners are missing right now, run:  makoctl mode -r dynoshell"
+echo "  - the clipboard history that cliphist stored (cliphist wipe deletes it)"
+echo "  - earlier install backups in $BACKUP_ROOT"
+echo "Shortcuts already bound in the running Hyprland last until it is reloaded or restarted."

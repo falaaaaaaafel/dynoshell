@@ -14,12 +14,20 @@ built-in Settings window.
 qs --path "$PWD" --no-duplicate
 ```
 
-or install it (keeps a timestamped backup of the previous install and carries your `settings.json` over):
+or install it with the interactive installer:
 
 ```sh
 scripts/check-dependencies.sh   # report only, installs nothing
-scripts/install.sh              # -> ~/.config/quickshell/dynoshell
+scripts/install.sh              # -> ~/.config/quickshell/dynoshell (asks before anything else)
+scripts/install.sh --help       # --yes, --autostart, --mako, --add-to-hyprland, --dry-run, --no-color, --ascii
 ```
+
+The installer copies the shell (without tests and development files), keeps a timestamped backup of the previous
+install and carries your `settings.json` over. Only if you agree (or pass the option) does it also write
+`~/.config/dynoshell/autostart.lua`, append the DynoShell sections to your Mako config (backup kept) and add one
+`dofile` line to `hyprland.lua` (backup kept). Without a terminal or with `--yes` it does none of those unless asked.
+Start it by hand with `qs -c dynoshell --no-duplicate`. `scripts/uninstall.sh` moves the install to a backup and
+lists what it leaves behind.
 
 `MacTahoe-blue` (see `//@ pragma IconTheme` in `shell.qml`) is a **system** icon theme used for tray and
 application icons. It is not bundled; install it from your distribution or change the pragma.
