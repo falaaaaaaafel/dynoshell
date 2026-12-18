@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+'use strict';
+
+const assert = require('node:assert/strict');
+const load = require('./_load.cjs');
+
+const m = load('components/data/NotificationModel.js');
+const plain = (v) => JSON.parse(JSON.stringify(v));
+let cases = 0;
+const check = (fn) => { fn(); cases++; };
+
+// Actions
+check(() => assert.deepEqual(plain(m.normalizeActions({ default: 'Open', reply: 'Reply', mute: 'Mute' })),
+    [{ key: 'reply', label: 'Reply' }, { key: 'mute', label: 'Mute' }]));
+check(() => assert.deepEqual(plain(m.normalizeActions([{ key: 'a', label: 'A' }, ['b', 'B'], { key: 'c' }])),
+    [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }, { key: 'c', label: 'c' }]));
+check(() => assert.deepEqual(plain(m.normalizeActions(null)), []));
+check(() => assert.deepEqual(plain(m.normalizeActions('x')), []));
+check(() => assert.deepEqual(plain(m.normalizeActions({ default: 'Open' })), []));
+check(() => assert.deepEqual(plain(m.normalizeActions({ empty: '' })), []));
+
+// Normalising keeps the original fields
+check(() => {
+    const item = m.normalize({ id: 5, app_name: ' Slack ', summary: 'Hi', actions: { reply: 'Reply' } });
+    assert.equal(item.app, 'Slack');
+    assert.equal(item.summary, 'Hi');
+    assert.equal(item.id, 5);
+    assert.deepEqual(plain(item.actions), [{ key: 'reply', label: 'Reply' }]);
+});
+check(() => assert.equal(m.normalize({ id: 1 }).app, 'Application'));
+
+// Arranging: newest first, grouped by app, most recent app on top
+check(() => {
+    const list = m.arrange([
+        { id: 1, app_name: 'Mail' }, { id: 2, app_name: 'Slack' },
+        { id: 3, app_name: 'mail' }, { id: 4, app_name: 'Slack' }, { id: 5, app_name: 'Slack' }]);
+    assert.deepEqual(plain(list.map((i) => i.id)), [5, 4, 2, 3, 1]);
+    assert.deepEqual(plain(list.map((i) => i.groupCount)), [3, 3, 3, 2, 2]);
+});
+check(() => assert.deepEqual(plain(m.arrange(undefined)), []));
+check(() => assert.deepEqual(plain(m.arrange([null, { summary: 'no id' }])), []));
+check(() => assert.deepEqual(plain(m.arrange([{ id: 10, app_name: 'A' }, { id: 9, app_name: 'B' }]).map((i) => i.id)), [10, 9]));
+
+// Mute list
+check(() => assert.deepEqual(plain(m.parseMuted('["Slack","  Mail "]')), ['Slack', 'Mail']));
+check(() => assert.deepEqual(plain(m.parseMuted('not json')), []));
+check(() => assert.deepEqual(plain(m.parseMuted('{"a":1}')), []));
+check(() => assert.deepEqual(plain(m.parseMuted(undefined)), []));
+check(() => assert.equal(m.isMuted('["Slack"]', 'slack'), true));
+check(() => assert.equal(m.isMuted('["Slack"]', 'Mail'), false));
+check(() => assert.equal(m.isMuted('["Slack"]', ''), false));
+check(() => assert.equal(m.toggleMuted('[]', 'Slack'), '["Slack"]'));
+check(() => assert.equal(m.toggleMuted('["Slack"]', 'SLACK'), '[]'));
+check(() => assert.equal(m.toggleMuted('["Slack"]', 'Mail'), '["Slack","Mail"]'));
+check(() => assert.equal(m.toggleMuted('garbage', 'Mail'), '["Mail"]'));
+check(() => assert.equal(m.toggleMuted('["a"]', '  '), '["a"]'));
+
+// Invoke command
+check(() => assert.deepEqual(plain(m.invokeCommand(12, 'reply')), ['makoctl', 'invoke', '-n', '12', 'reply']));
+check(() => assert.equal(m.invokeCommand(-1, 'x'), null));
+check(() => assert.equal(m.invokeCommand('1.5', 'x'), null));
+check(() => assert.equal(m.invokeCommand('abc', 'x'), null));
+check(() => assert.equal(m.invokeCommand(3, 'a b'), null));
+check(() => assert.equal(m.invokeCommand(3, '--help'), null));   // a key can never look like a flag
+check(() => assert.equal(m.invokeCommand(3, ''), null));
+
+console.log(`NotificationModel tests passed (${cases} cases).`);

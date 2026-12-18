@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import "../data/NotificationModel.js" as NotificationModel
 
 QtObject {
     id: root
@@ -17,6 +18,43 @@ QtObject {
         notificationCount > 0
 
     property string lastError: ""
+
+    // =================================
+    // PER-APPLICATION MUTE
+    // =================================
+
+    // JSON array of application names, owned by the preferences (bound in
+    // shell.qml). A muted application never raises a banner; its history is
+    // still listed.
+    property string mutedAppsText: "[]"
+
+    signal mutedAppsEdited(string text)
+
+    function isAppMuted(app) {
+        return NotificationModel.isMuted(root.mutedAppsText, app)
+    }
+
+    function toggleMuteApp(app) {
+        root.mutedAppsEdited(
+            NotificationModel.toggleMuted(root.mutedAppsText, app)
+        )
+    }
+
+    // =================================
+    // NOTIFICATION ACTIONS
+    // =================================
+
+    function invokeAction(notificationId, actionKey) {
+        const command = NotificationModel.invokeCommand(notificationId, actionKey)
+
+        if (command === null || invokeProcess.running)
+            return false
+
+        invokeProcess.command = command
+        invokeProcess.running = true
+
+        return true
+    }
 
     // =================================
     // NOTIFICATION BANNER STATE
@@ -177,23 +215,32 @@ QtObject {
                         root.notifications.map(item => String(item.id))
                     )
 
-                    const newNotifications = parsed.filter(
+                    // History: newest first, grouped by application.
+                    const arranged = NotificationModel.arrange(parsed)
+
+                    const newNotifications = arranged.filter(
                         item => !previousIds.has(String(item.id))
                     )
 
-                    // Update notification model.
-                    root.notifications = parsed
+                    root.notifications = arranged
 
                     root.lastError = ""
 
-                    // Do not generate banners for the initial snapshot.
+                    // No banner for the initial snapshot or muted applications.
+                    const bannerCandidates = newNotifications.filter(
+                        item => !root.isAppMuted(item.app)
+                    )
+
                     if (
                         root.initialSnapshotLoaded
-                        && newNotifications.length > 0
+                        && bannerCandidates.length > 0
                     ) {
-                        // Display the latest new entry in the returned list.
-                        root.bannerNotification =
-                            newNotifications[newNotifications.length - 1]
+                        // `arranged` is newest first within an application;
+                        // show the highest id overall.
+                        root.bannerNotification = bannerCandidates.reduce(
+                            (latest, item) =>
+                                Number(item.id) > Number(latest.id) ? item : latest
+                        )
 
                         root.bannerVisible = true
 
@@ -271,6 +318,28 @@ QtObject {
             }
 
             root.refreshDebounceTimer.stop()
+
+            root.refresh()
+        }
+    }
+
+    // =================================
+    // ACTION INVOKE PROCESS
+    // =================================
+
+    property var invokeProcess: Process {
+        stderr: StdioCollector {
+            id: invokeError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                root.lastError =
+                    String(invokeError.text || "")
+                    || "Unable to invoke the notification action."
+
+                console.warn("[NotificationCentre:Invoke]", root.lastError)
+            }
 
             root.refresh()
         }

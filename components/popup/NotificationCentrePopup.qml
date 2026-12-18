@@ -466,6 +466,93 @@ Item {
                     model:
                         root.manager.notifications
 
+                    // One header per application: name, count and mute.
+                    section.property: "app"
+                    section.criteria: ViewSection.FullString
+
+                    section.delegate: Item {
+                        id: groupHeader
+
+                        required property string section
+
+                        readonly property bool muted:
+                            root.manager.isAppMuted(groupHeader.section)
+
+                        readonly property int count:
+                            root.manager.notifications.filter(
+                                item => item.app === groupHeader.section
+                            ).length
+
+                        width: notificationList.width
+                        height: 30
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 4
+                            anchors.right: muteChip.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            text:
+                                groupHeader.section
+                                + "  ·  " + groupHeader.count
+                                + (groupHeader.muted ? "  ·  Muted" : "")
+
+                            color:
+                                root.settings.popupColors.common.secondaryText
+
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+
+                            elide: Text.ElideRight
+                        }
+
+                        Rectangle {
+                            id: muteChip
+
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            width: muteLabel.implicitWidth + 20
+                            height: 22
+                            radius: 11
+
+                            color:
+                                muteHover.hovered
+                                ? root.settings.popupColors.common.hover
+                                : "transparent"
+
+                            border.width: 1
+                            border.color:
+                                root.settings.popupColors.common.outlineVariant
+
+                            Text {
+                                id: muteLabel
+
+                                anchors.centerIn: parent
+
+                                text: groupHeader.muted ? "Unmute" : "Mute"
+
+                                color: root.settings.popupColors.common.text
+
+                                font.family: root.settings.fontFamily
+                                font.pixelSize: 10
+                            }
+
+                            HoverHandler {
+                                id: muteHover
+
+                                cursorShape: Qt.PointingHandCursor
+                            }
+
+                            TapHandler {
+                                onTapped:
+                                    root.manager.toggleMuteApp(groupHeader.section)
+                            }
+                        }
+                    }
+
                     delegate: Item {
                         id: notificationDelegate
 
@@ -548,6 +635,9 @@ Item {
                                     parent.width
                                     - appIconFrame.width
                                     - dismissButton.width
+                                    - (actionColumn.visible
+                                        ? actionColumn.width + parent.spacing
+                                        : 0)
                                     - parent.spacing * 2
 
                                 anchors.verticalCenter: parent.verticalCenter
@@ -638,7 +728,76 @@ Item {
                                     textFormat: Text.PlainText
                                 }
                             }
-                        
+
+                        // =================================
+                        // ACTION BUTTONS (up to two)
+                        // =================================
+
+                        Column {
+                            id: actionColumn
+
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            visible:
+                                notificationDelegate.modelData.actions.length > 0
+
+                            width: 78
+                            spacing: 6
+
+                            Repeater {
+                                model:
+                                    notificationDelegate.modelData.actions.slice(0, 2)
+
+                                delegate: Rectangle {
+                                    id: actionChip
+
+                                    required property var modelData
+
+                                    width: actionColumn.width
+                                    height: 24
+                                    radius: 12
+
+                                    color:
+                                        actionHover.hovered
+                                        ? root.settings.popupColors.common.accentContainer
+                                        : root.settings.popupColors.common.surfaceContainerHigh
+
+                                    Text {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+
+                                        text: actionChip.modelData.label
+
+                                        color: root.settings.popupColors.common.text
+
+                                        font.family: root.settings.fontFamily
+                                        font.pixelSize: 10
+                                        font.weight: Font.Medium
+
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+
+                                        elide: Text.ElideRight
+                                    }
+
+                                    HoverHandler {
+                                        id: actionHover
+
+                                        cursorShape: Qt.PointingHandCursor
+                                    }
+
+                                    TapHandler {
+                                        onTapped:
+                                            root.manager.invokeAction(
+                                                notificationDelegate.modelData.id,
+                                                actionChip.modelData.key
+                                            )
+                                    }
+                                }
+                            }
+                        }
+
                         // =================================
                         // DISMISS NOTIFICATION
                         // =================================
