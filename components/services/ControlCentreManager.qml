@@ -1,4 +1,5 @@
 import QtQuick
+import "../data/ToggleRequirements.js" as ToggleRequirements
 
 QtObject {
     id: root
@@ -14,6 +15,18 @@ QtObject {
 
     required property var quickToggleService
     required property var levelsService
+
+    // Optional: CapabilityManager. Without it every toggle counts as usable.
+    property var capabilityService: null
+
+    // Programs a quick toggle needs (ToggleRequirements.js); a toggle whose
+    // program is missing is dimmed and inert.
+    function toggleNote(toggleId) {
+        if (!root.capabilityService)
+            return ""
+
+        return ToggleRequirements.note(toggleId, name => root.capabilityService.has(name))
+    }
 
     // =================================
     // VOLUME AND BRIGHTNESS

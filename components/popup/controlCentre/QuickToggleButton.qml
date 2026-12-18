@@ -15,6 +15,9 @@ Item {
     property bool busy: false
     property int countdown: 0
 
+    // Why the toggle cannot be used (a required program is missing); "" = usable.
+    property string note: ""
+
     signal activated()
     signal contextRequested()
 
@@ -25,6 +28,7 @@ Item {
 
     // Accessible name without visible text.
     Accessible.name: root.accessibleName
+    Accessible.description: root.note
 
     readonly property color currentSurfaceColor:
         active
@@ -57,9 +61,11 @@ Item {
         antialiasing: true
 
         opacity:
-            root.busy
-            ? 0.65
-            : 1
+            root.note !== ""
+            ? 0.35
+            : root.busy
+              ? 0.65
+              : 1
 
         // ---------------------------------
         // ICON ONLY

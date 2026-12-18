@@ -992,6 +992,7 @@ PanelWindow {
         systemActionsService: systemActionsBackend
         quickToggleService: quickToggleBackend
         levelsService: levelsBackend
+        capabilityService: capabilityBackend
     }
 }
 

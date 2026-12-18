@@ -120,7 +120,10 @@ Item {
 
                 busy: root.isBusy(modelData.id)
 
-                enabled: root.enabled
+                // Re-evaluated when program detection finishes.
+                note: root.manager.toggleNote(modelData.id)
+
+                enabled: root.enabled && note === ""
 
                 onActivated: root.activate(modelData.id)
 
