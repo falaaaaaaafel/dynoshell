@@ -116,6 +116,25 @@ the current surface. `shell.qml` binds the result to `IslandSettings.mediaAccent
 `mediaAccent` in RGB (900 ms `ColorAnimation`) and `PillColorSettings.tinted()` / the dashboard accent properties mix it into
 the pill and dashboard colours. Disabled by *Settings > Idle & Layout > Colours from the artwork*.
 
+The popup accent follows the artwork too: `AccentDerive.js` (`components/theme/`, pure and unit-tested) derives the six
+accent keys (`primary`, `primaryContainer`, `selectedContainer` and their `textOn...` partners) from one hex colour and
+blends them by `mediaAccentStrength`; `PopupPalette.getPopupPalette` applies it before the tone blends, so all popups and
+Settings change together. With strength 0 the chosen accent is returned untouched.
+
+### Idle layout rule
+
+`IdleContent.sideAt(progress)` reserves the same width on both sides (the wider of the cover and the waveform), so the
+clock and date block is centred on the surface whatever sits on the ends. The cover art is
+`LayoutMath.mediaCover()` interpolated between the resting circle and the hover square, whose height is
+`hoverContentBlockHeight` (header + date). Nothing else may set these sizes.
+
+### Scroll edge fade
+
+Scrolling lists fade out through `ScrollEdgeMask` (`components/popup/`): the list gets `layer.effect` with an alpha mask,
+so it dissolves into whatever is behind it, whatever the panel colour or opacity. The layer exists only while the content is
+taller than the view. Overlays (`EdgeFade`, `ScrollEdgeMask`) must be siblings of a layout, never children of a `Column`
+(static check 16b). The older `EdgeFade` strips are still used by the input pages and Settings.
+
 ## Invariants
 
 1. Dashboard, Spotlight, Calendar, Weather, Power, Input and Control Centre are child viewports of the shared

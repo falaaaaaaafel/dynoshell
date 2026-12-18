@@ -16,7 +16,8 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - Artwork palette: pill-module and dashboard content colours glide (RGB) to an accent taken from the active artwork
   (`MediaAccentExtractor`, `ColorExtract.js`); switch in *Settings > Idle & Layout > Colours from the artwork*.
   `idleMediaMiniSeconds` was removed (the player no longer times out).
-- Apple and Windows OS logos (45 logos in total).
+- OS logo catalogue of 76 monochrome logos (Simple Icons, CC0; Font Logos, Unlicense), including the original Apple
+  logo and the Windows 11 logo; see `assets/os-logos/NOTICE.md`.
 - Interactive installer (colour, progress, summary; `--yes --dry-run --autostart --mako --add-to-hyprland ...`) and a
   leftovers-aware uninstaller. Nothing outside DynoShell's own directories changes unless you opt in.
 - Mako status in *Settings > Popups* with an **Add to Mako config** button (backup first); mode sections
@@ -26,6 +27,22 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - Escape closes popups and the Settings overlay.
 - `LICENSE` (GPL-3.0-or-later), `NOTICE`, `scripts/package.sh` (reproducible archive + SHA-256), CI workflow,
   version label in *Settings > About*.
+
+### Changed (R9-R12, R15-R18)
+- Hovered idle island: the clock and the date are centred on the surface, also with a cover or a waveform on the ends
+  (both sides reserve the wider of the two). The cover art is exactly as tall as the clock plus the date block and
+  grows from the resting circle to a rounded square with the hover animation.
+- The accent colour of every popup (notification centre, dashboard, Spotlight, Settings ...) follows the artwork while
+  media is active and glides back to the chosen accent when it stops (`AccentDerive.js`; every text-on-accent pair keeps a
+  contrast of at least 4.5). Switch: *Settings > Idle & Layout > Colours from the artwork*.
+- OS logos are one-colour shapes without a card; they take the colour of the text they sit next to. Old ids of renamed
+  distributions (for example `raspbian`, `antergos`) still resolve.
+
+### Fixed (R10)
+- Notification centre: the list edges dissolve cleanly (alpha mask instead of strips of surface colour), the last row is
+  no longer cut off (the panel height now counts the application group headers), and the fade overlay no longer sits
+  inside the layout column where it was laid out below the list.
+- Notification banner: the shadow fades and shrinks together with the banner.
 
 ### Changed
 - Opening the pill module: its content no longer appears before the island has finished growing. The content is clipped
