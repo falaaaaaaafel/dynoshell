@@ -273,9 +273,6 @@ Item {
             device => device.connected
         )
 
-    readonly property int connectedBluetoothCount:
-        connectedBluetoothDevices.length
-
     function setBluetoothEnabled(enabled) {
         if (!bluetoothAvailable)
             return false
