@@ -173,35 +173,22 @@ Item {
     }
 
     // =================================
-    // FULLSCREEN BACKDROP
+    // CLICK-OUTSIDE AREA
     // =================================
 
-    Rectangle {
+    // Invisible: a click outside the panel closes it. There is no dimming
+    // backdrop; the panel floats over the desktop.
+    MouseArea {
         id: popupBackdrop
 
         anchors.fill: parent
 
-        color:
-            Qt.rgba(
-                0,
-                0,
-                0,
-                root.settings.notificationCentrePopupBackdropOpacity
-            )
+        enabled: root.active
 
-        opacity: root.transitionProgress
+        acceptedButtons: Qt.LeftButton
 
-        MouseArea {
-            anchors.fill: parent
-
-            enabled: root.active
-
-            acceptedButtons: Qt.LeftButton
-
-            onClicked:
-                root.closeRequested()
-        }
-
+        onClicked:
+            root.closeRequested()
     }
 
     // =================================

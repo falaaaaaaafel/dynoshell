@@ -479,7 +479,6 @@ QtObject {
     // Surface.
     property real notificationCentrePopupSurfaceOpacity: 0.94
     property real notificationCentrePopupRowOpacity: 0.52
-    property real notificationCentrePopupBackdropOpacity: 0.48
 
     // Typography.
     property int notificationCentreHeaderFontSize: 15
