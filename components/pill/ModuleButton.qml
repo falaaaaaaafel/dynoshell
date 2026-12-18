@@ -11,6 +11,13 @@ Item {
     property url imageSource: ""
     property string label: ""
 
+    // Optional custom glyph; see AdaptivePillContent.iconContent.
+    property Component iconContent: null
+    property real iconSlotWidth: -1
+
+    readonly property color iconColor: buttonContent.iconTintColor
+    readonly property real glyphHeight: buttonContent.geometry.iconSize * 0.92
+
     property bool tintIcon: true
     property bool active: false
 
@@ -59,6 +66,13 @@ Item {
 
         label: root.label
         iconSource: root.imageSource
+
+        iconContent: root.iconContent
+
+        iconSlotWidth:
+            root.iconSlotWidth >= 0
+            ? root.iconSlotWidth
+            : geometry.iconSize
 
         iconPlacement: "start"
 

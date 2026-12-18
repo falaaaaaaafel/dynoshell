@@ -337,20 +337,21 @@ Item {
 
                     spacing: 9
 
-                    AdaptiveIcon {
+                    BatteryIcon {
                         settings: root.settings
 
-                        width: 25
-                        height: 25
+                        height: 22
 
                         anchors.verticalCenter: parent.verticalCenter
 
-                        source: root.settings.batteryIconSource
+                        percent: root.powerManager.batteryPercentage
+                        charging: root.powerManager.batteryStatus === "Charging"
+                        lowPower: root.powerManager.activeMode === "eco"
+                        showPercent: false
 
                         tintColor: root.settings.popupColors.power.text
-
-                        fillMode: Image.PreserveAspectFit
                     }
+
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
 

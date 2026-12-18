@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Services.UPower
 import QtQuick
+import "../layout"
 
 Item {
     id: root
@@ -67,10 +68,9 @@ Item {
         ? normalizeBatteryPercentage(battery.percentage)
         : -1
 
-    readonly property string batteryText:
-        batteryPercentage >= 0
-        ? batteryPercentage + "%"
-        : "--%"
+    readonly property bool batteryCharging:
+        batteryAvailable
+        && battery.state === UPowerDeviceState.Charging
 
     // =================================
     // MODULE DIMENSIONS
@@ -157,11 +157,25 @@ Item {
             settings: root.settings
 
             moduleId: "power-management"
-            imageSource: root.settings.batteryIconSource
+
+            // iOS-style glyph with the percentage inside; no text label.
+            iconSlotWidth: Math.round(glyphHeight * 2.15)
+
+            iconContent: Component {
+                BatteryIcon {
+                    anchors.centerIn: parent
+
+                    settings: root.settings
+
+                    height: batteryButton.glyphHeight
+
+                    percent: root.batteryPercentage
+                    charging: root.batteryCharging
+                    tintColor: batteryButton.iconColor
+                }
+            }
 
             active: root.activeModuleId === "power-management"
-
-            label: root.batteryText
 
             onActivated: (requestedId) =>
                 root.moduleRequested(requestedId)

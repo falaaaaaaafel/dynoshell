@@ -29,8 +29,16 @@ Item {
     property real maximumWidth:
         settings.adaptivePillMaximumWidth
 
+    // Optional custom glyph (e.g. the battery) instead of an SVG source.
+    // It is created inside the icon slot and may be wider than it is tall;
+    // set `iconSlotWidth` accordingly.
+    property Component iconContent: null
+
     readonly property bool hasIcon:
         String(iconSource).length > 0
+        || iconContent !== null
+
+    property real iconSlotWidth: geometry.iconSize
 
     readonly property bool hasLabel:
         label.length > 0
@@ -67,14 +75,14 @@ Item {
         if (hasIcon && hasLabel) {
             return geometry.horizontalPadding
                 + geometry.verticalPadding
-                + geometry.iconSize
+                + root.iconSlotWidth
                 + geometry.contentGap
                 + naturalLabelWidth
                 + geometry.endEdgeCompensation
         }
 
         if (hasIcon) {
-            return geometry.iconSize
+            return root.iconSlotWidth
                 + geometry.verticalPadding * 2
         }
 
@@ -87,7 +95,7 @@ Item {
         Math.max(
             maximumWidth,
             hasIcon
-                ? geometry.iconSize + geometry.verticalPadding * 2
+                ? root.iconSlotWidth + geometry.verticalPadding * 2
                 : geometry.horizontalPadding * 2
         )
     )
@@ -105,7 +113,7 @@ Item {
         iconPlacement === "end" && hasLabel
         ? width
             - geometry.iconInset
-            - geometry.iconSize
+            - root.iconSlotWidth
         : geometry.horizontalPadding
             + geometry.iconStartCompensation
 
@@ -119,7 +127,7 @@ Item {
                 ? geometry.horizontalPadding
                     + geometry.endEdgeCompensation
                 : iconX
-                    + geometry.iconSize
+                    + root.iconSlotWidth
                     + geometry.contentGap
         }
 
@@ -136,7 +144,7 @@ Item {
                 width
                     - labelX
                     - geometry.contentGap
-                    - geometry.iconSize
+                    - root.iconSlotWidth
                     - geometry.iconInset
             )
         }
@@ -169,7 +177,7 @@ Item {
         x: root.iconX
         y: root.geometry.verticalPadding
 
-        width: root.geometry.iconSize
+        width: root.iconSlotWidth
         height: root.geometry.iconSize
 
         radius: root.childRadius
@@ -178,8 +186,17 @@ Item {
 
         antialiasing: true
 
+        Loader {
+            anchors.fill: parent
+
+            active: root.iconContent !== null
+            sourceComponent: root.iconContent
+        }
+
         AdaptiveIcon {
             anchors.fill: parent
+
+            visible: root.iconContent === null
 
             settings: root.settings
             source: root.iconSource
