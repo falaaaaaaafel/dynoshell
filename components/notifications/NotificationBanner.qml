@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../animations"
+import "../layout"
 import "../theme"
 
 Item {
@@ -57,13 +58,20 @@ Item {
     // ICON RESOLUTION
     // =================================
 
+    readonly property url bundledIcon:
+        Qt.resolvedUrl("../../assets/icons/control-centre/notifications.svg")
+
+    // True when the bundled glyph is shown (no icon of its own): it is
+    // tinted; an application's own coloured icon never is.
+    function usesBundledIcon(value) {
+        return String(root.resolveIcon(value)) === String(root.bundledIcon)
+    }
+
     function resolveIcon(value) {
 
         const icon = String(value || "").trim()
 
-        const fallback = Qt.resolvedUrl(
-            "../../assets/icons/control-centre/notifications.svg"
-        )
+        const fallback = root.bundledIcon
 
         if (!icon)
             return fallback
@@ -173,17 +181,18 @@ Item {
         radius:
             root.settings.notificationBannerRadius
 
-        color: {
-            const base =
-                root.settings.popupColors.common.surface
+        // The palette hands out hex strings; a typed `color` property
+        // converts them, so .r/.g/.b are real channels (not undefined).
+        readonly property color surfaceBase:
+            root.settings.popupColors.common.surface
 
-            return Qt.rgba(
-                base.r,
-                base.g,
-                base.b,
+        color:
+            Qt.rgba(
+                surfaceBase.r,
+                surfaceBase.g,
+                surfaceBase.b,
                 root.settings.notificationBannerSurfaceOpacity
             )
-        }
 
         border.width:
             root.settings.surfaceOutlineEnabled
@@ -224,9 +233,11 @@ Item {
 
                     anchors.verticalCenter: parent.verticalCenter
 
-                    Image {
+                    AdaptiveIcon {
                         anchors.fill: parent
                         anchors.margins: 6
+
+                        settings: root.settings
 
                         source:
                             root.resolveIcon(
@@ -237,10 +248,15 @@ Item {
 
                         sourceSize: Qt.size(64, 64)
 
-                        fillMode: Image.PreserveAspectFit
+                        tintEnabled:
+                            root.usesBundledIcon(
+                                root.shown
+                                ? root.shown.app_icon
+                                : ""
+                            )
 
-                        asynchronous: true
-                        smooth: true
+                        tintColor:
+                            root.settings.popupColors.common.textOnAccentContainer
                     }
                 }
 

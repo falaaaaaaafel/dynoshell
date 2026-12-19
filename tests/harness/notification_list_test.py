@@ -5,7 +5,7 @@ list is sized and where its edge mask is. usage: notification_list_test.py [--py
 What this proves: the panel is as tall as its rows plus the application headers
 (no row cut off for a short list), the list gets a layer and an edge mask only when
 it can scroll, and the fade at each edge grows with the scroll distance (none at the
-start, full in the middle, none at the end). It does not prove how the mask looks
+start, full in the middle, none at the end), and the panel has the palette's surface colour. It does not prove how the mask looks
 on a real compositor; that was checked by rendering."""
 from __future__ import annotations
 
@@ -100,6 +100,15 @@ def main() -> int:
             problems.append(f"many-at-end: fade at the bottom {r['bottomFade']}, expected 0")
         if abs(r["topFade"] - r["fadeSize"]) > tol:
             problems.append(f"many-at-end: fade at the top {r['topFade']}, expected {r['fadeSize']}")
+    for name, r in steps.items():
+        # The panel must be the palette's surface colour (it was black for every theme
+        # because channels were read from a hex string).
+        for got, want, channel in zip(r["panel_rgba"][:3], r["expected_rgb"], "rgb"):
+            if abs(got - want) > 0.01:
+                problems.append(f"{name}: panel {channel} is {got:.2f}, the palette surface has {want:.2f}")
+                break
+        if abs(r["panel_rgba"][3] - 0.94) > 0.01:
+            problems.append(f"{name}: panel opacity {r['panel_rgba'][3]:.2f}, expected the setting (0.94)")
     for name, r in steps.items():
         if r["maskActive"] and abs(r["maskW"] - 0) < 0.5:
             problems.append(f"{name}: mask has no size")

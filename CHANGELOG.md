@@ -38,6 +38,12 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - OS logos are one-colour shapes without a card; they take the colour of the text they sit next to. Old ids of renamed
   distributions (for example `raspbian`, `antergos`) still resolve.
 
+### Fixed (R20)
+- Notification centre and banner panels were black in every theme (the panel read colour channels from a hex string,
+  which gives zero), so light mode showed dark text on black and dark mode ignored the accent tint. They now use the
+  popup surface colour with the opacity setting. The bundled bell glyph, shown when a notification has no icon of its
+  own, is tinted to be readable on its tile in both modes; an application's own icon is never tinted.
+
 ### Fixed (R10)
 - Notification centre: the list edges dissolve cleanly (alpha mask instead of strips of surface colour), the last row is
   no longer cut off (the panel height now counts the application group headers), and the fade overlay no longer sits

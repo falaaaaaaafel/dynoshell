@@ -152,17 +152,27 @@ Item {
     // For layout tests.
     readonly property alias listView: notificationList
     readonly property alias listEdgeMaskItem: listEdgeMask
+    readonly property alias panelSurface: popupSurface
 
     // =================================
     // ICON RESOLUTION
     // =================================
 
+    readonly property url bundledNotificationIcon:
+        Qt.resolvedUrl("../../assets/icons/control-centre/notifications.svg")
+
+    // True when the notification has no usable icon of its own and the
+    // bundled glyph is shown. That glyph is tinted; an application's own
+    // coloured icon never is.
+    function usesBundledIcon(iconValue) {
+        return String(root.resolveNotificationIcon(iconValue))
+            === String(root.bundledNotificationIcon)
+    }
+
     function resolveNotificationIcon(iconValue) {
         const icon = String(iconValue || "").trim()
 
-        const fallback = Qt.resolvedUrl(
-            "../../assets/icons/control-centre/notifications.svg"
-        )
+        const fallback = root.bundledNotificationIcon
 
         if (!icon)
             return fallback
@@ -258,17 +268,18 @@ Item {
             radius:
                 root.settings.notificationCentrePopupRadius
 
-            color: {
-                const base =
-                    root.settings.popupColors.common.surface
+            // The palette hands out hex strings; a typed `color` property
+            // converts them, so .r/.g/.b are real channels (not undefined).
+            readonly property color surfaceBase:
+                root.settings.popupColors.common.surface
 
-                return Qt.rgba(
-                    base.r,
-                    base.g,
-                    base.b,
+            color:
+                Qt.rgba(
+                    surfaceBase.r,
+                    surfaceBase.g,
+                    surfaceBase.b,
                     root.settings.notificationCentrePopupSurfaceOpacity
                 )
-            }
 
             border.width:
                 root.settings.surfaceOutlineEnabled
@@ -579,17 +590,16 @@ Item {
 
                             radius: 14
 
-                            color: {
-                                const base =
-                                    root.settings.popupColors.common.surfaceContainer
+                            readonly property color rowBase:
+                                root.settings.popupColors.common.surfaceContainer
 
-                                return Qt.rgba(
-                                    base.r,
-                                    base.g,
-                                    base.b,
+                            color:
+                                Qt.rgba(
+                                    rowBase.r,
+                                    rowBase.g,
+                                    rowBase.b,
                                     root.settings.notificationCentrePopupRowOpacity
                                 )
-                            }
                         }
 
                         // ---------------------------------
@@ -616,11 +626,13 @@ Item {
 
                                 anchors.verticalCenter: parent.verticalCenter
 
-                                Image {
+                                AdaptiveIcon {
                                     id: applicationIcon
 
                                     anchors.fill: parent
                                     anchors.margins: 5
+
+                                    settings: root.settings
 
                                     source:
                                         root.resolveNotificationIcon(
@@ -629,10 +641,13 @@ Item {
 
                                     sourceSize: Qt.size(48, 48)
 
-                                    fillMode: Image.PreserveAspectFit
+                                    tintEnabled:
+                                        root.usesBundledIcon(
+                                            notificationDelegate.modelData.app_icon
+                                        )
 
-                                    asynchronous: true
-                                    smooth: true
+                                    tintColor:
+                                        root.settings.popupColors.common.textOnAccentContainer
                                 }
                             }
 

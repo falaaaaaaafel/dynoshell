@@ -49,6 +49,9 @@ PREFS_PROPS
         active: true
     }
 
+    // The palette gives hex strings; the typed property converts them.
+    property color expectedSurface: appSettings.popupColors.common.surface
+
     function make(count, apps) {
         const list = []
         for (let i = 0; i < count; ++i) {
@@ -74,7 +77,9 @@ PREFS_PROPS
             bottomFade: mask.bottomFade,
             fadeSize: mask.fadeSize,
             layered: list.layer.enabled,
-            maskW: mask.maskItem ? mask.maskItem.width : -1
+            maskW: mask.maskItem ? mask.maskItem.width : -1,
+            panel_rgba: [popup.panelSurface.color.r, popup.panelSurface.color.g, popup.panelSurface.color.b, popup.panelSurface.color.a],
+            expected_rgb: [stage.expectedSurface.r, stage.expectedSurface.g, stage.expectedSurface.b]
         }))
     }
 

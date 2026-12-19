@@ -316,6 +316,18 @@ for path, text in qml_sources.items():
             errors.append(f'{path.relative_to(ROOT)}:{line}: {match.group(1)} is a child of a {parent[0]} '
                           '(the layout would move it); put it next to the layout instead')
 
+# 16c. Palette colours are hex strings. Reading .r/.g/.b from a `const` that holds one gives undefined,
+#      so Qt.rgba(base.r, ...) is black whatever the theme (the notification centre and banner panels
+#      were black in light mode). Convert through a typed `color` property first.
+for path, text in qml_sources.items():
+    clean = strip_comments_and_strings(text)
+    for match in re.finditer(r'\b(?:const|var|let)\s+(\w+)\s*=\s*[^;{}]*popupColors', clean):
+        name = match.group(1)
+        if re.search(r'\b' + name + r'\.(?:r|g|b|a)\b', clean[match.end():match.end() + 400]):
+            line = clean[:match.start()].count('\n') + 1
+            errors.append(f'{path.relative_to(ROOT)}:{line}: "{name}" holds a palette colour (a hex string); '
+                          f'{name}.r/.g/.b are undefined. Use a `readonly property color` instead')
+
 # 17. Network I/O belongs in services, like process execution does (check 9).
 #     (WeatherPopup used to be an exception; it now reads from WeatherManager.)
 network_allowlist: set[str] = set()
