@@ -971,6 +971,8 @@ PanelWindow {
             configManager: configBackend
             keybindingsManager: keybindingsBackend
             notificationManager: notificationBackend
+            powerManager: powerBackend
+            systemInfo: systemInfoBackend
             levelsService: levelsBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""

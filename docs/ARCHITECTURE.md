@@ -93,7 +93,7 @@ page area. It knows no setting. Which pages exist, their group, icon, subtitle a
 (`required property var settings` and `preferences`, plus a service only where it needs one).
 
 * Groups: **Personalise** (Appearance, Island, Popups), **System** (Sound & Display, Notifications, Control Centre,
-  Keyboard, Date & Time, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
+  Keyboard, Date & Time, Power, System Info, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
 * Search matches whole-word prefixes of a setting's title, its page name and its keywords. A result opens its page and
   scrolls to the item whose `title`, `text` or `label` equals the entry's title (`top: true` entries open the page at
   its top). A unit test checks that every `title:` in a page file is in the index and that every entry exists on its

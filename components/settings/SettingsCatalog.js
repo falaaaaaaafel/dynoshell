@@ -42,6 +42,12 @@ var PAGES = [
     { id: "datetime", group: "system", label: "Date & Time", icon: "datetime",
       component: "DateTimePage",
       subtitle: "How the clock is written." },
+    { id: "power", group: "system", label: "Power", icon: "power",
+      component: "PowerPage",
+      subtitle: "Battery and the power mode." },
+    { id: "system", group: "system", label: "System Info", icon: "system",
+      component: "SystemPage",
+      subtitle: "What this computer is: system, processor, memory and storage." },
     { id: "weather", group: "system", label: "Weather", icon: "weather",
       component: "WeatherPage",
       subtitle: "Location and units." },
@@ -100,6 +106,7 @@ var ENTRIES = [
     { page: "notifications", title: "Do Not Disturb schedule", keywords: "dnd quiet night silent mute schedule" },
     { page: "notifications", title: "Schedule starts at", keywords: "dnd quiet time start night" },
     { page: "notifications", title: "Schedule ends at", keywords: "dnd quiet time end morning midnight" },
+    { page: "notifications", title: "Mute an app", keywords: "muted apps mute silence block application app notifications banner", top: true },
 
     // Control Centre
     { page: "controlcentre", title: "Large media card", keywords: "music artwork blur cover player" },
@@ -112,6 +119,13 @@ var ENTRIES = [
 
     // Date & Time
     { page: "datetime", title: "Clock separator", keywords: "time format dot colon 12.15 12:15 hour minute clock" },
+
+    // Power
+    { page: "power", title: "Power mode", keywords: "profile performance balanced saver eco battery speed" },
+    { page: "power", title: "Battery status", keywords: "battery charge percent health energy time remaining status", top: true },
+
+    // System Info
+    { page: "system", title: "System information", keywords: "about computer pc laptop os kernel cpu processor gpu graphics memory ram disk storage uptime hostname device name", top: true },
 
     // Weather
     { page: "weather", title: "Location", keywords: "city place where" },

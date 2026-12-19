@@ -115,4 +115,17 @@ check(() => assert.equal(m.sectionCount(null, 3), 0));
 check(() => assert.equal(m.sectionCount([{ app: 'A' }, null, { app: 'A' }], 3), 3));                  // an unreadable entry is its own run, never a crash
 check(() => assert.equal(m.sectionCount([{ app: 'constructor' }, { app: 'toString' }], 2), 2));
 
+// knownApps: the muted and the seen applications, once each
+check(() => assert.deepEqual(plain(m.knownApps('[]', [])), []));
+check(() => assert.deepEqual(plain(m.knownApps('["Slack"]', [])), [{ name: 'Slack', muted: true }]));
+check(() => assert.deepEqual(plain(m.knownApps('[]', [{ app: 'Mail' }, { app: 'mail' }, { app: 'Chat' }])),
+    [{ name: 'Chat', muted: false }, { name: 'Mail', muted: false }]));
+check(() => assert.deepEqual(plain(m.knownApps('["slack"]', [{ app: 'Slack' }, { app: 'Mail' }])),
+    [{ name: 'Mail', muted: false }, { name: 'slack', muted: true }]));          // the mute list keeps its spelling
+check(() => assert.deepEqual(plain(m.knownApps('["Mail"]', [{ app_name: 'MAIL' }])), [{ name: 'Mail', muted: true }]));
+check(() => assert.deepEqual(plain(m.knownApps('[]', [{ app: '' }, { app: '   ' }, {}, null, undefined])), []));
+check(() => assert.deepEqual(plain(m.knownApps('broken', 'not a list')), []));
+check(() => assert.deepEqual(plain(m.knownApps('[]', [{ app: 'zeta' }, { app: 'Alpha' }, { app: 'beta' }]).map((a) => a.name)), ['Alpha', 'beta', 'zeta']));
+check(() => assert.deepEqual(plain(m.knownApps('[]', [{ app: 'constructor' }, { app: '__proto__' }]).map((a) => a.name)), ['__proto__', 'constructor']));
+
 console.log(`NotificationModel tests passed (${cases} cases).`);

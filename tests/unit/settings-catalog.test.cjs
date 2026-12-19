@@ -18,7 +18,7 @@ const pageFile = (p) => path.join(root, 'components/settings/pages', p.component
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'system', 'advanced']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 13));
+check(() => assert.equal(m.pages().length, 15));
 
 for (const p of m.pages()) {
     check(() => assert.ok(m.groups().some((g) => g.id === p.group), `${p.id}: group exists`));

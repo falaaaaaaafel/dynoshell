@@ -64,8 +64,41 @@ PREFS_PROPS
         id: notifications
         property string makoConfigState: "ok"
         property string makoConfigMessage: ""
+        property string mutedAppsText: '["Slack"]'
+        property var notifications: [{ app: "Mail" }, { app: "slack" }, { app: "Files" }]
+        property var toggled: []
         function checkMakoConfig() {}
         function installMakoConfig() {}
+        function toggleMuteApp(name) { toggled = toggled.concat([name]) }
+    }
+
+    QtObject {
+        id: power
+        property bool batteryAvailable: true
+        property int batteryPercentage: 64
+        property string batteryStatus: "Discharging"
+        property string batteryTimeText: "2h 10m left"
+        property string batteryHealthText: "91 %"
+        property string batteryEnergyText: "38 Wh of 52 Wh"
+        property string batteryRateText: "9.5 W"
+        property string activeMode: "lite"
+        property bool maxModeAvailable: false
+        property var modes: []
+        function setMode(mode) { modes = modes.concat([mode]); activeMode = mode }
+    }
+
+    QtObject {
+        id: systemInfo
+        property var info: ({ hostname: "lab-pc", os: "Arch Linux", kernel: "6.12.1-arch1",
+                              session: "Hyprland", session_type: "wayland", cpu: "Test CPU",
+                              cpu_threads: "8", gpu: "Unavailable" })
+        property string memoryText: "7.2 GB of 16 GB"
+        property string diskText: "120 GB of 500 GB"
+        property string uptimeText: "3h 5m"
+        property bool loading: false
+        property string errorMessage: ""
+        property int refreshCalls: 0
+        function refresh() { refreshCalls++ }
     }
 
     QtObject {
@@ -95,6 +128,8 @@ PREFS_PROPS
         configManager: configManager
         keybindingsManager: keybindings
         notificationManager: notifications
+        powerManager: power
+        systemInfo: systemInfo
         levelsService: levels
         configDirectory: "/cfg"
         appVersion: "9.9.9"
@@ -194,6 +229,85 @@ PREFS_PROPS
             const mid = prefs.clockSeparator
             choice.valueEdited(".")
             return { ok: before === "." && mid === ":" && prefs.clockSeparator === ".", detail: before + "/" + mid + "/" + prefs.clockSeparator } } },
+        { name: "the power mode choice sets the mode", run: () => {
+            win.openPage("power")
+            const choice = win.findItem(win.pageItem, "Power mode")
+            if (!choice) return { ok: false, detail: "no Power mode choice" }
+            const before = choice.value
+            choice.valueEdited("eco")
+            return { ok: before === "lite" && power.modes.length === 1 && power.modes[0] === "eco" && choice.value === "eco", detail: before + "/" + JSON.stringify(power.modes) } } },
+        { name: "Performance is offered only when the system has it", run: () => {
+            const choice = win.findItem(win.pageItem, "Power mode")
+            if (!choice) return { ok: false, detail: "no Power mode choice" }
+            const without = choice.options.length
+            power.maxModeAvailable = true
+            const withIt = choice.options.length
+            power.maxModeAvailable = false
+            return { ok: without === 2 && withIt === 3, detail: without + "/" + withIt } } },
+        { name: "the battery rows show the battery values", run: () => {
+            const health = win.findItem(win.pageItem, "Battery health")
+            const status = win.findItem(win.pageItem, "Status")
+            return { ok: health !== null && health.value === "91 %" && status !== null && status.value === "Discharging", detail: health ? health.value : "none" } } },
+        { name: "no battery shows a note instead of empty rows", wait: 60, run: () => {
+            power.batteryAvailable = false
+            const note = win.findItem(win.pageItem, "No battery found. This is normal on a desktop computer.")
+            const status = win.findItem(win.pageItem, "Status")
+            power.batteryAvailable = true
+            return { ok: note !== null && status === null, detail: "" } } },
+        { name: "an unknown power mode hides the choice and says why", run: () => {
+            power.activeMode = "unknown"
+            const choice = win.findItem(win.pageItem, "Power mode")
+            const note = win.findItem(win.pageItem, "The power mode is not available. It needs the power-profiles-daemon service.")
+            power.activeMode = "lite"
+            return { ok: choice === null && note !== null, detail: "" } } },
+        { name: "the power page copes with no power service", wait: 60, run: () => {
+            win.powerManager = null
+            const ok = win.pageItem !== null && win.findItem(win.pageItem, "Power mode") === null
+            win.powerManager = power
+            return { ok: ok, detail: "" } } },
+        { name: "the System Info page reads the snapshot when it opens", wait: 60, run: () => {
+            win.openPage("about")
+            const before = systemInfo.refreshCalls
+            win.openPage("system")
+            return { ok: systemInfo.refreshCalls === before + 1, detail: before + "/" + systemInfo.refreshCalls } } },
+        { name: "the System Info page shows kernel, memory and the joined session", run: () => {
+            const kernel = win.findItem(win.pageItem, "Kernel")
+            const memory = win.findItem(win.pageItem, "Memory")
+            const session = win.findItem(win.pageItem, "Session")
+            const cpu = win.findItem(win.pageItem, "Processor")
+            return { ok: kernel !== null && kernel.value === "6.12.1-arch1" && memory !== null && memory.value === "7.2 GB of 16 GB"
+                && session !== null && session.value === "Hyprland on wayland" && cpu !== null && cpu.value === "Test CPU (8 threads)",
+                detail: kernel ? kernel.value : "none" } } },
+        { name: "an unavailable value is shown as Unavailable, not hidden", run: () => {
+            const gpu = win.findItem(win.pageItem, "Graphics")
+            return { ok: gpu !== null && gpu.value === "", detail: gpu ? "'" + gpu.value + "'" : "none" } } },
+        { name: "the Refresh button reads the snapshot again", run: () => {
+            const button = win.findItem(win.pageItem, "Refresh")
+            if (!button) return { ok: false, detail: "no Refresh button" }
+            const before = systemInfo.refreshCalls
+            button.clicked()
+            return { ok: systemInfo.refreshCalls === before + 1, detail: "" } } },
+        { name: "the System Info page copes with no service", wait: 60, run: () => {
+            win.systemInfo = null
+            win.openPage("about"); win.openPage("system")
+            const ok = win.pageItem !== null
+            win.systemInfo = systemInfo
+            return { ok: ok, detail: "" } } },
+        { name: "muted apps lists known apps once each, muted ones switched on", run: () => {
+            win.openPage("notifications")
+            const slack = win.findItem(win.pageItem, "Slack")
+            const mail = win.findItem(win.pageItem, "Mail")
+            const files = win.findItem(win.pageItem, "Files")
+            return { ok: slack !== null && slack.value === true && mail !== null && mail.value === false && files !== null, detail: "" } } },
+        { name: "a muted-app switch asks the notification manager to toggle that app", run: () => {
+            const mail = win.findItem(win.pageItem, "Mail")
+            if (!mail) return { ok: false, detail: "no Mail switch" }
+            mail.valueEdited(true)
+            return { ok: notifications.toggled.length === 1 && notifications.toggled[0] === "Mail", detail: JSON.stringify(notifications.toggled) } } },
+        { name: "with no notifications at all the muted list says so", wait: 60, run: () => {
+            notifications.mutedAppsText = "[]"; notifications.notifications = []
+            const note = win.findItem(win.pageItem, "No apps have sent a notification yet. They appear here after the first one.")
+            return { ok: note !== null, detail: "" } } },
         { name: "search: volume finds the Volume slider first", run: () => {
             win.levelsService = levels; levels.volumeAvailable = true
             win.searchBox.text = "volume"
