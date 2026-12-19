@@ -12,6 +12,10 @@ Column {
     // ConnectivityManager, or null when the window runs without it.
     property var connectivityManager: null
 
+    // NetworkDetailsManager (nmcli), or null: the Details button is then not offered.
+    property var detailsManager: null
+    property string openWired: ""
+
     width: parent ? parent.width : 400
     spacing: 14
 
@@ -30,14 +34,46 @@ Column {
 
     function wiredActions(device) {
         const word = root.connectivityManager.connectionWord(device.state)
+        const list = []
 
         if (word === "connected")
-            return [{ id: "disconnect", label: "Disconnect" }]
+            list.push({ id: "disconnect", label: "Disconnect" })
+        else if (word === "disconnected" && device.hasLink !== false)
+            list.push({ id: "connect", label: "Connect", prominent: true })
 
-        if (word === "disconnected" && device.hasLink !== false)
-            return [{ id: "connect", label: "Connect", prominent: true }]
+        if (root.detailsManager !== null)
+            list.push({ id: "details", label: root.openWired === String(device.name) ? "Hide details" : "Details" })
 
-        return []
+        return list
+    }
+
+    function toggleWiredDetails(device) {
+        const name = String(device.name)
+
+        if (root.openWired === name) {
+            root.openWired = ""
+            root.detailsManager.closeDetails()
+            return
+        }
+
+        root.openWired = name
+
+        const open = () => root.detailsManager.openDetails(root.detailsManager.uuidFor("ethernet", "", name))
+
+        if (root.detailsManager.uuidFor("ethernet", "", name) !== "")
+            open()
+        else
+            root.detailsManager.refresh(open)
+    }
+
+    Component.onCompleted: {
+        if (root.detailsManager !== null)
+            root.detailsManager.refresh()
+    }
+
+    Component.onDestruction: {
+        if (root.detailsManager !== null)
+            root.detailsManager.closeDetails()
     }
 
     SettingsSection {
@@ -130,6 +166,18 @@ Column {
                         root.connectivityManager.connectWired(modelData)
                     else if (actionId === "disconnect")
                         root.connectivityManager.disconnectWired(modelData)
+                    else if (actionId === "details")
+                        root.toggleWiredDetails(modelData)
+                }
+
+                Loader {
+                    width: parent.width
+                    active: root.detailsManager !== null && root.openWired === String(modelData.name)
+
+                    sourceComponent: ConnectionDetails {
+                        settings: root.settings
+                        manager: root.detailsManager
+                    }
                 }
             }
         }

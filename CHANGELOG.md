@@ -48,6 +48,31 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
 
+### Added (R28, Wi-Fi details, DNS, VPN, hidden networks and hotspot)
+- The Wi-Fi page now works like the macOS one. A saved network has a **Details** button that opens, under its row:
+  IP address, subnet mask, router, the DNS servers in use, hardware address, channel and band, speed and security;
+  switches for **Connect automatically** and **Low data mode**; a **Priority** choice; **Private Wi-Fi address**
+  (system default, random, fixed per network, off); **Configure IPv4** (automatic or manual address, subnet mask and
+  router); **DNS servers** (automatic, Cloudflare, Google, Quad9 or custom IPv4/IPv6 addresses); search domains; MTU;
+  and **Show password** with **Copy password** for the saved Wi-Fi password.
+- The Network page gives an Ethernet cable the same Details (without the Wi-Fi-only rows).
+- New **VPN** page (Connections group, 20 pages now): lists the VPN and WireGuard connections that NetworkManager has,
+  with Connect, Disconnect, Details (automatic joining) and Remove (asks first); **Add a VPN** imports a WireGuard
+  `.conf` or OpenVPN `.ovpn` file from a typed path (the type follows the file name).
+- The Wi-Fi page also has **Join a hidden network** (name, open or password) and a **Personal hotspot** (name; the
+  password is made by NetworkManager and shown on request).
+- Everything uses `nmcli` through the new `NetworkDetailsManager` (Quickshell does not expose addresses, DNS or VPN).
+  Safety: every address, DNS server, name, path and number is checked before a command is built, and the commands are
+  argument lists, never shell text; saved connections are found by their UUID, never by name; commands run one at a
+  time with a time limit; a Wi-Fi password only travels on standard input (never in a command line) and a hidden
+  network that fails to connect is removed again. After a change to the address, DNS, MTU or private address of the
+  connection in use, the manager checks the internet and **puts the old settings back automatically if it was working
+  before and is not now**; if NetworkManager cannot tell, the page says so and **Back to automatic** resets address, DNS,
+  search domains and MTU without any check. Without `nmcli` the pages explain what is missing.
+- Nothing is read until the Settings window is open, and nothing is polled. No new preference, so older settings files
+  are unaffected.
+- Not included: proxy settings, sharing a Wi-Fi password as a QR code, enterprise (802.1X) set-up.
+
 ### Changed (R27, battery icon)
 - The battery glyph on the Island's pill module and in the Power popup has a new look: one rounded body with a small
   nub, a level fill cut straight at the percentage, and the number inside in a single colour. Charging is green with
@@ -74,7 +99,7 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - A new preference `inputOptionsJson` (default `{}`, at most 4096 characters, not part of profiles). Settings files
   written before this keep working: the missing key gets the default and nothing else changes.
 - `InputManager` gained `removeKeyboardLayout` and `moveKeyboardLayout`; adding a layout works as before.
-- The Settings window now has 19 pages and five groups.
+- The Settings window now has 19 pages and five groups (20 since R28).
 
 ### Added (R25, Connections: Wi-Fi, Bluetooth, Network)
 - New sidebar group **Connections** with three pages, built into Settings (no popup dialogs):

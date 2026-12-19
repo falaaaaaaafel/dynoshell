@@ -31,13 +31,16 @@ var PAGES = [
 
     { id: "wifi", group: "connections", label: "Wi-Fi", icon: "wifi",
       component: "WifiPage",
-      subtitle: "Switch Wi-Fi on, join, leave and forget networks." },
+      subtitle: "Join networks, see their address and DNS, hidden networks and a hotspot." },
     { id: "bluetooth", group: "connections", label: "Bluetooth", icon: "bluetooth",
       component: "BluetoothPage",
       subtitle: "Pair, connect and forget Bluetooth devices." },
     { id: "network", group: "connections", label: "Network", icon: "network",
       component: "NetworkPage",
       subtitle: "Internet status, airplane mode and the Ethernet cable." },
+    { id: "vpn", group: "connections", label: "VPN", icon: "vpn",
+      component: "VpnPage",
+      subtitle: "Connect, add and remove VPN and WireGuard connections." },
 
     { id: "keyboard", group: "input", label: "Keyboard", icon: "keyboard",
       component: "KeyboardPage", embeds: ["KeybindingsPage"],
@@ -119,6 +122,14 @@ var ENTRIES = [
     { page: "wifi", title: "Scan for networks", keywords: "search refresh find look wireless wifi" },
     { page: "wifi", title: "Join a network", keywords: "connect password wpa wifi passphrase ssid", top: true },
     { page: "wifi", title: "Forget a network", keywords: "remove delete saved password wifi", top: true },
+    { page: "wifi", title: "Network details", keywords: "ip address router gateway subnet mask hardware mac channel speed band security details wifi", top: true },
+    { page: "wifi", title: "IP address", keywords: "manual static dhcp automatic ipv4 router subnet mask address wifi", top: true },
+    { page: "wifi", title: "DNS servers", keywords: "dns cloudflare google quad9 custom search domains resolver wifi", top: true },
+    { page: "wifi", title: "Private Wi-Fi address", keywords: "mac address random privacy cloned hardware address wifi", top: true },
+    { page: "wifi", title: "Low data mode", keywords: "metered data limit save data wifi", top: true },
+    { page: "wifi", title: "Wi-Fi password", keywords: "show saved password copy key passphrase psk wifi", top: true },
+    { page: "wifi", title: "Hidden network", keywords: "join hidden ssid network name not shown wifi", top: true },
+    { page: "wifi", title: "Hotspot", keywords: "personal hotspot share internet tethering access point wifi", top: true },
 
     // Bluetooth
     { page: "bluetooth", title: "Bluetooth", keywords: "bluetooth radio adapter on off wireless" },
@@ -131,6 +142,17 @@ var ENTRIES = [
     { page: "network", title: "Airplane mode", keywords: "flight mode radios off wifi bluetooth wireless" },
     { page: "network", title: "Internet status", keywords: "online offline connected connection captive portal reachable" },
     { page: "network", title: "Ethernet cable", keywords: "ethernet lan wired cable network adapter", top: true },
+    { page: "network", title: "Ethernet details", keywords: "ethernet ip address router dns mtu hardware address manual static", top: true },
+    { page: "network", title: "DNS servers", keywords: "dns cloudflare google quad9 custom search domains resolver ethernet", top: true },
+
+    // VPN
+    { page: "vpn", title: "VPN", keywords: "vpn private tunnel connect disconnect wireguard openvpn", top: true },
+    { page: "vpn", title: "Configuration file", keywords: "import vpn file conf ovpn path wireguard openvpn" },
+    { page: "vpn", title: "VPN type", keywords: "wireguard openvpn kind import" },
+    { page: "vpn", title: "Import VPN", keywords: "add new vpn wireguard openvpn file conf ovpn" },
+    { page: "vpn", title: "WireGuard", keywords: "wireguard wg vpn tunnel conf", top: true },
+    { page: "vpn", title: "OpenVPN", keywords: "openvpn ovpn vpn tunnel", top: true },
+    { page: "vpn", title: "Remove VPN", keywords: "delete forget vpn connection", top: true },
 
     // Sound & Display
     { page: "sound", title: "Volume", keywords: "sound audio speaker loudness mute output" },

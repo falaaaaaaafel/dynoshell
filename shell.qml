@@ -928,6 +928,14 @@ PanelWindow {
         settings: appSettings
     }
 
+    // IP address, DNS, VPN, hidden networks and the hotspot (nmcli). It reads
+    // nothing until the Settings window is open.
+    NetworkDetailsManager {
+        id: networkDetailsBackend
+
+        ready: panel.settingsWindowOpen
+    }
+
     MediaManager {
         id: mediaBackend
 
@@ -990,6 +998,7 @@ PanelWindow {
             notificationManager: notificationBackend
             powerManager: powerBackend
             connectivityManager: connectivityBackend
+            networkDetailsManager: networkDetailsBackend
             systemInfo: systemInfoBackend
             levelsService: levelsBackend
             configDirectory: panel.configDirectory

@@ -1,0 +1,145 @@
+import QtQuick
+import "../data/NetworkSettings.js" as NetworkSettings
+
+// Share this computer's connection by Wi-Fi. NetworkManager makes the
+// password; it is shown on request and can be copied.
+Column {
+    id: root
+
+    required property var settings
+    required property var manager
+
+    // The Wi-Fi adapter that carries the hotspot.
+    property string device: ""
+
+    width: parent ? parent.width : 400
+    spacing: 10
+
+    property string hotspotName: "DynoShell"
+
+    readonly property bool active: root.manager.hotspotActive
+    readonly property bool passwordShown: root.manager.hotspotUuid !== "" && root.manager.passwordUuid === root.manager.hotspotUuid
+    readonly property string nameProblem: NetworkSettings.ssidProblem(root.hotspotName)
+
+    Text {
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: root.active
+            ? "The hotspot is on. Other devices can join it with the name and password."
+            : "Starting a hotspot uses the Wi-Fi adapter, so this computer leaves its current Wi-Fi network unless it has a second adapter. Share an Ethernet connection to give the devices internet."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 10
+    }
+
+    SettingsTextField {
+        settings: root.settings
+        visible: !root.active
+
+        title: "Hotspot name"
+        placeholder: "DynoShell"
+        maximumLength: 32
+
+        value: root.hotspotName
+
+        onValueEdited: nextValue => root.hotspotName = nextValue
+    }
+
+    Text {
+        visible: !root.active && root.nameProblem !== ""
+
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: root.nameProblem
+
+        color: root.settings.popupColors.common.error
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 10
+    }
+
+    SettingsInfoRow {
+        settings: root.settings
+        visible: root.active && root.passwordShown
+
+        label: "Hotspot password"
+        value: root.passwordShown ? root.manager.savedPassword : ""
+    }
+
+    Row {
+        spacing: 6
+
+        SettingsButton {
+            settings: root.settings
+            visible: !root.active
+
+            label: root.manager.applying ? "Starting..." : "Start hotspot"
+            prominent: true
+            enabled: !root.manager.applying && root.device !== "" && root.nameProblem === ""
+
+            onClicked: {
+                root.forceActiveFocus()
+                root.manager.startHotspot(root.hotspotName, root.device)
+            }
+        }
+
+        SettingsButton {
+            settings: root.settings
+            visible: root.active
+
+            label: "Stop hotspot"
+            danger: true
+            enabled: !root.manager.busy
+
+            onClicked: {
+                root.manager.hidePassword()
+                root.manager.stopHotspot()
+            }
+        }
+
+        SettingsButton {
+            settings: root.settings
+            visible: root.active && !root.passwordShown
+
+            label: "Show password"
+
+            onClicked: root.manager.showPassword(root.manager.hotspotUuid)
+        }
+
+        SettingsButton {
+            settings: root.settings
+            visible: root.active && root.passwordShown
+
+            label: "Copy password"
+
+            onClicked: root.manager.copyPassword()
+        }
+
+        SettingsButton {
+            settings: root.settings
+            visible: root.active && root.passwordShown
+
+            label: "Hide"
+
+            onClicked: root.manager.hidePassword()
+        }
+    }
+
+    Text {
+        visible: root.device === "" && !root.active
+
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "No Wi-Fi adapter was found."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 10
+    }
+}

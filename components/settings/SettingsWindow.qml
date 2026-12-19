@@ -33,6 +33,7 @@ Item {
     // Wi-Fi, Bluetooth and Ethernet (ConnectivityManager) for the three pages
     // of the Connections group.
     property var connectivityManager: null
+    property var networkDetailsManager: null
 
     property var powerManager: null
     property var systemInfo: null
@@ -783,6 +784,7 @@ Item {
         wifi: wifiPage,
         bluetooth: bluetoothPage,
         network: networkPage,
+        vpn: vpnPage,
         power: powerPage,
         system: systemPage,
         weather: weatherPage,
@@ -844,6 +846,7 @@ Item {
         WifiPage {
             settings: root.settings
             connectivityManager: root.connectivityManager
+            detailsManager: root.networkDetailsManager
         }
     }
 
@@ -862,6 +865,16 @@ Item {
         NetworkPage {
             settings: root.settings
             connectivityManager: root.connectivityManager
+            detailsManager: root.networkDetailsManager
+        }
+    }
+
+    Component {
+        id: vpnPage
+
+        VpnPage {
+            settings: root.settings
+            detailsManager: root.networkDetailsManager
         }
     }
 
