@@ -90,7 +90,7 @@ Column {
 
             settings: root.settings
             label: "Try again"
-            visible: root.keybindingsManager.needsResync
+            visible: root.keybindingsManager.needsResync === true
 
             onClicked: root.keybindingsManager.retry()
         }
