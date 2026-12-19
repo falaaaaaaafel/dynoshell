@@ -7,6 +7,7 @@
 A compact island that morphs into a dashboard, Spotlight, control centre, calendar, weather, power menu,
 notification centre and a full Settings app, with light and dark themes and an accent that follows your music.
 
+[![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 ![Version](https://img.shields.io/badge/version-0.3.0--beta.1-orange)
 ![Status](https://img.shields.io/badge/status-beta-yellow)
@@ -65,9 +66,9 @@ been run on a live desktop.</sub>
 
 ## Status
 
-`0.3.0-beta.1` is a **beta**. It is verified by 38 automated checks: static validation, unit tests of the pure
+`0.3.0-beta.1` is a **beta**. It is verified by 39 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure
 JavaScript, headless Qt Quick tests of the real QML against stand-in services, and a sandboxed installer test.
-It has **not yet been run on a live Hyprland session**, and `qmllint` and `shellcheck` have not been run on it. Expect
+It has **not yet been run on a live Hyprland session**. Expect
 rough edges, and please report them. [docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md) lists exactly what was tested,
 at which level, and what is still unproven, and the [live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner)
 is the way to help close that gap.
