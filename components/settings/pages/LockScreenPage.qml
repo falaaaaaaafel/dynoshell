@@ -43,13 +43,10 @@ Column {
         description: "Off: locking runs hyprlock, as before. On: DynoShell locks the screen itself and checks your login password."
         value: root.preferences.lockScreenEnabled === true
 
-        onValueEdited: nextValue => {
-            root.preferences.lockScreenEnabled = nextValue
-
-            // Turning it on gives it the usual shortcut if it has none yet.
-            if (nextValue && root.lockShortcut === "")
-                root.setShortcut(Keybindings.LOCK_SHORTCUT)
-        }
+        // No key is bound here: DynoShell cannot see the keys hyprland.lua
+        // binds itself, and a second bind on the same key (often SUPER+L for
+        // hyprlock) would start two lock programs at once.
+        onValueEdited: nextValue => root.preferences.lockScreenEnabled = nextValue
     }
 
     SettingsTextField {

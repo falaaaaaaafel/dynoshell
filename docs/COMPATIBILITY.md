@@ -66,4 +66,8 @@ Weather uses the public Open-Meteo HTTP API (via `WeatherManager`); it needs net
 
 ## Runtime ABI
 
+The lock screen needs Quickshell's PAM, session-lock (`ext-session-lock-v1`) and screencopy modules. They are built
+by default; a Quickshell package built without them cannot load the lock screen. In that case turn off *Settings >
+Lock Screen > Use DynoShell lock screen* and lock with `hyprlock`.
+
 Quickshell is linked to a specific Qt build. A Quickshell binary built against a different Qt minor/patch ABI may fail or crash after system upgrades. Use a package built for the installed Qt version and follow the distribution's Quickshell rebuild instructions. Do not treat a successful QML static check as ABI validation.

@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-19
+
+First stable release. It adds a macOS-style lock screen (on by default) whose padlock pill grows out of the island,
+fixes Wi-Fi details races, and adds two new test layers: one starts the real `shell.qml` with stand-ins for
+Quickshell, and one lints every component against the shell's own types. Settings files from 0.3.0-beta.1 stay
+valid. See `docs/RELEASE_REPORT.md` for exactly what was tested and at which level.
+
+**Needs:** Quickshell 0.3.x built with its default PAM, session-lock and screencopy options (they are on unless a
+package turned them off). Without them, turn the lock screen off in Settings to use `hyprlock`.
+
+### Fixed (R35, release review)
+- Sleep, Restart or Shut Down on the lock screen gave no answer when it could not run (a missing `systemctl`, or the
+  system refusing, for example polkit). The reason is now shown under the password field.
+- Turning the lock screen on in Settings no longer binds SUPER+L by itself. DynoShell cannot see the keys
+  `hyprland.lua` binds, and a second bind on SUPER+L (often given to `hyprlock`) started two lock programs at once.
+  Choose a key on the Lock Screen page or in Settings > Keyboard.
 
 ### Fixed (R34)
 - Locking from the Control Centre (or with any popup, module or the notification centre open) left the open island in
@@ -10,8 +25,8 @@
 
 ### Changed (R33)
 - **The lock screen is on by default.** A settings file without the switch (older versions, new installs) gets it
-  on; a file that already turned it off keeps it off. No key is bound by itself: Super+L is still given to it when
-  the switch is turned on in Settings, so a hyprland.lua bind for another locker keeps working.
+  on; a file that already turned it off keeps it off. No key is bound by itself (see R35), so a hyprland.lua bind
+  for another locker keeps working.
 
 ### Fixed (R33)
 - In light mode the island became a white pill on the (always dark) lock screen. The pill now always uses the
@@ -25,8 +40,7 @@
   DynoShell's lock screen is off)".
 
 ### Added (R31, lock screen)
-- **macOS-style lock screen** (*Settings > Lock Screen*, **off by default**; old settings files stay valid and keep
-  it off). A large date and clock, the user's picture (`~/.face`, else initials) and full name (`getent passwd`), a
+- **macOS-style lock screen** (*Settings > Lock Screen*; on by default since R33, off when first added). A large date and clock, the user's picture (`~/.face`, else initials) and full name (`getent passwd`), a
   rounded password field, a now-playing card with playback buttons, Wi-Fi and battery at the top right, and Sleep /
   Restart / Shut Down buttons (each asks first), over a blurred, slightly zoomed copy of the desktop taken as the lock
   starts.
@@ -43,12 +57,32 @@
 - Crash recovery: before locking, Hyprland's `misc:allow_session_lock_restore` is turned on (`hyprctl eval`) and
   `$XDG_RUNTIME_DIR/dynoshell-lock-state` records the lock, so a restarted DynoShell locks again at once. Recovery
   steps are on the Settings page and in the README.
-- "Lock screen" keyboard shortcut (Settings > Keyboard); turning the lock screen on assigns SUPER+L if it is free.
-  `qs -c dynoshell ipc call lock lock` / `isLocked`. Control Centre > Lock uses the new lock screen while it is on.
+- "Lock screen" keyboard shortcut (Settings > Lock Screen and Settings > Keyboard; none by default, SUPER+L is the
+  suggested key). `qs -c dynoshell ipc call lock lock` / `isLocked`. Control Centre > Lock uses the new lock screen while it is on.
 - `suspend` system action (`systemctl suspend`) for the lock screen's Sleep button; `getent` added to the optional
   programs.
 - Tests: `lock-screen` and `lock-motion` unit tests, `lock_screen_service_test.py` (81 checks of the real manager and
   surfaces against stand-ins for the session lock, PAM and the system), 7 Settings window checks.
+
+### Fixed (R30, Wi-Fi details and a system review)
+- A change made while another was still being applied is now applied right after it instead of being dropped without
+  a word. This happened for example when a Search domains or MTU field was left by pressing **Apply address**: the
+  field's change went first and the address change was lost.
+- Reading the details again (after a change, or when the network connects) can no longer reopen a panel that was
+  closed meanwhile, or replace another network's panel that was opened meanwhile.
+- What is being typed in the panel stays when it is read again: only fields whose stored value changed are refilled. A
+  DNS choice that could not be saved shows the stored one again.
+- Open details (Wi-Fi and Ethernet) are read again when the connection connects or disconnects, so the address,
+  router and adapter appear without closing and reopening the panel.
+- The panel no longer closes by itself when its network vanishes from the scan for a moment (a connection that
+  restarts with a new private address can). It closes once the network has been gone for 15 seconds.
+- A network row that goes away closes its details in the manager, so no shown password stays in memory.
+- Details open faster: reading the access point in use no longer starts a Wi-Fi scan (`--rescan no`).
+- Connecting has nmcli's own 40-second limit (`-w 40`), shorter than DynoShell's (50 s). Before, nmcli waited up to 90
+  seconds, so DynoShell gave up first, reported a failure and undid a change that was still being started. The
+  temporary password file of a join is now removed on every way out, also when the script is stopped.
+- A saved profile named "Home 1" (NetworkManager's name for a second profile) is found for the network "Home"; an
+  unplugged cable with one saved Ethernet profile shows that profile's details.
 
 ## 0.3.0-beta.1 - 2026-12-18
 
@@ -97,26 +131,6 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - The clock reads `12.15` instead of `12:15` (the idle Island, the hovered Island, the pill module and the calendar).
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
-
-### Fixed (R30, Wi-Fi details and a system review)
-- A change made while another was still being applied is now applied right after it instead of being dropped without
-  a word. This happened for example when a Search domains or MTU field was left by pressing **Apply address**: the
-  field's change went first and the address change was lost.
-- Reading the details again (after a change, or when the network connects) can no longer reopen a panel that was
-  closed meanwhile, or replace another network's panel that was opened meanwhile.
-- What is being typed in the panel stays when it is read again: only fields whose stored value changed are refilled. A
-  DNS choice that could not be saved shows the stored one again.
-- Open details (Wi-Fi and Ethernet) are read again when the connection connects or disconnects, so the address,
-  router and adapter appear without closing and reopening the panel.
-- The panel no longer closes by itself when its network vanishes from the scan for a moment (a connection that
-  restarts with a new private address can). It closes once the network has been gone for 15 seconds.
-- A network row that goes away closes its details in the manager, so no shown password stays in memory.
-- Details open faster: reading the access point in use no longer starts a Wi-Fi scan (`--rescan no`).
-- Connecting has nmcli's own 40-second limit (`-w 40`), shorter than DynoShell's (50 s). Before, nmcli waited up to 90
-  seconds, so DynoShell gave up first, reported a failure and undid a change that was still being started. The
-  temporary password file of a join is now removed on every way out, also when the script is stopped.
-- A saved profile named "Home 1" (NetworkManager's name for a second profile) is found for the network "Home"; an
-  unplugged cable with one saved Ethernet profile shows that profile's details.
 
 ### Fixed (R29, Settings bugs)
 - Closing the Settings window now really ends what its page started: the open page is unloaded while the window is

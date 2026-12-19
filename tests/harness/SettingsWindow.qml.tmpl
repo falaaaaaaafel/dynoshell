@@ -1371,12 +1371,18 @@ PREFS_PROPS
             const now = win.findItem(win.pageItem, "Lock now")
             return { ok: prefs.lockScreenEnabled === false && toggle.value === false && now.enabled === false,
                      detail: prefs.lockScreenEnabled + "/" + now.enabled } } },
-        { name: "Lock screen: turning it on gives it SUPER+L", run: () => {
+        { name: "Lock screen: turning it on binds no key by itself", run: () => {
             keybindings.bindingsText = "{}"
             win.findItem(win.pageItem, "Use DynoShell lock screen").valueEdited(true)
             const field = win.findItem(win.pageItem, "Lock shortcut")
-            return { ok: prefs.lockScreenEnabled === true && keybindings.specFor("lock") === "SUPER+L" && field.value === "SUPER+L",
+            return { ok: prefs.lockScreenEnabled === true && keybindings.specFor("lock") === "" && field.value === ""
+                         && field.placeholder === "SUPER+L",
                      detail: prefs.lockScreenEnabled + "/" + keybindings.specFor("lock") + "/" + field.value } } },
+        { name: "Lock screen: SUPER+L chosen by hand is bound", run: () => {
+            const field = win.findItem(win.pageItem, "Lock shortcut")
+            field.valueEdited("SUPER+L")
+            return { ok: keybindings.specFor("lock") === "SUPER+L" && field.value === "SUPER+L" && field.problem === "",
+                     detail: keybindings.specFor("lock") + "/" + field.problem } } },
         { name: "Lock screen: Lock now locks", run: () => {
             const now = win.findItem(win.pageItem, "Lock now")
             const before = lockScreen.locks
@@ -1394,14 +1400,15 @@ PREFS_PROPS
             field.valueEdited("SUPER+space")
             return { ok: keybindings.specFor("lock") === "SUPER+SHIFT+L" && /already used by Spotlight/.test(field.problem),
                      detail: keybindings.specFor("lock") + " / " + field.problem } } },
-        { name: "Lock screen: SUPER+L taken: turning on keeps the other action and says so", run: () => {
+        { name: "Lock screen: turning it on leaves other shortcuts alone", run: () => {
             const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
+            const field = win.findItem(win.pageItem, "Lock shortcut")
             toggle.valueEdited(false)
             keybindings.bindingsText = JSON.stringify({ dashboard: "SUPER+L" })
+            const problemBefore = field.problem
             toggle.valueEdited(true)
-            const field = win.findItem(win.pageItem, "Lock shortcut")
             const ok = keybindings.specFor("dashboard") === "SUPER+L" && keybindings.specFor("lock") === ""
-                && /already used/.test(field.problem) && prefs.lockScreenEnabled === true
+                && field.problem === problemBefore && prefs.lockScreenEnabled === true
             keybindings.bindingsText = "{}"
             prefs.lockScreenEnabled = false
             return { ok: ok, detail: keybindings.specFor("lock") + " / " + field.problem } } },

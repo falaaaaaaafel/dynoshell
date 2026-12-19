@@ -9,8 +9,8 @@ notification centre and a full Settings app, with light and dark themes and an a
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.3.0--beta.1-orange)
-![Status](https://img.shields.io/badge/status-beta-yellow)
+![Version](https://img.shields.io/badge/version-0.4.0-brightgreen)
+![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
 ![Qt](https://img.shields.io/badge/Qt-6.12-41cd52)
@@ -69,12 +69,13 @@ been run on a live desktop.</sub>
 
 ## Status
 
-`0.3.0-beta.1` is a **beta**. It is verified by 52 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure
-JavaScript, headless Qt Quick tests of the real QML against stand-in services, and a sandboxed installer test.
-It has **not yet been run on a live Hyprland session**, and the `qmllint` step in CI is informational only. Expect
-rough edges, and please report them. [docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md) lists exactly what was tested,
-at which level, and what is still unproven, and the [live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner)
-is the way to help close that gap.
+`0.4.0` is the first **stable** release. It is verified by 56 automated checks (CI runs them all, with none
+skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
+stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,
+and a sandboxed installer test. The release is tagged only after the owner's run of the
+[live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner) on a real Hyprland session.
+[docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md) lists exactly what was tested and at which level. Please report
+anything that goes wrong.
 
 Developed on CachyOS (Arch). Other distributions are untested; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
@@ -116,7 +117,7 @@ in [Run](#run) below.
 | [Mako integration](docs/MAKO.md) | notification setup |
 | [Compatibility](docs/COMPATIBILITY.md) | supported and untested systems, minimum versions |
 | [Roadmap](docs/ROADMAP.md) | feature status and what comes next |
-| [Release report](docs/RELEASE_REPORT.md) | the evidence behind the beta label |
+| [Release report](docs/RELEASE_REPORT.md) | what was tested, at which level, and the live checklist |
 | [Changelog](CHANGELOG.md) | what changed in each version |
 
 ## Contributing
@@ -197,8 +198,9 @@ DynoShell draws its own banner and notification centre from what Mako currently 
 *Settings > Lock Screen > Use DynoShell lock screen* (on by default; a settings file that already turned it off
 keeps it off). While it is on, locking (Control Centre > Lock, the "Lock screen" shortcut, `ipc call lock lock`)
 uses DynoShell's lock screen; turned off, it runs `hyprlock` as before. No key is bound by itself, so a SUPER+L that
-your `hyprland.lua` gives to another locker keeps working: turning the switch on in Settings (or choosing a key on
-the same page or in Settings > Keyboard) gives the lock screen SUPER+L or the key you choose.
+your `hyprland.lua` gives to another locker keeps working. To lock with a key, choose one on the same page or in
+Settings > Keyboard (for example SUPER+L, after removing that key from `hyprland.lua` if it is bound there; two binds
+on one key would start two lock programs).
 
 While it is on, DynoShell locks the screen itself:
 

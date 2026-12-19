@@ -214,6 +214,16 @@ PREFS_PROPS
             check("systemctl suspend ran", FakeSystem.log.indexOf("systemctl suspend") >= 0, FakeSystem.log.join(" | "))
             check("shake finished", content().shakeProgress === 1, content().shakeProgress)
 
+            // A power action that cannot run, or fails later, says why.
+            caps.available = ["hyprlock", "hyprshutdown", "getent", "hyprctl"]
+            const refused = lockManager.runPowerAction("reboot")
+            check("refused power action is shown", refused === false && lockManager.messageIsError
+                  && /^Restart did not work: systemctl is not installed/.test(lockManager.message), lockManager.message)
+            caps.available = ["hyprlock", "hyprshutdown", "systemctl", "getent", "hyprctl"]
+            actions.actionFinished("suspend", false, "Access denied")
+            check("failed power action is shown", lockManager.messageIsError
+                  && lockManager.message === "Sleep did not work: Access denied", lockManager.message)
+
             // ---- right password -------------------------------------------------------
             type("correct horse")
         } },
