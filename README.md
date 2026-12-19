@@ -37,7 +37,7 @@ been run on a live desktop.</sub>
   Caffeine and more.
 - **Notifications.** Its own banner and notification centre on top of [Mako](docs/MAKO.md), with grouping, per-app
   mute, actions and a Do Not Disturb schedule. Lists dissolve softly at the edges when they scroll.
-- **A macOS-style lock screen** (optional, off by default): a large clock, your picture, a password field and
+- **A macOS-style lock screen** (on by default, can be turned off): a large clock, your picture, a password field and
   now-playing over a blurred copy of the desktop. While locked the island turns into a round pill with a padlock;
   the shackle snaps shut on lock and pops open on unlock. See [Lock screen](#lock-screen).
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
@@ -194,9 +194,13 @@ DynoShell draws its own banner and notification centre from what Mako currently 
 
 ## Lock screen
 
-*Settings > Lock Screen > Use DynoShell lock screen* (off by default). While it is off, locking (Control Centre >
-Lock, the "Lock screen" shortcut, `ipc call lock lock`) runs `hyprlock` as before. Turned on, it gets the shortcut
-SUPER+L (changeable on the same page) and DynoShell locks the screen itself:
+*Settings > Lock Screen > Use DynoShell lock screen* (on by default; a settings file that already turned it off
+keeps it off). While it is on, locking (Control Centre > Lock, the "Lock screen" shortcut, `ipc call lock lock`)
+uses DynoShell's lock screen; turned off, it runs `hyprlock` as before. No key is bound by itself, so a SUPER+L that
+your `hyprland.lua` gives to another locker keeps working: turning the switch on in Settings (or choosing a key on
+the same page or in Settings > Keyboard) gives the lock screen SUPER+L or the key you choose.
+
+While it is on, DynoShell locks the screen itself:
 
 - The lock is Wayland's session lock (`ext-session-lock-v1`, through Quickshell's `WlSessionLock`): while it holds,
   no window is shown or gets input, on every screen.

@@ -2,7 +2,7 @@ import QtQuick
 import ".."
 import "../../data/Keybindings.js" as Keybindings
 
-// Settings > Lock Screen: DynoShell's own lock screen (off by default), its
+// Settings > Lock Screen: DynoShell's own lock screen (on by default), its
 // shortcut and what to do if DynoShell stops while the screen is locked.
 Column {
     id: root

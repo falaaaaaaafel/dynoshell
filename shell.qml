@@ -402,9 +402,9 @@ PanelWindow {
             property real motionSpeed: 1.15
             property string motionPreset: "snappy"
 
-            // DynoShell's own lock screen (Settings > Lock Screen). Off by default:
-            // until it is turned on, "lock" runs the configured command (hyprlock).
-            property bool lockScreenEnabled: false
+            // DynoShell's own lock screen (Settings > Lock Screen). On by default;
+            // turned off, "lock" runs the configured command (hyprlock).
+            property bool lockScreenEnabled: true
 
             // Notification schedule and Caffeine timer (Settings > Notifications and Control Centre).
             property bool dndScheduleEnabled: false

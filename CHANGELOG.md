@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Changed (R33)
+- **The lock screen is on by default.** A settings file without the switch (older versions, new installs) gets it
+  on; a file that already turned it off keeps it off. No key is bound by itself: Super+L is still given to it when
+  the switch is turned on in Settings, so a hyprland.lua bind for another locker keeps working.
+
+### Fixed (R33)
+- In light mode the island became a white pill on the (always dark) lock screen. The pill now always uses the
+  island's dark colours there, and blends from the island's own colours while it morphs, so the light island does
+  not flip in one frame.
+
 ### Fixed (R32)
 - Control Centre > Lock did nothing when `hyprlock` was not installed (a detached command cannot report a missing
   program). Lock and Log out now check the programs DynoShell knows first; Lock then opens a dialog that names the
