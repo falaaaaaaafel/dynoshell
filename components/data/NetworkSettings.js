@@ -469,6 +469,25 @@ function ssidProblem(text) {
     return bytes > 32 ? "A network name can be at most 32 bytes long." : ""
 }
 
+// A Wi-Fi (WPA) password is 8 to 63 characters, or exactly 64 hex digits.
+function wifiPasswordProblem(password) {
+    var p = String(password === undefined || password === null ? "" : password)
+
+    if (/[\r\n\u0000]/.test(p))
+        return "The password cannot contain a line break."
+
+    if (/^[0-9a-fA-F]{64}$/.test(p))
+        return ""
+
+    if (p.length < 8)
+        return "A Wi-Fi password needs at least 8 characters."
+
+    if (p.length > 63)
+        return "A Wi-Fi password can have at most 63 characters."
+
+    return ""
+}
+
 // Where a VPN file is, and what kind it probably is.
 function vpnFileProblem(path) {
     var p = String(path === undefined || path === null ? "" : path).trim()
@@ -544,7 +563,7 @@ function uuidOk(uuid) {
 }
 
 var METERED_VALUES = ["yes", "no", "unknown"]
-var MAC_MODES = ["permanent", "stable", "random"]
+var MAC_MODES = ["permanent", "stable", "random", "default"]
 
 // Changes that need the connection to be started again to take effect.
 var REACTIVATE_KEYS = ["macMode", "mtu", "ipv4", "dns"]
@@ -591,7 +610,7 @@ function modifyCommand(uuid, kind, changes) {
         if (kind !== "wifi" || MAC_MODES.indexOf(c.macMode) < 0)
             return null
 
-        add("802-11-wireless.cloned-mac-address", c.macMode)
+        add("802-11-wireless.cloned-mac-address", c.macMode === "default" ? "" : c.macMode)
     }
 
     if (c.mtu !== undefined) {
@@ -659,6 +678,39 @@ function needsReactivate(changes) {
     var c = changes || {}
 
     return REACTIVATE_KEYS.some(function (k) { return c[k] !== undefined })
+}
+
+// The changes that put a profile back as it was before `changes` (only the
+// ones that can stop a connection from working), or null.
+function revertChanges(changes, before) {
+    var c = changes || {}
+    var b = before || {}
+    var out = {}
+    var any = false
+
+    if (c.ipv4 !== undefined && (b.ipv4Method === "auto" || b.ipv4Method === "manual")) {
+        out.ipv4 = b.ipv4Method === "auto"
+            ? { method: "auto" }
+            : { method: "manual", address: b.ipv4Address, prefix: b.ipv4Prefix, gateway: b.ipv4Gateway }
+        any = true
+    }
+
+    if (c.dns !== undefined) {
+        out.dns = { v4: b.dns4 || [], v6: b.dns6 || [], ignoreAuto: b.ignoreAutoDns === true }
+        any = true
+    }
+
+    if (c.mtu !== undefined) {
+        out.mtu = b.mtu || 0
+        any = true
+    }
+
+    if (c.macMode !== undefined) {
+        out.macMode = ["permanent", "stable", "random"].indexOf(b.macMode) >= 0 ? b.macMode : "default"
+        any = true
+    }
+
+    return any ? out : null
 }
 
 function upCommand(uuid) {
@@ -755,6 +807,26 @@ function importCommand(kind, path) {
         return null
 
     return nm(["connection", "import", "type", kind, "file", String(path).trim()])
+}
+
+// Which connections are active right now.
+function activeCommand() {
+    return nm(["-t", "-f", "UUID", "connection", "show", "--active"])
+}
+
+// Copies the first line of standard input to the clipboard, so a password
+// is never part of a command line.
+var COPY_SCRIPT = "IFS= read -r line; printf '%s' \"$line\" | wl-copy"
+
+function copyCommand() {
+    return ["sh", "-c", COPY_SCRIPT, "dynoshell"]
+}
+
+// `nmcli connection add` prints: Connection 'Name' (uuid) successfully added.
+function addedUuid(text) {
+    var m = /\(([0-9a-fA-F-]{36})\)/.exec(String(text || ""))
+
+    return m && UUID_PATTERN.test(m[1]) ? m[1] : ""
 }
 
 // ---------------------------------------------------------------------------

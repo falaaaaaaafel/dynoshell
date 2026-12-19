@@ -433,4 +433,40 @@ check(() => assert.equal(m.vpnKindLabel('wireguard'), 'WireGuard'));
 check(() => assert.equal(m.vpnKindLabel('vpn'), 'VPN'));
 eq(m.activeUuids(`${UUID}\n\nnot-one\n${UUID2}\n`), [UUID, UUID2]);
 
+// ---- active list, copy, added profile ----------------------------------------------------------------------------
+
+eq(m.activeCommand(), ['nmcli', '-t', '-f', 'UUID', 'connection', 'show', '--active']);
+check(() => assert.deepEqual(plain(m.copyCommand()).slice(0, 2), ['sh', '-c']));
+check(() => assert.ok(!m.copyCommand().join(' ').includes('secret'), 'no text in the command'));
+check(() => assert.ok(m.copyCommand()[2].includes('wl-copy')));
+check(() => assert.equal(m.addedUuid(`Connection 'Hidden' (${UUID}) successfully added.\n`), UUID));
+check(() => assert.equal(m.addedUuid('Error: nope'), ''));
+check(() => assert.equal(m.addedUuid("Connection 'x' (not-a-uuid-not-a-uuid-not-a-uuid-zzzz) added"), ''));
+check(() => assert.equal(m.addedUuid(null), ''));
+
+// ---- default MAC mode, Wi-Fi password, undoing a change ------------------------------------------------------------
+
+eq(m.modifyCommand(UUID, 'wifi', { macMode: 'default' }), ['nmcli', 'connection', 'modify', 'uuid', UUID, '802-11-wireless.cloned-mac-address', '']);
+check(() => assert.equal(m.modifyCommand(UUID, 'ethernet', { macMode: 'default' }), null));
+check(() => assert.equal(m.wifiPasswordProblem('12345678'), ''));
+check(() => assert.equal(m.wifiPasswordProblem('a'.repeat(63)), ''));
+check(() => assert.equal(m.wifiPasswordProblem('f'.repeat(64)), ''));
+check(() => assert.notEqual(m.wifiPasswordProblem('1234567'), ''));
+check(() => assert.notEqual(m.wifiPasswordProblem('g'.repeat(64)), '', '64 characters that are not hex'));
+check(() => assert.notEqual(m.wifiPasswordProblem('abcdefgh\nijk'), ''));
+check(() => assert.notEqual(m.wifiPasswordProblem(null), ''));
+
+const was = { ipv4Method: 'manual', ipv4Address: '192.168.1.50', ipv4Prefix: 24, ipv4Gateway: '192.168.1.1', dns4: ['1.1.1.1'], dns6: [], ignoreAutoDns: true, mtu: 1400, macMode: 'random' };
+eq(m.revertChanges({ ipv4: { method: 'auto' } }, was), { ipv4: { method: 'manual', address: '192.168.1.50', prefix: 24, gateway: '192.168.1.1' } });
+eq(m.revertChanges({ ipv4: { method: 'manual' } }, { ipv4Method: 'auto' }), { ipv4: { method: 'auto' } });
+eq(m.revertChanges({ dns: { v4: [] } }, was), { dns: { v4: ['1.1.1.1'], v6: [], ignoreAuto: true } });
+eq(m.revertChanges({ mtu: 0 }, was), { mtu: 1400 });
+eq(m.revertChanges({ macMode: 'permanent' }, was), { macMode: 'random' });
+eq(m.revertChanges({ macMode: 'random' }, { macMode: '' }), { macMode: 'default' });
+check(() => assert.equal(m.revertChanges({ autoconnect: false }, was), null, 'harmless changes are not undone'));
+check(() => assert.equal(m.revertChanges({ ipv4: { method: 'auto' } }, { ipv4Method: 'shared' }), null, 'a method this app does not edit'));
+check(() => assert.equal(m.revertChanges(null, null), null));
+// What is built from an undo must pass the same checks as any other change.
+check(() => assert.ok(m.modifyCommand(UUID, 'wifi', m.revertChanges({ ipv4: {}, dns: {}, mtu: 0, macMode: 'x' }, was))));
+
 console.log(`ok   network-settings: ${cases} cases`);

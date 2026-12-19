@@ -43,6 +43,39 @@ QtObject {
     property var files: ({})              // FileView.setText: path -> text
     property int fileWrites: 0
 
+    // NetworkManager model (NetworkDetailsManager tests). nmHandler(cmd, stdin)
+    // returns { code, out, err }, or null when the call never answers.
+    // nmMissing = the program is not installed (the process just stops).
+    property var nmHandler: null
+    property bool nmMissing: false
+    property var nmCalls: []              // [{ cmd, stdin, env }] in order
+    property int nmRunning: 0             // calls running at once (must never pass 1)
+    property int nmMaxRunning: 0
+    property var nmHung: []
+
+    function startNm(proc, cmd) {
+        nmCalls = nmCalls.concat([{ cmd: cmd, stdin: "", env: proc.environment }])
+        const index = nmCalls.length - 1
+        nmRunning++
+        nmMaxRunning = Math.max(nmMaxRunning, nmRunning)
+        if (nmMissing) {
+            Qt.callLater(() => { nmRunning--; proc.running = false })   // no `exited`, like a real failed start
+            return
+        }
+        // The answer is read when the call finishes, after standard input was written.
+        Qt.callLater(() => {
+            const stdin = proc.written
+            nmCalls[index].stdin = stdin
+            const reply = nmHandler ? nmHandler(cmd, stdin) : { code: 127, out: "", err: "nmcli: not found" }
+            if (reply === null) {
+                nmHung.push(proc)             // stays running until the manager stops it
+                return
+            }
+            nmRunning--
+            finish(proc, reply.code, reply.out || "", reply.err || "")
+        })
+    }
+
     function evalLua(lua) {
         hyprEvals = hyprEvals.concat([lua])
         let m = /^hl\.unbind\("([^"]*)"\)$/.exec(lua)
@@ -82,17 +115,18 @@ QtObject {
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; holdSets = false; held = []
+        nmHandler = null; nmMissing = false; nmCalls = []; nmRunning = 0; nmMaxRunning = 0; nmHung = []
     }
 
     function release() {
         const pending = held
         held = []
-        pending.forEach(entry => finish(entry.proc, 0, undefined, entry.apply))
+        pending.forEach(entry => finish(entry.proc, 0, undefined, undefined, entry.apply))
     }
 
     function ddcDisplay(bus) { return ddcDisplays.find(d => d.bus === bus) }
 
-    function finish(proc, code, stdoutText, apply) {
+    function finish(proc, code, stdoutText, errorText, apply) {
         Qt.callLater(() => {
             if (apply)
                 apply()
@@ -100,6 +134,8 @@ QtObject {
                 proc.stdout.text = stdoutText
                 proc.stdout.streamFinished()
             }
+            if (errorText !== undefined && proc.stderr)
+                proc.stderr.text = errorText
             proc.running = false
             proc.exited(code, 0)
         })
@@ -110,14 +146,17 @@ QtObject {
         if (holdSets)
             held.push({ proc: proc, apply: apply })
         else
-            finish(proc, 0, undefined, apply)
+            finish(proc, 0, undefined, undefined, apply)
     }
 
     function start(proc) {
         const cmd = proc.command || []
         log.push(cmd.join(" "))
 
-        if (cmd[0] === "hyprctl" && cmd[1] === "eval") {
+        if (cmd[0] === "nmcli"
+            || (cmd[0] === "sh" && cmd[1] === "-c" && (String(cmd[2]).indexOf("passwd-file") >= 0 || String(cmd[2]).indexOf("wl-copy") >= 0))) {
+            startNm(proc, cmd)
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "eval") {
             if (hyprHang)
                 return
             if (hyprReply === "ok" && hyprExit === 0)
@@ -197,6 +236,11 @@ QtObject {
     }
 
     function stop(proc) {
+        const hung = nmHung.indexOf(proc)
+        if (hung >= 0) {
+            nmHung.splice(hung, 1)
+            nmRunning--
+        }
         const index = longRunning.indexOf(proc)
         if (index < 0)
             return
