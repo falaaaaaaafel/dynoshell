@@ -62,8 +62,24 @@ check(() => assert.equal(m.findProfile(list, 'wifi', 'Cafe', '').name, 'Cafe'));
 check(() => assert.equal(m.findProfile(list, 'wifi', 'Nope', ''), null));
 check(() => assert.equal(m.findProfile(list, 'ethernet', 'x', 'enp1s0').name, 'Office LAN', 'wired: by device'));
 check(() => assert.equal(m.findProfile(list, 'ethernet', 'Wired connection 1', 'eth9').name, 'Wired connection 1'));
+check(() => assert.equal(m.findProfile([{ name: 'Wired connection 1', uuid: UUID, kind: 'ethernet', device: '' }], 'ethernet', '', 'enp1s0').uuid, UUID, 'an unplugged cable: its only profile'));
+check(() => assert.equal(m.findProfile([{ name: 'A', uuid: UUID, kind: 'ethernet', device: '' }, { name: 'B', uuid: UUID2, kind: 'ethernet', device: '' }], 'ethernet', '', 'enp1s0'), null, 'two profiles: no guess'));
 check(() => assert.equal(m.findProfile(null, 'wifi', 'Home', ''), null));
 check(() => assert.equal(m.findProfile(list, 'vpn', 'Home', ''), null, 'kind must match'));
+{
+    const numbered = [
+        { name: 'Cafe Wifi 1', uuid: UUID, kind: 'wifi', device: '' },
+        { name: 'Cafe Wifi 2', uuid: UUID2, kind: 'wifi', device: 'wlan0' },
+        { name: 'Cafe Wifi Plus', uuid: UUID, kind: 'wifi', device: '' },
+        { name: 'Bar 12345', uuid: UUID, kind: 'wifi', device: '' }
+    ];
+    check(() => assert.equal(m.findProfile(numbered, 'wifi', 'Cafe Wifi', '').uuid, UUID2, 'a numbered profile is found, the active one first'));
+    check(() => assert.equal(m.findProfile(numbered, 'wifi', 'Cafe', ''), null, 'only a number may follow the name'));
+    check(() => assert.equal(m.findProfile(numbered, 'wifi', 'Bar', ''), null, 'at most three digits'));
+    check(() => assert.equal(m.findProfile(numbered, 'wifi', '', ''), null));
+    check(() => assert.equal(m.findProfile(numbered.concat([{ name: 'Cafe Wifi', uuid: UUID, kind: 'wifi', device: '' }]), 'wifi', 'Cafe Wifi', '').name, 'Cafe Wifi', 'the bare name wins'));
+    check(() => assert.equal(m.findProfile([{ name: 'Office 1', uuid: UUID, kind: 'ethernet', device: '' }], 'ethernet', 'Office', ''), null, 'Wi-Fi only'));
+}
 
 // ---- profile fields ----------------------------------------------------------
 
@@ -332,7 +348,8 @@ check(() => assert.equal(m.needsReactivate({ macMode: 'random' }), true));
 check(() => assert.equal(m.needsReactivate({ mtu: 0 }), true));
 check(() => assert.equal(m.needsReactivate(null), false));
 
-eq(m.upCommand(UUID), ['nmcli', 'connection', 'up', 'uuid', UUID]);
+eq(m.upCommand(UUID), ['nmcli', '-w', '40', 'connection', 'up', 'uuid', UUID]);
+check(() => assert.equal(m.UP_WAIT_SECONDS, 40));
 eq(m.downCommand(UUID), ['nmcli', 'connection', 'down', 'uuid', UUID]);
 eq(m.deleteCommand(UUID), ['nmcli', 'connection', 'delete', 'uuid', UUID]);
 for (const f of [m.upCommand, m.downCommand, m.deleteCommand, m.showCommand, m.passwordCommand, m.upWithPasswordCommand])
@@ -345,6 +362,8 @@ check(() => assert.equal(m.deviceShowCommand('-x'), null));
 check(() => assert.equal(m.deviceShowCommand('a b'), null));
 check(() => assert.equal(m.deviceShowCommand(''), null));
 check(() => assert.equal(m.wifiListCommand('wlan0;reboot'), null));
+// Reading the details never starts a Wi-Fi scan (that can take seconds).
+eq(m.wifiListCommand('wlan0').slice(-4), ['--rescan', 'no', 'ifname', 'wlan0']);
 check(() => assert.equal(m.deviceNameOk('enp1s0'), true));
 check(() => assert.equal(m.deviceNameOk('wlp3s0f1u2'), true));
 check(() => assert.equal(m.deviceNameOk('a'.repeat(16)), false));
@@ -365,12 +384,19 @@ check(() => assert.ok(!/\$1/.test(String(withPassword[2]).replace('"$1"', '')), 
 check(() => assert.match(withPassword[2], /umask 077/));
 check(() => assert.match(withPassword[2], /passwd-file/));
 check(() => assert.match(withPassword[2], /rm -f/));
+// The file goes away on every way out, also when the script is stopped
+// (EXIT trap; HUP/INT/TERM leave through exit, which runs it).
+check(() => assert.match(withPassword[2], /trap 'rm -f "\$f"' EXIT/));
+check(() => assert.match(withPassword[2], /trap 'exit 143' HUP INT TERM/));
+check(() => assert.ok(withPassword[2].indexOf('trap') < withPassword[2].indexOf('read -r'), 'cleanup is set up before the password is read'));
+// nmcli answers before the manager gives up, with its own exit code.
+check(() => assert.match(withPassword[2], /nmcli -w 40 connection up uuid "\$1" passwd-file "\$f"$/));
 eq(m.passwordLine('hunter2 with space'), 'hunter2 with space\n');
 check(() => assert.equal(m.passwordLine('bad\nline'), null));
 check(() => assert.equal(m.passwordLine('bad\rline'), null));
 
 eq(m.hotspotCommand('My Phone', 'wlan0'),
-    ['nmcli', 'device', 'wifi', 'hotspot', 'ifname', 'wlan0', 'con-name', 'DynoShell Hotspot', 'ssid', 'My Phone']);
+    ['nmcli', '-w', '40', 'device', 'wifi', 'hotspot', 'ifname', 'wlan0', 'con-name', 'DynoShell Hotspot', 'ssid', 'My Phone']);
 check(() => assert.equal(m.hotspotCommand('', 'wlan0'), null));
 check(() => assert.equal(m.hotspotCommand('x', ''), null));
 check(() => assert.ok(!m.hotspotCommand('x', 'wlan0').includes('password'), 'nmcli makes the password'));

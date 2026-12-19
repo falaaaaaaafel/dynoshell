@@ -44,21 +44,43 @@ Column {
     readonly property var searchParsed: NetworkSettings.parseDomains(root.draftSearch)
     readonly property var mtuParsed: NetworkSettings.parseMtu(root.draftMtu)
 
-    // Takes the stored values as the starting point of the fields.
+    // The stored values the fields were last filled from, and whose.
+    property var loadedValues: null
+    property string loadedUuid: ""
+
+    // Takes the stored values as the starting point of the fields. When the
+    // same connection is read again (after any change, or when it connects),
+    // only a field whose stored value changed is refilled, so what the person
+    // is still typing elsewhere stays.
     function loadDrafts() {
         if (!root.ready)
             return
 
         const p = root.profile
+        const next = {
+            ipMode: p.ipv4Method === "manual" ? "manual" : "auto",
+            dnsMode: NetworkSettings.dnsChoice(p),
+            draftAddress: p.ipv4Address,
+            draftMask: NetworkSettings.maskText(p.ipv4Prefix) || "255.255.255.0",
+            draftRouter: p.ipv4Gateway,
+            draftDns: p.dns4.concat(p.dns6).join(", "),
+            draftSearch: p.dnsSearch.join(", "),
+            draftMtu: p.mtu > 0 ? String(p.mtu) : ""
+        }
+        const same = root.loadedUuid === root.details.uuid && root.loadedValues !== null
 
-        root.ipMode = p.ipv4Method === "manual" ? "manual" : "auto"
-        root.dnsMode = NetworkSettings.dnsChoice(p)
-        root.draftAddress = p.ipv4Address
-        root.draftMask = NetworkSettings.maskText(p.ipv4Prefix) || "255.255.255.0"
-        root.draftRouter = p.ipv4Gateway
-        root.draftDns = p.dns4.concat(p.dns6).join(", ")
-        root.draftSearch = p.dnsSearch.join(", ")
-        root.draftMtu = p.mtu > 0 ? String(p.mtu) : ""
+        for (const key in next) {
+            if (!same || root.loadedValues[key] !== next[key])
+                root[key] = next[key]
+        }
+
+        // A DNS choice other than Custom is applied at once, so it always
+        // shows what is stored (also after a change that failed).
+        if (root.dnsMode !== "custom")
+            root.dnsMode = next.dnsMode
+
+        root.loadedValues = next
+        root.loadedUuid = root.details.uuid
     }
 
     // Moves the typing cursor out of a field, so what was typed there is

@@ -93,6 +93,10 @@ Item {
 
         let a = cmd.slice(1)
 
+        // The time limit for starting a connection (`-w 40`) is a global option.
+        if (a[0] === "-w")
+            a = a.slice(2)
+
         if (a[0] === "--show-secrets") {
             const uuid = a[a.length - 1]
             return ok((st.secrets[uuid] || "") + "\n")
@@ -206,8 +210,13 @@ Item {
     function calls() { return FakeSystem.nmCalls.map(c => c.cmd.join(" ")) }
     function changing() {
         return FakeSystem.nmCalls.slice(stage.marks).filter(c => c.cmd[0] === "nmcli"
-            && /^(connection (modify|up|down|delete|add|import)|device wifi hotspot)/.test(c.cmd.slice(1).filter(x => x !== "--show-secrets").join(" ")))
-            .map(c => c.cmd.slice(1).join(" "))
+            && /^(connection (modify|up|down|delete|add|import)|device wifi hotspot)/.test(stage.words(c.cmd)))
+            .map(c => stage.words(c.cmd))
+    }
+    // The nmcli arguments without the global options that do not change what is done.
+    function words(cmd) {
+        const a = cmd.slice(1).filter(x => x !== "--show-secrets")
+        return (a[0] === "-w" ? a.slice(2) : a).join(" ")
     }
     function wordsOf(prefix) { return changing().filter(c => c.indexOf(prefix) === 0) }
 
@@ -313,10 +322,73 @@ Item {
                   && mgr.status === "Saved and applied. The internet works." && !mgr.applying && mgr.details.profile.ipv4Method === "manual", detail: c.join(" | ") + " / " + mgr.status }
           } },
 
-        { label: "ip: a second change while one is being applied is refused", wait: 700,
+        { label: "ip: a second change while one is being applied waits and is applied after it (not dropped)", wait: 1400,
           run: () => { stage.begin(); stage.res = [mgr.applyChanges({ mtu: 1400 }), mgr.applyChanges({ mtu: 1300 })] },
-          check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && stage.wordsOf("connection modify").length === 1 && stage.st.profiles[stage.uHOME]["802-11-wireless.mtu"] === "1400" && !mgr.applying,
-              detail: stage.changing().join(" | ") }) },
+          check: () => {
+              const mods = stage.wordsOf("connection modify")
+              return { ok: stage.res[0] === true && stage.res[1] === true && mods.length === 2
+                  && mods[0].indexOf("802-11-wireless.mtu 1400") > 0 && mods[1].indexOf("802-11-wireless.mtu 1300") > 0
+                  && stage.st.profiles[stage.uHOME]["802-11-wireless.mtu"] === "1300" && !mgr.applying && mgr.pendingChange === null
+                  && mgr.details.profile.mtu === 1300, detail: stage.changing().join(" | ") }
+          } },
+
+        { label: "pending: a field left just before a button press: both changes are applied, in order", wait: 1400,
+          run: () => { stage.begin(); stage.res = [mgr.applyChanges({ dnsSearch: ["home.lan"] }), mgr.applyChanges({ mtu: 0 })] },
+          check: () => {
+              const mods = stage.wordsOf("connection modify")
+              return { ok: stage.res.every(r => r === true) && mods.length === 2 && mods[0].indexOf("ipv4.dns-search home.lan") > 0
+                  && stage.st.profiles[stage.uHOME]["802-11-wireless.mtu"] === "auto" && stage.st.profiles[stage.uHOME]["ipv4.dns-search"] === "home.lan"
+                  && !mgr.applying, detail: stage.changing().join(" | ") }
+          } },
+
+        { label: "pending: a change made while the panel is being read waits for it", wait: 700,
+          run: () => { stage.begin(); mgr.openDetails(stage.uHOME); stage.res = [mgr.details.loading, mgr.applyChanges({ autoconnect: true })] },
+          check: () => ({ ok: stage.res[0] === true && stage.res[1] === true && stage.wordsOf("connection modify uuid " + stage.uHOME + " connection.autoconnect yes").length === 1
+              && mgr.details.profile.autoconnect === true && !mgr.details.loading, detail: stage.changing().join(" | ") }) },
+
+        { label: "reload: a panel closed while it is read again stays closed", wait: 500,
+          run: () => { stage.begin(); mgr.reloadDetails(); mgr.closeDetails() },
+          check: () => ({ ok: mgr.details.uuid === "" && !mgr.details.loading, detail: JSON.stringify(mgr.details).slice(0, 120) }) },
+
+        { label: "reload: reopening Home", wait: 400,
+          run: () => { mgr.openDetails(stage.uHOME) },
+          check: () => ({ ok: mgr.details.uuid === stage.uHOME && mgr.details.found, detail: "" }) },
+
+        { label: "reload: another panel opened while one is read again stays the one shown", wait: 700,
+          run: () => { mgr.reloadDetails(); mgr.openDetails(stage.uWIRED) },
+          check: () => ({ ok: mgr.details.uuid === stage.uWIRED && mgr.details.kind === "ethernet" && !mgr.details.loading, detail: mgr.details.uuid }) },
+
+        { label: "reload: a closed panel drops a change that was waiting", wait: 900,
+          run: () => {
+              mgr.openDetails(stage.uHOME)
+              stage.res = [mgr.applyChanges({ metered: "no" })]
+              mgr.closeDetails()
+          },
+          check: () => ({ ok: stage.res[0] === true && mgr.pendingChange === null && mgr.details.uuid === "", detail: JSON.stringify(mgr.pendingChange) }) },
+
+        { label: "password: a shown password stays when its own connection is read again", wait: 900,
+          run: () => {
+              stage.st.secrets[stage.uHOME] = "home-pass"
+              mgr.openDetails(stage.uHOME)
+              mgr.showPassword(stage.uHOME)
+              mgr.reloadDetails()
+          },
+          check: () => {
+              const kept = mgr.savedPassword === "home-pass" && mgr.passwordUuid === stage.uHOME && mgr.details.uuid === stage.uHOME
+              mgr.hidePassword()
+              return { ok: kept, detail: mgr.passwordUuid + " " + mgr.details.uuid }
+          } },
+
+        { label: "commands: starting a connection has nmcli's own 40 s limit; reading Wi-Fi details never scans", wait: 50,
+          run: () => {},
+          check: () => {
+              const all = stage.calls()
+              const ups = all.filter(c => c.indexOf("connection up") >= 0 && c.indexOf("nmcli") === 0)
+              const lists = all.filter(c => c.indexOf("device wifi list") >= 0)
+              return { ok: ups.length > 0 && ups.every(c => c.indexOf("nmcli -w 40 connection up uuid ") === 0)
+                  && lists.length > 0 && lists.every(c => c.indexOf("device wifi list --rescan no ifname wlan0") > 0),
+                  detail: ups.slice(0, 2).join(" | ") + " / " + lists.slice(0, 1).join("") }
+          } },
 
         { label: "ip: an address that breaks the internet is undone automatically", wait: 1200,
           run: () => { stage.begin(); mgr.applyChanges({ ipv4: { method: "manual", address: "192.168.9.50", prefix: 24, gateway: "192.168.9.9" } }) },
