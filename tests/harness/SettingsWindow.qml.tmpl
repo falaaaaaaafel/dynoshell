@@ -119,6 +119,127 @@ PREFS_PROPS
         function refresh() { refreshCalls++ }
     }
 
+    Component {
+        id: netFactory
+        QtObject {
+            property string name
+            property bool connected: false
+            property bool known: false
+            property real signalStrength: 0.5
+            property string kind: "psk"
+            property string word: "disconnected"
+            signal connectionFailed(int reason)
+        }
+    }
+
+    Component {
+        id: deviceFactory
+        QtObject {
+            property string name: ""
+            property string deviceName: ""
+            property string address: ""
+            property bool paired: false
+            property bool pairing: false
+            property string word: "disconnected"
+            property real battery: -1
+        }
+    }
+
+    Component {
+        id: wiredFactory
+        QtObject {
+            property string name: "enp1s0"
+            property string state: "connected"
+            property bool hasLink: true
+            property int linkSpeed: 1000
+        }
+    }
+
+    QtObject {
+        id: connectivity
+        property bool wifiAvailable: true
+        property bool wifiHardwareEnabled: true
+        property bool wifiEnabled: true
+        property bool wifiScanning: false
+        property var wifiNetworks: []
+        property bool wifiAutoconnectSupported: true
+        property bool wifiAutoconnect: false
+        property string wifiAdapterName: "wlan0"
+        property string wifiAdapterAddress: "AA:BB:CC:00:11:22"
+        property bool bluetoothAvailable: true
+        property bool bluetoothEnabled: true
+        property bool bluetoothScanning: false
+        property var bluetoothDevices: []
+        property string bluetoothAdapterName: "laptop"
+        property bool bluetoothDiscoverable: false
+        property var wiredDevices: []
+        property string internetState: "full"
+        property bool canCheckInternet: true
+        property bool airplaneMode: false
+        property var calls: []
+
+        function log(text) { calls = calls.concat([text]) }
+        function count(text) { return calls.filter(c => c === text).length }
+
+        function setWifiEnabled(on) { log("wifi:" + on); wifiEnabled = on; return true }
+        function setWifiAutoconnect(on) { log("auto:" + on); wifiAutoconnect = on; return true }
+        function startWifiScan() { log("scan"); wifiScanning = true; return true }
+        function stopWifiScan() { log("stopscan"); wifiScanning = false }
+        function connectWifi(n, pw) { log("connect:" + n.name + ":" + pw); return true }
+        function disconnectWifi(n) { log("disconnect:" + n.name); return true }
+        function removeSavedWifiNetwork(n) { log("forget:" + n.name); return true }
+        function wifiSecurity(n) { return n ? n.kind : "unknown" }
+        function networkState(n) { return n ? n.word : "disconnected" }
+        function failureKind(r) { return r === 1 ? "needs-password" : "unknown" }
+        function connectionWord(s) { return s }
+
+        function setBluetoothEnabled(on) { log("bt:" + on); bluetoothEnabled = on; return true }
+        function setBluetoothDiscoverable(on) { log("visible:" + on); bluetoothDiscoverable = on; return true }
+        function startBluetoothScan() { log("btscan"); bluetoothScanning = true; return true }
+        function stopBluetoothScan() { log("btstop"); bluetoothScanning = false }
+        function connectBluetooth(d) { log("btconnect:" + d.name); return true }
+        function disconnectBluetooth(d) { log("btdisconnect:" + d.name); return true }
+        function pairBluetooth(d) { log("btpair:" + d.name); return true }
+        function cancelBluetoothPair(d) { log("btcancel:" + d.name); return true }
+        function forgetBluetooth(d) { log("btforget:" + d.name); return true }
+        function bluetoothStateWord(d) { return d ? d.word : "disconnected" }
+        function bluetoothBattery(d) { return d ? d.battery : -1 }
+
+        function checkInternet() { log("check"); return true }
+        function setAirplaneMode(on) { log("airplane:" + on); airplaneMode = on; return true }
+        function connectWired(d) { log("wiredconnect:" + d.name); return true }
+        function disconnectWired(d) { log("wireddisconnect:" + d.name); return true }
+    }
+
+    function makeNet(name, o) { return netFactory.createObject(stage, Object.assign({ name: name }, o || {})) }
+    function makeDevice(o) { return deviceFactory.createObject(stage, o) }
+
+    function seedConnectivity() {
+        stage.home = makeNet("Home", { connected: true, known: true, signalStrength: 0.9, word: "connected" })
+        stage.office = makeNet("Office", { known: true, signalStrength: 0.6 })
+        stage.cafe = makeNet("Cafe", { signalStrength: 0.4 })
+        stage.library = makeNet("Library", { signalStrength: 0.3, kind: "open" })
+        stage.corp = makeNet("Corp", { signalStrength: 0.5, kind: "eap" })
+        connectivity.wifiNetworks = [stage.cafe, stage.library, stage.corp, stage.home, stage.office, makeNet("", { signalStrength: 0.8 })]
+        stage.buds = makeDevice({ name: "Buds", paired: true, word: "connected", battery: 0.8 })
+        stage.mouse = makeDevice({ name: "Mouse", paired: true })
+        stage.phone = makeDevice({ name: "Phone" })
+        stage.unnamed = makeDevice({ address: "11:22:33:44:55:66" })
+        connectivity.bluetoothDevices = [stage.phone, stage.mouse, stage.buds, stage.unnamed]
+        connectivity.wiredDevices = [wiredFactory.createObject(stage, {})]
+    }
+
+    property var home: null
+    property var office: null
+    property var cafe: null
+    property var library: null
+    property var corp: null
+    property var cafeInput: null
+    property var buds: null
+    property var mouse: null
+    property var phone: null
+    property var unnamed: null
+
     SettingsWindow {
         id: win
         anchors.fill: parent
@@ -129,6 +250,7 @@ PREFS_PROPS
         keybindingsManager: keybindings
         notificationManager: notifications
         powerManager: power
+        connectivityManager: connectivity
         systemInfo: systemInfo
         levelsService: levels
         configDirectory: "/cfg"
@@ -182,6 +304,32 @@ PREFS_PROPS
         const y = item.mapToItem(win.pageItem, 0, 0).y
         return y >= win.pageView.contentY - 1 && y + item.height <= win.pageView.contentY + win.pageView.height + 1
     }
+
+    function rowOf(name) { return win.findItem(win.pageItem, name) }
+
+    // Presses a button on a list row; returns "" or what was missing.
+    function press(rowName, label) {
+        const r = rowOf(rowName)
+        if (!r) return "no row " + rowName
+        const b = win.findItem(r, label)
+        if (!b) return "no '" + label + "' button on " + rowName
+        b.clicked()
+        return ""
+    }
+
+    // The first item under `item` that is a text input (has an echo mode).
+    function inputIn(item) {
+        if (!item) return null
+        for (let i = 0; i < item.children.length; ++i) {
+            const child = item.children[i]
+            if (child.echoMode !== undefined) return child
+            const deeper = inputIn(child)
+            if (deeper) return deeper
+        }
+        return null
+    }
+
+    function has(text) { return win.findItem(win.pageItem, text) !== null }
 
     readonly property var scenarios: [
         { name: "old page id 'general' opens Island", run: () => { win.openPage("general"); return { ok: win.currentPage === "island", detail: win.currentPage } } },
@@ -308,6 +456,216 @@ PREFS_PROPS
             notifications.mutedAppsText = "[]"; notifications.notifications = []
             const note = win.findItem(win.pageItem, "No apps have sent a notification yet. They appear here after the first one.")
             return { ok: note !== null, detail: "" } } },
+        // ---- Wi-Fi ----
+        { name: "Wi-Fi: opening the page starts a scan", run: () => {
+            win.openPage("about"); connectivity.calls = []; win.openPage("wifi")
+            return { ok: connectivity.count("scan") >= 1, detail: JSON.stringify(connectivity.calls) } } },
+        { name: "Wi-Fi: networks are grouped, strongest first, and hidden ones left out", run: () => {
+            const page = win.pageItem
+            const names = g => page.groups[g].map(n => n.name).join(",")
+            return { ok: names("connected") === "Home" && names("saved") === "Office" && names("available") === "Corp,Cafe,Library",
+                detail: names("connected") + "|" + names("saved") + "|" + names("available") } } },
+        { name: "Wi-Fi: every network has a row", run: () => {
+            const missing = ["Home", "Office", "Cafe", "Library", "Corp"].filter(n => !stage.has(n))
+            return { ok: missing.length === 0, detail: missing.join(",") } } },
+        { name: "Wi-Fi: the connected network says so and offers Disconnect only", run: () => {
+            const home = stage.rowOf("Home")
+            return { ok: home !== null && home.subtitle.indexOf("Connected") === 0 && win.findItem(home, "Disconnect") !== null && win.findItem(home, "Connect") === null,
+                detail: home ? home.subtitle : "none" } } },
+        { name: "Wi-Fi: Disconnect leaves the network", run: () => {
+            const err = stage.press("Home", "Disconnect")
+            return { ok: err === "" && connectivity.count("disconnect:Home") === 1, detail: err } } },
+        { name: "Wi-Fi: an open network connects at once, without a password", run: () => {
+            const err = stage.press("Library", "Connect")
+            return { ok: err === "" && connectivity.count("connect:Library:") === 1 && win.pageItem.expandedName === "", detail: err + JSON.stringify(connectivity.calls) } } },
+        { name: "Wi-Fi: a new secured network opens a password box and does not connect yet", run: () => {
+            const err = stage.press("Cafe", "Connect")
+            const row = stage.rowOf("Cafe")
+            stage.cafeInput = stage.inputIn(row)
+            return { ok: err === "" && win.pageItem.expandedName === "Cafe" && stage.cafeInput !== null && connectivity.calls.filter(c => c.indexOf("connect:Cafe") === 0).length === 0,
+                detail: err + "/" + win.pageItem.expandedName } } },
+        { name: "Wi-Fi: the password is hidden while typed", run: () => ({ ok: stage.cafeInput !== null && stage.cafeInput.echoMode === TextInput.Password, detail: stage.cafeInput ? "" + stage.cafeInput.echoMode : "no input" }) },
+        { name: "Wi-Fi: a too-short password is refused with the reason", run: () => {
+            stage.cafeInput.text = "short"; stage.cafeInput.accepted()
+            return { ok: stage.has("A WPA password has at least 8 characters.") && connectivity.calls.filter(c => c.indexOf("connect:Cafe") === 0).length === 0, detail: JSON.stringify(connectivity.calls) } } },
+        { name: "Wi-Fi: a valid password is sent to the network", run: () => {
+            stage.cafeInput.text = "correct horse"; stage.cafeInput.accepted()
+            return { ok: connectivity.count("connect:Cafe:correct horse") === 1, detail: JSON.stringify(connectivity.calls) } } },
+        { name: "Wi-Fi: a wrong password is reported on the row", run: () => {
+            stage.cafe.connectionFailed(1)
+            const row = stage.rowOf("Cafe")
+            return { ok: stage.has("The password was not accepted. Check it and try again.") && row !== null && row.subtitle.indexOf("The password was not accepted.") === 0, detail: row ? row.subtitle : "no row" } } },
+        { name: "Wi-Fi: the list does not reshuffle while a password is open", run: () => {
+            connectivity.wifiNetworks = connectivity.wifiNetworks.concat([stage.makeNet("Late", { signalStrength: 0.95 })])
+            return { ok: !stage.has("Late") && win.pageItem.expandedName === "Cafe", detail: win.pageItem.availableNames.join(",") } } },
+        { name: "Wi-Fi: Cancel closes the box and the list catches up", wait: 80, run: () => {
+            const err = stage.press("Cafe", "Cancel")
+            return { ok: err === "" && win.pageItem.expandedName === "", detail: err } } },
+        { name: "Wi-Fi: the network that arrived meanwhile is now listed first", run: () => ({ ok: stage.has("Late") && win.pageItem.availableNames[0] === "Late", detail: win.pageItem.availableNames.join(",") }) },
+        { name: "Wi-Fi: reopening and joining successfully closes the box", wait: 80, run: () => {
+            const err = stage.press("Cafe", "Connect")
+            stage.cafe.connected = true; stage.cafe.word = "connected"
+            return { ok: err === "", detail: err } } },
+        { name: "Wi-Fi: the joined network moves to Connected and no box stays open", run: () => {
+            const g = win.pageItem.groups.connected.map(n => n.name)
+            const row = stage.rowOf("Cafe")
+            return { ok: win.pageItem.expandedName === "" && g.indexOf("Cafe") >= 0 && row !== null && row.expanded === false, detail: g.join(",") + "/" + win.pageItem.expandedName } } },
+        { name: "Wi-Fi: an enterprise network cannot be joined here and says why", run: () => {
+            stage.cafe.connected = false; stage.cafe.word = "disconnected"
+            const row = stage.rowOf("Corp")
+            const note = row ? win.findItem(row, "This is an enterprise network (it needs a user name or a certificate). Save it once with nmtui or nm-connection-editor. After that it appears here as saved and connects like the others.") : null
+            return { ok: row !== null && win.findItem(row, "Connect") === null && note !== null, detail: row ? "row" : "no row" } } },
+        { name: "Wi-Fi: Forget asks first and Keep backs out", run: () => {
+            stage.press("Office", "Forget")
+            const asked = stage.rowOf("Office").subtitle === "Forget this network? Its saved password is removed." && connectivity.count("forget:Office") === 0
+            stage.press("Office", "Keep")
+            const back = stage.rowOf("Office").subtitle.indexOf("Saved") === 0
+            return { ok: asked && back && connectivity.count("forget:Office") === 0, detail: asked + "/" + back } } },
+        { name: "Wi-Fi: confirming Forget removes the saved network", run: () => {
+            stage.press("Office", "Forget"); const err = stage.press("Office", "Forget network")
+            return { ok: err === "" && connectivity.count("forget:Office") === 1, detail: err } } },
+        { name: "Wi-Fi: the Wi-Fi switch turns the radio off and the list goes", wait: 60, run: () => {
+            win.findItem(win.pageItem, "Wi-Fi").valueEdited(false)
+            return { ok: connectivity.count("wifi:false") === 1, detail: "" } } },
+        { name: "Wi-Fi: with the radio off there are no rows and a note says so", run: () => ({ ok: stage.has("Wi-Fi is off. Turn it on to see networks.") && !stage.has("Home") && !stage.has("Scan for networks"), detail: "" }) },
+        { name: "Wi-Fi: switching on again brings the list back and scans", wait: 60, run: () => {
+            connectivity.calls = []
+            win.findItem(win.pageItem, "Wi-Fi").valueEdited(true)
+            return { ok: connectivity.count("wifi:true") === 1, detail: "" } } },
+        { name: "Wi-Fi: back on, rows return and a scan starts", run: () => ({ ok: stage.has("Home") && connectivity.count("scan") >= 1, detail: JSON.stringify(connectivity.calls) }) },
+        { name: "Wi-Fi: a hardware switch disables the Wi-Fi toggle and explains", run: () => {
+            connectivity.wifiHardwareEnabled = false
+            const toggle = win.findItem(win.pageItem, "Wi-Fi")
+            const ok = toggle !== null && toggle.enabled === false && toggle.description.indexOf("hardware switch") >= 0
+            connectivity.wifiHardwareEnabled = true
+            return { ok: ok, detail: toggle ? toggle.description : "none" } } },
+        { name: "Wi-Fi: Connect automatically is passed on", run: () => {
+            win.findItem(win.pageItem, "Connect automatically").valueEdited(true)
+            return { ok: connectivity.count("auto:true") === 1 && connectivity.wifiAutoconnect === true, detail: "" } } },
+        { name: "Wi-Fi: Connect automatically is hidden when the system lacks it", run: () => {
+            connectivity.wifiAutoconnectSupported = false
+            const hidden = win.findItem(win.pageItem, "Connect automatically") === null
+            connectivity.wifiAutoconnectSupported = true
+            return { ok: hidden, detail: "" } } },
+        { name: "Wi-Fi: the scan button is off while scanning and starts a scan otherwise", run: () => {
+            connectivity.wifiScanning = true
+            const busy = win.findItem(win.pageItem, "Scan for networks").enabled === false
+            connectivity.wifiScanning = false
+            const before = connectivity.count("scan")
+            win.findItem(win.pageItem, "Scan for networks").clicked()
+            return { ok: busy && connectivity.count("scan") === before + 1, detail: busy + "/" + before } } },
+        { name: "Wi-Fi: no adapter shows a note and no switch", run: () => {
+            connectivity.wifiAvailable = false
+            const ok = stage.has("No Wi-Fi adapter was found. This is normal on a desktop computer without a Wi-Fi card. Wi-Fi also needs NetworkManager to be running.") && !stage.has("Wi-Fi")
+            connectivity.wifiAvailable = true
+            return { ok: ok, detail: "" } } },
+        { name: "Wi-Fi: leaving the page stops the scan", run: () => {
+            const before = connectivity.count("stopscan")
+            win.openPage("about")
+            return { ok: connectivity.count("stopscan") > before, detail: before + "/" + connectivity.count("stopscan") } } },
+        { name: "Wi-Fi: the page copes with no service", run: () => {
+            win.connectivityManager = null; win.openPage("wifi")
+            const ok = win.pageItem !== null && stage.has("Wi-Fi is not available in this window.")
+            win.connectivityManager = connectivity
+            win.openPage("about")
+            return { ok: ok, detail: "" } } },
+
+        // ---- Bluetooth ----
+        { name: "Bluetooth: opening the page starts a scan", run: () => {
+            connectivity.calls = []; win.openPage("bluetooth")
+            return { ok: connectivity.count("btscan") >= 1, detail: JSON.stringify(connectivity.calls) } } },
+        { name: "Bluetooth: devices are grouped and a nameless one shows its address", run: () => {
+            const g = k => win.pageItem.groups[k].map(d => d.name).join(",")
+            return { ok: g("connected") === "Buds" && g("paired") === "Mouse" && g("nearby") === "11:22:33:44:55:66,Phone", detail: g("connected") + "|" + g("paired") + "|" + g("nearby") } } },
+        { name: "Bluetooth: status lines show state and battery", run: () => {
+            const buds = stage.rowOf("Buds"), mouse = stage.rowOf("Mouse"), phone = stage.rowOf("Phone")
+            return { ok: buds.subtitle === "Connected · Battery 80 %" && mouse.subtitle === "Paired" && phone.subtitle === "Available", detail: buds.subtitle + "|" + mouse.subtitle + "|" + phone.subtitle } } },
+        { name: "Bluetooth: Disconnect, Connect and Pair reach the right device", run: () => {
+            const a = stage.press("Buds", "Disconnect"), b = stage.press("Mouse", "Connect"), c = stage.press("Phone", "Pair")
+            return { ok: a + b + c === "" && connectivity.count("btdisconnect:Buds") === 1 && connectivity.count("btconnect:Mouse") === 1 && connectivity.count("btpair:Phone") === 1, detail: a + b + c } } },
+        { name: "Bluetooth: Forget asks first, Keep backs out, confirming forgets", run: () => {
+            stage.press("Mouse", "Forget")
+            const asked = stage.rowOf("Mouse").subtitle === "Forget this device? You will have to pair it again." && connectivity.count("btforget:Mouse") === 0
+            stage.press("Mouse", "Keep")
+            const backed = connectivity.count("btforget:Mouse") === 0 && stage.rowOf("Mouse").subtitle === "Paired"
+            stage.press("Mouse", "Forget"); stage.press("Mouse", "Forget device")
+            return { ok: asked && backed && connectivity.count("btforget:Mouse") === 1, detail: asked + "/" + backed } } },
+        { name: "Bluetooth: a device that is pairing can be cancelled", run: () => {
+            stage.phone.pairing = true
+            const status = stage.rowOf("Phone").subtitle
+            const err = stage.press("Phone", "Cancel")
+            stage.phone.pairing = false
+            return { ok: err === "" && status === "Pairing..." && connectivity.count("btcancel:Phone") === 1, detail: err + status } } },
+        { name: "Bluetooth: Visible to other devices is passed on", run: () => {
+            win.findItem(win.pageItem, "Visible to other devices").valueEdited(true)
+            return { ok: connectivity.count("visible:true") === 1, detail: "" } } },
+        { name: "Bluetooth: the switch turns the adapter off, rows and options go", wait: 60, run: () => {
+            win.findItem(win.pageItem, "Bluetooth").valueEdited(false)
+            return { ok: connectivity.count("bt:false") === 1, detail: "" } } },
+        { name: "Bluetooth: with the adapter off a note says so", run: () => ({ ok: stage.has("Bluetooth is off. Turn it on to see devices.") && !stage.has("Buds") && !stage.has("Visible to other devices") && !stage.has("Scan for devices"), detail: "" }) },
+        { name: "Bluetooth: switching on shows the devices again", wait: 60, run: () => {
+            win.findItem(win.pageItem, "Bluetooth").valueEdited(true)
+            return { ok: connectivity.bluetoothEnabled === true, detail: "" } } },
+        { name: "Bluetooth: devices are back", run: () => ({ ok: stage.has("Buds") && stage.has("Scan for devices"), detail: "" }) },
+        { name: "Bluetooth: no adapter shows a note", run: () => {
+            connectivity.bluetoothAvailable = false
+            const ok = stage.has("No Bluetooth adapter was found. Bluetooth also needs the bluetooth service (BlueZ) to be running.")
+            connectivity.bluetoothAvailable = true
+            return { ok: ok, detail: "" } } },
+        { name: "Bluetooth: leaving the page stops the scan", run: () => {
+            const before = connectivity.count("btstop")
+            win.openPage("about")
+            return { ok: connectivity.count("btstop") > before, detail: "" + before } } },
+
+        // ---- Network ----
+        { name: "Network: the internet status is written in words", run: () => {
+            win.openPage("network")
+            const row = win.findItem(win.pageItem, "Internet status")
+            const full = row.value
+            connectivity.internetState = "portal"
+            const portal = row.value
+            connectivity.internetState = "full"
+            return { ok: full === "Connected to the internet" && portal === "Sign-in needed (captive portal)", detail: full + "|" + portal } } },
+        { name: "Network: Check again asks the system and hides when it cannot", run: () => {
+            win.findItem(win.pageItem, "Check again").clicked()
+            connectivity.canCheckInternet = false
+            const hidden = win.findItem(win.pageItem, "Check again") === null
+            connectivity.canCheckInternet = true
+            return { ok: connectivity.count("check") === 1 && hidden, detail: "" } } },
+        { name: "Network: the Airplane mode switch is passed on", run: () => {
+            win.findItem(win.pageItem, "Airplane mode").valueEdited(true)
+            return { ok: connectivity.count("airplane:true") === 1 && win.findItem(win.pageItem, "Airplane mode").value === true, detail: "" } } },
+        { name: "Network: the cable shows its state and speed, Disconnect works", run: () => {
+            connectivity.airplaneMode = false
+            const row = stage.rowOf("enp1s0")
+            const err = stage.press("enp1s0", "Disconnect")
+            return { ok: row !== null && row.subtitle === "Connected · 1 Gbit/s" && err === "" && connectivity.count("wireddisconnect:enp1s0") === 1, detail: row ? row.subtitle : "no row" } } },
+        { name: "Network: an unplugged cable says so and offers nothing", run: () => {
+            const dev = connectivity.wiredDevices[0]
+            dev.state = "disconnected"; dev.hasLink = false
+            const row = stage.rowOf("enp1s0")
+            return { ok: row.subtitle.indexOf("Cable unplugged") === 0 && win.findItem(row, "Connect") === null && win.findItem(row, "Disconnect") === null, detail: row.subtitle } } },
+        { name: "Network: a plugged-in but disconnected cable offers Connect", run: () => {
+            const dev = connectivity.wiredDevices[0]
+            dev.hasLink = true
+            const err = stage.press("enp1s0", "Connect")
+            dev.state = "connected"
+            return { ok: err === "" && connectivity.count("wiredconnect:enp1s0") === 1, detail: err } } },
+        { name: "Network: no Ethernet adapter shows a note", run: () => {
+            const saved = connectivity.wiredDevices
+            connectivity.wiredDevices = []
+            const ok = stage.has("No Ethernet adapter was found.")
+            connectivity.wiredDevices = saved
+            return { ok: ok, detail: "" } } },
+        { name: "Network: the page copes with no service", run: () => {
+            win.connectivityManager = null; win.openPage("about"); win.openPage("network")
+            const ok = win.pageItem !== null && stage.has("Network information is not available in this window.")
+            win.connectivityManager = connectivity
+            return { ok: ok, detail: "" } } },
+        { name: "search: wifi, bluetooth and airplane find their pages", run: () => {
+            const first = text => { win.searchBox.text = text; const r = win.results[0]; win.searchBox.text = ""; return r ? r.page : "none" }
+            const got = [first("wifi"), first("bluetooth"), first("airplane")].join(",")
+            return { ok: got === "wifi,bluetooth,network", detail: got } } },
         { name: "search: volume finds the Volume slider first", run: () => {
             win.levelsService = levels; levels.volumeAvailable = true
             win.searchBox.text = "volume"
@@ -404,5 +762,5 @@ PREFS_PROPS
         walkNext()
     }
 
-    Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
+    Component.onCompleted: { FakeSystem.reset(); stage.seedConnectivity(); Qt.callLater(next) }
 }

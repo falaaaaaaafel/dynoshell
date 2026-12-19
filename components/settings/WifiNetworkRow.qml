@@ -1,0 +1,184 @@
+import QtQuick
+import "../data/ConnectivityModel.js" as Model
+
+// One Wi-Fi network in the Wi-Fi page: its name, signal, state and the
+// buttons that fit that state. A new secured network opens a password box
+// right under it; forgetting a saved network asks first, in the same row.
+SettingsListRow {
+    id: row
+
+    required property var network
+    required property var manager
+
+    // Set by the page: only one row has its password box open at a time.
+    property bool expanded: false
+
+    signal expandRequested()
+    signal collapseRequested()
+
+    readonly property string kind: manager.wifiSecurity(network)
+    readonly property bool known: network !== null && network.known === true
+    readonly property int percent: network !== null ? Model.signalPercent(network.signalStrength) : 0
+    readonly property string rowState: Model.wifiState(manager.networkState(network), known)
+    readonly property bool needsSetup: Model.needsExternalSetup(kind, known)
+
+    property string failure: ""
+    property bool submitting: false
+    property bool confirmingForget: false
+
+    readonly property var actionLabels: ({
+        connect: "Connect",
+        disconnect: "Disconnect",
+        cancel: "Cancel",
+        forget: "Forget"
+    })
+
+    title: network !== null ? String(network.name || "") : ""
+    bars: Model.signalBars(percent)
+
+    subtitle: confirmingForget
+        ? "Forget this network? Its saved password is removed."
+        : Model.wifiStatusText(rowState, kind, percent, failure)
+
+    actions: confirmingForget
+        ? [
+            { id: "forgetYes", label: "Forget network", danger: true },
+            { id: "forgetNo", label: "Keep" }
+          ]
+        : Model.wifiActions(rowState, kind, known).map(id => ({
+            id: id,
+            label: actionLabels[id],
+            danger: id === "forget",
+            prominent: id === "connect" && !known
+          }))
+
+    onActionTriggered: actionId => {
+        if (actionId === "connect") {
+            failure = ""
+
+            if (Model.needsPassword(kind, known))
+                expandRequested()
+            else
+                manager.connectWifi(network, "")
+        } else if (actionId === "disconnect" || actionId === "cancel") {
+            submitting = false
+            manager.disconnectWifi(network)
+        } else if (actionId === "forget") {
+            confirmingForget = true
+        } else if (actionId === "forgetYes") {
+            confirmingForget = false
+            manager.removeSavedWifiNetwork(network)
+        } else if (actionId === "forgetNo") {
+            confirmingForget = false
+        }
+    }
+
+    function submitPassword() {
+        const problem = Model.passwordProblem(kind, passwordBox.text)
+
+        if (problem !== "") {
+            passwordBox.problem = problem
+            return
+        }
+
+        passwordBox.problem = ""
+        failure = ""
+        submitting = true
+        manager.connectWifi(network, passwordBox.text)
+    }
+
+    function closePasswordBox() {
+        submitting = false
+        passwordBox.clear()
+        passwordBox.problem = ""
+        collapseRequested()
+    }
+
+    onExpandedChanged: {
+        if (!expanded) {
+            submitting = false
+            passwordBox.clear()
+            passwordBox.problem = ""
+        }
+    }
+
+    // A connected network closes its own password box.
+    onRowStateChanged: {
+        if (rowState === "connected") {
+            failure = ""
+
+            if (expanded)
+                closePasswordBox()
+        }
+    }
+
+    Connections {
+        target: row.network
+        ignoreUnknownSignals: true
+
+        function onConnectionFailed(reason) {
+            const reasonKind = row.manager.failureKind(reason)
+
+            row.failure = Model.failureText(reasonKind)
+
+            if (row.submitting && reasonKind === "needs-password")
+                passwordBox.problem = "The password was not accepted. Check it and try again."
+
+            row.submitting = false
+
+            if (reasonKind === "needs-password" && !row.expanded && Model.needsPassword(row.kind, false))
+                row.expandRequested()
+        }
+    }
+
+    // Enterprise networks need a one-time setup outside Settings.
+    Text {
+        width: parent.width
+        visible: row.needsSetup
+
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "This is an enterprise network (it needs a user name or a certificate). Save it once with nmtui or nm-connection-editor. After that it appears here as saved and connects like the others."
+
+        color: row.settings.popupColors.common.secondaryText
+        font.family: row.settings.fontFamily
+        font.pixelSize: 10
+    }
+
+    Column {
+        width: parent.width
+        spacing: 8
+        visible: row.expanded && Model.needsPassword(row.kind, row.known)
+
+        SettingsPasswordInput {
+            id: passwordBox
+
+            settings: row.settings
+            placeholder: "Password for " + row.title
+
+            onSubmitted: row.submitPassword()
+        }
+
+        Row {
+            spacing: 6
+
+            SettingsButton {
+                settings: row.settings
+
+                label: row.submitting ? "Connecting..." : "Join network"
+                prominent: true
+                enabled: !row.submitting
+
+                onClicked: row.submitPassword()
+            }
+
+            SettingsButton {
+                settings: row.settings
+
+                label: "Cancel"
+
+                onClicked: row.closePasswordBox()
+            }
+        }
+    }
+}

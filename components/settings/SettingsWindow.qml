@@ -25,6 +25,10 @@ Item {
 
     // Battery and power mode (PowerManager) and the system snapshot
     // (SystemInfoManager) for the Power and System Info pages.
+    // Wi-Fi, Bluetooth and Ethernet (ConnectivityManager) for the three pages
+    // of the Connections group.
+    property var connectivityManager: null
+
     property var powerManager: null
     property var systemInfo: null
 
@@ -770,6 +774,9 @@ Item {
         controlcentre: controlCentrePage,
         keybindings: keybindingsPage,
         datetime: dateTimePage,
+        wifi: wifiPage,
+        bluetooth: bluetoothPage,
+        network: networkPage,
         power: powerPage,
         system: systemPage,
         weather: weatherPage,
@@ -822,6 +829,33 @@ Item {
             settings: root.settings
             preferences: root.preferences
             notificationManager: root.notificationManager
+        }
+    }
+
+    Component {
+        id: wifiPage
+
+        WifiPage {
+            settings: root.settings
+            connectivityManager: root.connectivityManager
+        }
+    }
+
+    Component {
+        id: bluetoothPage
+
+        BluetoothPage {
+            settings: root.settings
+            connectivityManager: root.connectivityManager
+        }
+    }
+
+    Component {
+        id: networkPage
+
+        NetworkPage {
+            settings: root.settings
+            connectivityManager: root.connectivityManager
         }
     }
 

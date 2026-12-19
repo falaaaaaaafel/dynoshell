@@ -1,0 +1,128 @@
+import QtQuick
+
+// One device or network in a list: a name, a status line, an optional signal
+// meter, and buttons on the right. Anything declared inside it (a password
+// box, a note) appears under the line.
+//
+// `actions` is [{ id, label, danger, prominent }]; a click sends the id with
+// `actionTriggered`.
+Item {
+    id: root
+
+    required property var settings
+    required property string title
+
+    property string subtitle: ""
+
+    // 0..4 signal bars; -1 hides the meter.
+    property int bars: -1
+
+    property var actions: []
+
+    default property alias extra: extraColumn.data
+
+    signal actionTriggered(string actionId)
+
+    width: parent ? parent.width : 400
+    implicitHeight: head.height + extraColumn.height + (extraColumn.height > 0 ? 10 : 0) + 1
+    height: implicitHeight
+
+    Item {
+        id: head
+
+        width: parent.width
+        height: Math.max(54, textColumn.implicitHeight + 20)
+
+        SignalBars {
+            id: meter
+
+            settings: root.settings
+            bars: Math.max(0, root.bars)
+            visible: root.bars >= 0
+
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            height: 14
+        }
+
+        Column {
+            id: textColumn
+
+            anchors.left: meter.visible ? meter.right : parent.left
+            anchors.leftMargin: meter.visible ? 12 : 0
+            anchors.right: buttons.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing: 3
+
+            Text {
+                width: parent.width
+
+                textFormat: Text.PlainText
+                text: root.title
+                elide: Text.ElideRight
+
+                color: root.settings.popupColors.common.text
+                font.family: root.settings.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.Medium
+            }
+
+            Text {
+                width: parent.width
+                visible: root.subtitle !== ""
+
+                textFormat: Text.PlainText
+                text: root.subtitle
+                wrapMode: Text.WordWrap
+
+                color: root.settings.popupColors.common.secondaryText
+                font.family: root.settings.fontFamily
+                font.pixelSize: 10
+            }
+        }
+
+        Row {
+            id: buttons
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing: 6
+
+            Repeater {
+                model: root.actions
+
+                SettingsButton {
+                    required property var modelData
+
+                    settings: root.settings
+
+                    label: modelData.label
+                    danger: modelData.danger === true
+                    prominent: modelData.prominent === true
+
+                    onClicked: root.actionTriggered(modelData.id)
+                }
+            }
+        }
+    }
+
+    Column {
+        id: extraColumn
+
+        y: head.height
+        width: parent.width
+        spacing: 8
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+
+        height: 1
+        color: root.settings.popupColors.common.surfaceContainerHigh
+    }
+}

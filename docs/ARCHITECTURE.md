@@ -92,7 +92,8 @@ page area. It knows no setting. Which pages exist, their group, icon, subtitle a
 `SettingsCatalog.js` (pure, unit-tested); each page is one file in `pages/` that owns its controls
 (`required property var settings` and `preferences`, plus a service only where it needs one).
 
-* Groups: **Personalise** (Appearance, Island, Popups), **System** (Sound & Display, Notifications, Control Centre,
+* Groups: **Personalise** (Appearance, Island, Popups), **Connections** (Wi-Fi, Bluetooth, Network),
+  **System** (Sound & Display, Notifications, Control Centre,
   Keyboard, Date & Time, Power, System Info, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
 * Search matches whole-word prefixes of a setting's title, its page name and its keywords. A result opens its page and
   scrolls to the item whose `title`, `text` or `label` equals the entry's title (`top: true` entries open the page at

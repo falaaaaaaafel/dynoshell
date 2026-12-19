@@ -972,6 +972,7 @@ PanelWindow {
             keybindingsManager: keybindingsBackend
             notificationManager: notificationBackend
             powerManager: powerBackend
+            connectivityManager: connectivityBackend
             systemInfo: systemInfoBackend
             levelsService: levelsBackend
             configDirectory: panel.configDirectory

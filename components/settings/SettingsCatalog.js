@@ -12,6 +12,7 @@
 
 var GROUPS = [
     { id: "personalise", label: "Personalise" },
+    { id: "connections", label: "Connections" },
     { id: "system", label: "System" },
     { id: "advanced", label: "Advanced" }
 ]
@@ -26,6 +27,16 @@ var PAGES = [
     { id: "popups", group: "personalise", label: "Popups", icon: "popups",
       component: "PopupPage",
       subtitle: "How far popups sit from the Island and how wide they are." },
+
+    { id: "wifi", group: "connections", label: "Wi-Fi", icon: "wifi",
+      component: "WifiPage",
+      subtitle: "Switch Wi-Fi on, join, leave and forget networks." },
+    { id: "bluetooth", group: "connections", label: "Bluetooth", icon: "bluetooth",
+      component: "BluetoothPage",
+      subtitle: "Pair, connect and forget Bluetooth devices." },
+    { id: "network", group: "connections", label: "Network", icon: "network",
+      component: "NetworkPage",
+      subtitle: "Internet status, airplane mode and the Ethernet cable." },
 
     { id: "sound", group: "system", label: "Sound & Display", icon: "sound",
       component: "SoundPage",
@@ -95,6 +106,25 @@ var ENTRIES = [
     { page: "popups", title: "Dashboard width", keywords: "size wide" },
     { page: "popups", title: "Match Pill Module width", keywords: "size pill module same" },
     { page: "popups", title: "Spotlight width", keywords: "size wide search launcher" },
+
+    // Wi-Fi
+    { page: "wifi", title: "Wi-Fi", keywords: "wifi wireless network internet radio on off connection" },
+    { page: "wifi", title: "Connect automatically", keywords: "autoconnect join saved network automatic wifi" },
+    { page: "wifi", title: "Scan for networks", keywords: "search refresh find look wireless wifi" },
+    { page: "wifi", title: "Join a network", keywords: "connect password wpa wifi passphrase ssid", top: true },
+    { page: "wifi", title: "Forget a network", keywords: "remove delete saved password wifi", top: true },
+
+    // Bluetooth
+    { page: "bluetooth", title: "Bluetooth", keywords: "bluetooth radio adapter on off wireless" },
+    { page: "bluetooth", title: "Visible to other devices", keywords: "discoverable visible bluetooth find me" },
+    { page: "bluetooth", title: "Scan for devices", keywords: "search refresh find bluetooth nearby" },
+    { page: "bluetooth", title: "Pair a device", keywords: "pair connect headphones earbuds speaker mouse keyboard phone controller bluetooth", top: true },
+    { page: "bluetooth", title: "Forget a device", keywords: "remove unpair delete bluetooth", top: true },
+
+    // Network
+    { page: "network", title: "Airplane mode", keywords: "flight mode radios off wifi bluetooth wireless" },
+    { page: "network", title: "Internet status", keywords: "online offline connected connection captive portal reachable" },
+    { page: "network", title: "Ethernet cable", keywords: "ethernet lan wired cable network adapter", top: true },
 
     // Sound & Display
     { page: "sound", title: "Volume", keywords: "sound audio speaker loudness mute output" },
