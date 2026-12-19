@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../../layout"
 
 // Settings > Power: battery state and the system power mode. Everything comes
 // from PowerManager (UPower and power-profiles-daemon through Quickshell).
@@ -39,52 +40,26 @@ Column {
         font.pixelSize: 11
     }
 
-    // Charge level.
+    // Charge level, drawn like the battery on the Island.
     Item {
         visible: root.hasBattery
 
         width: parent.width
-        height: 28
+        height: 64
 
-        Rectangle {
-            id: track
-
+        BatteryIcon {
             anchors.left: parent.left
-            anchors.right: percentText.left
-            anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
 
-            height: 8
-            radius: 4
+            settings: root.settings
 
-            color: root.settings.popupColors.common.surfaceContainerHigh
+            height: 52
 
-            Rectangle {
-                width: track.width * root.percentage / 100
-                height: parent.height
-                radius: parent.radius
+            percent: root.hasBattery ? root.percentage : -1
+            charging: root.hasBattery && root.powerManager.batteryStatus === "Charging"
+            lowPower: root.hasBattery && root.powerManager.activeMode === "eco"
 
-                color:
-                    root.percentage <= 20
-                    ? root.settings.popupColors.common.error
-                    : root.settings.popupColors.common.accent
-            }
-        }
-
-        Text {
-            id: percentText
-
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-
-            textFormat: Text.PlainText
-            text: root.percentage + " %"
-
-            color: root.settings.popupColors.common.text
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: 12
-            font.weight: Font.Medium
+            tintColor: root.settings.popupColors.common.text
         }
     }
 

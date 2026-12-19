@@ -48,6 +48,13 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
 
+### Changed (R27, battery icon)
+- The battery glyph on the Island's pill module and in the Power popup has a new look: one rounded body with a small
+  nub, a level fill cut straight at the percentage, and the number inside in a single colour. Charging is green with
+  the number moved left and a bolt after it, power saver is yellow, 20 % or less is red. There is a dark and a light set
+  of colours; the set follows the colour of the surface the glyph sits on. The Power page in Settings shows the same
+  battery, larger, instead of a thin bar. Sizes and properties of `BatteryIcon` are unchanged.
+
 ### Added (R26, Input: Keyboard and Mouse & Touchpad)
 - New sidebar group **Input** with two pages. The shortcuts (bindings) moved into the Keyboard page, so the old
   Keyboard page id still opens it.
