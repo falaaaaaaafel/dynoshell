@@ -33,7 +33,7 @@ PROJECT = HERE.parents[1]
 
 # Every check in LockScreenService.qml.tmpl; a check that silently stops
 # reporting fails the test.
-EXPECTED_CHECKS = 86
+EXPECTED_CHECKS = 97
 
 
 def preference_lines() -> str:
@@ -80,13 +80,17 @@ def main() -> int:
 
     # The refused-lock step must warn, once, and nothing else may.
     refused = [w for w in warnings if "The screen could not be locked" in w]
-    warnings = [w for w in warnings if w not in refused]
+    # The stuck-island step must say it locked without waiting, once.
+    stuck = [w for w in warnings if "did not settle in time" in w]
+    warnings = [w for w in warnings if w not in refused and w not in stuck]
 
     problems = [f"{c['label']} ({c['detail']})" for c in checks if not c["ok"]]
     if len(checks) != EXPECTED_CHECKS:
         problems.append(f"{len(checks)} checks reported, expected {EXPECTED_CHECKS}")
     if len(refused) != 1:
         problems.append(f"the refused lock warned {len(refused)} times, expected once")
+    if len(stuck) != 1:
+        problems.append(f"the stuck island warned {len(stuck)} times, expected once")
     if not done:
         problems.append("the scenario did not finish")
     if proc.returncode != 0:

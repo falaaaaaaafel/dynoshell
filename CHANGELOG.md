@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed (R34)
+- Locking from the Control Centre (or with any popup, module or the notification centre open) left the open island in
+  the blurred picture behind the lock, because that picture is taken as the lock starts. The lock now closes the
+  island first, waits until it has settled and one more short moment for the screen to show it, then locks (at most
+  1.5 s; it locks anyway after that and says so in the log). The padlock pill then starts from the closed island.
+
 ### Changed (R33)
 - **The lock screen is on by default.** A settings file without the switch (older versions, new installs) gets it
   on; a file that already turned it off keeps it off. No key is bound by itself: Super+L is still given to it when

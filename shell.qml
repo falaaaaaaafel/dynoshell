@@ -1085,6 +1085,21 @@ PanelWindow {
         systemActions: systemActionsBackend
         motionEnabled: appSettings.motion.global.motionEnabled
 
+        // Open, closing or still changing size: the lock waits for it to close.
+        islandBusy: island.anyPopupOpen
+            || island.anyPopupClosing
+            || island.moduleOpen
+            || island.notificationCentrePopupOpen
+            || island.notificationCentrePopupClosing
+            || Math.abs(island.surfaceInputRegion.width - island.targetSurfaceWidth) > 1
+            || Math.abs(island.surfaceInputRegion.height - island.targetSurfaceHeight) > 1
+
+        onPrepareToLock: {
+            panel.activePopup = ""
+            island.closeModules()
+            island.closeNotificationCentrePopup()
+        }
+
         surfaceComponent: Component {
             LockSurface {
                 settings: appSettings

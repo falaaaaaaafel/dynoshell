@@ -98,6 +98,19 @@ QtObject {
     // fills in islandGeometry.
     signal aboutToLock()
 
+    // The desktop behind the lock is a still copy taken as the lock starts, so
+    // an open popup (Control Centre > Lock) would stay in it. While the shell
+    // says the island is open or still moving (islandBusy), lock() first asks
+    // it to close (prepareToLock), waits until it has settled and one more
+    // short moment for the screen to show it, then locks. It never waits more
+    // than prepareTimeoutMs: locking matters more than the picture.
+    signal prepareToLock()
+
+    property bool islandBusy: false
+    property int prepareTimeoutMs: 1500
+    property int settleFrameMs: 120
+    property bool preparing: false
+
     // =================================
     // ACTIONS
     // =================================
@@ -108,8 +121,42 @@ QtObject {
         if (!root.enabled)
             return root.systemActions ? root.systemActions.runAction("lock") : false
 
-        return root.startLock(true)
+        if (root.phase !== "unlocked" || root.preparing)
+            return true
+
+        if (!root.islandBusy)
+            return root.startLock(true)
+
+        root.preparing = true
+        root.lastError = ""
+        root.prepareToLock()
+        prepareTimeout.restart()
+        root.checkPrepared()
+
+        return true
     }
+
+    function checkPrepared() {
+        if (!root.preparing)
+            return
+
+        if (root.islandBusy)
+            settleFrameTimer.stop()
+        else if (!settleFrameTimer.running)
+            settleFrameTimer.restart()
+    }
+
+    function finishPrepare() {
+        if (!root.preparing)
+            return
+
+        root.preparing = false
+        settleFrameTimer.stop()
+        prepareTimeout.stop()
+        root.startLock(true)
+    }
+
+    onIslandBusyChanged: root.checkPrepared()
 
     function startLock(announce) {
         if (root.phase !== "unlocked")
@@ -345,6 +392,28 @@ QtObject {
     // =================================
     // TIMERS
     // =================================
+
+    property var settleFrameTimer: Timer {
+        id: settleFrameTimer
+
+        interval: Math.max(1, root.settleFrameMs)
+        repeat: false
+
+        onTriggered: root.finishPrepare()
+    }
+
+    property var prepareTimeout: Timer {
+        id: prepareTimeout
+
+        interval: Math.max(1, root.prepareTimeoutMs)
+        repeat: false
+
+        onTriggered: {
+            if (root.preparing)
+                console.warn("[LockScreen] The island did not settle in time; locking anyway.")
+            root.finishPrepare()
+        }
+    }
 
     property var shownTimer: Timer {
         id: shownTimer
