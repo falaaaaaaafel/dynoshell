@@ -122,7 +122,9 @@ Hyprland draws the desktop until the lock is confirmed and refuses copies after)
 (`t` lock progress, `u` unlock progress), so a frame can be tested and rendered on its own; the content animates `t`
 and `u` over `lockMs` / `unlockMs`, and the manager moves the phase on with timers of the same length. The island
 pill is drawn only on the island's screen, from `islandStart` (the island when the lock starts) to the lock pill and
-back to `islandGeometry` (its resting shape), which the shell fills in on `aboutToLock`. The island in the desktop
+back to `islandGeometry` (its resting shape), which the shell fills in on `aboutToLock`. Because the desktop copy is
+taken as the lock starts, `lock()` first closes an open island (`prepareToLock`, while the shell's `islandBusy` is
+true) and locks once it has settled (at most 1.5 s). The island in the desktop
 copy is covered by the strip of desktop above it, so it leaves no smudge under the blur.
 
 ## Design tokens and theme

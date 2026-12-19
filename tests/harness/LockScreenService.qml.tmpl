@@ -49,6 +49,7 @@ PREFS_PROPS
     }
 
     property int aboutToLockCount: 0
+    property int prepareCount: 0
 
     Component {
         id: lockSurfaceComponent
@@ -69,6 +70,8 @@ PREFS_PROPS
         userName: "alex"
         homeDirectory: "HOME_DIR"
         checkTimeoutMs: 400
+
+        onPrepareToLock: stage.prepareCount++
 
         onAboutToLock: {
             stage.aboutToLockCount++
@@ -337,6 +340,42 @@ PREFS_PROPS
             check("passwords never in commands or files",
                   everything.indexOf("correct horse") < 0 && everything.indexOf("nope") < 0, "")
             check("only one PAM conversation at a time", FakePam.maxActive <= 1, FakePam.maxActive)
+
+            // ---- an open island closes and settles first (Control Centre > Lock) ----------
+            stage.prepareCount = 0
+            stage.aboutToLockCount = 0
+            lockManager.settleFrameMs = 60
+            lockManager.islandBusy = true
+            check("open island: lock accepted", lockManager.lock() === true, lockManager.lastError)
+            check("open island: asked to close first", stage.prepareCount === 1 && lockManager.preparing, stage.prepareCount)
+            check("open island: not locked yet", !lock.locked && lockManager.phase === "unlocked", lockManager.phase)
+            check("open island: a second press does not start again", lockManager.lock() === true && stage.prepareCount === 1, stage.prepareCount)
+        } },
+        { wait: 120, run: () => {
+            check("open island: waits while it is still moving", !lock.locked && lockManager.preparing, lockManager.phase)
+            lockManager.islandBusy = false
+        } },
+        { wait: 20, run: () => {
+            check("closed island: one more moment for the screen", !lock.locked, lockManager.phase)
+        } },
+        { wait: 90, run: () => {
+            check("closed island: then locks", lock.locked && lockManager.phase !== "unlocked" && !lockManager.preparing, lockManager.phase)
+            check("closed island: geometry taken after closing", stage.aboutToLockCount === 1, stage.aboutToLockCount)
+            lock.compositorUnlock()
+
+            // ---- an island that never settles is locked anyway -------------------------
+            lockManager.prepareTimeoutMs = 150
+            lockManager.islandBusy = true
+            lockManager.lock()
+        } },
+        { wait: 80, run: () => {
+            check("stuck island: still waiting", !lock.locked && lockManager.preparing, lockManager.phase)
+        } },
+        { wait: 150, run: () => {
+            check("stuck island: locked after the time limit", lock.locked && !lockManager.preparing, lockManager.phase)
+            lockManager.islandBusy = false
+            lock.compositorUnlock()
+            check("nothing waiting at the end", !lockManager.preparing && lockManager.phase === "unlocked", lockManager.phase)
         } }
     ]
     property int index: -1
