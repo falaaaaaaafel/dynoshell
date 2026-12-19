@@ -476,6 +476,11 @@ PanelWindow {
         path: panel.configDirectory + "/export.json"
 
         atomicWrites: true
+
+        // Reported only once the file is really written (or not).
+        onSaved: configBackend.report("Exported to " + exportFile.path + ".", false)
+        onSaveFailed: error =>
+            configBackend.report("Could not write " + exportFile.path + ": " + FileViewError.toString(error) + ".", true)
     }
 
     Process {
@@ -987,6 +992,8 @@ PanelWindow {
             id: settingsWindow
 
             anchors.fill: parent
+
+            open: panel.settingsWindowOpen
 
             settings: appSettings
             preferences: userPreferences

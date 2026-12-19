@@ -20,6 +20,9 @@ Item {
     implicitHeight: controls.implicitHeight
     height: implicitHeight
 
+    // Dimmed while the setting has no effect (the page turns it off).
+    opacity: enabled ? 1 : 0.45
+
     readonly property real progress:
         maximum > minimum
         ? Math.max(
@@ -174,6 +177,10 @@ Item {
                 anchors.fill: parent
 
                 cursorShape: Qt.PointingHandCursor
+
+                // A sideways drag belongs to the slider, not to the page
+                // scrolling underneath it.
+                preventStealing: true
 
                 onPressed: mouse =>
                     root.updateFromPosition(mouse.x)

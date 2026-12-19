@@ -39,4 +39,24 @@ check(() => assert.equal(m.isActive(600, 500, -1), false));
 
 check(() => assert.equal(m.minutesOfDay(new Date(2026, 11, 18, 13, 7)), 13 * 60 + 7));
 
+// formatTime / normalizeTime: what the Settings page stores for typed text.
+check(() => assert.equal(m.formatTime(0), '00:00'));
+check(() => assert.equal(m.formatTime(425), '07:05'));
+check(() => assert.equal(m.formatTime(1439), '23:59'));
+for (const bad of [-1, 1440, 12.5, NaN, Infinity, '600', null, undefined])
+    check(() => assert.equal(m.formatTime(bad), '', `formatTime(${bad})`));
+check(() => assert.equal(m.normalizeTime('7:00'), '07:00'));
+check(() => assert.equal(m.normalizeTime(' 22:30 '), '22:30'));
+for (const bad of ['', '24:00', '7', '7:0', 'noon', '12:60'])
+    check(() => assert.equal(m.normalizeTime(bad), '', `normalizeTime(${bad})`));
+
+// Every stored time passes the settings file's own check, so it is not
+// replaced by the default at the next start.
+const schema = load('components/data/ConfigSchema.js').SCHEMA;
+for (const key of ['dndScheduleStart', 'dndScheduleEnd']) {
+    const pattern = new RegExp(schema.find(entry => entry.k === key).pattern);
+    for (let minutes = 0; minutes < 24 * 60; minutes += 7)
+        check(() => assert.ok(pattern.test(m.normalizeTime(m.formatTime(minutes).replace(/^0/, ''))), `${key} ${minutes}`));
+}
+
 console.log(`DndSchedule tests passed (${cases} cases).`);

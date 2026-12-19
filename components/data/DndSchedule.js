@@ -19,6 +19,23 @@ function parseTime(text) {
     return hours * 60 + minutes
 }
 
+// 1350 -> "22:30"; "" when not a minute of the day.
+function formatTime(minutes) {
+    if (typeof minutes !== "number" || !isFinite(minutes) || minutes < 0 || minutes >= 24 * 60 || Math.floor(minutes) !== minutes)
+        return ""
+
+    var hours = Math.floor(minutes / 60)
+    var rest = minutes % 60
+
+    return (hours < 10 ? "0" : "") + hours + ":" + (rest < 10 ? "0" : "") + rest
+}
+
+// What the settings file stores for a typed time: "7:00" -> "07:00".
+// "" when the text is not a valid time.
+function normalizeTime(text) {
+    return formatTime(parseTime(text))
+}
+
 function minutesOfDay(date) {
     return date.getHours() * 60 + date.getMinutes()
 }

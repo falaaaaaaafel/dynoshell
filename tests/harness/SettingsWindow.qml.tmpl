@@ -13,6 +13,8 @@ Item {
     width: 900
     height: 760
     signal finished()
+    // A real mouse click at window coordinates (qt_runner.py sends it).
+    signal clickRequested(real x, real y)
 
     QtObject {
         id: prefs
@@ -67,12 +69,18 @@ PREFS_PROPS
         property string status: ""
         property bool statusIsError: false
         property var profileNames: []
-        function report(message, isError) {}
+        property var reports: []
+        property var deleted: []
+        property var saved: []
+        property bool saveSucceeds: true
+        property int exports: 0
+        property int resets: 0
+        function report(message, isError) { reports = reports.concat([message]) }
         function applyProfile(name) {}
-        function deleteProfile(name) {}
-        function saveProfile(name) { return true }
-        function exportNow() {}
-        function resetToDefaults() {}
+        function deleteProfile(name) { deleted = deleted.concat([name]) }
+        function saveProfile(name) { saved = saved.concat([name]); return saveSucceeds }
+        function exportNow() { exports++ }
+        function resetToDefaults() { resets++ }
     }
 
     QtObject {
@@ -82,7 +90,8 @@ PREFS_PROPS
         property string mutedAppsText: '["Slack"]'
         property var notifications: [{ app: "Mail" }, { app: "slack" }, { app: "Files" }]
         property var toggled: []
-        function checkMakoConfig() {}
+        property int checks: 0
+        function checkMakoConfig() { checks++ }
         function installMakoConfig() {}
         function toggleMuteApp(name) { toggled = toggled.concat([name]) }
     }
@@ -424,6 +433,26 @@ PREFS_PROPS
     }
 
     function has(text) { return win.findItem(win.pageItem, text) !== null }
+
+    // Scrolls `item` into view and clicks (a real mouse click) a few pixels
+    // inside its top-left corner.
+    function clickOn(item) {
+        const top = item.mapToItem(win.pageItem, 0, 0).y
+        win.pageView.contentY = Math.max(0, Math.min(win.pageView.contentHeight - win.pageView.height, top - 20))
+        const point = item.mapToItem(null, 4, 4)
+        stage.clickRequested(point.x, point.y)
+    }
+
+    // Types into a settings text field as a user would: focus, then text.
+    function typeIn(field, text) {
+        const box = stage.inputIn(field)
+        box.forceActiveFocus()
+        box.text = text
+        return box
+    }
+
+    property var typedBox: null
+    property var workRow: null
 
     readonly property var scenarios: [
         { name: "old page id 'general' opens Island", run: () => { win.openPage("general"); return { ok: win.currentPage === "island", detail: win.currentPage } } },
@@ -1063,7 +1092,194 @@ PREFS_PROPS
             win.openPage("network")
             const networkOk = win.pageItem !== null && win.findItem(stage.rowOf("enp1s0"), "Details") === null
             win.networkDetailsManager = netDetails
-            return { ok: noButton && vpnNote && networkOk, detail: [noButton, vpnNote, networkOk].join(",") } } }
+            return { ok: noButton && vpnNote && networkOk, detail: [noButton, vpnNote, networkOk].join(",") } } },
+        // ---- R29: Settings bug fixes ------------------------------------
+        { name: "R29: a quiet-hours time is stored as HH:MM (7:30 becomes 07:30)", run: () => {
+            win.openPage("notifications")
+            const field = win.findItem(win.pageItem, "Schedule starts at")
+            const box = stage.typeIn(field, "7:30")
+            box.editingFinished()
+            return { ok: prefs.dndScheduleStart === "07:30" && box.text === "07:30" && field.problem === "",
+                     detail: prefs.dndScheduleStart + "/" + box.text + "/" + field.problem } } },
+        { name: "R29: an invalid quiet-hours time is refused with a message and kept for correcting", run: () => {
+            const field = win.findItem(win.pageItem, "Schedule starts at")
+            const box = stage.typeIn(field, "25:00")
+            box.editingFinished()
+            return { ok: prefs.dndScheduleStart === "07:30" && box.text === "25:00"
+                         && field.problem === "\"25:00\" is not a time. Use 24-hour HH:MM, for example 22:00.",
+                     detail: prefs.dndScheduleStart + "/" + box.text + "/" + field.problem } } },
+        { name: "R29: typing the stored time again clears the message", run: () => {
+            const field = win.findItem(win.pageItem, "Schedule starts at")
+            const box = stage.typeIn(field, "07:30")
+            box.editingFinished()
+            const cleared = field.problem === "" && prefs.dndScheduleStart === "07:30"
+            // The same time typed the short way is shown tidied, though
+            // nothing new is stored.
+            stage.typeIn(field, "7:30").editingFinished()
+            return { ok: cleared && box.text === "07:30", detail: cleared + "/" + box.text } } },
+        { name: "R29: an empty quiet-hours time is refused too", run: () => {
+            const field = win.findItem(win.pageItem, "Schedule ends at")
+            const box = stage.typeIn(field, "")
+            box.editingFinished()
+            const refused = field.problem !== "" && prefs.dndScheduleEnd === "07:00"
+            stage.typeIn(field, "07:00").editingFinished()
+            return { ok: refused && field.problem === "", detail: refused + "/" + field.problem } } },
+        { name: "R29: clicking empty page space keeps what was typed (no Enter needed)", run: () => {
+            const field = win.findItem(win.pageItem, "Schedule ends at")
+            stage.typedBox = stage.typeIn(field, "6:15")
+            const focused = stage.typedBox.activeFocus
+            stage.clickOn(win.findItem(win.pageItem, "Quiet hours"))
+            return { ok: focused && prefs.dndScheduleEnd === "06:15" && !stage.typedBox.activeFocus,
+                     detail: focused + "/" + prefs.dndScheduleEnd + "/" + stage.typedBox.activeFocus } } },
+        { name: "R29: opening another page keeps what was typed", wait: 100, run: () => {
+            win.openPage("weather")
+            stage.typeIn(win.findItem(win.pageItem, "Location"), "Bandung")
+            win.openPage("about")
+            return { ok: prefs.weatherLocationName === "Bandung", detail: prefs.weatherLocationName } } },
+        { name: "R29: a sidebar click keeps what was typed", wait: 100, run: () => {
+            win.openPage("weather")
+            stage.typeIn(win.findItem(win.pageItem, "Location"), "Surabaya")
+            const nav = win.findItem(win, "Appearance")
+            if (!nav) return { ok: false, detail: "no Appearance in the sidebar" }
+            const point = nav.mapToItem(null, 4, 4)
+            stage.clickRequested(point.x, point.y)
+            return { ok: prefs.weatherLocationName === "Surabaya" && win.currentPage === "appearance",
+                     detail: prefs.weatherLocationName + "/" + win.currentPage } } },
+        { name: "R29: closing the window keeps what was typed", wait: 100, run: () => {
+            win.openPage("weather")
+            stage.typeIn(win.findItem(win.pageItem, "Location"), "Medan")
+            win.open = false
+            const kept = prefs.weatherLocationName === "Medan"
+            win.open = true
+            return { ok: kept, detail: prefs.weatherLocationName } } },
+        { name: "R29: a closed window unloads its page, so a Wi-Fi scan stops", wait: 100, run: () => {
+            win.openPage("wifi")
+            return { ok: true, detail: "" } } },
+        { name: "R29: a closed window unloads its page, so a Wi-Fi scan stops (check)", wait: 100, run: () => {
+            const scanning = connectivity.wifiScanning === true
+            win.open = false
+            const unloaded = win.pageItem === null && connectivity.wifiScanning === false
+            win.open = true
+            const back = win.pageItem !== null && win.currentPage === "wifi" && connectivity.wifiScanning === true
+            return { ok: scanning && unloaded && back, detail: [scanning, unloaded, back].join(",") } } },
+        { name: "R29: closing the window forgets the search", run: () => {
+            win.searchBox.text = "volume"
+            win.open = false
+            const cleared = win.searchBox.text === ""
+            win.open = true
+            return { ok: cleared, detail: win.searchBox.text } } },
+        { name: "R29: a one-letter country code is refused with a message", wait: 60, run: () => {
+            win.openPage("weather")
+            const before = prefs.weatherCountryCode
+            const field = win.findItem(win.pageItem, "Country code")
+            stage.typeIn(field, "D").editingFinished()
+            return { ok: prefs.weatherCountryCode === before && field.problem.indexOf("is not a two-letter country code") > 0,
+                     detail: prefs.weatherCountryCode + "/" + field.problem } } },
+        { name: "R29: a two-letter country code is stored in capitals, and empty means worldwide", run: () => {
+            const field = win.findItem(win.pageItem, "Country code")
+            const box = stage.typeIn(field, "de")
+            box.editingFinished()
+            const upper = prefs.weatherCountryCode === "DE" && box.text === "DE" && field.problem === ""
+            stage.typeIn(field, "").editingFinished()
+            const empty = prefs.weatherCountryCode === ""
+            stage.typeIn(field, "ID").editingFinished()
+            return { ok: upper && empty, detail: upper + "/" + empty } } },
+        { name: "R29: Reset to defaults asks first and changes nothing until confirmed", wait: 60, run: () => {
+            win.openPage("config")
+            win.findItem(win.pageItem, "Reset to defaults").clicked()
+            const asked = configManager.resets === 0 && stage.has("Reset everything") && !stage.has("Reset to defaults")
+            win.findItem(win.pageItem, "Cancel").clicked()
+            const cancelled = configManager.resets === 0 && stage.has("Reset to defaults")
+            win.findItem(win.pageItem, "Reset to defaults").clicked()
+            win.findItem(win.pageItem, "Reset everything").clicked()
+            return { ok: asked && cancelled && configManager.resets === 1 && stage.has("Reset to defaults"),
+                     detail: [asked, cancelled, configManager.resets].join(",") } } },
+        { name: "R29: deleting a profile asks first, and Keep keeps it", wait: 80, run: () => {
+            configManager.profileNames = ["Work"]
+            return { ok: true, detail: "" } } },
+        { name: "R29: deleting a profile asks first, and Keep keeps it (check)", wait: 40, run: () => {
+            stage.workRow = win.findItem(win.pageItem, "Work")
+            if (!stage.workRow) return { ok: false, detail: "no Work row" }
+            const row = stage.workRow.parent
+            win.findItem(row, "Delete").clicked()
+            const asked = configManager.deleted.length === 0 && win.findItem(row, "Delete \"Work\"?") !== null
+            win.findItem(row, "Keep").clicked()
+            const kept = configManager.deleted.length === 0 && win.findItem(row, "Apply") !== null
+            win.findItem(row, "Delete").clicked()
+            win.findItem(row, "Delete profile").clicked()
+            return { ok: asked && kept && configManager.deleted.join() === "Work",
+                     detail: [asked, kept, configManager.deleted.join()].join(",") } } },
+        { name: "R29: a profile is saved with the Save profile button and the name is cleared", run: () => {
+            const field = win.findItem(win.pageItem, "Save current settings as")
+            const button = win.findItem(win.pageItem, "Save profile")
+            if (!field || !button) return { ok: false, detail: "missing field or button" }
+            const disabledWhenEmpty = !button.enabled
+            const box = stage.typeIn(field, "  Home ")
+            button.clicked()
+            return { ok: disabledWhenEmpty && configManager.saved.join() === "Home" && box.text === "",
+                     detail: [disabledWhenEmpty, configManager.saved.join(), box.text].join(",") } } },
+        { name: "R29: Enter saves a profile; leaving the field does not", run: () => {
+            const field = win.findItem(win.pageItem, "Save current settings as")
+            const box = stage.typeIn(field, "Night")
+            box.editingFinished()
+            const notOnLeave = configManager.saved.length === 1 && box.text === "Night"
+            box.accepted()
+            return { ok: notOnLeave && configManager.saved.join() === "Home,Night" && box.text === "",
+                     detail: [notOnLeave, configManager.saved.join(), box.text].join(",") } } },
+        { name: "R29: a refused profile name stays in the field", run: () => {
+            configManager.saveSucceeds = false
+            const field = win.findItem(win.pageItem, "Save current settings as")
+            const box = stage.typeIn(field, "Bad/Name")
+            box.accepted()
+            configManager.saveSucceeds = true
+            const kept = box.text === "Bad/Name"
+            stage.typeIn(field, "")
+            return { ok: kept, detail: box.text } } },
+        { name: "R29: Export leaves the result message to the shell (no early success)", run: () => {
+            configManager.reports = []
+            win.findItem(win.pageItem, "Export").clicked()
+            return { ok: configManager.exports === 1 && configManager.reports.length === 0,
+                     detail: configManager.exports + "/" + configManager.reports.join("|") } } },
+        { name: "R29: About shows the real settings folder", wait: 60, run: () => {
+            win.openPage("about")
+            return { ok: stage.has("Preferences are stored in /cfg/settings.json."), detail: "" } } },
+        { name: "R29: the Mako config is checked each time the Notifications page opens", wait: 60, run: () => {
+            const before = notifications.checks
+            win.openPage("notifications")
+            const once = notifications.checks === before + 1
+            win.openPage("about"); win.openPage("notifications")
+            return { ok: once && notifications.checks === before + 2, detail: before + "->" + notifications.checks } } },
+        { name: "R29: a switch grows with a long description and never overlaps the next row", run: () => {
+            const toggle = win.findItem(win.pageItem, "Do Not Disturb schedule")
+            const text = toggle.children[0]
+            return { ok: toggle.height >= text.implicitHeight + 16 && toggle.height >= 48,
+                     detail: toggle.height + "/" + text.implicitHeight } } },
+        { name: "R29: a slider keeps a sideways drag inside a scrolling page", wait: 60, run: () => {
+            win.openPage("shadow")
+            const slider = win.findItem(win.pageItem, "Opacity")
+            const findArea = item => { for (let i = 0; i < item.children.length; ++i) { const c = item.children[i]; if (c.preventStealing !== undefined) return c; const d = findArea(c); if (d) return d } return null }
+            const area = findArea(slider)
+            return { ok: area !== null && area.preventStealing === true, detail: "" + (area && area.preventStealing) } } },
+        { name: "R29: shadow sliders are dimmed and locked while shadows are off", run: () => {
+            const slider = win.findItem(win.pageItem, "Blur")
+            prefs.shadowEnabled = false
+            const off = !slider.enabled && slider.opacity < 1
+            prefs.shadowEnabled = true
+            return { ok: off && slider.enabled && slider.opacity === 1, detail: off + "/" + slider.enabled } } },
+        { name: "R29: speed and preset are dimmed while animations are off", wait: 60, run: () => {
+            win.openPage("animation")
+            const slider = win.findItem(win.pageItem, "Animation speed")
+            prefs.animationsEnabled = false
+            const off = !slider.enabled
+            prefs.animationsEnabled = true
+            return { ok: off && slider.enabled, detail: off + "/" + slider.enabled } } },
+        { name: "R29: a preset from an older file that has no button is explained", run: () => {
+            const before = prefs.motionPreset
+            prefs.motionPreset = "reduced-motion"
+            const shown = stage.has("The current preset turns animations off. Pick a preset above to turn them back on.")
+            prefs.motionPreset = before
+            const hidden = !stage.has("The current preset turns animations off. Pick a preset above to turn them back on.")
+            return { ok: shown && hidden, detail: shown + "/" + hidden } } }
     ]
 
 

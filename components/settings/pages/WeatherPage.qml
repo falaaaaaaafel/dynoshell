@@ -10,6 +10,9 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
+    // What is wrong with the typed country code; empty when it is fine.
+    property string countryProblem: ""
+
     SettingsSection {
         settings: root.settings
         heading: "Place"
@@ -37,9 +40,19 @@ Column {
         maximumLength: 2
 
         value: root.preferences.weatherCountryCode
+        problem: root.countryProblem
 
-        onValueEdited: nextValue =>
+        // Two letters or nothing, like the settings file accepts; anything
+        // else would be replaced by the default at the next start.
+        onValueEdited: nextValue => {
+            if (!/^([A-Za-z]{2})?$/.test(nextValue)) {
+                root.countryProblem = "\"" + nextValue + "\" is not a two-letter country code, for example DE or US. Leave it empty to search worldwide."
+                return
+            }
+
+            root.countryProblem = ""
             root.preferences.weatherCountryCode = nextValue.toUpperCase()
+        }
     }
 
     SettingsSection {

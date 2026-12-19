@@ -94,6 +94,12 @@ page area. It knows no setting. Which pages exist, their group, icon, subtitle a
 `SettingsCatalog.js` (pure, unit-tested); each page is one file in `pages/` that owns its controls
 (`required property var settings` and `preferences`, plus a service only where it needs one).
 
+The shell hides the window around the frame, so it tells the frame with `open`. Only the open page is loaded, and only
+while the window is open: closing it first takes focus from any text field (its text is saved), then unloads the page,
+whose `Component.onDestruction` stops what it started (Wi-Fi and Bluetooth scans, connection details). A text field
+saves on Enter or when it loses focus; a click on empty page space, a page change and closing all take its focus.
+A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
+
 * Groups: **Personalise** (Appearance, Island, Popups), **Connections** (Wi-Fi, Bluetooth, Network),
   **System** (Sound & Display, Notifications, Control Centre,
   Keyboard, Date & Time, Power, System Info, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
