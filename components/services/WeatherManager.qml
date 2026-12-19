@@ -102,7 +102,7 @@ QtObject {
         )
 
         if (url === "") {
-            root.fail("Set a location in Settings > Popups.")
+            root.fail("Set a location in Settings > Weather.")
             return
         }
 

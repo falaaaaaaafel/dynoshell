@@ -1,6 +1,6 @@
 # Operating-system logos
 
-Each `<id>.svg` in this directory is selectable in **Settings > General** and
+Each `<id>.svg` in this directory is selectable in **Settings > Appearance** and
 listed in `components/data/OsLogoCatalog.js`.
 
 ## Format

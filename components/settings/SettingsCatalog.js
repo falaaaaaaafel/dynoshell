@@ -1,0 +1,275 @@
+.pragma library
+
+// The structure of the Settings window: which groups and pages exist, and
+// what can be found by searching. Pure data and pure functions, unit-tested.
+//
+// A page is one QML file in components/settings/pages/ (its `component`).
+// An entry names one thing on a page. `title` must match the `title` (or
+// the text or label) of the item on that page, because the window scrolls to
+// the item with that name; an entry with `top: true` opens the page at its
+// top instead (use it for things that have no single item, such as the rows
+// of the shortcuts list).
+
+var GROUPS = [
+    { id: "personalise", label: "Personalise" },
+    { id: "system", label: "System" },
+    { id: "advanced", label: "Advanced" }
+]
+
+var PAGES = [
+    { id: "appearance", group: "personalise", label: "Appearance", icon: "appearance",
+      component: "AppearancePage",
+      subtitle: "Light or dark, accent colour and the logo on the Island." },
+    { id: "island", group: "personalise", label: "Island", icon: "island",
+      component: "IslandPage",
+      subtitle: "Position, spacing and what the idle Island shows." },
+    { id: "popups", group: "personalise", label: "Popups", icon: "popups",
+      component: "PopupPage",
+      subtitle: "How far popups sit from the Island and how wide they are." },
+
+    { id: "sound", group: "system", label: "Sound & Display", icon: "sound",
+      component: "SoundPage",
+      subtitle: "Volume and screen brightness." },
+    { id: "notifications", group: "system", label: "Notifications", icon: "notifications",
+      component: "NotificationsPage",
+      subtitle: "Banners, Mako and the Do Not Disturb schedule." },
+    { id: "controlcentre", group: "system", label: "Control Centre", icon: "controlcentre",
+      component: "ControlCentrePage",
+      subtitle: "Media card, Caffeine and clipboard history." },
+    { id: "keybindings", group: "system", label: "Keyboard", icon: "keybindings",
+      component: "KeybindingsPage",
+      subtitle: "Shortcuts that open the Island's popups." },
+    { id: "weather", group: "system", label: "Weather", icon: "weather",
+      component: "WeatherPage",
+      subtitle: "Location and units." },
+
+    { id: "animation", group: "advanced", label: "Animation", icon: "animation",
+      component: "AnimationPage",
+      subtitle: "Motion, speed and low-resource mode." },
+    { id: "shadow", group: "advanced", label: "Shadows", icon: "shadow",
+      component: "ShadowPage",
+      subtitle: "The soft shadow under the Island and popups." },
+    { id: "config", group: "advanced", label: "Backup & Reset", icon: "backup",
+      component: "ConfigPage",
+      subtitle: "Profiles, export and import, and reset to defaults." },
+    { id: "about", group: "advanced", label: "About", icon: "about",
+      component: "AboutPage",
+      subtitle: "Version, detected programs and where settings are stored." }
+]
+
+// Page ids used before the window was reorganised.
+var LEGACY_PAGES = {
+    general: "island",
+    idle: "island"
+}
+
+var ENTRIES = [
+    // Appearance
+    { page: "appearance", title: "Appearance mode", keywords: "dark light theme night day auto system" },
+    { page: "appearance", title: "Accent theme", keywords: "colour color accent palette blue green pink amber purple" },
+    { page: "appearance", title: "Operating System Logo", keywords: "logo os distro arch fedora ubuntu apple windows icon" },
+    { page: "appearance", title: "Colours from the artwork", keywords: "colors cover album art media accent music" },
+
+    // Island
+    { page: "island", title: "Island top offset", keywords: "position top edge distance margin" },
+    { page: "island", title: "Window spacing", keywords: "gap spacing windows hyprland" },
+    { page: "island", title: "Hover magnification", keywords: "hover grow zoom scale bigger" },
+    { page: "island", title: "Vertical content inset", keywords: "padding inset height" },
+    { page: "island", title: "Volume and brightness HUD", keywords: "hud overlay level indicator volume brightness" },
+    { page: "island", title: "Mini media player", keywords: "music player idle media song" },
+    { page: "island", title: "Cover padding", keywords: "artwork album cover round" },
+    { page: "island", title: "Date spacing", keywords: "clock date time layout" },
+
+    // Popups
+    { page: "popups", title: "Dashboard gap", keywords: "distance spacing" },
+    { page: "popups", title: "Spotlight gap", keywords: "distance spacing search launcher" },
+    { page: "popups", title: "Dashboard width", keywords: "size wide" },
+    { page: "popups", title: "Match Pill Module width", keywords: "size pill module same" },
+    { page: "popups", title: "Spotlight width", keywords: "size wide search launcher" },
+
+    // Sound & Display
+    { page: "sound", title: "Volume", keywords: "sound audio speaker loudness mute output" },
+    { page: "sound", title: "Mute", keywords: "silence quiet sound off audio" },
+    { page: "sound", title: "Brightness", keywords: "screen display monitor backlight dim ddc" },
+
+    // Notifications
+    { page: "notifications", title: "Hide Mako's own banners", keywords: "mako duplicate twice banner popup" },
+    { page: "notifications", title: "Do Not Disturb schedule", keywords: "dnd quiet night silent mute schedule" },
+    { page: "notifications", title: "Schedule starts at", keywords: "dnd quiet time start night" },
+    { page: "notifications", title: "Schedule ends at", keywords: "dnd quiet time end morning midnight" },
+
+    // Control Centre
+    { page: "controlcentre", title: "Large media card", keywords: "music artwork blur cover player" },
+    { page: "controlcentre", title: "Caffeine turns itself off after", keywords: "caffeine sleep idle inhibit stay awake timer" },
+    { page: "controlcentre", title: "Record clipboard history", keywords: "clipboard copy paste history privacy password record" },
+
+    // Keyboard
+    { page: "keybindings", title: "Keyboard shortcuts", keywords: "keybindings hotkeys bind super key spotlight dashboard control centre", top: true },
+    { page: "keybindings", title: "Use suggested", keywords: "default shortcuts suggested" },
+
+    // Weather
+    { page: "weather", title: "Location", keywords: "city place where" },
+    { page: "weather", title: "Country code", keywords: "country region iso" },
+    { page: "weather", title: "Temperature", keywords: "celsius fahrenheit degrees unit" },
+    { page: "weather", title: "Wind speed", keywords: "kmh mph knots unit" },
+
+    // Animation
+    { page: "animation", title: "Enable animations", keywords: "motion transitions on off" },
+    { page: "animation", title: "Reduced motion", keywords: "accessibility less movement" },
+    { page: "animation", title: "Low resource mode", keywords: "battery performance slow computer light effects" },
+    { page: "animation", title: "Animation speed", keywords: "faster slower duration" },
+    { page: "animation", title: "Motion preset", keywords: "spring bounce smooth snappy style" },
+
+    // Shadows
+    { page: "shadow", title: "Enable shadows", keywords: "drop shadow on off" },
+    { page: "shadow", title: "Opacity", keywords: "shadow strength transparent" },
+    { page: "shadow", title: "Blur", keywords: "shadow soft radius" },
+    { page: "shadow", title: "Spread", keywords: "shadow size grow" },
+    { page: "shadow", title: "Horizontal offset", keywords: "shadow x move" },
+    { page: "shadow", title: "Vertical offset", keywords: "shadow y move" },
+
+    // Backup & Reset
+    { page: "config", title: "Profiles", keywords: "preset save apply load configuration" },
+    { page: "config", title: "Save current settings as", keywords: "profile name store snapshot" },
+    { page: "config", title: "Backup", keywords: "export import file json copy" },
+    { page: "config", title: "Reset to defaults", keywords: "factory restore reset clear" },
+
+    // About
+    { page: "about", title: "About DynoShell", keywords: "version license info", top: true }
+]
+
+// ---------------------------------------------------------------------------
+
+function groups() {
+    return GROUPS.map(function (g) {
+        return { id: g.id, label: g.label }
+    })
+}
+
+function pages() {
+    return PAGES.slice()
+}
+
+function pageIds() {
+    return PAGES.map(function (p) { return p.id })
+}
+
+function page(id) {
+    for (var i = 0; i < PAGES.length; i++)
+        if (PAGES[i].id === id)
+            return PAGES[i]
+
+    return null
+}
+
+function pagesInGroup(groupId) {
+    return PAGES.filter(function (p) { return p.group === groupId })
+}
+
+// A page id that exists: a current id stays, an old id maps to its new home,
+// anything else opens the first page.
+function canonicalPage(id) {
+    var key = String(id === undefined || id === null ? "" : id)
+
+    if (page(key))
+        return key
+
+    if (Object.prototype.hasOwnProperty.call(LEGACY_PAGES, key))
+        return LEGACY_PAGES[key]
+
+    return PAGES[0].id
+}
+
+function entries() {
+    return ENTRIES.slice()
+}
+
+function words(text) {
+    return String(text || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\u00c0-\uffff]+/g, " ")
+        .split(" ")
+        .filter(function (w) { return w !== "" })
+}
+
+// Every page is itself searchable by its name.
+function searchIndex() {
+    var index = []
+
+    PAGES.forEach(function (p) {
+        index.push({
+            page: p.id,
+            title: p.label,
+            keywords: p.subtitle,
+            top: true
+        })
+    })
+
+    return index.concat(ENTRIES)
+}
+
+// Matches when every typed word starts a word of the title, the page name or
+// the keywords. Better matches (the title starts with the text, the whole text
+// is in the title) come first; then shorter titles; then the catalogue order.
+// Returns [{ page, pageLabel, title, top }], at most `limit`.
+function search(query, limit) {
+    var typed = words(query)
+    var max = limit > 0 ? limit : 8
+
+    if (typed.length === 0)
+        return []
+
+    var wanted = typed.join(" ")
+    var found = []
+    var order = 0
+
+    searchIndex().forEach(function (entry) {
+        var owner = page(entry.page)
+        var titleWords = words(entry.title)
+        var allWords = titleWords
+            .concat(words(owner.label))
+            .concat(words(entry.keywords))
+
+        var matches = typed.every(function (t) {
+            return allWords.some(function (w) { return w.indexOf(t) === 0 })
+        })
+
+        order++
+
+        if (!matches)
+            return
+
+        var title = titleWords.join(" ")
+        var score = 3
+
+        if (title === wanted)
+            score = 0
+        else if (title.indexOf(wanted) === 0)
+            score = 1
+        else if (title.indexOf(wanted) >= 0)
+            score = 2
+
+        found.push({ score: score, length: title.length, order: order, entry: entry, owner: owner })
+    })
+
+    found.sort(function (a, b) {
+        if (a.score !== b.score)
+            return a.score - b.score
+
+        // Equal title matches: the shorter title is the closer one. Matches that
+        // only came from keywords keep the catalogue order.
+        if (a.score < 3 && a.length !== b.length)
+            return a.length - b.length
+
+        return a.order - b.order
+    })
+
+    return found.slice(0, max).map(function (f) {
+        return {
+            page: f.entry.page,
+            pageLabel: f.owner.label,
+            title: f.entry.title,
+            top: f.entry.top === true
+        }
+    })
+}

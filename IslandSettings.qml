@@ -734,7 +734,7 @@ QtObject {
     // WEATHER POPUP SETTINGS
     // =================================
 
-    // Control Centre automation (persisted, edited in Settings > Popups).
+    // Notification schedule and Caffeine timer (persisted, edited in Settings > Notifications and Control Centre).
     property bool dndScheduleEnabled: root.preferences.dndScheduleEnabled
     property string dndScheduleStart: root.preferences.dndScheduleStart
     property string dndScheduleEnd: root.preferences.dndScheduleEnd
@@ -742,7 +742,7 @@ QtObject {
     // 0 = keep Caffeine on until it is switched off.
     property int caffeineAutoStopMinutes: root.preferences.caffeineAutoStopMinutes
 
-    // Location, units (persisted preferences, edited in Settings > Popups).
+    // Location, units (persisted preferences, edited in Settings > Weather).
     // An empty country code searches worldwide.
     property string weatherLocationName:
         root.preferences.weatherLocationName

@@ -10,13 +10,49 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
-        text: "Idle & Layout"
-        color: root.settings.popupColors.common.text
-        font.pixelSize: 20
-        font.weight: Font.Medium
+    SettingsSection {
+        settings: root.settings
+        heading: "Position and spacing"
+    }
+
+    SettingsSlider {
+        settings: root.settings
+
+        title: "Island top offset"
+        description: "Distance between the Island and the top edge."
+
+        value: root.preferences.topOffset
+
+        minimum: 8
+        maximum: 48
+        stepSize: 1
+        unit: " px"
+
+        onValueEdited: value =>
+            root.preferences.topOffset = Math.round(value)
+    }
+
+    SettingsSlider {
+        settings: root.settings
+
+        title: "Window spacing"
+        description: "Distance between the Island and tiled application windows."
+
+        value: root.preferences.idleWindowGap
+
+        minimum: 0
+        maximum: 32
+        stepSize: 1
+        unit: " px"
+
+        onValueEdited: value =>
+            root.preferences.idleWindowGap = Math.round(value)
+    }
+
+    SettingsSection {
+        settings: root.settings
+        heading: "Idle display"
+        description: "What the Island shows while nothing is open."
     }
 
     SettingsSlider {
@@ -75,18 +111,6 @@ Column {
 
         onValueEdited: value =>
             root.preferences.idleMediaMiniEnabled = value
-    }
-
-    SettingsToggle {
-        settings: root.settings
-
-        title: "Colours from the artwork"
-        description: "While a track is playing, the system accent follows the colour of its cover. It returns to your accent theme when nothing plays."
-
-        value: root.preferences.mediaAccentEnabled
-
-        onValueEdited: value =>
-            root.preferences.mediaAccentEnabled = value
     }
 
     SettingsSlider {

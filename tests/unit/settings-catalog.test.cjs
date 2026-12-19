@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const load = require('./_load.cjs');
+
+const m = load('components/settings/SettingsCatalog.js');
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const root = path.join(__dirname, '../..');
+let cases = 0;
+const check = (fn) => { fn(); cases++; };
+
+const pageFile = (p) => path.join(root, 'components/settings/pages', p.component + '.qml');
+
+// ---- structure ------------------------------------------------------------
+
+check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'system', 'advanced']));
+check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
+check(() => assert.equal(m.pages().length, 12));
+
+for (const p of m.pages()) {
+    check(() => assert.ok(m.groups().some((g) => g.id === p.group), `${p.id}: group exists`));
+    check(() => assert.ok(p.label && p.subtitle, `${p.id}: has a label and subtitle`));
+    check(() => assert.ok(fs.existsSync(pageFile(p)), `${p.id}: ${p.component}.qml exists`));
+    check(() => assert.ok(
+        fs.existsSync(path.join(root, 'assets/icons/settings', p.icon + '.svg')), `${p.id}: icon ${p.icon} exists`));
+    check(() => assert.equal(m.page(p.id).component, p.component));
+}
+
+for (const g of m.groups())
+    check(() => assert.ok(m.pagesInGroup(g.id).length > 0, `${g.id}: not empty`));
+
+check(() => assert.equal(m.page('nope'), null));
+
+// Every page file is used by exactly one page, and every page file is a page.
+const files = fs.readdirSync(path.join(root, 'components/settings/pages'))
+    .filter((f) => f.endsWith('Page.qml')).map((f) => f.replace('.qml', '')).sort();
+check(() => assert.deepEqual(files, plain(m.pages().map((p) => p.component).sort())));
+
+// ---- old ids --------------------------------------------------------------
+
+check(() => assert.equal(m.canonicalPage('about'), 'about'));
+check(() => assert.equal(m.canonicalPage('general'), 'island'));
+check(() => assert.equal(m.canonicalPage('idle'), 'island'));
+check(() => assert.equal(m.canonicalPage('unknown'), m.pages()[0].id));
+check(() => assert.equal(m.canonicalPage(''), m.pages()[0].id));
+check(() => assert.equal(m.canonicalPage(undefined), m.pages()[0].id));
+check(() => assert.equal(m.canonicalPage(null), m.pages()[0].id));
+check(() => assert.equal(m.canonicalPage('toString'), m.pages()[0].id, 'not fooled by object keys'));
+for (const old of ['general', 'appearance', 'idle', 'animation', 'popups', 'shadow', 'keybindings', 'config', 'about'])
+    check(() => assert.ok(m.page(m.canonicalPage(old)), `old page ${old} still opens something`));
+
+// ---- the index agrees with the pages ---------------------------------------
+
+for (const e of m.entries()) {
+    check(() => assert.ok(m.page(e.page), `entry "${e.title}": page ${e.page} exists`));
+    check(() => assert.ok(e.title && e.keywords, `entry "${e.title}": has title and keywords`));
+
+    if (e.top !== true) {
+        const source = fs.readFileSync(pageFile(m.page(e.page)), 'utf8');
+        check(() => assert.ok(source.includes('"' + e.title + '"'),
+            `entry "${e.title}" is not on ${e.page}, so search could not scroll to it`));
+    }
+}
+
+const entryKeys = new Set(m.entries().map((e) => e.page + '|' + e.title));
+check(() => assert.equal(entryKeys.size, m.entries().length, 'no entry is listed twice'));
+
+// Every control with a title is findable by search.
+for (const p of m.pages()) {
+    const source = fs.readFileSync(pageFile(p), 'utf8');
+    const titles = [...source.matchAll(/^\s*title:\s*"([^"]+)"/gm)].map((x) => x[1]);
+
+    for (const title of titles)
+        check(() => assert.ok(entryKeys.has(p.id + '|' + title), `"${title}" on ${p.id} is missing from the search index`));
+}
+
+// A section heading must not read like a searchable setting: the window scrolls to the first
+// item whose text equals the entry's title, and it would land on the heading instead.
+for (const p of m.pages()) {
+    const source = fs.readFileSync(pageFile(p), 'utf8');
+    const headings = [...source.matchAll(/^\s*heading:\s*"([^"]+)"/gm)].map((x) => x[1]);
+    const titles = new Set(m.entries().filter((e) => e.page === p.id).map((e) => e.title));
+
+    for (const heading of headings)
+        check(() => assert.ok(!titles.has(heading), `${p.id}: heading "${heading}" has the same name as a setting`));
+}
+
+// ---- search -----------------------------------------------------------------
+
+const top = (q) => m.search(q).map((r) => r.title);
+
+check(() => assert.deepEqual(plain(m.search('')), []));
+check(() => assert.deepEqual(plain(m.search('   ')), []));
+check(() => assert.deepEqual(plain(m.search('!!!')), []));
+check(() => assert.deepEqual(plain(m.search(null)), []));
+check(() => assert.deepEqual(plain(m.search('zzzzqqq')), []));
+check(() => assert.equal(top('volume')[0], 'Volume'));
+check(() => assert.equal(m.search('volume')[0].page, 'sound'));
+check(() => assert.equal(m.search('volume')[0].pageLabel, 'Sound & Display'));
+check(() => assert.ok(top('volume').includes('Volume and brightness HUD')));
+check(() => assert.equal(top('dnd')[0], 'Do Not Disturb schedule'));
+check(() => assert.equal(top('BRIGHT')[0], 'Brightness'));
+check(() => assert.ok(top('colors').includes('Colours from the artwork'), 'keyword spelling variants'));
+check(() => assert.ok(top('clipboard').includes('Record clipboard history')));
+check(() => assert.equal(m.search('clipboard')[0].page, 'controlcentre'));
+check(() => assert.equal(top('reset')[0], 'Reset to defaults'));
+check(() => assert.equal(top('mako')[0], "Hide Mako's own banners"));
+check(() => assert.equal(top("Hide Mako's")[0], "Hide Mako's own banners", 'apostrophes are ignored'));
+
+// A prefix finds the shorter, closer title first.
+check(() => assert.deepEqual(plain(top('vol').slice(0, 2)), ['Volume', 'Volume and brightness HUD']));
+check(() => assert.equal(top('vol')[2], 'Sound & Display', 'a keyword-only match comes after the title matches'));
+check(() => assert.ok(top('vol').indexOf('Volume and brightness HUD') > top('vol').indexOf('Volume')));
+
+// Several words must all match.
+check(() => assert.deepEqual(plain(top('shadow blur')), ['Blur']));
+check(() => assert.deepEqual(plain(top('shadow zzz')), []));
+
+// A page can be found by name and opens at its top.
+check(() => assert.deepEqual(plain(m.search('weather')[0]),
+    { page: 'weather', pageLabel: 'Weather', title: 'Weather', top: true }));
+check(() => assert.equal(m.search('keyboard')[0].page, 'keybindings'));
+check(() => assert.equal(m.search('sound')[0].page, 'sound'));
+
+// Ranking: whole title, then title starts with it, then contains it, then keywords.
+check(() => assert.equal(top('opacity')[0], 'Opacity'));
+check(() => assert.equal(top('animation')[0], 'Animation'));
+
+// Limits.
+check(() => assert.ok(m.search('a', 3).length <= 3));
+check(() => assert.ok(m.search('a').length <= 8));
+check(() => assert.ok(m.search('a', 100).length > 8));
+check(() => assert.ok(m.search('a', 0).length <= 8));
+
+// Searching never throws on odd input.
+for (const odd of ['\\', '(', '[', '*', '.*', 'a'.repeat(5000), '\u0000', '\ud83d\ude00'])
+    check(() => assert.doesNotThrow(() => m.search(odd)));
+
+// A query is only ever matched, never run: results are plain data.
+check(() => assert.deepEqual(plain(Object.keys(m.search('volume')[0]).sort()), ['page', 'pageLabel', 'title', 'top']));
+
+console.log(`ok   settings-catalog: ${cases} cases`);

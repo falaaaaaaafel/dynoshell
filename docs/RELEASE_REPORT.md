@@ -17,7 +17,7 @@ been pushed, tagged or published.
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | Locally 38 passed, 0 failed, 1 skipped (shellcheck not installed here). **On GitHub Actions (Ubuntu 24.04, `--strict`): 39 passed, 0 failed, 0 skipped**, after the CI file and three shellcheck findings were fixed (R21, R22). |
+| `scripts/run-tests.sh` | Locally 42 passed, 0 failed, 1 skipped (shellcheck not installed here) after R19. **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
 | Static validator | passes |
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
@@ -96,7 +96,7 @@ been pushed, tagged or published.
 | R21 | The CI workflow could not start (GitHub ran no job) | Issue | Fixed | `git log` (R21) | Found on the first push to GitHub: an unquoted step name with `: ` is invalid YAML. Names quoted; validator check 16d rejects the pattern in workflow files. Confirmed by a real CI run | tested on GitHub's runner |
 | R22 | First real shellcheck run reported three findings | Issue | Fixed | `git log` (R22) | SC2034 unused variable, SC2164 unchecked `cd`, SC1003 spinner quoting. Behaviour unchanged; installer test passes; CI shellcheck now green | tested on GitHub's runner |
 | R14 | Keybindings are unstable | Issue | Fixed in code, **not live-tested** | see `git log` (R14) | Causes found and each covered by a test that fails without the fix: the field lost its binding after a capture (Clear / Clear all / Use suggested left stale text); a shortcut learned after `keybinds.lua` was loaded was bound twice; a failed or hung `hyprctl` left the manager believing the change was applied and blocked later changes; Use suggested deleted custom shortcuts; typing `+` or Shift+digit could not be entered or captured. New: `keybindings_service_test` (17 steps, 5 mutations fail), `keybindings_page_test` (18 steps, real clicks and keys, 2 mutations fail), 146 unit cases. Success is still decided from `hyprctl eval` printing exactly `ok` (the Hyprland docs say it returns "ok" or the error); not run against a real Hyprland | mock; **not tested live** |
-| R19 | Settings: full overhaul | Update | **Plan only, waiting for approval** (HIGH risk, large) | - | - | - |
+| R19 | Settings: full overhaul (GNOME Settings / macOS System Settings as references) | Update | Done in code, **not live-tested** | see `git log` (R19) | 12 pages in three groups with search (name, keywords, page; result opens the page and scrolls to the item); new Sound & Display page; one file per page; `SettingsCatalog.js` with 324 unit cases (every `title:` in a page is searchable, every entry exists on its page, old ids map). `settings_window_test.py` loads the real window and checks 12 pages, 71 behaviours (search, scroll, legacy ids, levels wiring) and fails on 5 mutations. Also fixed: accent swatches buried under the logo grid, double window shadow, slider binding loop. No preference was added, removed or renamed | mock + render |
 
 R3 interpretation: "attached to idle" was read as the cover and waveform keeping the same sizes and ends of the surface
 when it grows into the pill module. If you meant something else (for example a separate media pill), say so.
@@ -111,9 +111,9 @@ unless you pass an option.
 
 1. `scripts/install.sh --dry-run`, read the plan, then `scripts/install.sh`.
 2. `qs -c dynoshell` starts without QML errors in the log. Settings shows the version `0.3.0-beta.1`.
-3. Settings > Popups: the Mako line says *ok*; if not, press **Add to Mako config**. Send `notify-send test`: exactly one
+3. Settings > Notifications: the Mako line says *ok*; if not, press **Add to Mako config**. Send `notify-send test`: exactly one
    banner. Turn Do Not Disturb on: no banner; `notify-send -u critical` still shows one.
-4. Settings > Keybindings: assign a shortcut, press it. It must work at once and still work after `hyprctl reload`.
+4. Settings > Keyboard: assign a shortcut, press it. It must work at once and still work after `hyprctl reload`.
    If a bind fails, the log says so (`hyprctl eval` output).
 5. Add a keyboard layout in the Input popup; check `hyprctl devices` shows it.
 6. Play and pause a track: the idle Island keeps the circle artwork and waveform; the pill shows the small item; the

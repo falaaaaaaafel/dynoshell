@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drives the real Settings > Keybindings page and manager with real clicks and key presses.
+"""Drives the real Settings > Keyboard page and manager with real clicks and key presses.
 usage: keybindings_page_test.py [--python PY]
 
 What this proves: a field always shows the stored shortcut (after typing, after a captured key,

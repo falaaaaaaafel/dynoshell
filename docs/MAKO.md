@@ -6,7 +6,7 @@ also draw its own banner, so every notification would appear twice.
 
 ## Hide Mako's banners
 
-1. Either use **Settings > Popups > Hide Mako's own banners > Add to Mako config**
+1. Either use **Settings > Notifications > Hide Mako's own banners > Add to Mako config**
    (it backs up your config and appends the snippet) or append
    `config/mako-dynoshell.conf` to `~/.config/mako/config` yourself.
 2. Run `makoctl reload`.
@@ -22,7 +22,7 @@ Do Not Disturb also holds DynoShell's own banner, except for **critical**
 notifications (urgency 2), which still get a banner. Everything stays in the
 notification centre. The two modes can be active together.
 
-Turn the behaviour off in *Settings > Popups* ("Hide Mako's own banners") or by
+Turn the behaviour off in *Settings > Notifications* ("Hide Mako's own banners") or by
 setting `notificationSuppressDaemonBanners` to `false`.
 
 ## What the notification centre shows
