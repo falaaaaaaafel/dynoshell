@@ -22,6 +22,31 @@ QtObject {
     // `pactl subscribe` model: broken = exits at once (missing tool).
     property bool pactlBroken: false
 
+    // Hyprland model (KeybindingsManager tests): `hyprctl eval` runs Lua text;
+    // only hl.bind / hl.unbind are understood. hyprBinds: key text -> [commands].
+    property var hyprBinds: ({})
+    property string hyprReply: "ok"       // what `hyprctl eval` prints
+    property int hyprExit: 0
+    property bool hyprHang: false         // the call never answers
+    property var files: ({})              // FileView.setText: path -> text
+    property int fileWrites: 0
+
+    function evalLua(lua) {
+        let m = /^hl\.unbind\("([^"]*)"\)$/.exec(lua)
+        if (m) {
+            const next = Object.assign({}, hyprBinds)
+            delete next[m[1]]
+            hyprBinds = next
+            return
+        }
+        m = /^hl\.bind\("([^"]*)", hl\.dsp\.exec_cmd\("(.*)"\)\)$/.exec(lua)
+        if (m) {
+            const next = Object.assign({}, hyprBinds)
+            next[m[1]] = (next[m[1]] || []).concat([m[2]])
+            hyprBinds = next
+        }
+    }
+
     function pactlProcs() { return longRunning.filter(p => p.command[0] === "pactl") }
 
     // Feeds one output line to the running `pactl subscribe`.
@@ -40,6 +65,7 @@ QtObject {
     function reset() {
         pactlBroken = false
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
+        hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; holdSets = false; held = []
     }
@@ -77,7 +103,13 @@ QtObject {
         const cmd = proc.command || []
         log.push(cmd.join(" "))
 
-        if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd.length === 2) {
+        if (cmd[0] === "hyprctl" && cmd[1] === "eval") {
+            if (hyprHang)
+                return
+            if (hyprReply === "ok" && hyprExit === 0)
+                evalLua(String(cmd[2]))
+            finish(proc, hyprExit, hyprReply + "\n")
+        } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd.length === 2) {
             finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
         } else if (cmd[0] === "makoctl" && cmd[1] === "list") {
             finish(proc, 0, notificationsJson)

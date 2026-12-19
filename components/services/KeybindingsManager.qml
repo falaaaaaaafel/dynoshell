@@ -13,6 +13,11 @@ import "../data/Keybindings.js" as Keybindings
 // A Hyprland reload discards runtime binds; the `configreloaded` event makes
 // the manager bind everything again, so shortcuts survive a reload even if
 // keybinds.lua is not loaded from hyprland.lua.
+//
+// If a hyprctl call fails or hangs, what Hyprland holds is unknown. The manager
+// then remembers `needsResync`, shows the error with a retry, and the next
+// change (or the retry) unbinds and binds EVERYTHING again instead of sending
+// a diff against a state that never happened.
 QtObject {
     id: root
 
@@ -49,6 +54,17 @@ QtObject {
 
     property var queue: []
 
+    // Every shortcut this shell has handed to Hyprland in this session (only
+    // grows): a full re-apply unbinds those that are no longer wanted.
+    property var touched: ({})
+
+    // True after a failed or timed-out hyprctl call: `applied` is not trusted.
+    property bool needsResync: false
+
+    // A hyprctl call that has not answered by then is given up (it would block
+    // every later shortcut change).
+    property int commandTimeoutMs: 8000
+
     function report(message, isError) {
         root.status = message
         root.statusIsError = isError === true
@@ -72,8 +88,18 @@ QtObject {
     }
 
     function useSuggested() {
-        root.report("Suggested shortcuts applied.", false)
-        root.bindingsEdited(Keybindings.suggested())
+        const result = Keybindings.applySuggested(root.bindingsText)
+
+        root.report(
+            result.skipped.length === 0
+            ? "Suggested shortcuts applied."
+            : "Suggested shortcuts applied, except "
+              + result.skipped.join(", ")
+              + " (its keys are already used by another action).",
+            false
+        )
+
+        root.bindingsEdited(result.text)
     }
 
     function clearAll() {
@@ -86,23 +112,91 @@ QtObject {
         root.next()
     }
 
+    // The call that is running now (null when idle). Every call is its own
+    // Process, so one that was given up on can never be mistaken for the next.
+    property var current: null
+
     function next() {
-        if (hyprctl.running || root.queue.length === 0)
+        if (root.current !== null || root.queue.length === 0)
             return
 
-        hyprctl.command = root.queue[0]
+        const call = callTemplate.createObject(root, { command: root.queue[0] })
+
         root.queue = root.queue.slice(1)
-        hyprctl.running = true
+        root.current = call
+
+        root.watchdog.restart()
+        call.running = true
+    }
+
+    function callExited(call, exitCode, output, errorText) {
+        // A call that was given up on (see the watchdog) reports nothing.
+        if (call !== root.current) {
+            call.destroy(100)
+            return
+        }
+
+        root.watchdog.stop()
+        root.current = null
+        call.destroy(100)
+
+        if (!Keybindings.evalSucceeded(exitCode, output)) {
+            const detail = String(output || errorText || "").trim()
+
+            root.fail(
+                "Hyprland did not accept the shortcut"
+                + (detail ? " (" + detail + ")" : "")
+                + ". It needs Hyprland 0.55+ with a Lua config. The shortcut is saved; fix the problem and press Try again."
+            )
+
+            return
+        }
+
+        if (root.queue.length === 0 && root.needsResync) {
+            root.needsResync = false
+            root.report("Shortcuts applied.", false)
+        }
+
+        root.next()
     }
 
     function sync() {
         if (!root.ready)
             return
 
+        // After a failure the state of Hyprland is unknown: redo everything.
+        if (root.needsResync) {
+            root.applyAll()
+            return
+        }
+
         confFile.setText(Keybindings.confText(root.bindings, root.ipcPrefix))
+
+        root.touch(root.applied)
+        root.touch(root.bindings)
 
         root.run(Keybindings.liveCommands(root.applied, root.bindings, root.ipcPrefix))
         root.applied = root.bindings
+    }
+
+    function touch(bindings) {
+        const merged = Object.assign({}, root.touched, Keybindings.specSet(bindings))
+
+        root.touched = merged
+    }
+
+    // "Try again" in Settings: binds everything once more.
+    function retry() {
+        if (root.ready)
+            root.applyAll()
+    }
+
+    // A hyprctl call failed or hung: drop the rest (the same failure would
+    // repeat) and remember that Hyprland's binds are unknown.
+    function fail(message) {
+        root.queue = []
+        root.needsResync = true
+        root.report(message, true)
     }
 
     onBindingsChanged: root.sync()
@@ -118,7 +212,21 @@ QtObject {
     // Writes the file and binds everything (start, or after a reload).
     function applyAll() {
         confFile.setText(Keybindings.confText(root.bindings, root.ipcPrefix))
-        root.run(Keybindings.startupCommands(root.bindings, root.ipcPrefix))
+
+        root.touch(root.bindings)
+
+        // Whatever was still queued is replaced by the full set.
+        root.queue = []
+
+        const commands =
+            Keybindings.resyncCommands(root.touched, root.bindings, root.ipcPrefix)
+
+        if (commands.length === 0 && root.current === null) {
+            // Nothing to send, so nothing can fail: the state is known.
+            root.needsResync = false
+        }
+
+        root.run(commands)
         root.applied = root.bindings
     }
 
@@ -138,33 +246,43 @@ QtObject {
         atomicWrites: true
     }
 
-    property var hyprctl: Process {
-        stdout: StdioCollector {
-            id: hyprctlOutput
-        }
+    property Component callTemplate: Component {
+        Process {
+            id: call
 
-        stderr: StdioCollector {
-            id: hyprctlError
-        }
-
-        onExited: (exitCode, exitStatus) => {
-            if (!Keybindings.evalSucceeded(exitCode, hyprctlOutput.text)) {
-                const detail =
-                    String(hyprctlOutput.text || hyprctlError.text || "").trim()
-
-                root.report(
-                    "Hyprland did not accept the shortcut"
-                    + (detail ? " (" + detail + ")" : "")
-                    + ". It needs Hyprland 0.55+ with a Lua config. The shortcut is saved.",
-                    true
-                )
-
-                // Skip the rest: the same failure would repeat.
-                root.queue = []
-                return
+            stdout: StdioCollector {
+                id: callOutput
             }
 
-            root.next()
+            stderr: StdioCollector {
+                id: callError
+            }
+
+            onExited: (exitCode, exitStatus) =>
+                root.callExited(call, exitCode, callOutput.text, callError.text)
+        }
+    }
+
+    property var watchdog: Timer {
+        interval: root.commandTimeoutMs
+        repeat: false
+
+        onTriggered: {
+            const stuck = root.current
+
+            if (stuck === null)
+                return
+
+            // Give up on it: ask it to stop, and forget it.
+            root.current = null
+            stuck.running = false
+            stuck.destroy(2000)
+
+            root.fail(
+                "Hyprland did not answer within "
+                + Math.round(root.commandTimeoutMs / 1000)
+                + " seconds. The shortcut is saved; press Try again."
+            )
         }
     }
 }

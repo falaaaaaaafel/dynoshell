@@ -31,7 +31,7 @@ var NAMED_KEYS = {
     comma: "comma", period: "period", slash: "slash", grave: "grave",
     minus: "minus", equal: "equal", print: "Print",
     backspace: "BackSpace", delete: "Delete", home: "Home", end: "End",
-    pageup: "Prior", pagedown: "Next"
+    pageup: "Prior", pagedown: "Next", prior: "Prior", next: "Next"
 }
 
 function actionIds() {
@@ -130,6 +130,19 @@ function conflictWith(bindings, id, spec) {
     return ""
 }
 
+// A shortcut must contain SUPER, CTRL or ALT. SHIFT alone (SHIFT+A) would take
+// every capital letter away from all applications. Shortcuts that are already
+// stored are not re-checked, so an old settings file stays valid.
+function hasCommandModifier(spec) {
+    var parts = String(spec).split("+")
+
+    for (var i = 0; i < parts.length - 1; ++i)
+        if (parts[i] === "SUPER" || parts[i] === "CTRL" || parts[i] === "ALT")
+            return true
+
+    return false
+}
+
 // Returns { ok, text, error }; text is the new stored JSON.
 function setBinding(text, id, input) {
     if (!action(id))
@@ -148,6 +161,9 @@ function setBinding(text, id, input) {
     if (spec === "")
         return { ok: false, text: text, error: "Use modifiers and a key, e.g. SUPER+SHIFT+space." }
 
+    if (!hasCommandModifier(spec))
+        return { ok: false, text: text, error: "Add SUPER, CTRL or ALT: a shortcut with only SHIFT would block typing capital letters." }
+
     var clash = conflictWith(bindings, id, spec)
 
     if (clash !== "")
@@ -156,6 +172,40 @@ function setBinding(text, id, input) {
     bindings[id] = spec
 
     return { ok: true, text: serialize(bindings), error: "" }
+}
+
+// "Use suggested": sets the suggested shortcut of every action that has one and
+// leaves every other action as it was (it used to replace everything, which
+// silently deleted shortcuts the user had set for actions without a suggestion).
+// A suggestion whose keys another kept action already uses is skipped.
+// Returns { text, skipped: [action labels] }.
+function applySuggested(text) {
+    var current = parseBindings(text)
+    var result = {}
+    var skipped = []
+
+    ACTIONS.forEach(function (a) {
+        if (!a.suggested && current[a.id])
+            result[a.id] = current[a.id]
+    })
+
+    ACTIONS.forEach(function (a) {
+        if (!a.suggested)
+            return
+
+        if (conflictWith(result, a.id, a.suggested) !== "") {
+            skipped.push(a.label)
+
+            if (current[a.id] && conflictWith(result, a.id, current[a.id]) === "")
+                result[a.id] = current[a.id]
+
+            return
+        }
+
+        result[a.id] = a.suggested
+    })
+
+    return { text: serialize(result), skipped: skipped }
 }
 
 function suggested() {
@@ -261,10 +311,22 @@ function evalCommand(lua) {
 
 // All unbinds come first: hl.unbind removes every earlier bind of that key,
 // so with shortcuts swapped between actions an unbind after a bind would
-// remove the bind just made.
+// remove the bind just made. The NEW key is unbound too before it is bound:
+// the shell can learn its shortcuts after Hyprland already loaded them from
+// keybinds.lua, and a second bind of the same key would fire the action twice
+// (a toggle then opens and closes at once). Each key is unbound once.
 function liveCommands(previous, next, prefix) {
     var unbinds = []
     var binds = []
+    var unbound = {}
+
+    function unbind(spec) {
+        if (spec === "" || unbound[spec])
+            return
+
+        unbound[spec] = true
+        unbinds.push(evalCommand(unbindLua(spec)))
+    }
 
     ACTIONS.forEach(function (a) {
         var before = previous[a.id] || ""
@@ -273,8 +335,8 @@ function liveCommands(previous, next, prefix) {
         if (before === after)
             return
 
-        if (before !== "")
-            unbinds.push(evalCommand(unbindLua(before)))
+        unbind(before)
+        unbind(after)
 
         if (after !== "")
             binds.push(evalCommand(bindLua(a.id, after, prefix)))
@@ -297,6 +359,39 @@ function startupCommands(bindings, prefix) {
     })
 
     return commands
+}
+
+// A full re-apply when the state of Hyprland is unknown (after a failed call or
+// a reload): `touched` is every shortcut this shell has bound in this session.
+// Those that are no longer wanted are unbound first, then everything wanted is
+// unbound and bound again.
+function resyncCommands(touched, bindings, prefix) {
+    var wanted = {}
+    var commands = []
+
+    ACTIONS.forEach(function (a) {
+        if (bindings[a.id])
+            wanted[bindings[a.id]] = true
+    })
+
+    Object.keys(touched || {}).sort().forEach(function (spec) {
+        if (!wanted[spec])
+            commands.push(evalCommand(unbindLua(spec)))
+    })
+
+    return commands.concat(startupCommands(bindings, prefix))
+}
+
+// Every shortcut in `bindings`, as a { spec: true } set.
+function specSet(bindings) {
+    var out = {}
+
+    ACTIONS.forEach(function (a) {
+        if (bindings[a.id])
+            out[bindings[a.id]] = true
+    })
+
+    return out
 }
 
 // hyprctl prints "ok" on success. A failed eval can still exit 0, so the
@@ -322,10 +417,20 @@ function layoutFileText(layouts) {
 var QT_MODS = { SHIFT: 0x02000000, CTRL: 0x04000000, ALT: 0x08000000, META: 0x10000000 }
 
 var QT_NAMED = {
-    0x20: "space", 0x01000004: "Return", 0x01000005: "Return", 0x01000001: "Tab",
+    0x20: "space", 0x01000004: "Return", 0x01000005: "Return", 0x01000001: "Tab", 0x01000002: "Tab",
     0x01000012: "left", 0x01000013: "up", 0x01000014: "right", 0x01000015: "down",
     0x2c: "comma", 0x2e: "period", 0x2f: "slash", 0x60: "grave", 0x2d: "minus",
-    0x3d: "equal", 0x01000009: "Print"
+    0x3d: "equal", 0x01000009: "Print", 0x01000000: "Escape", 0x01000003: "BackSpace",
+    0x01000007: "Delete", 0x01000010: "Home", 0x01000011: "End",
+    0x01000016: "Prior", 0x01000017: "Next"
+}
+
+// With SHIFT held Qt reports the symbol (SHIFT+1 arrives as "!"), but Hyprland
+// binds the key itself (SHIFT, 1). These are the US-layout pairs; the shortcut
+// can always be typed instead on another layout.
+var QT_SHIFTED = {
+    0x21: "1", 0x40: "2", 0x23: "3", 0x24: "4", 0x25: "5", 0x5e: "6", 0x26: "7", 0x2a: "8", 0x28: "9", 0x29: "0",
+    0x7e: "grave", 0x5f: "minus", 0x2b: "equal", 0x3c: "comma", 0x3e: "period", 0x3f: "slash"
 }
 
 // Returns "" for a lone modifier or an unsupported key.
@@ -340,6 +445,8 @@ function specFromQtKey(key, modifiers) {
         name = "F" + (key - 0x01000030 + 1)
     else if (Object.prototype.hasOwnProperty.call(QT_NAMED, key))
         name = QT_NAMED[key]
+    else if ((modifiers & QT_MODS.SHIFT) && Object.prototype.hasOwnProperty.call(QT_SHIFTED, key))
+        name = QT_SHIFTED[key]
 
     if (name === "")
         return ""

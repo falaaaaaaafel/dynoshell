@@ -3,3 +3,4 @@ Process Process.qml
 StdioCollector StdioCollector.qml
 SplitParser SplitParser.qml
 singleton FakeSystem FakeSystem.qml
+FileView FileView.qml

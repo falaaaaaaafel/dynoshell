@@ -76,20 +76,34 @@ check(() => assert.equal(m.confText({ dnd: 'SUPER+N' }, pre).startsWith('-- Gene
 
 // Live changes: add, replace, remove, no-op
 const ev = (lua) => ['hyprctl', 'eval', lua];
+// The new key is unbound before it is bound (keybinds.lua may already have bound it: a second bind would fire twice).
 check(() => assert.deepEqual(plain(m.liveCommands({}, { spotlight: 'SUPER+space' }, pre)),
-    [ev(m.bindLua('spotlight', 'SUPER+space', pre))]));
+    [ev('hl.unbind("SUPER + space")'), ev(m.bindLua('spotlight', 'SUPER+space', pre))]));
 check(() => assert.deepEqual(plain(m.liveCommands({ spotlight: 'SUPER+space' }, { spotlight: 'SUPER+SHIFT+S' }, pre)),
-    [ev('hl.unbind("SUPER + space")'), ev(m.bindLua('spotlight', 'SUPER+SHIFT+S', pre))]));
+    [ev('hl.unbind("SUPER + space")'), ev('hl.unbind("SUPER + SHIFT + S")'), ev(m.bindLua('spotlight', 'SUPER+SHIFT+S', pre))]));
 check(() => assert.deepEqual(plain(m.liveCommands({ spotlight: 'SUPER+space' }, {}, pre)), [ev('hl.unbind("SUPER + space")')]));
 check(() => assert.deepEqual(plain(m.liveCommands({ dnd: 'SUPER+N' }, { dnd: 'SUPER+N' }, pre)), []));
 // Swapping two shortcuts between actions: both old keys are unbound before any bind of the same key
 check(() => {
     const cmds = plain(m.liveCommands({ dnd: 'SUPER+N', caffeine: 'SUPER+M' }, { dnd: 'SUPER+M', caffeine: 'SUPER+N' }, pre));
-    assert.equal(cmds.length, 4);
+    assert.equal(cmds.length, 4);   // each key is unbound once, even though two actions use it
     assert.deepEqual(cmds.map(c => c[2].startsWith('hl.unbind')), [true, true, false, false]);   // unbinds first
+});
+// No key is unbound twice
+check(() => {
+    const cmds = plain(m.liveCommands({}, { dnd: 'SUPER+N', caffeine: 'SUPER+M' }, pre)).map(c => c[2]).filter(c => c.startsWith('hl.unbind'));
+    assert.equal(new Set(cmds).size, cmds.length);
 });
 check(() => assert.deepEqual(plain(m.startupCommands({ dnd: 'SUPER+N' }, pre)), [ev('hl.unbind("SUPER + N")'), ev(m.bindLua('dnd', 'SUPER+N', pre))]));
 check(() => assert.deepEqual(plain(m.startupCommands({}, pre)), []));
+
+// Full re-apply: unwanted shortcuts that were bound earlier in the session are unbound too
+check(() => assert.deepEqual(plain(m.resyncCommands({ 'SUPER+N': true, 'SUPER+M': true }, { dnd: 'SUPER+N' }, pre)),
+    [ev('hl.unbind("SUPER + M")'), ev('hl.unbind("SUPER + N")'), ev(m.bindLua('dnd', 'SUPER+N', pre))]));
+check(() => assert.deepEqual(plain(m.resyncCommands({ 'SUPER+N': true }, {}, pre)), [ev('hl.unbind("SUPER + N")')]));
+check(() => assert.deepEqual(plain(m.resyncCommands({}, {}, pre)), []));
+check(() => assert.deepEqual(plain(m.resyncCommands(undefined, { dnd: 'SUPER+N' }, pre)), plain(m.startupCommands({ dnd: 'SUPER+N' }, pre))));
+check(() => assert.deepEqual(plain(m.specSet({ dnd: 'SUPER+N', caffeine: 'SUPER+M' })), { 'SUPER+N': true, 'SUPER+M': true }));
 
 // hyprctl reports failure in its output, not always in the exit code
 check(() => assert.equal(m.evalSucceeded(0, 'ok\n'), true));
@@ -111,6 +125,50 @@ check(() => assert.equal(m.specFromQtKey(0x01000030, CTRL), 'CTRL+F1'));
 check(() => assert.equal(m.specFromQtKey(0x43, 0), ''));          // a bare key is not a shortcut
 check(() => assert.equal(m.specFromQtKey(0x01000020, META), '')); // Shift key alone
 check(() => assert.equal(m.specFromQtKey(0x2c, META), 'SUPER+comma'));
+
+check(() => assert.equal(m.specFromQtKey(0x01000000, META), 'SUPER+Escape'));
+check(() => assert.equal(m.specFromQtKey(0x01000016, META), 'SUPER+Prior'));     // Page Up
+check(() => assert.equal(m.normalizeSpec('SUPER+Prior'), 'SUPER+Prior'));       // and the stored form is valid again
+check(() => assert.equal(m.specFromQtKey(0x01000017, CTRL), 'CTRL+Next'));
+check(() => assert.equal(m.specFromQtKey(0x01000007, META), 'SUPER+Delete'));
+check(() => assert.equal(m.specFromQtKey(0x01000002, META | SHIFT), 'SUPER+SHIFT+Tab'));   // Shift+Tab arrives as Backtab
+// SHIFT+digit arrives as a symbol; the key itself is bound
+check(() => assert.equal(m.specFromQtKey(0x21, META | SHIFT), 'SUPER+SHIFT+1'));   // "!"
+check(() => assert.equal(m.specFromQtKey(0x29, META | SHIFT), 'SUPER+SHIFT+0'));   // ")"
+check(() => assert.equal(m.specFromQtKey(0x3c, META | SHIFT), 'SUPER+SHIFT+comma'));   // "<"
+check(() => assert.equal(m.specFromQtKey(0x21, META), ''));                          // "!" without Shift is not a known key
+check(() => assert.equal(m.specFromQtKey(0x7e, META | SHIFT), 'SUPER+SHIFT+grave'));
+
+// A shortcut needs SUPER, CTRL or ALT (SHIFT alone would take capital letters from every program)
+check(() => assert.equal(m.setBinding('{}', 'dnd', 'SHIFT+A').ok, false));
+check(() => assert.match(m.setBinding('{}', 'dnd', 'SHIFT+A').error, /SUPER, CTRL or ALT/));
+check(() => assert.equal(m.setBinding('{}', 'dnd', 'ALT+SHIFT+A').ok, true));
+check(() => assert.equal(m.setBinding('{}', 'dnd', 'CTRL+F5').ok, true));
+// ...but a shortcut already stored without one stays valid (old settings files)
+check(() => assert.deepEqual(plain(m.parseBindings('{"dnd":"SHIFT+A"}')), { dnd: 'SHIFT+A' }));
+check(() => assert.equal(m.hasCommandModifier('SUPER+SHIFT+A'), true));
+check(() => assert.equal(m.hasCommandModifier('SHIFT+F5'), false));
+
+// "Use suggested" keeps what the user set for actions that have no suggestion
+check(() => {
+    const r = plain(m.applySuggested(JSON.stringify({ calendar: 'SUPER+K', spotlight: 'CTRL+space' })));
+    assert.deepEqual(plain(m.parseBindings(r.text)), { spotlight: 'SUPER+space', 'control-centre': 'SUPER+C', dashboard: 'SUPER+D', input: 'SUPER+period', calendar: 'SUPER+K' });
+    assert.deepEqual(r.skipped, []);
+});
+check(() => assert.deepEqual(plain(m.parseBindings(m.applySuggested('{}').text)), plain(m.parseBindings(m.suggested()))));
+// A kept shortcut that blocks a suggestion wins; the suggestion is reported, not forced
+check(() => {
+    const r = plain(m.applySuggested(JSON.stringify({ weather: 'SUPER+C' })));
+    assert.deepEqual(r.skipped, ['Control Centre']);
+    assert.equal(plain(m.parseBindings(r.text)).weather, 'SUPER+C');
+    assert.equal(plain(m.parseBindings(r.text))['control-centre'], undefined);
+});
+// Never loses an action's own shortcut when its suggestion cannot be used
+check(() => {
+    const r = plain(m.applySuggested(JSON.stringify({ weather: 'SUPER+C', 'control-centre': 'ALT+C' })));
+    assert.equal(plain(m.parseBindings(r.text))['control-centre'], 'ALT+C');
+});
+check(() => assert.deepEqual(plain(m.parseBindings(m.applySuggested('not json').text)), plain(m.parseBindings(m.suggested()))));
 
 // Consistency with the shell: every action must have an IPC target in shell.qml.
 const shell = fs.readFileSync(path.join(__dirname, '../../shell.qml'), 'utf8');
