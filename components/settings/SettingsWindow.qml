@@ -23,6 +23,11 @@ Item {
     property var keybindingsManager: null
     property var notificationManager: null
 
+    // Battery and power mode (PowerManager) and the system snapshot
+    // (SystemInfoManager) for the Power and System Info pages.
+    property var powerManager: null
+    property var systemInfo: null
+
     // Volume and brightness (SystemLevelsManager) for the Sound & Display page.
     property var levelsService: null
 
@@ -765,6 +770,8 @@ Item {
         controlcentre: controlCentrePage,
         keybindings: keybindingsPage,
         datetime: dateTimePage,
+        power: powerPage,
+        system: systemPage,
         weather: weatherPage,
         animation: animationPage,
         shadow: shadowPage,
@@ -815,6 +822,24 @@ Item {
             settings: root.settings
             preferences: root.preferences
             notificationManager: root.notificationManager
+        }
+    }
+
+    Component {
+        id: powerPage
+
+        PowerPage {
+            settings: root.settings
+            powerManager: root.powerManager
+        }
+    }
+
+    Component {
+        id: systemPage
+
+        SystemPage {
+            settings: root.settings
+            systemInfo: root.systemInfo
         }
     }
 

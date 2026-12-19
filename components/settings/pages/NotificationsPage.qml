@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../../data/NotificationModel.js" as NotificationModel
 
 Column {
     id: root
@@ -10,6 +11,15 @@ Column {
 
     width: parent ? parent.width : 400
     spacing: 18
+
+    // Applications that can be muted: the ones already muted plus the ones
+    // seen in the notification history.
+    readonly property var knownApps: root.notificationManager
+        ? NotificationModel.knownApps(
+            root.notificationManager.mutedAppsText,
+            root.notificationManager.notifications
+        )
+        : []
 
     SettingsSection {
         settings: root.settings
@@ -133,5 +143,41 @@ Column {
 
         onValueEdited: nextValue =>
             root.preferences.dndScheduleEnd = nextValue
+    }
+
+    SettingsSection {
+        settings: root.settings
+        heading: "Muted apps"
+        description: "A muted app raises no banner. Its notifications are still kept in the list."
+        visible: root.notificationManager !== null
+    }
+
+    Text {
+        visible: root.notificationManager !== null && root.knownApps.length === 0
+
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "No apps have sent a notification yet. They appear here after the first one."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+    }
+
+    Repeater {
+        model: root.knownApps
+
+        SettingsToggle {
+            required property var modelData
+
+            settings: root.settings
+
+            title: modelData.name
+            value: modelData.muted
+
+            onValueEdited: root.notificationManager.toggleMuteApp(modelData.name)
+        }
     }
 }

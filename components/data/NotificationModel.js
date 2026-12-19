@@ -185,6 +185,47 @@ function toggleMuted(text, app) {
     return JSON.stringify(list)
 }
 
+// Every application that is muted or has a notification in the history, once
+// each (names compare without case), sorted by name:
+// [{ name, muted }]. The name keeps the spelling of the mute list first, then
+// the first spelling seen in the history. Used by Settings > Notifications.
+function knownApps(mutedText, items) {
+    var seen = Object.create(null)
+    var apps = []
+
+    function add(name, muted) {
+        var label = String(name || "").trim()
+        var key = appKey(label)
+
+        if (key.length === 0)
+            return
+
+        if (seen[key] === undefined) {
+            seen[key] = apps.length
+            apps.push({ name: label, muted: muted })
+        } else if (muted) {
+            apps[seen[key]].muted = true
+        }
+    }
+
+    parseMuted(mutedText).forEach(function (name) { add(name, true) })
+
+    var list = Array.isArray(items) ? items : []
+
+    list.forEach(function (item) {
+        add(item && (item.app || item.app_name), false)
+    })
+
+    apps.sort(function (a, b) {
+        var x = appKey(a.name)
+        var y = appKey(b.name)
+
+        return x < y ? -1 : x > y ? 1 : 0
+    })
+
+    return apps
+}
+
 // `makoctl invoke -n <id> <action>`; a numeric id and a plain key (never starting with "-") are accepted.
 function invokeCommand(id, key) {
     var number = Number(id)

@@ -48,9 +48,20 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
 
+### Added (R24, system settings pages)
+- **Power** page: battery level, status, time left, health, energy and power flow, and the power mode (Power saver,
+  Balanced, Performance; Performance only when the system offers it). A desktop PC without a battery gets a plain
+  note. An unavailable power mode says it needs power-profiles-daemon. Uses the existing `PowerManager`.
+- **System Info** page: device name, operating system, kernel, session, processor, graphics, memory, storage and
+  uptime, read once when the page opens, with a Refresh button. Uses the existing `SystemInfoManager`.
+- **Muted apps** list in *Notifications*: every app that has sent a notification (and every app already muted) with
+  a switch to mute it. A muted app raises no banner; its notifications stay in the list. Uses the existing mute list,
+  so older settings files keep working.
+- The Settings window now has 15 pages (Power and System Info are in the **System** group). No preference was added.
+
 ### Changed (R19, Settings overhaul)
 - The Settings window is now a system-settings style app: a sidebar with a **search box** and three groups, a header
-  with the page name and a one-line description, and 13 pages: **Personalise** (Appearance, Island, Popups),
+  with the page name and a one-line description, and 13 pages at the time (15 since R24): **Personalise** (Appearance, Island, Popups),
   **System** (Sound & Display, Notifications, Control Centre, Keyboard, Date & Time, Weather), **Advanced** (Animation, Shadows,
   Backup & Reset, About). Settings were moved to where their name suggests, none were removed or renamed, and the
   settings file is unchanged (no migration).
