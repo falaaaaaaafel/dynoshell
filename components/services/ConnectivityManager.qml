@@ -35,6 +35,14 @@ Item {
     }
 
     ScriptModel {
+        id: wiredDeviceModel
+
+        values: Networking.devices.values.filter(
+            device => device.type === DeviceType.Wired
+        )
+    }
+
+    ScriptModel {
         id: wifiNetworkModel
 
         values: root.wifiDevice
@@ -349,6 +357,197 @@ Item {
 
         device.forget()
         return true
+    }
+
+    // =================================
+    // PLAIN WORDS FOR THE SETTINGS PAGES
+    // =================================
+
+    // The Settings pages never see Quickshell's enums. These turn them into
+    // short words that components/data/ConnectivityModel.js understands.
+    // Older Quickshell versions may lack a property: an unknown value maps to
+    // the neutral word ("disconnected", "unknown"), never to an error.
+
+    function connectionWord(state) {
+        if (state === ConnectionState.Connected) return "connected"
+        if (state === ConnectionState.Connecting) return "connecting"
+        if (state === ConnectionState.Disconnecting) return "disconnecting"
+        return "disconnected"
+    }
+
+    function networkState(network) {
+        return network ? connectionWord(network.state) : "disconnected"
+    }
+
+    function bluetoothStateWord(device) {
+        if (!device) return "disconnected"
+        if (device.state === BluetoothDeviceState.Connected) return "connected"
+        if (device.state === BluetoothDeviceState.Connecting) return "connecting"
+        if (device.state === BluetoothDeviceState.Disconnecting) return "disconnecting"
+        return "disconnected"
+    }
+
+    // "open" | "owe" | "wep" | "psk" | "sae" | "eap" | "unknown"
+    function wifiSecurity(network) {
+        if (!network) return "unknown"
+
+        const security = network.security
+
+        if (security === WifiSecurityType.Open) return "open"
+        if (security === WifiSecurityType.Owe) return "owe"
+        if (security === WifiSecurityType.StaticWep
+            || security === WifiSecurityType.DynamicWep) return "wep"
+        if (security === WifiSecurityType.WpaPsk
+            || security === WifiSecurityType.Wpa2Psk) return "psk"
+        if (security === WifiSecurityType.Sae) return "sae"
+        if (security === WifiSecurityType.WpaEap
+            || security === WifiSecurityType.Wpa2Eap
+            || security === WifiSecurityType.Wpa3SuiteB192
+            || security === WifiSecurityType.Leap) return "eap"
+
+        return "unknown"
+    }
+
+    function failureKind(reason) {
+        if (reason === ConnectionFailReason.NoSecrets) return "needs-password"
+        if (reason === ConnectionFailReason.WifiAuthTimeout) return "auth-timeout"
+        if (reason === ConnectionFailReason.WifiClientDisconnected) return "client-disconnected"
+        if (reason === ConnectionFailReason.WifiClientFailed) return "client-failed"
+        if (reason === ConnectionFailReason.WifiNetworkLost) return "network-lost"
+        return "unknown"
+    }
+
+    // =================================
+    // WI-FI DETAILS
+    // =================================
+
+    readonly property string wifiAdapterName:
+        wifiDevice ? String(wifiDevice.name || "") : ""
+
+    readonly property string wifiAdapterAddress:
+        wifiDevice ? String(wifiDevice.address || "") : ""
+
+    // The adapter's "may connect on its own" switch (needs a recent Quickshell).
+    readonly property bool wifiAutoconnectSupported:
+        wifiDevice !== null && typeof wifiDevice.autoconnect === "boolean"
+
+    readonly property bool wifiAutoconnect:
+        wifiAutoconnectSupported && wifiDevice.autoconnect
+
+    function setWifiAutoconnect(enabled) {
+        if (!wifiAutoconnectSupported)
+            return false
+
+        wifiDevice.autoconnect = enabled
+        return true
+    }
+
+    // =================================
+    // WIRED
+    // =================================
+
+    readonly property var wiredDevices:
+        wiredDeviceModel.values
+
+    // A cable needs a link before it can be joined; the device then offers
+    // its one network.
+    function connectWired(device) {
+        if (!device || !device.network || device.network.stateChanging)
+            return false
+
+        device.network.connect()
+        return true
+    }
+
+    function disconnectWired(device) {
+        if (!device)
+            return false
+
+        device.disconnect()
+        return true
+    }
+
+    // =================================
+    // INTERNET AND AIRPLANE MODE
+    // =================================
+
+    // "unknown" | "none" | "portal" | "limited" | "full"
+    readonly property string internetState: {
+        const value = Networking.connectivity
+
+        if (value === NetworkConnectivity.None) return "none"
+        if (value === NetworkConnectivity.Portal) return "portal"
+        if (value === NetworkConnectivity.Limited) return "limited"
+        if (value === NetworkConnectivity.Full) return "full"
+        return "unknown"
+    }
+
+    readonly property bool canCheckInternet:
+        Networking.canCheckConnectivity === true
+
+    function checkInternet() {
+        if (!canCheckInternet)
+            return false
+
+        Networking.checkConnectivity()
+        return true
+    }
+
+    // Airplane mode means every radio is off. Wi-Fi counts through the
+    // system's rfkill switch; Bluetooth through its adapter.
+    readonly property bool airplaneMode:
+        !Networking.wifiEnabled
+        && (!bluetoothAvailable || !bluetoothEnabled)
+
+    function setAirplaneMode(on) {
+        if (on) {
+            stopActiveScan()
+            Networking.wifiEnabled = false
+
+            if (bluetoothAdapter)
+                bluetoothAdapter.enabled = false
+        } else {
+            if (wifiHardwareEnabled)
+                Networking.wifiEnabled = true
+
+            if (bluetoothAdapter)
+                bluetoothAdapter.enabled = true
+        }
+
+        return true
+    }
+
+    // =================================
+    // BLUETOOTH DETAILS
+    // =================================
+
+    readonly property string bluetoothAdapterName:
+        bluetoothAdapter ? String(bluetoothAdapter.name || "") : ""
+
+    readonly property bool bluetoothDiscoverable:
+        bluetoothAdapter ? bluetoothAdapter.discoverable === true : false
+
+    function setBluetoothDiscoverable(enabled) {
+        if (!bluetoothAvailable || !bluetoothEnabled)
+            return false
+
+        bluetoothAdapter.discoverable = enabled
+        return true
+    }
+
+    function cancelBluetoothPair(device) {
+        if (!device || !device.pairing)
+            return false
+
+        device.cancelPair()
+        return true
+    }
+
+    // A device's battery as 0..1, or -1 when it does not report one.
+    function bluetoothBattery(device) {
+        return device && device.batteryAvailable === true
+            ? device.battery
+            : -1
     }
 
     Component.onCompleted: {

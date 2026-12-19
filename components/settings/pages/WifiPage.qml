@@ -1,0 +1,329 @@
+import QtQuick
+import ".."
+import "../../data/ConnectivityModel.js" as Model
+
+// Settings > Wi-Fi: switch the radio, scan, join, leave and forget networks.
+// Everything goes through ConnectivityManager (Quickshell.Networking, that is
+// NetworkManager); this page only shows it and asks it to act.
+Column {
+    id: root
+
+    required property var settings
+
+    // ConnectivityManager, or null when the window runs without it.
+    property var connectivityManager: null
+
+    width: parent ? parent.width : 400
+    spacing: 14
+
+    readonly property bool hasService: root.connectivityManager !== null
+    readonly property bool adapterPresent: root.hasService && root.connectivityManager.wifiAvailable === true
+    readonly property bool hardwareOn: root.adapterPresent && root.connectivityManager.wifiHardwareEnabled === true
+    readonly property bool radioOn: root.adapterPresent && root.connectivityManager.wifiEnabled === true
+    readonly property bool scanning: root.adapterPresent && root.connectivityManager.wifiScanning === true
+
+    // The network objects by name, rebuilt whenever one of them changes.
+    readonly property var items: {
+        if (!root.radioOn)
+            return []
+
+        return root.connectivityManager.wifiNetworks.map(network => ({
+            name: String(network.name || "").trim(),
+            connected: network.connected === true,
+            known: network.known === true,
+            signal: Model.signalPercent(network.signalStrength),
+            network: network
+        }))
+    }
+
+    readonly property var groups: Model.groupWifi(root.items)
+
+    // The rows of each list are only rebuilt when nothing is being typed:
+    // a scan moves signal strengths all the time, and a reshuffle must not
+    // throw away a half-typed password.
+    property string expandedName: ""
+    property var connectedNames: []
+    property var savedNames: []
+    property var availableNames: []
+
+    function names(list) {
+        return list.map(item => item.name)
+    }
+
+    function sameList(a, b) {
+        return a.length === b.length && a.every((value, i) => value === b[i])
+    }
+
+    function syncNames() {
+        if (root.expandedName !== "" && root.hasName(root.expandedName))
+            return
+
+        const connected = root.names(root.groups.connected)
+        const saved = root.names(root.groups.saved)
+        const available = root.names(root.groups.available)
+
+        if (!root.sameList(connected, root.connectedNames)) root.connectedNames = connected
+        if (!root.sameList(saved, root.savedNames)) root.savedNames = saved
+        if (!root.sameList(available, root.availableNames)) root.availableNames = available
+
+        if (root.expandedName !== "")
+            root.expandedName = ""
+    }
+
+    function hasName(name) {
+        return root.items.some(item => item.name === name)
+    }
+
+    function networkNamed(name) {
+        const found = root.items.find(item => item.name === name)
+        return found ? found.network : null
+    }
+
+    onGroupsChanged: root.syncNames()
+    onExpandedNameChanged: root.syncNames()
+
+    // Look for networks while the page is open and Wi-Fi is on.
+    function startScan() {
+        if (root.radioOn && root.visible)
+            root.connectivityManager.startWifiScan()
+    }
+
+    function stopScan() {
+        if (root.hasService)
+            root.connectivityManager.stopWifiScan()
+    }
+
+    onRadioOnChanged: root.startScan()
+    onVisibleChanged: root.visible ? root.startScan() : root.stopScan()
+
+    Component.onCompleted: {
+        root.syncNames()
+        root.startScan()
+    }
+
+    Component.onDestruction: root.stopScan()
+
+    SettingsSection {
+        settings: root.settings
+        heading: "Connection"
+    }
+
+    Text {
+        visible: !root.hasService || !root.adapterPresent
+
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: root.hasService
+            ? "No Wi-Fi adapter was found. This is normal on a desktop computer without a Wi-Fi card. Wi-Fi also needs NetworkManager to be running."
+            : "Wi-Fi is not available in this window."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+    }
+
+    SettingsToggle {
+        settings: root.settings
+        visible: root.adapterPresent
+
+        title: "Wi-Fi"
+        description: root.hardwareOn
+            ? "Turn the wireless radio on or off."
+            : "Switched off by a hardware switch or a key on this computer. Switch it on there first."
+
+        enabled: root.hardwareOn
+        opacity: enabled ? 1 : 0.5
+
+        value: root.radioOn
+
+        onValueEdited: nextValue =>
+            root.connectivityManager.setWifiEnabled(nextValue)
+    }
+
+    SettingsToggle {
+        settings: root.settings
+        visible: root.adapterPresent && root.connectivityManager.wifiAutoconnectSupported === true
+
+        title: "Connect automatically"
+        description: "Join a saved network by itself when it is in range."
+
+        value: root.hasService && root.connectivityManager.wifiAutoconnect === true
+
+        onValueEdited: nextValue =>
+            root.connectivityManager.setWifiAutoconnect(nextValue)
+    }
+
+    SettingsButton {
+        settings: root.settings
+        visible: root.radioOn
+
+        label: "Scan for networks"
+        enabled: !root.scanning
+
+        onClicked: root.startScan()
+    }
+
+    Text {
+        visible: root.scanning
+
+        width: parent.width
+        textFormat: Text.PlainText
+        text: "Looking for networks..."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 10
+    }
+
+    // ---- connected ---------------------------------------------------------
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.connectedNames.length > 0
+        heading: "Connected network"
+    }
+
+    Column {
+        width: parent.width
+        visible: root.connectedNames.length > 0
+
+        Repeater {
+            model: root.connectedNames
+
+            WifiNetworkRow {
+                required property string modelData
+
+                readonly property var live: root.networkNamed(modelData)
+
+                visible: live !== null
+                settings: root.settings
+                manager: root.connectivityManager
+                network: live
+                expanded: root.expandedName === modelData
+
+                onExpandRequested: root.expandedName = modelData
+                onCollapseRequested: root.expandedName = ""
+            }
+        }
+    }
+
+    // ---- saved -------------------------------------------------------------
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.savedNames.length > 0
+        heading: "Saved networks"
+        description: "Networks you have joined before."
+    }
+
+    Column {
+        width: parent.width
+        visible: root.savedNames.length > 0
+
+        Repeater {
+            model: root.savedNames
+
+            WifiNetworkRow {
+                required property string modelData
+
+                readonly property var live: root.networkNamed(modelData)
+
+                visible: live !== null
+                settings: root.settings
+                manager: root.connectivityManager
+                network: live
+                expanded: root.expandedName === modelData
+
+                onExpandRequested: root.expandedName = modelData
+                onCollapseRequested: root.expandedName = ""
+            }
+        }
+    }
+
+    // ---- available ---------------------------------------------------------
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.radioOn
+        heading: "Available networks"
+    }
+
+    Text {
+        visible: root.radioOn && !root.scanning && root.availableNames.length === 0
+
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "No other networks found. Press Scan for networks to look again."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+    }
+
+    Column {
+        width: parent.width
+        visible: root.availableNames.length > 0
+
+        Repeater {
+            model: root.availableNames
+
+            WifiNetworkRow {
+                required property string modelData
+
+                readonly property var live: root.networkNamed(modelData)
+
+                visible: live !== null
+                settings: root.settings
+                manager: root.connectivityManager
+                network: live
+                expanded: root.expandedName === modelData
+
+                onExpandRequested: root.expandedName = modelData
+                onCollapseRequested: root.expandedName = ""
+            }
+        }
+    }
+
+    Text {
+        visible: root.adapterPresent && !root.radioOn
+
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "Wi-Fi is off. Turn it on to see networks."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+    }
+
+    // ---- adapter -----------------------------------------------------------
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.adapterPresent
+        heading: "Adapter"
+    }
+
+    SettingsInfoRow {
+        settings: root.settings
+        visible: root.adapterPresent
+
+        label: "Adapter name"
+        value: root.adapterPresent ? root.connectivityManager.wifiAdapterName : ""
+    }
+
+    SettingsInfoRow {
+        settings: root.settings
+        visible: root.adapterPresent
+
+        label: "Hardware address"
+        value: root.adapterPresent ? root.connectivityManager.wifiAdapterAddress : ""
+    }
+}

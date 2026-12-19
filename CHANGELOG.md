@@ -48,6 +48,27 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
 
+### Added (R25, Connections: Wi-Fi, Bluetooth, Network)
+- New sidebar group **Connections** with three pages, built into Settings (no popup dialogs):
+  - **Wi-Fi**: radio switch (explains a hardware switch), "Connect automatically", scan, the connected network with
+    Disconnect, saved networks (Connect, Forget with an in-row confirmation), available networks. Each row shows
+    signal bars, security and a percentage. A new secured network opens a password box right under it (hidden
+    text, Show / Hide, checked before sending: WPA 8-63 characters, WEP key lengths). A rejected password is
+    reported on the row. Enterprise networks explain that they need a one-time setup with `nmtui` or
+    `nm-connection-editor`. Hidden networks (no name) are left out, a name seen twice is listed once, and the
+    adapter name and address are shown.
+  - **Bluetooth**: adapter switch, "Visible to other devices", scan, connected, paired and nearby devices with
+    battery level, and Connect, Disconnect, Pair, Cancel pairing and Forget (asks first). Devices without a name show
+    their address. Pairing works for devices that need no PIN code.
+  - **Network**: internet status (connected, limited, captive portal, none) with Check again, **Airplane mode**
+    (Wi-Fi and Bluetooth off together, and back on), and the Ethernet cable (state, speed, Connect, Disconnect).
+- While a password box is open the lists do not reshuffle, so a scan cannot throw away a half-typed password.
+  Scanning starts when a page opens and stops when it closes.
+- The Settings window now has 18 pages. No preference was added; nothing is stored. The password lives only in the
+  box until it is sent to NetworkManager.
+- `ConnectivityManager` gained plain-word helpers for the pages, the Wi-Fi adapter details, wired devices, the
+  internet state, Airplane mode and Bluetooth details. Every existing function is unchanged.
+
 ### Added (R24, system settings pages)
 - **Power** page: battery level, status, time left, health, energy and power flow, and the power mode (Power saver,
   Balanced, Performance; Performance only when the system offers it). A desktop PC without a battery gets a plain
@@ -61,7 +82,7 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 
 ### Changed (R19, Settings overhaul)
 - The Settings window is now a system-settings style app: a sidebar with a **search box** and three groups, a header
-  with the page name and a one-line description, and 13 pages at the time (15 since R24): **Personalise** (Appearance, Island, Popups),
+  with the page name and a one-line description, and 13 pages at the time (18 since R25): **Personalise** (Appearance, Island, Popups),
   **System** (Sound & Display, Notifications, Control Centre, Keyboard, Date & Time, Weather), **Advanced** (Animation, Shadows,
   Backup & Reset, About). Settings were moved to where their name suggests, none were removed or renamed, and the
   settings file is unchanged (no migration).
