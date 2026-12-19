@@ -127,7 +127,7 @@ def main() -> int:
     expect("geocode-http-500", status="error", error="Unable to find the location.")
     expect("invalid-json", status="error", error="Invalid weather response.")
     expect("forecast-incomplete", status="error", error="Weather data is incomplete.")
-    expect("empty-location", status="error", error="Set a location in Settings > Popups.")
+    expect("empty-location", status="error", error="Set a location in Settings > Weather.")
     expect("unit-change-invalidates", status="ready", location="Testville, Region")
     expect("stale-ignored", status="ready", location="Testville2, Region")
 

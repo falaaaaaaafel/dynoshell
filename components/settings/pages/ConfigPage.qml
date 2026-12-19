@@ -1,7 +1,7 @@
 import QtQuick
 import ".."
 
-// Settings > Configuration: reset, export / import and profiles.
+// Settings > Backup & Reset: reset, export / import and profiles.
 Column {
     id: root
 
@@ -13,17 +13,6 @@ Column {
 
     width: parent ? parent.width : 400
     spacing: 14
-
-    Text {
-        textFormat: Text.PlainText
-        text: "Configuration"
-
-        color: root.settings.popupColors.common.text
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 20
-        font.weight: Font.Medium
-    }
 
     Text {
         textFormat: Text.PlainText

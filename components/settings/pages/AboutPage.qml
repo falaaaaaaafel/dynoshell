@@ -14,15 +14,6 @@ Column {
     Text {
         textFormat: Text.PlainText
         font.family: root.settings.fontFamily
-        text: "About"
-        color: root.settings.popupColors.common.text
-        font.pixelSize: 20
-        font.weight: Font.Medium
-    }
-
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
         text: root.appVersion !== ""
             ? "DynoShell " + root.appVersion
             : "DynoShell"

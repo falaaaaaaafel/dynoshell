@@ -9,18 +9,18 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - Mini media player on the idle Island: a round cover (no border) on the left end, the usual clock in the middle and a
   waveform on the right end of one surface whose width follows its content. It stays while a track exists, also when
   paused. Hovering shows the same layout scaled. The pill module gets the cover and the waveform on its ends.
-  *Settings > Idle & Layout > Cover padding* sets the gap between the cover and the surface edge.
+  *Settings > Island > Cover padding* sets the gap between the cover and the surface edge.
 - Popup input grab (`PopupInputGrab`, Hyprland `hyprland_focus_grab_v1`): while a popup or the notification centre is
   open, DynoShell takes pointer and keyboard input; the first click outside DynoShell's windows closes the popups and
   returns input to the active application (the click is consumed). Not live-tested.
 - Artwork palette: pill-module and dashboard content colours glide (RGB) to an accent taken from the active artwork
-  (`MediaAccentExtractor`, `ColorExtract.js`); switch in *Settings > Idle & Layout > Colours from the artwork*.
+  (`MediaAccentExtractor`, `ColorExtract.js`); switch in *Settings > Appearance > Colours from the artwork*.
   `idleMediaMiniSeconds` was removed (the player no longer times out).
 - OS logo catalogue of 76 monochrome logos (Simple Icons, CC0; Font Logos, Unlicense), including the original Apple
   logo and the Windows 11 logo; see `assets/os-logos/NOTICE.md`.
 - Interactive installer (colour, progress, summary; `--yes --dry-run --autostart --mako --add-to-hyprland ...`) and a
   leftovers-aware uninstaller. Nothing outside DynoShell's own directories changes unless you opt in.
-- Mako status in *Settings > Popups* with an **Add to Mako config** button (backup first); mode sections
+- Mako status in *Settings > Notifications* with an **Add to Mako config** button (backup first); mode sections
   `[mode=dynoshell]` and `[mode=do-not-disturb]` in `config/mako-dynoshell.conf`.
 - Clipboard recording switch; copies flagged by password managers are skipped; no second watcher if one is running.
 - Quick toggles whose program is missing are dimmed and inert (`ToggleRequirements.js`).
@@ -34,12 +34,37 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   grows from the resting circle to a rounded square with the hover animation.
 - The accent colour of every popup (notification centre, dashboard, Spotlight, Settings ...) follows the artwork while
   media is active and glides back to the chosen accent when it stops (`AccentDerive.js`; every text-on-accent pair keeps a
-  contrast of at least 4.5). Switch: *Settings > Idle & Layout > Colours from the artwork*.
+  contrast of at least 4.5). Switch: *Settings > Appearance > Colours from the artwork*.
 - OS logos are one-colour shapes without a card; they take the colour of the text they sit next to. Old ids of renamed
   distributions (for example `raspbian`, `antergos`) still resolve.
 
+### Changed (R19, Settings overhaul)
+- The Settings window is now a system-settings style app: a sidebar with a **search box** and three groups, a header
+  with the page name and a one-line description, and 12 pages: **Personalise** (Appearance, Island, Popups),
+  **System** (Sound & Display, Notifications, Control Centre, Keyboard, Weather), **Advanced** (Animation, Shadows,
+  Backup & Reset, About). Settings were moved to where their name suggests, none were removed or renamed, and the
+  settings file is unchanged (no migration).
+- Search finds a setting by its name, a related word ("dnd", "colors", "mute", "battery") or its page, ranks the
+  closest title first, opens its page and scrolls to it with a short highlight. Up, Down and Enter work in the box;
+  Escape clears it first and closes Settings only when it is empty.
+- New page **Sound & Display**: output volume, mute and brightness, using the same service as the Control Centre, so
+  both agree. Brightness cannot be set below 5 %. The service watches the levels only while this page is open.
+  A missing tool is explained on the page instead of showing a dead slider.
+- Moved: *Colours from the artwork* is now in Appearance; the Mako status, *Hide Mako's own banners* and the Do Not
+  Disturb schedule are in Notifications; Large media card, Caffeine timer and Record clipboard history are in Control
+  Centre; the weather fields are in Weather; the top offset and window spacing joined the idle-display settings in
+  Island; Animation and Shadows keep their pages. Old page names (`general`, `idle`) still open the right page.
+- Each page is one file in `components/settings/pages/`; `SettingsCatalog.js` (pure, unit-tested) lists the pages,
+  their order and what search can find. `SettingsWindow.qml` went from about 1500 to about 600 lines.
+
+### Fixed (R19)
+- The accent colour swatches were at the very bottom of Appearance, below all 76 OS logos, while the "Accent theme"
+  label sat above the logo heading. They now sit directly under their label.
+- The window drew its shadow twice (two stacked copies). It is drawn once now.
+- Hiding and showing a settings slider logged "Binding loop detected for property height" in the console.
+
 ### Fixed (R14, keybindings)
-- Settings > Keybindings fields now always show the stored shortcut. After a captured key the field stopped following
+- Settings > Keyboard fields now always show the stored shortcut. After a captured key the field stopped following
   the stored value, so Clear, Clear all and Use suggested left stale text in it.
 - A captured combination ends the capture; a refused one puts the old text back and says why. Typing `+` or a capital
   letter is typing, not a capture. Shift+digit and Shift+punctuation (US layout), Escape, Backspace, Delete, Home, End,
@@ -137,7 +162,7 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - Keybindings page: one shortcut per shell action, captured from the keyboard or typed, conflict-checked, applied
   with `hyprctl` and written to `keybinds.conf` (`Keybindings.js`, `KeybindingsManager`).
 - Idle level HUD (volume/brightness) and mini media display inside the idle Island (`IdleTransientManager`,
-  `IdleTransient.js`, harness scenario `idle-live`). Switches and duration in *Settings > Idle & Layout*.
+  `IdleTransient.js`, harness scenario `idle-live`). Switches and duration in *Settings > Island*.
 - Tests: `ConfigStore`, `Keybindings`, `SystemMetrics`, `IdleTransient`; `ConfigManager` service test.
 
 ### Added

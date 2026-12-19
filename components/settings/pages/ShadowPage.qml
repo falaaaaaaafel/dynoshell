@@ -10,18 +10,6 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
-        text: "Global Shadows"
-
-        color:
-            root.settings.popupColors.common.text
-
-        font.pixelSize: 20
-        font.weight: Font.Medium
-    }
-
     SettingsToggle {
         settings: root.settings
 

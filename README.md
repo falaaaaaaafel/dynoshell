@@ -66,7 +66,7 @@ been run on a live desktop.</sub>
 
 ## Status
 
-`0.3.0-beta.1` is a **beta**. It is verified by 39 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure
+`0.3.0-beta.1` is a **beta**. It is verified by 43 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure
 JavaScript, headless Qt Quick tests of the real QML against stand-in services, and a sandboxed installer test.
 It has **not yet been run on a live Hyprland session**, and the `qmllint` step in CI is informational only. Expect
 rough edges, and please report them. [docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md) lists exactly what was tested,
@@ -159,7 +159,7 @@ Popup names: `dashboard`, `spotlight`, `calendar`, `weather`, `power`, `input`, 
 ### Keyboard shortcuts (Hyprland with a Lua config)
 
 DynoShell supports the Lua configuration of Hyprland 0.55+ only (`~/.config/hypr/hyprland.lua`).
-**Settings > Keybindings** assigns a shortcut to each action (click the field and press the keys). The shell then
+**Settings > Keyboard** assigns a shortcut to each action (click the field and press the keys). The shell then
 
 1. binds it in the running Hyprland with `hyprctl eval 'hl.bind(...)'` (and re-applies all of them after a
    `hyprctl reload`), and
@@ -203,7 +203,7 @@ paused) the idle surface grows to show a round cover on its left end and a wavef
 clock in between (hovering shows the same layout, scaled). The pill module gets the cover and the waveform on its ends.
 The gap between the cover and the surface edge is *Cover padding* in Settings. When *Colours from the artwork* is on,
 the pill-module and dashboard content colours glide to an accent taken from the current artwork. All of this can be
-switched off in *Settings > Idle & Layout*.
+switched off in *Settings > Island*.
 
 ## Preferences
 
@@ -211,7 +211,7 @@ Preferences edited in the Settings window are saved (debounced, atomic) to
 `~/.config/dynoshell/settings.json` (`$XDG_CONFIG_HOME` is honoured), outside the install directory, so upgrades
 never touch them. `scripts/install.sh` copies a `settings.json` from an older install location once. The file is
 versioned (`schemaVersion`), migrated and validated on load; values out of range are clamped to their default.
-*Settings > Configuration* resets to defaults, exports/imports a settings file (profiles are not part of it) and keeps named profiles.
+*Settings > Backup & Reset* resets to defaults, exports/imports a settings file (profiles are not part of it) and keeps named profiles.
 
 ## Project map
 

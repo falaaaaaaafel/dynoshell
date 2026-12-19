@@ -1,6 +1,6 @@
 .pragma library
 
-// Operating-system logos selectable in Settings > General.
+// Operating-system logos selectable in Settings > Appearance.
 //
 // Every logo lives in assets/os-logos/<id>.svg: one flat black shape on a
 // square viewBox, no card and no colour, so the shell tints it with the text

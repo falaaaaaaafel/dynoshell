@@ -2,7 +2,7 @@ import QtQuick
 import ".."
 import "../../data/Keybindings.js" as Keybindings
 
-// Settings > Keybindings: one shortcut per shell action. Click a field and
+// Settings > Keyboard: one shortcut per shell action. Click a field and
 // press the keys, or type e.g. SUPER+SHIFT+space and press Enter.
 //
 // A field always shows the stored shortcut (a Binding, restored whenever the
@@ -21,17 +21,6 @@ Column {
 
     // For tests.
     readonly property alias rows: rowRepeater
-
-    Text {
-        textFormat: Text.PlainText
-        text: "Keybindings"
-
-        color: root.settings.popupColors.common.text
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 20
-        font.weight: Font.Medium
-    }
 
     Text {
         textFormat: Text.PlainText

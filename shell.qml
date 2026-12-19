@@ -364,7 +364,7 @@ PanelWindow {
             property real motionSpeed: 1.15
             property string motionPreset: "snappy"
 
-            // Control Centre automation (Settings > Popups).
+            // Notification schedule and Caffeine timer (Settings > Notifications and Control Centre).
             property bool dndScheduleEnabled: false
             property string dndScheduleStart: "22:00"
             property string dndScheduleEnd: "07:00"
@@ -373,7 +373,7 @@ PanelWindow {
             property string notificationMutedApps: "[]"
             property bool notificationSuppressDaemonBanners: true
 
-            // Weather (Settings > Popups). Neutral default location.
+            // Weather (Settings > Weather). Neutral default location.
             property string weatherLocationName: "Jakarta, Indonesia"
             property string weatherCountryCode: "ID"
             property string weatherTemperatureUnit: "celsius"
@@ -958,6 +958,8 @@ PanelWindow {
         }
 
         SettingsWindow {
+            id: settingsWindow
+
             anchors.fill: parent
 
             settings: appSettings
@@ -966,6 +968,7 @@ PanelWindow {
             configManager: configBackend
             keybindingsManager: keybindingsBackend
             notificationManager: notificationBackend
+            levelsService: levelsBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
@@ -1026,10 +1029,12 @@ PanelWindow {
     SystemLevelsManager {
         id: levelsBackend
 
-        // Also watched while the HUD is on: volume by pactl events, brightness by a slow timer.
+        // Also watched while the HUD is on, and while the Sound & Display page of
+        // Settings is open: volume by pactl events, brightness by a slow timer.
         monitoring:
             panel.activePopup === "control-centre"
             || userPreferences.idleHudEnabled
+            || (panel.settingsWindowOpen && settingsWindow.levelsWanted)
     }
 
     // =================================

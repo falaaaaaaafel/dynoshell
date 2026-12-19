@@ -16,15 +16,6 @@ Column {
     Text {
         textFormat: Text.PlainText
         font.family: root.settings.fontFamily
-        text: "Appearance"
-        color: root.settings.popupColors.common.text
-        font.pixelSize: 20
-        font.weight: Font.Medium
-    }
-
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
         text: "Appearance mode"
         color: root.settings.popupColors.common.text
         font.pixelSize: 12
@@ -78,6 +69,85 @@ Column {
         text: "Accent theme"
         color: root.settings.popupColors.common.text
         font.pixelSize: 12
+    }
+
+    Flow {
+        width: parent.width
+        spacing: 10
+
+        Repeater {
+            model: PaletteCatalog.getThemeList()
+
+            delegate: Rectangle {
+                required property var modelData
+
+                width: 174
+                height: 54
+
+                radius: 13
+
+                color:
+                    root.preferences.accentThemeId === modelData.id
+                    ? root.settings.popupColors.common.accentContainer
+                    : root.settings.popupColors.common.surfaceContainerHigh
+
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    spacing: 10
+
+                    Rectangle {
+                        width: 22
+                        height: 22
+
+                        radius: 11
+
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        color:
+                            PaletteCatalog.getPalette(
+                                modelData.id,
+                                root.preferences.appearanceMode
+                            ).primary
+                    }
+
+                    Text {
+                        textFormat: Text.PlainText
+                        font.family: root.settings.fontFamily
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        text: modelData.label
+
+                        color: root.settings.popupColors.common.text
+                        font.pixelSize: 11
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+
+                    onClicked:
+                        root.preferences.accentThemeId = modelData.id
+                }
+            }
+        }
+    }
+
+    SettingsSection {
+        settings: root.settings
+        heading: "Media colours"
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Colours from the artwork"
+        description: "While a track is playing, the system accent follows the colour of its cover. It returns to your accent theme when nothing plays."
+
+        value: root.preferences.mediaAccentEnabled
+
+        onValueEdited: value =>
+            root.preferences.mediaAccentEnabled = value
     }
 
     Text {
@@ -170,68 +240,6 @@ Column {
 
                     onClicked:
                         root.preferences.osLogoId = modelData.id
-                }
-            }
-        }
-    }
-
-    Flow {
-        width: parent.width
-        spacing: 10
-
-        Repeater {
-            model: PaletteCatalog.getThemeList()
-
-            delegate: Rectangle {
-                required property var modelData
-
-                width: 174
-                height: 54
-
-                radius: 13
-
-                color:
-                    root.preferences.accentThemeId === modelData.id
-                    ? root.settings.popupColors.common.accentContainer
-                    : root.settings.popupColors.common.surfaceContainerHigh
-
-                Row {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    spacing: 10
-
-                    Rectangle {
-                        width: 22
-                        height: 22
-
-                        radius: 11
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        color:
-                            PaletteCatalog.getPalette(
-                                modelData.id,
-                                root.preferences.appearanceMode
-                            ).primary
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        font.family: root.settings.fontFamily
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: modelData.label
-
-                        color: root.settings.popupColors.common.text
-                        font.pixelSize: 11
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-
-                    onClicked:
-                        root.preferences.accentThemeId = modelData.id
                 }
             }
         }

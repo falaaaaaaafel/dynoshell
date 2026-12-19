@@ -73,7 +73,7 @@ visual component starts a process.
 | `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload |
 | `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
 | `SystemMetricsManager` | Live CPU, load, temperature, swap and network readings for the dashboard (`/proc`, sysfs); polls only while the dashboard is open (owned by `SystemDashboardPopup`) |
-| `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Popups) |
+| `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Weather) |
 | `PopupInputGrab` | Compositor focus grab (`hyprland_focus_grab_v1` through Quickshell's `HyprlandFocusGrab`): while a popup or the notification centre is open, DynoShell owns pointer and keyboard input; the first click outside DynoShell's windows ends the grab, returns input to the active application and emits `dismissed`, which closes the popups (Hyprland consumes that click). Not active for the Settings window, which is full screen |
 | `CapabilityManager` | One-shot `command -v` detection of optional programs |
 
@@ -84,6 +84,25 @@ snapshot for the dashboard.
 
 `WeatherManager` owns the Open-Meteo requests, caching and error states; `components/data/WeatherModel.js` builds
 URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
+
+## Settings window (`components/settings/`)
+
+`SettingsWindow.qml` is only the frame: a sidebar (search box and three groups of pages), a header and a scrolling
+page area. It knows no setting. Which pages exist, their group, icon, subtitle and what search can find is data in
+`SettingsCatalog.js` (pure, unit-tested); each page is one file in `pages/` that owns its controls
+(`required property var settings` and `preferences`, plus a service only where it needs one).
+
+* Groups: **Personalise** (Appearance, Island, Popups), **System** (Sound & Display, Notifications, Control Centre,
+  Keyboard, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
+* Search matches whole-word prefixes of a setting's title, its page name and its keywords. A result opens its page and
+  scrolls to the item whose `title`, `text` or `label` equals the entry's title (`top: true` entries open the page at
+  its top). A unit test checks that every `title:` in a page file is in the index and that every entry exists on its
+  page, so a setting cannot be added without being searchable.
+* Old page ids (`general`, `idle`) are mapped by `Catalog.canonicalPage`, so nothing that still names them breaks.
+* Sound & Display uses the same `SystemLevelsManager` as the Control Centre. The shell watches volume and brightness
+  only while that page is open (`levelsWanted`), exactly like the Control Centre does.
+* Adding a page: add it to `PAGES` and its entries to `ENTRIES`, create `pages/<Name>Page.qml`, and add one `Component`
+  and one line in `pageComponents` in the window. `settings_window_test.py` fails if any of these is missing.
 
 ## Design tokens and theme
 
@@ -110,11 +129,11 @@ The mini player is not a separate surface. While a track with a title exists (pl
 round cover (`CoverArtwork`) on the left end and decorative `Waveform` bars on the right end of the idle content, and
 `PillModule` does the same on the ends of the module. The surface width follows the content
 (`LayoutMath.mediaDecor`); the hovered idle surface is the same layout scaled with the rest of the content. The
-cover padding is *Settings > Idle & Layout > Cover padding*. `MediaAccentExtractor`
+cover padding is *Settings > Island > Cover padding*. `MediaAccentExtractor`
 (`components/theme/`) reads a 32x32 `Canvas` copy of the artwork and `ColorExtract.js` picks a dominant, readable accent for
 the current surface. `shell.qml` binds the result to `IslandSettings.mediaAccentSource`; `IslandSettings` glides
 `mediaAccent` in RGB (900 ms `ColorAnimation`) and `PillColorSettings.tinted()` / the dashboard accent properties mix it into
-the pill and dashboard colours. Disabled by *Settings > Idle & Layout > Colours from the artwork*.
+the pill and dashboard colours. Disabled by *Settings > Appearance > Colours from the artwork*.
 
 The popup accent follows the artwork too: `AccentDerive.js` (`components/theme/`, pure and unit-tested) derives the six
 accent keys (`primary`, `primaryContainer`, `selectedContainer` and their `textOn...` partners) from one hex colour and

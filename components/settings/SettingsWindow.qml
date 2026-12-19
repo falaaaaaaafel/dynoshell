@@ -4,7 +4,11 @@ import "."
 import "../theme"
 import "../popup"
 import "pages"
+import "SettingsCatalog.js" as Catalog
 
+// The Settings window: a sidebar of grouped pages with a search box, and the
+// page that is open. Which pages exist, their order and what search finds
+// come from SettingsCatalog.js; every page is one file in pages/.
 Item {
     id: root
 
@@ -18,34 +22,138 @@ Item {
     property var configManager: null
     property var keybindingsManager: null
     property var notificationManager: null
+
+    // Volume and brightness (SystemLevelsManager) for the Sound & Display page.
+    property var levelsService: null
+
     property string appVersion: ""
     property string configDirectory: ""
 
     signal closeRequested()
     signal importRequested()
 
-    property string currentPage: "general"
+    property string currentPage: Catalog.pageIds()[0]
 
-    // The loaded page (for tests).
+    // True while the page that needs live volume and brightness is open, so
+    // the shell watches them only then.
+    readonly property bool levelsWanted: root.currentPage === "sound"
+
+    // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
+    readonly property alias searchBox: searchField
+    readonly property alias pageView: pageFlick
 
-    onCurrentPageChanged: {
-        pageFlick.contentY = 0
+    readonly property var currentPageInfo: Catalog.page(root.currentPage)
+
+    // What is typed in the search box, and what it finds.
+    readonly property string query: searchField.text.trim()
+    readonly property bool searching: root.query !== ""
+    readonly property var results: Catalog.search(root.query, 8)
+    property int resultIndex: 0
+
+    // The item a search result asked to scroll to, until the page has loaded.
+    property string pendingTarget: ""
+
+    // Opens a page by id; an old id opens the page that took over its content.
+    function openPage(id) {
+        root.currentPage = Catalog.canonicalPage(id)
     }
 
-    readonly property var pages: [
-        { id: "general", label: "General", icon: "general" },
-        { id: "appearance", label: "Appearance", icon: "appearance" },
-        { id: "idle", label: "Idle & Layout", icon: "layout" },
-        { id: "animation", label: "Animation", icon: "animation" },
-        { id: "popups", label: "Popups", icon: "popups" },
-        { id: "shadow", label: "Shadows", icon: "shadow" },
-        { id: "keybindings", label: "Keybindings", icon: "keybindings" },
-        { id: "config", label: "Configuration", icon: "general" },
-        { id: "about", label: "About", icon: "about" }
-    ]
+    // Opens a search result: its page, scrolled to the setting it names.
+    function openResult(result) {
+        if (!result)
+            return
+
+        searchField.clear()
+        root.pendingTarget = result.top ? "" : result.title
+
+        if (root.currentPage === result.page) {
+            scrollTimer.restart()
+            return
+        }
+
+        root.currentPage = result.page
+    }
+
+    // The first visible item below `item` that carries this title, text or label.
+    function findItem(item, name) {
+        if (!item)
+            return null
+
+        for (let i = 0; i < item.children.length; ++i) {
+            const child = item.children[i]
+
+            if (child.visible === false)
+                continue
+
+            if (child.title === name || child.text === name || child.label === name)
+                return child
+
+            const deeper = root.findItem(child, name)
+
+            if (deeper)
+                return deeper
+        }
+
+        return null
+    }
+
+    function scrollToPending() {
+        const name = root.pendingTarget
+
+        root.pendingTarget = ""
+
+        if (name === "" || !pageLoader.item)
+            return
+
+        const found = root.findItem(pageLoader.item, name)
+
+        if (!found)
+            return
+
+        const top = found.mapToItem(pageLoader.item, 0, 0).y
+        const limit = Math.max(0, pageFlick.contentHeight - pageFlick.height)
+
+        pageFlick.contentY = Math.max(0, Math.min(limit, top - 12))
+
+        spot.x = 0
+        spot.y = top - 4
+        spot.width = pageLoader.width
+        spot.height = found.height + 8
+        flash.restart()
+    }
+
+    onCurrentPageChanged: {
+        const canonical = Catalog.canonicalPage(root.currentPage)
+
+        if (canonical !== root.currentPage) {
+            root.currentPage = canonical
+            return
+        }
+
+        pageFlick.contentY = 0
+
+        if (root.pendingTarget !== "")
+            scrollTimer.restart()
+    }
+
+    onResultsChanged: root.resultIndex = 0
+
+    // A closed window forgets the search.
+    onVisibleChanged: if (!visible) searchField.clear()
+
+    // Waits one tick so the page has its final size before scrolling.
+    Timer {
+        id: scrollTimer
+
+        interval: 30
+        repeat: false
+
+        onTriggered: root.scrollToPending()
+    }
+
     readonly property real innerInset:
-    root.settings.settingsWindowInset
+        root.settings.settingsWindowInset
 
     readonly property real mainSurfaceX:
         innerInset
@@ -55,6 +163,7 @@ Item {
     readonly property real mainContentX:
         mainSurfaceX
         + root.settings.settingsPageInset
+
     // =================================
     // BACKDROP
     // =================================
@@ -70,8 +179,7 @@ Item {
         onClicked:
             root.closeRequested()
     }
-    
-    //Global Shadow
+
     GlobalShadow {
         anchors.fill: card
 
@@ -81,73 +189,63 @@ Item {
         cornerRadius:
             card.radius
     }
+
     // =================================
     // SETTINGS WINDOW
     // =================================
 
-    GlobalShadow {
-        anchors.fill: card
-
-        z: 0
-
-        shadowSettings:
-            root.settings.shadowSettings
-
-        cornerRadius:
-            card.radius
-    }
-
     Rectangle {
-    id: card
-
-    width:
-        Math.min(
-            920,
-            Math.max(320, root.width - 48)
-        )
-
-    height:
-        Math.min(
-            660,
-            Math.max(420, root.height - 48)
-        )
-
-    anchors.centerIn: parent
-
-    radius:
-        root.settings.settingsWindowRadius
-
-    color:
-        root.settings.popupColors.common.surfaceContainer
-        
-        Rectangle {
-        id: mainSurface
-
-        x: root.mainSurfaceX
-        y: root.innerInset
+        id: card
 
         width:
-            card.width
-            - root.mainSurfaceX
-            - root.innerInset
+            Math.min(
+                920,
+                Math.max(320, root.width - 48)
+            )
 
         height:
-            card.height
-            - root.innerInset * 2
+            Math.min(
+                660,
+                Math.max(420, root.height - 48)
+            )
 
-        radius: root.settings.concentricRadius(
-            card.radius,
-            root.innerInset,
-            width,
-            height
-        )
+        anchors.centerIn: parent
+
+        radius:
+            root.settings.settingsWindowRadius
 
         color:
-            root.settings.popupColors.common.surface
-    }
+            root.settings.popupColors.common.surfaceContainer
+
+        Rectangle {
+            id: mainSurface
+
+            x: root.mainSurfaceX
+            y: root.innerInset
+
+            width:
+                card.width
+                - root.mainSurfaceX
+                - root.innerInset
+
+            height:
+                card.height
+                - root.innerInset * 2
+
+            radius: root.settings.concentricRadius(
+                card.radius,
+                root.innerInset,
+                width,
+                height
+            )
+
+            color:
+                root.settings.popupColors.common.surface
+        }
+
         MouseArea {
             anchors.fill: parent
-            onClicked: {}
+            onClicked: searchField.input.focus = false
         }
 
         // =================================
@@ -206,75 +304,265 @@ Item {
         }
 
         // =================================
+        // SEARCH
+        // =================================
+
+        SettingsSearchField {
+            id: searchField
+
+            x: root.innerInset + 12
+            y: 76
+            width: root.settings.settingsSidebarWidth - 24
+
+            settings: root.settings
+
+            onMoveRequested: delta => {
+                if (root.results.length > 0)
+                    root.resultIndex = (root.resultIndex + delta + root.results.length)
+                        % root.results.length
+            }
+
+            onActivated: root.openResult(root.results[root.resultIndex])
+        }
+
+        // =================================
         // NAVIGATION
         // =================================
 
-        Column {
+        Flickable {
+            id: sidebarFlick
+
             x: root.innerInset + 12
-            y: 96
+            y: 120
             width: root.settings.settingsSidebarWidth - 24
+            height: card.height - y - root.innerInset - 8
 
-            spacing: 6
+            clip: true
 
-            Repeater {
-                model: root.pages
+            contentWidth: width
+            contentHeight: root.searching ? resultColumn.height : navColumn.height
 
-                delegate: Rectangle {
-                    required property var modelData
+            boundsBehavior: Flickable.StopAtBounds
+
+            // Grouped pages.
+            Column {
+                id: navColumn
+
+                width: sidebarFlick.width
+                spacing: 2
+                visible: !root.searching
+
+                Repeater {
+                    model: Catalog.groups()
+
+                    delegate: Column {
+                        id: group
+
+                        required property var modelData
+
+                        width: navColumn.width
+                        spacing: 2
+
+                        Item {
+                            width: parent.width
+                            height: 26
+
+                            Text {
+                                textFormat: Text.PlainText
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 4
+
+                                text: group.modelData.label.toUpperCase()
+
+                                color: root.settings.popupColors.common.secondaryText
+
+                                font.family: root.settings.fontFamily
+                                font.pixelSize: 9
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 0.8
+                            }
+                        }
+
+                        Repeater {
+                            model: Catalog.pagesInGroup(group.modelData.id)
+
+                            delegate: Rectangle {
+                                id: navItem
+
+                                required property var modelData
+
+                                objectName: "nav-" + modelData.id
+
+                                width: parent.width
+                                height: 34
+
+                                radius: 10
+
+                                color:
+                                    root.currentPage === modelData.id
+                                    ? root.settings.popupColors.common.accentContainer
+                                    : navHover.hovered
+                                      ? root.settings.popupColors.common.hover
+                                      : "transparent"
+
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    spacing: 12
+
+                                    AdaptiveIcon {
+                                        width: 16
+                                        height: 16
+
+                                        anchors.verticalCenter: parent.verticalCenter
+
+                                        settings: root.settings
+
+                                        source:
+                                            root.settings.settingsIconSource(navItem.modelData.icon)
+
+                                        tintColor:
+                                            root.settings.popupColors.common.text
+
+                                        tintEnabled: true
+                                    }
+
+                                    Text {
+                                        textFormat: Text.PlainText
+                                        anchors.verticalCenter: parent.verticalCenter
+
+                                        text: navItem.modelData.label
+
+                                        color: root.settings.popupColors.common.text
+
+                                        font.family: root.settings.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight:
+                                            root.currentPage === navItem.modelData.id
+                                            ? Font.Medium
+                                            : Font.Normal
+                                    }
+                                }
+
+                                HoverHandler {
+                                    id: navHover
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+
+                                    cursorShape: Qt.PointingHandCursor
+
+                                    onClicked:
+                                        root.currentPage = navItem.modelData.id
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Search results.
+            Column {
+                id: resultColumn
+
+                width: sidebarFlick.width
+                spacing: 2
+                visible: root.searching
+
+                Repeater {
+                    model: root.results
+
+                    delegate: Rectangle {
+                        id: resultRow
+
+                        required property var modelData
+                        required property int index
+
+                        objectName: "result-" + index
+
+                        width: parent.width
+                        height: 44
+
+                        radius: 10
+
+                        color:
+                            root.resultIndex === index
+                            ? root.settings.popupColors.common.accentContainer
+                            : resultHover.hovered
+                              ? root.settings.popupColors.common.hover
+                              : "transparent"
+
+                        Column {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            spacing: 2
+
+                            Text {
+                                textFormat: Text.PlainText
+                                width: parent.width
+                                elide: Text.ElideRight
+
+                                text: resultRow.modelData.title
+
+                                color: root.settings.popupColors.common.text
+
+                                font.family: root.settings.fontFamily
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                            }
+
+                            Text {
+                                textFormat: Text.PlainText
+                                width: parent.width
+                                elide: Text.ElideRight
+
+                                text: resultRow.modelData.pageLabel
+
+                                color: root.settings.popupColors.common.secondaryText
+
+                                font.family: root.settings.fontFamily
+                                font.pixelSize: 9
+                            }
+                        }
+
+                        HoverHandler {
+                            id: resultHover
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked:
+                                root.openResult(resultRow.modelData)
+                        }
+                    }
+                }
+
+                Text {
+                    textFormat: Text.PlainText
+                    visible: root.results.length === 0
 
                     width: parent.width
-                    height: 40
+                    leftPadding: 12
+                    rightPadding: 8
+                    topPadding: 8
+                    wrapMode: Text.WordWrap
 
-                    radius: 11
+                    text: "No settings match \"" + root.query + "\"."
 
-                    color:
-                        root.currentPage === modelData.id
-                        ? root.settings.popupColors.common.accentContainer
-                        : "transparent"
+                    color: root.settings.popupColors.common.secondaryText
 
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        spacing: 12
-
-                        AdaptiveIcon {
-                            width: 18
-                            height: 18
-
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            settings: root.settings
-
-                            source:
-                                root.settings.settingsIconSource(modelData.icon)
-
-                            tintColor:
-                                root.settings.popupColors.common.text
-
-                            tintEnabled: true
-                        }
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            text: modelData.label
-
-                            color: root.settings.popupColors.common.text
-
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: 11
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked:
-                            root.currentPage = modelData.id
-                    }
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 10
                 }
             }
         }
@@ -288,7 +576,7 @@ Item {
             x: root.mainContentX
             y: 25
 
-            text: "Settings"
+            text: root.currentPageInfo ? root.currentPageInfo.label : ""
 
             color: root.settings.popupColors.common.text
 
@@ -300,9 +588,12 @@ Item {
         Text {
             textFormat: Text.PlainText
             x: root.mainContentX
-            y: 56
+            y: 58
 
-            text: "Customize your DynoShell experience."
+            width: closeButton.x - root.mainContentX - 8
+            elide: Text.ElideRight
+
+            text: root.currentPageInfo ? root.currentPageInfo.subtitle : ""
 
             color: root.settings.popupColors.common.secondaryText
 
@@ -315,6 +606,8 @@ Item {
         // =================================
 
         Rectangle {
+            id: closeButton
+
             width: 34
             height: 34
 
@@ -395,31 +688,33 @@ Item {
                     : 0
 
                 sourceComponent:
-                    root.currentPage === "general"
-                    ? generalPage
+                    root.pageComponents[root.currentPage] || appearancePage
+            }
 
-                    : root.currentPage === "appearance"
-                    ? appearancePage
+            // Marks the setting a search result scrolled to, then fades.
+            Rectangle {
+                id: spot
 
-                    : root.currentPage === "idle"
-                    ? idlePage
+                parent: pageLoader
 
-                    : root.currentPage === "animation"
-                    ? animationPage
+                visible: opacity > 0
+                opacity: 0
+                radius: 10
 
-                    : root.currentPage === "popups"
-                    ? popupPage
+                color: root.settings.popupColors.common.accentContainer
 
-                    : root.currentPage === "shadow"
-                    ? shadowPage
+                SequentialAnimation {
+                    id: flash
 
-                    : root.currentPage === "keybindings"
-                    ? keybindingsPage
-
-                    : root.currentPage === "config"
-                    ? configPage
-
-                    : aboutPage
+                    PropertyAction { target: spot; property: "opacity"; value: 0.55 }
+                    PauseAnimation { duration: 700 }
+                    NumberAnimation {
+                        target: spot
+                        property: "opacity"
+                        to: 0
+                        duration: root.settings.motion.global.motionEnabled ? 400 : 1
+                    }
+                }
             }
         }
 
@@ -443,21 +738,23 @@ Item {
     }
 
     // =================================
-    // GENERAL PAGE
+    // PAGES
     // =================================
 
-    Component {
-        id: generalPage
-
-        GeneralPage {
-            settings: root.settings
-            preferences: root.preferences
-        }
-    }
-
-    // =================================
-    // APPEARANCE PAGE
-    // =================================
+    readonly property var pageComponents: ({
+        appearance: appearancePage,
+        island: islandPage,
+        popups: popupPage,
+        sound: soundPage,
+        notifications: notificationsPage,
+        controlcentre: controlCentrePage,
+        keybindings: keybindingsPage,
+        weather: weatherPage,
+        animation: animationPage,
+        shadow: shadowPage,
+        config: configPage,
+        about: aboutPage
+    })
 
     Component {
         id: appearancePage
@@ -468,22 +765,70 @@ Item {
         }
     }
 
-    // =================================
-    // IDLE & LAYOUT PAGE
-    // =================================
-
     Component {
-        id: idlePage
+        id: islandPage
 
-        IdlePage {
+        IslandPage {
             settings: root.settings
             preferences: root.preferences
         }
     }
 
-    // =================================
-    // ANIMATION PAGE
-    // =================================
+    Component {
+        id: popupPage
+
+        PopupPage {
+            settings: root.settings
+            preferences: root.preferences
+        }
+    }
+
+    Component {
+        id: soundPage
+
+        SoundPage {
+            settings: root.settings
+            levelsService: root.levelsService
+        }
+    }
+
+    Component {
+        id: notificationsPage
+
+        NotificationsPage {
+            settings: root.settings
+            preferences: root.preferences
+            notificationManager: root.notificationManager
+        }
+    }
+
+    Component {
+        id: controlCentrePage
+
+        ControlCentrePage {
+            settings: root.settings
+            preferences: root.preferences
+        }
+    }
+
+    Component {
+        id: keybindingsPage
+
+        KeybindingsPage {
+            settings: root.settings
+            keybindingsManager: root.keybindingsManager
+            configDirectory: root.configDirectory
+        }
+    }
+
+    Component {
+        id: weatherPage
+
+        WeatherPage {
+            settings: root.settings
+            preferences: root.preferences
+        }
+    }
 
     Component {
         id: animationPage
@@ -494,44 +839,12 @@ Item {
         }
     }
 
-    // =================================
-    // POPUP PAGE
-    // =================================
-
-    Component {
-        id: popupPage
-
-        PopupPage {
-            settings: root.settings
-            preferences: root.preferences
-            notificationManager: root.notificationManager
-        }
-    }
-
-    // =================================
-    // SHADOW PAGE
-    // =================================
-
     Component {
         id: shadowPage
 
         ShadowPage {
             settings: root.settings
             preferences: root.preferences
-        }
-    }
-
-    // =================================
-    // ABOUT PAGE
-    // =================================
-
-    Component {
-        id: keybindingsPage
-
-        KeybindingsPage {
-            settings: root.settings
-            keybindingsManager: root.keybindingsManager
-            configDirectory: root.configDirectory
         }
     }
 

@@ -258,7 +258,7 @@ QtObject {
 
         caffeineProcess.running = true
 
-        // Optional automatic stop (Settings > Popups).
+        // Optional automatic stop (Settings > Control Centre).
         const minutes = Number(root.settings.caffeineAutoStopMinutes)
 
         if (minutes > 0) {

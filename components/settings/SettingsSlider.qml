@@ -107,8 +107,10 @@ Item {
             textFormat: Text.PlainText
             width: parent.width
 
+            // A Column skips a hidden child, so no height is set here. (Reading
+            // `visible` for the height made a binding loop whenever the whole
+            // slider was hidden and shown again.)
             visible: root.description.length > 0
-            height: visible ? implicitHeight : 0
 
             text: root.description
 

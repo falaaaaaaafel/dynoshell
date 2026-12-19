@@ -68,6 +68,24 @@ PREFS_PROPS
         function installMakoConfig() {}
     }
 
+    QtObject {
+        id: levels
+        property int volume: 30
+        property bool muted: false
+        property bool volumeAvailable: true
+        property int brightness: 60
+        property bool brightnessAvailable: true
+        property var externalDisplays: [{ name: "DELL U2723QE" }]
+        property int lastVolume: -1
+        property int lastBrightness: -1
+        property int muteCalls: 0
+        property int refreshCalls: 0
+        function setVolume(p) { lastVolume = p; volume = p; return true }
+        function setBrightness(p) { lastBrightness = p; brightness = p; return true }
+        function toggleMute() { muteCalls++; muted = !muted; return true }
+        function refresh() { refreshCalls++ }
+    }
+
     SettingsWindow {
         id: win
         anchors.fill: parent
@@ -77,6 +95,7 @@ PREFS_PROPS
         configManager: configManager
         keybindingsManager: keybindings
         notificationManager: notifications
+        levelsService: levels
         configDirectory: "/cfg"
         appVersion: "9.9.9"
     }
@@ -100,6 +119,7 @@ PREFS_PROPS
         console.log("RESULT " + JSON.stringify({
             label: id,
             loaded: item !== null,
+            type: item ? String(item).split("_QMLTYPE")[0].split("(")[0] : "",
             height: item ? Math.round(item.implicitHeight) : -1,
             items: out
         }))
@@ -117,9 +137,148 @@ PREFS_PROPS
 
     function next() {
         index++
-        if (index >= ids.length) { console.log("HARNESS_DONE"); finished(); return }
+        if (index >= ids.length) { stage.startScenarios(); return }
         win.currentPage = ids[index]
         pump.start()
+    }
+
+    // ---- behaviour checks after every page has been opened ----------------
+    function visibleInView(item) {
+        const y = item.mapToItem(win.pageItem, 0, 0).y
+        return y >= win.pageView.contentY - 1 && y + item.height <= win.pageView.contentY + win.pageView.height + 1
+    }
+
+    readonly property var scenarios: [
+        { name: "old page id 'general' opens Island", run: () => { win.openPage("general"); return { ok: win.currentPage === "island", detail: win.currentPage } } },
+        { name: "old page id 'idle' opens Island", run: () => { win.openPage("idle"); return { ok: win.currentPage === "island", detail: win.currentPage } } },
+        { name: "an unknown page id opens the first page", run: () => { win.openPage("bogus"); return { ok: win.currentPage === "appearance", detail: win.currentPage } } },
+        { name: "setting an unknown page directly is corrected", run: () => { win.currentPage = "bogus"; return { ok: win.currentPage === "appearance", detail: win.currentPage } } },
+        { name: "the Sound page is the only one that asks for live levels", run: () => {
+            const before = win.levelsWanted
+            win.openPage("sound")
+            return { ok: before === false && win.levelsWanted === true, detail: before + "/" + win.levelsWanted } } },
+        { name: "opening the Sound page reads the levels once", wait: 250, run: () => ({ ok: levels.refreshCalls >= 1, detail: "" + levels.refreshCalls }) },
+        { name: "the volume slider is shown and sets the volume", run: () => {
+            const slider = win.findItem(win.pageItem, "Volume")
+            if (!slider) return { ok: false, detail: "no Volume slider" }
+            slider.valueEdited(42)
+            return { ok: levels.lastVolume === 42 && slider.value === 42, detail: levels.lastVolume + "/" + slider.value } } },
+        { name: "the mute switch toggles mute", run: () => {
+            const mute = win.findItem(win.pageItem, "Mute")
+            if (!mute) return { ok: false, detail: "no Mute switch" }
+            mute.valueEdited(true)
+            return { ok: levels.muteCalls === 1 && mute.value === true, detail: levels.muteCalls + "/" + mute.value } } },
+        { name: "the brightness slider sets the brightness", run: () => {
+            const slider = win.findItem(win.pageItem, "Brightness")
+            if (!slider) return { ok: false, detail: "no Brightness slider" }
+            slider.valueEdited(70)
+            return { ok: levels.lastBrightness === 70, detail: "" + levels.lastBrightness } } },
+        { name: "the brightness slider cannot go below 5 percent", run: () => {
+            const slider = win.findItem(win.pageItem, "Brightness")
+            return { ok: slider && slider.minimum === 5, detail: slider ? "" + slider.minimum : "none" } } },
+        { name: "external monitors are named", run: () => {
+            const text = win.findItem(win.pageItem, "External monitors: DELL U2723QE.")
+            return { ok: text !== null, detail: "" } } },
+        { name: "an unavailable volume hides the slider and says why", wait: 100, run: () => {
+            levels.volumeAvailable = false
+            return { ok: win.findItem(win.pageItem, "Volume") === null && win.findItem(win.pageItem, "Mute") === null, detail: "" } } },
+        { name: "the page copes with no levels service at all", wait: 100, run: () => {
+            win.openPage("about"); win.levelsService = null; win.openPage("sound")
+            return { ok: win.pageItem !== null, detail: "" } } },
+        { name: "search: volume finds the Volume slider first", run: () => {
+            win.levelsService = levels; levels.volumeAvailable = true
+            win.searchBox.text = "volume"
+            const first = win.results[0]
+            return { ok: win.searching && first.title === "Volume" && first.page === "sound", detail: JSON.stringify(first) } } },
+        { name: "search: nothing matches gibberish", run: () => { win.searchBox.text = "zzqqxx"; return { ok: win.searching && win.results.length === 0, detail: "" + win.results.length } } },
+        { name: "search: blank text is not a search", run: () => { win.searchBox.text = "   "; return { ok: !win.searching, detail: "" } } },
+        { name: "search: opening a result changes page and clears the box", wait: 250, run: () => {
+            win.openPage("about")
+            win.searchBox.text = "mute"
+            win.openResult(win.results[0])
+            return { ok: win.currentPage === "sound" && win.searchBox.text === "", detail: win.currentPage + "/" + win.searchBox.text } } },
+        { name: "search: a setting low on a tall page is scrolled into view", wait: 400, run: () => {
+            win.openPage("appearance")
+            win.searchBox.text = "date spacing"
+            win.openResult(win.results[0])
+            return { ok: win.currentPage === "island", detail: win.currentPage } } },
+        { name: "search: the page is scrolled and the setting is visible", wait: 300, run: () => {
+            const item = win.findItem(win.pageItem, "Date spacing")
+            if (!item) return { ok: false, detail: "no Date spacing item" }
+            return { ok: win.pageView.contentY > 0 && stage.visibleInView(item), detail: "contentY " + win.pageView.contentY } } },
+        { name: "search: opening a page result starts at the top", wait: 300, run: () => {
+            win.searchBox.text = "weather"
+            win.openResult(win.results[0])
+            return { ok: win.currentPage === "weather", detail: win.currentPage } } },
+        { name: "search: the page starts scrolled to the top", wait: 200, run: () => ({ ok: win.pageView.contentY === 0, detail: "" + win.pageView.contentY }) },
+        { name: "search: the same page keeps working when the result is on it", wait: 300, run: () => {
+            win.openPage("island")
+            win.searchBox.text = "date spacing"
+            win.openResult(win.results[0])
+            return { ok: win.currentPage === "island", detail: "" } } },
+        { name: "search: scrolled again on the same page", wait: 300, run: () => {
+            const item = win.findItem(win.pageItem, "Date spacing")
+            return { ok: item !== null && win.pageView.contentY > 0 && stage.visibleInView(item), detail: "contentY " + win.pageView.contentY } } },
+        { name: "search: every catalogue entry can be found by its own title", run: () => {
+            const catalog = stage.entryTitles
+            const bad = catalog.filter(e => { win.searchBox.text = e.title; return win.results.length === 0 || win.results.every(r => !(r.page === e.page && r.title === e.title)) })
+            win.searchBox.text = ""
+            return { ok: bad.length === 0, detail: JSON.stringify(bad.slice(0, 3)) } } }
+    ]
+
+    property var entryTitles: ENTRY_TITLES
+    property int entryIndex: 0
+    property int scenarioIndex: -1
+
+    Timer {
+        id: scenarioPump
+        repeat: false
+        onTriggered: stage.nextScenario()
+    }
+
+    function startScenarios() { scenarioIndex = -1; nextScenario() }
+
+    function nextScenario() {
+        if (scenarioIndex >= 0) {
+            // The previous step's wait has passed; nothing more to do.
+        }
+        scenarioIndex++
+        if (scenarioIndex >= scenarios.length) { walkEntries(); return }
+        const step = scenarios[scenarioIndex]
+        let result
+        try { result = step.run() } catch (e) { result = { ok: false, detail: "threw: " + e } }
+        console.log("RESULT " + JSON.stringify({ label: "scenario: " + step.name, scenario: true, ok: !!result.ok, detail: result.detail || "" }))
+        scenarioPump.interval = step.wait || 20
+        scenarioPump.start()
+    }
+
+    // Every entry that names an item must find that item on its page.
+    property var walkList: []
+    function walkEntries() {
+        walkList = entryTitles.filter(e => !e.top)
+        entryIndex = -1
+        walkNext()
+    }
+
+    Timer {
+        id: walkPump
+        interval: 60
+        repeat: false
+        onTriggered: stage.walkCheck()
+    }
+
+    function walkNext() {
+        entryIndex++
+        if (entryIndex >= walkList.length) { console.log("HARNESS_DONE"); finished(); return }
+        win.openPage(walkList[entryIndex].page)
+        walkPump.start()
+    }
+
+    function walkCheck() {
+        const e = walkList[entryIndex]
+        const found = win.findItem(win.pageItem, e.title)
+        console.log("RESULT " + JSON.stringify({ label: "entry: " + e.page + " / " + e.title, scenario: true, ok: found !== null, detail: "not found on the page" }))
+        walkNext()
     }
 
     Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
