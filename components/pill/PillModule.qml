@@ -187,7 +187,7 @@ Item {
             moduleId: "power-management"
 
             // iOS-style glyph with the percentage inside; no text label.
-            iconSlotWidth: Math.round(glyphHeight * 2.15)
+            iconSlotWidth: Math.round(glyphHeight * 97.5 / 46)
 
             iconContent: Component {
                 BatteryIcon {
