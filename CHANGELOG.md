@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed (R32)
+- Control Centre > Lock did nothing when `hyprlock` was not installed (a detached command cannot report a missing
+  program). Lock and Log out now check the programs DynoShell knows first; Lock then opens a dialog that names the
+  missing program and points to Settings > Lock Screen. On the About page, `hyprlock` is now listed as "Lock (while
+  DynoShell's lock screen is off)".
+
 ### Added (R31, lock screen)
 - **macOS-style lock screen** (*Settings > Lock Screen*, **off by default**; old settings files stay valid and keep
   it off). A large date and clock, the user's picture (`~/.face`, else initials) and full name (`getent passwd`), a

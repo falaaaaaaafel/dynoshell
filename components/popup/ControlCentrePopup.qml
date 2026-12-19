@@ -113,9 +113,18 @@ Item {
             return
         }
 
-        // Lock executes immediately.
+        // Lock executes immediately. If it cannot start, the dialog opens
+        // with the reason (otherwise the button would seem to do nothing).
         if (action === "lock") {
-            root.manager.runSystemAction("lock")
+            if (root.manager.runSystemAction("lock"))
+                return
+
+            root.pendingSystemAction = "lock"
+            root.powerActionDialogError =
+                root.manager.systemActionError
+                || "Unable to lock the screen."
+            root.powerActionDialogClosing = false
+            root.powerActionDialogOpen = true
             return
         }
 
@@ -147,6 +156,9 @@ Item {
             root.powerActionDialogError =
                 root.manager.systemActionError
                 || "Unable to start system action."
+        } else if (root.pendingSystemAction === "lock") {
+            // DynoShell's lock screen reports no "dispatched".
+            root.closePowerActionDialog()
         }
     }
 

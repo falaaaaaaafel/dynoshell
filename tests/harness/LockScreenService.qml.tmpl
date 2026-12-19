@@ -38,6 +38,13 @@ PREFS_PROPS
         id: actions
         settings: appSettings
         lockScreen: lockManager
+        capabilities: caps
+    }
+
+    // The real CapabilityManager; its detection (`command -v`) gets an empty
+    // answer from the fake system, so the first step sets the list itself.
+    CapabilityManager {
+        id: caps
     }
 
     property int aboutToLockCount: 0
@@ -115,6 +122,8 @@ PREFS_PROPS
     readonly property var steps: [
         // ---- off: the configured command runs ------------------------------
         { wait: 50, run: () => {
+            caps.available = ["hyprlock", "hyprshutdown", "systemctl", "getent", "hyprctl"]
+            caps.ready = true
             check("starts unlocked", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
             check("no state file at start", stateText() === "<none>", stateText())
             check("disabled lock runs the lock command", lockManager.lock() === true, "")
@@ -124,6 +133,14 @@ PREFS_PROPS
             check("no session lock while off", !lock.locked && lock.lockCount === 0 && lockManager.phase === "unlocked", lock.lockCount)
             check("SystemActions lock while off runs the command", actions.runAction("lock") === true, actions.lastError)
             check("no lock loop", lock.lockCount === 0, lock.lockCount)
+            // hyprlock missing: refused with a reason instead of failing silently.
+            FakeSystem.log = []
+            caps.available = ["hyprshutdown", "systemctl", "getent", "hyprctl"]
+            check("missing hyprlock is refused", actions.runAction("lock") === false
+                  && /hyprlock is not installed.*Settings > Lock Screen/.test(actions.lastError), actions.lastError)
+            check("missing hyprlock is not started", FakeSystem.log.indexOf("detached:hyprlock") < 0, FakeSystem.log.join(" | "))
+            check("a program outside the list is never missing", !caps.isMissing("my-locker") && caps.isMissing("hyprlock"), "")
+            caps.available = ["hyprlock", "hyprshutdown", "systemctl", "getent", "hyprctl"]
             check("no power action while unlocked", lockManager.runPowerAction("suspend") === false
                   && FakeSystem.log.indexOf("detached:systemctl suspend") < 0, FakeSystem.log.join(" | "))
 
