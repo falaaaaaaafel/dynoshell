@@ -386,6 +386,59 @@ PREFS_PROPS
             lockManager.islandBusy = false
             lock.compositorUnlock()
             check("nothing waiting at the end", !lockManager.preparing && lockManager.phase === "unlocked", lockManager.phase)
+
+            // ---- the lock waits for the copy of the desktop (no dark flash) -------------
+            FakeSystem.screencopyReady = false
+            lockManager.startLock(true)
+        } },
+        { wait: 120, run: () => {
+            const c = content()
+            check("no copy yet: the surface is see-through", lock.surfaces[0].color.a === 0, lock.surfaces[0].color)
+            check("no copy yet: the animation waits", c.t === 0 && !c.introStarted && !c.backdropReady, c.t + "/" + c.introStarted)
+            check("no copy yet: no dark background", c.fallbackBackground.visible === false, "")
+            check("no copy yet: only the pill shows, over the island",
+                  c.islandPillItem.visible && c.frame.clockOpacity === 0 && c.frame.lowerOpacity === 0 && c.frame.chrome === 0
+                  && c.islandPillItem.x === 600 && c.islandPillItem.width === 400, c.islandPillItem.x + "," + c.islandPillItem.width)
+            check("blur layer on from the first frame", c.backdropLayerItem.layer.enabled === true, "")
+            FakeSystem.screencopyReady = true
+        } },
+        { wait: 120, run: () => {
+            const c = content()
+            check("copy arrived: the animation runs", c.introStarted && c.t > 0 && c.t < 1, c.t)
+            check("copy arrived: no plain background", c.fallbackBackground.visible === false, "")
+            check("blur layer still on while blurring", c.backdropLayerItem.layer.enabled === true, "")
+
+            // ---- the island's shadow is covered and the pill casts it -------------------
+            // Default shadow: blur 24, spread 0, offset (0, 8); island start {600, 15, 400, 300}.
+            const cover = c.islandCover
+            check("cover reaches the shadow at the sides and below",
+                  cover.x === 600 - 26 && cover.width === 400 + 52 && cover.height === 15 + 300 + 34,
+                  cover.x + "," + cover.width + "," + cover.height)
+            const ps = c.pillShadow
+            check("pill casts the island's shadow",
+                  ps.visible && ps.blur === appSettings.shadowSettings.blur && ps.offset.y === appSettings.shadowSettings.offsetY
+                  && ps.x === c.islandPillItem.x && ps.width === c.islandPillItem.width && ps.radius === c.islandPillItem.radius,
+                  ps.visible + " blur " + ps.blur)
+        } },
+        { wait: 1000, run: () => {
+            type("correct horse")
+        } },
+        { wait: 1000, run: () => {
+            check("unlocked after waiting for the copy", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+
+            // ---- the copy never comes: start after the wait, over the plain background ---
+            FakeSystem.screencopyReady = false
+            lockManager.startLock(true)
+        } },
+        { wait: 450, run: () => {
+            const c = content()
+            check("no copy: the animation starts after the wait", c.introStarted && c.t > 0, c.t)
+            check("no copy: the plain background shows", c.fallbackBackground.visible === true, "")
+            FakeSystem.screencopyReady = true
+            lock.compositorUnlock()
+        } },
+        { wait: 60, run: () => {
+            check("nothing locked at the very end", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
         } }
     ]
     property int index: -1

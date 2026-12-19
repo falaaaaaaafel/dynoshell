@@ -116,16 +116,22 @@ A page that checks typed text sets the field's `problem` and stores only what th
 
 ## Lock screen (`components/lock/`)
 
-`LockSurface` (a `WlSessionLockSurface`) holds a still `ScreencopyView` of its screen (taken while the lock starts:
-Hyprland draws the desktop until the lock is confirmed and refuses copies after) and `LockScreenContent`, which draws
+`LockSurface` (a `WlSessionLockSurface`) holds a still `ScreencopyView` of its screen and `LockScreenContent`, which
+draws
 `LockScreenManager.phase` and sends the password to `submit`. Every moving value comes from `LockMotion.frame(t, u)`
 (`t` lock progress, `u` unlock progress), so a frame can be tested and rendered on its own; the content animates `t`
 and `u` over `lockMs` / `unlockMs`, and the manager moves the phase on with timers of the same length. The island
 pill is drawn only on the island's screen, from `islandStart` (the island when the lock starts) to the lock pill and
 back to `islandGeometry` (its resting shape), which the shell fills in on `aboutToLock`. Because the desktop copy is
 taken as the lock starts, `lock()` first closes an open island (`prepareToLock`, while the shell's `islandBusy` is
-true) and locks once it has settled (at most 1.5 s). The island in the desktop
-copy is covered by the strip of desktop above it, so it leaves no smudge under the blur.
+true) and locks once it has settled (at most 1.5 s). Hyprland draws the desktop under the lock surface only until
+every screen has shown a lock frame, then black (read in its `Renderer.cpp` and `SessionLockManager.cpp`), and the
+copy arrives a frame or two after the surface first shows. So the surface is see-through, nothing but the pill (drawn
+exactly over the island) shows at first, and the lock animation starts once the copy is there (`backdropReady`, or
+after `backdropWaitMs`, 300 ms, over a plain background). The blur layer stays on for the life of the surface
+(switching it on mid-animation could drop a frame). The island and its shadow in the desktop copy are covered by the
+strip of desktop above them, as far as the shadow reaches, and the pill casts the island's own shadow, so the
+hand-over at both ends of the animation matches the real island.
 
 ## Design tokens and theme
 

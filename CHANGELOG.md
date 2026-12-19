@@ -10,6 +10,16 @@ valid. See `docs/RELEASE_REPORT.md` for exactly what was tested and at which lev
 **Needs:** Quickshell 0.3.x built with its default PAM, session-lock and screencopy options (they are on unless a
 package turned them off). Without them, turn the lock screen off in Settings to use `hyprlock`.
 
+### Fixed (R36, lock screen on a live session)
+- The screen flashed when locking: the lock surface showed its dark placeholder for a frame or two before the copy of
+  the desktop arrived, then the sharp desktop again, then the blur. The lock surface now starts see-through (the
+  first frame looks exactly like the desktop), the animation waits for the copy (at most 0.3 s, then it starts over a
+  plain dark background), and the blur layer stays on instead of being switched on as the blur starts.
+- A shadow stayed behind while the pill grew back into the island on unlock: the lock screen covered only 14 px
+  around the island in its copy of the desktop, but the island's shadow reaches 24 px to the sides and 32 px below
+  (default settings). The cover now reaches as far as the shadow (it follows Settings > Appearance), and the pill
+  casts the island's own shadow, so it matches the island when it takes its place and when it gives it back.
+
 ### Fixed (R35, release review)
 - Sleep, Restart or Shut Down on the lock screen gave no answer when it could not run (a missing `systemctl`, or the
   system refusing, for example polkit). The reason is now shown under the password field.
