@@ -16,7 +16,11 @@ WlSessionLockSurface {
     property var powerManager: null
     property var connectivityManager: null
 
-    color: "black"
+    // See-through until the content draws: the first frame then shows the
+    // desktop the compositor still draws (or its own black once locked), not
+    // a dark frame before the copy of the desktop arrives. Quickshell advises
+    // a transparent surface with coloured content, as done here.
+    color: "transparent"
 
     SystemClock {
         id: clock

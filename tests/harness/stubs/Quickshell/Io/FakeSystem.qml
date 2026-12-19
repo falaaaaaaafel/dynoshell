@@ -44,6 +44,9 @@ QtObject {
     property string passwdLine: ""        // what `getent passwd <user>` prints ("" = no such user)
     property int fileWrites: 0
 
+    // Lock screen test: whether a new ScreencopyView already has its frame.
+    property bool screencopyReady: true
+
     // Shell start test: every IpcHandler by target, every WlSessionLock.
     property var ipc: ({})
     property var sessionLocks: []
@@ -120,6 +123,7 @@ QtObject {
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; holdSets = false; held = []
+        screencopyReady = true
         nmHandler = null; nmMissing = false; nmCalls = []; nmRunning = 0; nmMaxRunning = 0; nmHung = []
     }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import "../theme"
 import "../data/LockMotion.js" as LockMotion
 import "../data/LockScreen.js" as LockScreen
 import "../theme/idle/IdlePalette.js" as IdlePalette
@@ -28,6 +29,18 @@ Item {
     // What lies behind the blur (a still copy of the desktop on a real lock).
     property Component backdrop: null
 
+    // The copy of the desktop is there. A backdrop without `hasContent` (a
+    // test or render picture) counts as there at once.
+    readonly property bool backdropReady:
+        backdropLoader.item !== null
+        && (backdropLoader.item.hasContent === undefined || backdropLoader.item.hasContent === true)
+
+    // How long the lock animation waits for the copy before it starts over
+    // the plain background. The copy normally arrives a frame or two after
+    // the lock surface first shows; starting before it made the screen flash
+    // dark and then show the sharp desktop again.
+    property int backdropWaitMs: 300
+
     property bool animate: true
     property real t: 0
     property real u: 0
@@ -53,9 +66,57 @@ Item {
 
     readonly property alias passwordField: field
 
+    // For tests.
+    readonly property alias backdropLayerItem: backdropLayer
+    readonly property alias fallbackBackground: fallbackItem
+    readonly property alias islandCover: islandCoverItem
+    readonly property alias pillShadow: pillShadowItem
+    readonly property alias islandPillItem: islandPill
+
     // =================================
     // FOLLOWING THE PHASE
     // =================================
+
+    // The lock animation starts once the copy of the desktop is there (or
+    // after backdropWaitMs without it). Until then t stays 0: the surface is
+    // see-through, and only the pill is drawn, exactly over the Island.
+    property bool introStarted: false
+    readonly property bool introReady: root.backdropReady || backdropWait.expired
+
+    function startIntro() {
+        if (!root.animate || root.introStarted || !root.introReady)
+            return
+
+        const phase = root.manager.phase
+
+        if (phase !== "locking" && phase !== "locked" && phase !== "checking")
+            return
+
+        root.introStarted = true
+        root.u = 0
+
+        // Animated only while locking; a surface that appears while already
+        // locked (a screen plugged in) shows the locked screen at once.
+        if (phase === "locking" && root.manager.lockMs > 1) {
+            root.t = 0
+            lockAnimation.restart()
+        } else {
+            root.t = 1
+        }
+    }
+
+    onIntroReadyChanged: root.startIntro()
+
+    Timer {
+        id: backdropWait
+
+        property bool expired: false
+
+        interval: Math.max(1, root.backdropWaitMs)
+        repeat: false
+
+        onTriggered: expired = true
+    }
 
     function followPhase(initial) {
         if (!root.animate)
@@ -63,18 +124,21 @@ Item {
 
         const phase = root.manager.phase
 
-        if (phase === "locking") {
+        if (phase === "locking" || phase === "locked" || phase === "checking") {
             if (initial) {
                 root.u = 0
                 root.t = 0
-                lockAnimation.restart()
+                backdropWait.restart()
             }
-        } else if (phase === "locked" || phase === "checking") {
-            if (!lockAnimation.running)
+
+            if (!root.introStarted)
+                root.startIntro()
+            else if (phase !== "locking" && !lockAnimation.running)
                 root.t = 1
-            root.u = 0
         } else if (phase === "unlocking") {
             root.confirmAction = ""
+            root.introStarted = true
+            backdropWait.stop()
             lockAnimation.stop()
             root.t = 1
             unlockAnimation.restart()
@@ -134,9 +198,16 @@ Item {
     // BACKDROP
     // =================================
 
-    // Shown if the desktop copy is missing (or not yet there).
+    // Shown only if the desktop copy did not come in time (or never comes).
+    // While the lock waits for it, nothing is drawn here: the surface is
+    // see-through, so the compositor keeps showing the desktop (or its own
+    // black) instead of a dark flash.
     Rectangle {
+        id: fallbackItem
+
         anchors.fill: parent
+
+        visible: !root.backdropReady && (root.introReady || !root.animate)
 
         gradient: Gradient {
             GradientStop { position: 0; color: "#2B3240" }
@@ -151,7 +222,10 @@ Item {
 
         scale: root.frame.backdropScale
 
-        layer.enabled: root.frame.blur > 0.001
+        // Always on while the lock screen exists. Switching the layer on and
+        // off as the blur starts and ends rebuilt the effect mid-animation,
+        // which could leave a frame without the backdrop (a flicker).
+        layer.enabled: true
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             blurEnabled: true
@@ -167,16 +241,18 @@ Item {
             sourceComponent: root.backdrop
         }
 
-        // The copy of the desktop still shows the Island, which would stay as a
-        // dark smudge under the blur. It is covered with the strip of desktop
-        // just above it, stretched down, so the blur blends it away.
+        // The copy of the desktop still shows the Island and its shadow, which
+        // would stay as a dark smudge under the blur and show again as the
+        // blur clears on unlock. Both are covered with the strip of desktop
+        // just above the Island, stretched down, so the blur blends it away.
+        // The cover reaches as far as the shadow does (Settings > Appearance).
         ShaderEffectSource {
-            readonly property real margin: 14
+            id: islandCoverItem
 
-            x: root.islandFrom.x - margin
+            x: root.islandFrom.x - root.shadowSide
             y: 0
-            width: root.islandFrom.w + margin * 2
-            height: root.islandFrom.y + root.islandFrom.h + margin
+            width: root.islandFrom.w + root.shadowSide * 2
+            height: root.islandFrom.y + root.islandFrom.h + root.shadowBelow
 
             visible: root.hasIsland && root.islandFrom.y >= 2 && backdropLoader.item !== null
 
@@ -502,6 +578,17 @@ Item {
     readonly property color pillDarkSymbol: pillPalette.clock
     readonly property real pillTone: Math.max(0, Math.min(1, frame.pill))
 
+    // How far the Island's shadow reaches past its sides and below it, plus
+    // two pixels for its soft edge (the same sum as IslandSettings'
+    // shadowBottomExtent). With the shadow off, only the edge.
+    readonly property var shadowStyle: settings.shadowSettings
+    readonly property real shadowReach:
+        shadowStyle && shadowStyle.enabled ? Math.max(0, shadowStyle.blur + shadowStyle.spread) : 0
+    readonly property real shadowSide:
+        shadowReach + (shadowStyle && shadowStyle.enabled ? Math.abs(shadowStyle.offsetX) : 0) + 2
+    readonly property real shadowBelow:
+        shadowReach + (shadowStyle && shadowStyle.enabled ? Math.max(0, shadowStyle.offsetY) : 0) + 2
+
     function mixColor(from, to, amount) {
         return Qt.rgba(from.r + (to.r - from.r) * amount,
                        from.g + (to.g - from.g) * amount,
@@ -512,6 +599,24 @@ Item {
     readonly property color pillSurface: mixColor(settings.idleColors.surfaceColor, pillDarkSurface, pillTone)
     readonly property color pillOutline: mixColor(settings.idleColors.outlineColor, pillDarkOutline, pillTone)
     readonly property color pillSymbol: mixColor(settings.idleColors.clockColor, pillDarkSymbol, pillTone)
+
+    // The pill casts the Island's own shadow, so where it takes the Island's
+    // place (as the lock starts and as the unlock ends) it looks exactly like
+    // the Island, and the copy's shadow can be covered without a jump.
+    GlobalShadow {
+        id: pillShadowItem
+
+        visible: root.hasIsland && root.shadowStyle !== undefined && root.shadowStyle !== null
+                 && root.shadowStyle.enabled
+
+        x: islandPill.x
+        y: islandPill.y
+        width: islandPill.width
+        height: islandPill.height
+
+        shadowSettings: root.shadowStyle
+        cornerRadius: islandPill.radius
+    }
 
     Rectangle {
         id: islandPill
