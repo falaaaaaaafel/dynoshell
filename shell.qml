@@ -391,6 +391,7 @@ PanelWindow {
 
             property string profilesJson: "{}"
             property string keybindingsJson: "{}"
+            property string inputOptionsJson: "{}"
 
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
@@ -417,6 +418,20 @@ PanelWindow {
 
         onBindingsEdited: text =>
             userPreferences.keybindingsJson = text
+    }
+
+    InputOptionsManager {
+        id: inputOptionsBackend
+
+        optionsText: userPreferences.inputOptionsJson
+
+        configDirectory: panel.configDirectory
+
+        // Only once the config directory exists (see configPrepare).
+        ready: preferencesFile.path !== ""
+
+        onOptionsEdited: text =>
+            userPreferences.inputOptionsJson = text
     }
 
     ConfigManager {
@@ -970,6 +985,8 @@ PanelWindow {
             capabilities: capabilityBackend
             configManager: configBackend
             keybindingsManager: keybindingsBackend
+            inputManager: inputService
+            inputOptionsManager: inputOptionsBackend
             notificationManager: notificationBackend
             powerManager: powerBackend
             connectivityManager: connectivityBackend

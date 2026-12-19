@@ -1,0 +1,109 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Hyprland
+import "project/components/services"
+
+// Drives the REAL InputManager layout functions (add, remove, move) against a
+// fake system. The layout list is set directly, as `hyprctl getoption` would.
+Item {
+    id: stage
+    signal finished()
+
+    InputManager {
+        id: mgr
+        settings: QtObject { property var keyboardLayoutCodes: ({ english: "EN" }) }
+        configDirectory: "/cfg"
+    }
+
+    readonly property string luaPath: "/cfg/input.lua"
+    function file() { return FakeSystem.files[luaPath] || "" }
+    function writes() { return FakeSystem.log.filter(l => l.indexOf("input.lua.tmp") >= 0) }
+
+    property var res: []
+    property int marks: 0
+
+    function report(label, ok, detail) {
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: detail === undefined ? "" : String(detail) }))
+    }
+
+    readonly property var steps: [
+        { label: "add: a new layout is written to input.lua", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us", "id"]; stage.res = [mgr.addKeyboardLayout("de")] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('"us,id,de"') >= 0 && mgr.layoutUpdateMessage.indexOf("Layout added.") === 0 && !mgr.layoutConfigBusy,
+              detail: stage.file() + " / " + mgr.layoutUpdateMessage }) },
+
+        { label: "add: a layout that is already there is refused", wait: 100,
+          run: () => { stage.marks = stage.writes().length; stage.res = [mgr.addKeyboardLayout("id")] },
+          check: () => ({ ok: stage.res[0] === false && stage.writes().length === stage.marks && mgr.layoutUpdateMessage === "Layout already added", detail: mgr.layoutUpdateMessage }) },
+
+        { label: "remove: the layout is taken out of the list", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.res = [mgr.removeKeyboardLayout("id")] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('"us,de"') >= 0 && stage.file().indexOf("id") < 0 && mgr.layoutUpdateMessage.indexOf("Layout removed.") === 0,
+              detail: stage.file() }) },
+
+        { label: "remove: the last layout cannot be removed", wait: 100,
+          run: () => { mgr.configuredLayouts = ["us"]; stage.marks = stage.writes().length; stage.res = [mgr.removeKeyboardLayout("us")] },
+          check: () => ({ ok: stage.res[0] === false && stage.writes().length === stage.marks && mgr.layoutUpdateMessage === "At least one layout is needed", detail: mgr.layoutUpdateMessage }) },
+
+        { label: "remove: a layout that is not configured is refused", wait: 100,
+          run: () => { mgr.configuredLayouts = ["us", "id"]; stage.marks = stage.writes().length; stage.res = [mgr.removeKeyboardLayout("fr"), mgr.removeKeyboardLayout("us; rm -rf /")] },
+          check: () => ({ ok: stage.res.every(r => r === false) && stage.writes().length === stage.marks, detail: JSON.stringify(stage.res) }) },
+
+        { label: "move: a layout moves one place later", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.res = [mgr.moveKeyboardLayout("us", 1)] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('"id,us,de"') >= 0 && mgr.layoutUpdateMessage.indexOf("Layout order changed.") === 0, detail: stage.file() }) },
+
+        { label: "move: a layout moves one place earlier", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.res = [mgr.moveKeyboardLayout("de", -1)] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('"us,de,id"') >= 0, detail: stage.file() }) },
+
+        { label: "move: past either end is refused", wait: 100,
+          run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.marks = stage.writes().length; stage.res = [mgr.moveKeyboardLayout("us", -1), mgr.moveKeyboardLayout("de", 1), mgr.moveKeyboardLayout("zz", 1)] },
+          check: () => ({ ok: stage.res.every(r => r === false) && stage.writes().length === stage.marks, detail: JSON.stringify(stage.res) }) },
+
+        { label: "a second change while one is running is refused", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.res = [mgr.removeKeyboardLayout("de"), mgr.removeKeyboardLayout("id"), mgr.moveKeyboardLayout("us", 1)] },
+          check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && stage.res[2] === false && stage.file().indexOf('"us,id"') >= 0, detail: JSON.stringify(stage.res) + stage.file() }) },
+
+        { label: "a failing write is reported and unlocks the page", wait: 300,
+          run: () => { FakeSystem.layoutExit = 1; mgr.configuredLayouts = ["us", "id"]; stage.res = [mgr.removeKeyboardLayout("id")] },
+          check: () => ({ ok: stage.res[0] === true && mgr.layoutUpdateMessage === "Unable to change the keyboard layouts." && !mgr.layoutConfigBusy, detail: mgr.layoutUpdateMessage }) },
+
+        { label: "after a failure the next change works", wait: 300,
+          run: () => { FakeSystem.layoutExit = 0; stage.res = [mgr.removeKeyboardLayout("id")] },
+          check: () => ({ ok: stage.res[0] === true && mgr.layoutUpdateMessage.indexOf("Layout removed.") === 0, detail: mgr.layoutUpdateMessage }) }
+    ]
+
+    property int index: -1
+    property bool checking: false
+
+    Timer { id: pump; repeat: false; onTriggered: stage.advance() }
+
+    function advance() {
+        const step = steps[index]
+        if (!checking) {
+            try { step.run() } catch (e) { report(step.label, false, "run threw: " + e) }
+            checking = true
+            pump.interval = step.wait || 100
+            pump.start()
+            return
+        }
+        checking = false
+        try {
+            const r = step.check()
+            report(step.label, r.ok, r.detail)
+        } catch (e) {
+            report(step.label, false, "check threw: " + e)
+        }
+        next()
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        pump.interval = 10
+        pump.start()
+    }
+
+    Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
+}

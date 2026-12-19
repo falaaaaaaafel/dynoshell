@@ -21,6 +21,11 @@ Item {
     // Configuration page (reset, export / import, profiles).
     property var configManager: null
     property var keybindingsManager: null
+
+    // Keyboard layouts (InputManager) and keyboard, mouse and touchpad options
+    // (InputOptionsManager) for the two pages of the Input group.
+    property var inputManager: null
+    property var inputOptionsManager: null
     property var notificationManager: null
 
     // Battery and power mode (PowerManager) and the system snapshot
@@ -772,7 +777,8 @@ Item {
         sound: soundPage,
         notifications: notificationsPage,
         controlcentre: controlCentrePage,
-        keybindings: keybindingsPage,
+        keyboard: keyboardPage,
+        pointer: pointerPage,
         datetime: dateTimePage,
         wifi: wifiPage,
         bluetooth: bluetoothPage,
@@ -887,11 +893,23 @@ Item {
     }
 
     Component {
-        id: keybindingsPage
+        id: keyboardPage
 
-        KeybindingsPage {
+        KeyboardPage {
             settings: root.settings
+            inputManager: root.inputManager
+            inputOptionsManager: root.inputOptionsManager
             keybindingsManager: root.keybindingsManager
+            configDirectory: root.configDirectory
+        }
+    }
+
+    Component {
+        id: pointerPage
+
+        PointerPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
             configDirectory: root.configDirectory
         }
     }

@@ -67,5 +67,6 @@ var SCHEMA = [
     { k: "clipboardRecordingEnabled", t: "bool", d: true },
     { k: "mediaAccentEnabled", t: "bool", d: true },
     { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
+    { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "profilesJson", t: "string", d: "{}", maxLength: 65536 }
 ]
