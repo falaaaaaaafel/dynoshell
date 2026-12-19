@@ -20,12 +20,26 @@ QtObject {
     function signal(number) { FakeSystem.stop(root) }
     function startDetached() { FakeSystem.log.push("detached:" + command.join(" ")) }
 
+    // Like Quickshell's startProcessIfReady: a process with no command yet
+    // waits for one (QML may set `running` before `command`).
+    property bool started: false
+
+    function startIfReady() {
+        if (!running || started || !command || command.length === 0)
+            return
+        written = ""
+        started = true
+        FakeSystem.start(root)
+    }
+
+    onCommandChanged: startIfReady()
+
     onRunningChanged: {
         if (running) {
-            written = ""
-            FakeSystem.start(root)
-        }
-        else
+            startIfReady()
+        } else {
+            started = false
             FakeSystem.stop(root)
+        }
     }
 }

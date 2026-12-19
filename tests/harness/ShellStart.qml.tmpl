@@ -1,0 +1,162 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Services.Pam
+import "project/components/data/IpcRoutes.js" as IpcRoutes
+
+// Starts the REAL shell.qml against the stand-ins in stubs/ and drives it the
+// way a person would through `qs ipc call`: every popup, Settings, dark mode,
+// a lock from the open Control Centre and the unlock. Every check prints one
+// RESULT line; shell_start_test.py also fails on any Qt warning.
+Item {
+    id: stage
+
+    signal finished()
+
+    property var shell: null
+    property int checks: 0
+
+    function check(label, ok, detail) {
+        checks++
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: String(detail) }))
+    }
+
+    function ipc(target) {
+        return FakeSystem.ipc[target]
+    }
+
+    readonly property string settingsPath: "/tmp/.config/dynoshell/settings.json"
+    readonly property var popupNames: ["dashboard", "spotlight", "calendar", "weather", "power", "input", "control-centre"]
+
+    function sessionLock() {
+        return FakeSystem.sessionLocks.length > 0 ? FakeSystem.sessionLocks[FakeSystem.sessionLocks.length - 1] : null
+    }
+
+    function lockContent() {
+        const lock = sessionLock()
+        return lock && lock.surfaces.length > 0 ? lock.surfaces[0].content : null
+    }
+
+    function typePassword(text) {
+        const field = lockContent().passwordField
+        field.inputItem.text = text
+        field.submit()
+    }
+
+    function storedSettings() {
+        try {
+            return JSON.parse(FakeSystem.files[settingsPath] || "{}")
+        } catch (error) {
+            return {}
+        }
+    }
+
+    function popupSteps() {
+        const list = []
+        popupNames.forEach(name => {
+            list.push({ wait: 700, run: () => {
+                ipc("island").toggle(name)
+            } })
+            list.push({ wait: 900, run: () => {
+                const id = IpcRoutes.resolvePopup(name)
+                check("popup " + name + " opens", shell.activePopup === id && id !== "", shell.activePopup)
+                ipc("island").toggle(name)
+            } })
+            list.push({ wait: 900, run: () => {
+                check("popup " + name + " closes", shell.activePopup === "", shell.activePopup)
+            } })
+        })
+        return list
+    }
+
+    readonly property var steps: [
+        { wait: 2500, run: () => {
+            check("shell.qml starts", shell !== null, "")
+            check("IPC targets exist", !!ipc("island") && !!ipc("lock") && !!ipc("toggles"), Object.keys(FakeSystem.ipc).join(","))
+            check("no popup open at start", shell && shell.activePopup === "", shell ? shell.activePopup : "-")
+            check("first run writes the settings file", FakeSystem.files[settingsPath] !== undefined, Object.keys(FakeSystem.files).join(","))
+            check("lock screen on by default", storedSettings().lockScreenEnabled === true, FakeSystem.files[settingsPath])
+            check("not locked at start", ipc("lock").isLocked() === false, "")
+        } }
+    ].concat(popupSteps()).concat([
+        { wait: 300, run: () => {
+            ipc("island").settings()
+        } },
+        { wait: 2500, run: () => {
+            check("Settings opens", shell.settingsWindowOpen === true, "")
+            shell.settingsWindowOpen = false
+        } },
+        { wait: 800, run: () => {
+            check("Settings closes", shell.settingsWindowOpen === false, "")
+            ipc("toggles").darkmode()
+        } },
+        { wait: 1200, run: () => {
+            check("dark mode toggle is saved", storedSettings().appearanceMode === "light", storedSettings().appearanceMode)
+            ipc("toggles").darkmode()
+        } },
+        { wait: 1200, run: () => {
+            check("and back", storedSettings().appearanceMode === "dark", storedSettings().appearanceMode)
+
+            // Control Centre > Lock: the open island closes before the lock.
+            ipc("island").toggle("control-centre")
+        } },
+        { wait: 900, run: () => {
+            check("Control Centre open before the lock", shell.activePopup === "control-centre", shell.activePopup)
+            ipc("lock").lock()
+            check("lock waits for the island to close", ipc("lock").isLocked() === false && !(sessionLock() && sessionLock().locked), "")
+            check("the open popup is closed", shell.activePopup === "", shell.activePopup)
+        } },
+        { wait: 2500, run: () => {
+            check("then the screen is locked", ipc("lock").isLocked() === true && sessionLock() && sessionLock().locked, ipc("lock").isLocked())
+            check("one lock surface", sessionLock() && sessionLock().surfaces.length === 1, sessionLock() ? sessionLock().surfaces.length : "-")
+            check("lock surface shows the island pill", lockContent() && lockContent().showIsland, "")
+            check("lock state file written", FakeSystem.files["/run/user/1000/dynoshell-lock-state"] === "locked\n" || Object.keys(FakeSystem.files).some(k => /dynoshell-lock-state$/.test(k)), Object.keys(FakeSystem.files).join(","))
+            typePassword("wrong")
+        } },
+        { wait: 1500, run: () => {
+            check("wrong password keeps the lock", ipc("lock").isLocked() === true && sessionLock().locked, "")
+            typePassword("correct horse")
+        } },
+        { wait: 2500, run: () => {
+            check("right password unlocks", ipc("lock").isLocked() === false && !sessionLock().locked, ipc("lock").isLocked())
+            check("no lock surface left", sessionLock().surfaces.length === 0, sessionLock().surfaces.length)
+            check("password never written anywhere", JSON.stringify(FakeSystem.files).indexOf("correct horse") < 0
+                  && FakeSystem.log.join("\n").indexOf("correct horse") < 0, "")
+        } }
+    ])
+
+    property int index: -1
+
+    Timer {
+        id: pump
+        onTriggered: stage.next()
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) {
+            console.log("CHECKS " + checks)
+            console.log("HARNESS_DONE")
+            if (shell)
+                shell.destroy()
+            finished()
+            return
+        }
+        steps[index].run()
+        pump.interval = index + 1 < steps.length ? steps[index + 1].wait : 300
+        pump.start()
+    }
+
+    Component.onCompleted: {
+        FakeSystem.reset()
+        FakePam.reset()
+        FakeSystem.passwdLine = "alex:x:1000:1000:Alex Morgan,,,:/home/alex:/bin/bash"
+        const component = Qt.createComponent("project/shell.qml")
+        if (component.status !== Component.Ready) {
+            console.warn("shell.qml did not compile: " + component.errorString())
+        } else {
+            shell = component.createObject(null)
+        }
+        pump.interval = steps[0].wait
+        pump.start()
+    }
+}

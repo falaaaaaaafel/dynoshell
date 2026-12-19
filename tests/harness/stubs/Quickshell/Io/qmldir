@@ -4,3 +4,6 @@ StdioCollector StdioCollector.qml
 SplitParser SplitParser.qml
 singleton FakeSystem FakeSystem.qml
 FileView FileView.qml
+IpcHandler IpcHandler.qml
+JsonAdapter JsonAdapter.qml
+singleton FileViewError FileViewError.qml

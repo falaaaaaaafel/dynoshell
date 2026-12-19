@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 
 // Stub of Quickshell.Wayland WlSessionLock (ext-session-lock-v1), modelled on
 // Quickshell's session_lock.cpp:
@@ -17,7 +19,7 @@ QtObject {
 
     // Test controls.
     property bool refuse: false
-    property var screens: [{ name: "eDP-1" }]
+    property var screens: Quickshell.screens
     property var surfaces: []
     property int lockCount: 0
 
@@ -48,6 +50,8 @@ QtObject {
 
         lockStateChanged()
     }
+
+    Component.onCompleted: FakeSystem.sessionLocks = FakeSystem.sessionLocks.concat([root])
 
     function compositorUnlock() {
         locked = false

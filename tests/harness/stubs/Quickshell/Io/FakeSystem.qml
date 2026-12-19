@@ -44,6 +44,10 @@ QtObject {
     property string passwdLine: ""        // what `getent passwd <user>` prints ("" = no such user)
     property int fileWrites: 0
 
+    // Shell start test: every IpcHandler by target, every WlSessionLock.
+    property var ipc: ({})
+    property var sessionLocks: []
+
     // NetworkManager model (NetworkDetailsManager tests). nmHandler(cmd, stdin)
     // returns { code, out, err }, or null when the call never answers.
     // nmMissing = the program is not installed (the process just stops).

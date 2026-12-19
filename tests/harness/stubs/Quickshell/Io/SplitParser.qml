@@ -4,6 +4,7 @@ import QtQuick
 // `streamFinished` exist so FakeSystem can treat it like a collector.
 QtObject {
     property string text: ""
+    property string splitMarker: "\n"
     signal read(string data)
     signal streamFinished()
 }
