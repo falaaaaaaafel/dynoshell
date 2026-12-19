@@ -21,13 +21,13 @@ var ACTIONS = [
     { id: "screenshot", label: "Screenshot", ipc: ["toggles", "screenshot"], suggested: "" },
     { id: "recording", label: "Screen recording", ipc: ["toggles", "recording"], suggested: "" },
     { id: "darkmode", label: "Dark mode", ipc: ["toggles", "darkmode"], suggested: "" },
-    // No suggestion: SUPER+L is set by Settings > Lock Screen when the person
-    // turns the lock screen on, so "Use suggested" never takes a key that
-    // hyprland.lua may already give to hyprlock.
+    // No suggestion: "Use suggested" must never take a key that hyprland.lua
+    // may already give to hyprlock (often SUPER+L). The person chooses one in
+    // Settings > Lock Screen or Settings > Keyboard.
     { id: "lock", label: "Lock screen", ipc: ["lock", "lock"], suggested: "" }
 ]
 
-// Key Settings > Lock Screen offers for the lock action.
+// Example key Settings > Lock Screen shows for the lock action (never bound by itself).
 var LOCK_SHORTCUT = "SUPER+L"
 
 var MODIFIERS = ["SUPER", "SHIFT", "CTRL", "ALT"]

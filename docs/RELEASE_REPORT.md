@@ -1,10 +1,11 @@
-# Release report: DynoShell 0.3.0-beta.1
+# Release report: DynoShell 0.4.0
 
-Decision: **siap sebagai beta.**
+Decision: **stable once the owner's live check passes.** Everything that can run without a real Hyprland session
+passes (see Gates). The release is tagged and published only after the owner runs the
+[short live check](#short-live-check-for-040-about-10-minutes) below on their own computer and it passes. Until then
+this commit is on `main` but there is no `v0.4.0` tag.
 
-The live Hyprland checklist (below) could not be run: the work was done in a container without Hyprland, Quickshell,
-Mako, `hyprctl`, `qmllint` or `shellcheck`. By the release rules, that caps the decision at "beta". Nothing here has
-been pushed, tagged or published.
+The previous release, 0.3.0-beta.1, was published by the owner on 2026-12-18.
 
 ## Test levels
 
@@ -17,12 +18,12 @@ been pushed, tagged or published.
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | Locally 54 passed, 0 failed, 1 skipped (shellcheck not installed here) after R34. **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
+| `scripts/run-tests.sh` | Locally 56 passed, 0 failed, 1 skipped (shellcheck not installed here) after R35. **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
 | Static validator | passes |
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
 | Install, upgrade, uninstall in a temporary `HOME` | 50 checks pass (`tests/install-test.sh`) |
-| Archive extracted into an empty directory, tests run | 36 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test |
+| Archive extracted into an empty directory, tests run | `dynoshell-0.4.0.tar.xz`: 56 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test |
 | Live Hyprland checklist | **not run** |
 
 ## Findings
@@ -109,6 +110,7 @@ been pushed, tagged or published.
 | R31 | macOS-style lock screen; the island becomes a round padlock pill; lock and unlock animations | Update | Done in code, **off by default, not live-tested** | see `git log` (R31) | `LockScreen.js` (64 unit cases), `LockMotion.js` (50 unit cases), `LockScreenManager` (81-check service test with stand-ins for the session lock, PAM and the system: right and wrong password, a check that never answers, a refused lock, a lock ended by the compositor, crash-recovery state file, power actions only while locked), Settings > Lock Screen (7 window checks); four deliberate breakages (no state file, password not cleared, failures not counted, power actions while unlocked) are caught, the last one only after a check was added for it. `WlSessionLock`, `PamContext` and `ScreencopyView` names and behaviour were read from the Quickshell source; `misc:allow_session_lock_restore` from the Hyprland source. The look and every animation frame were checked in renders only. Real PAM, the real session lock, the desktop copy's timing and key focus were **not** seen live | mock + render |
 | R32 | Lock screen missing in Settings; Control Centre > Lock does nothing | Issue | Lock: fixed in code, **not live-tested**; Settings page: **cause not found yet** | see `git log` (R32) | Lock: with `hyprlock` missing, `startDetached()` fails silently (read in the Quickshell source); Lock and Log out now check known programs first and the Control Centre shows the reason (3 new service checks, fail without the fix; dialog checked in renders). Settings page: the page is in the catalogue and loads in the window test; every Quickshell name used by the lock screen exists in Quickshell 0.2.1 and 0.3.0; `shell.qml` was reviewed and compared with qmllint before and after R31. Most likely the running DynoShell is still the old version; waiting for the owner's log | mock + render |
 | R33 | Island shows white on the lock screen; make the lock screen the default | Issue + update | Done in code, **not live-tested** | see `git log` (R33) | The pill used the island's colours for the current mode, so in light mode it was a white pill on the dark lock screen (seen in the R31 light renders). It now always uses the dark island colours, blending from the island's own colours as it morphs (2 service checks, one fails without the fix; renders, light and dark, every phase). Default `lockScreenEnabled` is now true (schema and shell; 4 config cases: default, stored off kept, absent, bad value; window test now checks on by default and that off disables Lock now). If the island was white in **dark** mode too, the cause is something else and still open | mock + render |
+| R35 | Release review of every change since 0.3.0-beta.1 | Review | Fixed in code, **not live-tested** | see `git log` (R35) | Two real problems found: Sleep / Restart / Shut Down on the lock screen failed without a word (a refused or failed action is now shown under the field; 2 service checks, both fail without the fix), and turning the lock screen on bound SUPER+L even when `hyprland.lua` gives that key to `hyprlock`, so both lockers started (no key is bound by itself now; window checks changed to match). Also a stale "off by default" comment. Everything else reviewed (lock service, surfaces, Control Centre, Wi-Fi details, scripts) found no bug | mock |
 | R34 | Locking from the Control Centre leaves the open island behind the lock | Issue | Fixed in code, **not live-tested** | see `git log` (R34) | The blurred background is a still copy taken as the lock starts, while the Control Centre was still open. `LockScreenManager.lock()` now asks the shell to close the island (`prepareToLock`) while it is open, closing or changing size (`islandBusy`), waits until it settles plus 120 ms for the screen, then locks; never more than 1.5 s. 11 service checks (waits, second press, settles then locks, stuck island locked after the limit with one warning); two deliberate breakages caught. The `islandBusy` binding is in `shell.qml`, which no test loads: **reviewed only** | mock |
 
 R3 interpretation: "attached to idle" was read as the cover and waveform keeping the same sizes and ends of the surface
@@ -123,7 +125,7 @@ Use a throwaway session or a spare user if possible. The installer touches nothi
 unless you pass an option.
 
 1. `scripts/install.sh --dry-run`, read the plan, then `scripts/install.sh`.
-2. `qs -c dynoshell` starts without QML errors in the log. Settings shows the version `0.3.0-beta.1`.
+2. `qs -c dynoshell` starts without QML errors in the log. Settings > About shows `DynoShell 0.4.0`.
 3. Settings > Notifications: the Mako line says *ok*; if not, press **Add to Mako config**. Send `notify-send test`: exactly one
    banner. Turn Do Not Disturb on: no banner; `notify-send -u critical` still shows one.
 4. Settings > Keyboard: assign a shortcut, press it. It must work at once and still work after `hyprctl reload`.
@@ -141,20 +143,36 @@ unless you pass an option.
 Do not test shutdown/reboot/logout from the Power popup on a session you care about, and use a temporary
 `CLIPHIST_DB_PATH` when testing the clipboard.
 
+## Short live check for 0.4.0 (about 10 minutes)
+
+Run this on your own computer after updating to this commit. Stop at the first step that fails and report it; do not
+publish then.
+
+1. Update and restart DynoShell (the same commands as always), then open Settings > About: it says `DynoShell 0.4.0`.
+2. Open and close every popup once (hover the island, click it, open the Control Centre). Nothing looks broken.
+3. Control Centre > Lock: the island closes, the screen locks with the padlock pill. Type a wrong password: the
+   field shakes and says so. Type the right one: it unlocks and the island comes back.
+4. Lock again and press Sleep on the lock screen, then Cancel: nothing happens and the lock stays.
+5. Settings > Wi-Fi: open the details of your network; the address and router are shown.
+6. Play a song: the island shows the cover; pause it.
+7. Switch light / dark mode in the Control Centre once.
+
+If all seven are fine, tell Claude "live check passed", or run the publish commands below yourself.
+
 ## Draft release notes
 
-See `CHANGELOG.md`, section *0.3.0-beta.1*. Summary: persistent mini media player with artwork colours, Apple and
-Windows logos, interactive installer, Lua-only Hyprland keybindings, Mako status and fix button, clipboard privacy
-switch, safer config migration, plain-text rendering of notifications. Known limits: single monitor, not tested live.
+See `CHANGELOG.md`, section *0.4.0*. Summary: macOS-style lock screen (on by default) with an island padlock pill and
+lock / unlock animations, crash recovery while locked, Control Centre > Lock that reports a missing lock program,
+Wi-Fi details race fixes, and two new test layers (the real `shell.qml` started with stand-ins, and a lint of every
+component against the shell's own types). Needs Quickshell 0.3.x with its default PAM, session-lock and screencopy
+modules. Known limits: single island screen; only the steps above were checked live.
 
-## Commands for the owner (nothing was run)
+## Commands to publish (only after the live check passes)
 
 ```sh
-git status                      # review
-scripts/run-tests.sh --strict   # needs shellcheck and PySide6
-scripts/package.sh dist         # dist/dynoshell-0.3.0-beta.1.tar.xz + .sha256
-git tag -a v0.3.0-beta.1 -m "DynoShell 0.3.0-beta.1"
-git push origin HEAD v0.3.0-beta.1
-gh release create v0.3.0-beta.1 dist/dynoshell-0.3.0-beta.1.tar.xz dist/dynoshell-0.3.0-beta.1.tar.xz.sha256 \
-  --prerelease --title "DynoShell 0.3.0-beta.1" --notes-file docs/RELEASE_REPORT.md
+scripts/package.sh dist         # dist/dynoshell-0.4.0.tar.xz + .sha256
+git tag -a v0.4.0 -m "DynoShell 0.4.0"
+git push origin v0.4.0
+gh release create v0.4.0 dist/dynoshell-0.4.0.tar.xz dist/dynoshell-0.4.0.tar.xz.sha256 \
+  --title "DynoShell 0.4.0" --notes-file docs/RELEASE_REPORT.md
 ```

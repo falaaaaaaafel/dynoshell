@@ -6,7 +6,7 @@ import Quickshell.Services.Pam
 import "../data/LockScreen.js" as LockScreen
 import "../data/LockMotion.js" as LockMotion
 
-// DynoShell's own lock screen (Settings > Lock Screen, off by default).
+// DynoShell's own lock screen (Settings > Lock Screen, on by default).
 //
 //   * The lock is the compositor's session lock (ext-session-lock-v1 through
 //     Quickshell's WlSessionLock): while it holds, no other window is shown or
@@ -232,12 +232,26 @@ QtObject {
         return true
     }
 
-    // Sleep / Restart / Shut Down from the lock screen.
+    // Sleep / Restart / Shut Down from the lock screen. A refusal, or a
+    // command that fails later, is shown under the password field.
     function runPowerAction(id) {
         if (!root.active || LockScreen.powerAction(id) === null || !root.systemActions)
             return false
 
-        return root.systemActions.runAction(id)
+        if (root.systemActions.runAction(id))
+            return true
+
+        root.showPowerError(id, root.systemActions.lastError)
+        return false
+    }
+
+    function showPowerError(id, details) {
+        const action = LockScreen.powerAction(id)
+        const text = String(details || "").trim()
+
+        root.message = (action ? action.label : "The action") + " did not work"
+            + (text !== "" ? ": " + text : ".")
+        root.messageIsError = true
     }
 
     // =================================
@@ -319,6 +333,18 @@ QtObject {
             return
 
         stateFile.setText(locked ? LockScreen.STATE_LOCKED + "\n" : "")
+    }
+
+    // A power action that started from the lock screen and then failed (for
+    // example the system refused to sleep).
+    property var powerActionWatch: Connections {
+        target: root.systemActions
+        ignoreUnknownSignals: true
+
+        function onActionFinished(action, success, message) {
+            if (!success && root.active && LockScreen.powerAction(action) !== null)
+                root.showPowerError(action, message)
+        }
     }
 
     // =================================
