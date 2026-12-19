@@ -145,7 +145,7 @@ Item {
                         textFormat: Text.PlainText
                         text: Qt.formatDateTime(
                             systemClock.date,
-                            "HH:mm"
+                            root.settings.clockFormat
                         )
 
                         color: root.settings.popupColors.calendar.text

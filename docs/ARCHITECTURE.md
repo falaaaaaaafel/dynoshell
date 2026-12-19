@@ -93,7 +93,7 @@ page area. It knows no setting. Which pages exist, their group, icon, subtitle a
 (`required property var settings` and `preferences`, plus a service only where it needs one).
 
 * Groups: **Personalise** (Appearance, Island, Popups), **System** (Sound & Display, Notifications, Control Centre,
-  Keyboard, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
+  Keyboard, Date & Time, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
 * Search matches whole-word prefixes of a setting's title, its page name and its keywords. A result opens its page and
   scrolls to the item whose `title`, `text` or `label` equals the entry's title (`top: true` entries open the page at
   its top). A unit test checks that every `title:` in a page file is in the index and that every entry exists on its
@@ -139,6 +139,15 @@ The popup accent follows the artwork too: `AccentDerive.js` (`components/theme/`
 accent keys (`primary`, `primaryContainer`, `selectedContainer` and their `textOn...` partners) from one hex colour and
 blends them by `mediaAccentStrength`; `PopupPalette.getPopupPalette` applies it before the tone blends, so all popups and
 Settings change together. With strength 0 the chosen accent is returned untouched.
+
+### Charging indicator and clock format
+
+`PowerManager.chargeMode` turns the UPower state into `"charging"` (Charging), `"plugged"` (FullyCharged,
+PendingCharge) or `""` (on battery, no battery, unknown). `Island` passes it to `Idle`, and `IdleContent` puts
+`PowerIndicator` in the header group after the clock, so the group (logo, clock, indicator) stays centred. The
+indicator is a green bolt (4 s blink) or a dot in the clock colour (2.4 s blink), both with a soft glow; it takes no
+space when hidden and does not blink with animations off, reduced motion or low-resource mode. Every clock format
+comes from `ClockFormat.js` and the `clockSeparator` preference (`.` or `:`; anything else is the dot).
 
 ### Idle layout rule
 

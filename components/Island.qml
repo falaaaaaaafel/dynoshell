@@ -784,6 +784,7 @@ Item {
         surfaceHeight: morphController.surfaceHeight
         surfaceWidth: morphController.surfaceWidth
         liveState: root.idleTransient
+        chargeMode: root.powerManager ? root.powerManager.chargeMode : ""
 
         expanded: root.idleHovered
                 // Keep Idle hover separate from System Tray.

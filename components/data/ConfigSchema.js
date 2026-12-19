@@ -28,6 +28,7 @@ var SCHEMA = [
     { k: "shadowOffsetY", t: "real", d: 8, min: -24, max: 24 },
 
     { k: "topOffset", t: "int", d: 15, min: 8, max: 48 },
+    { k: "clockSeparator", t: "string", d: ".", oneOf: [".", ":"] },
     { k: "idleWindowGap", t: "int", d: 6, min: 0, max: 32 },
     { k: "dashboardPopupGap", t: "int", d: 12, min: 0, max: 40 },
     { k: "spotlightPopupGap", t: "int", d: 12, min: 0, max: 40 },

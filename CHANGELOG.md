@@ -38,10 +38,20 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - OS logos are one-colour shapes without a card; they take the colour of the text they sit next to. Old ids of renamed
   distributions (for example `raspbian`, `antergos`) still resolve.
 
+### Added (R23, idle Island)
+- Charging state beside the idle clock: a green lightning bolt with a glow that blinks very slowly (4 s) while the
+  battery charges, and a white dot with a glow that blinks slowly (2.4 s) while a charger is connected but nothing is
+  charging (battery full, or charging held back). Nothing is shown on battery or on a desktop PC. The dot uses the
+  clock colour, so it stays visible on the light Island. The blink stops with animations off, reduced motion or
+  low-resource mode; the glow stays.
+- The clock reads `12.15` instead of `12:15` (the idle Island, the hovered Island, the pill module and the calendar).
+  *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
+  dot; nothing else in them changes.
+
 ### Changed (R19, Settings overhaul)
 - The Settings window is now a system-settings style app: a sidebar with a **search box** and three groups, a header
-  with the page name and a one-line description, and 12 pages: **Personalise** (Appearance, Island, Popups),
-  **System** (Sound & Display, Notifications, Control Centre, Keyboard, Weather), **Advanced** (Animation, Shadows,
+  with the page name and a one-line description, and 13 pages: **Personalise** (Appearance, Island, Popups),
+  **System** (Sound & Display, Notifications, Control Centre, Keyboard, Date & Time, Weather), **Advanced** (Animation, Shadows,
   Backup & Reset, About). Settings were moved to where their name suggests, none were removed or renamed, and the
   settings file is unchanged (no migration).
 - Search finds a setting by its name, a related word ("dnd", "colors", "mute", "battery") or its page, ranks the

@@ -6,6 +6,9 @@ Item {
     required property var settings
     required property var timeSource
 
+    // The text shown (for tests).
+    readonly property alias text: clockText.text
+
     implicitWidth: clockText.implicitWidth
     implicitHeight: settings.pillHeight
 

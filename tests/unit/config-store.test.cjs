@@ -120,4 +120,17 @@ for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
 }
 check(() => assert.deepEqual(plain(store.profileNames('{"__proto__":{"a":1}}')), ['__proto__']));
 
+// Clock separator: a settings file written before it existed stays valid and gets the default dot;
+// a wrong value falls back to the dot instead of reaching a date format.
+check(() => assert.equal(store.defaults(SCHEMA).clockSeparator, '.'));
+check(() => assert.deepEqual(plain(store.validate(SCHEMA, { topOffset: 15, appearanceMode: 'dark' }).problems), []));
+check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.clockSeparator, undefined));
+check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: ':' }).values.clockSeparator, ':'));
+check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: '.' }).values.clockSeparator, '.'));
+check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: 'x' }).values.clockSeparator, '.'));
+check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: 5 }).values.clockSeparator, '.'));
+check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: "HH'" }).values.clockSeparator, '.'));
+// It is part of a profile (it is an appearance choice).
+check(() => assert.equal(store.profileValues({ clockSeparator: ':', topOffset: 9 }, SCHEMA).clockSeparator, ':'));
+
 console.log(`ConfigStore tests passed (${cases} cases).`);

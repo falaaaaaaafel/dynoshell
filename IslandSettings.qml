@@ -8,6 +8,7 @@ import "components/theme/pill"
 import "components/theme/popup"
 import "components/theme"
 import "components/data/OsLogoCatalog.js" as OsLogoCatalog
+import "components/data/ClockFormat.js" as ClockFormat
 
 
 QtObject {
@@ -523,7 +524,9 @@ QtObject {
     property int logoSize: 16
     property int clockFontSize: 14
     property int dateFontSize: 10
-    property string clockFormat: "HH:mm"
+    // Hours and minutes of every clock, from Settings > Date & Time.
+    property string clockSeparator: root.preferences.clockSeparator
+    readonly property string clockFormat: ClockFormat.timeFormat(root.clockSeparator)
     property string dateFormat: "ddd, dd MMM"
     property real hoverContentScale: root.preferences.hoverContentScale
 
@@ -626,7 +629,7 @@ QtObject {
     property int moduleClockFontSize: 13
     property int moduleDateFontSize: 11
     property int moduleTextFontSize: 11
-    property string moduleClockFormat: "HH:mm"
+    readonly property string moduleClockFormat: root.clockFormat
     property string moduleDateFormat: "ddd, dd MMM"
 
     // Delayed module collapse.

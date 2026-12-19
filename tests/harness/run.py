@@ -156,7 +156,10 @@ def media_width_problems(steps: list[dict]) -> list[str]:
         if (live.get("mediaVisible") and not live.get("mode")
                 and not step["moduleOpen"] and step["activePopup"] == ""
                 and not step.get("hovered")):
-            want = plain["surface"]["w"] + live["mediaExtraW"]
+            # The charging indicator, when shown, widens the surface by its own width.
+            plain_extra = plain.get("power", {}).get("extraW", 0)
+            extra = step.get("power", {}).get("extraW", 0)
+            want = plain["surface"]["w"] - plain_extra + live["mediaExtraW"] + extra
             got = step["surface"]["w"]
             if abs(got - want) > 1.0:
                 found.append(f"step '{step['label']}': media idle width {got}, expected {want:.1f} "
@@ -199,6 +202,46 @@ def idle_centre_problems(steps: list[dict]) -> list[str]:
             if abs(centres[part] - centres["surface"]) > 1.0:
                 found.append(f"step '{step['label']}': {part} centre {centres[part]} is off the surface centre "
                              f"{centres['surface']}")
+    return found
+
+
+def power_problems(steps: list[dict]) -> list[str]:
+    """The clock is written with the chosen separator; the charging indicator is a bolt or a
+    dot right of the clock, only while charging or plugged in, widens the resting surface by
+    exactly its own width, and blinks only when motion is allowed."""
+    import re
+
+    found = []
+    plain = next((s for s in steps if s["label"] == "idle" and not s["moduleOpen"]), None)
+    for step in steps:
+        power = step.get("power")
+        if power is None:
+            continue
+        label = step["label"]
+        sep = power["separator"] if power["separator"] in (".", ":") else "."
+        if not re.fullmatch(r"\d\d" + re.escape(sep) + r"\d\d", power["clockText"]):
+            found.append(f"step '{label}': clock reads {power['clockText']!r}, expected hours{sep}minutes")
+
+        if power["mode"] in ("charging", "plugged"):
+            if not power["shown"]:
+                found.append(f"step '{label}': mode {power['mode']} but no indicator is shown")
+                continue
+            if power["x"] < power["clockRight"] - 0.5:
+                found.append(f"step '{label}': indicator at {power['x']} is not right of the clock "
+                             f"(clock ends at {power['clockRight']})")
+            want_blink = power["motionOn"] and not power["lowResource"]
+            if power["blinking"] != want_blink:
+                found.append(f"step '{label}': blinking is {power['blinking']}, expected {want_blink}")
+        elif power["shown"] or power["extraW"] != 0:
+            found.append(f"step '{label}': indicator shown with no charger (mode {power['mode']!r})")
+
+        resting = (not step["moduleOpen"] and step["activePopup"] == "" and not step.get("hovered")
+                   and not step.get("live", {}).get("mode") and not step.get("live", {}).get("mediaVisible"))
+        if resting and plain is not None and plain is not step:
+            want = plain["surface"]["w"] - plain["power"]["extraW"] + power["extraW"]
+            if abs(step["surface"]["w"] - want) > 1.0:
+                found.append(f"step '{label}': resting width {step['surface']['w']}, expected {want:.1f} "
+                             f"(plain {plain['surface']['w']} + indicator {power['extraW']})")
     return found
 
 
@@ -268,6 +311,7 @@ def main() -> int:
         problems.extend(media_width_problems(run["results"]))
         problems.extend(hover_radius_problems(run["results"]))
         problems.extend(idle_centre_problems(run["results"]))
+        problems.extend(power_problems(run["results"]))
         if run["scenario"] == "accent":
             problems.extend(accent_problems(run["results"]))
         for warning in run["warnings"]:

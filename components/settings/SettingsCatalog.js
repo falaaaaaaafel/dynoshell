@@ -39,6 +39,9 @@ var PAGES = [
     { id: "keybindings", group: "system", label: "Keyboard", icon: "keybindings",
       component: "KeybindingsPage",
       subtitle: "Shortcuts that open the Island's popups." },
+    { id: "datetime", group: "system", label: "Date & Time", icon: "datetime",
+      component: "DateTimePage",
+      subtitle: "How the clock is written." },
     { id: "weather", group: "system", label: "Weather", icon: "weather",
       component: "WeatherPage",
       subtitle: "Location and units." },
@@ -106,6 +109,9 @@ var ENTRIES = [
     // Keyboard
     { page: "keybindings", title: "Keyboard shortcuts", keywords: "keybindings hotkeys bind super key spotlight dashboard control centre", top: true },
     { page: "keybindings", title: "Use suggested", keywords: "default shortcuts suggested" },
+
+    // Date & Time
+    { page: "datetime", title: "Clock separator", keywords: "time format dot colon 12.15 12:15 hour minute clock" },
 
     // Weather
     { page: "weather", title: "Location", keywords: "city place where" },

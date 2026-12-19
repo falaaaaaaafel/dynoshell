@@ -185,6 +185,15 @@ PREFS_PROPS
         { name: "the page copes with no levels service at all", wait: 100, run: () => {
             win.openPage("about"); win.levelsService = null; win.openPage("sound")
             return { ok: win.pageItem !== null, detail: "" } } },
+        { name: "the clock separator choice writes the preference", run: () => {
+            win.openPage("datetime")
+            const choice = win.findItem(win.pageItem, "Clock separator")
+            if (!choice) return { ok: false, detail: "no Clock separator choice" }
+            const before = choice.value
+            choice.valueEdited(":")
+            const mid = prefs.clockSeparator
+            choice.valueEdited(".")
+            return { ok: before === "." && mid === ":" && prefs.clockSeparator === ".", detail: before + "/" + mid + "/" + prefs.clockSeparator } } },
         { name: "search: volume finds the Volume slider first", run: () => {
             win.levelsService = levels; levels.volumeAvailable = true
             win.searchBox.text = "volume"

@@ -379,6 +379,9 @@ PanelWindow {
             property string weatherTemperatureUnit: "celsius"
             property string weatherWindSpeedUnit: "kmh"
 
+            // Date & Time (Settings > Date & Time): "." reads 12.15, ":" reads 12:15.
+            property string clockSeparator: "."
+
             property int dashboardPopupWidth: 460
 
             property int spotlightPopupWidth: 560

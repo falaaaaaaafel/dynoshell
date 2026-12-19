@@ -15,6 +15,9 @@ Item {
     property real surfaceWidth: compactWidth
     property var liveState: null
 
+    // Charging state shown next to the clock: "charging", "plugged" or "".
+    property string chargeMode: ""
+
     // "hud" replaces the idle content; the media player decorates it.
     readonly property string transientMode:
         liveState ? liveState.mode : ""
@@ -110,6 +113,7 @@ Item {
         mediaVisible: root.mediaVisible
         mediaPlaying: root.liveState ? root.liveState.mediaPlaying : false
         mediaArtUrl: root.liveState ? root.liveState.mediaArtUrl : ""
+        chargeMode: root.chargeMode
 
         onLogoActivated: root.dashboardRequested()
 
