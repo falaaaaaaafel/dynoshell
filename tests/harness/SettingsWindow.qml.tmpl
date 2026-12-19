@@ -1,0 +1,126 @@
+import QtQuick
+import Quickshell.Io
+import "project"
+import "project/components"
+import "project/components/theme"
+import "project/components/services"
+import "project/components/settings"
+
+// Loads the REAL SettingsWindow with stand-in services, opens every page in
+// turn and reports what the page contains (texts, titles, heights).
+Item {
+    id: stage
+    width: 900
+    height: 760
+    signal finished()
+
+    QtObject {
+        id: prefs
+PREFS_PROPS
+    }
+
+    ColorManager {
+        id: palette
+        themeId: appSettings.accentThemeId
+        appearanceMode: appSettings.appearanceMode
+    }
+
+    IslandSettings {
+        id: appSettings
+        preferences: prefs
+        colorManager: palette
+    }
+
+    KeybindingsManager {
+        id: keybindings
+        bindingsText: "{}"
+        configDirectory: "/cfg"
+        shellQmlPath: "/cfg/quickshell/dynoshell/shell.qml"
+        configHome: "/cfg"
+        ready: true
+        onBindingsEdited: text => keybindings.bindingsText = text
+    }
+
+    QtObject {
+        id: capabilities
+        property bool ready: true
+        property var missing: [{ name: "grim", feature: "Screenshot" }]
+    }
+
+    QtObject {
+        id: configManager
+        property string status: ""
+        property bool statusIsError: false
+        property var profileNames: []
+        function report(message, isError) {}
+        function applyProfile(name) {}
+        function deleteProfile(name) {}
+        function saveProfile(name) { return true }
+        function exportNow() {}
+        function resetToDefaults() {}
+    }
+
+    QtObject {
+        id: notifications
+        property string makoConfigState: "ok"
+        property string makoConfigMessage: ""
+        function checkMakoConfig() {}
+        function installMakoConfig() {}
+    }
+
+    SettingsWindow {
+        id: win
+        anchors.fill: parent
+        settings: appSettings
+        preferences: prefs
+        capabilities: capabilities
+        configManager: configManager
+        keybindingsManager: keybindings
+        notificationManager: notifications
+        configDirectory: "/cfg"
+        appVersion: "9.9.9"
+    }
+
+    function describe(item, out, depth) {
+        if (!item || depth > 60)
+            return
+        let line = String(item).replace(/\(0x[0-9a-f]+(, "[^"]*")?\)/, "$1").replace(/_QMLTYPE_\d+/, "").replace(/_QML_\d+/, "")
+        const fields = ["text", "title", "label", "description", "unit"]
+        fields.forEach(f => { if (item[f] !== undefined && typeof item[f] === "string" && item[f] !== "") line += "|" + f + "=" + item[f] })
+        if (item.visible === false) line += "|hidden"
+        out.push(depth + ":" + line)
+        for (let i = 0; i < item.children.length; ++i)
+            describe(item.children[i], out, depth + 1)
+    }
+
+    function snap(id) {
+        const item = win.pageItem
+        const out = []
+        describe(item, out, 0)
+        console.log("RESULT " + JSON.stringify({
+            label: id,
+            loaded: item !== null,
+            height: item ? Math.round(item.implicitHeight) : -1,
+            items: out
+        }))
+    }
+
+    property var ids: PAGE_IDS
+    property int index: -1
+
+    Timer {
+        id: pump
+        interval: 300
+        repeat: false
+        onTriggered: { stage.snap(stage.ids[stage.index]); stage.next() }
+    }
+
+    function next() {
+        index++
+        if (index >= ids.length) { console.log("HARNESS_DONE"); finished(); return }
+        win.currentPage = ids[index]
+        pump.start()
+    }
+
+    Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
+}
