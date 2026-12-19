@@ -10,6 +10,7 @@ import Quickshell.Wayland
 import "components/theme"
 import "components/popup"
 import "components/notifications"
+import "components/lock"
 import "components/data/IpcRoutes.js" as IpcRoutes
 
 
@@ -184,6 +185,8 @@ PanelWindow {
     //   qs ipc call island close
     //   qs ipc call island settings
     //   qs ipc call toggles dnd | caffeine | screenshot | recording
+    //   qs ipc call lock lock                   (DynoShell lock screen, or the
+    //                                            lock command while it is off)
     //
     // Bind these in Hyprland, e.g.
     //   bind = SUPER, space, exec, qs ipc call island toggle spotlight
@@ -218,6 +221,41 @@ PanelWindow {
 
         function settings(): void {
             panel.settingsWindowOpen = true
+        }
+    }
+
+    // (Declared before the preferences: every bool/int/real/string property
+    // after the preferences block is read as a preference by the checks.)
+    // The first screen copy of a session can start too late for the lock (the
+    // compositor refuses copies once locked), so one copy is made in advance,
+    // once, while the lock screen is enabled, and dropped again.
+    Loader {
+        id: screencopyWarmUp
+
+        property bool done: false
+
+        active: userPreferences.lockScreenEnabled && !done && Quickshell.screens.length > 0
+        asynchronous: true
+        visible: false
+
+        sourceComponent: ScreencopyView {
+            captureSource: Quickshell.screens[0]
+            live: false
+        }
+
+        onLoaded: Qt.callLater(() => screencopyWarmUp.done = true)
+    }
+
+    // There is deliberately no "unlock": only the password unlocks.
+    IpcHandler {
+        target: "lock"
+
+        function lock(): void {
+            lockScreenManager.lock()
+        }
+
+        function isLocked(): bool {
+            return lockScreenManager.active
         }
     }
 
@@ -363,6 +401,10 @@ PanelWindow {
 
             property real motionSpeed: 1.15
             property string motionPreset: "snappy"
+
+            // DynoShell's own lock screen (Settings > Lock Screen). Off by default:
+            // until it is turned on, "lock" runs the configured command (hyprlock).
+            property bool lockScreenEnabled: false
 
             // Notification schedule and Caffeine timer (Settings > Notifications and Control Centre).
             property bool dndScheduleEnabled: false
@@ -1000,6 +1042,7 @@ PanelWindow {
             capabilities: capabilityBackend
             configManager: configBackend
             keybindingsManager: keybindingsBackend
+            lockScreenManager: lockScreenManager
             inputManager: inputService
             inputOptionsManager: inputOptionsBackend
             notificationManager: notificationBackend
@@ -1027,7 +1070,65 @@ PanelWindow {
         id: systemActionsBackend
 
         settings: appSettings
+        lockScreen: lockScreenManager
     }
+
+    // =================================
+    // LOCK SCREEN
+    // =================================
+
+    LockScreenManager {
+        id: lockScreenManager
+
+        enabled: userPreferences.lockScreenEnabled
+        systemActions: systemActionsBackend
+        motionEnabled: appSettings.motion.global.motionEnabled
+
+        surfaceComponent: Component {
+            LockSurface {
+                settings: appSettings
+                manager: lockScreenManager
+                mediaManager: mediaBackend
+                powerManager: powerBackend
+                connectivityManager: connectivityBackend
+            }
+        }
+
+        // Close what is open and remember where the Island is, so the lock
+        // pill starts on top of it and grows back into its resting shape.
+        onAboutToLock: {
+            const surface = island.surfaceInputRegion
+            const topLeft = surface.mapToItem(null, 0, 0)
+
+            lockScreenManager.islandStart = {
+                x: topLeft.x,
+                y: topLeft.y,
+                w: surface.width,
+                h: surface.height,
+                r: island.surfaceCornerRadius
+            }
+
+            panel.activePopup = ""
+            island.closeModules()
+            island.closeNotificationCentrePopup()
+
+            const restingWidth = island.targetSurfaceWidth
+            const restingHeight = island.targetSurfaceHeight
+
+            lockScreenManager.islandGeometry = {
+                x: topLeft.x + (surface.width - restingWidth) / 2,
+                y: topLeft.y,
+                w: restingWidth,
+                h: restingHeight,
+                r: island.targetSurfaceRadius
+            }
+
+            lockScreenManager.islandScreenName =
+                panel.screen ? panel.screen.name
+                : (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
+        }
+    }
+
 
     // =================================
     // NOTIFICATION SERVICE

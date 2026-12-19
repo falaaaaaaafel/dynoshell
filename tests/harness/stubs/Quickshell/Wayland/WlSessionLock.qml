@@ -1,0 +1,55 @@
+import QtQuick
+
+// Stub of Quickshell.Wayland WlSessionLock (ext-session-lock-v1), modelled on
+// Quickshell's session_lock.cpp:
+//   * setting `locked` takes the lock at once; a refused lock (`refuse`, or no
+//     surface component) leaves `locked` false and emits nothing;
+//   * a taken lock creates one surface per screen in `screens` and emits
+//     lockStateChanged; `secure` follows;
+//   * releasing destroys the surfaces and emits lockStateChanged;
+//   * compositorUnlock() is the compositor ending the lock on its own.
+QtObject {
+    id: root
+
+    property bool locked: false
+    property bool secure: false
+    property Component surface: null
+
+    // Test controls.
+    property bool refuse: false
+    property var screens: [{ name: "eDP-1" }]
+    property var surfaces: []
+    property int lockCount: 0
+
+    signal lockStateChanged()
+
+    property bool reverting: false
+
+    onLockedChanged: {
+        if (reverting)
+            return
+
+        if (locked && (refuse || surface === null)) {
+            reverting = true
+            locked = false
+            reverting = false
+            return
+        }
+
+        if (locked) {
+            lockCount++
+            surfaces = screens.map(s => surface.createObject(null, { screen: s }))
+            secure = true
+        } else {
+            surfaces.forEach(s => { if (s) s.destroy() })
+            surfaces = []
+            secure = false
+        }
+
+        lockStateChanged()
+    }
+
+    function compositorUnlock() {
+        locked = false
+    }
+}

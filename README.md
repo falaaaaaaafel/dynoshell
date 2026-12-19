@@ -37,6 +37,9 @@ been run on a live desktop.</sub>
   Caffeine and more.
 - **Notifications.** Its own banner and notification centre on top of [Mako](docs/MAKO.md), with grouping, per-app
   mute, actions and a Do Not Disturb schedule. Lists dissolve softly at the edges when they scroll.
+- **A macOS-style lock screen** (optional, off by default): a large clock, your picture, a password field and
+  now-playing over a blurred copy of the desktop. While locked the island turns into a round pill with a padlock;
+  the shackle snaps shut on lock and pops open on unlock. See [Lock screen](#lock-screen).
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
 - **Light and dark**, five accent themes (Pixel Blue, Mint Green, Lavender, Rose, Amber), adjustable sizes, motion and shadows, and a reduced-motion mode.
@@ -150,6 +153,7 @@ qs -c dynoshell ipc call island toggle spotlight
 qs -c dynoshell ipc call island toggle control-centre
 qs -c dynoshell ipc call island close
 qs -c dynoshell ipc call toggles caffeine        # also: dnd, screenshot, recording, darkmode
+qs -c dynoshell ipc call lock lock               # lock the screen (hyprlock while the lock screen is off)
 ```
 
 In Spotlight, Up and Down select a result (active after the first press); Enter opens the selected one.
@@ -187,6 +191,31 @@ Setting a shortcut replaces any other Hyprland binding of the same keys until th
 
 DynoShell draws its own banner and notification centre from what Mako currently holds. To stop Mako drawing a second banner, append
 `config/mako-dynoshell.conf` to your Mako config; see [docs/MAKO.md](docs/MAKO.md).
+
+## Lock screen
+
+*Settings > Lock Screen > Use DynoShell lock screen* (off by default). While it is off, locking (Control Centre >
+Lock, the "Lock screen" shortcut, `ipc call lock lock`) runs `hyprlock` as before. Turned on, it gets the shortcut
+SUPER+L (changeable on the same page) and DynoShell locks the screen itself:
+
+- The lock is Wayland's session lock (`ext-session-lock-v1`, through Quickshell's `WlSessionLock`): while it holds,
+  no window is shown or gets input, on every screen.
+- Your normal login password is checked by the system (PAM, the `login` configuration in `/etc/pam.d`). The typed
+  text goes straight to PAM: it is never stored, logged or put on a command line. Several wrong passwords in a row may
+  make the system pause attempts (for example `pam_faillock`); the lock screen then shows the system's message.
+- The picture is `~/.face` if it exists, otherwise your initials. The full name comes from `getent passwd`.
+- Sleep, Restart and Shut Down ask for confirmation first. There is no IPC command to unlock: only the password does.
+
+**If DynoShell stops while the screen is locked**, the screen stays locked (that is the point of a session lock) and
+Hyprland shows its own warning. Before locking, DynoShell turns on Hyprland's `misc:allow_session_lock_restore` and
+writes `$XDG_RUNTIME_DIR/dynoshell-lock-state`, so a restarted DynoShell locks again at once and asks for the
+password. To restart it: press Ctrl+Alt+F3, log in, run
+
+```sh
+hyprctl --instance 0 eval 'hl.exec_cmd("qs -c dynoshell --no-duplicate")'
+```
+
+and go back to your desktop with Ctrl+Alt+F1 (or the number it was on).
 
 ## Clipboard history and privacy
 

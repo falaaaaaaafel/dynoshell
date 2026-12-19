@@ -329,6 +329,17 @@ PREFS_PROPS
     property var phone: null
     property var unnamed: null
 
+    // Stand-in for LockScreenManager (the real one is tested by
+    // lock_screen_service_test.py).
+    QtObject {
+        id: lockScreen
+        property bool enabled: prefs.lockScreenEnabled
+        property string lastError: ""
+        property string avatarPath: "/home/alex/.face"
+        property int locks: 0
+        function lock() { locks++; return true }
+    }
+
     SettingsWindow {
         id: win
         anchors.fill: parent
@@ -337,6 +348,7 @@ PREFS_PROPS
         capabilities: capabilities
         configManager: configManager
         keybindingsManager: keybindings
+        lockScreenManager: lockScreen
         inputManager: inputService
         inputOptionsManager: inputOptions
         notificationManager: notifications
@@ -1345,7 +1357,51 @@ PREFS_PROPS
             const shown = stage.has("The current preset turns animations off. Pick a preset above to turn them back on.")
             prefs.motionPreset = before
             const hidden = !stage.has("The current preset turns animations off. Pick a preset above to turn them back on.")
-            return { ok: shown && hidden, detail: shown + "/" + hidden } } }
+            return { ok: shown && hidden, detail: shown + "/" + hidden } } },
+        // ---- Lock Screen ----------------------------------------------------
+        { name: "Lock screen: off by default, Lock now disabled", wait: 60, run: () => {
+            win.openPage("lockscreen")
+            const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
+            const now = win.findItem(win.pageItem, "Lock now")
+            return { ok: prefs.lockScreenEnabled === false && toggle && toggle.value === false && now && now.enabled === false,
+                     detail: prefs.lockScreenEnabled + "/" + (now && now.enabled) } } },
+        { name: "Lock screen: turning it on gives it SUPER+L", run: () => {
+            keybindings.bindingsText = "{}"
+            win.findItem(win.pageItem, "Use DynoShell lock screen").valueEdited(true)
+            const field = win.findItem(win.pageItem, "Lock shortcut")
+            return { ok: prefs.lockScreenEnabled === true && keybindings.specFor("lock") === "SUPER+L" && field.value === "SUPER+L",
+                     detail: prefs.lockScreenEnabled + "/" + keybindings.specFor("lock") + "/" + field.value } } },
+        { name: "Lock screen: Lock now locks", run: () => {
+            const now = win.findItem(win.pageItem, "Lock now")
+            const before = lockScreen.locks
+            now.clicked()
+            return { ok: now.enabled && lockScreen.locks === before + 1, detail: lockScreen.locks } } },
+        { name: "Lock screen: turning it off and on keeps a chosen shortcut", run: () => {
+            const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
+            keybindings.setBinding("lock", "SUPER+SHIFT+L")
+            toggle.valueEdited(false)
+            toggle.valueEdited(true)
+            return { ok: keybindings.specFor("lock") === "SUPER+SHIFT+L", detail: keybindings.specFor("lock") } } },
+        { name: "Lock screen: a shortcut used elsewhere is refused and explained", run: () => {
+            keybindings.setBinding("spotlight", "SUPER+space")
+            const field = win.findItem(win.pageItem, "Lock shortcut")
+            field.valueEdited("SUPER+space")
+            return { ok: keybindings.specFor("lock") === "SUPER+SHIFT+L" && /already used by Spotlight/.test(field.problem),
+                     detail: keybindings.specFor("lock") + " / " + field.problem } } },
+        { name: "Lock screen: SUPER+L taken: turning on keeps the other action and says so", run: () => {
+            const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
+            toggle.valueEdited(false)
+            keybindings.bindingsText = JSON.stringify({ dashboard: "SUPER+L" })
+            toggle.valueEdited(true)
+            const field = win.findItem(win.pageItem, "Lock shortcut")
+            const ok = keybindings.specFor("dashboard") === "SUPER+L" && keybindings.specFor("lock") === ""
+                && /already used/.test(field.problem) && prefs.lockScreenEnabled === true
+            keybindings.bindingsText = "{}"
+            prefs.lockScreenEnabled = false
+            return { ok: ok, detail: keybindings.specFor("lock") + " / " + field.problem } } },
+        { name: "Lock screen: the lock action is listed with the other shortcuts", run: () => {
+            win.openPage("keyboard")
+            return { ok: stage.has("Lock screen"), detail: "" } } }
     ]
 
 

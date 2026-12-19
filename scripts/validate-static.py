@@ -135,8 +135,8 @@ if light_root.exists():
 
     for missing in sorted(dark_icons - light_icons):
 
-        # Settings SVGs are monochrome and tinted by AdaptiveIcon.
-        if missing.startswith("settings/"):
+        # Settings and lock screen SVGs are monochrome and tinted by AdaptiveIcon.
+        if missing.startswith(("settings/", "lock/")):
             continue
 
         errors.append(

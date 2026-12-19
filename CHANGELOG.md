@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### Added (R31, lock screen)
+- **macOS-style lock screen** (*Settings > Lock Screen*, **off by default**; old settings files stay valid and keep
+  it off). A large date and clock, the user's picture (`~/.face`, else initials) and full name (`getent passwd`), a
+  rounded password field, a now-playing card with playback buttons, Wi-Fi and battery at the top right, and Sleep /
+  Restart / Shut Down buttons (each asks first), over a blurred, slightly zoomed copy of the desktop taken as the lock
+  starts.
+- **The island becomes a lock pill.** On the island's screen the island shrinks (from wherever it was, an open popup
+  included) into a round pill with a padlock whose shackle snaps shut; on unlock the shackle pops open, the clock and
+  field slide up and fade, the blur clears and the pill grows back into the island before the lock is released.
+  The whole animation is one timeline (`LockMotion.js`, unit-tested frame by frame) and snaps with animations off or
+  reduced motion. A wrong password shakes the field.
+- `LockScreenManager` (service): Quickshell's `WlSessionLock` (ext-session-lock-v1) and `PamContext` (PAM `login`).
+  The typed password goes to PAM only and is cleared from the field at once. Phases and texts are pure
+  (`LockScreen.js`). A check that does not answer in 60 s is ended; a refused lock, a lock ended by the compositor,
+  a PAM stack that cannot start, too many attempts and system messages (for example `pam_faillock`) are all handled
+  and shown without unlocking.
+- Crash recovery: before locking, Hyprland's `misc:allow_session_lock_restore` is turned on (`hyprctl eval`) and
+  `$XDG_RUNTIME_DIR/dynoshell-lock-state` records the lock, so a restarted DynoShell locks again at once. Recovery
+  steps are on the Settings page and in the README.
+- "Lock screen" keyboard shortcut (Settings > Keyboard); turning the lock screen on assigns SUPER+L if it is free.
+  `qs -c dynoshell ipc call lock lock` / `isLocked`. Control Centre > Lock uses the new lock screen while it is on.
+- `suspend` system action (`systemctl suspend`) for the lock screen's Sleep button; `getent` added to the optional
+  programs.
+- Tests: `lock-screen` and `lock-motion` unit tests, `lock_screen_service_test.py` (81 checks of the real manager and
+  surfaces against stand-ins for the session lock, PAM and the system), 7 Settings window checks.
+
 ## 0.3.0-beta.1 - 2026-12-18
 
 First beta of DynoShell. Verified by unit tests, mock-level QML service tests and a sandboxed installer test; **not yet

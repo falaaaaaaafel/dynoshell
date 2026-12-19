@@ -1033,6 +1033,7 @@ QtObject {
     property var controlCentreSystemCommands: ({
         shutdown: ["systemctl", "poweroff"],
         reboot: ["systemctl", "reboot"],
+        suspend: ["systemctl", "suspend"],
 
         // Disabled until hyprshutdown is installed.
         logout: ["hyprshutdown"],

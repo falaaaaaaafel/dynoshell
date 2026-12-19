@@ -17,7 +17,7 @@ been pushed, tagged or published.
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | Locally 51 passed, 0 failed, 1 skipped (shellcheck not installed here) after R30. **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
+| `scripts/run-tests.sh` | Locally 54 passed, 0 failed, 1 skipped (shellcheck not installed here) after R31. **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
 | Static validator | passes |
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
@@ -106,6 +106,8 @@ been pushed, tagged or published.
 | R29 | Settings: many small bugs (Wi-Fi and Bluetooth scans running on in a closed window, typed text lost, times and country code reverting after a restart, no confirmation for Reset or Delete, Export always reporting success, wrong folder on About, overlapping switches, sliders losing the drag) | Issue | Fixed in code, **not live-tested** | see `git log` (R29) | Found by a review of every Settings page. Each fix has a window-test scenario (27 new; the window test now covers 20 pages and 252 behaviours, including real mouse clicks for click-away and the sidebar) and `DndSchedule.formatTime`/`normalizeTime` are unit-tested against the settings file's own time check; undoing each fix makes a test fail. The Export result message (real `FileView` `saved`/`saveFailed`) is in `shell.qml`, which the tests do not load: **not tested** | mock + render |
 | R30 | Wi-Fi details sometimes misbehave; review the whole system for bugs | Issue | Fixed in code, **not live-tested** | see `git log` (R30) | Causes found in the details code: a second change while one is applied was dropped (also by leaving a field just before pressing a button); a re-read could reopen a closed panel or replace another one; a re-read threw away typed values; details went stale on connect/disconnect; the panel closed when its network left the scan for a moment; nmcli's 90 s connect wait outlasted DynoShell's 45 s limit, so a change still being started was reported failed and undone; every details read could trigger a Wi-Fi scan. Each fix has a test that fails without it (service test 59 steps, window test 262 checks, NetworkSettings 369 unit cases; 15 deliberate breakages all caught). The system review (services, popups, notifications, settings pages, renders of 8 pages) found no other bug. The password script's cleanup on a stop was checked in its text, **not run** (the sandbox blocked running it) | mock + render |
 
+| R31 | macOS-style lock screen; the island becomes a round padlock pill; lock and unlock animations | Update | Done in code, **off by default, not live-tested** | see `git log` (R31) | `LockScreen.js` (64 unit cases), `LockMotion.js` (50 unit cases), `LockScreenManager` (81-check service test with stand-ins for the session lock, PAM and the system: right and wrong password, a check that never answers, a refused lock, a lock ended by the compositor, crash-recovery state file, power actions only while locked), Settings > Lock Screen (7 window checks); four deliberate breakages (no state file, password not cleared, failures not counted, power actions while unlocked) are caught, the last one only after a check was added for it. `WlSessionLock`, `PamContext` and `ScreencopyView` names and behaviour were read from the Quickshell source; `misc:allow_session_lock_restore` from the Hyprland source. The look and every animation frame were checked in renders only. Real PAM, the real session lock, the desktop copy's timing and key focus were **not** seen live | mock + render |
+
 R3 interpretation: "attached to idle" was read as the cover and waveform keeping the same sizes and ends of the surface
 when it grows into the pill module. If you meant something else (for example a separate media pill), say so.
 
@@ -131,6 +133,7 @@ unless you pass an option.
 9. Press Escape in each popup and in Settings.
 10. Reboot with `--autostart`: the shell starts once; the shortcuts work.
 11. `scripts/uninstall.sh`, then check the leftovers message.
+12. Lock screen: see the two lock-screen items at the end of `docs/TESTING.md` (normal use and crash recovery).
 
 Do not test shutdown/reboot/logout from the Power popup on a session you care about, and use a temporary
 `CLIPHIST_DB_PATH` when testing the clipboard.

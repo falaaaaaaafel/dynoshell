@@ -32,7 +32,8 @@ check_command hyprlock   optional "Control Centre > Lock"
 check_command hyprshutdown optional "Control Centre > Log out (disabled until installed)"
 
 printf '\nSystem actions\n'
-check_command systemctl  optional "Control Centre > Shut down / Restart"
+check_command systemctl  optional "Control Centre > Shut down / Restart, lock screen > Sleep"
+check_command getent     optional "full name on the DynoShell lock screen"
 check_command systemd-inhibit optional "Control Centre > Caffeine"
 check_command lspci      optional "GPU line in System Dashboard"
 

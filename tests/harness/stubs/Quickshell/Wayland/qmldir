@@ -1,0 +1,4 @@
+module Quickshell.Wayland
+WlSessionLock WlSessionLock.qml
+WlSessionLockSurface WlSessionLockSurface.qml
+ScreencopyView ScreencopyView.qml
