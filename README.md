@@ -178,7 +178,10 @@ hl.on("hyprland.start", function () hl.exec_cmd("qs -c dynoshell --no-duplicate"
 ```
 
 (Check the exact event and function names against the Hyprland wiki for your version; they changed during the
-0.5x series.) If Hyprland rejects a shortcut, the Settings page says so and the shortcut stays saved.
+0.5x series.) If Hyprland rejects a shortcut or does not answer, the Settings page shows the error with a **Try again**
+button and the shortcut stays saved. A shortcut needs SUPER, CTRL or ALT. Keys that Hyprland already uses cannot be
+captured (Hyprland handles them first): type them in the field instead, for example `SUPER+space`, and press Enter.
+Setting a shortcut replaces any other Hyprland binding of the same keys until the next reload.
 
 ## Notifications (Mako)
 

@@ -57,17 +57,18 @@ done
 if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "harness: popup scenarios" python3 -I tests/harness/run.py --python "$QTPY"
 
-    for service in weather toggles levels config notification; do
+    for service in weather toggles levels config notification keybindings; do
         run "service: $service" python3 -I "tests/harness/${service}_service_test.py" --python "$QTPY"
     done
 
     run "canvas: media accent" python3 -I tests/harness/media_accent_test.py --python "$QTPY"
     run "service: popup input grab" python3 -I tests/harness/popup_grab_test.py --python "$QTPY"
     run "popup: notification list and edge mask" python3 -I tests/harness/notification_list_test.py --python "$QTPY"
+    run "settings: keybindings page" python3 -I tests/harness/keybindings_page_test.py --python "$QTPY"
 else
-    SKIPPED=$((SKIPPED + 8))
+    SKIPPED=$((SKIPPED + 11))
     SKIPS+=("harness and service tests (PySide6 not available; set QTPY)")
-    echo "SKIPPED: PySide6 not available - 8 harness checks did not run."
+    echo "SKIPPED: PySide6 not available - 11 harness checks did not run."
 fi
 
 for script in scripts/*.sh; do

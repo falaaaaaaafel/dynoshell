@@ -1,0 +1,156 @@
+import QtQuick
+import Quickshell.Io
+import "project"
+import "project/components"
+import "project/components/theme"
+import "project/components/services"
+import "project/components/settings/pages"
+
+// Drives the REAL Settings > Keybindings page and the REAL KeybindingsManager
+// with real mouse clicks and key presses (qt_runner forwards them), against the
+// fake Hyprland in stubs/Quickshell/Io.
+Item {
+    id: stage
+    width: 700
+    height: 1400
+    signal finished()
+    signal clickRequested(real x, real y)
+    signal keyRequested(int key, int modifiers)
+    signal typeRequested(string text)
+
+    readonly property int metaMod: 0x10000000
+    readonly property int shiftMod: 0x02000000
+
+    QtObject {
+        id: prefs
+PREFS_PROPS
+    }
+
+    ColorManager {
+        id: palette
+        themeId: appSettings.accentThemeId
+        appearanceMode: appSettings.appearanceMode
+    }
+
+    IslandSettings {
+        id: appSettings
+        preferences: prefs
+        colorManager: palette
+    }
+
+    KeybindingsManager {
+        id: mgr
+        bindingsText: "{}"
+        configDirectory: "/cfg"
+        shellQmlPath: "/cfg/quickshell/dynoshell/shell.qml"
+        configHome: "/cfg"
+        commandTimeoutMs: 2000
+        ready: true
+        onBindingsEdited: text => mgr.bindingsText = text
+    }
+
+    KeybindingsPage {
+        id: page
+        settings: appSettings
+        keybindingsManager: mgr
+        configDirectory: "/cfg"
+    }
+
+    function rowOf(id) {
+        for (let i = 0; i < page.rows.count; ++i)
+            if (page.rows.itemAt(i).modelData.id === id)
+                return page.rows.itemAt(i)
+        return null
+    }
+
+    function clickItem(item) {
+        const p = item.mapToItem(stage, item.width / 2, item.height / 2)
+        clickRequested(p.x, p.y)
+    }
+
+    function focusField(id) { clickItem(rowOf(id).fieldInput) }
+
+    function findRetry() {
+        const found = []
+        function walk(o) {
+            if (!o) return
+            if (o.objectName === "retryButton") found.push(o)
+            for (let i = 0; i < o.children.length; ++i) walk(o.children[i])
+        }
+        walk(page)
+        return found.length ? found[0] : null
+    }
+
+    function snap(label) {
+        const fields = {}
+        for (let i = 0; i < page.rows.count; ++i) {
+            const row = page.rows.itemAt(i)
+            fields[row.modelData.id] = row.fieldInput.text
+        }
+        const retry = findRetry()
+        console.log("RESULT " + JSON.stringify({
+            label: label,
+            fields: fields,
+            stored: mgr.bindings,
+            status: mgr.status,
+            isError: mgr.statusIsError,
+            retryVisible: retry ? retry.visible : false,
+            focusedId: (function () {
+                for (let i = 0; i < page.rows.count; ++i)
+                    if (page.rows.itemAt(i).fieldInput.activeFocus) return page.rows.itemAt(i).modelData.id
+                return ""
+            })(),
+            hyprBinds: Object.keys(FakeSystem.hyprBinds).length
+        }))
+    }
+
+    // keys: Qt key codes
+    readonly property int keyReturn: 0x01000004
+    readonly property int keyEscape: 0x01000000
+
+    property var steps: [
+        { name: "starts-empty", run: () => {} },
+        // Typed text is normalised and stored with Enter.
+        { name: "typed-shortcut", run: () => { focusField("dnd"); typeRequested("super+n"); keyRequested(keyReturn, 0) } },
+        // A captured combination is stored and ends the capture.
+        { name: "captured-shortcut", run: () => { focusField("caffeine"); keyRequested(0x4d, metaMod) } },
+        // Clear / Clear all / Use suggested must change the fields (the old page left stale text).
+        { name: "clear-button-empties-the-field", run: () => clickItem(rowOf("caffeine").clearItem) },
+        { name: "captured-again", run: () => { focusField("caffeine"); keyRequested(0x4d, metaMod) } },
+        { name: "clear-all-empties-every-field", run: () => mgr.clearAll() },
+        { name: "use-suggested-fills-the-fields", run: () => mgr.useSuggested() },
+        // Refusals: the field goes back to what is stored; the reason is in the status line.
+        { name: "clash-capture-reverts", run: () => { focusField("spotlight"); keyRequested(0x43, metaMod) } },
+        // Shift+A is typing (a capital letter), not a capture: the field keeps focus and shows it.
+        { name: "capital-letter-is-typing", run: () => { focusField("calendar"); keyRequested(0x41, shiftMod) } },
+        { name: "capital-letter-cancelled", run: () => { keyRequested(keyEscape, 0) } },
+        { name: "shift-only-is-refused", run: () => { focusField("calendar"); typeRequested("shift+a"); keyRequested(keyReturn, 0) } },
+        { name: "shifted-digit-is-captured", run: () => { focusField("calendar"); keyRequested(0x21, metaMod | shiftMod) } },
+        { name: "escape-cancels-typing", run: () => { focusField("weather"); typeRequested("super+"); keyRequested(keyEscape, 0) } },
+        { name: "invalid-text-reverts", run: () => { focusField("weather"); typeRequested("nonsense"); keyRequested(keyReturn, 0) } },
+        // A focused field that was not typed in still follows the stored value.
+        { name: "focused-field-follows-clear", run: () => { focusField("calendar") } },
+        { name: "focused-field-cleared", run: () => { mgr.setBinding("calendar", "") } },
+        // A rejected change shows Try again; pressing it recovers.
+        { name: "failure-shows-try-again", run: () => { FakeSystem.hyprReply = "error: boom"; mgr.setBinding("power", "SUPER+P") } },
+        { name: "try-again-recovers", run: () => { FakeSystem.hyprReply = "ok"; clickItem(findRetry()) } }
+    ]
+
+    property int index: -1
+
+    Timer {
+        id: pump
+        interval: 350
+        repeat: false
+        onTriggered: { stage.snap(stage.steps[stage.index].name); stage.next() }
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        steps[index].run()
+        pump.start()
+    }
+
+    Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
+}

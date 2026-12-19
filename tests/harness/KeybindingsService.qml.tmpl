@@ -1,0 +1,118 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Hyprland
+import "project/components/services"
+
+// Drives the REAL KeybindingsManager against a fake Hyprland (stubs/Quickshell/Io
+// FakeSystem models hl.bind / hl.unbind and what `hyprctl eval` prints) and a
+// fake FileView.
+Item {
+    id: stage
+    signal finished()
+
+    // Stands in for the saved preference.
+    KeybindingsManager {
+        id: mgr
+
+        bindingsText: "{}"
+        configDirectory: "/cfg"
+        shellQmlPath: "/cfg/quickshell/dynoshell/shell.qml"
+        configHome: "/cfg"
+        commandTimeoutMs: 400
+
+        onBindingsEdited: text => mgr.bindingsText = text
+    }
+
+    function evalCalls() {
+        return FakeSystem.log.filter(l => l.indexOf("hyprctl eval") === 0).length
+    }
+
+    function counts() {
+        const out = {}
+        Object.keys(FakeSystem.hyprBinds).forEach(k => out[k] = FakeSystem.hyprBinds[k].length)
+        return out
+    }
+
+    function snap(label) {
+        console.log("RESULT " + JSON.stringify({
+            label: label,
+            binds: counts(),
+            calls: evalCalls(),
+            status: mgr.status,
+            isError: mgr.statusIsError,
+            needsResync: mgr.needsResync,
+            queue: mgr.queue.length,
+            busy: mgr.current !== null,
+            bindings: mgr.bindings,
+            file: FakeSystem.files["/cfg/keybinds.lua"] || "",
+            cmds: FakeSystem.hyprBinds,
+            writes: FakeSystem.fileWrites
+        }))
+    }
+
+    property int calls0: 0
+
+    property var steps: [
+        // Nothing is sent before the config directory is known.
+        { name: "not-ready-sends-nothing", run: () => { mgr.setBinding("spotlight", "SUPER+space") } },
+        { name: "ready-binds-once", run: () => { mgr.ready = true } },
+        // keybinds.lua was already loaded by hyprland.lua; the shell learns its shortcuts later.
+        { name: "late-load-does-not-double-bind", run: () => {
+            FakeSystem.hyprBinds = { "SUPER + C": ["from keybinds.lua"], "SUPER + space": ["from keybinds.lua"] }
+            mgr.bindingsText = '{"control-centre":"SUPER+C"}' } },
+        { name: "edit-moves-the-key", run: () => { mgr.setBinding("control-centre", "SUPER+SHIFT+C") } },
+        { name: "swap-keeps-one-bind-each", run: () => {
+            mgr.setBinding("dnd", "SUPER+N"); mgr.setBinding("caffeine", "SUPER+M")
+        } },
+        { name: "swapped", run: () => { mgr.bindingsText = '{"control-centre":"SUPER+SHIFT+C","dnd":"SUPER+M","caffeine":"SUPER+N"}' } },
+        { name: "clash-refused", run: () => { stage.calls0 = evalCalls(); mgr.setBinding("weather", "SUPER+N") } },
+
+        // A failing hyprctl: one call, then stop; the manager remembers it does not know the state.
+        { name: "failure-stops-and-remembers", run: () => {
+            stage.calls0 = evalCalls(); FakeSystem.hyprReply = "error: boom"
+            mgr.setBinding("calendar", "SUPER+K"); mgr.setBinding("weather", "SUPER+W") } },
+        { name: "recovers-with-a-full-resync", run: () => { FakeSystem.hyprReply = "ok"; mgr.setBinding("power", "SUPER+P") } },
+        { name: "removal-while-broken-is-not-lost", run: () => {
+            FakeSystem.hyprReply = "error: x"; mgr.setBinding("power", "") } },
+        { name: "clear-all-after-failure", run: () => { FakeSystem.hyprReply = "ok"; mgr.clearAll() } },
+
+        // A hyprctl that never answers must not block later changes.
+        { name: "hang-is-given-up", wait: 900, run: () => {
+            FakeSystem.hyprHang = true; mgr.setBinding("spotlight", "SUPER+space") } },
+        { name: "retry-after-hang", run: () => { FakeSystem.hyprHang = false; mgr.retry() } },
+
+        // Hyprland reload: runtime binds are gone, the manager binds again (once).
+        { name: "reload-rebinds-once", run: () => {
+            FakeSystem.hyprBinds = ({}); Hyprland.rawEvent({ name: "configreloaded" }) } },
+        { name: "other-events-ignored", run: () => {
+            stage.calls0 = evalCalls(); Hyprland.rawEvent({ name: "workspace", data: "2" }) } },
+        { name: "reload-while-a-call-is-running", run: () => {
+            Hyprland.rawEvent({ name: "configreloaded" }); Hyprland.rawEvent({ name: "configreloaded" }) } },
+
+        { name: "suggested-keeps-custom-shortcuts", run: () => {
+            mgr.bindingsText = '{"calendar":"SUPER+K"}'; mgr.useSuggested() } }
+    ]
+
+    property int index: -1
+
+    Timer {
+        id: pump
+        repeat: false
+        onTriggered: {
+            const step = stage.steps[stage.index]
+            stage.snap(step.name)
+            stage.next()
+        }
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        const step = steps[index]
+        step.run()
+        pump.interval = step.wait || 300
+        pump.start()
+    }
+
+    Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
+}

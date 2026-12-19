@@ -38,6 +38,21 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - OS logos are one-colour shapes without a card; they take the colour of the text they sit next to. Old ids of renamed
   distributions (for example `raspbian`, `antergos`) still resolve.
 
+### Fixed (R14, keybindings)
+- Settings > Keybindings fields now always show the stored shortcut. After a captured key the field stopped following
+  the stored value, so Clear, Clear all and Use suggested left stale text in it.
+- A captured combination ends the capture; a refused one puts the old text back and says why. Typing `+` or a capital
+  letter is typing, not a capture. Shift+digit and Shift+punctuation (US layout), Escape, Backspace, Delete, Home, End,
+  Page Up and Page Down can be captured.
+- A shortcut needs SUPER, CTRL or ALT (SHIFT alone would take capital letters from every program). Shortcuts that are
+  already stored are not re-checked.
+- Each shortcut is bound once: the new key is unbound before it is bound, so a shortcut that Hyprland already loaded
+  from `keybinds.lua` is no longer bound a second time (a toggle then opened and closed at once).
+- When a `hyprctl` call fails, the rest of the queue is dropped, the error is shown with a **Try again** button, and the
+  next change (or the button) unbinds and binds everything again, also shortcuts removed in between. A call that never
+  answers is given up on after 8 seconds instead of blocking every later change.
+- *Use suggested* keeps the shortcuts you set for actions without a suggestion and says which suggestions it skipped.
+
 ### Fixed (R21)
 - The CI workflow was invalid YAML (an unquoted step name containing `: `), so GitHub ran no job at all. The names are
   quoted and the static validator now rejects the mistake.
