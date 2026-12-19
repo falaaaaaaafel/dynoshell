@@ -6,7 +6,6 @@
 # the feature listed next to it.
 set -u
 
-FOUND=0
 MISSING_REQUIRED=0
 
 check_command() {

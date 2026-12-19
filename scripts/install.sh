@@ -107,7 +107,7 @@ reset() { if [[ "$USE_COLOR" == 1 ]]; then printf '\033[0m'; fi; }
 if [[ "$ASCII" == 1 ]]; then
     SYM_OK="[ok]"; SYM_WARN="[!!]"; SYM_FAIL="[xx]"; SYM_ASK="[?]"
     BAR_FULL="#"; BAR_EMPTY="-"; BOX_H="-"; BOX_V="|"; BOX_TL="+"; BOX_TR="+"; BOX_BL="+"; BOX_BR="+"
-    SPINNER=('|' '/' '-' '\')
+    SPINNER=('|' '/' '-' "\\")
 else
     SYM_OK="✔"; SYM_WARN="▲"; SYM_FAIL="✖"; SYM_ASK="?"
     BAR_FULL="█"; BAR_EMPTY="░"; BOX_H="─"; BOX_V="│"; BOX_TL="╭"; BOX_TR="╮"; BOX_BL="╰"; BOX_BR="╯"
