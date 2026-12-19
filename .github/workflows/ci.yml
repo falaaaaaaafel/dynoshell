@@ -24,13 +24,13 @@ jobs:
       - name: Shellcheck
         run: shellcheck scripts/*.sh tests/*.sh
 
-      - name: Tests (strict: a skipped check fails the build)
+      - name: "Tests (strict: a skipped check fails the build)"
         env:
           QTPY: ${{ runner.temp }}/qt/bin/python
           QT_QPA_PLATFORM: offscreen
         run: scripts/run-tests.sh --strict
 
-      - name: qmllint (informational; Quickshell types are unknown to stock Qt)
+      - name: "qmllint (informational; Quickshell types are unknown to stock Qt)"
         continue-on-error: true
         run: |
           find . -name '*.qml' -not -path './tests/*' -print0 \
