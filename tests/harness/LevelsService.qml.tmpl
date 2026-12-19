@@ -44,7 +44,9 @@ Item {
             pactlStarts: count("pactl subscribe"),
             pactlRunning: FakeSystem.pactlProcs().length,
             pactlLive: mgr.pactlLive,
-            pactlAbandoned: mgr.pactlAbandoned
+            pactlAbandoned: mgr.pactlAbandoned,
+            volumeAvailable: mgr.volumeAvailable,
+            volumeProblem: mgr.volumeProblem
         }))
     }
 
@@ -107,7 +109,21 @@ Item {
             FakeSystem.pactlBroken = false
             FakeSystem.hasInternalPanel = false
             makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },
-        { name: "no-backlight-not-polled", run: () => {} }
+        { name: "no-backlight-not-polled", run: () => {} },
+
+        // ---- R37: no output device (or PipeWire not up yet) -------------------
+        { name: "volume-unreadable", run: () => {
+            FakeSystem.hasInternalPanel = false
+            FakeSystem.wpctlError = "Translate ID error: '@DEFAULT_AUDIO_SINK@' is not a valid ID"
+            makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },
+        { name: "volume-unreadable-retried", run: () => {
+            console.log("REFUSED " + mgr.setVolume(30)) } },
+        { name: "volume-readable-again", run: () => { FakeSystem.wpctlVolume = 0.55; FakeSystem.wpctlError = "" } },
+        { name: "volume-readable-not-polled", run: () => {} },
+        { name: "volume-unreadable-closed", run: () => {
+            FakeSystem.wpctlError = "PipeWire is not running"
+            makeManager({ monitoring: false, pollInterval: 40, backoffScale: 0.01 }) } },
+        { name: "volume-unreadable-closed-quiet", run: () => {} }
     ]
 
     property int index: -1

@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 24
+TOTAL = 30
 
 
 def main() -> int:
@@ -36,13 +36,15 @@ def main() -> int:
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
-    steps, warnings, refused = {}, [], []
+    steps, warnings, refused, volume_warnings = {}, [], [], []
     for line in proc.stdout.splitlines():
         if "RESULT " in line:
             record = json.loads(line.split("RESULT ", 1)[1])
             steps[record["label"]] = record
         elif "REFUSED " in line:
             refused.append(line.split("REFUSED ", 1)[1].strip())
+        elif "[Levels] The volume cannot be read" in line:
+            volume_warnings.append(line)
         elif line.startswith(("W|", "C|", "E|", "F|")):
             warnings.append(line)
 
@@ -104,8 +106,30 @@ def main() -> int:
     expect("no-backlight-start", internal=False)
     if nb and nbq and nbq["brightnessReads"] != nb["brightnessReads"]:
         problems.append("brightness kept being polled without a backlight")
-    if refused != ["false"]:
-        problems.append(f"setBrightness with nothing controllable returned {refused!r}, expected ['false']")
+    if refused[:1] != ["false"]:
+        problems.append(f"setBrightness with nothing controllable returned {refused[:1]!r}, expected ['false']")
+
+    # R37: a volume that cannot be read says why (once), is tried again while
+    # the Control Centre is open, and comes back by itself.
+    expect("volume-unreadable", volumeAvailable=False,
+           volumeProblem="Translate ID error: '@DEFAULT_AUDIO_SINK@' is not a valid ID (exit code 1)")
+    bad, retried = steps.get("volume-unreadable", {}), steps.get("volume-unreadable-retried", {})
+    if bad and retried and retried["volumeReads"] <= bad["volumeReads"]:
+        problems.append("an unreadable volume was not tried again while monitoring")
+    if refused[1:2] != ["false"]:
+        problems.append(f"setVolume without a readable volume returned {refused[1:2]!r}, expected ['false']")
+    expect("volume-unreadable-retried", volumeSets=0)
+    expect("volume-readable-again", volumeAvailable=True, volume=55, volumeProblem="", pactlLive=True)
+    again, settled = steps.get("volume-readable-again", {}), steps.get("volume-readable-not-polled", {})
+    if again and settled and settled["volumeReads"] != again["volumeReads"]:
+        problems.append("the volume kept being polled after it came back (pactl is live)")
+    closed, closed_quiet = steps.get("volume-unreadable-closed", {}), steps.get("volume-unreadable-closed-quiet", {})
+    expect("volume-unreadable-closed", volumeAvailable=False, volumeProblem="PipeWire is not running (exit code 1)")
+    if closed and closed_quiet and closed_quiet["volumeReads"] != closed["volumeReads"]:
+        problems.append("an unreadable volume was polled while the Control Centre was closed")
+    # Logged when the reason changes, not on every retry: two reasons, two lines.
+    if len(volume_warnings) != 2:
+        problems.append(f"expected 2 volume warnings (one per reason), got {len(volume_warnings)}: {volume_warnings}")
 
     if len(steps) != TOTAL:
         problems.append(f"only {len(steps)}/{TOTAL} steps reported")

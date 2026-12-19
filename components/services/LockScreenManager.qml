@@ -111,6 +111,23 @@ QtObject {
     property int settleFrameMs: 120
     property bool preparing: false
 
+    // Takes a still picture of every screen just before the lock
+    // (components/lock/LockBackdropCapture, injected by shell.qml: visual
+    // code stays out of services). The lock surfaces draw it from their very
+    // first frame; Hyprland draws black under a lock surface once all of them
+    // have drawn once, so a copy that came a frame later showed as a black
+    // flash. Without it, or when it fails or takes longer than
+    // captureTimeoutMs, each surface copies its screen itself (as before).
+    property var backdropCapture: null
+    property int captureTimeoutMs: 600
+    property bool capturing: false
+
+    // The rest of the top bar around the Island ({x, y, w, h}: the Island, the
+    // tray bubble, the notification pill), filled in by the shell on
+    // aboutToLock. The desktop copy still shows them; the lock screen covers
+    // this area so they do not stay as a smudge under the blur.
+    property var islandCoverArea: ({ x: 0, y: 0, w: 0, h: 0 })
+
     // =================================
     // ACTIONS
     // =================================
@@ -121,11 +138,11 @@ QtObject {
         if (!root.enabled)
             return root.systemActions ? root.systemActions.runAction("lock") : false
 
-        if (root.phase !== "unlocked" || root.preparing)
+        if (root.phase !== "unlocked" || root.preparing || root.capturing)
             return true
 
         if (!root.islandBusy)
-            return root.startLock(true)
+            return root.captureThenLock()
 
         root.preparing = true
         root.lastError = ""
@@ -153,7 +170,72 @@ QtObject {
         root.preparing = false
         settleFrameTimer.stop()
         prepareTimeout.stop()
+        root.captureThenLock()
+    }
+
+    // Pictures of the screens first (see backdropCapture), then the lock.
+    function captureThenLock() {
+        if (!root.backdropCapture)
+            return root.startLock(true)
+
+        // Set first: the picture may be finished before capture() returns.
+        root.capturing = true
+        captureTimeout.restart()
+
+        let started = false
+
+        try {
+            started = root.backdropCapture.capture()
+        } catch (error) {
+            console.warn("[LockScreen] Could not copy the screens:", error)
+        }
+
+        if (!started) {
+            root.capturing = false
+            captureTimeout.stop()
+            return root.startLock(true)
+        }
+
+        return true
+    }
+
+    function finishCapture(timedOut) {
+        if (!root.capturing)
+            return
+
+        root.capturing = false
+        captureTimeout.stop()
+
+        if (timedOut) {
+            console.warn("[LockScreen] The copy of the screens took too long; locking without it.")
+            root.backdropCapture.cancel()
+        }
+
         root.startLock(true)
+    }
+
+    // The picture of `screenName` taken for this lock, or "" (the surface
+    // then copies its screen itself). Depends on nothing that changes while a
+    // surface is shown, so a surface reads it once.
+    function backdropUrl(screenName) {
+        if (!root.backdropCapture)
+            return ""
+
+        return root.backdropCapture.urlFor(screenName)
+    }
+
+    function dropPictures() {
+        if (root.backdropCapture)
+            root.backdropCapture.clear()
+    }
+
+    property var captureWatch: Connections {
+        target: root.backdropCapture
+        ignoreUnknownSignals: true
+
+        function onFinished(complete) {
+            root.finishCapture(false)
+        }
     }
 
     onIslandBusyChanged: root.checkPrepared()
@@ -165,6 +247,7 @@ QtObject {
         if (!root.surfaceComponent) {
             root.lastError = "The lock screen is not ready."
             console.warn("[LockScreen]", root.lastError)
+            root.dropPictures()
             return false
         }
 
@@ -191,6 +274,7 @@ QtObject {
         if (!sessionLock.locked) {
             // Another program holds the lock, or the compositor refused.
             root.phase = LockScreen.transition(root.phase, "lost")
+            root.dropPictures()
             root.lastError = "The screen could not be locked (is another lock screen running?)."
             console.warn("[LockScreen]", root.lastError)
             return false
@@ -307,6 +391,9 @@ QtObject {
         root.phase = LockScreen.transition(root.phase, "released")
         root.writeState(false)
         sessionLock.locked = false
+
+        // Only after the surfaces are gone (they no longer need them).
+        root.dropPictures()
     }
 
     function allowRestore() {
@@ -368,6 +455,7 @@ QtObject {
                     pam.abort()
                 root.writeState(false)
                 root.phase = LockScreen.transition(root.phase, "lost")
+                root.dropPictures()
             }
         }
     }
@@ -426,6 +514,15 @@ QtObject {
         repeat: false
 
         onTriggered: root.finishPrepare()
+    }
+
+    property var captureTimeout: Timer {
+        id: captureTimeout
+
+        interval: Math.max(1, root.captureTimeoutMs)
+        repeat: false
+
+        onTriggered: root.finishCapture(true)
     }
 
     property var prepareTimeout: Timer {

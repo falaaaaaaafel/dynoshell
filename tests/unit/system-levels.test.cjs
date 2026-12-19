@@ -12,6 +12,16 @@ const check = (fn) => { fn(); cases++; };
 check(() => assert.deepEqual(plain(m.parseVolume('Volume: 0.45\n')), { percent: 45, muted: false }));
 check(() => assert.deepEqual(plain(m.parseVolume('Volume: 0.45 [MUTED]')), { percent: 45, muted: true }));
 check(() => assert.deepEqual(plain(m.parseVolume('Volume: 1.00')), { percent: 100, muted: false }));
+// Why the volume cannot be read, one line for the log (R37).
+check(() => assert.equal(m.volumeProblem(1, "Translate ID error: '@DEFAULT_AUDIO_SINK@' is not a valid ID\n\n", ''),
+    "Translate ID error: '@DEFAULT_AUDIO_SINK@' is not a valid ID (exit code 1)"));
+check(() => assert.equal(m.volumeProblem(0, "\n  Stream 'x' does not support volume \nmore", ''), "Stream 'x' does not support volume"));
+check(() => assert.equal(m.volumeProblem(0, '', 'Volume: n/a\n'), 'unexpected answer: Volume: n/a'));
+check(() => assert.equal(m.volumeProblem(3, '', ''), 'wpctl exited with code 3'));
+check(() => assert.equal(m.volumeProblem(0, undefined, null), 'wpctl printed nothing'));
+check(() => assert.equal(m.volumeProblem(1, 'x'.repeat(500), '').length, 200 + ' (exit code 1)'.length));
+// A parsed line wins: several streams print "<group>: Volume: 0.40" (the development version of wpctl, not released yet).
+check(() => assert.deepEqual(plain(m.parseVolume('playback_FL: Volume: 0.40\nplayback_FR: Volume: 0.40\n')), { percent: 40, muted: false }));
 check(() => assert.deepEqual(plain(m.parseVolume('Volume: 1.20')), { percent: 100, muted: false }));   // boost capped
 check(() => assert.deepEqual(plain(m.parseVolume('Volume: 0.00')), { percent: 0, muted: false }));
 check(() => assert.deepEqual(plain(m.parseVolume('Volume: .5')), { percent: 50, muted: false }));

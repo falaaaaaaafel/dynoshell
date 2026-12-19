@@ -9,6 +9,7 @@ Rectangle {
     property bool live: false
     property bool paintCursor: false
     readonly property bool hasContent: FakeSystem.screencopyReady
+    readonly property size sourceSize: hasContent ? Qt.size(width, height) : Qt.size(0, 0)
 
     color: hasContent ? "#55606E" : "transparent"
 }

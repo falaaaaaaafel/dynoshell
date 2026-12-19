@@ -30,6 +30,28 @@ function parseVolume(text) {
     }
 }
 
+// Why `wpctl get-volume` gave no volume, in one line for the log: its error
+// message (first line), else what it printed instead, else its exit code.
+function volumeProblem(exitCode, errorText, outputText) {
+    var firstLine = function (text) {
+        var lines = String(text || "").split("\n").map(function (l) { return l.trim() })
+        for (var i = 0; i < lines.length; ++i)
+            if (lines[i] !== "")
+                return lines[i].slice(0, 200)
+        return ""
+    }
+
+    var error = firstLine(errorText)
+    var output = firstLine(outputText)
+    var code = Number(exitCode)
+
+    if (error !== "")
+        return error + (code !== 0 ? " (exit code " + code + ")" : "")
+    if (output !== "")
+        return "unexpected answer: " + output
+    return code !== 0 ? "wpctl exited with code " + code : "wpctl printed nothing"
+}
+
 // Only real backlight devices are controlled. Without `--class=backlight`
 // brightnessctl also lists keyboard LEDs and other classes first.
 var BRIGHTNESS_QUERY_COMMAND = ["brightnessctl", "--class=backlight", "-m"]

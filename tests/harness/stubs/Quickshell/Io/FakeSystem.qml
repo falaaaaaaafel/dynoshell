@@ -16,6 +16,8 @@ QtObject {
     property int internalPercent: 50
     property var ddcDisplays: []          // [{ bus, max, value }]
     property real wpctlVolume: 0.45
+    // Non-empty: `wpctl get-volume` fails with this error (no output device).
+    property string wpctlError: ""
     // While true, set commands stay "running" until release() is called.
     property bool holdSets: false
     property var held: []
@@ -122,7 +124,7 @@ QtObject {
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
-        wpctlVolume = 0.45; holdSets = false; held = []
+        wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
         screencopyReady = true
         nmHandler = null; nmMissing = false; nmCalls = []; nmRunning = 0; nmMaxRunning = 0; nmHung = []
     }
@@ -220,7 +222,10 @@ QtObject {
             const value = parseInt(cmd[3])
             finishSet(proc, () => { internalPercent = value })
         } else if (cmd[0] === "wpctl" && cmd[1] === "get-volume") {
-            finish(proc, 0, "Volume: " + wpctlVolume.toFixed(2) + "\n")
+            if (wpctlError !== "")
+                finish(proc, 1, "", wpctlError + "\n")
+            else
+                finish(proc, 0, "Volume: " + wpctlVolume.toFixed(2) + "\n")
         } else if (cmd[0] === "wpctl" && cmd[1] === "set-volume") {
             const level = parseFloat(cmd[cmd.length - 1])
             finishSet(proc, () => { wpctlVolume = level })
