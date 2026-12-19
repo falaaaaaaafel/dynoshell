@@ -21,6 +21,7 @@ Item {
     // Configuration page (reset, export / import, profiles).
     property var configManager: null
     property var keybindingsManager: null
+    property var lockScreenManager: null
 
     // Keyboard layouts (InputManager) and keyboard, mouse and touchpad options
     // (InputOptionsManager) for the two pages of the Input group.
@@ -833,6 +834,7 @@ Item {
         network: networkPage,
         vpn: vpnPage,
         power: powerPage,
+        lockscreen: lockScreenPage,
         system: systemPage,
         weather: weatherPage,
         animation: animationPage,
@@ -1019,6 +1021,17 @@ Item {
             configDirectory: root.configDirectory
 
             onImportRequested: root.importRequested()
+        }
+    }
+
+    Component {
+        id: lockScreenPage
+
+        LockScreenPage {
+            settings: root.settings
+            preferences: root.preferences
+            keybindingsManager: root.keybindingsManager
+            lockScreenManager: root.lockScreenManager
         }
     }
 

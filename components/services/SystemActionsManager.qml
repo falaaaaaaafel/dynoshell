@@ -7,6 +7,10 @@ QtObject {
 
     required property var settings
 
+    // DynoShell's lock screen (LockScreenManager). While it is enabled, the
+    // "lock" action locks with it instead of running the lock command.
+    property var lockScreen: null
+
     // =================================
     // SERVICE STATE
     // =================================
@@ -56,13 +60,17 @@ QtObject {
             "shutdown",
             "reboot",
             "logout",
-            "lock"
+            "lock",
+            "suspend"
         ]
 
         if (supportedActions.indexOf(action) === -1) {
             root.lastError = "Unsupported system action."
             return false
         }
+
+        if (action === "lock" && root.lockScreen && root.lockScreen.enabled)
+            return root.lockScreen.lock()
 
         if (root.busy) {
             root.lastError = "Another system action is running."

@@ -78,6 +78,7 @@ visual component starts a process.
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Weather) |
 | `PopupInputGrab` | Compositor focus grab (`hyprland_focus_grab_v1` through Quickshell's `HyprlandFocusGrab`): while a popup or the notification centre is open, DynoShell owns pointer and keyboard input; the first click outside DynoShell's windows ends the grab, returns input to the active application and emits `dismissed`, which closes the popups (Hyprland consumes that click). Not active for the Settings window, which is full screen |
 | `CapabilityManager` | One-shot `command -v` detection of optional programs |
+| `LockScreenManager` | DynoShell's lock screen (off by default; while off, "lock" runs the configured command through `SystemActionsManager`): Quickshell's `WlSessionLock` (ext-session-lock-v1) and `PamContext` (PAM `login`); phases and texts from `LockScreen.js` (pure); one surface per screen from the `LockSurface` component that `shell.qml` injects (`components/lock/`, visual only); `hyprctl eval` turns on `misc:allow_session_lock_restore` before each lock and a state file in `$XDG_RUNTIME_DIR` makes a restarted shell lock again; reads the full name once with `getent passwd`; checks whether `~/.face` exists; a PAM check has a 60 s limit; there is no unlock command |
 
 `NotificationManager` (Mako) keeps the history arranged by `components/data/NotificationModel.js` (newest first,
 grouped by application), suppresses banners for muted applications (`notificationMutedApps`, a JSON array owned by the
@@ -112,6 +113,17 @@ A page that checks typed text sets the field's `problem` and stores only what th
   only while that page is open (`levelsWanted`), exactly like the Control Centre does.
 * Adding a page: add it to `PAGES` and its entries to `ENTRIES`, create `pages/<Name>Page.qml`, and add one `Component`
   and one line in `pageComponents` in the window. `settings_window_test.py` fails if any of these is missing.
+
+## Lock screen (`components/lock/`)
+
+`LockSurface` (a `WlSessionLockSurface`) holds a still `ScreencopyView` of its screen (taken while the lock starts:
+Hyprland draws the desktop until the lock is confirmed and refuses copies after) and `LockScreenContent`, which draws
+`LockScreenManager.phase` and sends the password to `submit`. Every moving value comes from `LockMotion.frame(t, u)`
+(`t` lock progress, `u` unlock progress), so a frame can be tested and rendered on its own; the content animates `t`
+and `u` over `lockMs` / `unlockMs`, and the manager moves the phase on with timers of the same length. The island
+pill is drawn only on the island's screen, from `islandStart` (the island when the lock starts) to the lock pill and
+back to `islandGeometry` (its resting shape), which the shell fills in on `aboutToLock`. The island in the desktop
+copy is covered by the strip of desktop above it, so it leaves no smudge under the blur.
 
 ## Design tokens and theme
 
@@ -191,4 +203,4 @@ taller than the view. Overlays (`EdgeFade`, `ScrollEdgeMask`) must be siblings o
 `shell.qml` → `Island` → (`island/*`, popups, pills) → `IslandSettings` / theme / motion. Services are
 injected as properties; popups read them but do not own them. Pure logic (`Calculator.js`, `LayoutMath.js`,
 `ColorMath.js`, `ColorExtract.js`, `PaletteCatalog.js`, `OsLogoCatalog.js`, `ClipboardRecording.js`, `MakoConfig.js`,
-`ToggleRequirements.js`) is plain JavaScript with Node unit tests.
+`ToggleRequirements.js`, `LockScreen.js`, `LockMotion.js`) is plain JavaScript with Node unit tests.

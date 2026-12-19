@@ -64,6 +64,9 @@ var PAGES = [
     { id: "power", group: "system", label: "Power", icon: "power",
       component: "PowerPage",
       subtitle: "Battery and the power mode." },
+    { id: "lockscreen", group: "system", label: "Lock Screen", icon: "lock",
+      component: "LockScreenPage",
+      subtitle: "A macOS-style lock screen, its shortcut and what to do if it fails." },
     { id: "system", group: "system", label: "System Info", icon: "system",
       component: "SystemPage",
       subtitle: "What this computer is: system, processor, memory and storage." },
@@ -206,6 +209,11 @@ var ENTRIES = [
     // Power
     { page: "power", title: "Power mode", keywords: "profile performance balanced saver eco battery speed" },
     { page: "power", title: "Battery status", keywords: "battery charge percent health energy time remaining status", top: true },
+
+    // Lock Screen
+    { page: "lockscreen", title: "Use DynoShell lock screen", keywords: "lock screen lockscreen password login hyprlock macos secure away" },
+    { page: "lockscreen", title: "Lock shortcut", keywords: "lock screen shortcut keys super l keyboard" },
+    { page: "lockscreen", title: "Lock now", keywords: "lock screen now test try" },
 
     // System Info
     { page: "system", title: "System information", keywords: "about computer pc laptop os kernel cpu processor gpu graphics memory ram disk storage uptime hostname device name", top: true },

@@ -50,7 +50,8 @@ just the feature listed.
 | Program | Used for |
 |---|---|
 | `hyprctl`, `hyprlock`, `hyprshutdown` | Keyboard layouts, lock, log out |
-| `systemctl`, `systemd-inhibit` | Shut down / restart, Caffeine |
+| `systemctl`, `systemd-inhibit` | Shut down / restart / sleep, Caffeine |
+| `getent` | Full name on the DynoShell lock screen (the user name is shown without it) |
 | `makoctl`, `dbus-monitor` | Notification list, dismiss, DND, live updates (Mako only) |
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history, screenshot copy |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, microphone source |

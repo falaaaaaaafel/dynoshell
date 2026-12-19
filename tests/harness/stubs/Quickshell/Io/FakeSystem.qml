@@ -41,6 +41,7 @@ QtObject {
     }
     property int layoutExit: 0            // exit code of the InputManager layout-writing script
     property var files: ({})              // FileView.setText: path -> text
+    property string passwdLine: ""        // what `getent passwd <user>` prints ("" = no such user)
     property int fileWrites: 0
 
     // NetworkManager model (NetworkDetailsManager tests). nmHandler(cmd, stdin)
@@ -111,7 +112,7 @@ QtObject {
     function reset() {
         pactlBroken = false
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
-        hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0
+        hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; holdSets = false; held = []
@@ -228,6 +229,8 @@ QtObject {
                 if (display)
                     display.value = parseInt(parts[1])
             }))
+        } else if (cmd[0] === "getent" && cmd[1] === "passwd") {
+            finish(proc, passwdLine !== "" ? 0 : 2, passwdLine)
         } else if (cmd[0] === "systemd-inhibit") {
             longRunning.push(proc)       // stays "running" until stopped
         } else {

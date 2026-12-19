@@ -1,0 +1,339 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Services.Pam
+import "project"
+import "project/components/theme"
+import "project/components/services"
+import "project/components/lock"
+import "project/components/data/LockScreen.js" as LockScreen
+
+// Drives the REAL LockScreenManager, SystemActionsManager and lock surfaces
+// (LockSurface + LockScreenContent) against stand-ins for the session lock
+// (stubs/Quickshell/Wayland), PAM (stubs/Quickshell/Services/Pam) and the
+// system (FakeSystem). Every check prints one RESULT line.
+Item {
+    id: stage
+    width: 1280
+    height: 800
+    signal finished()
+
+    QtObject {
+        id: prefs
+PREFS_PROPS
+    }
+
+    ColorManager {
+        id: palette
+        themeId: appSettings.accentThemeId
+        appearanceMode: appSettings.appearanceMode
+    }
+
+    IslandSettings {
+        id: appSettings
+        preferences: prefs
+        colorManager: palette
+    }
+
+    SystemActionsManager {
+        id: actions
+        settings: appSettings
+        lockScreen: lockManager
+    }
+
+    property int aboutToLockCount: 0
+
+    Component {
+        id: lockSurfaceComponent
+
+        LockSurface {
+            settings: appSettings
+            manager: lockManager
+        }
+    }
+
+    LockScreenManager {
+        id: lockManager
+
+        enabled: false
+        systemActions: actions
+        surfaceComponent: lockSurfaceComponent
+        runtimeDir: "/run/user/1000"
+        userName: "alex"
+        homeDirectory: "HOME_DIR"
+        checkTimeoutMs: 400
+
+        onAboutToLock: {
+            stage.aboutToLockCount++
+            lockManager.islandStart = { x: 600, y: 15, w: 400, h: 300, r: 30 }
+            lockManager.islandGeometry = { x: 540, y: 15, w: 200, h: 36, r: 18 }
+            lockManager.islandScreenName = "eDP-1"
+        }
+    }
+
+    readonly property string statePath: "/run/user/1000/dynoshell-lock-state"
+    readonly property var lock: lockManager.sessionLock
+
+    function content() {
+        return lock.surfaces.length > 0 ? lock.surfaces[0].content : null
+    }
+
+    function field() {
+        const c = content()
+        return c ? c.passwordField : null
+    }
+
+    function type(text) {
+        field().inputItem.text = text
+        field().submit()
+    }
+
+    function stateText() {
+        return FakeSystem.files[statePath] === undefined ? "<none>" : FakeSystem.files[statePath]
+    }
+
+    property int checks: 0
+
+    function check(label, ok, detail) {
+        checks++
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: String(detail === undefined ? "" : detail) }))
+    }
+
+    // A second manager that finds the state file of a lock left behind.
+    Component {
+        id: restartedManager
+
+        LockScreenManager {
+            enabled: false
+            systemActions: actions
+            surfaceComponent: lockSurfaceComponent
+            runtimeDir: "/run/user/1000"
+            userName: "alex"
+        }
+    }
+    property var second: null
+
+    readonly property var steps: [
+        // ---- off: the configured command runs ------------------------------
+        { wait: 50, run: () => {
+            check("starts unlocked", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+            check("no state file at start", stateText() === "<none>", stateText())
+            check("disabled lock runs the lock command", lockManager.lock() === true, "")
+        } },
+        { wait: 50, run: () => {
+            check("hyprlock ran (detached)", FakeSystem.log.indexOf("detached:hyprlock") >= 0, FakeSystem.log.join(" | "))
+            check("no session lock while off", !lock.locked && lock.lockCount === 0 && lockManager.phase === "unlocked", lock.lockCount)
+            check("SystemActions lock while off runs the command", actions.runAction("lock") === true, actions.lastError)
+            check("no lock loop", lock.lockCount === 0, lock.lockCount)
+            check("no power action while unlocked", lockManager.runPowerAction("suspend") === false
+                  && FakeSystem.log.indexOf("detached:systemctl suspend") < 0, FakeSystem.log.join(" | "))
+
+            // ---- on: lock -------------------------------------------------------
+            FakeSystem.log = []
+            FakeSystem.passwdLine = "alex:x:1000:1000:Alex Morgan,,,:/home/alex:/bin/bash"
+            lockManager.enabled = true
+            check("lock() takes the lock", lockManager.lock() === true, lockManager.lastError)
+            check("phase is locking", lockManager.phase === "locking", lockManager.phase)
+            check("session locked at once", lock.locked && lock.secure, lock.locked)
+            check("one surface per screen", lock.surfaces.length === 1, lock.surfaces.length)
+            check("shell was told first", stage.aboutToLockCount === 1, stage.aboutToLockCount)
+            check("state file says locked", stateText() === "locked\n", stateText())
+            check("surface shows the pill on the Island screen", content() && content().showIsland, "")
+            check("lock animation starts at the desktop", content() && content().t < 0.2 && content().u === 0, content() ? content().t : "-")
+            check("hyprlock not run when on", FakeSystem.log.indexOf("detached:hyprlock") < 0, FakeSystem.log.join(" | "))
+        } },
+        { wait: 80, run: () => {
+            check("Hyprland asked to allow a lock restore",
+                  FakeSystem.hyprEvals.indexOf(LockScreen.RESTORE_LUA) >= 0, FakeSystem.hyprEvals.join(" | "))
+            check("full name read", lockManager.fullName === "Alex Morgan", lockManager.fullName)
+            check("no picture: initials, no image load", lockManager.avatarSource === "", lockManager.avatarSource)
+            check("PAM started while locking", FakePam.starts === 1, FakePam.starts)
+            check("prompt received", lockManager.prompt === "Password: ", lockManager.prompt)
+            check("placeholder is friendly", field().placeholderText === "Enter Password", field().placeholderText)
+            check("lock animation runs", content().t > 0 && content().t < 1, content().t)
+        } },
+        { wait: 1000, run: () => {
+            check("phase locked after the animation", lockManager.phase === "locked", lockManager.phase)
+            check("lock animation finished", content().t === 1, content().t)
+            check("password field has focus", field().inputItem.activeFocus || field().inputItem.focus, "")
+
+            // ---- wrong password ---------------------------------------------------
+            type("nope")
+            check("submit clears the field at once", field().inputItem.text === "", field().inputItem.text)
+            check("checking", lockManager.phase === "checking", lockManager.phase)
+            check("field reports checking", field().checking === true, "")
+        } },
+        { wait: 80, run: () => {
+            check("wrong password: back to locked", lockManager.phase === "locked", lockManager.phase)
+            check("wrong password: still locked", lock.locked && stateText() === "locked\n", stateText())
+            check("wrong password message", lockManager.message === "Incorrect password. Try again." && lockManager.messageIsError, lockManager.message)
+            check("failures counted", lockManager.failures === 1, lockManager.failures)
+            check("shake started", content().shakeProgress < 1, content().shakeProgress)
+            check("PAM ready again", FakePam.starts === 2, FakePam.starts)
+
+            // A second lock while locked does nothing.
+            check("lock while locked is harmless", lockManager.lock() === true && lock.lockCount === 1, lock.lockCount)
+
+            // Power buttons run their actions; anything else is refused.
+            check("sleep from the lock screen", lockManager.runPowerAction("suspend") === true, actions.lastError)
+            check("lock is not a power button", lockManager.runPowerAction("lock") === false, "")
+            check("logout is not a power button", lockManager.runPowerAction("logout") === false, "")
+        } },
+        { wait: 600, run: () => {
+            check("systemctl suspend ran", FakeSystem.log.indexOf("systemctl suspend") >= 0, FakeSystem.log.join(" | "))
+            check("shake finished", content().shakeProgress === 1, content().shakeProgress)
+
+            // ---- right password -------------------------------------------------------
+            type("correct horse")
+        } },
+        { wait: 60, run: () => {
+            check("right password: unlocking", lockManager.phase === "unlocking", lockManager.phase)
+            check("still locked during the unlock animation", lock.locked, lock.locked)
+            check("no input while unlocking", lockManager.submit("x") === false, lockManager.phase)
+            check("message cleared", lockManager.message === "", lockManager.message)
+        } },
+        { wait: 400, run: () => {
+            check("unlock animation runs", content() && content().u > 0.3 && content().u < 1, content() ? content().u : "-")
+        } },
+        { wait: 600, run: () => {
+            check("unlocked after the animation", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+            check("surfaces gone", lock.surfaces.length === 0, lock.surfaces.length)
+            check("state file cleared", stateText() === "", stateText())
+            check("no submit while unlocked", lockManager.submit("x") === false, "")
+
+            // ---- typing before the lock animation ends ---------------------------------
+            check("lock again", lockManager.lock() === true, lockManager.lastError)
+            check("fresh surface", lock.surfaces.length === 1 && lockManager.failures === 0 && lockManager.message === "", lockManager.message)
+        } },
+        { wait: 60, run: () => {
+            check("still locking", lockManager.phase === "locking", lockManager.phase)
+            type("correct horse")
+        } },
+        { wait: 60, run: () => {
+            check("early password unlocks", lockManager.phase === "unlocking", lockManager.phase)
+        } },
+        { wait: 900, run: () => {
+            check("early unlock finished", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+
+            // ---- a PAM check that never answers -------------------------------------
+            FakePam.mode = "hang"
+            lockManager.lock()
+        } },
+        { wait: 1000, run: () => { type("whatever") } },
+        { wait: 600, run: () => {
+            check("hung check ends", lockManager.phase === "locked", lockManager.phase)
+            check("hung check message", /did not answer/.test(lockManager.message), lockManager.message)
+            check("hung PAM aborted", FakePam.aborts >= 1, FakePam.aborts)
+            check("still locked after a hung check", lock.locked, "")
+
+            // ---- too many attempts ---------------------------------------------------
+            FakePam.mode = "maxtries"
+        } },
+        { wait: 60, run: () => { type("bad") } },
+        { wait: 80, run: () => {
+            check("max tries message", /Too many attempts/.test(lockManager.message), lockManager.message)
+            FakePam.mode = "locked-account"
+        } },
+        { wait: 60, run: () => { type("bad") } },
+        { wait: 80, run: () => {
+            check("system message shown as is", lockManager.message === "The account is locked due to 3 failed logins.", lockManager.message)
+            check("still locked after failures", lock.locked && lockManager.phase === "locked", lockManager.phase)
+
+            // ---- PAM cannot start ----------------------------------------------------
+            FakePam.mode = "start-fail"
+            lockManager.pam.abort()
+            type("bad")
+        } },
+        { wait: 60, run: () => {
+            check("start failure reported", /could not start/.test(lockManager.message), lockManager.message)
+            check("start failure keeps the lock", lock.locked && lockManager.phase === "locked", lockManager.phase)
+
+            // ---- the compositor ends the lock ------------------------------------------
+            FakePam.mode = "normal"
+            lock.compositorUnlock()
+            check("compositor end: unlocked", lockManager.phase === "unlocked", lockManager.phase)
+            check("compositor end: state cleared", stateText() === "", stateText())
+        } },
+        { wait: 60, run: () => {
+            // ---- the compositor refuses the lock -----------------------------------------
+            lock.refuse = true
+            check("refused lock returns false", lockManager.lock() === false, "")
+            check("refused lock: unlocked", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+            check("refused lock: error shown", lockManager.lastError !== "", lockManager.lastError)
+            check("refused lock: state not locked", stateText() !== "locked\n", stateText())
+            lock.refuse = false
+
+            // ---- no animation ---------------------------------------------------------
+            lockManager.motionEnabled = false
+            lockManager.lock()
+        } },
+        { wait: 80, run: () => {
+            check("without motion: locked at once", lockManager.phase === "locked", lockManager.phase)
+            check("without motion: frame complete", content().t === 1, content().t)
+            type("correct horse")
+        } },
+        { wait: 80, run: () => {
+            check("without motion: unlocked at once", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+            lockManager.motionEnabled = true
+
+            // ---- information message before the prompt ----------------------------------
+            FakePam.mode = "info-first"
+            lockManager.lock()
+        } },
+        { wait: 80, run: () => {
+            check("info message shown", lockManager.message === "Place your finger on the reader" && !lockManager.messageIsError, lockManager.message)
+            lock.compositorUnlock()
+            FakePam.mode = "normal"
+
+            // ---- DynoShell restarted while locked ---------------------------------------
+            FakeSystem.files = Object.assign({}, FakeSystem.files, { [stage.statePath]: "locked\n" })
+            stage.second = restartedManager.createObject(stage)
+        } },
+        { wait: 80, run: () => {
+            check("restart: locks again from the state file", second.phase === "locking" && second.sessionLock.locked, second.phase)
+            check("restart: even with the setting off", second.enabled === false, "")
+            second.sessionLock.compositorUnlock()
+            second.destroy()
+
+            // ---- a picture added later is found on the next lock --------------------------
+            FakeSystem.files = Object.assign({}, FakeSystem.files, { ["HOME_DIR/.face"]: "PNG" })
+            lockManager.startLock(true)
+        } },
+        { wait: 60, run: () => {
+            check("picture found on the next lock", lockManager.avatarSource === "file://HOME_DIR/.face", lockManager.avatarSource)
+            check("avatar uses the picture", content() && content().manager.avatarSource !== "", "")
+            lock.compositorUnlock()
+
+            // ---- the password never leaves the field ---------------------------------------
+            const everything = FakeSystem.log.concat(FakeSystem.hyprEvals).join("\n") + JSON.stringify(FakeSystem.files)
+            check("passwords never in commands or files",
+                  everything.indexOf("correct horse") < 0 && everything.indexOf("nope") < 0, "")
+            check("only one PAM conversation at a time", FakePam.maxActive <= 1, FakePam.maxActive)
+        } }
+    ]
+    property int index: -1
+
+    Timer {
+        id: pump
+        onTriggered: stage.next()
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) {
+            console.log("CHECKS " + checks)
+            console.log("HARNESS_DONE")
+            finished()
+            return
+        }
+        steps[index].run()
+        pump.interval = index + 1 < steps.length ? steps[index + 1].wait : 10
+        pump.start()
+    }
+
+    Component.onCompleted: {
+        FakeSystem.reset()
+        FakePam.reset()
+        pump.interval = steps[0].wait
+        pump.start()
+    }
+}
