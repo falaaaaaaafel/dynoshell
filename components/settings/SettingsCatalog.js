@@ -13,6 +13,7 @@
 var GROUPS = [
     { id: "personalise", label: "Personalise" },
     { id: "connections", label: "Connections" },
+    { id: "input", label: "Input" },
     { id: "system", label: "System" },
     { id: "advanced", label: "Advanced" }
 ]
@@ -38,6 +39,13 @@ var PAGES = [
       component: "NetworkPage",
       subtitle: "Internet status, airplane mode and the Ethernet cable." },
 
+    { id: "keyboard", group: "input", label: "Keyboard", icon: "keyboard",
+      component: "KeyboardPage", embeds: ["KeybindingsPage"],
+      subtitle: "Layouts, typing options and the shortcuts that open the Island's popups." },
+    { id: "pointer", group: "input", label: "Mouse & Touchpad", icon: "mouse",
+      component: "PointerPage",
+      subtitle: "Pointer speed, scrolling, tapping and focus." },
+
     { id: "sound", group: "system", label: "Sound & Display", icon: "sound",
       component: "SoundPage",
       subtitle: "Volume and screen brightness." },
@@ -47,9 +55,6 @@ var PAGES = [
     { id: "controlcentre", group: "system", label: "Control Centre", icon: "controlcentre",
       component: "ControlCentrePage",
       subtitle: "Media card, Caffeine and clipboard history." },
-    { id: "keybindings", group: "system", label: "Keyboard", icon: "keybindings",
-      component: "KeybindingsPage",
-      subtitle: "Shortcuts that open the Island's popups." },
     { id: "datetime", group: "system", label: "Date & Time", icon: "datetime",
       component: "DateTimePage",
       subtitle: "How the clock is written." },
@@ -80,7 +85,8 @@ var PAGES = [
 // Page ids used before the window was reorganised.
 var LEGACY_PAGES = {
     general: "island",
-    idle: "island"
+    idle: "island",
+    keybindings: "keyboard"
 }
 
 var ENTRIES = [
@@ -143,9 +149,34 @@ var ENTRIES = [
     { page: "controlcentre", title: "Caffeine turns itself off after", keywords: "caffeine sleep idle inhibit stay awake timer" },
     { page: "controlcentre", title: "Record clipboard history", keywords: "clipboard copy paste history privacy password record" },
 
-    // Keyboard
-    { page: "keybindings", title: "Keyboard shortcuts", keywords: "keybindings hotkeys bind super key spotlight dashboard control centre", top: true },
-    { page: "keybindings", title: "Use suggested", keywords: "default shortcuts suggested" },
+    // Keyboard (the shortcuts are the embedded KeybindingsPage)
+    { page: "keyboard", title: "Add a layout", keywords: "keyboard layout language input source add dvorak azerty qwertz arabic indonesian german french" },
+    { page: "keyboard", title: "Repeat rate", keywords: "key repeat speed typing hold characters per second" },
+    { page: "keyboard", title: "Repeat delay", keywords: "key repeat wait typing hold delay" },
+    { page: "keyboard", title: "Num Lock at start", keywords: "numlock numpad number keys boot start" },
+    { page: "keyboard", title: "Caps Lock key", keywords: "capslock escape ctrl control remap swap" },
+    { page: "keyboard", title: "Compose key", keywords: "accents special characters compose multi key alt menu" },
+    { page: "keyboard", title: "Switch layout with", keywords: "language switch shortcut alt shift super space toggle layout" },
+    { page: "keyboard", title: "Reset typing options", keywords: "default restore clear keyboard typing" },
+    { page: "keyboard", title: "Keyboard shortcuts", keywords: "keybindings hotkeys bind super key spotlight dashboard control centre", top: true },
+    { page: "keyboard", title: "Use suggested", keywords: "default shortcuts suggested" },
+
+    // Mouse & Touchpad
+    { page: "pointer", title: "Mouse speed", keywords: "pointer cursor sensitivity fast slow mouse" },
+    { page: "pointer", title: "Mouse acceleration", keywords: "accel flat adaptive pointer mouse" },
+    { page: "pointer", title: "Mouse scroll speed", keywords: "wheel scroll factor mouse" },
+    { page: "pointer", title: "Natural scrolling (mouse)", keywords: "reverse scroll direction wheel mouse" },
+    { page: "pointer", title: "Left-handed mouse", keywords: "swap buttons left right primary mouse" },
+    { page: "pointer", title: "Focus follows mouse", keywords: "hover focus window click to focus pointer" },
+    { page: "pointer", title: "Reset mouse options", keywords: "default restore clear mouse" },
+    { page: "pointer", title: "Tap to click", keywords: "touchpad trackpad tap click" },
+    { page: "pointer", title: "Tap and drag", keywords: "touchpad trackpad drag tap" },
+    { page: "pointer", title: "Natural scrolling (touchpad)", keywords: "reverse scroll direction touchpad trackpad two finger" },
+    { page: "pointer", title: "Ignore touchpad while typing", keywords: "palm rejection disable while typing touchpad trackpad" },
+    { page: "pointer", title: "Touchpad scroll speed", keywords: "scroll factor touchpad trackpad two finger" },
+    { page: "pointer", title: "Click by number of fingers", keywords: "clickfinger right click two finger three finger touchpad trackpad" },
+    { page: "pointer", title: "Middle button emulation", keywords: "middle click both buttons touchpad trackpad mouse" },
+    { page: "pointer", title: "Reset touchpad options", keywords: "default restore clear touchpad trackpad" },
 
     // Date & Time
     { page: "datetime", title: "Clock separator", keywords: "time format dot colon 12.15 12:15 hour minute clock" },

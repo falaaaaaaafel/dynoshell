@@ -68,6 +68,7 @@ Item {
     property bool layoutConfigBusy: false
     property string layoutUpdateMessage: ""
     property string pendingLayoutString: ""
+    property string pendingLayoutDone: ""
 
     readonly property int activeLayoutIndex: {
         for (let i = 0; i < configuredLayouts.length; i++) {
@@ -259,12 +260,55 @@ Item {
             return false
         }
 
-        const nextLayouts =
-            configuredLayouts.concat([code])
+        return applyLayouts(
+            configuredLayouts.concat([code]),
+            "Adding " + layoutTitle(code),
+            "Layout added."
+        )
+    }
 
+    // Removes one configured layout. The last one cannot be removed, because
+    // Hyprland needs at least one layout.
+    function removeKeyboardLayout(layoutCode) {
+        const code = String(layoutCode).trim().toLowerCase()
+
+        if (layoutConfigBusy || !configuredLayouts.includes(code))
+            return false
+
+        if (configuredLayouts.length < 2) {
+            layoutUpdateMessage = "At least one layout is needed"
+            return false
+        }
+
+        return applyLayouts(
+            configuredLayouts.filter(layout => layout !== code),
+            "Removing " + layoutTitle(code),
+            "Layout removed."
+        )
+    }
+
+    // Moves a configured layout one place earlier (-1) or later (+1). The
+    // first layout is the one Hyprland starts with.
+    function moveKeyboardLayout(layoutCode, direction) {
+        const code = String(layoutCode).trim().toLowerCase()
+        const from = configuredLayouts.indexOf(code)
+        const to = from + (direction < 0 ? -1 : 1)
+
+        if (layoutConfigBusy || from < 0 || to < 0 || to >= configuredLayouts.length)
+            return false
+
+        const next = configuredLayouts.slice()
+        next[from] = next[to]
+        next[to] = code
+
+        return applyLayouts(next, "Moving " + layoutTitle(code), "Layout order changed.")
+    }
+
+    function applyLayouts(nextLayouts, busyMessage, doneMessage) {
         pendingLayoutString = nextLayouts.join(",")
+        pendingLayoutDone = doneMessage
 
-        layoutUpdateMessage = "Adding " + layoutTitle(code)
+        layoutUpdateMessage = busyMessage
         layoutConfigBusy = true
 
         // Writes <config>/input.lua atomically, then applies the layouts to the
@@ -471,17 +515,17 @@ Item {
 
             if (exitCode === 0) {
                 root.layoutUpdateMessage =
-                    "Layout added. To keep it after a restart add  dofile(\""
+                    root.pendingLayoutDone + " To keep it after a restart add  dofile(\""
                     + root.configDirectory + "/input.lua\")  to hyprland.lua."
 
                 root.refreshKeyboardState()
 
             } else {
                 root.layoutUpdateMessage =
-                    "Unable to apply this keyboard layout."
+                    "Unable to change the keyboard layouts."
 
                 console.warn(
-                    "[Input] Failed to add keyboard layout:",
+                    "[Input] Failed to change keyboard layouts:",
                     exitCode
                 )
             }

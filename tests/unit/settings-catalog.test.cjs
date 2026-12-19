@@ -14,11 +14,18 @@ const check = (fn) => { fn(); cases++; };
 
 const pageFile = (p) => path.join(root, 'components/settings/pages', p.component + '.qml');
 
+// A page may embed other page files (the Keyboard page holds the shortcuts page); what the
+// window can scroll to is the page file plus everything it embeds.
+const embedded = (p) => (p.embeds || []);
+const embedFile = (name) => path.join(root, 'components/settings/pages', name + '.qml');
+const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
+    .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+
 // ---- structure ------------------------------------------------------------
 
-check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'connections', 'system', 'advanced']));
+check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'connections', 'input', 'system', 'advanced']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 18));
+check(() => assert.equal(m.pages().length, 19));
 
 for (const p of m.pages()) {
     check(() => assert.ok(m.groups().some((g) => g.id === p.group), `${p.id}: group exists`));
@@ -27,6 +34,11 @@ for (const p of m.pages()) {
     check(() => assert.ok(
         fs.existsSync(path.join(root, 'assets/icons/settings', p.icon + '.svg')), `${p.id}: icon ${p.icon} exists`));
     check(() => assert.equal(m.page(p.id).component, p.component));
+
+    for (const name of embedded(p)) {
+        check(() => assert.ok(fs.existsSync(embedFile(name)), `${p.id}: embedded ${name}.qml exists`));
+        check(() => assert.notEqual(name, p.component, `${p.id}: does not embed itself`));
+    }
 }
 
 for (const g of m.groups())
@@ -37,7 +49,7 @@ check(() => assert.equal(m.page('nope'), null));
 // Every page file is used by exactly one page, and every page file is a page.
 const files = fs.readdirSync(path.join(root, 'components/settings/pages'))
     .filter((f) => f.endsWith('Page.qml')).map((f) => f.replace('.qml', '')).sort();
-check(() => assert.deepEqual(files, plain(m.pages().map((p) => p.component).sort())));
+check(() => assert.deepEqual(files, plain(m.pages().flatMap((p) => [p.component, ...embedded(p)]).sort())));
 
 // ---- old ids --------------------------------------------------------------
 
@@ -49,6 +61,7 @@ check(() => assert.equal(m.canonicalPage(''), m.pages()[0].id));
 check(() => assert.equal(m.canonicalPage(undefined), m.pages()[0].id));
 check(() => assert.equal(m.canonicalPage(null), m.pages()[0].id));
 check(() => assert.equal(m.canonicalPage('toString'), m.pages()[0].id, 'not fooled by object keys'));
+check(() => assert.equal(m.canonicalPage('keybindings'), 'keyboard'));
 for (const old of ['general', 'appearance', 'idle', 'animation', 'popups', 'shadow', 'keybindings', 'config', 'about'])
     check(() => assert.ok(m.page(m.canonicalPage(old)), `old page ${old} still opens something`));
 
@@ -59,7 +72,7 @@ for (const e of m.entries()) {
     check(() => assert.ok(e.title && e.keywords, `entry "${e.title}": has title and keywords`));
 
     if (e.top !== true) {
-        const source = fs.readFileSync(pageFile(m.page(e.page)), 'utf8');
+        const source = pageSource(m.page(e.page));
         check(() => assert.ok(source.includes('"' + e.title + '"'),
             `entry "${e.title}" is not on ${e.page}, so search could not scroll to it`));
     }
@@ -70,7 +83,7 @@ check(() => assert.equal(entryKeys.size, m.entries().length, 'no entry is listed
 
 // Every control with a title is findable by search.
 for (const p of m.pages()) {
-    const source = fs.readFileSync(pageFile(p), 'utf8');
+    const source = pageSource(p);
     const titles = [...source.matchAll(/^\s*title:\s*"([^"]+)"/gm)].map((x) => x[1]);
 
     for (const title of titles)
@@ -80,7 +93,7 @@ for (const p of m.pages()) {
 // A section heading must not read like a searchable setting: the window scrolls to the first
 // item whose text equals the entry's title, and it would land on the heading instead.
 for (const p of m.pages()) {
-    const source = fs.readFileSync(pageFile(p), 'utf8');
+    const source = pageSource(p);
     const headings = [...source.matchAll(/^\s*heading:\s*"([^"]+)"/gm)].map((x) => x[1]);
     const titles = new Set(m.entries().filter((e) => e.page === p.id).map((e) => e.title));
 
@@ -122,8 +135,13 @@ check(() => assert.deepEqual(plain(top('shadow zzz')), []));
 // A page can be found by name and opens at its top.
 check(() => assert.deepEqual(plain(m.search('weather')[0]),
     { page: 'weather', pageLabel: 'Weather', title: 'Weather', top: true }));
-check(() => assert.equal(m.search('keyboard')[0].page, 'keybindings'));
+check(() => assert.equal(m.search('keyboard')[0].page, 'keyboard'));
 check(() => assert.equal(m.search('sound')[0].page, 'sound'));
+check(() => assert.equal(m.search('touchpad')[0].page, 'pointer'));
+check(() => assert.equal(top('repeat rate')[0], 'Repeat rate'));
+check(() => assert.equal(m.search('shortcuts')[0].page, 'keyboard'));
+check(() => assert.ok(top('caps').includes('Caps Lock key')));
+check(() => assert.ok(top('palm').includes('Ignore touchpad while typing')));
 
 // Ranking: whole title, then title starts with it, then contains it, then keywords.
 check(() => assert.equal(top('opacity')[0], 'Opacity'));

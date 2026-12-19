@@ -131,6 +131,14 @@ check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: 'x' }).values.
 check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: 5 }).values.clockSeparator, '.'));
 check(() => assert.equal(store.validate(SCHEMA, { clockSeparator: "HH'" }).values.clockSeparator, '.'));
 // It is part of a profile (it is an appearance choice).
+// Keyboard, mouse and touchpad options (R26): an older file has none, a bad value is replaced,
+// and they stay on this computer (never in a profile).
+check(() => assert.equal(store.defaults(SCHEMA).inputOptionsJson, '{}'));
+check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.inputOptionsJson, undefined));
+check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: '{"repeatRate":30}' }).values.inputOptionsJson, '{"repeatRate":30}'));
+check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 5 }).values.inputOptionsJson, '{}'));
+check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 'x'.repeat(5000) }).values.inputOptionsJson, '{}'));
+check(() => assert.equal(store.profileValues({ inputOptionsJson: '{"repeatRate":30}', topOffset: 9 }, SCHEMA).inputOptionsJson, undefined));
 check(() => assert.equal(store.profileValues({ clockSeparator: ':', topOffset: 9 }, SCHEMA).clockSeparator, ':'));
 
 console.log(`ConfigStore tests passed (${cases} cases).`);

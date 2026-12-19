@@ -48,6 +48,27 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
 
+### Added (R26, Input: Keyboard and Mouse & Touchpad)
+- New sidebar group **Input** with two pages. The shortcuts (bindings) moved into the Keyboard page, so the old
+  Keyboard page id still opens it.
+  - **Keyboard**: layouts (see, add, remove, move up and down; the last layout cannot be removed), typing options
+    (repeat rate, repeat delay, Num Lock at start, what the Caps Lock key does, a Compose key, a shortcut to switch
+    layouts), and the **Shortcuts** section (the former Keyboard page, unchanged).
+  - **Mouse & Touchpad**: mouse speed, acceleration (adaptive or flat), scroll speed, natural scrolling, left-handed
+    buttons and focus follows mouse; touchpad tap to click, tap and drag, natural scrolling, ignore while typing,
+    scroll speed, click by number of fingers and middle button emulation. Each section has a Reset button.
+- Only the options you change are sent to Hyprland. Every other option stays whatever your own `hyprland.lua` says,
+  and the controls show the value Hyprland has now (read with `hyprctl -j getoption`). Changes apply at once
+  (`hyprctl eval`), a slider drag is sent once, and they are applied again after a Hyprland reload while DynoShell runs.
+- They are also written to `<config>/input-options.lua`, so they can be kept without DynoShell running by adding
+  `pcall(dofile, ".../input-options.lua")` to `hyprland.lua` (the page shows the exact line). Your own `hyprland.lua`
+  is never edited. Removing a choice (or Reset) reloads Hyprland so that it forgets it; the Lua is then built from the
+  values Hyprland reports after the reload, so a removed Caps Lock choice does not linger in `kb_options`.
+- A new preference `inputOptionsJson` (default `{}`, at most 4096 characters, not part of profiles). Settings files
+  written before this keep working: the missing key gets the default and nothing else changes.
+- `InputManager` gained `removeKeyboardLayout` and `moveKeyboardLayout`; adding a layout works as before.
+- The Settings window now has 19 pages and five groups.
+
 ### Added (R25, Connections: Wi-Fi, Bluetooth, Network)
 - New sidebar group **Connections** with three pages, built into Settings (no popup dialogs):
   - **Wi-Fi**: radio switch (explains a hardware switch), "Connect automatically", scan, the connected network with
@@ -82,7 +103,7 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 
 ### Changed (R19, Settings overhaul)
 - The Settings window is now a system-settings style app: a sidebar with a **search box** and three groups, a header
-  with the page name and a one-line description, and 13 pages at the time (18 since R25): **Personalise** (Appearance, Island, Popups),
+  with the page name and a one-line description, and 13 pages at the time (19 since R26): **Personalise** (Appearance, Island, Popups),
   **System** (Sound & Display, Notifications, Control Centre, Keyboard, Date & Time, Weather), **Advanced** (Animation, Shadows,
   Backup & Reset, About). Settings were moved to where their name suggests, none were removed or renamed, and the
   settings file is unchanged (no migration).

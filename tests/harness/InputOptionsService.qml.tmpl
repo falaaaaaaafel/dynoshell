@@ -1,0 +1,244 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Hyprland
+import "project/components/services"
+
+// Drives the REAL InputOptionsManager against a fake Hyprland (FakeSystem
+// records `hyprctl eval`, `hyprctl reload` and answers `hyprctl getoption`)
+// and a fake FileView.
+Item {
+    id: stage
+    signal finished()
+
+    InputOptionsManager {
+        id: mgr
+
+        optionsText: '{"repeatRate":30}'
+        configDirectory: "/cfg"
+        commandTimeoutMs: 300
+
+        onOptionsEdited: text => mgr.optionsText = text
+    }
+
+    readonly property string luaPath: "/cfg/input-options.lua"
+
+    function file() { return FakeSystem.files[luaPath] || "" }
+    function evals() { return FakeSystem.hyprEvals }
+    function lastEval() { return FakeSystem.hyprEvals.length ? FakeSystem.hyprEvals[FakeSystem.hyprEvals.length - 1] : "" }
+
+    property int marks: 0
+    property int reloadMark: 0
+    property int writeMark: 0
+
+    function report(label, ok, detail) {
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: detail === undefined ? "" : String(detail) }))
+    }
+
+    // Each step: run() does something, then after `wait` ms check() judges.
+    readonly property var steps: [
+        { label: "not ready: an edit is kept but nothing is sent or written", wait: 400,
+          run: () => { mgr.setOption("numlock", true) },
+          check: () => ({ ok: mgr.values.numlock === true && stage.evals().length === 0 && FakeSystem.fileWrites === 0 && mgr.optionsText.indexOf("numlock") > 0,
+              detail: stage.evals().length + "/" + FakeSystem.fileWrites }) },
+
+        { label: "ready: the stored options are applied once and the file is written", wait: 500,
+          run: () => {
+              FakeSystem.hyprOptions = { "input:repeat_rate": '{"int":22,"set":false}', "input:kb_options": '{"str":"ctrl:swap_lalt_lctl"}', "input:sensitivity": '{"float":0.4}' }
+              mgr.ready = true },
+          check: () => ({ ok: stage.evals().length === 1 && stage.lastEval() === "hl.config({ input = { numlock_by_default = true, repeat_rate = 30 } })"
+                  && stage.file().indexOf("repeat_rate = 30") > 0 && FakeSystem.fileWrites === 1,
+              detail: stage.evals().join("|") + "/" + FakeSystem.fileWrites }) },
+
+        { label: "Hyprland's real values are read for options never changed", run: () => {},
+          check: () => ({ ok: mgr.hyprValues["input:repeat_rate"] === 22 && mgr.effective.mouseSpeed === 0.4 && mgr.effective.repeatRate === 30,
+              detail: JSON.stringify(mgr.hyprValues) }) },
+
+        { label: "a burst of edits becomes one eval with the final values", wait: 700,
+          run: () => { stage.marks = stage.evals().length; for (let i = 31; i <= 36; i++) mgr.setOption("repeatRate", i); mgr.setOption("mouseNaturalScroll", true) },
+          check: () => ({ ok: stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf("repeat_rate = 36") > 0 && stage.lastEval().indexOf("natural_scroll = true") > 0,
+              detail: stage.lastEval() }) },
+
+        { label: "edits spread over time (a dragged slider) still become one eval", wait: 900,
+          run: () => { stage.marks = stage.evals().length; stage.drag = 0; drag.start() },
+          check: () => ({ ok: stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf("repeat_rate = 45") > 0, detail: stage.lastEval() }) },
+
+        { label: "a key option keeps the options Hyprland already has", wait: 500,
+          run: () => { mgr.setOption("capsLock", "escape") },
+          check: () => ({ ok: stage.lastEval().indexOf('kb_options = "ctrl:swap_lalt_lctl,caps:escape"') > 0 && stage.file().indexOf('kb_options = "ctrl:swap_lalt_lctl,caps:escape"') > 0,
+              detail: stage.lastEval() }) },
+
+        { label: "the same change again sends nothing", wait: 400,
+          run: () => { stage.marks = stage.evals().length; stage.writeMark = FakeSystem.fileWrites; mgr.setOption("capsLock", "escape") },
+          check: () => ({ ok: stage.evals().length === stage.marks && FakeSystem.fileWrites === stage.writeMark, detail: "" + stage.evals().length }) },
+
+        { label: "an invalid value is refused and changes nothing", wait: 300,
+          run: () => { stage.marks = stage.evals().length; stage.res = [mgr.setOption("repeatRate", "fast"), mgr.setOption("nonsense", 1), mgr.setOption("mouseAcceleration", "turbo")] },
+          check: () => ({ ok: stage.res.every(r => r === false) && stage.evals().length === stage.marks && mgr.values.repeatRate === 45, detail: JSON.stringify(stage.res) }) },
+
+        { label: "resetting one option reloads Hyprland and sends the rest again", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.resetOption("repeatRate") },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && stage.evals().length === stage.marks + 1
+                  && stage.lastEval().indexOf("repeat_rate") < 0 && stage.lastEval().indexOf("natural_scroll = true") > 0 && stage.file().indexOf("repeat_rate") < 0,
+              detail: stage.lastEval() }) },
+
+        { label: "resetting an option that was never changed does nothing", wait: 300,
+          run: () => { stage.reloadMark = FakeSystem.hyprReloads; stage.res = [mgr.resetOption("repeatDelay")] },
+          check: () => ({ ok: stage.res[0] === false && FakeSystem.hyprReloads === stage.reloadMark, detail: "" }) },
+
+        { label: "resetting a list of options reloads once and keeps the others", wait: 700,
+          run: () => { mgr.setOption("repeatDelay", 250); mgr.setOption("mouseSpeed", 0.5); mgr.setOption("touchpadTapToClick", false) },
+          check: () => ({ ok: stage.lastEval().indexOf("repeat_delay = 250") > 0 && stage.lastEval().indexOf("sensitivity = 0.5") > 0, detail: stage.lastEval() }) },
+
+        { label: "the list reset removes only the named options", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; stage.res = [mgr.resetOptions(["repeatDelay", "repeatRate", "nonsense"]), mgr.resetOptions(["repeatDelay"])] },
+          check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && FakeSystem.hyprReloads === stage.reloadMark + 1 && stage.evals().length === stage.marks + 1
+                  && stage.lastEval().indexOf("repeat_delay") < 0 && stage.lastEval().indexOf("repeat_rate") < 0 && stage.lastEval().indexOf("sensitivity = 0.5") > 0 && stage.lastEval().indexOf("tap_to_click = false") > 0,
+              detail: stage.lastEval() }) },
+
+        { label: "after a reload the Lua is built from Hyprland's own options, not the stale ones", wait: 900,
+          run: () => {
+              mgr.setOption("capsLock", "escape"); mgr.setOption("composeKey", "ralt")
+              FakeSystem.hyprOptions = { "input:kb_options": '{"str":"caps:escape,compose:ralt"}' }
+              FakeSystem.hyprOptionsAfterReload = { "input:kb_options": '{"str":"ctrl:nocaps"}' }
+              mgr.refresh()
+              stage.marks = -1 },
+          check: () => ({ ok: stage.lastEval().indexOf('kb_options = "caps:escape,compose:ralt"') > 0, detail: stage.lastEval() }) },
+
+        { label: "removing the Caps Lock choice drops its token and keeps the other options", wait: 900,
+          run: () => { stage.marks = stage.evals().length; mgr.resetOption("capsLock") },
+          check: () => ({ ok: stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf('kb_options = "ctrl:nocaps,compose:ralt"') > 0 && stage.lastEval().indexOf("caps:escape") < 0
+                  && stage.file().indexOf('kb_options = "ctrl:nocaps,compose:ralt"') > 0 && !mgr.statusIsError && mgr.phase === "",
+              detail: stage.lastEval() }) },
+
+        { label: "a stale read is waiting while Hyprland reloads", wait: 430,
+          run: () => {
+              FakeSystem.hyprOptions = { "input:kb_options": '{"str":"caps:escape,compose:ralt"}' }
+              FakeSystem.hyprOptionsAfterReload = { "input:kb_options": '{"str":"ctrl:nocaps"}' }
+              mgr.setOption("capsLock", "escape")
+              FakeSystem.holdReads = true
+              mgr.refresh()                      // answers with the OLD options, held
+              stage.marks = stage.evals().length
+              mgr.resetOption("capsLock") },
+          check: () => ({ ok: mgr.phase === "reading" && mgr.busy && stage.evals().length === stage.marks && FakeSystem.hyprOptions["input:kb_options"].indexOf("ctrl:nocaps") > 0,
+              detail: mgr.phase + "/" + mgr.busy + "/" + JSON.stringify(mgr.values) + "/" + FakeSystem.heldReads.length + "/" + mgr.status }) },
+
+        { label: "when the stale read ends, the options are read again before anything is sent", wait: 300,
+          run: () => { FakeSystem.holdReads = false; FakeSystem.releaseReads() },
+          check: () => ({ ok: stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf('kb_options = "ctrl:nocaps,compose:ralt"') > 0 && stage.lastEval().indexOf("caps:escape") < 0 && mgr.phase === "",
+              detail: stage.lastEval() }) },
+
+        { label: "a read that never answers after a reload is given up", wait: 1000,
+          run: () => {
+              FakeSystem.holdReads = true
+              stage.marks = stage.evals().length
+              mgr.setOption("capsLock", "ctrl"); mgr.resetOption("capsLock") },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("did not answer") >= 0 && mgr.phase === "" && !mgr.busy && stage.evals().length === stage.marks, detail: mgr.status + "/" + mgr.phase }) },
+
+        { label: "after that the next change works again", wait: 700,
+          run: () => { FakeSystem.holdReads = false; FakeSystem.releaseReads(); stage.marks = stage.evals().length; mgr.setOption("capsLock", "off") },
+          check: () => ({ ok: !mgr.statusIsError && stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf("caps:none") > 0, detail: mgr.status + stage.lastEval() }) },
+
+        { label: "resetting everything reloads, sends no eval and empties the file", wait: 700,
+          run: () => { FakeSystem.hyprOptionsAfterReload = null; stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.resetAll() },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && stage.evals().length === stage.marks && mgr.changedCount === 0
+                  && stage.file().indexOf("(nothing changed yet)") > 0 && stage.file().indexOf("hl.config") < 0 && mgr.optionsText === "{}",
+              detail: stage.file() }) },
+
+        { label: "a Hyprland that refuses is reported, and the choice is kept", wait: 500,
+          run: () => { FakeSystem.hyprReply = "error: bad option"; mgr.setOption("repeatDelay", 300) },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("did not accept") >= 0 && mgr.values.repeatDelay === 300 && mgr.busy === false && mgr.queue.length === 0,
+              detail: mgr.status }) },
+
+        { label: "a Hyprland that never answers is given up", wait: 900,
+          run: () => { FakeSystem.hyprReply = "ok"; FakeSystem.hyprHang = true; mgr.setOption("repeatDelay", 310) },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("did not answer") >= 0 && mgr.busy === false && mgr.step === null, detail: mgr.status }) },
+
+        { label: "after a failure the next edit works again", wait: 600,
+          run: () => { FakeSystem.hyprHang = false; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 320) },
+          check: () => ({ ok: !mgr.statusIsError && mgr.status === "Applied." && stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf("repeat_delay = 320") > 0, detail: mgr.status }) },
+
+        { label: "a Hyprland reload applies the options again, once", wait: 700,
+          run: () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }); Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => ({ ok: stage.evals().length === stage.marks + 1, detail: stage.evals().length - stage.marks + " evals" }) },
+
+        { label: "other Hyprland events are ignored", wait: 400,
+          run: () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "workspace", data: "2" }) },
+          check: () => ({ ok: stage.evals().length === stage.marks, detail: "" }) },
+
+        { label: "an older stored value with junk keys is cleaned, not applied raw", wait: 500,
+          run: () => { stage.marks = stage.evals().length; mgr.optionsText = '{"repeatRate":9999,"bogus":1,"touchpadTapToClick":"yes"}'; mgr.setOption("numlock", true) },
+          check: () => ({ ok: mgr.values.repeatRate === 100 && mgr.values.bogus === undefined && mgr.values.touchpadTapToClick === undefined
+                  && stage.lastEval().indexOf("bogus") < 0 && stage.lastEval().indexOf("repeat_rate = 100") > 0, detail: stage.lastEval() }) },
+
+        { label: "a reset made from outside (Reset to defaults) reloads Hyprland and clears the file", wait: 900,
+          run: () => { mgr.setOption("repeatRate", 33) },
+          check: () => ({ ok: stage.lastEval().indexOf("repeat_rate = 33") > 0, detail: stage.lastEval() }) },
+
+        { label: "the outside reset forgets the options", wait: 900,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.optionsText = "{}" },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && stage.evals().length === stage.marks && stage.file().indexOf("(nothing changed yet)") > 0 && !mgr.statusIsError,
+              detail: stage.file() + "/" + FakeSystem.hyprReloads }) },
+
+        { label: "an outside change that only adds an option does not reload", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.optionsText = '{"repeatRate":44}' },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark && stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf("repeat_rate = 44") > 0, detail: stage.lastEval() }) },
+
+        { label: "no config directory: nothing is written", wait: 500,
+          run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
+          check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },
+
+        { label: "a reload while not ready sends nothing", wait: 500,
+          run: () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => ({ ok: stage.evals().length === stage.marks, detail: "" }) }
+    ]
+
+    property int drag: 0
+    Timer {
+        id: drag
+        interval: 40
+        repeat: true
+        onTriggered: {
+            stage.drag++
+            mgr.setOption("repeatRate", 40 + stage.drag)
+            if (stage.drag >= 5) stop()
+        }
+    }
+
+    property var res: []
+    property int index: -1
+    property bool checking: false
+
+    Timer {
+        id: pump
+        repeat: false
+        onTriggered: stage.advance()
+    }
+
+    function advance() {
+        const step = steps[index]
+        if (!checking) {
+            try { step.run() } catch (e) { report(step.label, false, "run threw: " + e) }
+            checking = true
+            pump.interval = step.wait || 100
+            pump.start()
+            return
+        }
+        checking = false
+        try {
+            const r = step.check()
+            report(step.label, r.ok, r.detail)
+        } catch (e) {
+            report(step.label, false, "check threw: " + e)
+        }
+        next()
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        pump.interval = 10
+        pump.start()
+    }
+
+    Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
+}

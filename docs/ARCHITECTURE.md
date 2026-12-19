@@ -65,7 +65,8 @@ visual component starts a process.
 | `CommandManager`, `ApplicationManager`, `SystemActionsManager` | Spotlight commands (streamed, bounded output), application launching, power/lock/logout actions |
 | `ConnectivityManager` | Quickshell Networking (NetworkManager) and Bluetooth |
 | `QuickToggleManager`, `ControlCentreManager` | Screenshot (`grim`), recording (`wf-recorder`), DND (`makoctl`, with an optional time-window schedule), caffeine (`systemd-inhibit`, with an optional auto-stop), LocalSend; facade for the control-centre popup |
-| `InputManager` | `hyprctl` keyboard layouts, clipboard history (`wl-paste` + `cliphist`) |
+| `InputManager` | `hyprctl` keyboard layouts (add, remove, move; written to `input.lua`), clipboard history (`wl-paste` + `cliphist`) |
+| `InputOptionsManager` | Keyboard, mouse and touchpad options (`InputSettings.js`): only the options a person changed are stored (`inputOptionsJson`), written to `input-options.lua` and applied with `hyprctl eval 'hl.config(...)'`; reads Hyprland's real values with `hyprctl -j getoption`; removing an option reloads Hyprland and reads the values again before it builds the Lua; re-applies after a Hyprland config reload (Hyprland Lua config only) |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
 | `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); while the Control Centre or the level HUD is active, volume follows `pactl subscribe` events (restart with backoff, falls back to a slow timer after 4 quick exits) and brightness is re-read every 4 s only if a backlight answered; coalesces slider drags; monitors are probed once |
@@ -87,7 +88,7 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 
 ## Settings window (`components/settings/`)
 
-`SettingsWindow.qml` is only the frame: a sidebar (search box and three groups of pages), a header and a scrolling
+`SettingsWindow.qml` is only the frame: a sidebar (search box and five groups of pages), a header and a scrolling
 page area. It knows no setting. Which pages exist, their group, icon, subtitle and what search can find is data in
 `SettingsCatalog.js` (pure, unit-tested); each page is one file in `pages/` that owns its controls
 (`required property var settings` and `preferences`, plus a service only where it needs one).

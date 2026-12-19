@@ -28,10 +28,23 @@ QtObject {
     property string hyprReply: "ok"       // what `hyprctl eval` prints
     property int hyprExit: 0
     property bool hyprHang: false         // the call never answers
+    property var hyprEvals: []            // every Lua text `hyprctl eval` received
+    property int hyprReloads: 0           // `hyprctl reload` calls
+    property var hyprOptions: ({})        // `hyprctl -j getoption` answers: "input:repeat_rate" -> JSON text
+    property var hyprOptionsAfterReload: null  // when set, `hyprctl reload` replaces hyprOptions with this
+    property bool holdReads: false             // `getoption` answers wait for releaseReads()
+    property var heldReads: []
+    function releaseReads() {
+        const pending = heldReads
+        heldReads = []
+        pending.forEach(r => finish(r.proc, 0, r.text))
+    }
+    property int layoutExit: 0            // exit code of the InputManager layout-writing script
     property var files: ({})              // FileView.setText: path -> text
     property int fileWrites: 0
 
     function evalLua(lua) {
+        hyprEvals = hyprEvals.concat([lua])
         let m = /^hl\.unbind\("([^"]*)"\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
@@ -66,6 +79,7 @@ QtObject {
         pactlBroken = false
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0
+        hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; holdSets = false; held = []
     }
@@ -109,6 +123,32 @@ QtObject {
             if (hyprReply === "ok" && hyprExit === 0)
                 evalLua(String(cmd[2]))
             finish(proc, hyprExit, hyprReply + "\n")
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "devices") {
+            finish(proc, 0, '{"keyboards":[{"name":"fake-keyboard","main":true,"active_keymap":"English (US)"}]}')
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "getoption") {
+            finish(proc, 0, hyprOptions[String(cmd[2])] || '{"str":"us,id"}')
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "reload") {
+            if (hyprHang)
+                return
+            if (hyprExit === 0 && hyprReply === "ok") {
+                hyprReloads++
+                // A reload makes Hyprland forget run-time options: it holds the person's own config again.
+                if (hyprOptionsAfterReload !== null)
+                    hyprOptions = hyprOptionsAfterReload
+            }
+            finish(proc, hyprExit, hyprReply + "\n")
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("input.lua.tmp") >= 0) {
+            // InputManager writing the keyboard layouts (cmd[3]=program name, 4=dir, 5=lua, 6=file text).
+            if (layoutExit === 0)
+                files[String(cmd[4]) + "/input.lua"] = String(cmd[6])
+            finish(proc, layoutExit, "")
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {
+            // One answer per option, in order (an unknown option gives an empty line).
+            const answer = cmd.slice(4).map(name => hyprOptions[name] || "").join("\n") + "\n"
+            if (holdReads)
+                heldReads.push({ proc: proc, text: answer })   // the answer is what Hyprland holds NOW
+            else
+                finish(proc, 0, answer)
         } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd.length === 2) {
             finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
         } else if (cmd[0] === "makoctl" && cmd[1] === "list") {

@@ -41,6 +41,21 @@ PREFS_PROPS
         onBindingsEdited: text => keybindings.bindingsText = text
     }
 
+    // The real layout and typing services, against the fake system.
+    InputManager {
+        id: inputService
+        settings: appSettings
+        configDirectory: "/cfg"
+    }
+
+    InputOptionsManager {
+        id: inputOptions
+        optionsText: "{}"
+        configDirectory: "/cfg"
+        ready: true
+        onOptionsEdited: text => inputOptions.optionsText = text
+    }
+
     QtObject {
         id: capabilities
         property bool ready: true
@@ -248,6 +263,8 @@ PREFS_PROPS
         capabilities: capabilities
         configManager: configManager
         keybindingsManager: keybindings
+        inputManager: inputService
+        inputOptionsManager: inputOptions
         notificationManager: notifications
         powerManager: power
         connectivityManager: connectivity
@@ -704,7 +721,65 @@ PREFS_PROPS
             const catalog = stage.entryTitles
             const bad = catalog.filter(e => { win.searchBox.text = e.title; return win.results.length === 0 || win.results.every(r => !(r.page === e.page && r.title === e.title)) })
             win.searchBox.text = ""
-            return { ok: bad.length === 0, detail: JSON.stringify(bad.slice(0, 3)) } } }
+            return { ok: bad.length === 0, detail: JSON.stringify(bad.slice(0, 3)) } } },
+        { name: "the Keyboard page lists the layouts and offers the others to add", wait: 150, run: () => {
+            inputService.configuredLayouts = ["us", "id", "de"]
+            win.openPage("keyboard")
+            return { ok: true, detail: "" } } },
+        { name: "the Keyboard page shows each layout with its name", run: () => {
+            const ok = win.findItem(win.pageItem, "English (US)") !== null && win.findItem(win.pageItem, "Indonesian") !== null
+                && win.findItem(win.pageItem, "German") !== null && win.findItem(win.pageItem, "Add a layout") !== null
+            return { ok: ok, detail: "" } } },
+        { name: "the old page id 'keybindings' opens the Keyboard page", run: () => {
+            win.openPage("keybindings")
+            return { ok: win.currentPage === "keyboard" && win.findItem(win.pageItem, "Use suggested") !== null, detail: win.currentPage } } },
+        { name: "the repeat rate slider stores only that option", wait: 400, run: () => {
+            win.openPage("keyboard")
+            const slider = win.findItem(win.pageItem, "Repeat rate")
+            if (!slider) return { ok: false, detail: "no slider" }
+            slider.valueEdited(40)
+            return { ok: JSON.parse(inputOptions.optionsText).repeatRate === 40 && Object.keys(JSON.parse(inputOptions.optionsText)).length === 1, detail: inputOptions.optionsText } } },
+        { name: "the slider shows the stored value and Hyprland got it", wait: 100, run: () => {
+            const slider = win.findItem(win.pageItem, "Repeat rate")
+            return { ok: slider && slider.value === 40 && FakeSystem.hyprEvals.some(l => l.indexOf("repeat_rate = 40") > 0), detail: JSON.stringify(FakeSystem.hyprEvals) } } },
+        { name: "the Caps Lock choice stores a keyboard option", wait: 400, run: () => {
+            const choice = win.findItem(win.pageItem, "Caps Lock key")
+            if (!choice) return { ok: false, detail: "no choice" }
+            choice.valueEdited("escape")
+            return { ok: JSON.parse(inputOptions.optionsText).capsLock === "escape" && choice.value === "escape", detail: inputOptions.optionsText } } },
+        { name: "Reset typing options removes only the Keyboard page's options", wait: 400, run: () => {
+            inputOptions.setOption("mouseSpeed", 0.5)
+            const button = win.findItem(win.pageItem, "Reset typing options")
+            if (!button) return { ok: false, detail: "no button" }
+            button.clicked()
+            const left = JSON.parse(inputOptions.optionsText)
+            return { ok: left.mouseSpeed === 0.5 && left.repeatRate === undefined && left.capsLock === undefined, detail: inputOptions.optionsText } } },
+        { name: "the Mouse & Touchpad page switches are bound to Hyprland's value", wait: 150, run: () => {
+            win.openPage("pointer")
+            const tap = win.findItem(win.pageItem, "Tap to click")
+            const slider = win.findItem(win.pageItem, "Mouse speed")
+            return { ok: tap && tap.value === true && slider && slider.value === 0.5, detail: tap ? tap.value + "/" + (slider ? slider.value : "-") : "none" } } },
+        { name: "turning a touchpad switch off stores it", wait: 300, run: () => {
+            const tap = win.findItem(win.pageItem, "Tap to click")
+            tap.valueEdited(false)
+            return { ok: JSON.parse(inputOptions.optionsText).touchpadTapToClick === false && tap.value === false, detail: inputOptions.optionsText } } },
+        { name: "Focus follows mouse stores a number", wait: 300, run: () => {
+            const choice = win.findItem(win.pageItem, "Focus follows mouse")
+            choice.valueEdited("0")
+            const stored = JSON.parse(inputOptions.optionsText).focusFollowsMouse
+            return { ok: stored === 0 && choice.value === "0", detail: String(stored) } } },
+        { name: "the Mouse & Touchpad page copes with no options service", wait: 100, run: () => {
+            win.inputOptionsManager = null
+            win.openPage("keyboard"); win.openPage("pointer")
+            const ok = win.pageItem !== null
+            win.inputOptionsManager = inputOptions
+            return { ok: ok, detail: "" } } },
+        { name: "the Keyboard page copes with no services at all", wait: 100, run: () => {
+            win.inputManager = null; win.inputOptionsManager = null; win.keybindingsManager = null
+            win.openPage("keyboard")
+            const ok = win.pageItem !== null
+            win.inputManager = inputService; win.inputOptionsManager = inputOptions; win.keybindingsManager = keybindings
+            return { ok: ok, detail: "" } } }
     ]
 
     property var entryTitles: ENTRY_TITLES
