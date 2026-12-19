@@ -1359,12 +1359,18 @@ PREFS_PROPS
             const hidden = !stage.has("The current preset turns animations off. Pick a preset above to turn them back on.")
             return { ok: shown && hidden, detail: shown + "/" + hidden } } },
         // ---- Lock Screen ----------------------------------------------------
-        { name: "Lock screen: off by default, Lock now disabled", wait: 60, run: () => {
+        { name: "Lock screen: on by default, Lock now enabled", wait: 60, run: () => {
             win.openPage("lockscreen")
             const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
             const now = win.findItem(win.pageItem, "Lock now")
-            return { ok: prefs.lockScreenEnabled === false && toggle && toggle.value === false && now && now.enabled === false,
+            return { ok: prefs.lockScreenEnabled === true && toggle && toggle.value === true && now && now.enabled === true,
                      detail: prefs.lockScreenEnabled + "/" + (now && now.enabled) } } },
+        { name: "Lock screen: off disables Lock now", run: () => {
+            const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
+            toggle.valueEdited(false)
+            const now = win.findItem(win.pageItem, "Lock now")
+            return { ok: prefs.lockScreenEnabled === false && toggle.value === false && now.enabled === false,
+                     detail: prefs.lockScreenEnabled + "/" + now.enabled } } },
         { name: "Lock screen: turning it on gives it SUPER+L", run: () => {
             keybindings.bindingsText = "{}"
             win.findItem(win.pageItem, "Use DynoShell lock screen").valueEdited(true)

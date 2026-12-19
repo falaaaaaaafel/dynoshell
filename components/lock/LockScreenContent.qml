@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import "../data/LockMotion.js" as LockMotion
 import "../data/LockScreen.js" as LockScreen
+import "../theme/idle/IdlePalette.js" as IdlePalette
 
 // Everything one lock surface shows. It draws `manager.phase` and sends the
 // password to `manager.submit`; it decides nothing itself.
@@ -491,6 +492,27 @@ Item {
     // THE ISLAND AS A LOCK PILL
     // =================================
 
+    // The lock screen is always dark, so the pill always takes the Island's
+    // dark colours (in light mode the Island is light, which made a white pill
+    // here). While it morphs it blends from the Island's own colours, so the
+    // light Island does not flip to dark in one frame.
+    readonly property var pillPalette: IdlePalette.getIdlePalette(settings.accentThemeId, "dark")
+    readonly property color pillDarkSurface: pillPalette.surface
+    readonly property color pillDarkOutline: pillPalette.outline
+    readonly property color pillDarkSymbol: pillPalette.clock
+    readonly property real pillTone: Math.max(0, Math.min(1, frame.pill))
+
+    function mixColor(from, to, amount) {
+        return Qt.rgba(from.r + (to.r - from.r) * amount,
+                       from.g + (to.g - from.g) * amount,
+                       from.b + (to.b - from.b) * amount,
+                       from.a + (to.a - from.a) * amount)
+    }
+
+    readonly property color pillSurface: mixColor(settings.idleColors.surfaceColor, pillDarkSurface, pillTone)
+    readonly property color pillOutline: mixColor(settings.idleColors.outlineColor, pillDarkOutline, pillTone)
+    readonly property color pillSymbol: mixColor(settings.idleColors.clockColor, pillDarkSymbol, pillTone)
+
     Rectangle {
         id: islandPill
 
@@ -502,9 +524,9 @@ Item {
         height: root.pill.h
         radius: root.pill.r
 
-        color: root.settings.idleColors.surfaceColor
+        color: root.pillSurface
         border.width: 1
-        border.color: root.settings.idleColors.outlineColor
+        border.color: root.pillOutline
 
         clip: true
 
@@ -529,8 +551,8 @@ Item {
 
             size: Math.round(root.island.h * 0.5)
             closed: root.frame.shackle
-            color: root.settings.idleColors.clockColor
-            holeColor: root.settings.idleColors.surfaceColor
+            color: root.pillSymbol
+            holeColor: root.pillSurface
 
             opacity: root.frame.padlock
             scale: root.frame.padlockScale

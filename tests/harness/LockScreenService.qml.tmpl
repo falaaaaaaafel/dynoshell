@@ -6,6 +6,7 @@ import "project/components/theme"
 import "project/components/services"
 import "project/components/lock"
 import "project/components/data/LockScreen.js" as LockScreen
+import "project/components/theme/idle/IdlePalette.js" as IdlePalette
 
 // Drives the REAL LockScreenManager, SystemActionsManager and lock surfaces
 // (LockSurface + LockScreenContent) against stand-ins for the session lock
@@ -170,6 +171,17 @@ PREFS_PROPS
         } },
         { wait: 1000, run: () => {
             check("phase locked after the animation", lockManager.phase === "locked", lockManager.phase)
+
+            // The lock screen is dark: the locked pill uses the dark island
+            // colours in light mode too (it was a white pill).
+            const darkSurface = IdlePalette.getIdlePalette(appSettings.accentThemeId, "dark").surface
+            prefs.appearanceMode = "light"
+            check("light mode: locked pill is dark", Qt.colorEqual(content().pillSurface, darkSurface)
+                  && !Qt.colorEqual(content().pillSurface, appSettings.idleColors.surfaceColor),
+                  content().pillSurface + " vs " + darkSurface + " / island " + appSettings.idleColors.surfaceColor)
+            prefs.appearanceMode = "dark"
+            check("dark mode: locked pill is the island colour", Qt.colorEqual(content().pillSurface, appSettings.idleColors.surfaceColor),
+                  content().pillSurface + " / " + appSettings.idleColors.surfaceColor)
             check("lock animation finished", content().t === 1, content().t)
             check("password field has focus", field().inputItem.activeFocus || field().inputItem.focus, "")
 

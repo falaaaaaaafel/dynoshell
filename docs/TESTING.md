@@ -74,7 +74,7 @@ state machine, not a substitute for running the shell.
 6. Notification banner and centre with Mako; DND; screenshot and recording; clipboard history.
 7. Run `scripts/install.sh` twice and confirm `settings.json` survives and a backup exists.
 8. Measure idle CPU/RAM and morph frame time before publishing any number.
-9. Lock screen (Settings > Lock Screen, turn it on): press Super+L. The island shrinks into a padlock pill and the
+9. Lock screen (on by default; give it a key in Settings > Lock Screen): press Super+L. The island shrinks into a padlock pill and the
    shackle closes, the desktop blurs, the clock drops in, typing goes into the field. A wrong password shakes the
    field and says so; the right one opens the shackle, clears the blur and gives the island back. Repeat with two
    monitors (the pill only on the island's screen), with music playing, and with Animations off.

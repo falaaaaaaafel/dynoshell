@@ -141,4 +141,10 @@ check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 'x'.repeat(5
 check(() => assert.equal(store.profileValues({ inputOptionsJson: '{"repeatRate":30}', topOffset: 9 }, SCHEMA).inputOptionsJson, undefined));
 check(() => assert.equal(store.profileValues({ clockSeparator: ':', topOffset: 9 }, SCHEMA).clockSeparator, ':'));
 
+// Lock screen (R33): on by default; a file that stored a choice keeps it, a bad value gets the default.
+check(() => assert.equal(store.defaults(SCHEMA).lockScreenEnabled, true));
+check(() => assert.equal(store.validate(SCHEMA, { lockScreenEnabled: false }).values.lockScreenEnabled, false));
+check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.lockScreenEnabled, undefined));   // absent: shell default
+check(() => assert.equal(store.validate(SCHEMA, { lockScreenEnabled: 'yes' }).values.lockScreenEnabled, true));
+
 console.log(`ConfigStore tests passed (${cases} cases).`);

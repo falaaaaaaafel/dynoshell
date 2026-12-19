@@ -42,7 +42,7 @@ var SCHEMA = [
     { k: "motionSpeed", t: "real", d: 1.15, min: 0.5, max: 2 },
     { k: "motionPreset", t: "string", d: "snappy", oneOf: ["snappy", "gentle-spring", "smooth", "custom", "reduced-motion"] },
 
-    { k: "lockScreenEnabled", t: "bool", d: false },
+    { k: "lockScreenEnabled", t: "bool", d: true },
 
     { k: "dndScheduleEnabled", t: "bool", d: false },
     { k: "dndScheduleStart", t: "string", d: "22:00", pattern: HHMM },
