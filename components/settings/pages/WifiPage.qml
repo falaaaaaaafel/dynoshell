@@ -13,6 +13,9 @@ Column {
     // ConnectivityManager, or null when the window runs without it.
     property var connectivityManager: null
 
+    // NetworkDetailsManager (nmcli), or null: details, hidden networks and the hotspot are then not offered.
+    property var detailsManager: null
+
     width: parent ? parent.width : 400
     spacing: 14
 
@@ -99,9 +102,20 @@ Column {
     Component.onCompleted: {
         root.syncNames()
         root.startScan()
+
+        if (root.hasDetails)
+            root.detailsManager.refresh()
     }
 
-    Component.onDestruction: root.stopScan()
+    readonly property bool hasDetails: root.detailsManager !== null
+    readonly property string adapterDevice: root.adapterPresent ? root.connectivityManager.wifiAdapterName : ""
+
+    Component.onDestruction: {
+        root.stopScan()
+
+        if (root.hasDetails)
+            root.detailsManager.closeDetails()
+    }
 
     SettingsSection {
         settings: root.settings
@@ -201,6 +215,7 @@ Column {
                 visible: live !== null
                 settings: root.settings
                 manager: root.connectivityManager
+                detailsManager: root.detailsManager
                 network: live
                 expanded: root.expandedName === modelData
 
@@ -234,6 +249,7 @@ Column {
                 visible: live !== null
                 settings: root.settings
                 manager: root.connectivityManager
+                detailsManager: root.detailsManager
                 network: live
                 expanded: root.expandedName === modelData
 
@@ -280,6 +296,7 @@ Column {
                 visible: live !== null
                 settings: root.settings
                 manager: root.connectivityManager
+                detailsManager: root.detailsManager
                 network: live
                 expanded: root.expandedName === modelData
 
@@ -325,5 +342,57 @@ Column {
 
         label: "Hardware address"
         value: root.adapterPresent ? root.connectivityManager.wifiAdapterAddress : ""
+    }
+
+    // ---- hidden network and hotspot ---------------------------------------
+
+    Text {
+        visible: root.hasDetails && root.detailsManager.available === false
+
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
+
+        color: root.settings.popupColors.common.secondaryText
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+    }
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
+        heading: "Join a hidden network"
+        description: "For a network that does not show its name in the list."
+    }
+
+    Loader {
+        width: parent.width
+        active: root.hasDetails && root.adapterPresent && root.detailsManager.available
+
+        sourceComponent: HiddenNetworkForm {
+            settings: root.settings
+            manager: root.detailsManager
+            device: root.adapterDevice
+        }
+    }
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
+        heading: "Personal hotspot"
+        description: "Let other devices join a Wi-Fi network made by this computer."
+    }
+
+    Loader {
+        width: parent.width
+        active: root.hasDetails && root.adapterPresent && root.detailsManager.available
+
+        sourceComponent: HotspotPanel {
+            settings: root.settings
+            manager: root.detailsManager
+            device: root.adapterDevice
+        }
     }
 }

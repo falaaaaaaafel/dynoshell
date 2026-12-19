@@ -13,6 +13,10 @@ SettingsListRow {
     // Set by the page: only one row has its password box open at a time.
     property bool expanded: false
 
+    // NetworkDetailsManager, or null: a saved network then has a Details button.
+    property var detailsManager: null
+    property bool showingDetails: false
+
     signal expandRequested()
     signal collapseRequested()
 
@@ -50,7 +54,9 @@ SettingsListRow {
             label: actionLabels[id],
             danger: id === "forget",
             prominent: id === "connect" && !known
-          }))
+          })).concat(known && detailsManager !== null
+            ? [{ id: "details", label: showingDetails ? "Hide details" : "Details" }]
+            : [])
 
     onActionTriggered: actionId => {
         if (actionId === "connect") {
@@ -70,7 +76,34 @@ SettingsListRow {
             manager.removeSavedWifiNetwork(network)
         } else if (actionId === "forgetNo") {
             confirmingForget = false
+        } else if (actionId === "details") {
+            toggleDetails()
         }
+    }
+
+    function toggleDetails() {
+        if (showingDetails) {
+            showingDetails = false
+            detailsManager.closeDetails()
+            collapseRequested()
+            return
+        }
+
+        showingDetails = true
+        expandRequested()
+
+        const uuid = detailsManager.uuidFor("wifi", title, "")
+
+        if (uuid !== "") {
+            detailsManager.openDetails(uuid)
+            return
+        }
+
+        // The saved connections were not read yet.
+        detailsManager.refresh(() => {
+            if (showingDetails)
+                detailsManager.openDetails(detailsManager.uuidFor("wifi", title, ""))
+        })
     }
 
     function submitPassword() {
@@ -96,6 +129,10 @@ SettingsListRow {
 
     onExpandedChanged: {
         if (!expanded) {
+            if (showingDetails && detailsManager !== null)
+                detailsManager.closeDetails()
+
+            showingDetails = false
             submitting = false
             passwordBox.clear()
             passwordBox.problem = ""
@@ -107,7 +144,8 @@ SettingsListRow {
         if (rowState === "connected") {
             failure = ""
 
-            if (expanded)
+            // The details stay open: changing the address restarts the connection.
+            if (expanded && !showingDetails)
                 closePasswordBox()
         }
     }
@@ -179,6 +217,16 @@ SettingsListRow {
 
                 onClicked: row.closePasswordBox()
             }
+        }
+    }
+
+    Loader {
+        width: parent.width
+        active: row.showingDetails && row.expanded && row.detailsManager !== null
+
+        sourceComponent: ConnectionDetails {
+            settings: row.settings
+            manager: row.detailsManager
         }
     }
 }

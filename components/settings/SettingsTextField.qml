@@ -104,6 +104,7 @@ Item {
 
             Text {
                 textFormat: Text.PlainText
+                anchors.verticalCenter: parent.verticalCenter
                 visible: input.text.length === 0 && !input.activeFocus
 
                 text: root.placeholder

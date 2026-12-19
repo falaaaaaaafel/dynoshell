@@ -226,6 +226,70 @@ PREFS_PROPS
         function disconnectWired(d) { log("wireddisconnect:" + d.name); return true }
     }
 
+
+    // NetworkDetailsManager stand-in: remembers every call; its answers are fixed.
+    QtObject {
+        id: netDetails
+
+        readonly property string uHome: "11111111-1111-1111-1111-111111111111"
+        readonly property string uOffice: "22222222-2222-2222-2222-222222222222"
+        readonly property string uWired: "33333333-3333-3333-3333-333333333333"
+        readonly property string uVpn: "44444444-4444-4444-4444-444444444444"
+        readonly property string uWg: "55555555-5555-5555-5555-555555555555"
+
+        property bool available: true
+        property bool applying: false
+        property bool busy: false
+        property string status: ""
+        property bool statusIsError: false
+        property var vpns: [
+            { name: "Work VPN", uuid: uVpn, kind: "vpn", active: false },
+            { name: "wg0", uuid: uWg, kind: "wireguard", active: true }
+        ]
+        property var details: ({ uuid: "", loading: false })
+        property string passwordUuid: ""
+        property string savedPassword: ""
+        property string hotspotUuid: ""
+        property bool hotspotActive: false
+        property var calls: []
+
+        function log(text) { calls = calls.concat([text]) }
+        function count(prefix) { return calls.filter(c => c.indexOf(prefix) === 0).length }
+        function last(prefix) { const list = calls.filter(c => c.indexOf(prefix) === 0); return list.length ? list[list.length - 1] : "" }
+
+        function refresh(then) { log("refresh"); if (then) then(true) }
+        function uuidFor(kind, name, device) {
+            if (kind === "wifi") return name === "Home" ? uHome : name === "Office" ? uOffice : ""
+            return kind === "ethernet" ? uWired : ""
+        }
+        function openDetails(uuid) {
+            log("open:" + uuid)
+            const kind = uuid === uWired ? "ethernet" : (uuid === uHome || uuid === uOffice) ? "wifi" : "vpn"
+            const addressable = kind !== "vpn"
+            details = {
+                uuid: uuid, name: "x", kind: kind, device: addressable ? "wlan0" : "", loading: false, found: true,
+                profile: { autoconnect: true, priority: 0, metered: "unknown", macMode: "", mtu: 0, ipv4Method: "auto",
+                    ipv4Address: "", ipv4Prefix: 24, ipv4Gateway: "", dns4: [], dns6: [], dnsSearch: [], ignoreAutoDns: false },
+                live: addressable ? { device: "wlan0", hardwareAddress: "AA:BB:CC:DD:EE:FF", mtu: 1500, connection: "x",
+                    address: "192.168.1.23", prefix: 24, gateway: "192.168.1.1", dns: ["192.168.1.1"], domains: [], address6: [] } : null,
+                accessPoint: kind === "wifi" ? { ssid: "x", channel: 36, band: "5 GHz", rate: "540 Mbit/s", signal: 82, security: "WPA2", bssid: "" } : null
+            }
+        }
+        function closeDetails() { log("close"); details = { uuid: "", loading: false } }
+        function applyChanges(changes, guard) { log("apply:" + JSON.stringify(changes)); return true }
+        function backToAutomatic() { log("auto"); return true }
+        function showPassword(uuid) { log("show:" + uuid); passwordUuid = uuid; savedPassword = "hunter2-hunter2" }
+        function hidePassword() { log("hide"); passwordUuid = ""; savedPassword = "" }
+        function copyPassword() { log("copy"); return true }
+        function connectTo(uuid) { log("connect:" + uuid); return true }
+        function disconnectFrom(uuid) { log("disconnect:" + uuid); return true }
+        function forget(uuid) { log("forget:" + uuid); return true }
+        function joinHidden(ssid, secured, password, device) { log("join:" + ssid + "|" + secured + "|" + password + "|" + device); return true }
+        function startHotspot(ssid, device) { log("hotspot:" + ssid + "|" + device); return true }
+        function stopHotspot() { log("stophotspot"); return true }
+        function importVpn(kind, path) { log("import:" + kind + "|" + path); return true }
+    }
+
     function makeNet(name, o) { return netFactory.createObject(stage, Object.assign({ name: name }, o || {})) }
     function makeDevice(o) { return deviceFactory.createObject(stage, o) }
 
@@ -268,6 +332,7 @@ PREFS_PROPS
         notificationManager: notifications
         powerManager: power
         connectivityManager: connectivity
+        networkDetailsManager: netDetails
         systemInfo: systemInfo
         levelsService: levels
         configDirectory: "/cfg"
@@ -341,6 +406,18 @@ PREFS_PROPS
             const child = item.children[i]
             if (child.echoMode !== undefined) return child
             const deeper = inputIn(child)
+            if (deeper) return deeper
+        }
+        return null
+    }
+
+    // The first password box (hidden text) under `item`.
+    function passwordIn(item) {
+        if (!item) return null
+        for (let i = 0; i < item.children.length; ++i) {
+            const child = item.children[i]
+            if (child.echoMode === TextInput.Password) return child
+            const deeper = passwordIn(child)
             if (deeper) return deeper
         }
         return null
@@ -779,8 +856,216 @@ PREFS_PROPS
             win.openPage("keyboard")
             const ok = win.pageItem !== null
             win.inputManager = inputService; win.inputOptionsManager = inputOptions; win.keybindingsManager = keybindings
-            return { ok: ok, detail: "" } } }
+            return { ok: ok, detail: "" } } },
+        // ---- Wi-Fi details, hidden network, hotspot, VPN ----
+        { name: "Details: a saved Wi-Fi network has a Details button, an unsaved one does not", wait: 200, run: () => {
+            connectivity.wifiEnabled = true
+            win.openPage("about"); netDetails.calls = []; win.openPage("wifi")
+            return { ok: true, detail: "" } } },
+        { name: "Details: the page reads the saved connections when it opens", run: () => ({ ok: netDetails.count("refresh") >= 1, detail: JSON.stringify(netDetails.calls) }) },
+        { name: "Details: saved networks offer Details, new ones do not", run: () => {
+            const home = win.findItem(stage.rowOf("Home"), "Details"), office = win.findItem(stage.rowOf("Office"), "Details")
+            const cafe = win.findItem(stage.rowOf("Cafe"), "Details")
+            return { ok: home !== null && office !== null && cafe === null, detail: [home, office, cafe].map(x => x !== null).join(",") } } },
+        { name: "Details: pressing Details opens that connection", wait: 80, run: () => {
+            const err = stage.press("Home", "Details")
+            return { ok: err === "" && netDetails.last("open:") === "open:" + netDetails.uHome, detail: err + JSON.stringify(netDetails.calls) } } },
+        { name: "Details: the address, router, DNS, hardware address and channel are shown", run: () => {
+            const row = stage.rowOf("Home")
+            const get = label => { const item = win.findItem(row, label); return item ? item.value : null }
+            return { ok: get("IP address") === "192.168.1.23/24" && get("Subnet mask") === "255.255.255.0" && get("Router") === "192.168.1.1"
+                && get("DNS servers in use") === "192.168.1.1" && get("Hardware address") === "AA:BB:CC:DD:EE:FF" && get("Channel") === "36 (5 GHz)" && get("Speed") === "540 Mbit/s",
+                detail: ["IP address", "Router", "Channel"].map(get).join(" | ") } } },
+        { name: "Details: opening another network closes the first one", wait: 80, run: () => {
+            netDetails.calls = []
+            const err = stage.press("Office", "Details")
+            return { ok: err === "" && netDetails.calls[0] === "close" && netDetails.last("open:") === "open:" + netDetails.uOffice && win.findItem(stage.rowOf("Home"), "IP address") === null,
+                detail: err + JSON.stringify(netDetails.calls) } } },
+        { name: "Details: the automatic-join switch sends the change", run: () => {
+            const toggle = win.findItem(stage.rowOf("Office"), "Connect automatically")
+            if (!toggle) return { ok: false, detail: "no switch" }
+            toggle.valueEdited(false)
+            return { ok: netDetails.last("apply:") === 'apply:{"autoconnect":false}', detail: netDetails.last("apply:") } } },
+        { name: "Details: low data mode and priority are sent", run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "Low data mode").valueEdited(true)
+            const metered = netDetails.last("apply:")
+            win.findItem(row, "Priority").valueEdited("high")
+            return { ok: metered === 'apply:{"metered":"yes"}' && netDetails.last("apply:") === 'apply:{"priority":10}', detail: metered + " " + netDetails.last("apply:") } } },
+        { name: "Details: the private Wi-Fi address choice is sent", run: () => {
+            win.findItem(stage.rowOf("Office"), "Private Wi-Fi address").valueEdited("random")
+            return { ok: netDetails.last("apply:") === 'apply:{"macMode":"random"}', detail: netDetails.last("apply:") } } },
+        { name: "Details: a DNS provider is sent as its two addresses, Automatic as none", run: () => {
+            const choice = win.findItem(stage.rowOf("Office"), "DNS servers")
+            choice.valueEdited("cloudflare")
+            const first = netDetails.last("apply:")
+            choice.valueEdited("automatic")
+            return { ok: first === 'apply:{"dns":{"v4":["1.1.1.1","1.0.0.1"],"v6":[]}}' && netDetails.last("apply:") === 'apply:{"dns":{"v4":[],"v6":[]}}', detail: first + " " + netDetails.last("apply:") } } },
+        { name: "Details: a custom DNS is checked before it can be applied", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "DNS servers").valueEdited("custom")
+            return { ok: win.findItem(row, "DNS addresses") !== null, detail: "" } } },
+        { name: "Details: a bad DNS address keeps Apply off and says why", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "DNS addresses").valueEdited("1.1.1.1; reboot")
+            const apply = win.findItem(row, "Apply DNS")
+            return { ok: apply !== null && apply.enabled === false && stage.has("\"reboot\" is not a DNS server address."), detail: apply ? String(apply.enabled) : "none" } } },
+        { name: "Details: a good DNS list is sent", run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "DNS addresses").valueEdited("9.9.9.9, 1.1.1.1")
+            const apply = win.findItem(row, "Apply DNS")
+            apply.clicked()
+            return { ok: apply.enabled === true && netDetails.last("apply:") === 'apply:{"dns":{"v4":["9.9.9.9","1.1.1.1"],"v6":[]}}', detail: netDetails.last("apply:") } } },
+        { name: "Details: a manual address is checked, then sent", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "Configure IPv4").valueEdited("manual")
+            return { ok: win.findItem(row, "Manual address") !== null, detail: "" } } },
+        { name: "Details: a wrong address or a router outside the network keeps Apply off", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "Manual address").valueEdited("999.1.1.1")
+            const first = win.findItem(row, "Apply address").enabled
+            win.findItem(row, "Manual address").valueEdited("192.168.1.50")
+            win.findItem(row, "Manual router").valueEdited("10.0.0.1")
+            const second = win.findItem(row, "Apply address").enabled
+            return { ok: first === false && second === false && stage.has("The router must be in the same network as the address."), detail: first + "/" + second } } },
+        { name: "Details: a correct manual address is sent with its prefix", run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "Manual router").valueEdited("192.168.1.1")
+            const apply = win.findItem(row, "Apply address")
+            apply.clicked()
+            return { ok: apply.enabled === true && netDetails.last("apply:") === 'apply:{"ipv4":{"method":"manual","address":"192.168.1.50","prefix":24,"gateway":"192.168.1.1"}}', detail: netDetails.last("apply:") } } },
+        { name: "Details: Back to automatic asks the manager", run: () => {
+            netDetails.calls = []
+            win.findItem(stage.rowOf("Office"), "Back to automatic").clicked()
+            return { ok: netDetails.count("auto") === 1, detail: JSON.stringify(netDetails.calls) } } },
+        { name: "Details: the saved password is shown, copied and hidden", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "Show password").clicked()
+            const shown = win.findItem(row, "Saved password")
+            const ok1 = shown !== null && shown.value === "hunter2-hunter2" && netDetails.last("show:") === "show:" + netDetails.uOffice
+            win.findItem(row, "Copy password").clicked()
+            const ok2 = netDetails.count("copy") === 1
+            win.findItem(row, "Hide").clicked()
+            return { ok: ok1 && ok2 && win.findItem(row, "Saved password") === null && win.findItem(row, "Show password") !== null, detail: ok1 + "/" + ok2 } } },
+        { name: "Details: a Wi-Fi password is never written into a page", run: () => ({ ok: !stage.has("hunter2-hunter2"), detail: "" }) },
+        { name: "Details: the panel stays open when the connection restarts", wait: 60, run: () => {
+            stage.office.word = "connecting"
+            stage.office.word = "connected"
+            const stays = win.findItem(stage.rowOf("Office"), "IP address") !== null
+            stage.office.word = "disconnected"
+            return { ok: stays, detail: "" } } },
+        { name: "Details: Hide details closes the panel", wait: 60, run: () => {
+            netDetails.calls = []
+            const err = stage.press("Office", "Hide details")
+            return { ok: err === "" && netDetails.count("close") >= 1 && win.findItem(stage.rowOf("Office"), "IP address") === null && win.findItem(stage.rowOf("Office"), "Details") !== null, detail: err + JSON.stringify(netDetails.calls) } } },
+        { name: "Hidden network: the form sends the name, security, password and adapter", wait: 60, run: () => {
+            const field = win.findItem(win.pageItem, "Network name")
+            if (!field) return { ok: false, detail: "no form" }
+            field.valueEdited("Lab")
+            const box = stage.passwordIn(field.parent)
+            if (!box) return { ok: false, detail: "no password box" }
+            box.text = "correct-horse"
+            win.findItem(win.pageItem, "Join hidden network").clicked()
+            return { ok: netDetails.last("join:") === "join:Lab|true|correct-horse|wlan0", detail: netDetails.last("join:") } } },
+        { name: "Hidden network: an open network sends no password and a bad name cannot be joined", wait: 60, run: () => {
+            const field = win.findItem(win.pageItem, "Network name")
+            win.findItem(win.pageItem, "Security").valueEdited("open")
+            const box = stage.passwordIn(field.parent)
+            const hidden = box === null || box.visible === false || !box.parent.visible
+            field.valueEdited("Open Lab")
+            win.findItem(win.pageItem, "Join hidden network").clicked()
+            const open = netDetails.last("join:")
+            field.valueEdited("x".repeat(40))
+            const button = win.findItem(win.pageItem, "Join hidden network")
+            return { ok: hidden && open === "join:Open Lab|false||wlan0" && button !== null && button.enabled === false, detail: open + "/" + (button ? button.enabled : "none") } } },
+        { name: "Hotspot: Start sends the name and the Wi-Fi adapter", wait: 60, run: () => {
+            win.findItem(win.pageItem, "Start hotspot").clicked()
+            return { ok: netDetails.last("hotspot:") === "hotspot:DynoShell|wlan0", detail: netDetails.last("hotspot:") } } },
+        { name: "Hotspot: when it is on, Stop and Show password are offered", wait: 60, run: () => {
+            netDetails.hotspotUuid = netDetails.uWg; netDetails.hotspotActive = true
+            const stop = win.findItem(win.pageItem, "Stop hotspot"), show = win.findItem(win.pageItem, "Show password")
+            if (!stop || !show) return { ok: false, detail: "buttons missing" }
+            show.clicked()
+            const row = win.findItem(win.pageItem, "Hotspot password")
+            const ok = row !== null && row.value === "hunter2-hunter2"
+            netDetails.hidePassword()
+            stop.clicked()
+            return { ok: ok && netDetails.count("stophotspot") === 1, detail: String(ok) } } },
+        { name: "Hotspot: nothing is offered without a Wi-Fi adapter", wait: 80, run: () => {
+            netDetails.hotspotActive = false; netDetails.hotspotUuid = ""
+            connectivity.wifiAvailable = false
+            const none = win.findItem(win.pageItem, "Start hotspot") === null && win.findItem(win.pageItem, "Network name") === null
+            connectivity.wifiAvailable = true
+            return { ok: none, detail: "" } } },
+        { name: "VPN: the page lists each connection with its state", wait: 150, run: () => {
+            win.openPage("about"); netDetails.calls = []; win.openPage("vpn")
+            return { ok: true, detail: "" } } },
+        { name: "VPN: the saved connections are shown", run: () => {
+            const work = stage.rowOf("Work VPN"), wg = stage.rowOf("wg0")
+            return { ok: work !== null && wg !== null && work.subtitle === "VPN · Not connected" && wg.subtitle === "WireGuard · Connected" && netDetails.count("refresh") >= 1,
+                detail: (work ? work.subtitle : "none") + "|" + (wg ? wg.subtitle : "none") } } },
+        { name: "VPN: Connect and Disconnect ask the manager", run: () => {
+            const a = stage.press("Work VPN", "Connect"), b = stage.press("wg0", "Disconnect")
+            return { ok: a === "" && b === "" && netDetails.last("connect:") === "connect:" + netDetails.uVpn && netDetails.last("disconnect:") === "disconnect:" + netDetails.uWg, detail: a + b + JSON.stringify(netDetails.calls) } } },
+        { name: "VPN: Remove asks first and only Remove VPN deletes", wait: 60, run: () => {
+            const err = stage.press("Work VPN", "Remove")
+            const asked = stage.rowOf("Work VPN").subtitle === "Remove this VPN? Its saved settings are deleted." && netDetails.count("forget:") === 0
+            stage.press("Work VPN", "Keep")
+            const kept = netDetails.count("forget:") === 0 && win.findItem(stage.rowOf("Work VPN"), "Remove") !== null
+            stage.press("Work VPN", "Remove")
+            const err2 = stage.press("Work VPN", "Remove VPN")
+            return { ok: err === "" && err2 === "" && asked && kept && netDetails.last("forget:") === "forget:" + netDetails.uVpn, detail: err + err2 + asked + kept } } },
+        { name: "VPN: Details shows the automatic-join switch and no address rows", wait: 60, run: () => {
+            const err = stage.press("Work VPN", "Details")
+            const row = stage.rowOf("Work VPN")
+            return { ok: err === "" && win.findItem(row, "Connect automatically") !== null && win.findItem(row, "IP address") === null && win.findItem(row, "Private Wi-Fi address") === null && win.findItem(row, "Show password") === null,
+                detail: err } } },
+        { name: "VPN: Hide details closes it", wait: 60, run: () => {
+            const err = stage.press("Work VPN", "Hide details")
+            return { ok: err === "" && win.findItem(stage.rowOf("Work VPN"), "Connect automatically") === null, detail: err } } },
+        { name: "VPN: the type follows the file name and Import sends both", wait: 60, run: () => {
+            const field = win.findItem(win.pageItem, "Configuration file")
+            field.valueEdited("/home/me/work.ovpn")
+            const kind = win.findItem(win.pageItem, "VPN type")
+            const first = kind.value
+            const button = win.findItem(win.pageItem, "Import VPN")
+            button.clicked()
+            const sent = netDetails.last("import:")
+            field.valueEdited("/home/me/office.conf")
+            return { ok: first === "openvpn" && kind.value === "wireguard" && sent === "import:openvpn|/home/me/work.ovpn", detail: first + "/" + kind.value + "/" + sent } } },
+        { name: "VPN: a path that is not a full path cannot be imported", wait: 60, run: () => {
+            win.findItem(win.pageItem, "Configuration file").valueEdited("office.conf")
+            const button = win.findItem(win.pageItem, "Import VPN")
+            return { ok: button !== null && button.enabled === false, detail: button ? String(button.enabled) : "none" } } },
+        { name: "Network: an Ethernet cable has a Details button that opens its connection", wait: 100, run: () => {
+            win.openPage("about"); netDetails.calls = []; win.openPage("network")
+            const err = stage.press("enp1s0", "Details")
+            return { ok: err === "" && netDetails.last("open:") === "open:" + netDetails.uWired && stage.has("DNS servers"), detail: err + JSON.stringify(netDetails.calls) } } },
+        { name: "Network: Ethernet details have no private-address or password rows", run: () => ({ ok: !stage.has("Private Wi-Fi address") && !stage.has("Show password"), detail: "" }) },
+        { name: "Network: Hide details closes it", wait: 60, run: () => {
+            const err = stage.press("enp1s0", "Hide details")
+            return { ok: err === "" && netDetails.count("close") >= 1, detail: err } } },
+        { name: "Without nmcli the pages explain it and hide what needs it", wait: 150, run: () => {
+            netDetails.available = false
+            win.openPage("about"); win.openPage("wifi")
+            const wifiNote = stage.has("Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running.")
+            const noForm = !stage.has("Join hidden network") && !stage.has("Start hotspot")
+            win.openPage("vpn")
+            const vpnNote = stage.has("VPN needs NetworkManager's nmcli program. Install NetworkManager and make sure it is running.") && !stage.has("Import VPN")
+            netDetails.available = true
+            return { ok: wifiNote && noForm && vpnNote, detail: [wifiNote, noForm, vpnNote].join(",") } } },
+        { name: "Without the details service the pages still load and offer nothing extra", wait: 150, run: () => {
+            win.networkDetailsManager = null
+            win.openPage("about"); win.openPage("wifi")
+            const noButton = win.findItem(stage.rowOf("Office"), "Details") === null && !stage.has("Join hidden network")
+            win.openPage("vpn")
+            const vpnNote = stage.has("VPN is not available in this window.")
+            win.openPage("network")
+            const networkOk = win.pageItem !== null && win.findItem(stage.rowOf("enp1s0"), "Details") === null
+            win.networkDetailsManager = netDetails
+            return { ok: noButton && vpnNote && networkOk, detail: [noButton, vpnNote, networkOk].join(",") } } }
     ]
+
 
     property var entryTitles: ENTRY_TITLES
     property int entryIndex: 0

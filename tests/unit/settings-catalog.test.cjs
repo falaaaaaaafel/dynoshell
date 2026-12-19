@@ -25,7 +25,7 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'connections', 'input', 'system', 'advanced']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 19));
+check(() => assert.equal(m.pages().length, 20));
 
 for (const p of m.pages()) {
     check(() => assert.ok(m.groups().some((g) => g.id === p.group), `${p.id}: group exists`));
