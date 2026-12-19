@@ -17,10 +17,10 @@ been pushed, tagged or published.
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | 38 passed, 0 failed, **1 skipped (shellcheck is not installed here)**. `--strict` would fail on that skip; CI installs shellcheck. |
+| `scripts/run-tests.sh` | Locally 38 passed, 0 failed, 1 skipped (shellcheck not installed here). **On GitHub Actions (Ubuntu 24.04, `--strict`): 39 passed, 0 failed, 0 skipped**, after the CI file and three shellcheck findings were fixed (R21, R22). |
 | Static validator | passes |
-| `shellcheck` | **not run** (not installed) |
-| `qmllint` | **not run** (not installed); CI runs it as informational |
+| `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
+| `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
 | Install, upgrade, uninstall in a temporary `HOME` | 50 checks pass (`tests/install-test.sh`) |
 | Archive extracted into an empty directory, tests run | 36 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test |
 | Live Hyprland checklist | **not run** |
@@ -93,6 +93,8 @@ been pushed, tagged or published.
 | R13 | Spotlight: choose with the arrow keys | Update | Already done (R6) | `2ac7520` | The uploaded archive (`...beta.11`) is older than R6. The UI key presses are still **not driven** by a test | mock (logic); **UI keys not tested** |
 | R15-R18 | OS logos: monochrome without a card, a much larger catalogue, original Apple, Windows 11 | Update | Done | `2d4e10a` | 76 single-colour logos (Simple Icons CC0, Font Logos Unlicense; Windows 11 from Simple Icons 9.21.0, the last release that has it). Tinted at runtime (`AdaptiveIcon`). Old ids resolve through aliases. Not available as free monochrome marks, so left out: Chakra, KaOS, Linux Lite, SteamOS; HarmonyOS, NetBSD and Unraid were dropped because only wordmarks exist. A unit test checks every file (one black fill, square viewBox, no card) | mock + render |
 | R20 | Notification centre and banner panels black in every theme; bell glyph invisible in light mode | Issue | Fixed | see `git log` | Found while preparing screenshots. Cause: `Qt.rgba(base.r, ...)` on a hex string (channels are undefined = 0). Fixed with a typed `color` property; `notification_list_test` now compares the panel colour with the palette (fails on the old code); validator check 16c rejects the pattern anywhere. The banner has no harness: fix checked statically and by render | mock + render |
+| R21 | The CI workflow could not start (GitHub ran no job) | Issue | Fixed | `git log` (R21) | Found on the first push to GitHub: an unquoted step name with `: ` is invalid YAML. Names quoted; validator check 16d rejects the pattern in workflow files. Confirmed by a real CI run | tested on GitHub's runner |
+| R22 | First real shellcheck run reported three findings | Issue | Fixed | `git log` (R22) | SC2034 unused variable, SC2164 unchecked `cd`, SC1003 spinner quoting. Behaviour unchanged; installer test passes; CI shellcheck now green | tested on GitHub's runner |
 | R14 | Keybindings are unstable | Issue | **Plan only, waiting for approval** (HIGH risk area) | - | One cause reproduced: after a captured key the field's text binding is broken, so Clear / Clear all / Use suggested leave stale text | - |
 | R19 | Settings: full overhaul | Update | **Plan only, waiting for approval** (HIGH risk, large) | - | - | - |
 
