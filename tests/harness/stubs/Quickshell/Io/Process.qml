@@ -10,6 +10,10 @@ QtObject {
     property var environment: ({})
     property var stdout: null
     property var stderr: null
+    property bool stdinEnabled: false
+    property string written: ""      // what was sent to standard input
+
+    function write(text) { written += text }
 
     signal exited(int exitCode, int exitStatus)
 
@@ -17,8 +21,10 @@ QtObject {
     function startDetached() { FakeSystem.log.push("detached:" + command.join(" ")) }
 
     onRunningChanged: {
-        if (running)
+        if (running) {
+            written = ""
             FakeSystem.start(root)
+        }
         else
             FakeSystem.stop(root)
     }
