@@ -16,7 +16,9 @@ import "../data/SystemLevels.js" as SystemLevels
 // monitoring and only if a backlight answered). Slider drags are coalesced: at
 // most one set command runs at a time and only the newest requested value is
 // applied after it finishes. Each feature is "available" only after its tool
-// answered once; tools that never answered are not polled again.
+// answered. A backlight that never answered is not polled again; a volume
+// that cannot be read (PipeWire not running yet, no output device) is tried
+// again on the slow timer while monitoring, and the reason is logged once.
 QtObject {
     id: root
 
@@ -25,6 +27,9 @@ QtObject {
     property int volume: 0
     property bool muted: false
     property bool volumeAvailable: false
+
+    // Why the volume cannot be read ("" while it can). Logged when it changes.
+    property string volumeProblem: ""
 
     property int brightness: 0
 
@@ -98,8 +103,20 @@ QtObject {
         if (root.internalBrightnessAvailable)
             root.refreshBrightness()
 
-        if (root.volumeAvailable && !root.pactlLive)
+        if (!root.volumeAvailable || !root.pactlLive)
             root.refreshVolume()
+    }
+
+    function reportVolumeProblem(problem) {
+        if (problem === root.volumeProblem)
+            return
+
+        if (problem !== "")
+            console.warn("[Levels] The volume cannot be read (wpctl get-volume @DEFAULT_AUDIO_SINK@):", problem)
+        else
+            console.log("[Levels] The volume can be read again.")
+
+        root.volumeProblem = problem
     }
 
     // ddcutil is slow (seconds), so displays are probed once and then only
@@ -223,7 +240,20 @@ QtObject {
     readonly property var volumeQuery: Process {
         command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
 
+        stderr: StdioCollector {
+            id: volumeQueryError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const parsed = SystemLevels.parseVolume(volumeQueryOutput.text)
+
+            root.reportVolumeProblem(parsed !== null ? ""
+                : SystemLevels.volumeProblem(exitCode, volumeQueryError.text, volumeQueryOutput.text))
+        }
+
         stdout: StdioCollector {
+            id: volumeQueryOutput
+
             onStreamFinished: {
                 const parsed = SystemLevels.parseVolume(this.text)
 
@@ -359,7 +389,7 @@ QtObject {
         interval: root.pollInterval
         repeat: true
         running: root.monitoring
-            && (root.internalBrightnessAvailable || (root.volumeAvailable && !root.pactlLive))
+            && (root.internalBrightnessAvailable || !root.volumeAvailable || !root.pactlLive)
 
         onTriggered: root.pollTick()
     }

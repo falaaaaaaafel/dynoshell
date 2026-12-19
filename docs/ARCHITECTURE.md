@@ -116,7 +116,7 @@ A page that checks typed text sets the field's `problem` and stores only what th
 
 ## Lock screen (`components/lock/`)
 
-`LockSurface` (a `WlSessionLockSurface`) holds a still `ScreencopyView` of its screen and `LockScreenContent`, which
+`LockSurface` (a `WlSessionLockSurface`) holds a still copy of its screen and `LockScreenContent`, which
 draws
 `LockScreenManager.phase` and sends the password to `submit`. Every moving value comes from `LockMotion.frame(t, u)`
 (`t` lock progress, `u` unlock progress), so a frame can be tested and rendered on its own; the content animates `t`
@@ -132,6 +132,19 @@ after `backdropWaitMs`, 300 ms, over a plain background). The blur layer stays o
 (switching it on mid-animation could drop a frame). The island and its shadow in the desktop copy are covered by the
 strip of desktop above them, as far as the shadow reaches, and the pill casts the island's own shadow, so the
 hand-over at both ends of the animation matches the real island.
+
+Since R37 the copy normally comes from `LockBackdropCapture` (a 0x0 clipped item in the shell's top-bar window,
+injected into the manager as `backdropCapture`): `lock()` asks it for one `ScreencopyView` per screen while the
+desktop is still shown, turns each into a picture with `grabToImage`, and locks when all are done (at most
+`captureTimeoutMs`, 600 ms). The lock surface then draws the picture as an `Image` loaded synchronously, so its first
+frame already shows the desktop: Hyprland draws black under the lock surfaces as soon as all of them have drawn once,
+which made the surface's own copy, one frame later, show as a black flash. The pictures are kept in a plain object
+that is changed in place, so a surface reads its picture once and dropping them after the unlock cannot change a
+surface still on screen. If the picture is missing or fails to load, the surface makes its own `ScreencopyView` as
+before. The cover over the island (which also takes in the tray bubble and the notification pill, `islandCoverArea`
+from the shell) and the pill's shadow follow `LockMotion.coverStrength(blur)`: none on the sharp desktop at either end
+of the animation, where the copy shows the island's own shadow. The island's content in the pill is masked to the
+pill's round shape, and fades back in as the unlock ends.
 
 ## Design tokens and theme
 

@@ -557,6 +557,13 @@ PanelWindow {
         appearanceMode: appSettings.appearanceMode
     }
 
+    // Pictures of the screens taken just before the lock (no black flash);
+    // in this window because a picture needs a visible window. 0x0, clipped:
+    // never seen.
+    LockBackdropCapture {
+        id: lockBackdropCapture
+    }
+
     // Main Island
     Island {
         id: island
@@ -1084,6 +1091,7 @@ PanelWindow {
         enabled: userPreferences.lockScreenEnabled
         systemActions: systemActionsBackend
         motionEnabled: appSettings.motion.global.motionEnabled
+        backdropCapture: lockBackdropCapture
 
         // Open, closing or still changing size: the lock waits for it to close.
         islandBusy: island.anyPopupOpen
@@ -1138,6 +1146,22 @@ PanelWindow {
                 h: restingHeight,
                 r: island.targetSurfaceRadius
             }
+
+            // The Island and the bubbles beside it, as the desktop copy shows them.
+            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion]
+                .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
+                .map(item => {
+                    const corner = item.mapToItem(null, 0, 0)
+                    return { x: corner.x, y: corner.y, w: item.width, h: item.height }
+                })
+            const left = Math.min(...shown.map(r => r.x))
+            const top = Math.min(...shown.map(r => r.y))
+            const right = Math.max(...shown.map(r => r.x + r.w))
+            const bottom = Math.max(...shown.map(r => r.y + r.h))
+
+            lockScreenManager.islandCoverArea = shown.length > 0
+                ? { x: left, y: top, w: right - left, h: bottom - top }
+                : { x: 0, y: 0, w: 0, h: 0 }
 
             lockScreenManager.islandScreenName =
                 panel.screen ? panel.screen.name

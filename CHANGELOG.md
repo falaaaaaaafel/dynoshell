@@ -10,6 +10,24 @@ valid. See `docs/RELEASE_REPORT.md` for exactly what was tested and at which lev
 **Needs:** Quickshell 0.3.x built with its default PAM, session-lock and screencopy options (they are on unless a
 package turned them off). Without them, turn the lock screen off in Settings to use `hyprlock`.
 
+### Fixed (R37, from a screen recording of R36)
+- The screen still flickered when locking: one black frame. Hyprland treats the session as locked once every lock
+  surface has drawn a frame and then draws black under it; the lock surface's own copy of the desktop arrived one
+  frame later. DynoShell now takes a picture of every screen just before it locks (inside its own top-bar window,
+  never visible) and the lock surface draws that picture from its very first frame. If the picture cannot be taken
+  within 0.6 s, or cannot be shown, the lock surface copies the screen itself, as before.
+- A light band and an empty black pill stayed for a moment as the unlock ended. The cover over the island in the
+  desktop copy now fades out with the blur (on the sharp desktop the copy shows the island's own shadow, so there is
+  no stretched band and no doubled shadow), the blur, zoom and pill finish earlier, and the island's own clock and
+  logo fade back into the pill before the lock screen goes away. The cover also takes in the tray bubble and the
+  notification pill beside the island, which stayed as a dark smudge under the blur.
+- The island's content inside the shrinking pill had square corners of desktop around it; it is now cut to the
+  pill's round shape.
+- The volume slider in the Control Centre showed "n/a" with no reason anywhere. When `wpctl get-volume` fails, the
+  reason (its error message, or its exit code) is now written to the log once, and the volume is tried again every
+  4 s while the Control Centre is open, so it comes back by itself once PipeWire has an output device. Before, a
+  failed read was only retried when the Control Centre was opened again.
+
 ### Fixed (R36, lock screen on a live session)
 - The screen flashed when locking: the lock surface showed its dark placeholder for a frame or two before the copy of
   the desktop arrived, then the sharp desktop again, then the blur. The lock surface now starts see-through (the

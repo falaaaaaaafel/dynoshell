@@ -29,11 +29,21 @@ Item {
     // What lies behind the blur (a still copy of the desktop on a real lock).
     property Component backdrop: null
 
-    // The copy of the desktop is there. A backdrop without `hasContent` (a
-    // test or render picture) counts as there at once.
-    readonly property bool backdropReady:
-        backdropLoader.item !== null
-        && (backdropLoader.item.hasContent === undefined || backdropLoader.item.hasContent === true)
+    // The copy of the desktop is there: a screen copy once it has its frame,
+    // a picture once it is loaded. Anything else (a test or render stand-in)
+    // counts as there at once.
+    readonly property bool backdropReady: {
+        const item = backdropLoader.item
+
+        if (item === null)
+            return false
+        if (item.hasContent !== undefined)
+            return item.hasContent === true
+        if (item.status !== undefined)
+            return item.status === Image.Ready
+
+        return true
+    }
 
     // How long the lock animation waits for the copy before it starts over
     // the plain background. The copy normally arrives a frame or two after
@@ -72,6 +82,8 @@ Item {
     readonly property alias islandCover: islandCoverItem
     readonly property alias pillShadow: pillShadowItem
     readonly property alias islandPillItem: islandPill
+    readonly property alias islandContentItem: islandContent
+    readonly property var backdropItem: backdropLoader.item
 
     // =================================
     // FOLLOWING THE PHASE
@@ -241,23 +253,28 @@ Item {
             sourceComponent: root.backdrop
         }
 
-        // The copy of the desktop still shows the Island and its shadow, which
-        // would stay as a dark smudge under the blur and show again as the
-        // blur clears on unlock. Both are covered with the strip of desktop
-        // just above the Island, stretched down, so the blur blends it away.
-        // The cover reaches as far as the shadow does (Settings > Appearance).
+        // The copy of the desktop still shows the Island, the bubbles beside
+        // it and their shadow, which would stay as a dark smudge under the
+        // blur. They are covered with the strip of desktop just above them,
+        // stretched down, so the blur blends it away. The cover reaches as
+        // far as the shadow does (Settings > Appearance). It fades with the
+        // blur: where the desktop is sharp (as the lock starts and as the
+        // unlock ends) the copy shows as it is, with the Island's own shadow,
+        // instead of a stretched band.
         ShaderEffectSource {
             id: islandCoverItem
 
-            x: root.islandFrom.x - root.shadowSide
+            x: root.coverArea.x - root.shadowSide
             y: 0
-            width: root.islandFrom.w + root.shadowSide * 2
-            height: root.islandFrom.y + root.islandFrom.h + root.shadowBelow
+            width: root.coverArea.w + root.shadowSide * 2
+            height: root.coverArea.y + root.coverArea.h + root.shadowBelow
 
-            visible: root.hasIsland && root.islandFrom.y >= 2 && backdropLoader.item !== null
+            opacity: root.coverStrength
+            visible: root.hasIsland && root.coverArea.y >= 2 && backdropLoader.item !== null
+                     && opacity > 0.001
 
             sourceItem: backdropLoader.item
-            sourceRect: Qt.rect(x, 0, width, Math.max(1, root.islandFrom.y - 2))
+            sourceRect: Qt.rect(x, 0, width, Math.max(1, root.coverArea.y - 2))
         }
     }
 
@@ -581,6 +598,26 @@ Item {
     // How far the Island's shadow reaches past its sides and below it, plus
     // two pixels for its soft edge (the same sum as IslandSettings'
     // shadowBottomExtent). With the shadow off, only the edge.
+    // What the cover hides: the Island where the lock started, and the rest
+    // of the top bar the shell reported (tray bubble, notification pill).
+    readonly property var coverArea: {
+        const from = root.islandFrom
+        const bar = root.manager.islandCoverArea
+
+        if (!bar || !(bar.w > 0) || !(bar.h > 0))
+            return from
+
+        const left = Math.min(from.x, bar.x)
+        const top = Math.min(from.y, bar.y)
+        const right = Math.max(from.x + from.w, bar.x + bar.w)
+        const bottom = Math.max(from.y + from.h, bar.y + bar.h)
+
+        return { x: left, y: top, w: right - left, h: bottom - top }
+    }
+
+    // How much the cover and the pill's shadow show (follows the blur).
+    readonly property real coverStrength: LockMotion.coverStrength(frame.blur)
+
     readonly property var shadowStyle: settings.shadowSettings
     readonly property real shadowReach:
         shadowStyle && shadowStyle.enabled ? Math.max(0, shadowStyle.blur + shadowStyle.spread) : 0
@@ -606,8 +643,11 @@ Item {
     GlobalShadow {
         id: pillShadowItem
 
+        // Only where the copy's own shadow is covered; where the desktop is
+        // sharp the copy's shadow shows and a second one would darken it.
+        opacity: root.coverStrength
         visible: root.hasIsland && root.shadowStyle !== undefined && root.shadowStyle !== null
-                 && root.shadowStyle.enabled
+                 && root.shadowStyle.enabled && opacity > 0.001
 
         x: islandPill.x
         y: islandPill.y
@@ -633,22 +673,52 @@ Item {
         border.width: 1
         border.color: root.pillOutline
 
-        clip: true
-
         // The Island as it looked (its clock and logo) fades out while it
-        // turns into the lock pill.
-        ShaderEffectSource {
-            x: (parent.width - width) / 2
-            y: (parent.height - height) / 2
-            width: root.islandFrom.w
-            height: root.islandFrom.h
+        // turns into the lock pill, and fades back in as the unlock ends, so
+        // the pill hands over to the real Island without an empty moment.
+        // Cut to the pill's round shape (a plain clip would leave square
+        // corners of desktop around it).
+        Item {
+            id: islandContent
 
-            visible: opacity > 0.001 && root.u === 0 && backdropLoader.item !== null
+            readonly property var source: root.u > 0 ? root.island : root.islandFrom
+
+            anchors.fill: parent
+
             opacity: root.frame.islandContent
+            visible: opacity > 0.001 && backdropLoader.item !== null
 
-            sourceItem: backdropLoader.item
-            sourceRect: Qt.rect(root.islandFrom.x, root.islandFrom.y, root.islandFrom.w, root.islandFrom.h)
-            live: visible
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: islandContentMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+            }
+
+            ShaderEffectSource {
+                x: (parent.width - width) / 2
+                y: (parent.height - height) / 2
+                width: islandContent.source.w
+                height: islandContent.source.h
+
+                sourceItem: backdropLoader.item
+                sourceRect: Qt.rect(islandContent.source.x, islandContent.source.y,
+                                    islandContent.source.w, islandContent.source.h)
+                live: islandContent.visible
+            }
+        }
+
+        Rectangle {
+            id: islandContentMask
+
+            anchors.fill: parent
+
+            radius: islandPill.radius
+            color: "white"
+
+            visible: false
+            layer.enabled: true
         }
 
         LockPadlock {

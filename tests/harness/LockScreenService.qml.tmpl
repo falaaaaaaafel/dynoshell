@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
 import "project"
@@ -51,6 +52,37 @@ PREFS_PROPS
     property int aboutToLockCount: 0
     property int prepareCount: 0
 
+    // ---- pictures of the screens before the lock (R37) ----------------------
+    // The test window is never drawn, so the grab is a stand-in: "ok" answers
+    // at once with `grabUrl`, "hold" answers on releaseGrab(), "fail" refuses.
+    property string grabMode: "ok"
+    property string grabUrl: "file://HOME_DIR/.face"
+    property int grabCalls: 0
+    property var heldGrab: null
+
+    function releaseGrab() {
+        const answer = stage.heldGrab
+        stage.heldGrab = null
+        if (answer)
+            answer()
+    }
+
+    LockBackdropCapture {
+        id: capture
+
+        grabber: (item, size, done) => {
+            stage.grabCalls++
+            if (stage.grabMode === "fail")
+                return false
+            const url = stage.grabUrl
+            if (stage.grabMode === "hold")
+                stage.heldGrab = () => done({ url: url })
+            else
+                done({ url: url })
+            return true
+        }
+    }
+
     Component {
         id: lockSurfaceComponent
 
@@ -78,6 +110,8 @@ PREFS_PROPS
             lockManager.islandStart = { x: 600, y: 15, w: 400, h: 300, r: 30 }
             lockManager.islandGeometry = { x: 540, y: 15, w: 200, h: 36, r: 18 }
             lockManager.islandScreenName = "eDP-1"
+            // The Island with the tray bubble on its left and the notification pill on its right.
+            lockManager.islandCoverArea = { x: 550, y: 15, w: 500, h: 36 }
         }
     }
 
@@ -400,6 +434,11 @@ PREFS_PROPS
                   c.islandPillItem.visible && c.frame.clockOpacity === 0 && c.frame.lowerOpacity === 0 && c.frame.chrome === 0
                   && c.islandPillItem.x === 600 && c.islandPillItem.width === 400, c.islandPillItem.x + "," + c.islandPillItem.width)
             check("blur layer on from the first frame", c.backdropLayerItem.layer.enabled === true, "")
+            check("sharp desktop: the copy shows as it is (no cover, no second shadow)",
+                  c.islandCover.visible === false && c.islandCover.opacity === 0 && c.pillShadow.visible === false,
+                  c.islandCover.opacity + "/" + c.pillShadow.visible)
+            check("sharp desktop: the island's content is in the pill, cut round",
+                  c.islandContentItem.visible && c.islandContentItem.opacity === 1 && c.islandContentItem.layer.enabled === true, "")
             FakeSystem.screencopyReady = true
         } },
         { wait: 120, run: () => {
@@ -409,11 +448,13 @@ PREFS_PROPS
             check("blur layer still on while blurring", c.backdropLayerItem.layer.enabled === true, "")
 
             // ---- the island's shadow is covered and the pill casts it -------------------
-            // Default shadow: blur 24, spread 0, offset (0, 8); island start {600, 15, 400, 300}.
+            // Default shadow: blur 24, spread 0, offset (0, 8); island start {600, 15, 400, 300};
+            // with the bubbles the top bar spans x 550..1050.
             const cover = c.islandCover
-            check("cover reaches the shadow at the sides and below",
-                  cover.x === 600 - 26 && cover.width === 400 + 52 && cover.height === 15 + 300 + 34,
+            check("cover takes in the bubbles and reaches the shadow at the sides and below",
+                  cover.x === 550 - 26 && cover.width === 500 + 52 && cover.height === 15 + 300 + 34,
                   cover.x + "," + cover.width + "," + cover.height)
+            check("cover full once blurred", cover.visible && cover.opacity === 1, cover.opacity)
             const ps = c.pillShadow
             check("pill casts the island's shadow",
                   ps.visible && ps.blur === appSettings.shadowSettings.blur && ps.offset.y === appSettings.shadowSettings.offsetY
@@ -438,7 +479,90 @@ PREFS_PROPS
             lock.compositorUnlock()
         } },
         { wait: 60, run: () => {
-            check("nothing locked at the very end", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+            // ---- R37: a picture of every screen first, then the lock ------------------
+            // (Hyprland draws black under the lock once every surface has drawn;
+            // a copy made by the surface came a frame later: a black flash.)
+            lockManager.backdropCapture = capture
+            stage.grabMode = "hold"
+            stage.grabCalls = 0
+            check("picture first: lock accepted", lockManager.lock() === true, lockManager.lastError)
+            check("picture first: not locked while the picture is taken",
+                  !lock.locked && lockManager.capturing && capture.capturing && lockManager.phase === "unlocked", lockManager.phase)
+            check("picture first: one picture per screen", stage.grabCalls === Quickshell.screens.length && stage.grabCalls >= 1, stage.grabCalls)
+            check("picture first: a second press starts nothing", lockManager.lock() === true && stage.grabCalls === 1 && !lock.locked, stage.grabCalls)
+            stage.releaseGrab()
+        } },
+        { wait: 30, run: () => {
+            check("picture taken: then locks", lock.locked && !lockManager.capturing && lockManager.phase === "locking", lockManager.phase)
+            const c = content()
+            check("picture taken: the surface draws the picture from its first frame",
+                  lock.surfaces[0].stillPicture === stage.grabUrl && c.backdropItem.source.toString() === stage.grabUrl
+                  && c.backdropItem.status === Image.Ready && c.backdropReady, lock.surfaces[0].stillPicture + " " + (c.backdropItem ? c.backdropItem.status : "-"))
+            check("picture taken: the animation does not wait", c.introStarted, c.t)
+            check("picture taken: no plain background", c.fallbackBackground.visible === false, "")
+            check("picture kept while locked", capture.pictureCount === 1 && capture.urlFor(Quickshell.screens[0].name) === stage.grabUrl, capture.pictureCount)
+        } },
+        { wait: 1000, run: () => {
+            // Frames of the unlock, set by hand.
+            const c = content()
+            c.animate = false
+            c.t = 1
+            c.u = 0.5
+            check("unlock half way: cover and pill shadow on, pill empty",
+                  c.islandCover.opacity === 1 && c.pillShadow.visible && c.islandContentItem.visible === false, c.islandCover.opacity)
+            c.u = 1
+            check("unlock end: no cover, no second shadow (the copy shows the island's own)",
+                  c.islandCover.visible === false && c.pillShadow.visible === false, c.islandCover.opacity)
+            check("unlock end: the island's content is back in the pill (resting shape)",
+                  c.islandContentItem.visible && c.islandContentItem.opacity === 1
+                  && c.islandContentItem.source.w === 200 && c.islandPillItem.width === 200, c.islandPillItem.width)
+            c.u = 0
+            c.animate = true
+            type("correct horse")
+        } },
+        { wait: 1000, run: () => {
+            check("picture: unlocked", lockManager.phase === "unlocked" && !lock.locked, lockManager.phase)
+            check("picture dropped after the unlock", capture.pictureCount === 0 && capture.urlFor(Quickshell.screens[0].name) === "", capture.pictureCount)
+
+            // ---- the picture cannot be taken: the surface copies the screen itself ------
+            stage.grabMode = "fail"
+            lockManager.lock()
+        } },
+        { wait: 30, run: () => {
+            check("no picture: locks anyway, without waiting for the time limit", lock.locked && !lockManager.capturing, lockManager.phase)
+            check("no picture: the surface copies its screen", lock.surfaces[0].stillPicture === ""
+                  && content().backdropItem.hasContent === true, lock.surfaces[0].stillPicture)
+            lock.compositorUnlock()
+
+            // ---- the picture never comes: locked after the time limit -------------------
+            stage.grabMode = "hold"
+            lockManager.captureTimeoutMs = 100
+            lockManager.lock()
+        } },
+        { wait: 60, run: () => {
+            check("slow picture: still waiting", !lock.locked && lockManager.capturing, lockManager.phase)
+        } },
+        { wait: 100, run: () => {
+            check("slow picture: locked after the time limit", lock.locked && !lockManager.capturing && !capture.capturing, lockManager.phase)
+            check("slow picture: the surface copies its screen", lock.surfaces[0].stillPicture === "", lock.surfaces[0].stillPicture)
+            stage.releaseGrab()
+            check("slow picture: a late answer is ignored", capture.pictureCount === 0, capture.pictureCount)
+            lock.compositorUnlock()
+
+            // ---- a picture that cannot be shown: the surface copies the screen ----------
+            stage.grabMode = "ok"
+            stage.grabUrl = "file://HOME_DIR/missing-picture.png"
+            lockManager.lock()
+        } },
+        { wait: 30, run: () => {
+            check("broken picture: locked", lock.locked, lockManager.phase)
+            check("broken picture: falls back to a copy of the screen",
+                  lock.surfaces[0].stillPictureFailed && content().backdropItem.hasContent === true, lock.surfaces[0].stillPictureFailed)
+            lock.compositorUnlock()
+            check("broken picture: dropped when the compositor ends the lock", capture.pictureCount === 0, capture.pictureCount)
+        } },
+        { wait: 60, run: () => {
+            check("nothing locked at the very end", lockManager.phase === "unlocked" && !lock.locked && !lockManager.capturing, lockManager.phase)
         } }
     ]
     property int index: -1

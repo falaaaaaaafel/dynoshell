@@ -121,10 +121,14 @@ function unlockFrame(u) {
     f.lowerY = -LOWER_RISE_OUT * lower
     f.lowerOpacity = 1 - lower
     f.chrome = 1 - outCubic(seg(u, 0.1, 0.4))
-    f.blur = 1 - inOutCubic(seg(u, 0.3, 0.85))
-    f.backdropScale = 1 + BACKDROP_ZOOM * (1 - outCubic(seg(u, 0.3, 0.9)))
-    f.pill = 1 - spring(seg(u, 0.45, 1.0), 7, 9)
-    f.padlock = 1 - outCubic(seg(u, 0.45, 0.62))
+    // The blur, the zoom and the pill finish before the end, and the Island's
+    // own content (clock, logo) fades back into the pill over the last part,
+    // so the pill is never left empty while the surface is still shown.
+    f.blur = 1 - inOutCubic(seg(u, 0.25, 0.75))
+    f.backdropScale = 1 + BACKDROP_ZOOM * (1 - outCubic(seg(u, 0.25, 0.8)))
+    f.pill = 1 - spring(seg(u, 0.4, 0.95), 7, 9)
+    f.padlock = 1 - outCubic(seg(u, 0.4, 0.57))
+    f.islandContent = outCubic(seg(u, 0.72, 0.95))
 
     return f
 }
@@ -132,6 +136,15 @@ function unlockFrame(u) {
 // The frame for both progress values: the unlock only starts once locked.
 function frame(t, u) {
     return u > 0 ? unlockFrame(u) : lockFrame(t)
+}
+
+// How much of the cover over the Island in the desktop copy (and of the
+// pill's own shadow) shows, for a blur of 0..1. Full from a light blur on;
+// none on a sharp desktop, where the copy shows as it is.
+var COVER_FADE_BLUR = 0.15
+
+function coverStrength(blur) {
+    return clamp01(blur / COVER_FADE_BLUR)
 }
 
 // Horizontal offset of the password field after a wrong password (s: 0..1).

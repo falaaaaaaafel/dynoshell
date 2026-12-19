@@ -57,6 +57,8 @@ check(() => near(m.seg(0.1, 0.25, 0.75), 0, 'seg before'));
 check(() => near(m.seg(0.9, 0.25, 0.75), 1, 'seg after'));
 
 // ---- frames ---------------------------------------------------------------
+const rest0 = { x: 860, y: 15, w: 200, h: 36, r: 18 };
+
 const KEYS = ['pill', 'islandContent', 'padlock', 'shackle', 'padlockScale', 'blur', 'backdropScale',
               'clockY', 'clockOpacity', 'clockScale', 'lowerY', 'lowerOpacity', 'chrome'];
 
@@ -95,6 +97,36 @@ check(() => {
     near(f.clockOpacity, 0, 'clock gone'); near(f.lowerOpacity, 0, 'field gone'); near(f.chrome, 0, 'chrome gone');
     near(f.clockY, -m.CLOCK_RISE, 'clock slid up'); near(f.lowerY, -m.LOWER_RISE_OUT, 'field slid up');
     assert.ok(f.shackle < 0.05, `shackle open at the end: ${f.shackle}`);
+});
+
+// The unlock hands over to the real Island: the blur, zoom and pill are done
+// before the end, and the Island's content is back in the pill at the end
+// (it was an empty pill for the last part of the animation).
+check(() => {
+    near(m.frame(1, 1).islandContent, 1, 'island content back at the end');
+    near(m.frame(1, 0.5).islandContent, 0, 'no island content while the pill is small');
+    for (const u of [0.8, 0.9, 1]) near(m.frame(1, u).blur, 0, `blur done by ${u}`);
+    for (const u of [0.85, 0.9, 1]) near(m.frame(1, u).backdropScale, 1, `zoom done by ${u}`, 1e-9);
+    // The pill is within a pixel of the Island's shape before the content is half back.
+    const half = steps(400).find(u => m.frame(1, u).islandContent >= 0.5);
+    const p = m.pillRect(rest0, rest0, m.frame(1, half).pill);
+    assert.ok(Math.abs(p.w - rest0.w) < 1.5, `pill grown back before the content shows: ${p.w} at ${half}`);
+    // The content only rises during the unlock (no flicker).
+    let last = -1;
+    for (const u of steps(300)) { const c = m.frame(1, u).islandContent; assert.ok(c >= last - 1e-12); last = c; }
+});
+
+// The cover over the Island in the copy (and the pill's shadow) follow the
+// blur: none on the sharp desktop, full from a light blur on.
+check(() => {
+    near(m.coverStrength(0), 0, 'no cover on a sharp desktop');
+    near(m.coverStrength(m.COVER_FADE_BLUR), 1, 'full cover at a light blur');
+    near(m.coverStrength(1), 1, 'full cover when blurred');
+    near(m.coverStrength(-1), 0, 'clamped below');
+    near(m.coverStrength(m.COVER_FADE_BLUR / 2), 0.5, 'half way');
+    near(m.coverStrength(m.frame(0, 0).blur), 0, 'none as the lock starts');
+    near(m.coverStrength(m.frame(1, 1).blur), 0, 'none as the unlock ends');
+    near(m.coverStrength(m.frame(1, 0).blur), 1, 'full while locked');
 });
 
 // The unlock starts from exactly the locked frame (no jump).

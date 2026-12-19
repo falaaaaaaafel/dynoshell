@@ -33,7 +33,7 @@ PROJECT = HERE.parents[1]
 
 # Every check in LockScreenService.qml.tmpl; a check that silently stops
 # reporting fails the test.
-EXPECTED_CHECKS = 113
+EXPECTED_CHECKS = 139
 
 
 def preference_lines() -> str:
@@ -82,7 +82,17 @@ def main() -> int:
     refused = [w for w in warnings if "The screen could not be locked" in w]
     # The stuck-island step must say it locked without waiting, once.
     stuck = [w for w in warnings if "did not settle in time" in w]
-    warnings = [w for w in warnings if w not in refused and w not in stuck]
+    # R37: a refused picture, a slow picture and a picture that cannot be shown
+    # each say so, once (the last one also gets Qt's own line about the file).
+    expected_once = {
+        "a refused picture": "Could not take a picture of screen",
+        "the slow picture": "copy of the screens took too long",
+        "the broken picture": "picture of the screen could not be shown",
+        "Qt, for the broken picture": "missing-picture.png",
+    }
+    said = {name: [w for w in warnings if text in w] for name, text in expected_once.items()}
+    expected = [w for lines in said.values() for w in lines]
+    warnings = [w for w in warnings if w not in refused and w not in stuck and w not in expected]
 
     problems = [f"{c['label']} ({c['detail']})" for c in checks if not c["ok"]]
     if len(checks) != EXPECTED_CHECKS:
@@ -91,6 +101,9 @@ def main() -> int:
         problems.append(f"the refused lock warned {len(refused)} times, expected once")
     if len(stuck) != 1:
         problems.append(f"the stuck island warned {len(stuck)} times, expected once")
+    for name, lines in said.items():
+        if len(lines) != 1:
+            problems.append(f"{name} warned {len(lines)} times, expected once")
     if not done:
         problems.append("the scenario did not finish")
     if proc.returncode != 0:
