@@ -14,6 +14,19 @@ Column {
     width: parent ? parent.width : 400
     spacing: 14
 
+    // Reset asks once more before it changes anything.
+    property bool confirmingReset: false
+
+    function saveProfile() {
+        const name = profileName.typedText.trim()
+
+        if (name === "")
+            return
+
+        if (root.configManager.saveProfile(name))
+            profileName.clear()
+    }
+
     Text {
         textFormat: Text.PlainText
         width: parent.width
@@ -82,6 +95,9 @@ Column {
 
             required property string modelData
 
+            // Delete asks once more, in the same row.
+            property bool confirmingDelete: false
+
             width: root.width
             height: 44
             radius: 12
@@ -96,9 +112,15 @@ Column {
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
 
-                text: profileRow.modelData
+                text:
+                    profileRow.confirmingDelete
+                    ? "Delete \"" + profileRow.modelData + "\"?"
+                    : profileRow.modelData
 
-                color: root.settings.popupColors.common.text
+                color:
+                    profileRow.confirmingDelete
+                    ? root.settings.popupColors.common.error
+                    : root.settings.popupColors.common.text
 
                 font.family: root.settings.fontFamily
                 font.pixelSize: 12
@@ -114,10 +136,15 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
 
                 settings: root.settings
-                label: "Apply"
-                prominent: true
+                label: profileRow.confirmingDelete ? "Keep" : "Apply"
+                prominent: !profileRow.confirmingDelete
 
-                onClicked: root.configManager.applyProfile(profileRow.modelData)
+                onClicked: {
+                    if (profileRow.confirmingDelete)
+                        profileRow.confirmingDelete = false
+                    else
+                        root.configManager.applyProfile(profileRow.modelData)
+                }
             }
 
             SettingsButton {
@@ -128,10 +155,18 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
 
                 settings: root.settings
-                label: "Delete"
+                label: profileRow.confirmingDelete ? "Delete profile" : "Delete"
                 danger: true
 
-                onClicked: root.configManager.deleteProfile(profileRow.modelData)
+                onClicked: {
+                    if (!profileRow.confirmingDelete) {
+                        profileRow.confirmingDelete = true
+                        return
+                    }
+
+                    profileRow.confirmingDelete = false
+                    root.configManager.deleteProfile(profileRow.modelData)
+                }
             }
         }
     }
@@ -158,12 +193,20 @@ Column {
         maximumLength: 32
 
         value: ""
+        draft: true
 
-        onValueEdited: nextValue => {
-            // Saved with the button below; Enter saves as well.
-            if (nextValue.length > 0 && root.configManager.saveProfile(nextValue))
-                profileName.value = ""
-        }
+        // Saved with the button below; Enter saves as well.
+        onAccepted: root.saveProfile()
+    }
+
+    SettingsButton {
+        settings: root.settings
+
+        label: "Save profile"
+        prominent: true
+        enabled: profileName.typedText.trim() !== ""
+
+        onClicked: root.saveProfile()
     }
 
     // =================================
@@ -202,10 +245,8 @@ Column {
             settings: root.settings
             label: "Export"
 
-            onClicked: {
-                root.configManager.exportNow()
-                root.configManager.report("Exported to " + root.configDirectory + "/export.json.", false)
-            }
+            // The shell reports the result once the file is written.
+            onClicked: root.configManager.exportNow()
         }
 
         SettingsButton {
@@ -219,8 +260,51 @@ Column {
             settings: root.settings
             label: "Reset to defaults"
             danger: true
+            visible: !root.confirmingReset
 
-            onClicked: root.configManager.resetToDefaults()
+            onClicked: root.confirmingReset = true
+        }
+    }
+
+    // Shown after "Reset to defaults": nothing changes until it is confirmed.
+    Column {
+        width: parent.width
+        spacing: 8
+        visible: root.confirmingReset
+
+        Text {
+            textFormat: Text.PlainText
+            width: parent.width
+            wrapMode: Text.WordWrap
+
+            text: "Reset every setting to its default? Saved profiles are kept. Export first if you may want the current settings back."
+
+            color: root.settings.popupColors.common.error
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        Row {
+            spacing: 8
+
+            SettingsButton {
+                settings: root.settings
+                label: "Reset everything"
+                danger: true
+
+                onClicked: {
+                    root.confirmingReset = false
+                    root.configManager.resetToDefaults()
+                }
+            }
+
+            SettingsButton {
+                settings: root.settings
+                label: "Cancel"
+
+                onClicked: root.confirmingReset = false
+            }
         }
     }
 }

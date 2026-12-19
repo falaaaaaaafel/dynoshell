@@ -56,6 +56,8 @@ Column {
                 MouseArea {
                     anchors.fill: parent
 
+                    cursorShape: Qt.PointingHandCursor
+
                     onClicked:
                         root.preferences.appearanceMode = modelData
                 }
@@ -125,6 +127,8 @@ Column {
 
                 MouseArea {
                     anchors.fill: parent
+
+                    cursorShape: Qt.PointingHandCursor
 
                     onClicked:
                         root.preferences.accentThemeId = modelData.id

@@ -48,6 +48,30 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
 
+### Fixed (R29, Settings bugs)
+- Closing the Settings window now really ends what its page started: the open page is unloaded while the window is
+  closed (and loaded again, on the same page, when it opens). Before, the shell hid the window around the page, so the
+  page never noticed: a Wi-Fi or Bluetooth scan kept running in the closed window, and the search was not cleared.
+  Nothing is loaded at all until Settings is first opened.
+- Text fields now keep what you typed without pressing Enter: clicking empty page space, opening another page (sidebar
+  or search) or closing the window saves the text first. Before, the text was silently lost.
+- Quiet-hours times are checked: `7:30` is stored as `07:30`, and an invalid time (`25:00`, empty) is refused with a
+  message under the field. Before, a time like `7:30` worked until the next start and was then replaced by the default.
+- The weather country code accepts two letters or nothing, with a message for anything else (a one-letter code used to
+  be replaced by the default at the next start).
+- *Backup & Reset*: **Reset to defaults** and a profile's **Delete** ask once more before they change anything; the
+  profile name has a **Save profile** button (Enter works too), is cleared after saving and kept when the name is
+  refused, and is no longer saved by just clicking away; **Export** reports success only once the file is really
+  written, and an error when it is not.
+- *About* shows the real settings folder instead of a fixed `~/.config/dynoshell`.
+- The Mako config check runs every time *Notifications* opens; "checking..." is no longer shown in red. A property that
+  shadowed the built-in `Item.state` was renamed.
+- Switches grow with a long description instead of overlapping the next row, and are compact without one.
+- Sliders keep a sideways drag instead of the page scrolling under the finger.
+- Controls with no effect are dimmed and locked: shadow sliders while shadows are off, animation speed and preset while
+  animations are off. A motion preset from an older file that has no button here is explained.
+- Choice, appearance and accent buttons show the hand cursor.
+
 ### Added (R28, Wi-Fi details, DNS, VPN, hidden networks and hotspot)
 - The Wi-Fi page now works like the macOS one. A saved network has a **Details** button that opens, under its row:
   IP address, subnet mask, router, the DNS servers in use, hardware address, channel and band, speed and security;

@@ -44,6 +44,10 @@ Item {
     property string appVersion: ""
     property string configDirectory: ""
 
+    // False while the shell hides the window. The shell hides the window
+    // around this item, so this item's own `visible` does not change then.
+    property bool open: true
+
     signal closeRequested()
     signal importRequested()
 
@@ -51,7 +55,7 @@ Item {
 
     // True while the page that needs live volume and brightness is open, so
     // the shell watches them only then.
-    readonly property bool levelsWanted: root.currentPage === "sound"
+    readonly property bool levelsWanted: root.pageLive && root.currentPage === "sound"
 
     // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
@@ -71,7 +75,15 @@ Item {
 
     // Opens a page by id; an old id opens the page that took over its content.
     function openPage(id) {
+        root.releaseTyping()
         root.currentPage = Catalog.canonicalPage(id)
+    }
+
+    // Takes keyboard focus away from any text field on the page, so a field
+    // the user typed in commits its text before the page goes away, the
+    // window closes or the user clicks somewhere else.
+    function releaseTyping() {
+        focusSink.forceActiveFocus()
     }
 
     // Opens a search result: its page, scrolled to the setting it names.
@@ -79,6 +91,7 @@ Item {
         if (!result)
             return
 
+        root.releaseTyping()
         searchField.clear()
         root.pendingTarget = result.top ? "" : result.title
 
@@ -154,8 +167,31 @@ Item {
 
     onResultsChanged: root.resultIndex = 0
 
-    // A closed window forgets the search.
-    onVisibleChanged: if (!visible) searchField.clear()
+    // The page exists only while the window is open, so nothing it started
+    // (a Wi-Fi or Bluetooth scan, an open connection's details) keeps going
+    // in a closed window. Reopening shows the same page, freshly loaded.
+    property bool pageLive: true
+
+    onOpenChanged: root.open ? root.windowOpened() : root.windowClosed()
+    onVisibleChanged: root.visible ? root.windowOpened() : root.windowClosed()
+
+    function windowOpened() {
+        if (root.open && root.visible)
+            root.pageLive = true
+    }
+
+    // A closed window keeps what was typed (before the page goes away) and
+    // forgets the search.
+    function windowClosed() {
+        root.releaseTyping()
+        searchField.clear()
+        root.pageLive = false
+    }
+
+    // Holds keyboard focus when no text field should (see releaseTyping).
+    Item {
+        id: focusSink
+    }
 
     // Waits one tick so the page has its final size before scrolling.
     Timer {
@@ -260,7 +296,7 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: searchField.input.focus = false
+            onClicked: root.releaseTyping()
         }
 
         // =================================
@@ -471,7 +507,7 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
 
                                     onClicked:
-                                        root.currentPage = navItem.modelData.id
+                                        root.openPage(navItem.modelData.id)
                                 }
                             }
                         }
@@ -707,6 +743,15 @@ Item {
 
             boundsBehavior: Flickable.StopAtBounds
 
+            // A click on empty page space ends typing in a text field, so
+            // its text is kept without pressing Enter.
+            MouseArea {
+                width: pageFlick.width
+                height: Math.max(pageFlick.height, pageLoader.height)
+
+                onPressed: root.releaseTyping()
+            }
+
             Loader {
                 id: pageLoader
 
@@ -716,6 +761,8 @@ Item {
                     item
                     ? item.implicitHeight
                     : 0
+
+                active: root.pageLive
 
                 sourceComponent:
                     root.pageComponents[root.currentPage] || appearancePage
@@ -982,6 +1029,7 @@ Item {
             settings: root.settings
             capabilities: root.capabilities
             appVersion: root.appVersion
+            configDirectory: root.configDirectory
         }
     }
 }

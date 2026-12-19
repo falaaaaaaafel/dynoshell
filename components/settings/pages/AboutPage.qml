@@ -7,6 +7,7 @@ Column {
     required property var settings
     property var capabilities: null
     property string appVersion: ""
+    property string configDirectory: ""
 
     width: parent ? parent.width : 400
     spacing: 12
@@ -36,7 +37,9 @@ Column {
     Text {
         textFormat: Text.PlainText
         font.family: root.settings.fontFamily
-        text: "Preferences are stored in ~/.config/dynoshell/settings.json."
+        text: "Preferences are stored in "
+            + (root.configDirectory !== "" ? root.configDirectory : "~/.config/dynoshell")
+            + "/settings.json."
 
         color: root.settings.popupColors.common.secondaryText
         font.pixelSize: 10

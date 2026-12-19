@@ -2,6 +2,8 @@ import QtQuick
 
 // Single-line text preference. The value is committed on Enter or when the
 // field loses focus (not per keystroke), so dependent services refresh once.
+// A page that checks what was typed sets `problem`; it is shown in red under
+// the field and the typed text stays so the user can correct it.
 Item {
     id: root
 
@@ -12,11 +14,27 @@ Item {
     property string description: ""
     property string placeholder: ""
     property int maximumLength: 64
+    property string problem: ""
+
+    // A draft field (a name for something the page creates) stores nothing
+    // by itself: the page reads `typedText`, acts on Enter (`accepted`) or
+    // its own button, then calls clear().
+    property bool draft: false
+    readonly property alias typedText: input.text
 
     signal valueEdited(string nextValue)
+    signal accepted()
+
+    function clear() {
+        input.text = root.value
+    }
 
     width: parent ? parent.width : 360
-    height: 28 + (descriptionText.visible ? descriptionText.implicitHeight + 4 : 0) + 38
+    height:
+        28
+        + (descriptionText.visible ? descriptionText.implicitHeight + 4 : 0)
+        + 38
+        + (problemText.visible ? problemText.implicitHeight + 6 : 0)
 
     Text {
         textFormat: Text.PlainText
@@ -51,8 +69,27 @@ Item {
         wrapMode: Text.WordWrap
     }
 
-    Rectangle {
+    Text {
+        id: problemText
+
         anchors.bottom: parent.bottom
+
+        width: parent.width
+
+        visible: root.problem !== ""
+        text: root.problem
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+
+        color: root.settings.popupColors.common.error
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 10
+    }
+
+    Rectangle {
+        anchors.bottom: problemText.visible ? problemText.top : parent.bottom
+        anchors.bottomMargin: problemText.visible ? 6 : 0
 
         width: parent.width
         height: 34
@@ -61,8 +98,11 @@ Item {
 
         color: root.settings.popupColors.common.surfaceContainerHigh
 
-        border.width: input.activeFocus ? 1 : 0
-        border.color: root.settings.popupColors.common.accentContainer
+        border.width: input.activeFocus || root.problem !== "" ? 1 : 0
+        border.color:
+            root.problem !== ""
+            ? root.settings.popupColors.common.error
+            : root.settings.popupColors.common.accentContainer
 
         TextInput {
             id: input
@@ -83,13 +123,24 @@ Item {
             font.pixelSize: 12
 
             function commit() {
+                if (root.draft)
+                    return
+
                 const next = text.trim()
 
-                if (next !== root.value)
+                // Also sent when the text did not change but a problem is
+                // shown, so the page can clear it.
+                if (next !== root.value || root.problem !== "")
                     root.valueEdited(next)
+
+                // Show what was stored (trimmed, or tidied by the page),
+                // unless the page refused the text.
+                if (root.problem === "" && text !== root.value)
+                    text = root.value
             }
 
             onEditingFinished: commit()
+            onAccepted: root.accepted()
 
             // Typing breaks the declarative binding; re-sync when the
             // stored value changes from elsewhere (reset, import).

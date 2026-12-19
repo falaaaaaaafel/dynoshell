@@ -27,6 +27,7 @@ Column {
 
     SettingsSlider {
         settings: root.settings
+        enabled: root.preferences.shadowEnabled
 
         title: "Opacity"
 
@@ -44,6 +45,7 @@ Column {
 
     SettingsSlider {
         settings: root.settings
+        enabled: root.preferences.shadowEnabled
 
         title: "Blur"
 
@@ -61,6 +63,7 @@ Column {
 
     SettingsSlider {
         settings: root.settings
+        enabled: root.preferences.shadowEnabled
 
         title: "Spread"
 
@@ -78,6 +81,7 @@ Column {
 
     SettingsSlider {
         settings: root.settings
+        enabled: root.preferences.shadowEnabled
 
         title: "Horizontal offset"
 
@@ -95,6 +99,7 @@ Column {
 
     SettingsSlider {
         settings: root.settings
+        enabled: root.preferences.shadowEnabled
 
         title: "Vertical offset"
 

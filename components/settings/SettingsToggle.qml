@@ -12,9 +12,16 @@ Item {
     signal valueEdited(bool nextValue)
 
     width: parent ? parent.width : 360
-    height: 60
+
+    // Grows with a long description; a toggle without one stays compact.
+    implicitHeight: Math.max(48, textColumn.implicitHeight + 16)
+    height: implicitHeight
+
+    opacity: enabled ? 1 : 0.45
 
     Column {
+        id: textColumn
+
         anchors.left: parent.left
         anchors.right: switchTrack.left
         anchors.rightMargin: 12
@@ -38,6 +45,7 @@ Item {
             width: parent.width
 
             text: root.description
+            visible: root.description !== ""
 
             color: root.settings.popupColors.common.secondaryText
 

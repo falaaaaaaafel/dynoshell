@@ -1,6 +1,7 @@
 import QtQuick
 import ".."
 import "../../data/NotificationModel.js" as NotificationModel
+import "../../data/DndSchedule.js" as DndSchedule
 
 Column {
     id: root
@@ -20,6 +21,14 @@ Column {
             root.notificationManager.notifications
         )
         : []
+
+    // What is wrong with a typed quiet-hours time; empty when it is fine.
+    property string startProblem: ""
+    property string endProblem: ""
+
+    function timeProblem(text) {
+        return "\"" + text + "\" is not a time. Use 24-hour HH:MM, for example 22:00."
+    }
 
     SettingsSection {
         settings: root.settings
@@ -46,28 +55,37 @@ Column {
         spacing: 8
         visible: root.notificationManager !== null
 
-        // Checked each time this page opens.
-        onVisibleChanged: if (visible && root.notificationManager) root.notificationManager.checkMakoConfig()
+        // Checked each time this page opens: the page is created when it
+        // opens, so the check runs on creation, and again if the box shows
+        // later.
+        function check() {
+            if (visible && root.notificationManager)
+                root.notificationManager.checkMakoConfig()
+        }
+
+        Component.onCompleted: makoConfigBox.check()
+        onVisibleChanged: makoConfigBox.check()
 
         Text {
             textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.WordWrap
 
-            readonly property string state:
+            // Not called `state`: every Item already has a `state` property.
+            readonly property string makoState:
                 root.notificationManager ? root.notificationManager.makoConfigState : "unknown"
 
-            text: state === "ok"
+            text: makoState === "ok"
                 ? "Mako config: ready (dynoshell and do-not-disturb modes found)."
-                : state === "missing"
+                : makoState === "missing"
                   ? "Mako config: the dynoshell mode is missing, so Mako still draws a second banner."
-                  : state === "nofile"
+                  : makoState === "nofile"
                     ? "Mako config: no file found, so Mako still draws a second banner."
                     : "Mako config: checking..."
 
-            color: state === "ok"
-                ? root.settings.popupColors.common.secondaryText
-                : root.settings.popupColors.common.error
+            color: makoState === "missing" || makoState === "nofile"
+                ? root.settings.popupColors.common.error
+                : root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
             font.pixelSize: 11
@@ -126,9 +144,16 @@ Column {
         maximumLength: 5
 
         value: root.preferences.dndScheduleStart
+        problem: root.startProblem
 
-        onValueEdited: nextValue =>
-            root.preferences.dndScheduleStart = nextValue
+        onValueEdited: nextValue => {
+            const time = DndSchedule.normalizeTime(nextValue)
+
+            root.startProblem = time === "" ? root.timeProblem(nextValue) : ""
+
+            if (time !== "")
+                root.preferences.dndScheduleStart = time
+        }
     }
 
     SettingsTextField {
@@ -140,9 +165,16 @@ Column {
         maximumLength: 5
 
         value: root.preferences.dndScheduleEnd
+        problem: root.endProblem
 
-        onValueEdited: nextValue =>
-            root.preferences.dndScheduleEnd = nextValue
+        onValueEdited: nextValue => {
+            const time = DndSchedule.normalizeTime(nextValue)
+
+            root.endProblem = time === "" ? root.timeProblem(nextValue) : ""
+
+            if (time !== "")
+                root.preferences.dndScheduleEnd = time
+        }
     }
 
     SettingsSection {
