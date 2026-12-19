@@ -1,0 +1,47 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        DynoShell is a beta that has mostly been tested without a live desktop, so reports from a real session are very
+        welcome. Please do not paste private data (clipboard history, a weather location).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what you saw instead. A screenshot or short recording helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Hover the idle island while music is playing
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DynoShell version
+      description: The `VERSION` file, or Settings > About.
+      placeholder: 0.3.0-beta.1
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Distribution, `hyprctl version`, `qs --version`, GPU, and whether you run the installed copy or `qs -p`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Run `qs -c dynoshell --no-duplicate` in a terminal and paste the lines around the problem.
+      render: text

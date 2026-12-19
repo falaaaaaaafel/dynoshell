@@ -34,7 +34,7 @@ cd "$ROOT"
     else
         find . -type f -not -path './.git/*' -not -path './dist/*' -print0 | sed -z 's|^\./||'
     fi
-) | grep -zv -e '^settings\.json$' -e '\.tar\.xz$' -e '\.sha256$' -e '__pycache__' -e '\.pyc$' \
+) | grep -zv -e '^docs/images/' -e '^settings\.json$' -e '\.tar\.xz$' -e '\.sha256$' -e '__pycache__' -e '\.pyc$' \
     | LC_ALL=C sort -z \
     | tar --null -T - --transform "s|^|$NAME/|" \
           --owner=0 --group=0 --numeric-owner \

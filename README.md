@@ -1,36 +1,142 @@
+<div align="center">
+
 # DynoShell
 
-A [Quickshell](https://quickshell.org) (QML) desktop shell with a compact "island" bar, popups
-(dashboard, spotlight, calendar, weather, power, input, control centre), a notification centre and a
-built-in Settings window.
+**A dynamic-island desktop shell for Hyprland, written in QML on [Quickshell](https://quickshell.org).**
 
-- **Target:** Linux Wayland with Hyprland (developed on CachyOS).
-- **Baseline:** Quickshell 0.3.x built against Qt 6.12.x.
-- **Status:** `0.3.0-beta.1`, a single-monitor shell that has been tested with unit tests, mocks and a sandboxed installer but **not yet on a live Hyprland session**; not a production release. See [docs/ROADMAP.md](docs/ROADMAP.md).
+A compact island that morphs into a dashboard, Spotlight, control centre, calendar, weather, power menu,
+notification centre and a full Settings app, with light and dark themes and an accent that follows your music.
+
+[![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+![Version](https://img.shields.io/badge/version-0.3.0--beta.1-orange)
+![Status](https://img.shields.io/badge/status-beta-yellow)
+![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
+![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
+![Qt](https://img.shields.io/badge/Qt-6.12-41cd52)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img alt="DynoShell: the island with a playing cover, the pill bar, the system dashboard, the notification centre and the weather popup" src="docs/images/hero-light.png">
+</picture>
+
+<sub>Screenshots are rendered from the real QML with sample data. See [Status](#status) for what has and has not
+been run on a live desktop.</sub>
+
+</div>
+
+## Highlights
+
+- **The island.** A clock and date pill that grows and shrinks smoothly. Hover it and it becomes a rounded box; when a
+  player has a track, a cover and a waveform sit on its ends and the cover becomes a rounded square on hover.
+- **Colours from your music.** While media plays, every popup and Settings take their accent from the cover art
+  (contrast-checked) and glide back to your chosen theme when it stops.
+- **Popups for everything.** System dashboard, Spotlight (apps, calculator, commands, arrow-key selection), calendar,
+  weather (Open-Meteo, no API key), power menu, emoji and clipboard history, and a Control Centre with Wi-Fi,
+  Bluetooth, media, volume and brightness (including external monitors), screenshot, screen recording, Do Not Disturb,
+  Caffeine and more.
+- **Notifications.** Its own banner and notification centre on top of [Mako](docs/MAKO.md), with grouping, per-app
+  mute, actions and a Do Not Disturb schedule. Lists dissolve softly at the edges when they scroll.
+- **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
+  tinted to match the theme.
+- **Light and dark**, five accent themes (Pixel Blue, Mint Green, Lavender, Rose, Amber), adjustable sizes, motion and shadows, and a reduced-motion mode.
+- **Keyboard shortcuts for every action**, assigned in Settings and applied to Hyprland through `hyprctl eval`
+  (Lua config, Hyprland 0.55+).
+- **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
+- **Light on resources.** No permanent polling: volume follows `pactl subscribe`, brightness is polled slowly and only
+  when a backlight exists, and timers and processes stop when nothing needs them.
+- **A careful installer.** Interactive or `--yes`, with `--dry-run`, backups, and an uninstaller that lists what it
+  leaves behind. Nothing outside DynoShell's own directories changes unless you opt in.
+
+## Gallery
+
+<table>
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings-light.png" alt="Settings window"></picture><br><sub>Settings</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png"><img src="docs/images/dashboard-light.png" alt="System dashboard"></picture><br><sub>System dashboard</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/notifications-dark.png"><img src="docs/images/notifications-light.png" alt="Notification centre"></picture><br><sub>Notification centre</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/weather-dark.png"><img src="docs/images/weather-light.png" alt="Weather popup"></picture><br><sub>Weather</sub></td>
+  </tr>
+</table>
+
+## Status
+
+`0.3.0-beta.1` is a **beta**. It is verified by 38 automated checks: static validation, unit tests of the pure
+JavaScript, headless Qt Quick tests of the real QML against stand-in services, and a sandboxed installer test.
+It has **not yet been run on a live Hyprland session**, and `qmllint` and `shellcheck` have not been run on it. Expect
+rough edges, and please report them. [docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md) lists exactly what was tested,
+at which level, and what is still unproven, and the [live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner)
+is the way to help close that gap.
+
+Developed on CachyOS (Arch). Other distributions are untested; see [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Requirements
+
+| Required | Notes |
+|---|---|
+| Hyprland **0.55+** with the **Lua** config (`hyprland.lua`) | `hyprlang` configs are not supported |
+| Quickshell **0.3.x** on Qt **6.12** | provides the `qs` command |
+| A Wayland session | one island on the primary screen; multi-monitor is not implemented yet |
+
+Everything else is optional and only disables the feature that needs it (Mako for notifications, `grim` and
+`wf-recorder` for screenshots and recording, `wpctl` and `brightnessctl` for the sliders, `cliphist` for clipboard
+history, and so on). Run `scripts/check-dependencies.sh` for a report; it installs nothing.
+
+## Install
+
+```sh
+git clone <this repository> dynoshell
+cd dynoshell
+
+scripts/check-dependencies.sh      # report only
+scripts/install.sh --dry-run       # shows what would happen, changes nothing
+scripts/install.sh                 # installs to ~/.config/quickshell/dynoshell
+```
+
+Start it with `qs -c dynoshell --no-duplicate`, or run it straight from the checkout with
+`qs --path "$PWD" --no-duplicate`. To remove it again: `scripts/uninstall.sh`.
+
+`scripts/install.sh --help` lists the opt-in extras (`--autostart`, `--mako`, `--add-to-hyprland`, `--yes`). Details are
+in [Run](#run) below.
+
+## Documentation
+
+| | |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | responsibilities, popup lifecycle, invariants |
+| [Testing](docs/TESTING.md) | what each check proves, and what needs a live session |
+| [Mako integration](docs/MAKO.md) | notification setup |
+| [Compatibility](docs/COMPATIBILITY.md) | supported and untested systems, minimum versions |
+| [Roadmap](docs/ROADMAP.md) | feature status and what comes next |
+| [Release report](docs/RELEASE_REPORT.md) | the evidence behind the beta label |
+| [Changelog](CHANGELOG.md) | what changed in each version |
+
+## Contributing
+
+Bug reports and live-session test results are the most useful help right now. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first; it explains how to run the tests and what a good report contains.
+Security issues: see [SECURITY.md](SECURITY.md).
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for bundled third-party material (OS logos from Simple
+Icons and Font Logos; each logo is a trademark of its owner and only identifies the operating system).
+
+---
 
 ## Run
 
-```sh
-qs --path "$PWD" --no-duplicate
-```
+Installed with the interactive installer or run from a checkout (see [Install](#install)). The installer copies the shell
+(without tests and development files), keeps a timestamped backup of the previous install and carries your `settings.json`
+over. Only if you agree (or pass the option) does it also write `~/.config/dynoshell/autostart.lua`, append the DynoShell
+sections to your Mako config (backup kept) and add one `dofile` line to `hyprland.lua` (backup kept).
 
-or install it with the interactive installer:
-
-```sh
-scripts/check-dependencies.sh   # report only, installs nothing
-scripts/install.sh              # -> ~/.config/quickshell/dynoshell (asks before anything else)
-scripts/install.sh --help       # --yes, --autostart, --mako, --add-to-hyprland, --dry-run, --no-color, --ascii
-```
-
-The installer copies the shell (without tests and development files), keeps a timestamped backup of the previous
-install and carries your `settings.json` over. Only if you agree (or pass the option) does it also write
-`~/.config/dynoshell/autostart.lua`, append the DynoShell sections to your Mako config (backup kept) and add one
-`dofile` line to `hyprland.lua` (backup kept). Without a terminal or with `--yes` it does none of those unless asked.
-Start it by hand with `qs -c dynoshell --no-duplicate`. `scripts/uninstall.sh` moves the install to a backup and
-lists what it leaves behind.
-
-`MacTahoe-blue` (see `//@ pragma IconTheme` in `shell.qml`) is a **system** icon theme used for tray and
-application icons. It is not bundled; install it from your distribution or change the pragma.
+`MacTahoe-blue` (see `//@ pragma IconTheme` in `shell.qml`) is a **system** icon theme used for tray and application
+icons. It is not bundled; install it from your distribution or change the pragma.
 
 ## Control from the command line
 
@@ -133,16 +239,6 @@ scripts/run-tests.sh
 Runs the static validator, the Node unit tests, a syntax check of every shell script and (when PySide6 is
 available) the headless harness. It does **not** start Quickshell: see [docs/TESTING.md](docs/TESTING.md)
 for what is and is not covered.
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md) — responsibilities, popup lifecycle, invariants
-- [Testing](docs/TESTING.md) — what each check proves and what still needs the real shell
-- [Mako integration](docs/MAKO.md)
-- [Compatibility](docs/COMPATIBILITY.md)
-- [Roadmap](docs/ROADMAP.md) — feature status and recommended additions
-- [Audit 2026-12-18](docs/AUDIT.md) — what was removed, fixed and restructured, with evidence
-- [Changelog](CHANGELOG.md)
 
 ## Known limitations
 

@@ -28,7 +28,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$BACKUP_ROOT/dynoshell-$STAMP-$$"
 
 # Files that belong to development, not to an installed shell.
-EXCLUDES=(--exclude=./.git --exclude=./.github --exclude=./tests --exclude=./settings.json
+EXCLUDES=(--exclude=./.git --exclude=./.github --exclude=./tests --exclude=./docs/images --exclude=./settings.json
           --exclude='*.tar.xz' --exclude='*.sha256' --exclude=__pycache__ --exclude='*.pyc'
           --exclude=./scripts/run-tests.sh --exclude=./scripts/validate-static.py
           --exclude=./scripts/package.sh)
