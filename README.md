@@ -89,7 +89,7 @@ history, and so on). Run `scripts/check-dependencies.sh` for a report; it instal
 ## Install
 
 ```sh
-git clone <this repository> dynoshell
+git clone https://github.com/falaaaaaaafel/dynoshell.git
 cd dynoshell
 
 scripts/check-dependencies.sh      # report only
