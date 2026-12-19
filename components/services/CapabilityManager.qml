@@ -10,7 +10,7 @@ QtObject {
     // [program, feature that needs it]
     readonly property var catalog: [
         { name: "hyprctl", feature: "Keyboard layouts" },
-        { name: "hyprlock", feature: "Lock screen" },
+        { name: "hyprlock", feature: "Lock (while DynoShell's lock screen is off)" },
         { name: "hyprshutdown", feature: "Log out" },
         { name: "systemctl", feature: "Shut down, restart and sleep" },
         { name: "getent", feature: "Full name on the lock screen" },
@@ -40,6 +40,15 @@ QtObject {
     function has(name) {
         // Until detection finishes assume present, so nothing flickers disabled.
         return !root.ready || root.available.indexOf(String(name)) >= 0
+    }
+
+    // True only once detection finished and a program this list knows was not
+    // found. A program outside the list is never reported missing.
+    function isMissing(name) {
+        const program = String(name)
+        return root.ready
+            && root.catalog.some(item => item.name === program)
+            && root.available.indexOf(program) < 0
     }
 
     readonly property var detectProcess: Process {

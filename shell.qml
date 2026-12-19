@@ -1071,6 +1071,7 @@ PanelWindow {
 
         settings: appSettings
         lockScreen: lockScreenManager
+        capabilities: capabilityBackend
     }
 
     // =================================

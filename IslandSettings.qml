@@ -1059,6 +1059,12 @@ QtObject {
             confirm: "Restart"
         }),
 
+        lock: ({
+            title: "The screen could not be locked",
+            message: "The lock program did not start.",
+            confirm: "Try again"
+        }),
+
         logout: ({
             title: "Log out?",
             message: "Your current desktop session will end.",

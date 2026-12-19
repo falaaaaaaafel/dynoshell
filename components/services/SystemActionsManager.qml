@@ -11,6 +11,11 @@ QtObject {
     // "lock" action locks with it instead of running the lock command.
     property var lockScreen: null
 
+    // CapabilityManager (optional). A detached command cannot report that its
+    // program is missing (it fails without a word), so known programs are
+    // checked first.
+    property var capabilities: null
+
     // =================================
     // SERVICE STATE
     // =================================
@@ -82,6 +87,14 @@ QtObject {
         if (command.length === 0) {
             root.lastError =
                 "No valid command configured for " + action
+
+            return false
+        }
+
+        if (root.capabilities && root.capabilities.isMissing(command[0])) {
+            root.lastError = action === "lock"
+                ? command[0] + " is not installed. Install it, or turn on Settings > Lock Screen to use DynoShell's own lock screen."
+                : command[0] + " is not installed, so this cannot run."
 
             return false
         }
