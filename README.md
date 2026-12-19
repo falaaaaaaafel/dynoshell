@@ -66,7 +66,7 @@ been run on a live desktop.</sub>
 
 ## Status
 
-`0.3.0-beta.1` is a **beta**. It is verified by 43 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure
+`0.3.0-beta.1` is a **beta**. It is verified by 45 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure
 JavaScript, headless Qt Quick tests of the real QML against stand-in services, and a sandboxed installer test.
 It has **not yet been run on a live Hyprland session**, and the `qmllint` step in CI is informational only. Expect
 rough edges, and please report them. [docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md) lists exactly what was tested,

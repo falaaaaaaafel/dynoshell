@@ -15,11 +15,16 @@ Item {
     property bool mediaPlaying: false
     property url mediaArtUrl: ""
 
+    // Charging state next to the clock: "charging", "plugged" or "".
+    property string chargeMode: ""
+
     signal logoActivated()
 
     // Exposed for layout tests (where do the header and the date really sit).
     readonly property alias headerItem: contentRow
     readonly property alias dateItem: dateContent
+    readonly property alias clockItem: clockItem
+    readonly property alias powerIndicator: powerIndicator
 
     readonly property bool logoHovered:
         osLogo.pointerHovered
@@ -317,10 +322,22 @@ Item {
             }
 
             Clock {
+                id: clockItem
+
                 height: contentRow.height
 
                 settings: root.settings
                 timeSource: root.timeSource
+            }
+
+            // Part of the header group, so the group stays centred with it.
+            PowerIndicator {
+                id: powerIndicator
+
+                height: contentRow.height
+
+                settings: root.settings
+                mode: root.chargeMode
             }
         }
 

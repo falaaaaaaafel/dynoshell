@@ -128,6 +128,7 @@ PREFS_PROPS
                       onAccent: String(appSettings.popupColors.common.textOnAccent),
                       container: String(appSettings.popupColors.common.accentContainer) },
             idleCentres: idleCentres(),
+            power: powerState(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
                       r: r2(island.targetSurfaceRadius) },
@@ -160,6 +161,23 @@ PREFS_PROPS
                  dateOpacity: r2(c.dateItem.opacity) }
     }
 
+    // The charging indicator and the clock text next to it, in window coordinates.
+    function powerState() {
+        const c = island.idleContentItem
+        const pi = c.powerIndicator
+        const clock = c.clockItem
+        const shown = pi.visible
+        return { mode: pi.mode, shown: shown, w: r2(pi.width),
+                 x: r2(pi.mapToItem(stage, 0, 0).x),
+                 clockRight: r2(clock.mapToItem(stage, clock.width, 0).x),
+                 clockText: clock.text, separator: prefs.clockSeparator,
+                 spacing: appSettings.itemSpacing,
+                 extraW: shown ? r2(pi.width + appSettings.itemSpacing) : 0,
+                 blinking: pi.blinking,
+                 motionOn: appSettings.motion.global.motionEnabled,
+                 lowResource: appSettings.motion.global.lowResourceMode }
+    }
+
     function sig() {
         const s = island.surfaceInputRegion
         return [r2(s.width), r2(s.height), r2(s.radius), island.contentMode,
@@ -182,6 +200,11 @@ PREFS_PROPS
         else if (a === "close") island.closeModules()
         else if (a === "none") activePopup = ""
         else if (a.indexOf("req:") === 0) request(a.substring(4))
+        else if (a.indexOf("power:") === 0) {
+            // "charging", "plugged" or "none" (on battery / no battery).
+            const kind = a.substring(6)
+            powerM.chargeMode = kind === "none" ? "" : kind
+        }
         else if (a.indexOf("live:") === 0) {
             const kind = a.substring(5)
             // "media" shows the player and ends any HUD; "hud" keeps the player; "none" clears both.

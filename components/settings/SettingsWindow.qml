@@ -567,6 +567,21 @@ Item {
             }
         }
 
+        // The sidebar scrolls when there are more pages than fit.
+        EdgeFade {
+            anchors.fill: sidebarFlick
+
+            targetView: sidebarFlick
+
+            surfaceColor:
+                root.settings.popupColors.common.surfaceContainerHigh
+
+            fadeSize: 24
+            strength: 0.92
+
+            z: 30
+        }
+
         // =================================
         // MAIN HEADER
         // =================================
@@ -749,6 +764,7 @@ Item {
         notifications: notificationsPage,
         controlcentre: controlCentrePage,
         keybindings: keybindingsPage,
+        datetime: dateTimePage,
         weather: weatherPage,
         animation: animationPage,
         shadow: shadowPage,
@@ -818,6 +834,15 @@ Item {
             settings: root.settings
             keybindingsManager: root.keybindingsManager
             configDirectory: root.configDirectory
+        }
+    }
+
+    Component {
+        id: dateTimePage
+
+        DateTimePage {
+            settings: root.settings
+            preferences: root.preferences
         }
     }
 

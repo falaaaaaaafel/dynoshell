@@ -96,6 +96,28 @@ QtObject {
         }
     }
 
+    // What the idle Island shows next to the clock:
+    //   "charging"  the battery is charging;
+    //   "plugged"   a charger is connected but nothing is charging (the battery
+    //               is full, or charging is held back);
+    //   ""          on battery, no battery (a desktop PC) or an unknown state.
+    readonly property string chargeMode: {
+        if (!batteryAvailable)
+            return ""
+
+        switch (battery.state) {
+        case UPowerDeviceState.Charging:
+            return "charging"
+
+        case UPowerDeviceState.FullyCharged:
+        case UPowerDeviceState.PendingCharge:
+            return "plugged"
+
+        default:
+            return ""
+        }
+    }
+
     // =================================
     // BATTERY TIME ESTIMATE
     // =================================
