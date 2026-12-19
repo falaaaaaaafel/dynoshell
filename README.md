@@ -68,7 +68,7 @@ been run on a live desktop.</sub>
 
 `0.3.0-beta.1` is a **beta**. It is verified by 39 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure
 JavaScript, headless Qt Quick tests of the real QML against stand-in services, and a sandboxed installer test.
-It has **not yet been run on a live Hyprland session**. Expect
+It has **not yet been run on a live Hyprland session**, and the `qmllint` step in CI is informational only. Expect
 rough edges, and please report them. [docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md) lists exactly what was tested,
 at which level, and what is still unproven, and the [live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner)
 is the way to help close that gap.
