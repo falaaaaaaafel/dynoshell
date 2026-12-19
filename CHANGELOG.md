@@ -38,6 +38,10 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
 - OS logos are one-colour shapes without a card; they take the colour of the text they sit next to. Old ids of renamed
   distributions (for example `raspbian`, `antergos`) still resolve.
 
+### Fixed (R21)
+- The CI workflow was invalid YAML (an unquoted step name containing `: `), so GitHub ran no job at all. The names are
+  quoted and the static validator now rejects the mistake.
+
 ### Fixed (R20)
 - Notification centre and banner panels were black in every theme (the panel read colour channels from a hex string,
   which gives zero), so light mode showed dark text on black and dark mode ignored the accent tint. They now use the

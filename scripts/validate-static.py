@@ -328,6 +328,18 @@ for path, text in qml_sources.items():
             errors.append(f'{path.relative_to(ROOT)}:{line}: "{name}" holds a palette colour (a hex string); '
                           f'{name}.r/.g/.b are undefined. Use a `readonly property color` instead')
 
+# 16d. GitHub workflow files must be valid YAML. A plain (unquoted) scalar that contains ": " is a syntax
+#      error, and GitHub then runs no job at all (the CI file once had `- name: Tests (strict: ...)`).
+#      The standard library has no YAML parser, so the usual mistake is checked directly.
+for workflow in sorted((ROOT / '.github').glob('**/*.yml')) + sorted((ROOT / '.github').glob('**/*.yaml')):
+    for number, line in enumerate(workflow.read_text().splitlines(), 1):
+        match = re.match(r'^\s*(?:- )?[\w-]+:\s+([^\s"\'|>&*!\[{#][^#]*)$', line)
+        if match and ': ' in match.group(1):
+            errors.append(f'{workflow.relative_to(ROOT)}:{number}: unquoted value contains ": " (invalid YAML); '
+                          'put the value in double quotes')
+        if '\t' in line[:len(line) - len(line.lstrip())]:
+            errors.append(f'{workflow.relative_to(ROOT)}:{number}: tab used for indentation (invalid YAML)')
+
 # 17. Network I/O belongs in services, like process execution does (check 9).
 #     (WeatherPopup used to be an exception; it now reads from WeatherManager.)
 network_allowlist: set[str] = set()
