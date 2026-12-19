@@ -155,6 +155,17 @@ Column {
             SettingsListRow {
                 required property var modelData
 
+                // Open details follow the cable: read again once it is
+                // connected or disconnected (not while a change is applied;
+                // the manager reads them again itself then).
+                readonly property string word: root.connectivityManager.connectionWord(modelData.state)
+
+                onWordChanged: {
+                    if (root.openWired === String(modelData.name) && root.detailsManager !== null
+                        && !root.detailsManager.applying && (word === "connected" || word === "disconnected"))
+                        root.detailsManager.reloadDetails()
+                }
+
                 settings: root.settings
 
                 title: String(modelData.name || "Ethernet")

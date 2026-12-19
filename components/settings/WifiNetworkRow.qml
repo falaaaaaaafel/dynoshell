@@ -127,6 +127,13 @@ SettingsListRow {
         collapseRequested()
     }
 
+    // A row that goes away (its network left the list) closes its details,
+    // so no connection, and no shown password, stays open in the manager.
+    Component.onDestruction: {
+        if (showingDetails && detailsManager !== null)
+            detailsManager.closeDetails()
+    }
+
     onExpandedChanged: {
         if (!expanded) {
             if (showingDetails && detailsManager !== null)
@@ -148,6 +155,13 @@ SettingsListRow {
             if (expanded && !showingDetails)
                 closePasswordBox()
         }
+
+        // Open details follow the connection: the address, router and
+        // adapter appear once it is connected and go when it is not. While a
+        // change of the details is applied, the manager reads them again itself.
+        if (showingDetails && detailsManager !== null && !detailsManager.applying
+            && (rowState === "connected" || rowState === "saved"))
+            detailsManager.reloadDetails()
     }
 
     Connections {

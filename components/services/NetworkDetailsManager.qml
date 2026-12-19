@@ -31,8 +31,9 @@ Item {
 
     // A command that has not answered by then is given up (seconds in the text).
     property int commandTimeoutMs: 15000
-    // Starting a connection can take longer (NetworkManager waits up to a minute).
-    property int activateTimeoutMs: 45000
+    // Starting a connection takes longer. nmcli itself gives up after
+    // NetworkSettings.UP_WAIT_SECONDS (40 s), so it always answers before this.
+    property int activateTimeoutMs: 50000
     // How long to wait after a change before checking the internet.
     property int checkDelayMs: 4000
 
@@ -57,6 +58,10 @@ Item {
 
     // True while a change that can cut the connection is being checked.
     property bool applying: false
+
+    // A change asked for while another was still being applied
+    // ({ uuid, changes, guard }); it is applied right after, not dropped.
+    property var pendingChange: null
 
     readonly property bool busy: root.job !== null || root.jobs.length > 0
 
@@ -287,7 +292,12 @@ Item {
         const token = ++root.detailsToken
         const known = root.connectionFor(uuid)
 
-        root.hidePassword()
+        // A password that is on show stays while its own connection is read again.
+        if (root.passwordUuid !== uuid)
+            root.hidePassword()
+
+        if (root.pendingChange !== null && root.pendingChange.uuid !== uuid)
+            root.pendingChange = null
 
         if (known === null || NetworkSettings.showCommand(uuid) === null) {
             root.details = { uuid: "", loading: false, found: false }
@@ -311,6 +321,8 @@ Item {
                 loading: false, found: data.profile !== null,
                 profile: data.profile, live: data.live, accessPoint: data.accessPoint
             }
+
+            root.runPending()
         }
 
         root.run(NetworkSettings.showCommand(uuid), null, shown => {
@@ -362,18 +374,38 @@ Item {
 
     function closeDetails() {
         root.detailsToken++
+        root.pendingChange = null
         root.hidePassword()
         root.details = { uuid: "", loading: false }
     }
 
-    // Reads the open connection again (after a change).
+    // Reads the open connection again (after a change, or when it connected
+    // or disconnected). Nothing happens if that panel was closed, or another
+    // one opened, in the meantime.
     function reloadDetails() {
         if (root.details.uuid === "")
             return
 
         const uuid = root.details.uuid
+        const token = root.detailsToken
 
-        root.refresh(() => root.openDetails(uuid))
+        root.refresh(() => {
+            if (token === root.detailsToken && root.details.uuid === uuid)
+                root.openDetails(uuid)
+        })
+    }
+
+    // Applies a change that waited for the one before it.
+    function runPending() {
+        const next = root.pendingChange
+
+        if (next === null || root.applying || root.details.loading === true)
+            return
+
+        root.pendingChange = null
+
+        if (next.uuid === root.details.uuid && root.details.found === true)
+            root.applyChanges(next.changes, next.guard)
     }
 
     // =================================
@@ -385,7 +417,7 @@ Item {
     function applyChanges(changes, guard) {
         const uuid = root.details.uuid
 
-        if (uuid === "" || root.applying)
+        if (uuid === "")
             return false
 
         const command = NetworkSettings.modifyCommand(uuid, root.details.kind, changes)
@@ -393,6 +425,20 @@ Item {
         if (command === null) {
             root.report("Check the values and try again.", true)
             return false
+        }
+
+        // Another change is still running (or the panel is being read again
+        // after it): this one follows it. Changes that wait are combined.
+        if (root.applying || root.details.loading === true) {
+            const before = root.pendingChange !== null && root.pendingChange.uuid === uuid ? root.pendingChange : null
+
+            root.pendingChange = {
+                uuid: uuid,
+                changes: Object.assign({}, before !== null ? before.changes : {}, changes),
+                guard: (before !== null && before.guard) || guard !== false
+            }
+
+            return true
         }
 
         const active = root.details.device !== ""
@@ -685,6 +731,7 @@ Item {
                     root.reportFailure(added, "Could not add the network.")
 
                 root.applying = false
+                root.runPending()
                 root.refresh()
                 return
             }
@@ -697,6 +744,7 @@ Item {
                 if (joined.ok) {
                     root.report("Connected to " + ssid + ".", false)
                     root.applying = false
+                    root.runPending()
                     root.refresh()
                     return
                 }
@@ -706,6 +754,7 @@ Item {
                 // Do not leave a connection that never worked.
                 root.run(NetworkSettings.deleteCommand(uuid), null, () => {
                     root.applying = false
+                    root.runPending()
                     root.refresh()
                 })
             }, root.activateTimeoutMs)
@@ -737,6 +786,7 @@ Item {
                 root.reportFailure(started, "The hotspot could not be started. The adapter may not support it.")
 
             root.applying = false
+            root.runPending()
             root.refresh()
         }, root.activateTimeoutMs)
     }
@@ -774,6 +824,7 @@ Item {
                 root.reportFailure(imported, "The file could not be imported.")
 
             root.applying = false
+            root.runPending()
             root.refresh()
         }, root.activateTimeoutMs)
     }

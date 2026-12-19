@@ -285,6 +285,7 @@ PREFS_PROPS
             }
         }
         function closeDetails() { log("close"); details = { uuid: "", loading: false } }
+        function reloadDetails() { log("reload") }
         function applyChanges(changes, guard) { log("apply:" + JSON.stringify(changes)); return true }
         function backToAutomatic() { log("auto"); return true }
         function showPassword(uuid) { log("show:" + uuid); passwordUuid = uuid; savedPassword = "hunter2-hunter2" }
@@ -983,6 +984,60 @@ PREFS_PROPS
             const stays = win.findItem(stage.rowOf("Office"), "IP address") !== null
             stage.office.word = "disconnected"
             return { ok: stays, detail: "" } } },
+        { name: "R30: open details are read again when the network connects or disconnects", wait: 60, run: () => {
+            netDetails.calls = []
+            stage.office.word = "connected"
+            stage.office.word = "disconnected"
+            const both = netDetails.count("reload") === 2
+            netDetails.applying = true
+            stage.office.word = "connected"
+            stage.office.word = "disconnected"
+            netDetails.applying = false
+            return { ok: both && netDetails.count("reload") === 2, detail: JSON.stringify(netDetails.calls) } } },
+        { name: "R30: a typed manual address stays when the panel is read again", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            win.findItem(row, "Configure IPv4").valueEdited("manual")
+            win.findItem(row, "Manual address").valueEdited("192.168.1.77")
+            netDetails.openDetails(netDetails.uOffice)
+            const field = win.findItem(row, "Manual address")
+            return { ok: field !== null && field.value === "192.168.1.77", detail: field ? field.value : "hidden" } } },
+        { name: "R30: a value that changed in storage is shown when the panel is read again", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            const d = netDetails.details
+            netDetails.details = Object.assign({}, d, { profile: Object.assign({}, d.profile, { ipv4Method: "manual", ipv4Address: "10.0.0.5" }) })
+            const field = win.findItem(row, "Manual address")
+            const shown = field !== null && field.value === "10.0.0.5"
+            netDetails.openDetails(netDetails.uOffice)
+            win.findItem(row, "Configure IPv4").valueEdited("auto")
+            return { ok: shown, detail: field ? field.value : "hidden" } } },
+        { name: "R30: a DNS provider that was not stored shows what is stored again", wait: 60, run: () => {
+            const row = stage.rowOf("Office")
+            const choice = win.findItem(row, "DNS servers")
+            const preset = choice.options[1].value
+            choice.valueEdited(preset)
+            const picked = choice.value === preset
+            netDetails.openDetails(netDetails.uOffice)
+            return { ok: picked && choice.value === "automatic", detail: preset + "/" + choice.value } } },
+        { name: "R30: the panel stays while its network briefly leaves the scan", wait: 60, run: () => {
+            win.pageItem.goneGraceMs = 300
+            netDetails.calls = []
+            connectivity.wifiNetworks = connectivity.wifiNetworks.filter(n => n !== stage.office)
+            return { ok: win.pageItem.expandedName === "Office" && netDetails.count("close") === 0, detail: win.pageItem.expandedName } } },
+        { name: "R30: it is back with the network", wait: 60, run: () => {
+            connectivity.wifiNetworks = connectivity.wifiNetworks.concat([stage.office])
+            return { ok: win.pageItem.expandedName === "Office" && win.findItem(stage.rowOf("Office"), "IP address") !== null && netDetails.count("close") === 0,
+                     detail: win.pageItem.expandedName } } },
+        { name: "R30: a network that stays gone closes its panel after a while", wait: 600, run: () => {
+            connectivity.wifiNetworks = connectivity.wifiNetworks.filter(n => n !== stage.office)
+            return { ok: true, detail: "" } } },
+        { name: "R30: a network that stays gone closes its panel after a while (check)", wait: 60, run: () => {
+            const closed = win.pageItem.expandedName === "" && netDetails.count("close") >= 1
+            connectivity.wifiNetworks = connectivity.wifiNetworks.concat([stage.office])
+            win.pageItem.goneGraceMs = 15000
+            return { ok: closed, detail: win.pageItem.expandedName + "/" + JSON.stringify(netDetails.calls) } } },
+        { name: "R30: reopening Office's details", wait: 80, run: () => {
+            const err = stage.press("Office", "Details")
+            return { ok: err === "" && win.findItem(stage.rowOf("Office"), "IP address") !== null, detail: err } } },
         { name: "Details: Hide details closes the panel", wait: 60, run: () => {
             netDetails.calls = []
             const err = stage.press("Office", "Hide details")
@@ -1071,6 +1126,17 @@ PREFS_PROPS
             const err = stage.press("enp1s0", "Details")
             return { ok: err === "" && netDetails.last("open:") === "open:" + netDetails.uWired && stage.has("DNS servers"), detail: err + JSON.stringify(netDetails.calls) } } },
         { name: "Network: Ethernet details have no private-address or password rows", run: () => ({ ok: !stage.has("Private Wi-Fi address") && !stage.has("Show password"), detail: "" }) },
+        { name: "R30: open Ethernet details are read again when the cable connects or disconnects", run: () => {
+            netDetails.calls = []
+            const dev = connectivity.wiredDevices[0]
+            dev.state = "disconnected"
+            dev.state = "connected"
+            const both = netDetails.count("reload") === 2
+            netDetails.applying = true
+            dev.state = "disconnected"
+            dev.state = "connected"
+            netDetails.applying = false
+            return { ok: both && netDetails.count("reload") === 2, detail: JSON.stringify(netDetails.calls) } } },
         { name: "Network: Hide details closes it", wait: 60, run: () => {
             const err = stage.press("enp1s0", "Hide details")
             return { ok: err === "" && netDetails.count("close") >= 1, detail: err } } },

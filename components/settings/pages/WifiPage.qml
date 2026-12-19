@@ -58,8 +58,26 @@ Column {
     }
 
     function syncNames() {
-        if (root.expandedName !== "" && root.hasName(root.expandedName))
-            return
+        if (root.expandedName !== "") {
+            if (root.hasName(root.expandedName)) {
+                goneTimer.stop()
+                return
+            }
+
+            // The open network left the list. A connection that restarts
+            // (a new address or a private Wi-Fi address) can vanish from the
+            // scan for a few seconds: keep its password box or details until
+            // it has been gone for a while.
+            if (!goneTimer.expired) {
+                if (!goneTimer.running)
+                    goneTimer.start()
+
+                return
+            }
+        }
+
+        goneTimer.stop()
+        goneTimer.expired = false
 
         const connected = root.names(root.groups.connected)
         const saved = root.names(root.groups.saved)
@@ -80,6 +98,24 @@ Column {
     function networkNamed(name) {
         const found = root.items.find(item => item.name === name)
         return found ? found.network : null
+    }
+
+    // How long an open network may be missing from the scan before its box
+    // or details close.
+    property int goneGraceMs: 15000
+
+    Timer {
+        id: goneTimer
+
+        property bool expired: false
+
+        interval: root.goneGraceMs
+        repeat: false
+
+        onTriggered: {
+            goneTimer.expired = true
+            root.syncNames()
+        }
     }
 
     onGroupsChanged: root.syncNames()

@@ -89,9 +89,23 @@ function findProfile(connections, kind, name, device) {
 
         if (onDevice.length > 0)
             return onDevice[0]
+
+        // An unplugged cable has no active profile. With only one saved
+        // Ethernet profile, that one is the cable's.
+        if (!name && list.length === 1)
+            return list[0]
     }
 
     var named = list.filter(function (c) { return c.name === name })
+
+    // NetworkManager names a second profile for the same network "Home 1",
+    // "Home 2" and so on; take one of those when no profile has the bare name.
+    if (named.length === 0 && kind === "wifi" && String(name || "") !== "") {
+        named = list.filter(function (c) {
+            var n = String(c.name)
+            return n.indexOf(name + " ") === 0 && /^\d{1,3}$/.test(n.slice(String(name).length + 1))
+        })
+    }
 
     if (named.length === 0)
         return null
@@ -713,8 +727,13 @@ function revertChanges(changes, before) {
     return any ? out : null
 }
 
+// How long nmcli waits for a connection to start (its own default is 90
+// seconds). NetworkDetailsManager gives up a little later than this, so nmcli
+// always answers first and never has to be stopped half-way.
+var UP_WAIT_SECONDS = 40
+
 function upCommand(uuid) {
-    return uuidOk(uuid) ? nm(["connection", "up", "uuid", String(uuid)]) : null
+    return uuidOk(uuid) ? nm(["-w", String(UP_WAIT_SECONDS), "connection", "up", "uuid", String(uuid)]) : null
 }
 
 function downCommand(uuid) {
@@ -738,7 +757,9 @@ function deviceShowCommand(device) {
 }
 
 function wifiListCommand(device) {
-    return deviceNameOk(device) ? nm(["-t", "-f", WIFI_LIST_FIELDS, "device", "wifi", "list", "ifname", String(device)]) : null
+    // --rescan no: the list NetworkManager already has is enough to find the
+    // access point in use; a scan would make the details wait seconds.
+    return deviceNameOk(device) ? nm(["-t", "-f", WIFI_LIST_FIELDS, "device", "wifi", "list", "--rescan", "no", "ifname", String(device)]) : null
 }
 
 // Interface names: letters, digits and . _ - : up to 15 characters, never
@@ -775,11 +796,14 @@ function addHiddenCommand(ssid, secured, device) {
 
 // Starts a connection with a password that is read from the first line of
 // standard input and handed to nmcli in a file that only this user can read.
-// The password never appears in a command line.
+// The password never appears in a command line, and the file is removed
+// also when the script is stopped.
 var PASSWORD_UP_SCRIPT =
-    "umask 077; f=$(mktemp) || exit 1; IFS= read -r line; " +
+    "umask 077; f=$(mktemp) || exit 1; " +
+    "trap 'rm -f \"$f\"' EXIT; trap 'exit 143' HUP INT TERM; " +
+    "IFS= read -r line; " +
     "printf '802-11-wireless-security.psk:%s\\n' \"$line\" > \"$f\"; " +
-    "nmcli connection up uuid \"$1\" passwd-file \"$f\"; rc=$?; rm -f \"$f\"; exit $rc"
+    "nmcli -w " + UP_WAIT_SECONDS + " connection up uuid \"$1\" passwd-file \"$f\""
 
 function upWithPasswordCommand(uuid) {
     return uuidOk(uuid) ? ["sh", "-c", PASSWORD_UP_SCRIPT, "dynoshell", String(uuid)] : null
@@ -799,7 +823,7 @@ function hotspotCommand(ssid, device) {
         return null
 
     // The password is made by nmcli itself.
-    return nm(["device", "wifi", "hotspot", "ifname", String(device), "con-name", HOTSPOT_NAME, "ssid", String(ssid)])
+    return nm(["-w", String(UP_WAIT_SECONDS), "device", "wifi", "hotspot", "ifname", String(device), "con-name", HOTSPOT_NAME, "ssid", String(ssid)])
 }
 
 function importCommand(kind, path) {

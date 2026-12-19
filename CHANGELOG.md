@@ -48,6 +48,26 @@ run on a live Hyprland session** (see `docs/RELEASE_REPORT.md` for exactly what 
   *Settings > Date & Time > Clock separator* switches back to `12:15`. Settings files written before this get the
   dot; nothing else in them changes.
 
+### Fixed (R30, Wi-Fi details and a system review)
+- A change made while another was still being applied is now applied right after it instead of being dropped without
+  a word. This happened for example when a Search domains or MTU field was left by pressing **Apply address**: the
+  field's change went first and the address change was lost.
+- Reading the details again (after a change, or when the network connects) can no longer reopen a panel that was
+  closed meanwhile, or replace another network's panel that was opened meanwhile.
+- What is being typed in the panel stays when it is read again: only fields whose stored value changed are refilled. A
+  DNS choice that could not be saved shows the stored one again.
+- Open details (Wi-Fi and Ethernet) are read again when the connection connects or disconnects, so the address,
+  router and adapter appear without closing and reopening the panel.
+- The panel no longer closes by itself when its network vanishes from the scan for a moment (a connection that
+  restarts with a new private address can). It closes once the network has been gone for 15 seconds.
+- A network row that goes away closes its details in the manager, so no shown password stays in memory.
+- Details open faster: reading the access point in use no longer starts a Wi-Fi scan (`--rescan no`).
+- Connecting has nmcli's own 40-second limit (`-w 40`), shorter than DynoShell's (50 s). Before, nmcli waited up to 90
+  seconds, so DynoShell gave up first, reported a failure and undid a change that was still being started. The
+  temporary password file of a join is now removed on every way out, also when the script is stopped.
+- A saved profile named "Home 1" (NetworkManager's name for a second profile) is found for the network "Home"; an
+  unplugged cable with one saved Ethernet profile shows that profile's details.
+
 ### Fixed (R29, Settings bugs)
 - Closing the Settings window now really ends what its page started: the open page is unloaded while the window is
   closed (and loaded again, on the same page, when it opens). Before, the shell hid the window around the page, so the
