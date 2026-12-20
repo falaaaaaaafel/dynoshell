@@ -277,6 +277,28 @@ function pagesInGroup(groupId) {
     return PAGES.filter(function (p) { return p.group === groupId })
 }
 
+// The pages in the order the sidebar shows them (group by group).
+function sidebarOrder() {
+    var order = []
+    GROUPS.forEach(function (g) {
+        pagesInGroup(g.id).forEach(function (p) { order.push(p.id) })
+    })
+    return order
+}
+
+// The page `delta` steps away from `id` in the sidebar, wrapping around
+// (keyboard: Ctrl+Page Down / Ctrl+Page Up).
+function neighbourPage(id, delta) {
+    var order = sidebarOrder()
+    if (order.length === 0) return ""
+
+    var at = order.indexOf(canonicalPage(id))
+    if (at < 0) at = 0
+
+    var step = Math.round(Number(delta) || 0)
+    return order[((at + step) % order.length + order.length) % order.length]
+}
+
 // A page id that exists: a current id stays, an old id maps to its new home,
 // anything else opens the first page.
 function canonicalPage(id) {

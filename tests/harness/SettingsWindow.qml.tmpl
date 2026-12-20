@@ -15,6 +15,7 @@ Item {
     signal finished()
     // A real mouse click at window coordinates (qt_runner.py sends it).
     signal clickRequested(real x, real y)
+    signal keyRequested(int key, int modifiers)
 
     QtObject {
         id: prefs
@@ -779,6 +780,31 @@ PREFS_PROPS
             const err = stage.press("Buds", "Hide details")
             const h = stage.rowOf("Buds").height
             return { ok: err === "" && Math.abs(h - stage.closedHeight) < 1, detail: err + h + " vs " + stage.closedHeight } } },
+        { name: "R39: the rows sit on rounded cards with lines between them", wait: 60, run: () => {
+            const shape = win.boxedLists.shape
+            const toggle = win.findItem(win.pageItem, "Visible to other devices")
+            const top = toggle.mapToItem(win.pageItem, 0, 0).y
+            const card = shape.cards.find(c => top >= c.y - 1 && top + toggle.height <= c.y + c.height + 1)
+            const section = win.findItem(win.pageItem, "Adapter")
+            const sTop = section.mapToItem(win.pageItem, 0, 0).y
+            const sectionOnCard = shape.cards.some(c => sTop + 4 > c.y && sTop < c.y + c.height)
+            return { ok: shape.cards.length >= 3 && card !== undefined && shape.lines.length >= 1 && !sectionOnCard,
+                     detail: JSON.stringify(shape) + " toggle@" + top } } },
+        { name: "R39: Ctrl+Page Down opens the next page of the sidebar", wait: 120, run: () => {
+            stage.keyRequested(Qt.Key_PageDown, Qt.ControlModifier)
+            return { ok: true, detail: "" } } },
+        { name: "R39: the next page is open; Ctrl+Page Up goes back", wait: 120, run: () => {
+            const next = win.currentPage
+            stage.keyRequested(Qt.Key_PageUp, Qt.ControlModifier)
+            return { ok: next === "network", detail: next } } },
+        { name: "R39: back on Bluetooth; Ctrl+F puts the cursor in the search box", wait: 60, run: () => {
+            const back = win.currentPage
+            stage.keyRequested(Qt.Key_F, Qt.ControlModifier)
+            return { ok: back === "bluetooth", detail: back } } },
+        { name: "R39: the search box has the cursor", run: () => {
+            const ok = stage.inputIn(win.searchBox).activeFocus === true
+            win.releaseTyping()
+            return { ok: ok, detail: "" } } },
         { name: "Bluetooth: Visible to other devices is passed on", run: () => {
             win.findItem(win.pageItem, "Visible to other devices").valueEdited(true)
             return { ok: connectivity.count("visible:true") === 1, detail: "" } } },
@@ -874,7 +900,7 @@ PREFS_PROPS
             win.searchBox.text = "weather"
             win.openResult(win.results[0])
             return { ok: win.currentPage === "weather", detail: win.currentPage } } },
-        { name: "search: the page starts scrolled to the top", wait: 200, run: () => ({ ok: win.pageView.contentY === 0, detail: "" + win.pageView.contentY }) },
+        { name: "search: the page starts scrolled to the top", wait: 200, run: () => ({ ok: win.pageView.contentY === -win.pageView.topMargin && win.pageView.topMargin > 0, detail: win.pageView.contentY + "/" + win.pageView.topMargin }) },
         { name: "search: the same page keeps working when the result is on it", wait: 300, run: () => {
             win.openPage("island")
             win.searchBox.text = "date spacing"

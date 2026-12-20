@@ -60,8 +60,12 @@ Item {
 
     // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
+
+    // Inner margin of the cards behind the page rows.
+    readonly property real boxedPadding: 14
     readonly property alias searchBox: searchField
     readonly property alias pageView: pageFlick
+    readonly property alias boxedLists: boxedLists
 
     readonly property var currentPageInfo: Catalog.page(root.currentPage)
 
@@ -141,9 +145,10 @@ Item {
             return
 
         const top = found.mapToItem(pageLoader.item, 0, 0).y
-        const limit = Math.max(0, pageFlick.contentHeight - pageFlick.height)
+        const first = -pageFlick.topMargin
+        const limit = Math.max(first, pageFlick.contentHeight - pageFlick.height + pageFlick.bottomMargin)
 
-        pageFlick.contentY = Math.max(0, Math.min(limit, top - 12))
+        pageFlick.contentY = Math.max(first, Math.min(limit, top - 12))
 
         spot.x = 0
         spot.y = top - 4
@@ -160,7 +165,7 @@ Item {
             return
         }
 
-        pageFlick.contentY = 0
+        pageFlick.contentY = -pageFlick.topMargin
 
         if (root.pendingTarget !== "")
             scrollTimer.restart()
@@ -187,6 +192,27 @@ Item {
         root.releaseTyping()
         searchField.clear()
         root.pageLive = false
+    }
+
+    // Keyboard: Ctrl+F searches; Ctrl+Page Down / Up and Ctrl+Tab /
+    // Ctrl+Shift+Tab go to the next / previous page of the sidebar. (Escape,
+    // which closes the window, is handled by the window that holds it.)
+    Shortcut {
+        sequence: "Ctrl+F"
+        enabled: root.open && root.visible
+        onActivated: searchField.focusField()
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+PgDown", "Ctrl+Tab"]
+        enabled: root.open && root.visible
+        onActivated: root.openPage(Catalog.neighbourPage(root.currentPage, 1))
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+PgUp", "Ctrl+Shift+Tab", "Ctrl+Backtab"]
+        enabled: root.open && root.visible
+        onActivated: root.openPage(Catalog.neighbourPage(root.currentPage, -1))
     }
 
     // Holds keyboard focus when no text field should (see releaseTyping).
@@ -638,26 +664,35 @@ Item {
         // MAIN HEADER
         // =================================
 
+        // Header bar, as in GNOME Settings: the page name centred over the
+        // page, its one-line summary under it, and a thin line below.
         Text {
+            id: pageTitle
+
             textFormat: Text.PlainText
-            x: root.mainContentX
-            y: 25
+            x: mainSurface.x + 52
+            y: root.innerInset + 14
+            width: mainSurface.width - 104
+
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
 
             text: root.currentPageInfo ? root.currentPageInfo.label : ""
 
             color: root.settings.popupColors.common.text
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 23
-            font.weight: Font.DemiBold
+            font.pixelSize: 15
+            font.weight: Font.Bold
         }
 
         Text {
             textFormat: Text.PlainText
-            x: root.mainContentX
-            y: 58
+            x: pageTitle.x
+            y: pageTitle.y + pageTitle.implicitHeight + 3
 
-            width: closeButton.x - root.mainContentX - 8
+            width: pageTitle.width
+            horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
 
             text: root.currentPageInfo ? root.currentPageInfo.subtitle : ""
@@ -666,6 +701,15 @@ Item {
 
             font.family: root.settings.fontFamily
             font.pixelSize: 10
+        }
+
+        Rectangle {
+            x: mainSurface.x
+            y: root.innerInset + 70
+            width: mainSurface.width
+            height: 1
+
+            color: root.settings.popupColors.common.surfaceContainerHigh
         }
 
         // =================================
@@ -726,7 +770,7 @@ Item {
             id: pageFlick
 
             x: root.mainContentX
-            y: 96
+            y: root.innerInset + 71
 
             width:
                 mainSurface.width
@@ -742,6 +786,10 @@ Item {
             contentWidth: width
             contentHeight: pageLoader.height
 
+            // Room above the first group and below the last one.
+            topMargin: 10
+            bottomMargin: 16
+
             boundsBehavior: Flickable.StopAtBounds
 
             // A click on empty page space ends typing in a text field, so
@@ -753,10 +801,25 @@ Item {
                 onPressed: root.releaseTyping()
             }
 
+            // GNOME-style cards behind the rows of the page.
+            SettingsBoxedLists {
+                id: boxedLists
+
+                x: pageLoader.x
+                width: pageLoader.width
+                height: pageLoader.height
+
+                settings: root.settings
+                page: pageLoader.item
+                padding: root.boxedPadding
+            }
+
             Loader {
                 id: pageLoader
 
-                width: pageFlick.width
+                // Inset so the cards behind the rows give them a margin.
+                x: root.boxedPadding
+                width: pageFlick.width - root.boxedPadding * 2
 
                 height:
                     item

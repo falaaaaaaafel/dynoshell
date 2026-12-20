@@ -160,4 +160,15 @@ for (const odd of ['\\', '(', '[', '*', '.*', 'a'.repeat(5000), '\u0000', '\ud83
 // A query is only ever matched, never run: results are plain data.
 check(() => assert.deepEqual(plain(Object.keys(m.search('volume')[0]).sort()), ['page', 'pageLabel', 'title', 'top']));
 
+// Keyboard page switching follows the sidebar and wraps.
+check(() => {
+    const order = m.sidebarOrder();
+    assert.equal(order.length, m.pageIds().length);
+    assert.equal(m.neighbourPage(order[0], 1), order[1]);
+    assert.equal(m.neighbourPage(order[0], -1), order[order.length - 1]);
+    assert.equal(m.neighbourPage(order[order.length - 1], 1), order[0]);
+    assert.equal(m.neighbourPage(order[2], 0), order[2]);
+});
+check(() => assert.equal(m.neighbourPage('no-such-page', 1), m.sidebarOrder()[1]));
+
 console.log(`ok   settings-catalog: ${cases} cases`);

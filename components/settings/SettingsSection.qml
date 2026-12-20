@@ -10,15 +10,15 @@ Item {
     property string description: ""
 
     width: parent ? parent.width : 360
-    implicitHeight: label.implicitHeight
-        + (note.visible ? note.implicitHeight + 8 : 0)
-        + 10
+    implicitHeight: label.y + label.implicitHeight
+        + (note.visible ? note.implicitHeight + 4 : 0)
+        + 2
     height: implicitHeight
 
     Text {
         id: label
 
-        y: 10
+        y: 12
         width: parent.width
 
         textFormat: Text.PlainText
@@ -27,8 +27,8 @@ Item {
         color: root.settings.popupColors.common.text
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 15
-        font.weight: Font.DemiBold
+        font.pixelSize: 13
+        font.weight: Font.Bold
         elide: Text.ElideRight
     }
 
