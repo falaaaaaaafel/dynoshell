@@ -953,6 +953,7 @@ PanelWindow {
             networkDetailsManager: networkDetailsBackend
             systemInfo: systemInfoBackend
             levelsService: levelsBackend
+            audioService: audioDevicesBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
@@ -1092,6 +1093,18 @@ PanelWindow {
         id: quickToggleBackend
 
         settings: appSettings
+    }
+
+    // =================================
+    // SOUND DEVICES (SETTINGS)
+    // =================================
+
+    // Output and input devices, microphone and app volumes for Settings >
+    // Sound & Display; runs only while that page is open.
+    AudioDevicesManager {
+        id: audioDevicesBackend
+
+        monitoring: panel.settingsWindowOpen && settingsWindow.levelsWanted
     }
 
     // =================================

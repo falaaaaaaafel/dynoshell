@@ -1,7 +1,13 @@
 import QtQuick
+import "../layout"
 
-// Pick one of a few options, shown as a row of buttons.
-// options: [{ value: "celsius", label: "Celsius" }, ...]
+// Pick one of a few options.
+// options: [{ value: "celsius", label: "Celsius", icon: "sun" }, ...]
+//
+// Up to three options show as a row of buttons; more than that (or with
+// `dropdown: true`) show as a dropdown menu, so long lists never fill the
+// page. `icon` (optional) puts an icon tile before the title; an option's
+// `icon` (optional) shows inside its button or menu row.
 Column {
     id: root
 
@@ -10,60 +16,186 @@ Column {
     required property var options
     required property string value
 
+    property string description: ""
+    property string icon: ""
+
+    // null = automatic (more than three options).
+    property var dropdown: null
+
+    readonly property bool usesDropdown:
+        root.dropdown === null
+        ? (root.options ? root.options.length > 3 : false)
+        : root.dropdown === true
+
+    // For tests.
+    readonly property alias dropdownItem: dropdownLoader.item
+
     signal valueEdited(string nextValue)
 
     width: parent ? parent.width : 360
     spacing: 8
 
-    Text {
-        textFormat: Text.PlainText
-        text: root.title
+    readonly property var colors: root.settings.popupColors.common
 
-        color: root.settings.popupColors.common.text
+    Item {
+        width: parent.width
+        height: Math.max(iconTile.visible ? iconTile.height : 0, titleColumn.implicitHeight)
 
-        font.family: root.settings.fontFamily
-        font.pixelSize: 12
-        font.weight: Font.Medium
+        visible: !root.usesDropdown
+
+        SettingsRowIcon {
+            id: iconTile
+
+            settings: root.settings
+            icon: root.icon
+
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Column {
+            id: titleColumn
+
+            anchors.left: iconTile.visible ? iconTile.right : parent.left
+            anchors.leftMargin: iconTile.visible ? 12 : 0
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing: 3
+
+            Text {
+                width: parent.width
+
+                textFormat: Text.PlainText
+                text: root.title
+
+                color: root.colors.text
+
+                font.family: root.settings.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.Medium
+
+                elide: Text.ElideRight
+            }
+
+            Text {
+                width: parent.width
+                visible: root.description !== ""
+
+                textFormat: Text.PlainText
+                text: root.description
+
+                color: root.colors.secondaryText
+                font.family: root.settings.fontFamily
+                font.pixelSize: 10
+
+                wrapMode: Text.WordWrap
+            }
+        }
     }
 
     Flow {
         width: parent.width
         spacing: 8
 
+        visible: !root.usesDropdown
+
         Repeater {
-            model: root.options
+            model: root.usesDropdown ? [] : root.options
 
             delegate: Rectangle {
+                id: option
+
                 required property var modelData
 
-                width: 96
+                readonly property bool selected: root.value === modelData.value
+                readonly property string optionIcon: modelData.icon || ""
+
+                width: Math.max(96, optionRow.implicitWidth + 24)
                 height: 34
 
                 radius: 10
 
-                color: root.value === modelData.value
-                    ? root.settings.popupColors.common.accentContainer
-                    : root.settings.popupColors.common.surfaceContainerHigh
+                color: option.selected
+                    ? root.colors.accentContainer
+                    : optionArea.containsMouse
+                        ? Qt.tint(root.colors.surfaceContainerHigh, root.colors.hover)
+                        : root.colors.surfaceContainerHigh
 
-                Text {
-                    textFormat: Text.PlainText
+                Behavior on color {
+                    enabled: root.settings.motion.global.motionEnabled
+                    ColorAnimation { duration: 140 }
+                }
+
+                Row {
+                    id: optionRow
+
                     anchors.centerIn: parent
+                    spacing: 6
 
-                    text: parent.modelData.label
+                    AdaptiveIcon {
+                        anchors.verticalCenter: parent.verticalCenter
 
-                    color: root.settings.popupColors.common.text
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 11
+                        width: 14
+                        height: 14
+                        visible: option.optionIcon !== ""
+
+                        settings: root.settings
+                        source: option.optionIcon !== ""
+                            ? root.settings.settingsIconSource(option.optionIcon)
+                            : ""
+                        tintColor: option.selected
+                            ? root.colors.textOnAccentContainer
+                            : root.colors.secondaryText
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        textFormat: Text.PlainText
+                        text: option.modelData.label
+
+                        color: option.selected
+                            ? root.colors.textOnAccentContainer
+                            : root.colors.text
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 11
+                        font.weight: option.selected ? Font.Medium : Font.Normal
+                    }
                 }
 
                 MouseArea {
+                    id: optionArea
+
                     anchors.fill: parent
 
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
-                    onClicked: root.valueEdited(parent.modelData.value)
+                    onClicked: root.valueEdited(option.modelData.value)
                 }
             }
+        }
+    }
+
+    Loader {
+        id: dropdownLoader
+
+        width: parent.width
+        active: root.usesDropdown
+        visible: active
+
+        sourceComponent: SettingsDropdown {
+            width: dropdownLoader.width
+
+            settings: root.settings
+            title: root.title
+            description: root.description
+            icon: root.icon
+            options: root.options
+            value: root.value
+
+            onValueEdited: next => root.valueEdited(next)
         }
     }
 }

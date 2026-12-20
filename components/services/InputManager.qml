@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/ClipboardRecording.js" as ClipboardRecording
 import "../data/Keybindings.js" as Keybindings
+import "../data/InputSettings.js" as InputSettings
 
 Item {
     id: root
@@ -302,6 +303,24 @@ Item {
         next[to] = code
 
         return applyLayouts(next, "Moving " + layoutTitle(code), "Layout order changed.")
+    }
+
+    // Moves a configured layout to place `index` (0 = first), in one change:
+    // where a dragged layout is dropped in Settings.
+    function moveKeyboardLayoutTo(layoutCode, index) {
+        const code = String(layoutCode).trim().toLowerCase()
+        const from = configuredLayouts.indexOf(code)
+        const target = Math.round(Number(index))
+
+        if (layoutConfigBusy || from < 0 || !isFinite(target)
+                || target < 0 || target >= configuredLayouts.length || target === from)
+            return false
+
+        return applyLayouts(
+            InputSettings.movedTo(configuredLayouts, from, target),
+            "Moving " + layoutTitle(code),
+            "Layout order changed."
+        )
     }
 
     function applyLayouts(nextLayouts, busyMessage, doneMessage) {

@@ -179,4 +179,16 @@ check(() => {
     assert.equal(e.mouseSpeed, 1);
 });
 
+// movedTo: drop an item at a new place.
+check(() => assert.deepEqual(plain(m.movedTo(['us', 'id', 'de', 'fr'], 0, 2)), ['id', 'de', 'us', 'fr']));
+check(() => assert.deepEqual(plain(m.movedTo(['us', 'id', 'de', 'fr'], 3, 0)), ['fr', 'us', 'id', 'de']));
+check(() => assert.deepEqual(plain(m.movedTo(['us', 'id', 'de'], 1, 1)), ['us', 'id', 'de']));
+// Past either end is clamped; a bad source changes nothing.
+check(() => assert.deepEqual(plain(m.movedTo(['us', 'id', 'de'], 0, 9)), ['id', 'de', 'us']));
+check(() => assert.deepEqual(plain(m.movedTo(['us', 'id', 'de'], 2, -4)), ['de', 'us', 'id']));
+check(() => assert.deepEqual(plain(m.movedTo(['us', 'id'], 5, 0)), ['us', 'id']));
+check(() => assert.deepEqual(plain(m.movedTo(undefined, 0, 1)), []));
+// The list passed in is not changed.
+check(() => { const list = ['us', 'id']; m.movedTo(list, 0, 1); assert.deepEqual(list, ['us', 'id']); });
+
 console.log(`ok   input-settings: ${cases} cases`);

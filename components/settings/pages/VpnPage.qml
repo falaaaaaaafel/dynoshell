@@ -70,6 +70,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "VPN connections"
+        icon: "vpn"
         description: "Private tunnels that NetworkManager has saved."
     }
 
@@ -201,6 +202,7 @@ Column {
         settings: root.settings
         visible: root.hasService && !root.unavailable
         heading: "Add a VPN"
+        icon: "import"
         description: "Import the file your VPN provider gave you."
     }
 
@@ -212,6 +214,7 @@ Column {
         visible: root.hasService && !root.unavailable
 
         title: "Configuration file"
+        icon: "file"
         description: "The full path of a WireGuard (.conf) or OpenVPN (.ovpn) file, for example /home/you/office.conf."
         placeholder: "/home/you/office.conf"
         maximumLength: 400
@@ -229,7 +232,7 @@ Column {
         visible: root.hasService && !root.unavailable
 
         title: "VPN type"
-
+        icon: "vpn"
         options: [
             { value: "wireguard", label: "WireGuard" },
             { value: "openvpn", label: "OpenVPN" }
@@ -245,6 +248,7 @@ Column {
         visible: root.hasService && !root.unavailable
 
         label: "Import VPN"
+        icon: "import"
         prominent: true
         enabled: root.hasService && !root.detailsManager.applying && NetworkSettings.vpnFileProblem(root.importPath) === ""
 

@@ -42,6 +42,10 @@ Item {
     // Volume and brightness (SystemLevelsManager) for the Sound & Display page.
     property var levelsService: null
 
+    // Output and input devices, the microphone and app volumes
+    // (AudioDevicesManager) for the same page; it runs while `levelsWanted`.
+    property var audioService: null
+
     property string appVersion: ""
     property string configDirectory: ""
 
@@ -131,6 +135,21 @@ Item {
         return null
     }
 
+    // Opens every folded SettingsExpander that holds `item`. True when one
+    // had to open.
+    function openExpandersAround(item) {
+        let opened = false
+
+        for (let p = item.parent; p && p !== pageLoader.item; p = p.parent) {
+            if (p.isSettingsExpander === true && !p.expanded) {
+                p.expanded = true
+                opened = true
+            }
+        }
+
+        return opened
+    }
+
     function scrollToPending() {
         const name = root.pendingTarget
 
@@ -143,6 +162,14 @@ Item {
 
         if (!found)
             return
+
+        // A result inside a folded group: open the group first and scroll once
+        // it has grown.
+        if (root.openExpandersAround(found)) {
+            root.pendingTarget = name
+            expandTimer.restart()
+            return
+        }
 
         const top = found.mapToItem(pageLoader.item, 0, 0).y
         const first = -pageFlick.topMargin
@@ -218,6 +245,16 @@ Item {
     // Holds keyboard focus when no text field should (see releaseTyping).
     Item {
         id: focusSink
+    }
+
+    // Waits for a folded group to finish opening (see openExpandersAround).
+    Timer {
+        id: expandTimer
+
+        interval: root.settings.motion.global.motionEnabled ? 260 : 30
+        repeat: false
+
+        onTriggered: root.scrollToPending()
     }
 
     // Waits one tick so the page has its final size before scrolling.
@@ -939,6 +976,7 @@ Item {
         SoundPage {
             settings: root.settings
             levelsService: root.levelsService
+            audioService: root.audioService
         }
     }
 

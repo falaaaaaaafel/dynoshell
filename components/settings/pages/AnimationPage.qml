@@ -15,14 +15,15 @@ Column {
         root.preferences.animationsEnabled && !root.preferences.reducedMotion
 
     readonly property var presets: [
-        { id: "snappy", label: "Snappy" },
-        { id: "smooth", label: "Smooth" },
-        { id: "gentle-spring", label: "Gentle spring" }
+        { id: "snappy", label: "Snappy", icon: "speed" },
+        { id: "smooth", label: "Smooth", icon: "wind" },
+        { id: "gentle-spring", label: "Gentle spring", icon: "leaf" }
     ]
 
     SettingsToggle {
         settings: root.settings
         title: "Enable animations"
+        icon: "animation"
         description: "Enable animated transitions throughout the shell."
 
         value: root.preferences.animationsEnabled
@@ -34,6 +35,7 @@ Column {
     SettingsToggle {
         settings: root.settings
         title: "Reduced motion"
+        icon: "eye"
         description: "Minimize animated movement."
 
         value: root.preferences.reducedMotion
@@ -45,6 +47,7 @@ Column {
     SettingsToggle {
         settings: root.settings
         title: "Low resource mode"
+        icon: "leaf"
         description: "Reduce visual effects and animation workload."
 
         value: root.preferences.lowResourceMode
@@ -57,6 +60,7 @@ Column {
         settings: root.settings
 
         title: "Animation speed"
+        icon: "speed"
         enabled: root.motionOn
 
         value: root.preferences.motionSpeed
@@ -71,58 +75,24 @@ Column {
             root.preferences.motionSpeed = value
     }
 
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
-        text: "Motion preset"
-        color: root.settings.popupColors.common.text
-        font.pixelSize: 12
-    }
+    SettingsChoice {
+        settings: root.settings
 
-    Flow {
-        width: parent.width
-        spacing: 8
+        title: "Motion preset"
+        description: "How movements start and settle."
+        icon: "animation"
 
         enabled: root.motionOn
         opacity: enabled ? 1 : 0.45
 
-        Repeater {
-            model: root.presets
+        options: root.presets.map(preset => ({
+            value: preset.id,
+            label: preset.label,
+            icon: preset.icon
+        }))
+        value: root.preferences.motionPreset
 
-            delegate: Rectangle {
-                required property var modelData
-
-                width: 125
-                height: 40
-
-                radius: 12
-
-                color:
-                    root.preferences.motionPreset === modelData.id
-                    ? root.settings.popupColors.common.accentContainer
-                    : root.settings.popupColors.common.surfaceContainerHigh
-
-                Text {
-                    textFormat: Text.PlainText
-                    font.family: root.settings.fontFamily
-                    anchors.centerIn: parent
-
-                    text: modelData.label
-
-                    color: root.settings.popupColors.common.text
-                    font.pixelSize: 10
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked:
-                        root.preferences.motionPreset = modelData.id
-                }
-            }
-        }
+        onValueEdited: next => root.preferences.motionPreset = next
     }
 
     // Older settings files can hold a preset that has no button here.

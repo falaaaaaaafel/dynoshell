@@ -57,6 +57,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Mouse"
+        icon: "mouse"
         description: "Only what you change here is sent to Hyprland. Everything else stays as your hyprland.lua says."
     }
 
@@ -65,6 +66,7 @@ Column {
         settings: root.settings
 
         title: "Mouse speed"
+        icon: "speed"
         description: "Left is slower, right is faster. Zero is Hyprland's normal speed."
 
         value: root.number("mouseSpeed", 0)
@@ -82,7 +84,7 @@ Column {
         settings: root.settings
 
         title: "Mouse acceleration"
-
+        icon: "cursor"
         options: [
             { value: "adaptive", label: "Adaptive" },
             { value: "flat", label: "Flat (none)" }
@@ -98,6 +100,7 @@ Column {
         settings: root.settings
 
         title: "Mouse scroll speed"
+        icon: "scroll"
         description: "How far one turn of the wheel scrolls."
 
         value: root.number("mouseScrollSpeed", 1)
@@ -116,6 +119,7 @@ Column {
         settings: root.settings
 
         title: "Natural scrolling (mouse)"
+        icon: "scroll"
         description: "Content follows the wheel, like on a phone."
 
         value: root.effective.mouseNaturalScroll === true
@@ -129,6 +133,7 @@ Column {
         settings: root.settings
 
         title: "Left-handed mouse"
+        icon: "swap"
         description: "Swap the left and right buttons."
 
         value: root.effective.mouseLeftHanded === true
@@ -142,7 +147,7 @@ Column {
         settings: root.settings
 
         title: "Focus follows mouse"
-
+        icon: "focus"
         options: [
             { value: "0", label: "Click to focus" },
             { value: "1", label: "Follow the mouse" }
@@ -158,6 +163,7 @@ Column {
         settings: root.settings
 
         label: "Reset mouse options"
+        icon: "reset"
         danger: true
 
         onClicked: root.inputOptionsManager.resetOptions(root.mouseOptions)
@@ -170,6 +176,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Touchpad"
+        icon: "touchpad"
     }
 
     SettingsToggle {
@@ -177,6 +184,7 @@ Column {
         settings: root.settings
 
         title: "Tap to click"
+        icon: "touchpad"
         description: "Tap the touchpad instead of pressing it."
 
         value: root.effective.touchpadTapToClick === true
@@ -190,6 +198,7 @@ Column {
         settings: root.settings
 
         title: "Tap and drag"
+        icon: "cursor"
         description: "Tap, then touch again and slide to drag."
 
         value: root.effective.touchpadTapAndDrag === true
@@ -203,6 +212,7 @@ Column {
         settings: root.settings
 
         title: "Natural scrolling (touchpad)"
+        icon: "scroll"
         description: "Content follows your fingers, like on a phone."
 
         value: root.effective.touchpadNaturalScroll === true
@@ -216,6 +226,7 @@ Column {
         settings: root.settings
 
         title: "Ignore touchpad while typing"
+        icon: "keyboard"
         description: "Stops the cursor from jumping when a palm brushes the touchpad."
 
         value: root.effective.touchpadDisableWhileTyping === true
@@ -224,47 +235,59 @@ Column {
             root.inputOptionsManager.setOption("touchpadDisableWhileTyping", nextValue)
     }
 
-    SettingsSlider {
+    // Less common touchpad options, folded away.
+    SettingsExpander {
         visible: root.hasOptions
         settings: root.settings
 
-        title: "Touchpad scroll speed"
+        title: "More touchpad options"
+        description: "Scroll speed, clicks by finger count and middle button."
+        icon: "touchpad"
 
-        value: root.number("touchpadScrollSpeed", 1)
-        minimum: 0.1
-        maximum: 5
-        stepSize: 0.1
-        decimals: 1
-        unit: "x"
+        SettingsSlider {
+            visible: root.hasOptions
+            settings: root.settings
 
-        onValueEdited: nextValue =>
-            root.inputOptionsManager.setOption("touchpadScrollSpeed", nextValue)
-    }
+            title: "Touchpad scroll speed"
+            icon: "speed"
+            value: root.number("touchpadScrollSpeed", 1)
+            minimum: 0.1
+            maximum: 5
+            stepSize: 0.1
+            decimals: 1
+            unit: "x"
 
-    SettingsToggle {
-        visible: root.hasOptions
-        settings: root.settings
+            onValueEdited: nextValue =>
+                root.inputOptionsManager.setOption("touchpadScrollSpeed", nextValue)
+        }
 
-        title: "Click by number of fingers"
-        description: "Two fingers right-click and three fingers middle-click, instead of pressing in the corners."
+        SettingsToggle {
+            visible: root.hasOptions
+            settings: root.settings
 
-        value: root.effective.touchpadClickFingers === true
+            title: "Click by number of fingers"
+            icon: "touchpad"
+            description: "Two fingers right-click and three fingers middle-click, instead of pressing in the corners."
 
-        onValueEdited: nextValue =>
-            root.inputOptionsManager.setOption("touchpadClickFingers", nextValue)
-    }
+            value: root.effective.touchpadClickFingers === true
 
-    SettingsToggle {
-        visible: root.hasOptions
-        settings: root.settings
+            onValueEdited: nextValue =>
+                root.inputOptionsManager.setOption("touchpadClickFingers", nextValue)
+        }
 
-        title: "Middle button emulation"
-        description: "Press the left and right buttons together to middle-click."
+        SettingsToggle {
+            visible: root.hasOptions
+            settings: root.settings
 
-        value: root.effective.touchpadMiddleEmulation === true
+            title: "Middle button emulation"
+            icon: "mouse"
+            description: "Press the left and right buttons together to middle-click."
 
-        onValueEdited: nextValue =>
-            root.inputOptionsManager.setOption("touchpadMiddleEmulation", nextValue)
+            value: root.effective.touchpadMiddleEmulation === true
+
+            onValueEdited: nextValue =>
+                root.inputOptionsManager.setOption("touchpadMiddleEmulation", nextValue)
+        }
     }
 
     Text {
@@ -289,6 +312,7 @@ Column {
         settings: root.settings
 
         label: "Reset touchpad options"
+        icon: "reset"
         danger: true
 
         onClicked: root.inputOptionsManager.resetOptions(root.touchpadOptions)

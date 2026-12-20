@@ -61,6 +61,14 @@ Item {
           run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.marks = stage.writes().length; stage.res = [mgr.moveKeyboardLayout("us", -1), mgr.moveKeyboardLayout("de", 1), mgr.moveKeyboardLayout("zz", 1)] },
           check: () => ({ ok: stage.res.every(r => r === false) && stage.writes().length === stage.marks, detail: JSON.stringify(stage.res) }) },
 
+        { label: "move to: a dragged layout lands at its new place in one write", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us", "id", "de", "fr"]; stage.marks = stage.writes().length; stage.res = [mgr.moveKeyboardLayoutTo("us", 2)] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('"id,de,us,fr"') >= 0 && stage.writes().length === stage.marks + 1 && mgr.layoutUpdateMessage.indexOf("Layout order changed.") === 0, detail: stage.file() }) },
+
+        { label: "move to: the same place, past the ends or an unknown layout is refused", wait: 100,
+          run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.marks = stage.writes().length; stage.res = [mgr.moveKeyboardLayoutTo("id", 1), mgr.moveKeyboardLayoutTo("us", 3), mgr.moveKeyboardLayoutTo("us", -1), mgr.moveKeyboardLayoutTo("zz", 0), mgr.moveKeyboardLayoutTo("us", "x")] },
+          check: () => ({ ok: stage.res.every(r => r === false) && stage.writes().length === stage.marks, detail: JSON.stringify(stage.res) }) },
+
         { label: "a second change while one is running is refused", wait: 300,
           run: () => { mgr.configuredLayouts = ["us", "id", "de"]; stage.res = [mgr.removeKeyboardLayout("de"), mgr.removeKeyboardLayout("id"), mgr.moveKeyboardLayout("us", 1)] },
           check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && stage.res[2] === false && stage.file().indexOf('"us,id"') >= 0, detail: JSON.stringify(stage.res) + stage.file() }) },

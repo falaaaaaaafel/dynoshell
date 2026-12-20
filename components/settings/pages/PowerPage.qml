@@ -24,6 +24,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Battery"
+        icon: "battery"
     }
 
     Text {
@@ -68,6 +69,7 @@ Column {
         visible: root.hasBattery
 
         label: "Status"
+        icon: "battery"
         value: root.hasBattery ? root.powerManager.batteryStatus : ""
     }
 
@@ -76,6 +78,7 @@ Column {
         visible: root.hasBattery
 
         label: "Time"
+        icon: "timer"
         value: root.hasBattery ? root.powerManager.batteryTimeText : ""
     }
 
@@ -84,6 +87,7 @@ Column {
         visible: root.hasBattery
 
         label: "Battery health"
+        icon: "heart"
         value: root.hasBattery ? root.powerManager.batteryHealthText : ""
     }
 
@@ -92,6 +96,7 @@ Column {
         visible: root.hasBattery
 
         label: "Energy"
+        icon: "bolt"
         value: root.hasBattery ? root.powerManager.batteryEnergyText : ""
     }
 
@@ -100,12 +105,14 @@ Column {
         visible: root.hasBattery
 
         label: "Power flow"
+        icon: "bolt"
         value: root.hasBattery ? root.powerManager.batteryRateText : ""
     }
 
     SettingsSection {
         settings: root.settings
         heading: "Performance"
+        icon: "speed"
     }
 
     SettingsChoice {
@@ -113,6 +120,7 @@ Column {
         visible: root.hasService && root.powerManager.activeMode !== "unknown"
 
         title: "Power mode"
+        icon: "power"
         options: root.hasService && root.powerManager.maxModeAvailable
             ? [
                 { value: "eco", label: "Power saver" },

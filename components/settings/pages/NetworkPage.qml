@@ -79,6 +79,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Internet"
+        icon: "network"
     }
 
     Text {
@@ -100,6 +101,7 @@ Column {
         visible: root.hasService
 
         label: "Internet status"
+        icon: "network"
         value: root.hasService ? Model.internetText(root.connectivityManager.internetState) : ""
     }
 
@@ -108,6 +110,7 @@ Column {
         visible: root.hasService && root.connectivityManager.canCheckInternet === true
 
         label: "Check again"
+        icon: "repeat"
 
         onClicked: root.connectivityManager.checkInternet()
     }
@@ -117,6 +120,7 @@ Column {
         visible: root.hasService
 
         title: "Airplane mode"
+        icon: "plane"
         description: "Turns Wi-Fi and Bluetooth off. Turning it off switches them both back on."
 
         value: root.hasService && root.connectivityManager.airplaneMode === true
@@ -129,6 +133,7 @@ Column {
         settings: root.settings
         visible: root.hasService
         heading: "Cable"
+        icon: "cable"
     }
 
     Text {

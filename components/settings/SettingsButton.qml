@@ -1,6 +1,8 @@
 import QtQuick
+import "../layout"
 
-// Pill button for settings actions. `danger` tints it with the error colour.
+// Pill button for settings actions. `danger` tints it with the error colour;
+// `icon` (optional, a Settings icon name) shows before the words.
 Rectangle {
     id: root
 
@@ -9,10 +11,11 @@ Rectangle {
 
     property bool danger: false
     property bool prominent: false
+    property string icon: ""
 
     signal clicked()
 
-    implicitWidth: labelText.implicitWidth + 28
+    implicitWidth: labelText.implicitWidth + 28 + (buttonIcon.visible ? buttonIcon.width + 6 : 0)
     implicitHeight: 34
 
     radius: height / 2
@@ -26,11 +29,28 @@ Rectangle {
 
     opacity: root.enabled ? 1 : 0.45
 
+    AdaptiveIcon {
+        id: buttonIcon
+
+        anchors.verticalCenter: parent.verticalCenter
+        x: (parent.width - labelText.implicitWidth - width - 6) / 2
+
+        width: 14
+        height: 14
+        visible: root.icon !== ""
+
+        settings: root.settings
+        source: visible ? root.settings.settingsIconSource(root.icon) : ""
+        tintColor: labelText.color
+    }
+
     Text {
         textFormat: Text.PlainText
         id: labelText
 
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.horizontalCenter: buttonIcon.visible ? undefined : parent.horizontalCenter
+        x: buttonIcon.visible ? buttonIcon.x + buttonIcon.width + 6 : 0
 
         text: root.label
 

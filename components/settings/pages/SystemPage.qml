@@ -38,6 +38,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "This computer"
+        icon: "system"
     }
 
     Text {
@@ -73,6 +74,7 @@ Column {
         visible: root.hasService
 
         label: "Device name"
+        icon: "system"
         value: root.field("hostname")
     }
 
@@ -81,6 +83,7 @@ Column {
         visible: root.hasService
 
         label: "Operating system"
+        icon: "logo"
         value: root.field("os")
     }
 
@@ -89,6 +92,7 @@ Column {
         visible: root.hasService
 
         label: "Kernel"
+        icon: "layers"
         value: root.field("kernel")
     }
 
@@ -97,6 +101,7 @@ Column {
         visible: root.hasService
 
         label: "Session"
+        icon: "user"
         value: root.joined("session", "session_type", " on ")
     }
 
@@ -105,6 +110,7 @@ Column {
         visible: root.hasService
 
         label: "Processor"
+        icon: "cpu"
         value: root.field("cpu") === ""
             ? ""
             : root.field("cpu") + (root.field("cpu_threads") !== "" ? " (" + root.field("cpu_threads") + " threads)" : "")
@@ -115,6 +121,7 @@ Column {
         visible: root.hasService
 
         label: "Graphics"
+        icon: "display"
         value: root.field("gpu")
     }
 
@@ -123,6 +130,7 @@ Column {
         visible: root.hasService
 
         label: "Memory"
+        icon: "memory"
         value: root.hasService ? root.systemInfo.memoryText : ""
     }
 
@@ -131,6 +139,7 @@ Column {
         visible: root.hasService
 
         label: "Storage"
+        icon: "storage"
         value: root.hasService ? root.systemInfo.diskText : ""
     }
 
@@ -139,6 +148,7 @@ Column {
         visible: root.hasService
 
         label: "Uptime"
+        icon: "clock"
         value: root.hasService ? root.systemInfo.uptimeText : ""
     }
 

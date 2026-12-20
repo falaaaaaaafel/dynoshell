@@ -33,6 +33,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Banners"
+        icon: "banner"
         description: "Notifications appear as banners from the Island."
     }
 
@@ -40,6 +41,7 @@ Column {
         settings: root.settings
 
         title: "Hide Mako's own banners"
+        icon: "banner"
         description: "Stops each notification appearing twice. Needs the dynoshell mode in your Mako config (docs/MAKO.md)."
 
         value: root.preferences.notificationSuppressDaemonBanners
@@ -121,12 +123,14 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Quiet hours"
+        icon: "dnd"
     }
 
     SettingsToggle {
         settings: root.settings
 
         title: "Do Not Disturb schedule"
+        icon: "dnd"
         description: "Turn Do Not Disturb on and off automatically. Do Not Disturb you switched on yourself is left alone when the window ends."
 
         value: root.preferences.dndScheduleEnabled
@@ -139,6 +143,7 @@ Column {
         settings: root.settings
 
         title: "Schedule starts at"
+        icon: "clock"
         description: "24-hour time, e.g. 22:00."
         placeholder: "22:00"
         maximumLength: 5
@@ -160,6 +165,7 @@ Column {
         settings: root.settings
 
         title: "Schedule ends at"
+        icon: "clock"
         description: "If this is earlier than the start, the window crosses midnight."
         placeholder: "07:00"
         maximumLength: 5
@@ -180,6 +186,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Muted apps"
+        icon: "muted"
         description: "A muted app raises no banner. Its notifications are still kept in the list."
         visible: root.notificationManager !== null
     }

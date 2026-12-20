@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 
 // A read-only line: a label on the left and its value on the right
 // ("Kernel   6.12.1"). The value wraps when it is long.
@@ -10,16 +11,35 @@ Item {
 
     property string value: ""
 
+    // Optional Settings icon name, shown small before the label.
+    property string icon: ""
+
     width: parent ? parent.width : 360
     implicitHeight: Math.max(labelText.implicitHeight, valueText.implicitHeight) + 18
     height: implicitHeight
 
-    Text {
-        id: labelText
+    AdaptiveIcon {
+        id: labelIcon
 
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(170, parent.width * 0.4)
+
+        width: 15
+        height: 15
+        visible: root.icon !== ""
+
+        settings: root.settings
+        source: visible ? root.settings.settingsIconSource(root.icon) : ""
+        tintColor: root.settings.popupColors.common.secondaryText
+    }
+
+    Text {
+        id: labelText
+
+        anchors.left: labelIcon.visible ? labelIcon.right : parent.left
+        anchors.leftMargin: labelIcon.visible ? 10 : 0
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.min(170, parent.width * 0.4) - (labelIcon.visible ? labelIcon.width + 10 : 0)
 
         textFormat: Text.PlainText
         text: root.label

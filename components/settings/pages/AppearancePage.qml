@@ -13,56 +13,27 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
-        text: "Appearance mode"
-        color: root.settings.popupColors.common.text
-        font.pixelSize: 12
+    SettingsChoice {
+        settings: root.settings
+
+        title: "Appearance mode"
+        description: "Dark or light surfaces for the Island, popups and this window."
+        icon: "palette"
+
+        options: [
+            { value: "dark", label: "Dark", icon: "moon" },
+            { value: "light", label: "Light", icon: "sun" }
+        ]
+        value: root.preferences.appearanceMode
+
+        onValueEdited: next => root.preferences.appearanceMode = next
     }
 
-    Flow {
-        width: parent.width
-        spacing: 8
-
-        Repeater {
-            model: ["dark", "light"]
-
-            delegate: Rectangle {
-                width: 130
-                height: 42
-
-                radius: 12
-
-                color:
-                    root.preferences.appearanceMode === modelData
-                    ? root.settings.popupColors.common.accentContainer
-                    : root.settings.popupColors.common.surfaceContainerHigh
-
-                Text {
-                    textFormat: Text.PlainText
-                    font.family: root.settings.fontFamily
-                    anchors.centerIn: parent
-
-                    text:
-                        modelData === "dark"
-                        ? "Dark"
-                        : "Light"
-
-                    color: root.settings.popupColors.common.text
-                    font.pixelSize: 11
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked:
-                        root.preferences.appearanceMode = modelData
-                }
-            }
-        }
+    SettingsSection {
+        settings: root.settings
+        heading: "Colours"
+        description: "The accent is the colour of switches, sliders, highlights and the Island's accents."
+        icon: "palette"
     }
 
     Text {
@@ -71,6 +42,7 @@ Column {
         text: "Accent theme"
         color: root.settings.popupColors.common.text
         font.pixelSize: 12
+        font.weight: Font.Medium
     }
 
     Flow {
@@ -81,7 +53,11 @@ Column {
             model: PaletteCatalog.getThemeList()
 
             delegate: Rectangle {
+                id: themeCard
+
                 required property var modelData
+
+                readonly property bool chosen: root.preferences.accentThemeId === modelData.id
 
                 width: 174
                 height: 54
@@ -89,9 +65,33 @@ Column {
                 radius: 13
 
                 color:
-                    root.preferences.accentThemeId === modelData.id
+                    themeCard.chosen
                     ? root.settings.popupColors.common.accentContainer
-                    : root.settings.popupColors.common.surfaceContainerHigh
+                    : themeArea.containsMouse
+                      ? Qt.tint(root.settings.popupColors.common.surfaceContainerHigh, root.settings.popupColors.common.hover)
+                      : root.settings.popupColors.common.surfaceContainerHigh
+
+                border.width: themeCard.chosen ? 1 : 0
+                border.color: root.settings.popupColors.common.accent
+
+                Behavior on color {
+                    enabled: root.settings.motion.global.motionEnabled
+                    ColorAnimation { duration: 140 }
+                }
+
+                AdaptiveIcon {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    width: 14
+                    height: 14
+                    visible: themeCard.chosen
+
+                    settings: root.settings
+                    source: root.settings.settingsIconSource("check")
+                    tintColor: root.settings.popupColors.common.textOnAccentContainer
+                }
 
                 Row {
                     anchors.fill: parent
@@ -126,8 +126,11 @@ Column {
                 }
 
                 MouseArea {
+                    id: themeArea
+
                     anchors.fill: parent
 
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
 
                     onClicked:
@@ -140,12 +143,14 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Media colours"
+        icon: "media"
     }
 
     SettingsToggle {
         settings: root.settings
 
         title: "Colours from the artwork"
+        icon: "artwork"
         description: "While a track is playing, the system accent follows the colour of its cover. It returns to your accent theme when nothing plays."
 
         value: root.preferences.mediaAccentEnabled
@@ -154,98 +159,31 @@ Column {
             root.preferences.mediaAccentEnabled = value
     }
 
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
-        text: "Operating System Logo"
-
-        color: root.settings.popupColors.common.text
-        font.pixelSize: 12
-        font.weight: Font.Medium
+    SettingsSection {
+        settings: root.settings
+        heading: "Island identity"
+        icon: "island"
     }
 
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
-        width: parent.width
+    // A long list of systems: a dropdown with each logo instead of a grid of
+    // every logo on the page.
+    SettingsDropdown {
+        settings: root.settings
 
-        text: "Choose the operating system identity displayed on the DynoShell island."
+        title: "Operating System Logo"
+        description: "The logo shown on the DynoShell island."
+        icon: "logo"
 
-        color: root.settings.popupColors.common.secondaryText
-        font.pixelSize: 10
-        wrapMode: Text.WordWrap
-    }
+        maxListHeight: 340
 
-    Flow {
-        width: parent.width
-        spacing: 10
+        options: OsLogoCatalog.entries.map(entry => ({
+            value: entry.id,
+            label: entry.label,
+            icon: root.settings.osLogoSourceFor(entry.id),
+            tint: true
+        }))
+        value: OsLogoCatalog.canonicalId(root.preferences.osLogoId)
 
-        Repeater {
-            model: OsLogoCatalog.entries
-
-            delegate: Rectangle {
-                required property var modelData
-
-                width: 116
-                height: 92
-
-                radius: 12
-
-                color:
-                    OsLogoCatalog.canonicalId(root.preferences.osLogoId) === modelData.id
-                    ? root.settings.popupColors.common.accentContainer
-                    : root.settings.popupColors.common.surfaceContainerHigh
-
-                border.width:
-                    OsLogoCatalog.canonicalId(root.preferences.osLogoId) === modelData.id ? 1 : 0
-
-                border.color:
-                    root.settings.popupColors.common.accent
-
-                AdaptiveIcon {
-                    anchors.top: parent.top
-                    anchors.topMargin: 8
-                    anchors.horizontalCenter: parent.horizontalCenter
-
-                    settings: root.settings
-                    tintColor: root.settings.popupColors.common.text
-
-                    width: 34
-                    height: 34
-
-                    source:
-                        root.settings.osLogoSourceFor(modelData.id)
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    font.family: root.settings.fontFamily
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 8
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-
-                    width: parent.width - 8
-
-                    text: modelData.label
-
-                    horizontalAlignment: Text.AlignHCenter
-
-                    color: root.settings.popupColors.common.text
-
-                    font.pixelSize: 9
-                    elide: Text.ElideRight
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked:
-                        root.preferences.osLogoId = modelData.id
-                }
-            }
-        }
+        onValueEdited: next => root.preferences.osLogoId = next
     }
 }

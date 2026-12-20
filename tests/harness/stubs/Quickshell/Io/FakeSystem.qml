@@ -26,6 +26,34 @@ QtObject {
     // What `pactl list short sources` / `source-outputs` print (PrivacyManager tests).
     property string pactlSources: ""
     property string pactlRecorders: ""
+    // A fake sound server for `pactl --format=json ...` (AudioDevicesManager):
+    // { defaultSink, defaultSource, sinks: [{ index, name, description, volume, mute }],
+    //   sources: [... monitor: true for a monitor], streams: [{ index, app, volume, mute }] }.
+    property var audio: null
+    property int audioExit: 0                // non-zero: every JSON read fails
+    property string audioError: ""
+    function audioVolume(percent) { return { "front-left": { value: 0, value_percent: percent + "%", db: "" } } }
+    function audioJson(what) {
+        if (what === "info")
+            return JSON.stringify({ server_name: "fake", default_sink_name: audio.defaultSink, default_source_name: audio.defaultSource })
+        if (what === "sinks" || what === "sources")
+            return JSON.stringify(audio[what].map(d => ({ index: d.index, name: d.name, description: d.description, mute: d.mute === true,
+                volume: audioVolume(d.volume), monitor_source: d.monitor ? "of-a-sink" : "", properties: d.properties || {} })))
+        if (what === "sink-inputs")
+            return JSON.stringify(audio.streams.map(st => ({ index: st.index, sink: 0, corked: false, mute: st.mute === true,
+                volume: audioVolume(st.volume), properties: { "application.name": st.app } })))
+        return "[]"
+    }
+    function audioSet(cmd) {
+        const find = (list, key) => list.find(d => d.name === key || String(d.index) === key)
+        const verb = cmd[1], key = String(cmd[2]), arg = String(cmd[3])
+        if (verb === "set-default-sink") audio.defaultSink = key
+        else if (verb === "set-default-source") audio.defaultSource = key
+        else if (verb === "set-sink-volume" || verb === "set-source-volume") { const d = find(audio[verb === "set-sink-volume" ? "sinks" : "sources"], key); if (d) d.volume = parseInt(arg) }
+        else if (verb === "set-sink-mute" || verb === "set-source-mute") { const d = find(audio[verb === "set-sink-mute" ? "sinks" : "sources"], key); if (d) d.mute = arg === "1" }
+        else if (verb === "set-sink-input-volume") { const d = find(audio.streams, key); if (d) d.volume = parseInt(arg) }
+        else if (verb === "set-sink-input-mute") { const d = find(audio.streams, key); if (d) d.mute = arg === "1" }
+    }
 
     // Hyprland model (KeybindingsManager tests): `hyprctl eval` runs Lua text;
     // only hl.bind / hl.unbind are understood. hyprBinds: key text -> [commands].
@@ -123,6 +151,7 @@ QtObject {
 
     function reset() {
         pactlBroken = false; pactlSources = ""; pactlRecorders = ""
+        audio = null; audioExit = 0; audioError = ""
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
@@ -206,6 +235,13 @@ QtObject {
             finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
         } else if (cmd[0] === "makoctl" && cmd[1] === "list") {
             finish(proc, 0, notificationsJson)
+        } else if (cmd[0] === "pactl" && cmd[1] === "--format=json") {
+            if (audioExit !== 0 || audio === null)
+                finish(proc, audioExit !== 0 ? audioExit : 1, "", audioError !== "" ? audioError : "Connection failure: Connection refused\n")
+            else
+                finish(proc, 0, audioJson(cmd[2] === "info" ? "info" : String(cmd[3])))
+        } else if (cmd[0] === "pactl" && String(cmd[1]).indexOf("set-") === 0) {
+            finishSet(proc, () => { if (audio) audioSet(cmd) })
         } else if (cmd[0] === "pactl" && cmd[1] === "list") {
             finish(proc, pactlBroken ? 1 : 0, cmd[3] === "sources" ? pactlSources : pactlRecorders)
         } else if (cmd[0] === "pactl" && pactlBroken) {

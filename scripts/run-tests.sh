@@ -57,7 +57,7 @@ done
 if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "harness: popup scenarios" python3 -I tests/harness/run.py --python "$QTPY"
 
-    for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts network_details lock_screen privacy workspace; do
+    for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts network_details lock_screen privacy workspace audio_devices; do
         run "service: $service" python3 -I "tests/harness/${service}_service_test.py" --python "$QTPY"
     done
 

@@ -94,6 +94,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Adapter"
+        icon: "system"
     }
 
     Text {
@@ -117,6 +118,7 @@ Column {
         visible: root.adapterPresent
 
         title: "Bluetooth"
+        icon: "bluetooth"
         description: root.adapterPresent && root.connectivityManager.bluetoothAdapterName !== ""
             ? "Turn the adapter \"" + root.connectivityManager.bluetoothAdapterName + "\" on or off."
             : "Turn the adapter on or off."
@@ -132,6 +134,7 @@ Column {
         visible: root.radioOn
 
         title: "Visible to other devices"
+        icon: "eye"
         description: "Lets nearby devices find this computer while you pair them."
 
         value: root.hasService && root.connectivityManager.bluetoothDiscoverable === true
@@ -145,6 +148,7 @@ Column {
         visible: root.radioOn
 
         label: "Scan for devices"
+        icon: "search"
         enabled: !root.scanning
 
         onClicked: root.startScan()
@@ -169,6 +173,7 @@ Column {
         settings: root.settings
         visible: root.connectedKeys.length > 0
         heading: "Connected devices"
+        icon: "check"
     }
 
     Column {
@@ -195,6 +200,7 @@ Column {
         settings: root.settings
         visible: root.pairedKeys.length > 0
         heading: "Paired devices"
+        icon: "shield"
         description: "Devices you have set up before."
     }
 
@@ -222,6 +228,7 @@ Column {
         settings: root.settings
         visible: root.radioOn
         heading: "Nearby devices"
+        icon: "search"
         description: "Pairing works for devices that need no PIN code."
     }
 
