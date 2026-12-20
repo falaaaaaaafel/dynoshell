@@ -33,16 +33,32 @@ QtObject {
     property var audio: null
     property int audioExit: 0                // non-zero: every JSON read fails
     property string audioError: ""
+    property int audioCardsExit: 0               // non-zero: `list cards` fails (an old pactl)
+    // `systemctl --user is-active pipewire pipewire-pulse wireplumber` words,
+    // and what `restart` turns them into; /proc/asound/cards.
+    property string audioServices: "active\nactive\nactive\n"
+    property int audioRestarts: 0
+    property var audioAfterRestart: null          // the sound server after a restart
+    property int paplayExit: 0
+    property int parecordExit: 124                // `timeout` ends the recording
     function audioVolume(percent) { return { "front-left": { value: 0, value_percent: percent + "%", db: "" } } }
     function audioJson(what) {
         if (what === "info")
             return JSON.stringify({ server_name: "fake", default_sink_name: audio.defaultSink, default_source_name: audio.defaultSource })
         if (what === "sinks" || what === "sources")
             return JSON.stringify(audio[what].map(d => ({ index: d.index, name: d.name, description: d.description, mute: d.mute === true,
-                volume: audioVolume(d.volume), monitor_source: d.monitor ? "of-a-sink" : "", properties: d.properties || {} })))
+                volume: audioVolume(d.volume), monitor_source: d.monitor ? "of-a-sink" : "", properties: d.properties || {},
+                channel_map: d.channelMap || "front-left,front-right", balance: d.balance || 0,
+                ports: (d.ports || []).map(p => ({ name: p.name, description: p.description, type: "Speaker", priority: 0,
+                    availability_group: "", availability: p.unplugged ? "not available" : "available" })),
+                active_port: d.activePort || null })))
         if (what === "sink-inputs")
-            return JSON.stringify(audio.streams.map(st => ({ index: st.index, sink: 0, corked: false, mute: st.mute === true,
+            return JSON.stringify(audio.streams.map(st => ({ index: st.index, sink: st.sink || 0, corked: false, mute: st.mute === true,
                 volume: audioVolume(st.volume), properties: { "application.name": st.app } })))
+        if (what === "cards")
+            return audioCardsExit !== 0 ? "" : JSON.stringify((audio.cards || []).map(c => ({ index: c.index, name: c.name, driver: "fake",
+                owner_module: null, properties: { "device.description": c.description }, profiles: c.profiles,
+                active_profile: c.active, ports: {} })))
         return "[]"
     }
     function audioSet(cmd) {
@@ -54,6 +70,17 @@ QtObject {
         else if (verb === "set-sink-mute" || verb === "set-source-mute") { const d = find(audio[verb === "set-sink-mute" ? "sinks" : "sources"], key); if (d) d.mute = arg === "1" }
         else if (verb === "set-sink-input-volume") { const d = find(audio.streams, key); if (d) d.volume = parseInt(arg) }
         else if (verb === "set-sink-input-mute") { const d = find(audio.streams, key); if (d) d.mute = arg === "1" }
+        else if (verb === "set-sink-port" || verb === "set-source-port") { const d = find(audio[verb === "set-sink-port" ? "sinks" : "sources"], key); if (d) d.activePort = arg }
+        else if (verb === "set-card-profile") {
+            const c = (audio.cards || []).find(x => x.name === key)
+            if (!c) return
+            c.active = arg
+            // A profile with outputs brings the card's output instead of the dummy.
+            if (c.profiles[arg] && c.profiles[arg].sinks > 0 && c.sink) {
+                audio.sinks = audio.sinks.filter(d => d.name !== "auto_null").concat([c.sink])
+                audio.defaultSink = c.sink.name
+            }
+        }
     }
 
     // Hyprland model (KeybindingsManager tests): `hyprctl eval` runs Lua text;
@@ -127,6 +154,10 @@ QtObject {
 
     function evalLua(lua) {
         hyprEvals = hyprEvals.concat([lua])
+        if (lua.indexOf("hl.monitor(") >= 0) {
+            lua.split("\n").forEach(line => applyMonitorLua(line))
+            return ""
+        }
         let m = /^hl\.unbind\("([^"]*)"\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
@@ -159,6 +190,54 @@ QtObject {
         }
         return ""
     }
+
+    // Hyprland's monitors (DisplayManager tests): `hyprctl -j monitors all`
+    // entries; hl.monitor({...}) lines change them like Hyprland would.
+    property var hyprMonitors: []
+    property int hyprMonitorsExit: 0
+    function applyMonitorLua(line) {
+        const out = /output = "([^"]+)"/.exec(line)
+        if (!out)
+            return
+        const mon = hyprMonitors.find(x => x.name === out[1])
+        if (!mon)
+            return
+        const field = (name, quoted) => {
+            const r = quoted ? new RegExp(name + ' = "([^"]*)"').exec(line) : new RegExp(name + " = (-?[0-9]+|true|false)").exec(line)
+            return r ? r[1] : null
+        }
+        if (field("disabled") === "true") { mon.disabled = true; return }
+        mon.disabled = false
+        const mode = field("mode", true)
+        if (mode && mode !== "preferred") {
+            const p = /^(\d+)x(\d+)(?:@([\d.]+))?$/.exec(mode)
+            if (p) { mon.width = Number(p[1]); mon.height = Number(p[2]); if (p[3]) mon.refreshRate = Number(p[3]) }
+        }
+        const pos = field("position", true)
+        if (pos && pos !== "auto") { const p = pos.split("x"); mon.x = Number(p[0]); mon.y = Number(p[1]) }
+        const scale = field("scale", true)
+        if (scale && scale !== "auto") mon.scale = Number(scale)
+        if (field("transform") !== null) mon.transform = Number(field("transform"))
+        if (field("vrr") !== null) mon.vrr = Number(field("vrr")) > 0
+        if (field("bitdepth") !== null) mon.currentFormat = field("bitdepth") === "10" ? "XRGB2101010" : "XRGB8888"
+        const mirror = field("mirror", true)
+        if (mirror !== null) mon.mirrorOf = mirror === "" ? "none" : mirror
+        hyprMonitors = hyprMonitors.slice()
+    }
+
+    // Night light: whether hyprsunset is running (`pgrep -x hyprsunset`),
+    // the user's own one, and what its socket received.
+    property bool sunsetRunning: false
+    property var sunsetCalls: []
+    property string sunsetReply: "ok"
+    property bool sunsetInstalled: true
+    function sunsetProcs() { return longRunning.filter(p => p.command[0] === "hyprsunset") }
+
+    // Wallpaper: what `find` lists, and the wallpaper programs running
+    // (`pgrep -l -x`, `pkill -x`).
+    property string findOutput: ""
+    property int findExit: 0
+    property var wallpaperTools: []
 
     // Hyprland changes submap and announces it on its event socket.
     function setSubmap(name) {
@@ -260,7 +339,9 @@ QtObject {
 
     function reset() {
         pactlBroken = false; pactlSources = ""; pactlRecorders = ""
-        audio = null; audioExit = 0; audioError = ""
+        hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; wallpaperTools = []
+        audio = null; audioExit = 0; audioError = ""; audioCardsExit = 0; audioServices = "active\nactive\nactive\n"
+        audioRestarts = 0; audioAfterRestart = null; paplayExit = 0; parecordExit = 124
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
@@ -323,6 +404,26 @@ QtObject {
                 return
             }
             finish(proc, hyprExit, hyprReply + "\n")
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "-j" && cmd[2] === "monitors") {
+            finish(proc, hyprMonitorsExit, hyprMonitorsExit === 0 ? JSON.stringify(hyprMonitors) : "", hyprMonitorsExit === 0 ? "" : "HYPRLAND_INSTANCE_SIGNATURE was not set!\n")
+        } else if (cmd[0] === "find") {
+            finish(proc, findExit, findOutput, findExit !== 0 ? "find: '" + cmd[1] + "': No such file or directory\n" : "")
+        } else if (cmd[0] === "pgrep" && cmd[1] === "-l") {
+            finish(proc, wallpaperTools.length > 0 ? 0 : 1, wallpaperTools.map((n, i) => (100 + i) + " " + n).join("\n") + "\n")
+        } else if (cmd[0] === "pkill" && cmd[1] === "-x") {
+            const was = wallpaperTools.length
+            wallpaperTools = wallpaperTools.filter(n => n !== cmd[2])
+            finish(proc, wallpaperTools.length < was ? 0 : 1, "")
+        } else if (cmd[0] === "pgrep" && cmd[2] === "hyprsunset") {
+            finish(proc, sunsetRunning ? 0 : 1, sunsetRunning ? "4242\n" : "")
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "hyprsunset") {
+            sunsetCalls = sunsetCalls.concat([cmd.slice(2).join(" ")])
+            finish(proc, 0, sunsetReply + "\n")
+        } else if (cmd[0] === "hyprsunset") {
+            if (!sunsetInstalled)
+                finish(proc, 127, "", "")
+            else
+                longRunning.push(proc)
         } else if (cmd[0] === "hyprctl" && cmd[1] === "-j" && cmd[2] === "binds") {
             if (hyprBindsHang)
                 return
@@ -364,6 +465,18 @@ QtObject {
                 finish(proc, audioExit !== 0 ? audioExit : 1, "", audioError !== "" ? audioError : "Connection failure: Connection refused\n")
             else
                 finish(proc, 0, audioJson(cmd[2] === "info" ? "info" : String(cmd[3])))
+        } else if (cmd[0] === "pactl" && cmd[1] === "move-sink-input") {
+            finishSet(proc, () => { if (audio) { const st = audio.streams.find(x => String(x.index) === String(cmd[2])); const d = audio.sinks.find(x => x.name === cmd[3]); if (st && d) st.sink = d.index } })
+        } else if (cmd[0] === "systemctl" && cmd[1] === "--user" && cmd[2] === "is-active") {
+            finish(proc, audioServices.indexOf("inactive") >= 0 || audioServices.indexOf("failed") >= 0 ? 3 : 0, audioServices)
+        } else if (cmd[0] === "systemctl" && cmd[1] === "--user" && cmd[2] === "restart") {
+            finish(proc, 0, "", "", () => { audioRestarts++; audioServices = "active\nactive\nactive\n"; audioExit = 0; if (audioAfterRestart) audio = audioAfterRestart })
+        } else if (cmd[0] === "cat" && cmd[1] === "/proc/asound/cards") {
+            finish(proc, files[cmd[1]] === undefined ? 1 : 0, files[cmd[1]] || "")
+        } else if (cmd[0] === "paplay") {
+            finish(proc, paplayExit, "", paplayExit !== 0 ? "Connection failure: Connection refused\n" : "")
+        } else if (cmd[0] === "timeout" && cmd[4] === "parecord") {
+            finish(proc, parecordExit, "", parecordExit !== 124 && parecordExit !== 0 ? "Stream error: No such entity\n" : "")
         } else if (cmd[0] === "pactl" && String(cmd[1]).indexOf("set-") === 0) {
             finishSet(proc, () => { if (audio) audioSet(cmd) })
         } else if (cmd[0] === "pactl" && cmd[1] === "list") {

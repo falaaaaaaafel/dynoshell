@@ -41,12 +41,21 @@ Item {
     property var powerManager: null
     property var systemInfo: null
 
-    // Volume and brightness (SystemLevelsManager) for the Sound & Display page.
+    // Volume and brightness (SystemLevelsManager) for the Sound and Display pages.
     property var levelsService: null
 
     // Output and input devices, the microphone and app volumes
-    // (AudioDevicesManager) for the same page; it runs while `levelsWanted`.
+    // (AudioDevicesManager) for the Sound page; it runs while `soundWanted`.
     property var audioService: null
+
+    // Monitors (DisplayManager, runs while `displayWanted`) and the night
+    // light (NightLightManager) for the Display page.
+    property var displayManager: null
+    property var nightLight: null
+
+    // The wallpaper's pictures and slideshow (WallpaperManager) for the
+    // Wallpaper page; it lists the folder while `wallpaperWanted`.
+    property var wallpaperManager: null
 
     property string appVersion: ""
     property string configDirectory: ""
@@ -62,7 +71,10 @@ Item {
 
     // True while the page that needs live volume and brightness is open, so
     // the shell watches them only then.
-    readonly property bool levelsWanted: root.pageLive && root.currentPage === "sound"
+    readonly property bool levelsWanted: root.pageLive && (root.currentPage === "sound" || root.currentPage === "display")
+    readonly property bool soundWanted: root.pageLive && root.currentPage === "sound"
+    readonly property bool displayWanted: root.pageLive && root.currentPage === "display"
+    readonly property bool wallpaperWanted: root.pageLive && root.currentPage === "wallpaper"
 
     // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
@@ -927,9 +939,11 @@ Item {
 
     readonly property var pageComponents: ({
         appearance: appearancePage,
+        wallpaper: wallpaperPage,
         island: islandPage,
         popups: popupPage,
         sound: soundPage,
+        display: displayPage,
         notifications: notificationsPage,
         controlcentre: controlCentrePage,
         keyboard: keyboardPage,
@@ -983,6 +997,29 @@ Item {
             settings: root.settings
             levelsService: root.levelsService
             audioService: root.audioService
+        }
+    }
+
+    Component {
+        id: wallpaperPage
+
+        WallpaperPage {
+            settings: root.settings
+            preferences: root.preferences
+            wallpaperManager: root.wallpaperManager
+        }
+    }
+
+    Component {
+        id: displayPage
+
+        DisplayPage {
+            settings: root.settings
+            preferences: root.preferences
+            levelsService: root.levelsService
+            displayManager: root.displayManager
+            nightLight: root.nightLight
+            configDirectory: root.configDirectory
         }
     }
 

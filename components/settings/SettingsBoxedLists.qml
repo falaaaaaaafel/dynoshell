@@ -36,6 +36,10 @@ Item {
                 && item.children.every(c => !c.visible || c.width <= 0 || c.height <= 0))
             return "plain"
 
+        // A notice that draws its own box (a problem banner).
+        if (item.boxedByItself === true)
+            return "plain"
+
         // A page shown inside another (Keyboard shows the Shortcuts page)
         // that boxes its own rows gets no card around all of it.
         if (item.item && item.item.drawsOwnRows === true)

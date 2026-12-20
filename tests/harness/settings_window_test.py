@@ -61,7 +61,7 @@ def main() -> int:
         subprocess.run([sys.executable, "-I", str(HERE / "gen_mocks.py"), str(PROJECT), str(work / "mocks")],
                        check=True, stdout=subprocess.DEVNULL)
         template = (HERE / "SettingsWindow.qml.tmpl").read_text()
-        qml = template.replace("PREFS_PROPS", preference_lines()).replace("PAGE_IDS", json.dumps(ids)) \
+        qml = template.replace("PICTURES_DIR", str(PROJECT / "docs" / "images")).replace("PREFS_PROPS", preference_lines()).replace("PAGE_IDS", json.dumps(ids)) \
             .replace("ENTRY_TITLES", json.dumps([{"page": e["page"], "title": e["title"], "top": e.get("top", False)} for e in info["entries"]]))
         (work / "Test.qml").write_text(qml)
         proc = subprocess.run(

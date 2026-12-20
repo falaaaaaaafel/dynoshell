@@ -1,0 +1,291 @@
+import QtQuick
+import ".."
+import "../../wallpaper"
+import "../../data/Wallpaper.js" as Wallpaper
+
+// Settings > Wallpaper: DynoShell draws the wallpaper itself (off by
+// default). A preview, the pictures of a folder, one picture for every
+// display or one per display, how it is fitted, a colour behind it, dimming,
+// a slideshow, and a warning when another wallpaper program draws too.
+Column {
+    id: root
+
+    required property var settings
+    property var preferences: null
+    // WallpaperManager, or null when the window runs without it.
+    property var wallpaperManager: null
+
+    width: parent ? parent.width : 400
+    spacing: 18
+
+    readonly property bool usable: root.preferences !== null && root.wallpaperManager !== null
+    readonly property bool on: root.usable && root.preferences.wallpaperEnabled
+    readonly property var screens: root.usable ? root.wallpaperManager.screenNames : []
+
+    // "" = every display, else a screen name.
+    property string target: ""
+    readonly property string previewScreen: root.target !== "" ? root.target : (root.screens[0] || "")
+    readonly property string currentPath: !root.usable ? ""
+        : root.target !== "" ? root.wallpaperManager.pathFor(root.target)
+        : root.preferences.wallpaperPath
+
+    function choose(path) {
+        const p = Wallpaper.cleanPath(path)
+        if (p === "")
+            return
+        if (root.target === "") {
+            root.preferences.wallpaperPath = p
+            root.wallpaperManager.slideshowPath = ""
+        } else {
+            root.preferences.wallpaperPerMonitorJson = Wallpaper.withScreen(root.wallpaperManager.perScreen, root.target, p)
+        }
+    }
+
+    Text {
+        visible: !root.usable
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "The wallpaper is not available in this window."
+        color: root.settings.popupColors.common.secondaryText
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+    }
+
+    SettingsToggle {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Draw the wallpaper"
+        icon: "wallpaper"
+        description: "DynoShell draws the wallpaper itself, behind every window. Off leaves it to your own wallpaper program."
+
+        value: root.on
+
+        onValueEdited: on => root.preferences.wallpaperEnabled = on
+    }
+
+    // Another wallpaper program draws at the same time.
+    SettingsBanner {
+        settings: root.settings
+        visible: root.on && root.wallpaperManager.others.length > 0
+
+        heading: root.usable ? root.wallpaperManager.others.join(" and ") + " also draws a wallpaper" : ""
+        detail: "Both draw at the same time, so either one may cover the other. Stop it here, and remove the line that starts it from hyprland.lua so it does not come back at the next login."
+        actionLabel: root.usable && root.wallpaperManager.others.length > 0 ? "Stop " + root.wallpaperManager.others[0] : ""
+
+        onActionClicked: root.wallpaperManager.stopOther(root.wallpaperManager.others[0])
+    }
+
+    // =================================
+    // PICTURE
+    // =================================
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.usable
+        heading: "Picture"
+        icon: "artwork"
+    }
+
+    Rectangle {
+        id: preview
+
+        // Drawn as a small screen; not a setting row.
+        readonly property bool boxedByItself: true
+        property string title: "Preview"
+
+        visible: root.usable
+        width: parent.width
+        height: 200
+        radius: 14
+        color: root.settings.popupColors.common.surfaceContainer
+        border.width: 1
+        border.color: root.settings.popupColors.common.outlineVariant
+
+        Rectangle {
+            id: screenFrame
+
+            anchors.centerIn: parent
+            height: parent.height - 28
+            width: Math.round(height * 16 / 10)
+            radius: 8
+            color: "black"
+            clip: true
+
+            WallpaperView {
+                anchors.fill: parent
+                anchors.margins: 3
+
+                path: root.on || root.currentPath !== "" ? root.currentPath : ""
+                fillName: root.usable ? root.preferences.wallpaperFill : "fill"
+                backgroundColor: root.usable ? root.preferences.wallpaperColor : "#101014"
+                dim: root.usable ? root.preferences.wallpaperDim : 0
+                animate: false
+            }
+        }
+
+        Text {
+            anchors.centerIn: screenFrame
+            visible: root.currentPath === ""
+            textFormat: Text.PlainText
+            text: "No picture chosen"
+            color: "#B0FFFFFF"
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+    }
+
+    SettingsDropdown {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Set the picture for"
+        icon: "display"
+        description: "One picture for every display, or a different one for each."
+
+        options: [{ value: "", label: "Every display" }].concat(root.screens.map(name => ({ value: name, label: name })))
+        value: root.target
+
+        onValueEdited: next => root.target = next
+    }
+
+    SettingsTextField {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Picture folder"
+        icon: "file"
+        description: "The pictures in this folder are shown below and used by the slideshow."
+        placeholder: "~/Pictures/Wallpapers"
+        maximumLength: 512
+
+        value: root.usable ? root.preferences.wallpaperFolder : ""
+        problem: root.usable ? root.wallpaperManager.listProblem : ""
+
+        onValueEdited: next => root.preferences.wallpaperFolder = next.trim()
+    }
+
+    WallpaperGrid {
+        settings: root.settings
+        visible: root.usable && root.wallpaperManager.images.length > 0
+
+        title: "Pictures"
+        images: root.usable ? root.wallpaperManager.images : []
+        current: root.currentPath
+
+        onPicked: path => root.choose(path)
+    }
+
+    SettingsTextField {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Picture file"
+        icon: "artwork"
+        description: "Or type the full path of one picture."
+        placeholder: "~/Pictures/Wallpapers/forest.jpg"
+        maximumLength: 1024
+
+        value: root.currentPath
+        problem: value !== "" && Wallpaper.cleanPath(value) === "" && Wallpaper.expandHome(value, root.wallpaperManager ? root.wallpaperManager.home : "") === ""
+            ? "Use a full path, for example ~/Pictures/forest.jpg." : ""
+
+        onValueEdited: next => root.choose(Wallpaper.expandHome(next, root.wallpaperManager.home))
+    }
+
+    Row {
+        visible: root.usable && root.target !== "" && root.wallpaperManager.perScreen[root.target] !== undefined
+        spacing: 8
+
+        SettingsButton {
+            settings: root.settings
+            label: "Use the common picture here"
+            icon: "reset"
+
+            onClicked: root.preferences.wallpaperPerMonitorJson = Wallpaper.withScreen(root.wallpaperManager.perScreen, root.target, "")
+        }
+    }
+
+    // =================================
+    // LOOK
+    // =================================
+
+    SettingsSection {
+        settings: root.settings
+        visible: root.usable
+        heading: "Look"
+        icon: "appearance"
+    }
+
+    SettingsDropdown {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Picture position"
+        icon: "size"
+
+        options: Wallpaper.FILL_OPTIONS
+        value: root.usable ? root.preferences.wallpaperFill : "fill"
+
+        onValueEdited: next => root.preferences.wallpaperFill = next
+    }
+
+    SettingsTextField {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Background colour"
+        icon: "palette"
+        description: "Shown around a picture that does not fill the screen, and when there is none. #RRGGBB."
+        placeholder: "#101014"
+        maximumLength: 7
+
+        value: root.usable ? root.preferences.wallpaperColor : ""
+        problem: /^#[0-9A-Fa-f]{6}$/.test(value) ? "" : "Use #RRGGBB, for example #101014."
+
+        onValueEdited: next => { if (/^#[0-9A-Fa-f]{6}$/.test(next.trim())) root.preferences.wallpaperColor = next.trim() }
+    }
+
+    SettingsSlider {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Dim the wallpaper"
+        icon: "brightness"
+        description: "Darker makes windows and text stand out."
+
+        value: root.usable ? Math.round(root.preferences.wallpaperDim * 100) : 0
+        minimum: 0
+        maximum: 60
+        stepSize: 5
+        unit: " %"
+
+        onValueEdited: value => root.preferences.wallpaperDim = Math.round(value) / 100
+    }
+
+    SettingsDropdown {
+        settings: root.settings
+        visible: root.usable
+
+        title: "Change the picture"
+        icon: "timer"
+        description: "A slideshow of the folder's pictures, in name order."
+
+        options: Wallpaper.SLIDESHOW_OPTIONS
+        value: root.usable ? String(root.preferences.wallpaperSlideshowMinutes) : "0"
+
+        onValueEdited: next => root.preferences.wallpaperSlideshowMinutes = Number(next)
+    }
+
+    Text {
+        visible: root.usable
+        width: parent.width
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        text: "The picture is decoded once, at the size of the screen, and then costs nothing: no timer runs unless the slideshow is on."
+        color: root.settings.popupColors.common.secondaryText
+        font.family: root.settings.fontFamily
+        font.pixelSize: 10
+    }
+}

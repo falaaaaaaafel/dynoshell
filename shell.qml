@@ -11,6 +11,7 @@ import "components/theme"
 import "components/popup"
 import "components/notifications"
 import "components/lock"
+import "components/wallpaper"
 import "components/data/IpcRoutes.js" as IpcRoutes
 
 
@@ -465,6 +466,24 @@ PanelWindow {
             property string keybindingsJson: "{}"
             property string inputOptionsJson: "{}"
 
+            // Settings > Display: changed monitors (output -> rule) and the night light.
+            property string displaySettingsJson: "{}"
+            property bool nightLightEnabled: false
+            property string nightLightMode: "always"
+            property string nightLightFrom: "20:00"
+            property string nightLightTo: "07:00"
+            property int nightLightTemperature: 4000
+
+            // Settings > Wallpaper: drawn by DynoShell when enabled (off by default).
+            property bool wallpaperEnabled: false
+            property string wallpaperPath: ""
+            property string wallpaperFolder: ""
+            property string wallpaperFill: "fill"
+            property string wallpaperColor: "#101014"
+            property int wallpaperSlideshowMinutes: 0
+            property real wallpaperDim: 0
+            property string wallpaperPerMonitorJson: "{}"
+
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
             property bool keyboardLayoutPerWindow: false
@@ -506,6 +525,55 @@ PanelWindow {
 
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
+    }
+
+    DisplayManager {
+        id: displayBackend
+
+        rulesText: userPreferences.displaySettingsJson
+        configDirectory: panel.configDirectory
+        monitoring: panel.settingsWindowOpen && settingsWindow.displayWanted
+
+        // Only once the config directory exists (see configPrepare).
+        ready: preferencesFile.path !== ""
+
+        onRulesEdited: text =>
+            userPreferences.displaySettingsJson = text
+    }
+
+    // =================================
+    // WALLPAPER
+    // =================================
+
+    // Off by default; while off no window, picture or timer exists.
+    WallpaperManager {
+        id: wallpaperBackend
+
+        turnedOn: userPreferences.wallpaperEnabled
+        path: userPreferences.wallpaperPath
+        folder: userPreferences.wallpaperFolder
+        slideshowMinutes: userPreferences.wallpaperSlideshowMinutes
+        perScreenText: userPreferences.wallpaperPerMonitorJson
+        browsing: panel.settingsWindowOpen && settingsWindow.wallpaperWanted
+    }
+
+    WallpaperLayer {
+        turnedOn: userPreferences.wallpaperEnabled
+        manager: wallpaperBackend
+        fillName: userPreferences.wallpaperFill
+        backgroundColor: userPreferences.wallpaperColor
+        dim: userPreferences.wallpaperDim
+        animate: appSettings.motion.global.motionEnabled
+    }
+
+    NightLightManager {
+        id: nightLightBackend
+
+        turnedOn: userPreferences.nightLightEnabled
+        mode: userPreferences.nightLightMode
+        from: userPreferences.nightLightFrom
+        to: userPreferences.nightLightTo
+        temperature: userPreferences.nightLightTemperature
     }
 
     ConfigManager {
@@ -971,6 +1039,9 @@ PanelWindow {
             systemInfo: systemInfoBackend
             levelsService: levelsBackend
             audioService: audioDevicesBackend
+            displayManager: displayBackend
+            nightLight: nightLightBackend
+            wallpaperManager: wallpaperBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
@@ -1121,7 +1192,7 @@ PanelWindow {
     AudioDevicesManager {
         id: audioDevicesBackend
 
-        monitoring: panel.settingsWindowOpen && settingsWindow.levelsWanted
+        monitoring: panel.settingsWindowOpen && settingsWindow.soundWanted
     }
 
     // =================================

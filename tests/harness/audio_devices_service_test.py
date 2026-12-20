@@ -5,7 +5,10 @@ usage: audio_devices_service_test.py [--python PY]
 What this proves: devices, microphone and apps are read only while the page is open, once per burst of
 `pactl subscribe` events; the default output and input, microphone level and mute and each app's volume
 and mute are set with safe arguments, slider drags are coalesced, monitors are not microphones, an old or
-missing pactl is explained, and a dying pactl subscribe is given up. It does not prove what PipeWire prints."""
+missing pactl is explained, and a dying pactl subscribe is given up. Also: output volume, mute, port and
+balance (a volume change keeps the balance), moving an app to another output, the test sound, the
+microphone test (recorded, played back, removed), and the Dummy Output diagnosis with its fixes (turn a
+card on, restart the user's PipeWire services), read only when there is no real output. It does not prove what PipeWire prints."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +23,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 12
+EXPECTED_CHECKS = 29
+# Warnings the failure steps cause on purpose; each must appear exactly once.
+EXPECTED_WARNINGS = ("[Audio] Test sound failed:", "[Audio] Microphone test failed:")
 
 
 def main() -> int:
@@ -50,6 +55,12 @@ def main() -> int:
             gave_up += 1
         elif line.startswith(("W|", "C|", "E|", "F|")):
             warnings.append(line)
+    for expected in EXPECTED_WARNINGS:
+        seen = [w for w in warnings if expected in w]
+        if len(seen) != 1:
+            print(f"FAIL: the warning {expected!r} was logged {len(seen)} times, expected once")
+            return 1
+    warnings = [w for w in warnings if not any(e in w for e in EXPECTED_WARNINGS)]
 
     problems = [f"{c['label']} ({c['detail']})" for c in checks if not c["ok"]]
     if len(checks) != EXPECTED_CHECKS:

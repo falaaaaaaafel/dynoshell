@@ -13,7 +13,9 @@ as [TESTING.md](TESTING.md) says.
 - **one** instance of every shared service (`PowerManager`, `InputManager`, `SystemInfoManager`,
   `CommandManager`, `ApplicationManager`, `ConnectivityManager`, `MediaManager`, `SystemActionsManager`,
   `NotificationManager`, `QuickToggleManager`, `ControlCentreManager`, `ConfigManager`, `KeybindingsManager`,
-  `IdleTransientManager`, `PrivacyManager`, `WorkspaceManager`, `AudioDevicesManager`),
+  `IdleTransientManager`, `PrivacyManager`, `WorkspaceManager`, `AudioDevicesManager`, `DisplayManager`,
+  `NightLightManager`, `WallpaperManager`) and the `WallpaperLayer` (one background window per screen, only while
+  the wallpaper is on),
 - the persisted preferences (`FileView` + `JsonAdapter` writing `settings.json`),
 - `panel.activePopup`: a single string naming the open popup, which is why at most one popup is open at a time.
 
@@ -77,7 +79,10 @@ visual component starts a process.
 | `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload. While a Settings field listens it puts Hyprland into the empty `dynoshell-capture` submap (Hyprland's `submap` event says when it really entered or left), reads the person's own binds with `hyprctl -j binds` and keeps a clash in `pending` until the person confirms |
 | `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
 | `PrivacyManager` | Microphone-in-use flag for the red privacy dot: follows `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then reads `pactl list short sources` and `source-outputs` (`PrivacyIndicators.js`, monitor sources ignored); never polls. The orange recording dot comes from `QuickToggleManager.recordingActive` |
-| `AudioDevicesManager` | Output and input devices, the microphone's level and mute and each app's volume for Settings > Sound & Display. Runs only while that page is open: `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then one read of `pactl --format=json info`, `list sinks`, `list sources`, `list sink-inputs` (`AudioDevices.js`; monitor sources and event sounds left out). Changes are argument lists (`set-default-sink`, `set-source-volume`, `set-sink-input-mute`...), one at a time, with only the newest value of a slider waiting; unsafe names and indexes give no command. An old pactl without JSON (before PulseAudio 16) or no pactl is reported on the page; never polls |
+| `AudioDevicesManager` | Settings > Sound. Runs only while that page is open: `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then one read of `pactl --format=json info`, `list sinks`, `list sources`, `list sink-inputs`, `list cards` (`AudioDevices.js`; monitor sources and event sounds left out). Output and input devices with their ports, volume and left/right balance (kept together: a volume change on a balanced output sends both levels), each app's volume, mute and output, the cards' profiles. When only PipeWire's "Dummy Output" is left it finds out why, once (`systemctl --user is-active pipewire wireplumber pipewire-pulse`, `/proc/asound/cards`, the cards' profiles: card off, no driver, service down...) and offers the fix (turn the card's profile on, or `systemctl --user restart` of the three). Test sound (`paplay` of a bundled file) and a 3-second microphone test (`parecord` under `timeout`, played back, then the file is removed). Changes are argument lists, one at a time, with only the newest value of a slider waiting; unsafe names and indexes give no command; never polls |
+| `DisplayManager` | Settings > Display. Reads `hyprctl -j monitors all` once when the page opens and again on monitor events while it is open (`Displays.js`). A change (mode, rate, scale, rotation, position, VRR, 10-bit, mirror, on/off) is one `hl.monitor({...})` through `hyprctl eval`; a risky one shows *Keep these settings?* and is undone after 15 s without an answer. Kept settings are stored in `displaySettingsJson` and written to `monitors.lua` in the config folder (the user may `dofile` it); they are applied again when the shell starts and after Hyprland reloads its config. Never edits `hyprland.lua` |
+| `NightLightManager` | Night light through `hyprsunset`: when it is turned on, a running hyprsunset (the user's own) is driven over its IPC (`hyprctl hyprsunset temperature`/`identity`); otherwise DynoShell starts its own and stops it when turned off. A schedule is one timer to the next start or end (at most 10 minutes, as timers do not count during suspend). Nothing runs while it is off |
+| `WallpaperManager` | Settings > Wallpaper and the wallpaper windows (`Wallpaper.js`): which picture each screen shows (its own, the slideshow's or the common one), the folder's pictures (one `find -maxdepth 1` when the page opens or the slideshow starts), the slideshow (one timer, only while on), and other wallpaper programs (`pgrep -l -x swww-daemon awww-daemon hyprpaper swaybg mpvpaper wpaperd`, once; *Stop* is `pkill -x` of that name only). `WallpaperView` decodes a picture once, in the background, at no more than the screen's pixels, uncached, and fades a new one in over the old one |
 | `WorkspaceManager` | Workspaces for the pill module and the switch badge (`Workspaces.js`): Quickshell's Hyprland connection (`Hyprland.workspaces`, `focusedWorkspace`), events only; workspaces without windows and special ones are left out, shown only with 2 or more; `activate(id)` switches |
 | `SystemMetricsManager` | Live CPU, load, temperature, swap and network readings for the dashboard (`/proc`, sysfs); polls only while the dashboard is open (owned by `SystemDashboardPopup`) |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Weather) |
@@ -106,16 +111,17 @@ whose `Component.onDestruction` stops what it started (Wi-Fi and Bluetooth scans
 saves on Enter or when it loses focus; a click on empty page space, a page change and closing all take its focus.
 A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
 
-* Groups: **Personalise** (Appearance, Island, Popups), **Connections** (Wi-Fi, Bluetooth, Network),
-  **System** (Sound & Display, Notifications, Control Centre,
+* Groups: **Personalise** (Appearance, Wallpaper, Island, Popups), **Connections** (Wi-Fi, Bluetooth, Network),
+  **System** (Sound, Display, Notifications, Control Centre,
   Keyboard, Date & Time, Power, System Info, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
 * Search matches whole-word prefixes of a setting's title, its page name and its keywords. A result opens its page and
   scrolls to the item whose `title`, `text` or `label` equals the entry's title (`top: true` entries open the page at
   its top). A unit test checks that every `title:` in a page file is in the index and that every entry exists on its
   page, so a setting cannot be added without being searchable.
 * Old page ids (`general`, `idle`) are mapped by `Catalog.canonicalPage`, so nothing that still names them breaks.
-* Sound & Display uses the same `SystemLevelsManager` as the Control Centre. The shell watches volume and brightness
-  only while that page is open (`levelsWanted`), exactly like the Control Centre does.
+* Sound (volume) and Display (brightness) use the same `SystemLevelsManager` as the Control Centre. The shell watches
+  volume and brightness only while one of those pages is open (`levelsWanted`), exactly like the Control Centre does.
+  `soundWanted`, `displayWanted` and `wallpaperWanted` start and stop their page's service the same way.
 * Adding a page: add it to `PAGES` and its entries to `ENTRIES`, create `pages/<Name>Page.qml`, and add one `Component`
   and one line in `pageComponents` in the window. `settings_window_test.py` fails if any of these is missing.
 

@@ -33,7 +33,7 @@ const sinks = JSON.stringify([
 check(() => {
     const d = plain(m.parseDevices(sinks, 'bluez_output.AA_BB', 'sink'));
     assert.deepEqual(d.map(x => x.name), ['bluez_output.AA_BB', 'alsa_output.pci.analog', 'alsa_output.pci.hdmi']);
-    assert.deepEqual(d[0], { index: 52, name: 'bluez_output.AA_BB', label: 'Sony WH-1000XM4', volume: 30, muted: true, isDefault: true, icon: 'headphones' });
+    assert.deepEqual(d[0], { index: 52, name: 'bluez_output.AA_BB', label: 'Sony WH-1000XM4', volume: 30, muted: true, isDefault: true, icon: 'headphones', ports: [], activePort: '', stereo: false, balance: 0, dummy: false, card: '' });
     assert.equal(d[1].volume, 50);
     assert.equal(d[1].icon, 'sound');
     // A sink's own monitor_source does not hide it.
@@ -83,8 +83,8 @@ const streams = JSON.stringify([
 check(() => {
     const s = plain(m.parseStreams(streams));
     assert.deepEqual(s.map(x => x.label), ['Firefox', 'mpv', 'Spotify', 'Unknown app']);
-    assert.deepEqual(s[0], { index: 88, label: 'Firefox', detail: '', volume: 100, muted: true, paused: true, iconName: '' });
-    assert.deepEqual(s[2], { index: 90, label: 'Spotify', detail: 'Song title', volume: 80, muted: false, paused: false, iconName: 'spotify' });
+    assert.deepEqual(s[0], { index: 88, label: 'Firefox', detail: '', volume: 100, muted: true, paused: true, iconName: '', sink: 50 });
+    assert.deepEqual(s[2], { index: 90, label: 'Spotify', detail: 'Song title', volume: 80, muted: false, paused: false, iconName: 'spotify', sink: 50 });
     assert.equal(s[3].volume, -1);
 });
 check(() => assert.deepEqual(plain(m.parseStreams('oops')), []));
@@ -118,5 +118,140 @@ check(() => assert.deepEqual(plain(m.setStreamVolumeCommand(1.5, 30)), []));
 check(() => assert.deepEqual(plain(m.setStreamVolumeCommand('9; x', 30)), []));
 check(() => assert.deepEqual(plain(m.setStreamMuteCommand(88, false)), ['pactl', 'set-sink-input-mute', '88', '0']));
 check(() => assert.deepEqual(plain(m.setStreamMuteCommand(undefined, true)), []));
+
+// R43: ports, channel layout, the Dummy Output
+check(() => {
+    const d = plain(m.parseDevices(JSON.stringify([{ index: 50, name: 'alsa_output.pci.analog', description: 'Built-in Audio', channel_map: 'front-left,front-right', balance: -0.25,
+        ports: [{ name: 'analog-output-speaker', description: 'Speakers', availability: 'availability unknown' }, { name: 'analog-output-headphones', description: 'Headphones', availability: 'not available' }, { description: 'no name' }, null],
+        active_port: 'analog-output-speaker', properties: { 'device.name': 'alsa_card.pci-0000_00_1f.3' } }]), '', 'sink'));
+    assert.deepEqual(d[0].ports, [{ name: 'analog-output-speaker', label: 'Speakers', available: true }, { name: 'analog-output-headphones', label: 'Headphones', available: false }]);
+    assert.equal(d[0].activePort, 'analog-output-speaker');
+    assert.equal(d[0].stereo, true);
+    assert.equal(d[0].balance, -0.25);
+    assert.equal(d[0].dummy, false);
+    assert.equal(d[0].card, 'alsa_card.pci-0000_00_1f.3');
+});
+check(() => assert.deepEqual(plain(m.parsePorts('x')), []));
+check(() => assert.deepEqual(plain(m.parsePorts([{ name: 'p' }])), [{ name: 'p', label: 'p', available: true }]));
+check(() => assert.equal(m.isStereo('front-left, front-right'), true));
+check(() => assert.equal(m.isStereo('mono'), false));
+check(() => assert.equal(m.isStereo('front-left,front-right,rear-left,rear-right'), false));
+check(() => assert.equal(m.isStereo(undefined), false));
+check(() => assert.equal(m.isDummy({ name: 'auto_null', description: 'Dummy Output' }), true));
+check(() => assert.equal(m.isDummy({ name: 'auto_null.monitor' }), true));
+check(() => assert.equal(m.isDummy({ name: 'my_null', description: 'Dummy', properties: { 'factory.name': 'support.null-audio-sink' } }), true));
+// A virtual sink the user made on purpose is not the Dummy Output.
+check(() => assert.equal(m.isDummy({ name: 'effects_sink', description: 'Effects', properties: { 'factory.name': 'support.null-audio-sink' } }), false));
+check(() => assert.equal(m.isDummy({ name: 'alsa_output.pci' }), false));
+check(() => assert.equal(m.isDummy(null), false));
+check(() => {
+    const d = plain(m.parseDevices(JSON.stringify([{ index: 1, name: 'auto_null', description: 'Dummy Output' }]), 'auto_null', 'sink'));
+    assert.equal(d[0].dummy, true);
+});
+check(() => assert.equal(plain(m.parseStreams(JSON.stringify([{ index: 3, properties: { 'application.name': 'A' } }])))[0].sink, -1));
+
+// cards and profiles
+const cards = JSON.stringify([
+    { index: 0, name: 'alsa_card.pci-0000_00_1f.3', active_profile: 'off', properties: { 'device.description': 'Built-in Audio' },
+      profiles: { off: { description: 'Off', sinks: 0, sources: 0, priority: 0, available: true },
+                  'output:hdmi-stereo': { description: 'Digital Stereo (HDMI) Output', sinks: 1, sources: 0, priority: 5900, available: false },
+                  'output:analog-stereo+input:analog-stereo': { description: 'Analog Stereo Duplex', sinks: 1, sources: 1, priority: 6565, available: true },
+                  'input:analog-stereo': { description: 'Analog Stereo Input', sinks: 0, sources: 1, priority: 6999, available: true } } },
+    { index: 1, name: 'bluez_card.AA', active_profile: 'a2dp-sink', properties: { 'alsa.card_name': 'Headset' }, profiles: { 'a2dp-sink': { description: 'High Fidelity', sinks: 1, sources: 0, priority: 10 } } },
+    { index: 2, name: 'empty_card', active_profile: null, profiles: {} },
+    { index: 3 },
+]);
+check(() => {
+    const c = plain(m.parseCards(cards));
+    assert.deepEqual(c.map(x => x.label), ['Built-in Audio', 'empty_card', 'Headset']);
+    assert.deepEqual(c[0].profiles.map(p => p.name), ['input:analog-stereo', 'output:analog-stereo+input:analog-stereo', 'output:hdmi-stereo', 'off']);
+    assert.equal(c[0].off, true);
+    // The best profile has an output and is available: not the input-only one, not the unplugged HDMI.
+    assert.equal(c[0].bestProfile, 'output:analog-stereo+input:analog-stereo');
+    assert.deepEqual(c[0].profiles[2], { name: 'output:hdmi-stereo', label: 'Digital Stereo (HDMI) Output', sinks: 1, sources: 0, available: false, priority: 5900 });
+    assert.equal(c[2].off, false);
+    assert.equal(c[2].activeProfile, 'a2dp-sink');
+    assert.equal(c[2].profiles[0].available, true);
+    assert.equal(c[1].off, true);
+    assert.equal(c[1].bestProfile, '');
+    assert.deepEqual(c[1].profiles, []);
+});
+check(() => assert.deepEqual(plain(m.parseCards('nope')), []));
+check(() => assert.deepEqual(plain(m.parseCards('{}')), []));
+
+// commands
+check(() => assert.deepEqual(plain(m.setCardProfileCommand('alsa_card.pci', 'output:analog-stereo')), ['pactl', 'set-card-profile', 'alsa_card.pci', 'output:analog-stereo']));
+check(() => assert.deepEqual(plain(m.setCardProfileCommand('', 'off')), []));
+check(() => assert.deepEqual(plain(m.setCardProfileCommand('-x', 'off')), []));
+check(() => assert.deepEqual(plain(m.setPortCommand('sink', 'alsa_output.pci', 'analog-output-headphones')), ['pactl', 'set-sink-port', 'alsa_output.pci', 'analog-output-headphones']));
+check(() => assert.deepEqual(plain(m.setPortCommand('source', 'alsa_input.pci', 'analog-input-mic')), ['pactl', 'set-source-port', 'alsa_input.pci', 'analog-input-mic']));
+check(() => assert.deepEqual(plain(m.setPortCommand('card', 'a', 'b')), []));
+check(() => assert.deepEqual(plain(m.setPortCommand('sink', 'a', '')), []));
+check(() => assert.deepEqual(plain(m.moveStreamCommand(88, 'bluez_output.AA')), ['pactl', 'move-sink-input', '88', 'bluez_output.AA']));
+check(() => assert.deepEqual(plain(m.moveStreamCommand('x', 'a')), []));
+check(() => assert.deepEqual(plain(m.moveStreamCommand(3, '')), []));
+check(() => assert.deepEqual(plain(m.balanceLevels(80, 0)), { left: 80, right: 80 }));
+check(() => assert.deepEqual(plain(m.balanceLevels(80, 0.5)), { left: 40, right: 80 }));
+check(() => assert.deepEqual(plain(m.balanceLevels(80, -1)), { left: 80, right: 0 }));
+check(() => assert.deepEqual(plain(m.balanceLevels(80, 7)), { left: 0, right: 80 }));
+check(() => assert.equal(m.balanceLevels('x', 0), null));
+check(() => assert.deepEqual(plain(m.setBalanceCommand('sink', 'alsa_output.pci', 60, -0.5)), ['pactl', 'set-sink-volume', 'alsa_output.pci', '60%', '30%']));
+check(() => assert.deepEqual(plain(m.setBalanceCommand('card', 'a', 60, 0)), []));
+check(() => assert.deepEqual(plain(m.setBalanceCommand('sink', '', 60, 0)), []));
+
+// services and the kernel's cards
+check(() => assert.deepEqual(plain(m.SERVICE_STATUS_COMMAND), ['systemctl', '--user', 'is-active', 'pipewire.service', 'pipewire-pulse.service', 'wireplumber.service']));
+check(() => assert.deepEqual(plain(m.RESTART_COMMAND), ['systemctl', '--user', 'restart', 'pipewire.service', 'pipewire-pulse.service', 'wireplumber.service']));
+check(() => assert.deepEqual(plain(m.parseServiceStatus('active\ninactive\nfailed\n')), { pipewire: 'active', 'pipewire-pulse': 'inactive', wireplumber: 'failed' }));
+check(() => assert.deepEqual(plain(m.parseServiceStatus('')), { pipewire: 'unknown', 'pipewire-pulse': 'unknown', wireplumber: 'unknown' }));
+check(() => assert.equal(m.alsaCardCount(' 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n                      HDA Intel PCH at 0x6001 irq 140\n 1 [NVidia         ]: HDA-Intel - HDA NVidia\n'), 2));
+check(() => assert.equal(m.alsaCardCount('--- no soundcards ---\n'), 0));
+check(() => assert.equal(m.alsaCardCount(''), 0));
+
+// diagnose: each case
+const real = [{ name: 'alsa_output.pci', dummy: false }];
+const dummy = [{ name: 'auto_null', dummy: true }];
+const up = { pipewire: 'active', 'pipewire-pulse': 'active', wireplumber: 'active' };
+const offCard = plain(m.parseCards(cards))[0];
+check(() => assert.equal(m.diagnose({ available: true, outputs: real, cards: [], services: {}, alsaCards: -1 }), null));
+check(() => assert.equal(m.diagnose({ available: false, problem: 'pactl is not installed' }).code, 'no-pactl'));
+check(() => {
+    const d = m.diagnose({ available: false, problem: 'Connection refused', services: { pipewire: 'inactive', 'pipewire-pulse': 'failed', wireplumber: 'inactive' } });
+    assert.equal(d.code, 'server-down');
+    assert.equal(d.action, 'restart');
+    assert.match(d.detail, /inactive/);
+});
+check(() => {
+    const d = m.diagnose({ available: false, problem: 'Connection refused', services: up });
+    assert.equal(d.code, 'server-unreadable');
+    assert.equal(d.detail, 'Connection refused');
+});
+check(() => assert.equal(m.diagnose({ available: true, outputs: dummy, cards: [offCard], services: { pipewire: 'active', 'pipewire-pulse': 'active', wireplumber: 'failed' }, alsaCards: 1 }).code, 'wireplumber-down'));
+check(() => {
+    const d = plain(m.diagnose({ available: true, outputs: dummy, cards: [offCard], services: up, alsaCards: 1 }));
+    assert.equal(d.code, 'card-off');
+    assert.equal(d.action, 'profile');
+    assert.equal(d.card, 'alsa_card.pci-0000_00_1f.3');
+    assert.equal(d.profile, 'output:analog-stereo+input:analog-stereo');
+    assert.match(d.detail, /Analog Stereo Duplex/);
+});
+check(() => assert.equal(m.diagnose({ available: true, outputs: dummy, cards: [], services: up, alsaCards: 2 }).code, 'cards-hidden'));
+check(() => {
+    const d = m.diagnose({ available: true, outputs: dummy, cards: [], services: up, alsaCards: 0 });
+    assert.equal(d.code, 'no-hardware');
+    assert.equal(d.action, '');
+    assert.match(d.detail, /sof-firmware/);
+});
+check(() => assert.equal(m.diagnose({ available: true, outputs: dummy, cards: [], services: up, alsaCards: -1 }).code, 'only-dummy'));
+check(() => assert.equal(m.diagnose({ available: true, outputs: [], cards: [], services: up, alsaCards: -1 }).code, 'only-dummy'));
+
+// test sound and microphone test
+check(() => assert.deepEqual(plain(m.testSoundCommand('alsa_output.pci', '/x/speaker-test.wav')), ['paplay', '--device=alsa_output.pci', '--', '/x/speaker-test.wav']));
+check(() => assert.deepEqual(plain(m.testSoundCommand('', '/x.wav')), []));
+check(() => assert.deepEqual(plain(m.testSoundCommand('a', 'x\ny')), []));
+check(() => assert.deepEqual(plain(m.recordCommand('alsa_input.pci', '/run/user/1000/m.wav', 3)), ['timeout', '-s', 'INT', '3', 'parecord', '--device=alsa_input.pci', '--file-format=wav', '--', '/run/user/1000/m.wav']));
+check(() => assert.equal(m.recordCommand('a', '/m.wav', 99)[3], '10'));
+check(() => assert.equal(m.recordCommand('a', '/m.wav', 0)[3], '1'));
+check(() => assert.deepEqual(plain(m.recordCommand('', '/m.wav', 3)), []));
 
 console.log(`ok   audio-devices: ${cases} cases`);
