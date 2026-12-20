@@ -116,24 +116,14 @@ Item {
         root.expanded = !root.expanded
     }
 
+    // The island draws the menu in the shell's own style (TrayMenu).
+    signal menuRequested(var menuHandle, var anchorItem)
+
     function showItemMenu(item, anchorItem) {
-        if (!item.hasMenu || !root.panelWindow)
+        if (!item.hasMenu || !item.menu)
             return false
 
-        // Resolve the clicked icon's actual position
-        // inside the PanelWindow.
-        const position = anchorItem.mapToItem(
-            null,
-            0,
-            anchorItem.height + root.settings.systemTrayGap
-        )
-
-        item.display(
-            root.panelWindow,
-            Math.round(position.x),
-            Math.round(position.y)
-        )
-
+        root.menuRequested(item.menu, anchorItem)
         return true
     }
 

@@ -78,9 +78,11 @@ PanelWindow {
                 panel.activePopup !== ""
                 || island.wifiPasswordDialogOpen
                 || island.notificationCentrePopupOpen
+                || island.trayMenuOpen
             )
 
         onDismissed: {
+            island.closeTrayMenu()
             panel.activePopup = ""
             island.closeModules()
             island.closeNotificationCentrePopup()
@@ -154,6 +156,16 @@ PanelWindow {
                 && island.systemTrayHasItems
                 ? island.systemTrayInputRegion
                 : null
+
+            intersection: Intersection.Combine
+        }
+
+        // =================================
+        // TRAY MENU INPUT
+        // =================================
+
+        Region {
+            item: island.trayMenuOpen ? island.trayMenuInputRegion : null
 
             intersection: Intersection.Combine
         }

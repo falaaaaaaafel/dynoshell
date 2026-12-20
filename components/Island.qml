@@ -7,6 +7,7 @@ import "island"
 import "tray"
 import "notifications"
 import "theme"
+import "data/TrayMenu.js" as TrayMenuLogic
 
 Item {
     id: root
@@ -95,6 +96,15 @@ Item {
 
     property alias systemTrayInputRegion:
     systemTrayPill
+
+    // The themed menu of a tray icon.
+    property alias trayMenuInputRegion: trayMenu
+    readonly property alias trayMenuItem: trayMenu
+    readonly property bool trayMenuOpen: trayMenu.open
+
+    function closeTrayMenu() {
+        trayMenu.close()
+    }
 
     readonly property bool systemTrayHasItems:
         systemTrayPill.hasItems
@@ -890,6 +900,28 @@ Item {
 
         // Keep the top edge aligned with Idle.
         y: surface.y
+
+        onMenuRequested: (menuHandle, anchorItem) => {
+            if (trayMenu.open && trayMenu.menuHandle === menuHandle) {
+                trayMenu.close()
+                return
+            }
+
+            const corner = anchorItem.mapToItem(root, 0, anchorItem.height)
+            const place = TrayMenuLogic.placeMenu(corner.x, corner.y, trayMenu.menuWidth, root.width, root.settings.systemTrayGap)
+            trayMenu.x = place.x
+            trayMenu.y = place.y
+            trayMenu.openMenu(menuHandle)
+        }
+    }
+
+    TrayMenu {
+        id: trayMenu
+
+        settings: root.settings
+        z: 30
+
+        onCloseRequested: trayMenu.close()
     }
 
     // =================================
@@ -1139,7 +1171,8 @@ Item {
 
     onModuleOpenChanged: {
         if (moduleOpen) {
-            // Hide tray immediately when PillModule opens.
+            // Hide tray (and its menu) immediately when PillModule opens.
+            trayMenu.close()
             systemTrayReady = false
             systemTrayRevealPending = false
         } else if (!systemTrayReady) {

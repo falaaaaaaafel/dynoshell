@@ -1,0 +1,155 @@
+import QtQuick
+
+// One line of the tray menu: an optional check or radio mark, an icon, the
+// label, and a chevron for a submenu (or a back chevron on the Back row).
+Item {
+    id: root
+
+    required property var settings
+
+    property string text: ""
+    property string iconSource: ""
+    property string mark: ""            // "check", "radio" or ""
+    property bool checked: false
+    property bool submenu: false
+    property bool back: false
+
+    signal clicked()
+
+    readonly property bool hovered: hover.hovered && root.enabled
+
+    opacity: root.enabled ? 1 : 0.4
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 10
+        color: tap.pressed && root.enabled
+            ? root.settings.popupColors.common.pressed
+            : root.hovered ? root.settings.popupColors.common.hover : "transparent"
+
+        Behavior on color {
+            enabled: root.settings.motion.global.motionEnabled
+            ColorAnimation { duration: 100 }
+        }
+    }
+
+    Row {
+        anchors.left: parent.left
+        anchors.leftMargin: 10
+        anchors.right: chevron.left
+        anchors.rightMargin: 6
+        anchors.verticalCenter: parent.verticalCenter
+
+        spacing: 8
+
+        // Back chevron, check / radio mark, or the entry's own icon.
+        Item {
+            width: 16
+            height: 16
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.back || root.mark !== "" || root.iconSource !== ""
+
+            Image {
+                anchors.fill: parent
+                visible: root.back
+                source: root.settings.controlCentreAssetIconSource("chevron-right")
+                sourceSize: Qt.size(32, 32)
+                rotation: 180
+            }
+
+            // Check box.
+            Rectangle {
+                anchors.centerIn: parent
+                visible: !root.back && root.mark === "check"
+                width: 14
+                height: 14
+                radius: 4
+                color: root.checked ? root.settings.popupColors.common.accent : "transparent"
+                border.width: root.checked ? 0 : 1.5
+                border.color: root.settings.popupColors.common.outline
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: root.checked
+                    text: "\u2713"
+                    textFormat: Text.PlainText
+                    color: root.settings.popupColors.common.textOnAccent
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+            }
+
+            // Radio button.
+            Rectangle {
+                anchors.centerIn: parent
+                visible: !root.back && root.mark === "radio"
+                width: 14
+                height: 14
+                radius: 7
+                color: "transparent"
+                border.width: 1.5
+                border.color: root.checked ? root.settings.popupColors.common.accent : root.settings.popupColors.common.outline
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: root.checked
+                    width: 7
+                    height: 7
+                    radius: 3.5
+                    color: root.settings.popupColors.common.accent
+                }
+            }
+
+            Image {
+                anchors.fill: parent
+                visible: !root.back && root.mark === "" && root.iconSource !== ""
+                source: root.iconSource
+                sourceSize: Qt.size(32, 32)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+            }
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, parent.width - x)
+
+            textFormat: Text.PlainText
+            text: root.text
+            elide: Text.ElideRight
+
+            color: root.settings.popupColors.common.text
+            font.family: root.settings.fontFamily
+            font.pixelSize: 12
+            font.weight: root.back ? Font.DemiBold : Font.Normal
+        }
+    }
+
+    Image {
+        id: chevron
+
+        anchors.right: parent.right
+        anchors.rightMargin: 10
+        anchors.verticalCenter: parent.verticalCenter
+
+        width: root.submenu ? 12 : 0
+        height: 12
+        visible: root.submenu
+
+        source: root.settings.controlCentreAssetIconSource("chevron-right")
+        sourceSize: Qt.size(32, 32)
+        opacity: 0.7
+    }
+
+    HoverHandler {
+        id: hover
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+    }
+
+    TapHandler {
+        id: tap
+        enabled: root.enabled
+        acceptedButtons: Qt.LeftButton
+        onTapped: root.clicked()
+    }
+}

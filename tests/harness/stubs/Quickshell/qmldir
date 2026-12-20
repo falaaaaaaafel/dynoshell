@@ -10,3 +10,4 @@ ExclusionMode ExclusionMode.qml
 internal PanelAnchors PanelAnchors.qml
 internal PanelMargins PanelMargins.qml
 internal PanelSurfaceFormat PanelSurfaceFormat.qml
+QsMenuOpener QsMenuOpener.qml
