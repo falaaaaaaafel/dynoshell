@@ -10,6 +10,12 @@ valid. See `docs/RELEASE_REPORT.md` for exactly what was tested and at which lev
 **Needs:** Quickshell 0.3.x built with its default PAM, session-lock and screencopy options (they are on unless a
 package turned them off). Without them, turn the lock screen off in Settings to use `hyprlock`.
 
+### Fixed (R39)
+- Settings > Wi-Fi: Hide details left a large empty space (about 1000 px) under the network. Two Qt behaviours
+  together: a switched-off Loader keeps its last height, and a Column keeps its last height once none of its items is
+  visible. Closed panels are now hidden, and list rows measure only what is visible. The same fix applies to VPN and
+  Ethernet details and to the hidden-network and hotspot panels.
+
 ### Changed (R38)
 - Thinner system icons: every line icon (Control Centre, Settings, lock screen, input, power, weather) is drawn with a
   thinner line (1.7-1.8 px became 1.35-1.4 px on the 24 px grid), and the icons that were filled outlines (restart,

@@ -409,6 +409,8 @@ PREFS_PROPS
         return y >= win.pageView.contentY - 1 && y + item.height <= win.pageView.contentY + win.pageView.height + 1
     }
 
+    property real closedHeight: -1
+
     function rowOf(name) { return win.findItem(win.pageItem, name) }
 
     // Presses a button on a list row; returns "" or what was missing.
@@ -1054,6 +1056,10 @@ PREFS_PROPS
             netDetails.calls = []
             const err = stage.press("Office", "Hide details")
             return { ok: err === "" && netDetails.count("close") >= 1 && win.findItem(stage.rowOf("Office"), "IP address") === null && win.findItem(stage.rowOf("Office"), "Details") !== null, detail: err + JSON.stringify(netDetails.calls) } } },
+        // R39: a closed details panel left its height behind (a Loader keeps it).
+        { name: "R39: Hide details leaves no empty space under the network", run: () => {
+            const row = stage.rowOf("Office")
+            return { ok: row !== null && row.height < 100, detail: row ? row.height : "no row" } } },
         { name: "Hidden network: the form sends the name, security, password and adapter", wait: 60, run: () => {
             const field = win.findItem(win.pageItem, "Network name")
             if (!field) return { ok: false, detail: "no form" }
@@ -1112,13 +1118,15 @@ PREFS_PROPS
             const err2 = stage.press("Work VPN", "Remove VPN")
             return { ok: err === "" && err2 === "" && asked && kept && netDetails.last("forget:") === "forget:" + netDetails.uVpn, detail: err + err2 + asked + kept } } },
         { name: "VPN: Details shows the automatic-join switch and no address rows", wait: 60, run: () => {
+            stage.closedHeight = stage.rowOf("Work VPN").height
             const err = stage.press("Work VPN", "Details")
             const row = stage.rowOf("Work VPN")
             return { ok: err === "" && win.findItem(row, "Connect automatically") !== null && win.findItem(row, "IP address") === null && win.findItem(row, "Private Wi-Fi address") === null && win.findItem(row, "Show password") === null,
                 detail: err } } },
         { name: "VPN: Hide details closes it", wait: 60, run: () => {
             const err = stage.press("Work VPN", "Hide details")
-            return { ok: err === "" && win.findItem(stage.rowOf("Work VPN"), "Connect automatically") === null, detail: err } } },
+            const row = stage.rowOf("Work VPN")
+            return { ok: err === "" && win.findItem(row, "Connect automatically") === null && row.height === stage.closedHeight, detail: err + " height " + row.height + " was " + stage.closedHeight } } },
         { name: "VPN: the type follows the file name and Import sends both", wait: 60, run: () => {
             const field = win.findItem(win.pageItem, "Configuration file")
             field.valueEdited("/home/me/work.ovpn")
@@ -1135,6 +1143,7 @@ PREFS_PROPS
             return { ok: button !== null && button.enabled === false, detail: button ? String(button.enabled) : "none" } } },
         { name: "Network: an Ethernet cable has a Details button that opens its connection", wait: 100, run: () => {
             win.openPage("about"); netDetails.calls = []; win.openPage("network")
+            stage.closedHeight = stage.rowOf("enp1s0").height
             const err = stage.press("enp1s0", "Details")
             return { ok: err === "" && netDetails.last("open:") === "open:" + netDetails.uWired && stage.has("DNS servers"), detail: err + JSON.stringify(netDetails.calls) } } },
         { name: "Network: Ethernet details have no private-address or password rows", run: () => ({ ok: !stage.has("Private Wi-Fi address") && !stage.has("Show password"), detail: "" }) },
@@ -1151,7 +1160,8 @@ PREFS_PROPS
             return { ok: both && netDetails.count("reload") === 2, detail: JSON.stringify(netDetails.calls) } } },
         { name: "Network: Hide details closes it", wait: 60, run: () => {
             const err = stage.press("enp1s0", "Hide details")
-            return { ok: err === "" && netDetails.count("close") >= 1, detail: err } } },
+            const row = stage.rowOf("enp1s0")
+            return { ok: err === "" && netDetails.count("close") >= 1 && row.height === stage.closedHeight, detail: err + " height " + row.height + " was " + stage.closedHeight } } },
         { name: "Without nmcli the pages explain it and hide what needs it", wait: 150, run: () => {
             netDetails.available = false
             win.openPage("about"); win.openPage("wifi")

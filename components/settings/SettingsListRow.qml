@@ -24,7 +24,24 @@ Item {
     signal actionTriggered(string actionId)
 
     width: parent ? parent.width : 400
-    implicitHeight: head.height + extraColumn.height + (extraColumn.height > 0 ? 10 : 0) + 1
+    // What is shown under the line, measured from its visible items: a
+    // Column keeps its last height once none of its items is visible, which
+    // left an empty space under a row whose details were closed.
+    readonly property real extraHeight: {
+        let total = 0
+        let count = 0
+
+        for (const child of extraColumn.visibleChildren) {
+            if (child.height > 0) {
+                total += child.height
+                count += 1
+            }
+        }
+
+        return count > 0 ? total + extraColumn.spacing * (count - 1) : 0
+    }
+
+    implicitHeight: head.height + extraHeight + (extraHeight > 0 ? 10 : 0) + 1
     height: implicitHeight
 
     Item {

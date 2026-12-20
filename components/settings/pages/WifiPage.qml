@@ -406,6 +406,9 @@ Column {
     Loader {
         width: parent.width
         active: root.hasDetails && root.adapterPresent && root.detailsManager.available
+        // A Loader keeps its last height when switched off; hidden, the
+        // column leaves no gap where it was.
+        visible: active
 
         sourceComponent: HiddenNetworkForm {
             settings: root.settings
@@ -424,6 +427,9 @@ Column {
     Loader {
         width: parent.width
         active: root.hasDetails && root.adapterPresent && root.detailsManager.available
+        // A Loader keeps its last height when switched off; hidden, the
+        // column leaves no gap where it was.
+        visible: active
 
         sourceComponent: HotspotPanel {
             settings: root.settings
