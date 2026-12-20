@@ -143,6 +143,11 @@ def reveal_problems(step: dict, start: float = 0.35) -> list[str]:
     return found
 
 
+def badged(step: dict) -> bool:
+    """The island is the workspace badge circle: the idle width and hover rules do not apply."""
+    return bool(step.get("workspaces", {}).get("badge")) and not step["moduleOpen"]
+
+
 def media_width_problems(steps: list[dict]) -> list[str]:
     """The idle surface with the player is wider than without it by exactly the
     cover + waveform decoration (cover left, waveform right, same surface)."""
@@ -152,6 +157,8 @@ def media_width_problems(steps: list[dict]) -> list[str]:
         return []
     found = []
     for step in steps:
+        if badged(step):
+            continue
         live = step.get("live", {})
         if (live.get("mediaVisible") and not live.get("mode")
                 and not step["moduleOpen"] and step["activePopup"] == ""
@@ -172,6 +179,8 @@ def hover_radius_problems(steps: list[dict]) -> list[str]:
     whose corners follow the content (concentric rule); a live HUD stays a pill."""
     found = []
     for step in steps:
+        if badged(step):
+            continue
         if step["moduleOpen"] or step["activePopup"] != "":
             continue
         surface, live = step["surface"], step.get("live", {})
@@ -195,6 +204,8 @@ def idle_centre_problems(steps: list[dict]) -> list[str]:
     with and without the media player (cover and waveform on the ends)."""
     found = []
     for step in steps:
+        if badged(step):
+            continue
         if not step.get("hovered") or step["moduleOpen"] or step.get("live", {}).get("mode"):
             continue
         centres = step["idleCentres"]
@@ -214,6 +225,8 @@ def power_problems(steps: list[dict]) -> list[str]:
     found = []
     plain = next((s for s in steps if s["label"] == "idle" and not s["moduleOpen"]), None)
     for step in steps:
+        if badged(step):
+            continue
         power = step.get("power")
         if power is None:
             continue
@@ -244,6 +257,42 @@ def power_problems(steps: list[dict]) -> list[str]:
             if abs(step["surface"]["w"] - want) > 1.0:
                 found.append(f"step '{label}': resting width {step['surface']['w']}, expected {want:.1f} "
                              f"(plain {plain['surface']['w']} + indicator {power['extraW']} + privacy {privacy})")
+    return found
+
+
+def workspace_problems(steps: list[dict]) -> list[str]:
+    """The workspace indicator shows only with two or more workspaces, between the OS logo and the
+    clock in the open pill module; the focused one is a number capsule wider than the dots. While a
+    badge is set, the resting island is a circle that shows only the number."""
+    found = []
+    for step in steps:
+        w = step.get("workspaces")
+        if w is None:
+            continue
+        label = step["label"]
+        want_shown = w["items"] >= 2
+        if step["moduleOpen"] and w["indicatorShown"] != want_shown:
+            found.append(f"step '{label}': indicator shown={w['indicatorShown']} with {w['items']} workspaces")
+        if not want_shown and w["indicatorW"] != 0:
+            found.append(f"step '{label}': hidden indicator still takes {w['indicatorW']} px")
+        if step["moduleOpen"] and want_shown:
+            if w["indicatorLeft"] < w["beforeRight"] - 0.5 or w["indicatorRight"] > w["afterLeft"] + 0.5:
+                found.append(f"step '{label}': indicator {w['indicatorLeft']}-{w['indicatorRight']} is not between "
+                             f"the logo ({w['beforeRight']}) and the clock ({w['afterLeft']})")
+            widths = w["entryWidths"]
+            if w["active"] == 1 and len(widths) == w["items"] and max(widths) <= min(widths) + 0.5:
+                found.append(f"step '{label}': the focused workspace is not wider than the dots ({widths})")
+        surf = step["surface"]
+        settled = not step["moduleOpen"] and step["activePopup"] == ""
+        if w["badge"] and settled:
+            size = w["badgeSize"]
+            if abs(surf["w"] - size) > 1 or abs(surf["h"] - size) > 1 or abs(surf["r"] - size / 2) > 1:
+                found.append(f"step '{label}': badge surface {surf['w']}x{surf['h']} r{surf['r']}, expected a circle of {size}")
+            if w["badgeOpacity"] < 0.99 or w["badgeText"] != w["badge"] or w["contentOpacity"] > 0.01:
+                found.append(f"step '{label}': badge text {w['badgeText']!r} at opacity {w['badgeOpacity']}, "
+                             f"clock at {w['contentOpacity']}")
+        elif settled and w["badgeOpacity"] > 0.01:
+            found.append(f"step '{label}': badge still visible ({w['badgeOpacity']}) with no switch")
     return found
 
 
@@ -349,6 +398,7 @@ def main() -> int:
         problems.extend(idle_centre_problems(run["results"]))
         problems.extend(power_problems(run["results"]))
         problems.extend(privacy_problems(run["results"]))
+        problems.extend(workspace_problems(run["results"]))
         if run["scenario"] == "accent":
             problems.extend(accent_problems(run["results"]))
         for warning in run["warnings"]:

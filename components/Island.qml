@@ -34,6 +34,21 @@ Item {
     property bool microphoneInUse: false
     property bool screenRecording: false
 
+    // Workspaces for the pill module (WorkspaceManager.items / shown) and the
+    // number of the workspace just switched to: while it is set, the resting
+    // island turns into a circle that shows it.
+    property var workspaceItems: []
+    property bool workspacesShown: false
+    property string workspaceBadge: ""
+
+    signal workspaceRequested(int workspaceId)
+
+    readonly property bool workspaceBadgeShown:
+        workspaceBadge !== "" && !moduleOpen
+
+    readonly property real workspaceBadgeSize:
+        Math.round(settings.pillHeight * 1.25)
+
     // "hud" while a level change is shown, otherwise "".
     readonly property string idleTransientMode:
         idleTransient ? idleTransient.mode : ""
@@ -212,14 +227,18 @@ Item {
     // =================================
 
     readonly property real idleTargetWidth:
-        idleTransientMode === "hud"
+        workspaceBadgeShown
+        ? workspaceBadgeSize
+        : idleTransientMode === "hud"
         ? Math.max(settings.idleHudWidth, idle.compactWidth)
         : idleHovered
         ? idle.expandedWidth
         : idle.compactWidth
 
     readonly property real idleTargetHeight:
-        idleTransientMode === "hud"
+        workspaceBadgeShown
+        ? workspaceBadgeSize
+        : idleTransientMode === "hud"
         ? settings.pillHeight
         : idleHovered
         ? settings.expandedHeight
@@ -555,6 +574,10 @@ Item {
             )
         }
 
+        // Workspace badge: a circle.
+        if (!root.moduleOpen && root.workspaceBadgeShown)
+            return Math.min(targetWidth, targetHeight) / 2
+
         // Hovered idle surface: a rounded rectangle, concentric with the cover
         // (or the header row without media).
         if (
@@ -791,6 +814,7 @@ Item {
         chargeMode: root.powerManager ? root.powerManager.chargeMode : ""
         microphoneInUse: root.microphoneInUse
         screenRecording: root.screenRecording
+        badgeText: root.workspaceBadgeShown ? root.workspaceBadge : ""
 
         expanded: root.idleHovered
                 // Keep Idle hover separate from System Tray.
@@ -953,6 +977,10 @@ Item {
 
             microphoneInUse: root.microphoneInUse
             screenRecording: root.screenRecording
+
+            workspaceItems: root.workspaceItems
+            workspacesShown: root.workspacesShown
+            onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
 
             width: root.moduleContentWidth
             height: root.settings.moduleHeight

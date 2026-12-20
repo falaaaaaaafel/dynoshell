@@ -14,6 +14,11 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
     visualisers). Without `pactl` the dot stays hidden and the reason is logged once.
   - an orange, glowing dot that blinks slowly, at the right end, only while DynoShell's screen recorder is running.
     Recorders started outside DynoShell (OBS, wf-recorder) are not detected.
+- Workspaces in the pill module, between the OS logo and the clock: every workspace that holds a window, the focused
+  one as its number in an accent capsule and the others as dots (click a dot to switch). An empty workspace is left
+  out even when it is focused, and the indicator is hidden when there is only one workspace to show. When you switch
+  workspace, the resting island turns into a circle with the workspace number for a moment. Everything comes from
+  Quickshell's Hyprland connection (events, no polling); special workspaces (scratchpads) are ignored.
 
 ## 0.4.0 - 2026-12-19
 

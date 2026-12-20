@@ -74,6 +74,10 @@ PREFS_PROPS
         microphoneInUse: stage.micOn
         screenRecording: stage.recOn
 
+        workspaceItems: stage.wsItems
+        workspacesShown: stage.wsItems.length >= 2
+        workspaceBadge: stage.wsBadge
+
         x: (stage.width - width) / 2
         y: appSettings.topOffset
     }
@@ -133,6 +137,7 @@ PREFS_PROPS
             idleCentres: idleCentres(),
             power: powerState(),
             privacy: privacyState(),
+            workspaces: workspaceState(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
                       r: r2(island.targetSurfaceRadius) },
@@ -180,6 +185,31 @@ PREFS_PROPS
                  blinking: pi.blinking,
                  motionOn: appSettings.motion.global.motionEnabled,
                  lowResource: appSettings.motion.global.lowResourceMode }
+    }
+
+    property var wsItems: []
+    property string wsBadge: ""
+
+    // The workspace indicator in the pill module (between the OS logo and the
+    // clock) and the badge circle, in window coordinates.
+    function workspaceState() {
+        const p = island.pillModuleItem
+        const wi = p.workspaceIndicator
+        const row = wi.parent
+        const kids = row.children
+        const at = kids.indexOf(wi)
+        const before = kids.slice(0, at).filter(i => i.visible && i.width > 0).pop()
+        const after = kids.slice(at + 1).find(i => i.visible && i.width > 0)
+        const left = (item) => item ? r2(item.mapToItem(stage, 0, 0).x) : 0
+        const right = (item) => item ? r2(item.mapToItem(stage, item.width, 0).x) : 0
+        const entries = wi.row.children.filter(i => i.modelData !== undefined)
+        return { items: wsItems.length, active: wsItems.filter(i => i.active).length, badge: wsBadge,
+                 indicatorShown: wi.visible, indicatorW: r2(wi.width), indicatorLeft: left(wi), indicatorRight: right(wi),
+                 beforeRight: right(before), afterLeft: left(after),
+                 entryWidths: entries.map(e => r2(e.width)),
+                 badgeSize: island.workspaceBadgeSize, badgeOpacity: r2(island.idleContentItem.parent.badgeItem.opacity),
+                 badgeText: island.idleContentItem.parent.badgeItem.text,
+                 contentOpacity: r2(island.idleContentItem.opacity) }
     }
 
     property bool micOn: false
@@ -236,6 +266,15 @@ PREFS_PROPS
             // "charging", "plugged" or "none" (on battery / no battery).
             const kind = a.substring(6)
             powerM.chargeMode = kind === "none" ? "" : kind
+        }
+        else if (a.indexOf("ws:") === 0) {
+            // "ws:1,3*,5": workspaces with windows, * = focused; "ws:" = none.
+            const v = a.substring(3)
+            wsItems = v === "" ? [] : v.split(",").map(t => ({ id: parseInt(t), label: String(parseInt(t)), active: t.indexOf("*") >= 0 }))
+        }
+        else if (a.indexOf("badge:") === 0) {
+            const v = a.substring(6)
+            wsBadge = v === "none" ? "" : v
         }
         else if (a.indexOf("privacy:") === 0) {
             // "mic", "rec", "both" or "none".
