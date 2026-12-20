@@ -54,6 +54,7 @@ Item {
 
         visible: false
         layer.enabled: true
+        layer.smooth: true
 
         Rectangle {
             anchors.fill: parent
@@ -86,6 +87,9 @@ Item {
         source: artSource
 
         maskEnabled: true
+        // Soft edge: the mask's anti-aliased alpha becomes coverage, not a hard cut.
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1.0
         maskSource: circleMask
     }
 

@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 
 // Workspaces that hold a window, between the OS logo and the clock: the
 // focused one as its number in a small capsule, the others as dots. A click
@@ -44,7 +45,7 @@ Item {
                 readonly property bool active: entry.modelData.active === true
                 readonly property bool hovered: hover.hovered
 
-                width: entry.active ? Math.max(root.capsuleHeight, label.implicitWidth + 12) : root.dotSize + 6
+                width: entry.active ? Math.max(root.capsuleHeight, label.label.implicitWidth + 10) : root.dotSize + 6
                 height: root.settings.moduleHeight
 
                 Behavior on width {
@@ -74,18 +75,16 @@ Item {
                     }
                 }
 
-                Text {
+                CentredGlyphText {
                     id: label
 
-                    anchors.centerIn: parent
                     visible: entry.active
 
-                    textFormat: Text.PlainText
                     text: String(entry.modelData.label)
 
                     color: root.settings.popupColors.common.textOnAccent
                     font.family: root.settings.fontFamily
-                    font.pixelSize: Math.round(root.capsuleHeight * 0.62)
+                    font.pixelSize: Math.round(root.capsuleHeight * 0.5)
                     font.weight: Font.DemiBold
                 }
 

@@ -33,6 +33,16 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   lines between them, group headings are bolder, and the page title and its one-line description are centred in a
   header above the page. New keyboard shortcuts: Ctrl+F jumps to the search box, Ctrl+Page Down / Ctrl+Tab opens the
   next page in the sidebar and Ctrl+Page Up / Ctrl+Shift+Tab the previous one. Every page starts at the top.
+### Changed
+- Workspaces: the number in the pill module is smaller, and the circle the island turns into when you switch is as
+  tall as the resting island (it was a quarter taller). Both numbers are centred by the shape of the digits, not by the
+  font's line box, so they sit in the middle with any font.
+- Battery icon: shorter, and the terminal (the nub on the right) is a separate piece with a small gap. It fills only
+  at 100 %.
+- Smoother rounded corners: the cover on the island and in the Control Centre media card, the blurred media
+  background, the weather picture and the lock screen avatar no longer show stair-stepped edges or a light fringe
+  (the masks now turn their soft edge into coverage; same single pass, no extra cost). The network and CPU charts in
+  the dashboard follow the card's rounded bottom corners instead of filling a square corner.
 
 ## 0.4.0 - 2026-12-19
 
