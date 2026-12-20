@@ -70,14 +70,13 @@ PanelWindow {
     PopupInputGrab {
         id: popupInputGrab
 
-        windows: [panel, notificationOverlayWindow]
+        windows: [panel]
 
         wanted:
             !panel.settingsWindowOpen
             && (
                 panel.activePopup !== ""
                 || island.wifiPasswordDialogOpen
-                || island.notificationCentrePopupOpen
                 || island.trayMenuOpen
             )
 
@@ -85,7 +84,6 @@ PanelWindow {
             island.closeTrayMenu()
             panel.activePopup = ""
             island.closeModules()
-            island.closeNotificationCentrePopup()
         }
     }
 
@@ -171,6 +169,18 @@ PanelWindow {
         }
 
         // =================================
+        // NOTIFICATION BANNER INPUT
+        // =================================
+
+        Region {
+            id: bannerMaskRegion
+
+            item: island.bannerShown ? island.bannerInputRegion : null
+
+            intersection: Intersection.Combine
+        }
+
+        // =================================
         // NOTIFICATION CENTRE INPUT
         // =================================
 
@@ -193,7 +203,8 @@ PanelWindow {
     // =================================
     //
     //   qs ipc call island toggle spotlight     (dashboard, spotlight, calendar,
-    //                                            weather, power, input, control-centre)
+    //                                            weather, power, input, control-centre,
+    //                                            notifications)
     //   qs ipc call island close
     //   qs ipc call island settings
     //   qs ipc call toggles dnd | caffeine | screenshot | recording
@@ -623,6 +634,9 @@ PanelWindow {
         controlCentrePopupOpen:
             panel.activePopup === "control-centre"
 
+        notificationsPopupOpen:
+            panel.activePopup === "notifications"
+
         anchors.horizontalCenter: parent.horizontalCenter
 
         y: appSettings.topOffset
@@ -651,6 +665,7 @@ PanelWindow {
             if (
                 targetId === "dashboard"
                 || targetId === "spotlight"
+                || targetId === "notifications"
             ) {
 
                 // Dashboard can be launched directly
@@ -752,131 +767,6 @@ PanelWindow {
     }
 
     // =================================
-    // NOTIFICATION OVERLAY WINDOW
-    // =================================
-
-    PanelWindow {
-        id: notificationOverlayWindow
-
-        screen: panel.screen
-
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-
-        visible:
-            island.notificationCentrePopupVisible
-            || notificationBackend.bannerVisible
-
-        color: "transparent"
-
-        surfaceFormat.opaque: false
-
-        exclusionMode: ExclusionMode.Ignore
-
-        // Render above normal applications and panels.
-        WlrLayershell.layer:
-            WlrLayer.Overlay
-
-        // The banner never takes the keyboard; the open notification centre
-        // does (on demand), so Escape can close it.
-        WlrLayershell.keyboardFocus:
-            island.notificationCentrePopupOpen
-            ? WlrKeyboardFocus.OnDemand
-            : WlrKeyboardFocus.None
-
-        Shortcut {
-            sequence: "Escape"
-            enabled: island.notificationCentrePopupOpen
-
-            onActivated: island.closeNotificationCentrePopup()
-        }
-
-        // =================================
-        // INPUT MASK
-        // =================================
-
-        mask: Region {
-            id: notificationOverlayMask
-
-            intersection: Intersection.Combine
-
-            item:
-                island.notificationCentrePopupOpen
-                ? notificationOverlayRoot
-                : notificationBackend.bannerVisible
-                    ? notificationBanner.inputRegion
-                    : null
-        }
-
-        // =================================
-        // OVERLAY CONTENT
-        // =================================
-
-        Item {
-            id: notificationOverlayRoot
-
-            anchors.fill: parent
-
-            // ---------------------------------
-            // FULLSCREEN NOTIFICATION CENTRE
-            // ---------------------------------
-
-            NotificationCentrePopup {
-                id: notificationCentrePopupContent
-
-                anchors.fill: parent
-
-                visible:
-                    island.notificationCentrePopupVisible
-
-                settings: appSettings
-                manager: notificationBackend
-
-                active:
-                    island.notificationCentrePopupOpen
-
-                onCloseRequested:
-                    island.closeNotificationCentrePopup()
-
-                onCloseAnimationFinished:
-                    island.finishNotificationCentrePopupClose()
-            }
-
-            // ---------------------------------
-            // FLOATING NOTIFICATION BANNER
-            // ---------------------------------
-
-            NotificationBanner {
-                id: notificationBanner
-
-                anchors.fill: parent
-
-                settings: appSettings
-
-                notification:
-                    notificationBackend.bannerNotification
-
-                active:
-                    notificationBackend.bannerVisible
-                    && !island.notificationCentrePopupVisible
-
-                onCloseRequested:
-                    notificationBackend.closeBanner()
-
-                onActionRequested: (notificationId, actionKey) =>
-                    notificationBackend.invokeAction(
-                        notificationId,
-                        actionKey
-                    )
-            }
-        }
-    }
-
-    // =================================
     // ISLAND PARENT POSITION TRACKING
     // =================================
 
@@ -920,7 +810,7 @@ PanelWindow {
                 moduleHoverMaskRegion.changed()
                 systemTrayMaskRegion.changed()
                 notificationCentreMaskRegion.changed()
-                notificationOverlayMask.changed()
+                bannerMaskRegion.changed()
             })
         }
 
@@ -929,38 +819,21 @@ PanelWindow {
             Qt.callLater(() => {
                 notificationCentreMaskRegion.changed()
                 systemTrayMaskRegion.changed()
-                notificationOverlayMask.changed()
+                bannerMaskRegion.changed()
             })
         }
 
-        function onNotificationCentrePopupVisibleChanged() {
-            Qt.callLater(() => {
-                notificationOverlayMask.changed()
-            })
+        function onBannerShownChanged() {
+            Qt.callLater(() => bannerMaskRegion.changed())
         }
     }
 
-    // =================================
-    // NOTIFICATION OVERLAY SYNCHRONIZATION
-    // =================================
-
+    // The banner's input region follows the island as it grows and shrinks.
     Connections {
         target: notificationBackend
 
         function onBannerVisibleChanged() {
-            Qt.callLater(() => {
-                notificationOverlayMask.changed()
-            })
-        }
-    }
-
-    Connections {
-        target: notificationBanner
-
-        function onExpandedChanged() {
-            Qt.callLater(() => {
-                notificationOverlayMask.changed()
-            })
+            Qt.callLater(() => bannerMaskRegion.changed())
         }
     }
 
@@ -1119,15 +992,13 @@ PanelWindow {
         islandBusy: island.anyPopupOpen
             || island.anyPopupClosing
             || island.moduleOpen
-            || island.notificationCentrePopupOpen
-            || island.notificationCentrePopupClosing
+            || island.bannerShown
             || Math.abs(island.surfaceInputRegion.width - island.targetSurfaceWidth) > 1
             || Math.abs(island.surfaceInputRegion.height - island.targetSurfaceHeight) > 1
 
         onPrepareToLock: {
             panel.activePopup = ""
             island.closeModules()
-            island.closeNotificationCentrePopup()
         }
 
         surfaceComponent: Component {
@@ -1156,7 +1027,6 @@ PanelWindow {
 
             panel.activePopup = ""
             island.closeModules()
-            island.closeNotificationCentrePopup()
 
             const restingWidth = island.targetSurfaceWidth
             const restingHeight = island.targetSurfaceHeight

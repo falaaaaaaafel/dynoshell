@@ -45,7 +45,7 @@ Item {
     signal workspaceRequested(int workspaceId)
 
     readonly property bool workspaceBadgeShown:
-        workspaceBadge !== "" && !moduleOpen
+        workspaceBadge !== "" && !moduleOpen && !bannerShown
 
     // The circle is as tall as the resting island (not the hovered one).
     readonly property real workspaceBadgeSize:
@@ -66,12 +66,24 @@ Item {
     property bool systemTrayReady: true
     property bool systemTrayRevealPending: false
 
-    property bool notificationCentrePopupOpen: false
-    property bool notificationCentrePopupClosing: false
+    // The notification centre opens out of the island like every popup.
+    property bool notificationsPopupOpen: false
+    property bool notificationsClosing: false
 
-    readonly property bool notificationCentrePopupVisible:
-        notificationCentrePopupOpen
-        || notificationCentrePopupClosing
+    // A new notification: the resting island grows into a banner card.
+    readonly property var bannerNotification:
+        notificationManager ? notificationManager.bannerNotification : null
+
+    readonly property bool bannerShown:
+        !moduleOpen
+        && notificationManager !== null
+        && notificationManager.bannerVisible === true
+        && bannerNotification !== null
+
+    readonly property real bannerTargetHeight: banner.bannerHeight
+
+    property alias bannerInputRegion: banner
+    readonly property alias bannerItem: banner
 
     property string contentMode: "idle"
 
@@ -161,6 +173,7 @@ Item {
         || powerPopupOpen
         || inputPopupOpen
         || controlCentrePopupOpen
+        || notificationsPopupOpen
 
     readonly property bool anyPopupClosing:
         dashboardClosing
@@ -170,6 +183,7 @@ Item {
         || powerClosing
         || inputClosing
         || controlCentreClosing
+        || notificationsClosing
 
     // The expanded Surface is needed for pointer input
     // only while a popup is opening, active or closing.
@@ -238,7 +252,9 @@ Item {
     // =================================
 
     readonly property real idleTargetWidth:
-        workspaceBadgeShown
+        bannerShown
+        ? settings.notificationBannerWidth
+        : workspaceBadgeShown
         ? workspaceBadgeSize
         : idleTransientMode === "hud"
         ? Math.max(settings.idleHudWidth, idle.compactWidth)
@@ -247,7 +263,9 @@ Item {
         : idle.compactWidth
 
     readonly property real idleTargetHeight:
-        workspaceBadgeShown
+        bannerShown
+        ? bannerTargetHeight
+        : workspaceBadgeShown
         ? workspaceBadgeSize
         : idleTransientMode === "hud"
         ? settings.pillHeight
@@ -328,6 +346,15 @@ Item {
                 outerInset: settings.inputPopupOuterInset,
                 height: inputExpandedHeight,
                 radius: settings.inputPopupRadius
+            }
+        }
+
+        if (notificationsPopupOpen) {
+            return {
+                contentWidth: settings.notificationsPopupWidth,
+                outerInset: settings.notificationsPopupOuterInset,
+                height: notificationsExpandedHeight,
+                radius: settings.notificationsPopupRadius
             }
         }
 
@@ -548,6 +575,25 @@ Item {
         + settings.controlCentreConnectivityDetailsHeight
         + settings.controlCentreSectionSpacing
 
+    // =================================
+    // NOTIFICATION CENTRE GEOMETRY
+    // =================================
+
+    readonly property real notificationsViewportWidth:
+        Math.max(
+            settings.notificationsPopupWidth,
+            pillModule.implicitWidth
+        )
+
+    readonly property real notificationsPopupHorizontalInset:
+        Math.max(0, (surface.width - notificationsViewportWidth) / 2)
+
+    readonly property real notificationsExpandedHeight:
+        settings.moduleHeight
+        + settings.notificationsPopupGap
+        + popupLayer.notificationsContentHeight
+        + settings.notificationsPopupOuterInset
+
     // Surface height
     readonly property real targetSurfaceHeight:
         moduleOpen
@@ -584,6 +630,10 @@ Item {
                 targetHeight
             )
         }
+
+        // Banner: a rounded card, concentric with the application icon.
+        if (root.bannerShown)
+            return Math.min(root.settings.notificationBannerRadius, targetHeight / 2, targetWidth / 2)
 
         // Workspace badge: a circle.
         if (!root.moduleOpen && root.workspaceBadgeShown)
@@ -694,6 +744,12 @@ Item {
             height: controlCentreMaximumHeight,
             gap: settings.controlCentreGap,
             outerInset: settings.controlCentreOuterInset
+        },
+        {
+            width: settings.notificationsPopupWidth,
+            height: popupLayer.notificationsMaximumHeight,
+            gap: settings.notificationsPopupGap,
+            outerInset: settings.notificationsPopupOuterInset
         }
     ]
 
@@ -703,7 +759,7 @@ Item {
                 widest,
                 expandedSurfaceWidth(popup.width, popup.outerInset)
             ),
-            pillModule.implicitWidth
+            Math.max(pillModule.implicitWidth, settings.notificationBannerWidth)
         )
 
     implicitWidth: Math.max(
@@ -738,7 +794,7 @@ Item {
                     popup.outerInset
                 )
             ),
-            Math.max(idleHitHeight, moduleHitHeight)
+            Math.max(idleHitHeight, moduleHitHeight, banner.maximumHeight)
         ) + settings.hoverAreaPaddingY
 
     implicitHeight: reservedIslandHeight
@@ -826,6 +882,7 @@ Item {
         microphoneInUse: root.microphoneInUse
         screenRecording: root.screenRecording
         badgeText: root.workspaceBadgeShown ? root.workspaceBadge : ""
+        contentHidden: root.bannerShown || banner.visible
 
         expanded: root.idleHovered
                 // Keep Idle hover separate from System Tray.
@@ -1059,55 +1116,65 @@ Item {
     }
 
     // =================================
+    // NOTIFICATION BANNER
+    // =================================
+
+    IslandBanner {
+        id: banner
+
+        x: surface.x
+        y: surface.y
+        width: surface.width
+        height: surface.height
+
+        clip: true
+        z: 3
+
+        settings: root.settings
+        notification: root.bannerNotification
+        shown: root.bannerShown
+
+        surfaceWidth: surface.width
+        surfaceHeight: surface.height
+
+        onOpenRequested: root.openBannerNotification()
+        onCloseRequested: root.notificationManager.closeBanner()
+        onActionRequested: (notificationId, actionKey) =>
+            root.notificationManager.invokeAction(notificationId, actionKey)
+    }
+
+    // =================================
     // NOTIFICATION CENTRE
     // =================================
 
+    // The pill on the right of the island opens and closes the notification
+    // centre; shell.qml routes it like every other popup.
     function toggleNotificationCentrePopup() {
-        if (
-            root.moduleOpen
-            || !root.notificationManager.hasNotifications
-        ) {
+        if (!notificationsPopupOpen && !notificationManager.hasNotifications)
             return
-        }
 
-        if (notificationCentrePopupOpen) {
-            closeNotificationCentrePopup()
-            } else {
-
-            // Cancel any pending close fallback.
-            notificationPopupCloseFallback.stop()
-
-            // Hide notification banner.
+        if (!notificationsPopupOpen) {
             notificationManager.closeBanner()
 
-            notificationCentrePopupClosing = false
-            notificationCentrePopupOpen = true
+            if (!moduleOpen)
+                openModules()
         }
+
+        moduleRequested("notifications")
     }
 
     function closeNotificationCentrePopup() {
-
-        if (!notificationCentrePopupOpen)
-            return
-
-        notificationCentrePopupOpen = false
-        notificationCentrePopupClosing = true
-
-        // Safety fallback in case animation completion
-        // is interrupted or never delivered.
-        notificationPopupCloseFallback.restart()
-    }
-
-    function finishNotificationCentrePopupClose() {
-
-        notificationPopupCloseFallback.stop()
-
-        notificationCentrePopupClosing = false
+        if (notificationsPopupOpen)
+            moduleRequested("notifications")
     }
 
     function clearAllNotifications() {
         closeNotificationCentrePopup()
         notificationManager.clearAll()
+    }
+
+    function openBannerNotification() {
+        toggleNotificationCentrePopup()
     }
 
     // =================================
@@ -1122,6 +1189,7 @@ Item {
         powerClosing = false
         inputClosing = false
         controlCentreClosing = false
+        notificationsClosing = false
 
         dashboardClosing = false
         spotlightClosing = false
@@ -1179,7 +1247,6 @@ Item {
         } else if (!systemTrayReady) {
             // Wait for the return morph to approach completion.
             systemTrayRevealPending = true
-            closeNotificationCentrePopup()
         }
 
         morphController.scheduleSurfaceSync()
@@ -1261,6 +1328,9 @@ Item {
         case "controlCentre":
             controlCentreClosing = true
             break
+        case "notifications":
+            notificationsClosing = true
+            break
         }
     }
 
@@ -1287,6 +1357,9 @@ Item {
 
         if (!controlCentrePopupOpen)
             controlCentreClosing = false
+
+        if (!notificationsPopupOpen)
+            notificationsClosing = false
     }
 
     onDashboardPopupOpenChanged:
@@ -1310,6 +1383,12 @@ Item {
     onControlCentrePopupOpenChanged:
         popupOpenStateChanged("controlCentre", controlCentrePopupOpen)
 
+    onNotificationsPopupOpenChanged:
+        popupOpenStateChanged("notifications", notificationsPopupOpen)
+
+    onBannerShownChanged: morphController.scheduleSurfaceSync()
+    onBannerTargetHeightChanged: morphController.scheduleSurfaceSync()
+
     // =================================
     // MORPH ANIMATION
     // =================================
@@ -1326,34 +1405,6 @@ Item {
 
         function onSurfaceMorphFinished() {
             root.surfaceMorphFinished()
-        }
-    }
-
-    // =================================
-    // NOTIFICATION POPUP CLOSE SAFETY
-    // =================================
-
-    Timer {
-        id: notificationPopupCloseFallback
-
-        interval:
-            root.settings.motion.popup.transitionDuration + 100
-
-        repeat: false
-
-        onTriggered: {
-
-            if (
-                !root.notificationCentrePopupOpen
-                && root.notificationCentrePopupClosing
-            ) {
-                console.warn(
-                    "[NotificationCentre]",
-                    "Close animation fallback activated."
-                )
-
-                root.finishNotificationCentrePopupClose()
-            }
         }
     }
 

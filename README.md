@@ -35,7 +35,8 @@ been run on a live desktop.</sub>
   weather (Open-Meteo, no API key), power menu, emoji and clipboard history, and a Control Centre with Wi-Fi,
   Bluetooth, media, volume and brightness (including external monitors), screenshot, screen recording, Do Not Disturb,
   Caffeine and more.
-- **Notifications.** Its own banner and notification centre on top of [Mako](docs/MAKO.md), with grouping, per-app
+- **Notifications.** Its own banner and notification centre on top of [Mako](docs/MAKO.md), both inside the island
+  (a new notification turns the island into a card; the centre opens out of it like the other popups), with grouping, per-app
   mute, actions and a Do Not Disturb schedule. Lists dissolve softly at the edges when they scroll.
 - **A macOS-style lock screen** (on by default, can be turned off): a large clock, your picture, a password field and
   now-playing over a blurred copy of the desktop. While locked the island turns into a round pill with a padlock;

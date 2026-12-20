@@ -14,6 +14,7 @@ var ACTIONS = [
     { id: "weather", label: "Weather", ipc: ["island", "toggle", "weather"], suggested: "" },
     { id: "power", label: "Power menu", ipc: ["island", "toggle", "power"], suggested: "" },
     { id: "input", label: "Emoji and clipboard", ipc: ["island", "toggle", "input"], suggested: "SUPER+period" },
+    { id: "notifications", label: "Notification centre", ipc: ["island", "toggle", "notifications"], suggested: "" },
     { id: "close", label: "Close popups", ipc: ["island", "close"], suggested: "" },
     { id: "settings", label: "Settings", ipc: ["island", "settings"], suggested: "" },
     { id: "dnd", label: "Do Not Disturb", ipc: ["toggles", "dnd"], suggested: "" },

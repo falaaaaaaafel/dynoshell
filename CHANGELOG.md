@@ -37,6 +37,16 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 - Workspaces: the number in the pill module is smaller, and the circle the island turns into when you switch is as
   tall as the resting island (it was a quarter taller). Both numbers are centred by the shape of the digits, not by the
   font's line box, so they sit in the middle with any font.
+- Notifications live inside the island now, in the same style as the other popups:
+  - a new notification turns the resting island into a card (application icon, name, title, text, up to two action
+    buttons and a close button) that shrinks back into the island when it goes. A click on the card opens the
+    notification centre. No banner appears while the island is open.
+  - the notification centre opens out of the island like the Control Centre (click the notification pill, or
+    `qs ipc call island toggle notifications`, which can also get a keyboard shortcut in Settings > Keyboard). It shows
+    the count, a Clear all button, and the notifications grouped by application on rounded cards with their actions;
+    the first action is highlighted. It grows with the list and scrolls past a maximum height with soft edges. With
+    nothing to show it says so.
+  - the separate full-screen notification window is gone.
 - Battery icon: shorter, and the terminal (the nub on the right) is a separate piece with a small gap. It fills only
   at 100 %.
 - Smoother rounded corners: the cover on the island and in the Control Centre media card, the blurred media

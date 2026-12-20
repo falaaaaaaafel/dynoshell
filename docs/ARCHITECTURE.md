@@ -7,7 +7,8 @@ as [TESTING.md](TESTING.md) says.
 
 `shell.qml` is the composition root. It declares
 
-- the main `PanelWindow` that hosts the `Island`, and an auxiliary window for the notification overlay,
+- the main `PanelWindow` that hosts the `Island` (every popup, the notification centre and the notification banner
+  live inside it),
 - a workspace-reservation window and the Settings overlay window,
 - **one** instance of every shared service (`PowerManager`, `InputManager`, `SystemInfoManager`,
   `CommandManager`, `ApplicationManager`, `ConnectivityManager`, `MediaManager`, `SystemActionsManager`,
@@ -210,7 +211,7 @@ taller than the view. Overlays (`EdgeFade`, `ScrollEdgeMask`) must be siblings o
 ## Invariants
 
 1. Dashboard, Spotlight, Calendar, Weather, Power, Input and Control Centre are child viewports of the shared
-   Island window, never separate windows. Notification Centre is the one intentional extra overlay window.
+   Island window, never separate windows. The notification centre is an island popup too, and a new notification turns the resting island into a banner card (`IslandBanner`).
 2. A popup viewport's height uses the vertical `*PopupSideInset`; the horizontal `*PopupHorizontalInset`
    positions it left/right. Never use a width-derived inset in a height calculation (checked by the validator).
 3. Workspace reservation does not depend on popup visibility.
