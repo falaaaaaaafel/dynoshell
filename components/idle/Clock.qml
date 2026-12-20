@@ -22,7 +22,7 @@ Item {
 
         text: Qt.formatDateTime(
             root.timeSource.date,
-            root.settings.clockFormat
+            root.settings.idleClockFormat
         )
 
         color: root.settings.idleColors.clockColor

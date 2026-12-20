@@ -5,6 +5,32 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Tabs in Settings**: pages with many settings (Sound, Display, Keyboard, Notifications, Appearance, Wi-Fi,
+  Mouse & Touchpad, Wallpaper, Date & Time, Power) have tabs under the title. Search opens the right tab, each page
+  remembers its tab, and Ctrl+1 to Ctrl+9 switch tabs.
+- **Settings > Date & Time**, much richer:
+  - **Clock**: 12- or 24-hour time, the separator, **Show seconds** (the Island's clock then ticks every second), and
+    a live preview.
+  - **Date & calendar**: nine **date styles** for the Island, the week starting on Monday or Sunday, **week numbers**,
+    and **world clocks under the calendar**.
+  - **System time**: the time zone (search a city and press Use), **Set the time automatically**, and setting the
+    date and time by hand. These use `timedatectl`; your polkit agent asks for the password.
+  - **World clocks**: up to six cities with their time, the difference to yours and the day; move and remove them.
+- **Settings > Power**, much richer (everything new is off by default):
+  - **Battery**: the charge in large, the details, and the batteries of other devices (mouse, keyboard, headphones).
+  - **Power mode**: **Power saver on battery** and **Power saver below** a level; the previous mode comes back when
+    the charger is plugged in, and a mode you pick by hand is kept.
+  - **Notices**: a **low battery notice** (and another one at 5 %), a **fully charged notice**, and a test button.
+    They use `notify-send`.
+  - **When idle**: **lock the screen**, **turn the screens off** and **go to sleep** after a chosen time,
+    **sleep only on battery**, and **lock before sleep** (also for Sleep in the Control Centre). Video players that
+    keep the screen awake are respected, and nothing happens while Keep awake is on. A banner warns when hypridle
+    also runs.
+- New settings, all checked by the config schema, old configs keep working: `clockHourFormat` ("24"),
+  `clockShowSeconds` (false), `dateStyle` ("short"), `calendarFirstDay` ("monday"), `calendarWeekNumbers` (false),
+  `calendarWorldClocks` (true), `worldClocksJson` ("[]"), `powerSaverOnBattery` (false), `powerSaverBelow` (0),
+  `batteryLowNotice` (false), `batteryLowLevel` (15), `batteryFullNotice` (false), `idleLockMinutes` (0),
+  `idleScreensOffMinutes` (0), `idleSleepMinutes` (0), `idleSleepOnBatteryOnly` (true), `lockBeforeSleep` (false).
 - **Settings > Wallpaper** (new page, off by default): DynoShell can draw the wallpaper itself, behind every window,
   on every display. A preview, the pictures of a folder as thumbnails (click one to use it), a picture file path,
   one picture for every display or a different one per display, **Picture position** (fill, fit, stretch, centre,
@@ -106,6 +132,13 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   - **Dark surfaces** (Black, Graphite): graphite is a softer dark grey; black stays the default.
   All four are new preferences with defaults that keep the current look; an invalid value in the settings file falls
   back to the default.
+
+### Fixed
+- **Settings > Wallpaper did not find the pictures of a folder that exists**: only pictures directly in the folder
+  were read, so pictures in folders inside it, or in a linked folder, were missed; and the empty field's example
+  looked like a chosen folder. Pictures are now found up to four folders deep (links followed, hidden folders such
+  as `.thumbnails` skipped, at most 2000), and when no folder is set DynoShell finds your wallpaper folder itself
+  (for example `~/Pictures/Wallpapers`) and fills it in.
 
 ### Changed
 - Workspaces in the pill module: the circle behind the focused workspace's number is smaller while the number keeps

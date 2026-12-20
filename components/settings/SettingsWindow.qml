@@ -57,6 +57,14 @@ Item {
     // Wallpaper page; it lists the folder while `wallpaperWanted`.
     property var wallpaperManager: null
 
+    // Date & Time page (time zone, network time, world clocks); it reads the
+    // system clock's settings while `dateTimeWanted`.
+    property var timeDateManager: null
+
+    // PowerAutomation (Settings > Power: power saver rules, battery notices,
+    // idle actions); it looks for hypridle while `powerWanted`.
+    property var powerAutomation: null
+
     property string appVersion: ""
     property string configDirectory: ""
 
@@ -75,9 +83,14 @@ Item {
     readonly property bool soundWanted: root.pageLive && root.currentPage === "sound"
     readonly property bool displayWanted: root.pageLive && root.currentPage === "display"
     readonly property bool wallpaperWanted: root.pageLive && root.currentPage === "wallpaper"
+    readonly property bool dateTimeWanted: root.pageLive && root.currentPage === "datetime"
+    readonly property bool powerWanted: root.pageLive && root.currentPage === "power"
 
     // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
+    // Room the tab bar takes above the page (0 on a page without tabs).
+    readonly property real tabBarRoom: root.pageTabs.length > 0 ? 50 : 0
+    readonly property alias tabBar: tabBar
 
     // Inner margin of the cards behind the page rows.
     readonly property real boxedPadding: 14
@@ -126,8 +139,39 @@ Item {
         root.currentPage = result.page
     }
 
-    // The first visible item below `item` that carries this title, text or label.
+    // The first visible item below `item` that carries this title, text or
+    // label. On a page with tabs, an item in another tab is found too, and
+    // that tab is opened; an item hidden for any other reason is not found.
     function findItem(item, name) {
+        const found = root.findShown(item, name)
+
+        if (found || !item || item !== pageLoader.item || root.pageTabs.length === 0)
+            return found
+
+        // Qt reports everything in a hidden tab as hidden, so each other tab
+        // is opened in turn to look; the first tab that has it stays open.
+        const page = pageLoader.item
+        const before = page.currentTab
+
+        for (const pane of root.tabPanes()) {
+            if (pane.tab === before)
+                continue
+
+            page.currentTab = pane.tab
+            const inner = root.findShown(pane, name)
+
+            if (inner) {
+                page.currentTab = before
+                root.showTab(pane.tab)
+                return inner
+            }
+        }
+
+        page.currentTab = before
+        return null
+    }
+
+    function findShown(item, name) {
         if (!item)
             return null
 
@@ -140,13 +184,45 @@ Item {
             if (child.title === name || child.text === name || child.label === name)
                 return child
 
-            const deeper = root.findItem(child, name)
+            const deeper = root.findShown(child, name)
 
             if (deeper)
                 return deeper
         }
 
         return null
+    }
+
+    // =================================
+    // TABS
+    // =================================
+
+    // The current page's tabs ([{ id, label }]), or [] for a page without.
+    readonly property var pageTabs: pageLoader.item && pageLoader.item.tabs !== undefined && pageLoader.item.tabs
+        ? pageLoader.item.tabs : []
+    readonly property string pageTab: pageLoader.item && pageLoader.item.currentTab !== undefined ? pageLoader.item.currentTab : ""
+
+    // The tab last open on each page, while the window is open.
+    property var tabMemory: ({})
+
+    function tabPanes() {
+        const page = pageLoader.item
+        return page ? page.children.filter(c => c.isSettingsTabPane === true) : []
+    }
+
+    function showTab(id) {
+        const page = pageLoader.item
+
+        if (!page || page.currentTab === undefined || !root.pageTabs.some(t => t.id === id) || page.currentTab === id)
+            return
+
+        root.releaseTyping()
+        page.currentTab = id
+        pageFlick.contentY = -pageFlick.topMargin
+
+        const memory = Object.assign({}, root.tabMemory)
+        memory[root.currentPage] = id
+        root.tabMemory = memory
     }
 
     // Opens every folded SettingsExpander that holds `item`. True when one
@@ -172,10 +248,18 @@ Item {
         if (name === "" || !pageLoader.item)
             return
 
+        const tabBefore = root.pageTab
         const found = root.findItem(pageLoader.item, name)
 
         if (!found)
             return
+
+        // A result in another tab: that tab is open now; scroll once it is laid out.
+        if (root.pageTab !== tabBefore) {
+            root.pendingTarget = name
+            scrollTimer.restart()
+            return
+        }
 
         // A result inside a folded group: open the group first and scroll once
         // it has grown.
@@ -258,6 +342,21 @@ Item {
         sequences: ["Ctrl+PgUp", "Ctrl+Shift+Tab", "Ctrl+Backtab"]
         enabled: root.open && root.visible
         onActivated: root.openPage(Catalog.neighbourPage(root.currentPage, -1))
+    }
+
+    // Ctrl+1 ... Ctrl+9 open the page's first ... ninth tab.
+    Repeater {
+        model: 9
+
+        Item {
+            required property int index
+
+            Shortcut {
+                sequence: "Ctrl+" + (index + 1)
+                enabled: root.open && root.visible && index < root.pageTabs.length
+                onActivated: root.showTab(root.pageTabs[index].id)
+            }
+        }
     }
 
     // Holds keyboard focus when no text field should (see releaseTyping).
@@ -768,6 +867,27 @@ Item {
         }
 
         // =================================
+        // TABS
+        // =================================
+
+        SettingsTabBar {
+            id: tabBar
+
+            visible: root.pageTabs.length > 0
+
+            x: root.mainContentX
+            y: root.innerInset + 71 + 12
+            width: mainSurface.width - root.settings.settingsPageInset * 2
+            height: 34
+
+            settings: root.settings
+            tabs: root.pageTabs
+            current: root.pageTab
+
+            onPicked: id => root.showTab(id)
+        }
+
+        // =================================
         // CLOSE BUTTON
         // =================================
 
@@ -825,7 +945,7 @@ Item {
             id: pageFlick
 
             x: root.mainContentX
-            y: root.innerInset + 71
+            y: root.innerInset + 71 + root.tabBarRoom
 
             width:
                 mainSurface.width
@@ -885,6 +1005,13 @@ Item {
 
                 sourceComponent:
                     root.pageComponents[root.currentPage] || appearancePage
+
+                // A page opens on the tab it was left on.
+                onLoaded: {
+                    const remembered = root.tabMemory[root.currentPage]
+                    if (remembered && item && item.currentTab !== undefined && (item.tabs || []).some(t => t.id === remembered))
+                        item.currentTab = remembered
+                }
             }
 
             // Marks the setting a search result scrolled to, then fades.
@@ -1077,6 +1204,8 @@ Item {
         PowerPage {
             settings: root.settings
             powerManager: root.powerManager
+            automation: root.powerAutomation
+            preferences: root.preferences
         }
     }
 
@@ -1128,6 +1257,7 @@ Item {
         DateTimePage {
             settings: root.settings
             preferences: root.preferences
+            timeDate: root.timeDateManager
         }
     }
 

@@ -104,6 +104,35 @@ for (const p of m.pages()) {
         check(() => assert.ok(!titles.has(heading), `${p.id}: heading "${heading}" has the same name as a setting`));
 }
 
+// R44: a page with tabs declares each tab once, has one pane per tab, opens on its first tab,
+// and keeps no setting outside the panes below the first pane.
+let pagesWithTabs = 0;
+for (const p of m.pages()) {
+    const source = fs.readFileSync(pageFile(p), 'utf8');
+    const declared = /readonly property var tabs:\s*(?:root\.\w+\s*\?\s*)?\[([^\]]*)\]/.exec(source);
+    const panes = [...source.matchAll(/^ {4}SettingsTabPane \{\n {8}tab: "([^"]+)"/gm)].map((x) => x[1]);
+
+    if (!declared) {
+        check(() => assert.equal(panes.length, 0, `${p.id}: panes without a tabs list`));
+        continue;
+    }
+
+    pagesWithTabs++;
+    const ids = [...declared[1].matchAll(/id: "([^"]+)"/g)].map((x) => x[1]);
+    const first = /property string currentTab: "([^"]+)"/.exec(source);
+
+    check(() => assert.ok(ids.length >= 2, `${p.id}: a page with tabs has at least two`));
+    check(() => assert.equal(new Set(ids).size, ids.length, `${p.id}: tab ids repeat`));
+    check(() => assert.deepEqual(panes, ids, `${p.id}: one pane per tab, in the same order`));
+    check(() => assert.ok(first && first[1] === ids[0], `${p.id}: opens on its first tab`));
+
+    // After the first pane only panes follow at the page's top level.
+    const tail = source.slice(source.search(/^ {4}SettingsTabPane \{/m));
+    const topLevel = [...tail.matchAll(/^ {4}([A-Z]\w*) \{/gm)].map((x) => x[1]);
+    check(() => assert.ok(topLevel.every((name) => name === 'SettingsTabPane'), `${p.id}: ${topLevel.join(',')} below the tabs`));
+}
+check(() => assert.ok(pagesWithTabs >= 8, `only ${pagesWithTabs} pages have tabs`));
+
 // ---- search -----------------------------------------------------------------
 
 const top = (q) => m.search(q).map((r) => r.title);

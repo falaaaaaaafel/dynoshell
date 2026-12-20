@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import "../animations/containers"
 import "../layout"
+import "../data/TimeDate.js" as TimeDate
 
 Item {
     id: root
@@ -18,6 +19,9 @@ Item {
         settings.calendarPopupOuterInset
 
     property bool active: false
+
+    // TimeDateManager (the world clocks' offsets), or null.
+    property var timeDate: null
 
     readonly property real sharedSurfaceRadius:
         settings.concentricRadius(
@@ -39,6 +43,12 @@ Item {
 
     readonly property var calendarLocale:
         Qt.locale(settings.calendarLocaleName)
+
+    // The grid starts on the day chosen in Settings > Date & Time.
+    readonly property var gridLocale:
+        Qt.locale(settings.calendarGridLocaleName)
+
+    readonly property real weekColumnWidth: settings.calendarWeekNumbers ? 26 : 0
 
     SystemClock {
         id: systemClock
@@ -269,10 +279,11 @@ Item {
             // ---------------------------------
 
             DayOfWeekRow {
-                width: parent.width
+                x: root.weekColumnWidth
+                width: parent.width - root.weekColumnWidth
                 height: 24
 
-                locale: root.calendarLocale
+                locale: root.gridLocale
 
                 delegate: Text {
                     required property string shortName
@@ -294,10 +305,42 @@ Item {
             // MONTH GRID
             // ---------------------------------
 
+            Row {
+                width: parent.width
+                height: monthGrid.height
+
+            // Week numbers (ISO), when chosen.
+            WeekNumberColumn {
+                visible: root.settings.calendarWeekNumbers
+
+                width: root.weekColumnWidth
+                height: monthGrid.height
+
+                month: root.displayedMonth
+                year: root.displayedYear
+                locale: root.gridLocale
+
+                delegate: Text {
+                    required property int weekNumber
+
+                    text: weekNumber
+                    textFormat: Text.PlainText
+
+                    color: root.settings.popupColors.calendar.secondaryText
+                    opacity: 0.7
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 9
+
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+
             MonthGrid {
                 id: monthGrid
 
-                width: parent.width
+                width: parent.width - root.weekColumnWidth
 
                 height:
                     root.settings.calendarCellSize * 6
@@ -305,7 +348,7 @@ Item {
                 month: root.displayedMonth
                 year: root.displayedYear
 
-                locale: root.calendarLocale
+                locale: root.gridLocale
 
                 delegate: Item {
                     id: dayDelegate
@@ -359,6 +402,7 @@ Item {
 
                 onClicked: (date) => root.selectDate(date)
             }
+            }
 
             // ---------------------------------
             // FOOTER
@@ -404,6 +448,67 @@ Item {
 
                     TapHandler {
                         onTapped: root.goToday()
+                    }
+                }
+            }
+
+            // ---------------------------------
+            // WORLD CLOCKS
+            // ---------------------------------
+
+            Column {
+                width: parent.width
+                visible: root.settings.calendarWorldClockZones.length > 0
+                topPadding: 2
+
+                Repeater {
+                    model: root.settings.calendarWorldClockZones
+
+                    Item {
+                        id: worldClock
+
+                        required property string modelData
+
+                        readonly property var offset: root.timeDate ? root.timeDate.offsets[modelData] : undefined
+                        readonly property bool known: offset !== undefined && isFinite(offset)
+                        readonly property date there: known ? TimeDate.zoneDate(systemClock.date, offset) : systemClock.date
+
+                        width: parent.width
+                        height: root.settings.calendarWorldClockRowHeight
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.right: zoneTime.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            text: TimeDate.city(worldClock.modelData)
+                                + (worldClock.known && root.timeDate
+                                    ? "  ·  " + TimeDate.differenceLabel(worldClock.offset, root.timeDate.localOffset)
+                                      + (TimeDate.dayLabel(systemClock.date, worldClock.there) !== "Today" ? ", " + TimeDate.dayLabel(systemClock.date, worldClock.there).toLowerCase() : "")
+                                    : "")
+
+                            color: root.settings.popupColors.calendar.secondaryText
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 11
+                        }
+
+                        Text {
+                            id: zoneTime
+
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            textFormat: Text.PlainText
+                            text: worldClock.known ? Qt.formatTime(worldClock.there, root.settings.clockFormat) : "…"
+
+                            color: root.settings.popupColors.calendar.text
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                        }
                     }
                 }
             }

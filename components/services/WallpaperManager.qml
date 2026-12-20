@@ -60,8 +60,23 @@ QtObject {
             root.listAgain = true
             return
         }
+        root.listingFolder = root.folderPath
         lister.command = command
         lister.running = true
+    }
+
+    property string listingFolder: ""
+
+    // A wallpaper folder found by itself (the user's Pictures folder from
+    // user-dirs.dirs, then ~/Pictures/Wallpapers and the like), only asked
+    // for while no folder is set. "" until found.
+    property string guessedFolder: ""
+    property bool guessed: false
+
+    function guessFolder() {
+        if (userDirs.running || guesser.running || root.home === "")
+            return
+        userDirs.running = true
     }
 
     property bool listAgain: false
@@ -86,7 +101,7 @@ QtObject {
         root.slideshowPath = Wallpaper.nextPath(root.images, root.slideshowPath || root.path)
     }
 
-    onBrowsingChanged: if (root.browsing) { root.list(); root.lookForOthers() }
+    onBrowsingChanged: if (root.browsing) { root.list(); root.lookForOthers(); if (root.folder === "" && !root.guessed) root.guessFolder() }
     onFolderPathChanged: if (root.browsing || root.slideshowOn) root.list()
     onSlideshowOnChanged: if (root.slideshowOn && !root.listed) root.list()
     onTurnedOnChanged: if (root.turnedOn) root.lookForOthers()
@@ -96,15 +111,44 @@ QtObject {
         stderr: StdioCollector { id: listErrors }
 
         onExited: (exitCode, exitStatus) => {
-            root.images = Wallpaper.parseList(String(listOutput.text || ""))
+            root.images = Wallpaper.parseList(String(listOutput.text || ""), root.listingFolder)
             root.listed = true
             root.listProblem = exitCode !== 0 && root.images.length === 0
                 ? "The folder could not be read" + (String(listErrors.text || "").trim() !== "" ? ": " + String(listErrors.text).trim().split("\n")[0] : ".")
-                : root.images.length === 0 ? "No pictures (JPEG, PNG, WebP, BMP, GIF) in this folder." : ""
+                : root.images.length === 0 ? "No pictures (JPEG, PNG, WebP, BMP, GIF) in this folder or the folders inside it." : ""
             if (root.listAgain) {
                 root.listAgain = false
                 Qt.callLater(root.list)
             }
+        }
+    }
+
+    // ~/.config/user-dirs.dirs names the Pictures folder in the user's language.
+    readonly property var userDirs: Process {
+        command: ["cat", "--", (root.home || "/nonexistent") + "/.config/user-dirs.dirs"]
+        stdout: StdioCollector { id: userDirsOutput }
+        onExited: (exitCode, exitStatus) => {
+            const pictures = exitCode === 0 ? Wallpaper.picturesDir(String(userDirsOutput.text || ""), root.home) : ""
+            root.guesses = Wallpaper.folderGuesses(root.home, pictures)
+            const command = Wallpaper.guessCommand(root.guesses)
+            if (command.length === 0) {
+                root.guessed = true
+                return
+            }
+            guesser.command = command
+            guesser.running = true
+        }
+    }
+
+    property var guesses: []
+
+    // Missing guesses make find print an error and exit 1; what it printed
+    // is still right.
+    readonly property var guesser: Process {
+        stdout: StdioCollector { id: guesserOutput }
+        onExited: (exitCode, exitStatus) => {
+            root.guessedFolder = Wallpaper.chooseFolder(String(guesserOutput.text || ""), root.guesses)
+            root.guessed = true
         }
     }
 

@@ -243,6 +243,7 @@ Item {
             id: calendarContent
 
             settings: controller.settings
+            timeDate: controller.timeDateManager || null
 
             active: controller.calendarPopupOpen   
 

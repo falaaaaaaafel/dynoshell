@@ -9,6 +9,7 @@ import "components/theme/popup"
 import "components/theme"
 import "components/data/OsLogoCatalog.js" as OsLogoCatalog
 import "components/data/ClockFormat.js" as ClockFormat
+import "components/data/TimeDate.js" as TimeDate
 import "components/theme/PaletteCatalog.js" as PaletteCatalog
 
 
@@ -543,8 +544,13 @@ QtObject {
     property int dateFontSize: 10
     // Hours and minutes of every clock, from Settings > Date & Time.
     property string clockSeparator: root.preferences.clockSeparator
-    readonly property string clockFormat: ClockFormat.timeFormat(root.clockSeparator)
-    property string dateFormat: "ddd, dd MMM"
+    readonly property bool clockHour12: root.preferences.clockHourFormat === "12"
+    // Seconds only on the Island (its clock then ticks every second); the
+    // lock screen and the calendar keep hours and minutes.
+    readonly property bool clockShowSeconds: root.preferences.clockShowSeconds === true
+    readonly property string clockFormat: ClockFormat.timeFormat(root.clockSeparator, root.clockHour12, false)
+    readonly property string idleClockFormat: ClockFormat.timeFormat(root.clockSeparator, root.clockHour12, root.clockShowSeconds)
+    property string dateFormat: ClockFormat.dateFormat(root.preferences.dateStyle)
     property real hoverContentScale: root.preferences.hoverContentScale
 
     readonly property real effectiveHoverContentScale:
@@ -640,7 +646,7 @@ QtObject {
     property int moduleClockFontSize: 13
     property int moduleDateFontSize: 11
     property int moduleTextFontSize: 11
-    readonly property string moduleClockFormat: root.clockFormat
+    readonly property string moduleClockFormat: root.idleClockFormat
     property string moduleDateFormat: "ddd, dd MMM"
 
     // Delayed module collapse.
@@ -722,6 +728,7 @@ QtObject {
     // Window geometry
     property int calendarPopupWidth: 360
     property int calendarPopupHeight: 440
+        + (root.calendarWorldClockZones.length > 0 ? 10 + root.calendarWorldClockZones.length * root.calendarWorldClockRowHeight : 0)
     property int calendarPopupGap: 12
 
     // Calendar layout
@@ -743,6 +750,13 @@ QtObject {
 
     // Localization
     property string calendarLocaleName: "en_GB"
+    // The calendar's grid: the first day of the week, week numbers, and the
+    // world clocks under it (at most 4 there).
+    readonly property string calendarGridLocaleName: ClockFormat.calendarLocale(root.preferences.calendarFirstDay)
+    readonly property bool calendarWeekNumbers: root.preferences.calendarWeekNumbers === true
+    readonly property var calendarWorldClockZones: root.preferences.calendarWorldClocks === false ? []
+        : TimeDate.parseClocks(root.preferences.worldClocksJson).slice(0, 4)
+    readonly property int calendarWorldClockRowHeight: 28
 
     // =================================
     // WEATHER POPUP SETTINGS

@@ -18,6 +18,10 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
+    // Tabs (SettingsTabPane below).
+    readonly property var tabs: root.usable ? [{ id: "picture", label: "Picture" }, { id: "look", label: "Look" }] : []
+    property string currentTab: "picture"
+
     readonly property bool usable: root.preferences !== null && root.wallpaperManager !== null
     readonly property bool on: root.usable && root.preferences.wallpaperEnabled
     readonly property var screens: root.usable ? root.wallpaperManager.screenNames : []
@@ -28,6 +32,18 @@ Column {
     readonly property string currentPath: !root.usable ? ""
         : root.target !== "" ? root.wallpaperManager.pathFor(root.target)
         : root.preferences.wallpaperPath
+
+    // No folder set: use the one found by itself (~/Pictures/Wallpapers...).
+    Connections {
+        target: root.wallpaperManager
+        enabled: root.usable
+
+        function onGuessedFolderChanged() {
+            const found = root.wallpaperManager.guessedFolder
+            if (found !== "" && root.preferences.wallpaperFolder === "")
+                root.preferences.wallpaperFolder = Wallpaper.tildePath(found, root.wallpaperManager.home)
+        }
+    }
 
     function choose(path) {
         const p = Wallpaper.cleanPath(path)
@@ -81,211 +97,211 @@ Column {
     // PICTURE
     // =================================
 
-    SettingsSection {
-        settings: root.settings
-        visible: root.usable
-        heading: "Picture"
-        icon: "artwork"
-    }
-
-    Rectangle {
-        id: preview
-
-        // Drawn as a small screen; not a setting row.
-        readonly property bool boxedByItself: true
-        property string title: "Preview"
-
-        visible: root.usable
-        width: parent.width
-        height: 200
-        radius: 14
-        color: root.settings.popupColors.common.surfaceContainer
-        border.width: 1
-        border.color: root.settings.popupColors.common.outlineVariant
+    SettingsTabPane {
+        tab: "picture"
 
         Rectangle {
-            id: screenFrame
+            id: preview
 
-            anchors.centerIn: parent
-            height: parent.height - 28
-            width: Math.round(height * 16 / 10)
-            radius: 8
-            color: "black"
-            clip: true
+            // Drawn as a small screen; not a setting row.
+            readonly property bool boxedByItself: true
+            property string title: "Preview"
 
-            WallpaperView {
-                anchors.fill: parent
-                anchors.margins: 3
+            visible: root.usable
+            width: parent.width
+            height: 200
+            radius: 14
+            color: root.settings.popupColors.common.surfaceContainer
+            border.width: 1
+            border.color: root.settings.popupColors.common.outlineVariant
 
-                path: root.on || root.currentPath !== "" ? root.currentPath : ""
-                fillName: root.usable ? root.preferences.wallpaperFill : "fill"
-                backgroundColor: root.usable ? root.preferences.wallpaperColor : "#101014"
-                dim: root.usable ? root.preferences.wallpaperDim : 0
-                animate: false
+            Rectangle {
+                id: screenFrame
+
+                anchors.centerIn: parent
+                height: parent.height - 28
+                width: Math.round(height * 16 / 10)
+                radius: 8
+                color: "black"
+                clip: true
+
+                WallpaperView {
+                    anchors.fill: parent
+                    anchors.margins: 3
+
+                    path: root.on || root.currentPath !== "" ? root.currentPath : ""
+                    fillName: root.usable ? root.preferences.wallpaperFill : "fill"
+                    backgroundColor: root.usable ? root.preferences.wallpaperColor : "#101014"
+                    dim: root.usable ? root.preferences.wallpaperDim : 0
+                    animate: false
+                }
+            }
+
+            Text {
+                anchors.centerIn: screenFrame
+                visible: root.currentPath === ""
+                textFormat: Text.PlainText
+                text: "No picture chosen"
+                color: "#B0FFFFFF"
+                font.family: root.settings.fontFamily
+                font.pixelSize: 11
             }
         }
 
-        Text {
-            anchors.centerIn: screenFrame
-            visible: root.currentPath === ""
-            textFormat: Text.PlainText
-            text: "No picture chosen"
-            color: "#B0FFFFFF"
-            font.family: root.settings.fontFamily
-            font.pixelSize: 11
-        }
-    }
-
-    SettingsDropdown {
-        settings: root.settings
-        visible: root.usable
-
-        title: "Set the picture for"
-        icon: "display"
-        description: "One picture for every display, or a different one for each."
-
-        options: [{ value: "", label: "Every display" }].concat(root.screens.map(name => ({ value: name, label: name })))
-        value: root.target
-
-        onValueEdited: next => root.target = next
-    }
-
-    SettingsTextField {
-        settings: root.settings
-        visible: root.usable
-
-        title: "Picture folder"
-        icon: "file"
-        description: "The pictures in this folder are shown below and used by the slideshow."
-        placeholder: "~/Pictures/Wallpapers"
-        maximumLength: 512
-
-        value: root.usable ? root.preferences.wallpaperFolder : ""
-        problem: root.usable ? root.wallpaperManager.listProblem : ""
-
-        onValueEdited: next => root.preferences.wallpaperFolder = next.trim()
-    }
-
-    WallpaperGrid {
-        settings: root.settings
-        visible: root.usable && root.wallpaperManager.images.length > 0
-
-        title: "Pictures"
-        images: root.usable ? root.wallpaperManager.images : []
-        current: root.currentPath
-
-        onPicked: path => root.choose(path)
-    }
-
-    SettingsTextField {
-        settings: root.settings
-        visible: root.usable
-
-        title: "Picture file"
-        icon: "artwork"
-        description: "Or type the full path of one picture."
-        placeholder: "~/Pictures/Wallpapers/forest.jpg"
-        maximumLength: 1024
-
-        value: root.currentPath
-        problem: value !== "" && Wallpaper.cleanPath(value) === "" && Wallpaper.expandHome(value, root.wallpaperManager ? root.wallpaperManager.home : "") === ""
-            ? "Use a full path, for example ~/Pictures/forest.jpg." : ""
-
-        onValueEdited: next => root.choose(Wallpaper.expandHome(next, root.wallpaperManager.home))
-    }
-
-    Row {
-        visible: root.usable && root.target !== "" && root.wallpaperManager.perScreen[root.target] !== undefined
-        spacing: 8
-
-        SettingsButton {
+        SettingsDropdown {
             settings: root.settings
-            label: "Use the common picture here"
-            icon: "reset"
+            visible: root.usable
 
-            onClicked: root.preferences.wallpaperPerMonitorJson = Wallpaper.withScreen(root.wallpaperManager.perScreen, root.target, "")
+            title: "Set the picture for"
+            icon: "display"
+            description: "One picture for every display, or a different one for each."
+
+            options: [{ value: "", label: "Every display" }].concat(root.screens.map(name => ({ value: name, label: name })))
+            value: root.target
+
+            onValueEdited: next => root.target = next
         }
+
+        SettingsTextField {
+            settings: root.settings
+            visible: root.usable
+
+            title: "Picture folder"
+            icon: "file"
+            description: !root.usable ? ""
+                : root.preferences.wallpaperFolder === "" ? "No folder chosen yet. Type the folder that holds your wallpapers."
+                : root.wallpaperManager.images.length > 0
+                    ? root.wallpaperManager.images.length + (root.wallpaperManager.images.length === 1 ? " picture" : " pictures")
+                      + (root.wallpaperManager.images.length >= 2000 ? " (the first 2000)" : "")
+                      + ", also from the folders inside it. They are shown below and used by the slideshow."
+                : "The pictures in this folder and the folders inside it are shown below and used by the slideshow."
+            placeholder: "Type a folder, for example ~/Pictures/Wallpapers"
+            maximumLength: 512
+
+            value: root.usable ? root.preferences.wallpaperFolder : ""
+            problem: root.usable ? root.wallpaperManager.listProblem : ""
+
+            onValueEdited: next => root.preferences.wallpaperFolder = next.trim()
+        }
+
+        WallpaperGrid {
+            settings: root.settings
+            visible: root.usable && root.wallpaperManager.images.length > 0
+
+            title: "Pictures"
+            images: root.usable ? root.wallpaperManager.images : []
+            current: root.currentPath
+
+            onPicked: path => root.choose(path)
+        }
+
+        SettingsTextField {
+            settings: root.settings
+            visible: root.usable
+
+            title: "Picture file"
+            icon: "artwork"
+            description: "Or type the full path of one picture."
+            placeholder: "~/Pictures/Wallpapers/forest.jpg"
+            maximumLength: 1024
+
+            value: root.currentPath
+            problem: value !== "" && Wallpaper.cleanPath(value) === "" && Wallpaper.expandHome(value, root.wallpaperManager ? root.wallpaperManager.home : "") === ""
+                ? "Use a full path, for example ~/Pictures/forest.jpg." : ""
+
+            onValueEdited: next => root.choose(Wallpaper.expandHome(next, root.wallpaperManager.home))
+        }
+
+        Row {
+            visible: root.usable && root.target !== "" && root.wallpaperManager.perScreen[root.target] !== undefined
+            spacing: 8
+
+            SettingsButton {
+                settings: root.settings
+                label: "Use the common picture here"
+                icon: "reset"
+
+                onClicked: root.preferences.wallpaperPerMonitorJson = Wallpaper.withScreen(root.wallpaperManager.perScreen, root.target, "")
+            }
+        }
+
+        // =================================
+        // LOOK
+        // =================================
     }
 
-    // =================================
-    // LOOK
-    // =================================
+    SettingsTabPane {
+        tab: "look"
 
-    SettingsSection {
-        settings: root.settings
-        visible: root.usable
-        heading: "Look"
-        icon: "appearance"
-    }
+        SettingsDropdown {
+            settings: root.settings
+            visible: root.usable
 
-    SettingsDropdown {
-        settings: root.settings
-        visible: root.usable
+            title: "Picture position"
+            icon: "size"
 
-        title: "Picture position"
-        icon: "size"
+            options: Wallpaper.FILL_OPTIONS
+            value: root.usable ? root.preferences.wallpaperFill : "fill"
 
-        options: Wallpaper.FILL_OPTIONS
-        value: root.usable ? root.preferences.wallpaperFill : "fill"
+            onValueEdited: next => root.preferences.wallpaperFill = next
+        }
 
-        onValueEdited: next => root.preferences.wallpaperFill = next
-    }
+        SettingsTextField {
+            settings: root.settings
+            visible: root.usable
 
-    SettingsTextField {
-        settings: root.settings
-        visible: root.usable
+            title: "Background colour"
+            icon: "palette"
+            description: "Shown around a picture that does not fill the screen, and when there is none. #RRGGBB."
+            placeholder: "#101014"
+            maximumLength: 7
 
-        title: "Background colour"
-        icon: "palette"
-        description: "Shown around a picture that does not fill the screen, and when there is none. #RRGGBB."
-        placeholder: "#101014"
-        maximumLength: 7
+            value: root.usable ? root.preferences.wallpaperColor : ""
+            problem: /^#[0-9A-Fa-f]{6}$/.test(value) ? "" : "Use #RRGGBB, for example #101014."
 
-        value: root.usable ? root.preferences.wallpaperColor : ""
-        problem: /^#[0-9A-Fa-f]{6}$/.test(value) ? "" : "Use #RRGGBB, for example #101014."
+            onValueEdited: next => { if (/^#[0-9A-Fa-f]{6}$/.test(next.trim())) root.preferences.wallpaperColor = next.trim() }
+        }
 
-        onValueEdited: next => { if (/^#[0-9A-Fa-f]{6}$/.test(next.trim())) root.preferences.wallpaperColor = next.trim() }
-    }
+        SettingsSlider {
+            settings: root.settings
+            visible: root.usable
 
-    SettingsSlider {
-        settings: root.settings
-        visible: root.usable
+            title: "Dim the wallpaper"
+            icon: "brightness"
+            description: "Darker makes windows and text stand out."
 
-        title: "Dim the wallpaper"
-        icon: "brightness"
-        description: "Darker makes windows and text stand out."
+            value: root.usable ? Math.round(root.preferences.wallpaperDim * 100) : 0
+            minimum: 0
+            maximum: 60
+            stepSize: 5
+            unit: " %"
 
-        value: root.usable ? Math.round(root.preferences.wallpaperDim * 100) : 0
-        minimum: 0
-        maximum: 60
-        stepSize: 5
-        unit: " %"
+            onValueEdited: value => root.preferences.wallpaperDim = Math.round(value) / 100
+        }
 
-        onValueEdited: value => root.preferences.wallpaperDim = Math.round(value) / 100
-    }
+        SettingsDropdown {
+            settings: root.settings
+            visible: root.usable
 
-    SettingsDropdown {
-        settings: root.settings
-        visible: root.usable
+            title: "Change the picture"
+            icon: "timer"
+            description: "A slideshow of the folder's pictures, in name order."
 
-        title: "Change the picture"
-        icon: "timer"
-        description: "A slideshow of the folder's pictures, in name order."
+            options: Wallpaper.SLIDESHOW_OPTIONS
+            value: root.usable ? String(root.preferences.wallpaperSlideshowMinutes) : "0"
 
-        options: Wallpaper.SLIDESHOW_OPTIONS
-        value: root.usable ? String(root.preferences.wallpaperSlideshowMinutes) : "0"
+            onValueEdited: next => root.preferences.wallpaperSlideshowMinutes = Number(next)
+        }
 
-        onValueEdited: next => root.preferences.wallpaperSlideshowMinutes = Number(next)
-    }
-
-    Text {
-        visible: root.usable
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "The picture is decoded once, at the size of the screen, and then costs nothing: no timer runs unless the slideshow is on."
-        color: root.settings.popupColors.common.secondaryText
-        font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        Text {
+            visible: root.usable
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "The picture is decoded once, at the size of the screen, and then costs nothing: no timer runs unless the slideshow is on."
+            color: root.settings.popupColors.common.secondaryText
+            font.family: root.settings.fontFamily
+            font.pixelSize: 10
+        }
     }
 }

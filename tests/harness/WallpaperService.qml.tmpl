@@ -45,8 +45,8 @@ Item {
             mgr.browsing = true
         }, wait: 300, check: () => {
             const find = FakeSystem.log.filter(l => l.indexOf("find ") === 0)
-            stage.check("the page opens: the folder is listed once (pictures only, by name) and other wallpaper programs are looked for once",
-                find.length === 1 && find[0].indexOf("find " + stage.dir + "/ -maxdepth 1 -type f") === 0
+            stage.check("the page opens: the folder and the folders inside it are listed once (pictures only, by name, links followed) and other wallpaper programs are looked for once",
+                find.length === 1 && find[0].indexOf("find -L " + stage.dir + "/ -maxdepth 4 -type f") === 0
                 && mgr.images.length === 3 && mgr.images[0].endsWith("a-blue.png") && mgr.listProblem === ""
                 && FakeSystem.log.filter(l => l.indexOf("pgrep -l -x") === 0).length === 1 && mgr.others.join() === "swww-daemon",
                 JSON.stringify(mgr.images) + " | " + FakeSystem.log.join(",")) } },
@@ -92,6 +92,28 @@ Item {
                 own.endsWith("c-green.png") && common.endsWith("a-blue.png") && timerOn && slide.endsWith("b-red.png")
                 && !mgr.slideshow.running && mgr.pathFor("eDP-1").endsWith("a-blue.png"),
                 [own, common, timerOn, slide].join(",")) } },
+
+        { label: "no folder set: the usual one is found by itself", run: () => {
+            stage.mark = FakeSystem.log.length
+            mgr.home = "/home/me"
+            FakeSystem.files["/home/me/.config/user-dirs.dirs"] = 'XDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_PICTURES_DIR="$HOME/Gambar"\n'
+            FakeSystem.findDirs = ["/home/me/Wallpapers", "/home/me/Gambar/wallpapers", "/home/me/Pictures"]
+            mgr.guessFolder()
+        }, wait: 300, check: () => {
+            const asked = stage.since("find -L /home/me/Gambar/Wallpapers")
+            stage.check("with no folder set, the Pictures folder of user-dirs.dirs is read and the first usual wallpaper folder that exists is found, with one find",
+                mgr.guessedFolder === "/home/me/Gambar/wallpapers" && mgr.guessed && asked.length === 1 && stage.since("find").length === 1
+                && stage.since("cat -- /home/me/.config/user-dirs.dirs").length === 1,
+                mgr.guessedFolder + " | " + FakeSystem.log.slice(stage.mark).join(",")) } },
+
+        { label: "no user-dirs.dirs and no usual folder: nothing is guessed", run: () => {
+            delete FakeSystem.files["/home/me/.config/user-dirs.dirs"]
+            FakeSystem.findDirs = []
+            mgr.guessed = false
+            mgr.guessFolder()
+        }, wait: 300, check: () => {
+            stage.check("with no usual folder nothing is guessed", mgr.guessedFolder === "" && mgr.guessed, mgr.guessedFolder)
+            mgr.home = "/tmp" } },
 
         { label: "the view decodes the picture at the screen's pixels", run: () => {
             view.path = stage.dir + "/a-blue.png"

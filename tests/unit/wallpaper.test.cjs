@@ -29,9 +29,36 @@ check(() => assert.equal(m.fileName('/a/b/c.png'), 'c.png'));
 // the folder listing
 check(() => assert.deepEqual(plain(m.parseList('/w/b.png\n/w/A.jpg\n/w/notes.txt\nrelative.png\n/w/b.png\n\n/w/c.JPEG\n')), ['/w/A.jpg', '/w/b.png', '/w/c.JPEG']));
 check(() => assert.deepEqual(plain(m.parseList('')), []));
+// R44: pictures in subfolders are kept together, hidden folders are left out
+check(() => assert.deepEqual(plain(m.parseList('/w/z.png\n/w/nature/b.jpg\n/w/.thumbnails/x.png\n/w/nature/.cache/y.png\n/w/a.png\n/w/city/c.png\n', '/w')),
+    ['/w/a.png', '/w/city/c.png', '/w/nature/b.jpg', '/w/z.png']));
+check(() => assert.deepEqual(plain(m.parseList('/home/me/.local/share/wallpapers/a.png\n', '/home/me/.local/share/wallpapers')), ['/home/me/.local/share/wallpapers/a.png']));
+check(() => assert.equal(m.parseList(Array.from({ length: 2500 }, (_, i) => '/w/p' + i + '.png').join('\n'), '/w').length, m.MAX_PICTURES));
+check(() => assert.equal(m.subfolder('/w/nature/b.jpg', '/w'), 'nature/'));
+check(() => assert.equal(m.subfolder('/w/a.jpg', '/w'), ''));
+check(() => assert.equal(m.subfolder('/x/a.jpg', '/w'), ''));
+// R44: the usual folders are found by themselves
+check(() => assert.equal(m.picturesDir('# comment\nXDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_PICTURES_DIR="$HOME/Gambar"\n', '/home/me'), '/home/me/Gambar'));
+check(() => assert.equal(m.picturesDir('XDG_PICTURES_DIR="/data/pics"', '/home/me'), '/data/pics'));
+check(() => assert.equal(m.picturesDir('XDG_PICTURES_DIR="$HOME/"', '/home/me'), ''));
+check(() => assert.equal(m.picturesDir('', '/home/me'), ''));
+check(() => {
+    const g = m.folderGuesses('/home/me', '/home/me/Gambar');
+    assert.equal(g[0], '/home/me/Gambar/Wallpapers');
+    assert.ok(g.indexOf('/home/me/Pictures/Wallpapers') > 0 && g.indexOf('/home/me/Wallpapers') > g.indexOf('/home/me/Pictures/Wallpapers'));
+    assert.equal(g[g.length - 1], '/home/me/Pictures');
+    assert.equal(new Set(g).size, g.length);
+});
+check(() => assert.deepEqual(plain(m.folderGuesses('', '')), []));
+check(() => assert.deepEqual(plain(m.guessCommand(['/a', 'rel', '/b'])), ['find', '-L', '/a', '/b', '-maxdepth', '0', '-type', 'd']));
+check(() => assert.deepEqual(plain(m.guessCommand([])), []));
+check(() => assert.equal(m.chooseFolder('/h/Wallpapers\n/h/Pictures/Wallpapers\n', ['/h/Pictures/Wallpapers', '/h/Wallpapers']), '/h/Pictures/Wallpapers'));
+check(() => assert.equal(m.chooseFolder('', ['/h/a']), ''));
+check(() => assert.equal(m.tildePath('/home/me/Pictures/W', '/home/me'), '~/Pictures/W'));
+check(() => assert.equal(m.tildePath('/home/meow/x', '/home/me'), '/home/meow/x'));
 check(() => {
     const c = m.listCommand('/home/me/Pictures');
-    assert.deepEqual(plain(c.slice(0, 7)), ['find', '/home/me/Pictures/', '-maxdepth', '1', '-type', 'f', '(']);
+    assert.deepEqual(plain(c.slice(0, 8)), ['find', '-L', '/home/me/Pictures/', '-maxdepth', '4', '-type', 'f', '(']);
     assert.equal(c[c.length - 1], ')');
     assert.ok(c.includes('*.webp'));
     assert.equal(c.filter(x => x === '-o').length, m.EXTENSIONS.length - 1);

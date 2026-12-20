@@ -13,6 +13,7 @@ import "components/notifications"
 import "components/lock"
 import "components/wallpaper"
 import "components/data/IpcRoutes.js" as IpcRoutes
+import "components/data/TimeDate.js" as TimeDate
 
 
 PanelWindow {
@@ -454,6 +455,13 @@ PanelWindow {
 
             // Date & Time (Settings > Date & Time): "." reads 12.15, ":" reads 12:15.
             property string clockSeparator: "."
+            property string clockHourFormat: "24"
+            property bool clockShowSeconds: false
+            property string dateStyle: "short"
+            property string calendarFirstDay: "monday"
+            property bool calendarWeekNumbers: false
+            property bool calendarWorldClocks: true
+            property string worldClocksJson: "[]"
 
             property int dashboardPopupWidth: 460
 
@@ -473,6 +481,19 @@ PanelWindow {
             property string nightLightFrom: "20:00"
             property string nightLightTo: "07:00"
             property int nightLightTemperature: 4000
+
+            // Settings > Power: automatic power saver, battery notices and
+            // idle actions (all off by default).
+            property bool powerSaverOnBattery: false
+            property int powerSaverBelow: 0
+            property bool batteryLowNotice: false
+            property int batteryLowLevel: 15
+            property bool batteryFullNotice: false
+            property int idleLockMinutes: 0
+            property int idleScreensOffMinutes: 0
+            property int idleSleepMinutes: 0
+            property bool idleSleepOnBatteryOnly: true
+            property bool lockBeforeSleep: false
 
             // Settings > Wallpaper: drawn by DynoShell when enabled (off by default).
             property bool wallpaperEnabled: false
@@ -544,6 +565,22 @@ PanelWindow {
     // =================================
     // WALLPAPER
     // =================================
+
+    // =================================
+    // DATE AND TIME
+    // =================================
+
+    // Reads the system clock's settings only while Settings > Date & Time is
+    // open, and the world clocks' offsets only while that page or the
+    // calendar shows them.
+    TimeDateManager {
+        id: timeDateBackend
+
+        monitoring: panel.settingsWindowOpen && settingsWindow.dateTimeWanted
+        clocks: TimeDate.parseClocks(userPreferences.worldClocksJson)
+        clocksWanted: timeDateBackend.monitoring
+            || (panel.activePopup === "calendar-clock" && appSettings.calendarWorldClockZones.length > 0)
+    }
 
     // Off by default; while off no window, picture or timer exists.
     WallpaperManager {
@@ -679,6 +716,7 @@ PanelWindow {
         powerManager: powerBackend
         inputManager: inputService
         weatherManager: weatherBackend
+        timeDateManager: timeDateBackend
         controlCentreService: controlCentreManager
 
         panelWindow: panel
@@ -918,6 +956,28 @@ PanelWindow {
         id: powerBackend
     }
 
+    // Settings > Power: automatic power saver, battery notices and idle
+    // actions. Event-driven; an idle monitor exists only while chosen.
+    PowerAutomation {
+        id: powerAutomation
+
+        powerManager: powerBackend
+        systemActions: systemActionsBackend
+        lockScreen: lockScreenManager
+
+        saverOnBattery: userPreferences.powerSaverOnBattery
+        saverBelow: userPreferences.powerSaverBelow
+        lowNotice: userPreferences.batteryLowNotice
+        lowLevel: userPreferences.batteryLowLevel
+        fullNotice: userPreferences.batteryFullNotice
+        lockMinutes: userPreferences.idleLockMinutes
+        screensMinutes: userPreferences.idleScreensOffMinutes
+        sleepMinutes: userPreferences.idleSleepMinutes
+        sleepOnBatteryOnly: userPreferences.idleSleepOnBatteryOnly
+        keepAwake: quickToggleBackend.caffeineEnabled
+        monitoring: panel.settingsWindowOpen && settingsWindow.powerWanted
+    }
+
     InputManager {
         id: inputService
 
@@ -1042,6 +1102,8 @@ PanelWindow {
             displayManager: displayBackend
             nightLight: nightLightBackend
             wallpaperManager: wallpaperBackend
+            timeDateManager: timeDateBackend
+            powerAutomation: powerAutomation
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
@@ -1063,6 +1125,7 @@ PanelWindow {
         settings: appSettings
         lockScreen: lockScreenManager
         capabilities: capabilityBackend
+        lockBeforeSuspend: userPreferences.lockBeforeSleep
     }
 
     // =================================

@@ -13,6 +13,10 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
+    // Tabs (SettingsTabPane below).
+    readonly property var tabs: [{ id: "banners", label: "Banners" }, { id: "quiet", label: "Quiet hours" }, { id: "muted", label: "Muted apps" }]
+    property string currentTab: "banners"
+
     // Applications that can be muted: the ones already muted plus the ones
     // seen in the notification history.
     readonly property var knownApps: root.notificationManager
@@ -30,193 +34,199 @@ Column {
         return "\"" + text + "\" is not a time. Use 24-hour HH:MM, for example 22:00."
     }
 
-    SettingsSection {
-        settings: root.settings
-        heading: "Banners"
-        icon: "banner"
-        description: "Notifications appear as banners from the Island."
-    }
+    SettingsTabPane {
+        tab: "banners"
 
-    SettingsToggle {
-        settings: root.settings
-
-        title: "Hide Mako's own banners"
-        icon: "banner"
-        description: "Stops each notification appearing twice. Needs the dynoshell mode in your Mako config (docs/MAKO.md)."
-
-        value: root.preferences.notificationSuppressDaemonBanners
-
-        onValueEdited: value =>
-            root.preferences.notificationSuppressDaemonBanners = value
-    }
-
-    Column {
-        id: makoConfigBox
-
-        width: parent.width
-        spacing: 8
-        visible: root.notificationManager !== null
-
-        // Checked each time this page opens: the page is created when it
-        // opens, so the check runs on creation, and again if the box shows
-        // later.
-        function check() {
-            if (visible && root.notificationManager)
-                root.notificationManager.checkMakoConfig()
+        SettingsTabIntro {
+            settings: root.settings
+            text: "Notifications appear as banners from the Island."
         }
 
-        Component.onCompleted: makoConfigBox.check()
-        onVisibleChanged: makoConfigBox.check()
+        SettingsToggle {
+            settings: root.settings
+
+            title: "Hide Mako's own banners"
+            icon: "banner"
+            description: "Stops each notification appearing twice. Needs the dynoshell mode in your Mako config (docs/MAKO.md)."
+
+            value: root.preferences.notificationSuppressDaemonBanners
+
+            onValueEdited: value =>
+                root.preferences.notificationSuppressDaemonBanners = value
+        }
+
+        Column {
+            id: makoConfigBox
+
+            width: parent.width
+            spacing: 8
+            visible: root.notificationManager !== null
+
+            // Checked each time this page opens: the page is created when it
+            // opens, so the check runs on creation, and again if the box shows
+            // later.
+            function check() {
+                if (visible && root.notificationManager)
+                    root.notificationManager.checkMakoConfig()
+            }
+
+            Component.onCompleted: makoConfigBox.check()
+            onVisibleChanged: makoConfigBox.check()
+
+            Text {
+                textFormat: Text.PlainText
+                width: parent.width
+                wrapMode: Text.WordWrap
+
+                // Not called `state`: every Item already has a `state` property.
+                readonly property string makoState:
+                    root.notificationManager ? root.notificationManager.makoConfigState : "unknown"
+
+                text: makoState === "ok"
+                    ? "Mako config: ready (dynoshell and do-not-disturb modes found)."
+                    : makoState === "missing"
+                      ? "Mako config: the dynoshell mode is missing, so Mako still draws a second banner."
+                      : makoState === "nofile"
+                        ? "Mako config: no file found, so Mako still draws a second banner."
+                        : "Mako config: checking..."
+
+                color: makoState === "missing" || makoState === "nofile"
+                    ? root.settings.popupColors.common.error
+                    : root.settings.popupColors.common.secondaryText
+
+                font.family: root.settings.fontFamily
+                font.pixelSize: 11
+            }
+
+            SettingsButton {
+                settings: root.settings
+
+                label: "Add to Mako config"
+                prominent: true
+
+                visible: root.notificationManager
+                    && root.notificationManager.makoConfigState !== "ok"
+                    && root.notificationManager.makoConfigState !== "unknown"
+
+                onClicked: root.notificationManager.installMakoConfig()
+            }
+
+            Text {
+                textFormat: Text.PlainText
+                width: parent.width
+                wrapMode: Text.WordWrap
+
+                visible: text !== ""
+                text: root.notificationManager ? root.notificationManager.makoConfigMessage : ""
+
+                color: root.settings.popupColors.common.secondaryText
+                font.family: root.settings.fontFamily
+                font.pixelSize: 10
+            }
+        }
+    }
+
+    SettingsTabPane {
+        tab: "quiet"
+
+        SettingsTabIntro {
+            settings: root.settings
+            text: "Do Not Disturb holds banners back, except urgent ones. Notifications that arrive meanwhile are still kept in the list."
+        }
+
+        SettingsToggle {
+            settings: root.settings
+
+            title: "Do Not Disturb schedule"
+            icon: "dnd"
+            description: "Turn Do Not Disturb on and off automatically. Do Not Disturb you switched on yourself is left alone when the window ends."
+
+            value: root.preferences.dndScheduleEnabled
+
+            onValueEdited: value =>
+                root.preferences.dndScheduleEnabled = value
+        }
+
+        SettingsTextField {
+            settings: root.settings
+
+            title: "Schedule starts at"
+            icon: "clock"
+            description: "24-hour time, e.g. 22:00."
+            placeholder: "22:00"
+            maximumLength: 5
+
+            value: root.preferences.dndScheduleStart
+            problem: root.startProblem
+
+            onValueEdited: nextValue => {
+                const time = DndSchedule.normalizeTime(nextValue)
+
+                root.startProblem = time === "" ? root.timeProblem(nextValue) : ""
+
+                if (time !== "")
+                    root.preferences.dndScheduleStart = time
+            }
+        }
+
+        SettingsTextField {
+            settings: root.settings
+
+            title: "Schedule ends at"
+            icon: "clock"
+            description: "If this is earlier than the start, the window crosses midnight."
+            placeholder: "07:00"
+            maximumLength: 5
+
+            value: root.preferences.dndScheduleEnd
+            problem: root.endProblem
+
+            onValueEdited: nextValue => {
+                const time = DndSchedule.normalizeTime(nextValue)
+
+                root.endProblem = time === "" ? root.timeProblem(nextValue) : ""
+
+                if (time !== "")
+                    root.preferences.dndScheduleEnd = time
+            }
+        }
+    }
+
+    SettingsTabPane {
+        tab: "muted"
+
+        SettingsTabIntro {
+            settings: root.settings
+            text: "A muted app raises no banner. Its notifications are still kept in the list."
+        }
 
         Text {
-            textFormat: Text.PlainText
+            visible: root.notificationManager !== null && root.knownApps.length === 0
+
             width: parent.width
+            textFormat: Text.PlainText
             wrapMode: Text.WordWrap
+            text: "No apps have sent a notification yet. They appear here after the first one."
 
-            // Not called `state`: every Item already has a `state` property.
-            readonly property string makoState:
-                root.notificationManager ? root.notificationManager.makoConfigState : "unknown"
-
-            text: makoState === "ok"
-                ? "Mako config: ready (dynoshell and do-not-disturb modes found)."
-                : makoState === "missing"
-                  ? "Mako config: the dynoshell mode is missing, so Mako still draws a second banner."
-                  : makoState === "nofile"
-                    ? "Mako config: no file found, so Mako still draws a second banner."
-                    : "Mako config: checking..."
-
-            color: makoState === "missing" || makoState === "nofile"
-                ? root.settings.popupColors.common.error
-                : root.settings.popupColors.common.secondaryText
+            color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
             font.pixelSize: 11
         }
 
-        SettingsButton {
-            settings: root.settings
+        Repeater {
+            model: root.knownApps
 
-            label: "Add to Mako config"
-            prominent: true
+            SettingsToggle {
+                required property var modelData
 
-            visible: root.notificationManager
-                && root.notificationManager.makoConfigState !== "ok"
-                && root.notificationManager.makoConfigState !== "unknown"
+                settings: root.settings
 
-            onClicked: root.notificationManager.installMakoConfig()
-        }
+                title: modelData.name
+                value: modelData.muted
 
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-            wrapMode: Text.WordWrap
-
-            visible: text !== ""
-            text: root.notificationManager ? root.notificationManager.makoConfigMessage : ""
-
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: 10
-        }
-    }
-
-    SettingsSection {
-        settings: root.settings
-        heading: "Quiet hours"
-        icon: "dnd"
-    }
-
-    SettingsToggle {
-        settings: root.settings
-
-        title: "Do Not Disturb schedule"
-        icon: "dnd"
-        description: "Turn Do Not Disturb on and off automatically. Do Not Disturb you switched on yourself is left alone when the window ends."
-
-        value: root.preferences.dndScheduleEnabled
-
-        onValueEdited: value =>
-            root.preferences.dndScheduleEnabled = value
-    }
-
-    SettingsTextField {
-        settings: root.settings
-
-        title: "Schedule starts at"
-        icon: "clock"
-        description: "24-hour time, e.g. 22:00."
-        placeholder: "22:00"
-        maximumLength: 5
-
-        value: root.preferences.dndScheduleStart
-        problem: root.startProblem
-
-        onValueEdited: nextValue => {
-            const time = DndSchedule.normalizeTime(nextValue)
-
-            root.startProblem = time === "" ? root.timeProblem(nextValue) : ""
-
-            if (time !== "")
-                root.preferences.dndScheduleStart = time
-        }
-    }
-
-    SettingsTextField {
-        settings: root.settings
-
-        title: "Schedule ends at"
-        icon: "clock"
-        description: "If this is earlier than the start, the window crosses midnight."
-        placeholder: "07:00"
-        maximumLength: 5
-
-        value: root.preferences.dndScheduleEnd
-        problem: root.endProblem
-
-        onValueEdited: nextValue => {
-            const time = DndSchedule.normalizeTime(nextValue)
-
-            root.endProblem = time === "" ? root.timeProblem(nextValue) : ""
-
-            if (time !== "")
-                root.preferences.dndScheduleEnd = time
-        }
-    }
-
-    SettingsSection {
-        settings: root.settings
-        heading: "Muted apps"
-        icon: "muted"
-        description: "A muted app raises no banner. Its notifications are still kept in the list."
-        visible: root.notificationManager !== null
-    }
-
-    Text {
-        visible: root.notificationManager !== null && root.knownApps.length === 0
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "No apps have sent a notification yet. They appear here after the first one."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    Repeater {
-        model: root.knownApps
-
-        SettingsToggle {
-            required property var modelData
-
-            settings: root.settings
-
-            title: modelData.name
-            value: modelData.muted
-
-            onValueEdited: root.notificationManager.toggleMuteApp(modelData.name)
+                onValueEdited: root.notificationManager.toggleMuteApp(modelData.name)
+            }
         }
     }
 }

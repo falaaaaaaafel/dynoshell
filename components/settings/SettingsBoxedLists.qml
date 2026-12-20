@@ -65,25 +65,34 @@ Item {
             return []
 
         const found = []
+        root.collect(root.page, 0, found)
+        return found
+    }
 
-        for (const child of root.page.children) {
+    // The rows of `container`, at `offset` from the page's top. The rows of a
+    // tab's pane count as the page's own.
+    function collect(container, offset, found) {
+        for (const child of container.children) {
             if (!child.visible || child.height <= 0 || String(child).indexOf("QQuickRepeater") === 0)
                 continue
 
+            if (child.isSettingsTabPane === true) {
+                root.collect(child, offset + child.y, found)
+                continue
+            }
+
             const kind = root.kindOf(child)
-            const entry = { kind: kind, y: child.y, height: child.height, rows: [] }
+            const entry = { kind: kind, y: offset + child.y, height: child.height, rows: [] }
 
             if (kind === "group") {
                 for (const row of child.children) {
                     if (row.visible && row.height > 0)
-                        entry.rows.push({ y: child.y + row.y, height: row.height })
+                        entry.rows.push({ y: offset + child.y + row.y, height: row.height })
                 }
             }
 
             found.push(entry)
         }
-
-        return found
     }
 
     // Layout changes arrive in bursts; one re-read per frame is enough.
@@ -102,6 +111,7 @@ Item {
         ignoreUnknownSignals: true
         function onHeightChanged() { root.touch() }
         function onChildrenChanged() { root.touch() }
+        function onCurrentTabChanged() { root.touch() }
     }
 
     onPageChanged: root.touch()

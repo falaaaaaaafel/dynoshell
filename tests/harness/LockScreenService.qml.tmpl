@@ -561,6 +561,28 @@ PREFS_PROPS
             lock.compositorUnlock()
             check("broken picture: dropped when the compositor ends the lock", capture.pictureCount === 0, capture.pictureCount)
         } },
+        // ---- R44: lock before sleep (Settings > Power) ------------------------
+        { wait: 60, run: () => {
+            stage.grabUrl = "file://HOME_DIR/.face"
+            FakeSystem.log = []
+            actions.lockBeforeSuspend = true
+            check("lock before sleep: suspend waits for the lock", actions.runAction("suspend") === true
+                  && actions.suspendAfterLock && FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 0, lockManager.phase)
+        } },
+        { wait: 60, run: () => {
+            check("lock before sleep: locked, then sleeps once", lock.locked && FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 1
+                  && !actions.suspendAfterLock && !actions.lockWait.running, FakeSystem.log.join(" | "))
+            lock.compositorUnlock()
+            actions.actionFinished("suspend", true, "")
+            actions.busy = false
+        } },
+        { wait: 60, run: () => {
+            FakeSystem.log = []
+            actions.lockBeforeSuspend = false
+            actions.runAction("suspend")
+            check("without it, suspend does not lock", !lock.locked && FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 1, FakeSystem.log.join(" | "))
+            actions.busy = false
+        } },
         { wait: 60, run: () => {
             check("nothing locked at the very end", lockManager.phase === "unlocked" && !lock.locked && !lockManager.capturing, lockManager.phase)
         } }
