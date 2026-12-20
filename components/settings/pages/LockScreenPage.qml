@@ -20,15 +20,25 @@ Column {
     // Problem with the shortcut, shown under its field.
     property string shortcutProblem: ""
 
+    // A question about keys that are already used, for this page's field.
+    readonly property bool asking:
+        root.keybindingsManager.pending !== null
+        && root.keybindingsManager.pending.id === "lock"
+
     function setShortcut(text) {
         if (root.keybindingsManager.setBinding("lock", text)) {
             root.shortcutProblem = ""
             return true
         }
 
-        root.shortcutProblem = root.keybindingsManager.status
+        // A clash is asked below the field, not shown as an error.
+        root.shortcutProblem = root.asking ? "" : root.keybindingsManager.status
         return false
     }
+
+    // The person's own Hyprland shortcuts (often SUPER+L for hyprlock), so a
+    // typed shortcut that would turn one off is asked about first.
+    Component.onCompleted: root.keybindingsManager.readForeign()
 
     SettingsSection {
         settings: root.settings
@@ -62,6 +72,46 @@ Column {
         problem: root.shortcutProblem
 
         onValueEdited: nextValue => root.setShortcut(nextValue)
+    }
+
+    Column {
+        objectName: "lockConflict"
+
+        width: parent.width
+        spacing: 8
+
+        visible: root.asking
+
+        Text {
+            textFormat: Text.PlainText
+            width: parent.width
+
+            text: root.asking ? root.keybindingsManager.pending.question : ""
+            color: root.settings.popupColors.common.text
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+            wrapMode: Text.WordWrap
+        }
+
+        Row {
+            spacing: 8
+
+            SettingsButton {
+                settings: root.settings
+                label: "Use it anyway"
+                prominent: true
+
+                onClicked: root.keybindingsManager.confirmPending()
+            }
+
+            SettingsButton {
+                settings: root.settings
+                label: "Cancel"
+
+                onClicked: root.keybindingsManager.cancelPending()
+            }
+        }
     }
 
     SettingsButton {

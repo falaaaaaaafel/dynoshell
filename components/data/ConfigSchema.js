@@ -18,6 +18,10 @@ var SCHEMA = [
     { k: "osLogoId", t: "string", d: "cachyos", maxLength: 64 },
     { k: "accentThemeId", t: "string", d: "amber", maxLength: 64 },
     { k: "appearanceMode", t: "string", d: "dark", oneOf: ["dark", "light"] },
+    { k: "customAccentColor", t: "string", d: "#4F8CFF", pattern: "^#[0-9A-Fa-f]{6}$" },
+    { k: "surfaceTint", t: "string", d: "none", oneOf: ["none", "subtle", "strong"] },
+    { k: "contrastLevel", t: "string", d: "standard", oneOf: ["standard", "high"] },
+    { k: "darkSurfaceStyle", t: "string", d: "black", oneOf: ["black", "graphite"] },
 
     { k: "shadowEnabled", t: "bool", d: true },
     { k: "shadowColor", t: "string", d: "#000000", pattern: "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },

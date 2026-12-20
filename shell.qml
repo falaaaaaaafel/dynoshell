@@ -394,6 +394,13 @@ PanelWindow {
             property string accentThemeId: "amber"
             property string appearanceMode: "dark"
 
+            // Settings > Appearance: the "custom" theme's colour and the
+            // palette options (see PaletteCatalog.themeKey).
+            property string customAccentColor: "#4F8CFF"
+            property string surfaceTint: "none"
+            property string contrastLevel: "standard"
+            property string darkSurfaceStyle: "black"
+
             // =================================
             // GLOBAL SHADOW PREFERENCES
             // =================================
@@ -575,7 +582,7 @@ PanelWindow {
     ColorManager {
         id: paletteManager
 
-        themeId: appSettings.accentThemeId
+        themeId: appSettings.paletteKey
 
         appearanceMode: appSettings.appearanceMode
     }

@@ -3,10 +3,13 @@
 usage: keybindings_page_test.py [--python PY]
 
 What this proves: a field always shows the stored shortcut (after typing, after a captured key,
-after Clear, Clear all and Use suggested); a captured key ends the capture; refused shortcuts
-(clash, Shift only, invalid text) leave the old text and say why; Escape cancels; a failing
+after Clear, Clear all and Use suggested); a captured key ends the capture; a listening field
+puts the fake Hyprland into the capture submap and leaves it; a clash with another action or with
+the person's Hyprland config asks (Use it anyway / Cancel); refused shortcuts (Shift only,
+invalid text) leave the old text and say why; Escape cancels; a failing
 Hyprland shows Try again. It does not prove that a real compositor delivers the keys (Hyprland
-handles keys that it has bound before any client sees them)."""
+handles keys that it has bound before any client sees them: the capture submap is meant to stop
+that, which only a live check proves)."""
 from __future__ import annotations
 
 import argparse
@@ -21,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 18
+STEPS = 24
 
 
 def preference_lines() -> str:
@@ -119,11 +122,37 @@ def main() -> int:
             if text != want.get(action, ""):
                 problems.append(f"use-suggested: field '{action}' shows {text!r}, expected {want.get(action, '')!r}")
 
-    r = field("clash-capture-reverts", "spotlight", "SUPER+space")
-    if r and not (r["isError"] and "already used" in r["status"]):
-        problems.append(f"clash-capture: status {r['status']!r}")
+    r = field("clash-capture-asks", "spotlight", "SUPER+space")
+    if r and (r["isError"] or "already used by Control Centre. Move it to Spotlight?" not in r["status"]
+              or not r["conflictVisible"]):
+        problems.append(f"clash-capture: status {r['status']!r} conflictVisible={r['conflictVisible']}")
     if r and r["focusedId"] != "":
         problems.append("clash-capture: the field kept focus")
+    if r and r["submap"] != "":
+        problems.append(f"clash-capture: Hyprland was left in submap {r['submap']!r}")
+    r = field("use-it-anyway-moves-the-key", "spotlight", "SUPER+C")
+    field("use-it-anyway-moves-the-key", "control-centre", "")
+    if r and (r["conflictVisible"] or r["pending"] is not None):
+        problems.append("use-it-anyway: the question is still shown")
+
+    r = get("listening-pauses-hyprland")
+    if r and (r["submap"] != "dynoshell-capture" or not r["hintVisible"] or "paused" not in r["hint"]):
+        problems.append(f"listening: submap={r['submap']!r} hint={r['hintVisible']} {r['hint']!r}")
+    r = field("user-bind-asks", "weather", "")
+    if r and (not r["pending"] or r["pending"].get("kind") != "hyprland" or not r["conflictVisible"]
+              or "your Hyprland config (killactive)" not in r["status"]):
+        problems.append(f"user-bind-asks: pending={r['pending']} status={r['status']!r}")
+    if r and (r["submap"] != "" or r["focusedId"] != ""):
+        problems.append(f"user-bind-asks: still listening (submap={r['submap']!r} focus={r['focusedId']!r})")
+    r = field("cancel-keeps-the-old-shortcut", "weather", "")
+    if r and (r["conflictVisible"] or r["status"] != ""):
+        problems.append(f"cancel: conflictVisible={r['conflictVisible']} status={r['status']!r}")
+    r = get("hyprland-escape-stops-listening")
+    if r and (r["focusedId"] != "weather" or r["submap"] != "dynoshell-capture"):
+        problems.append(f"escape-in-hyprland: focus={r['focusedId']!r} submap={r['submap']!r}")
+    r = get("hyprland-escape-stopped")
+    if r and (r["focusedId"] != "" or r["hintVisible"]):
+        problems.append(f"escape-in-hyprland: the field still listens (focus={r['focusedId']!r})")
 
     r = get("capital-letter-is-typing")
     if r:

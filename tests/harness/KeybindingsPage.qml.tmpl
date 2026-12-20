@@ -70,16 +70,18 @@ PREFS_PROPS
 
     function focusField(id) { clickItem(rowOf(id).fieldInput) }
 
-    function findRetry() {
+    function findNamed(name) {
         const found = []
         function walk(o) {
             if (!o) return
-            if (o.objectName === "retryButton") found.push(o)
+            if (o.objectName === name) found.push(o)
             for (let i = 0; i < o.children.length; ++i) walk(o.children[i])
         }
         walk(page)
         return found.length ? found[0] : null
     }
+
+    function findRetry() { return findNamed("retryButton") }
 
     function snap(label) {
         const fields = {}
@@ -100,7 +102,12 @@ PREFS_PROPS
                     if (page.rows.itemAt(i).fieldInput.activeFocus) return page.rows.itemAt(i).modelData.id
                 return ""
             })(),
-            hyprBinds: Object.keys(FakeSystem.hyprBinds).length
+            hyprBinds: Object.keys(FakeSystem.hyprBinds).length,
+            submap: FakeSystem.hyprSubmap,
+            pending: mgr.pending,
+            conflictVisible: findNamed("conflictActions").visible,
+            hintVisible: findNamed("captureHint").visible,
+            hint: findNamed("captureHint").text
         }))
     }
 
@@ -120,7 +127,18 @@ PREFS_PROPS
         { name: "clear-all-empties-every-field", run: () => mgr.clearAll() },
         { name: "use-suggested-fills-the-fields", run: () => mgr.useSuggested() },
         // Refusals: the field goes back to what is stored; the reason is in the status line.
-        { name: "clash-capture-reverts", run: () => { focusField("spotlight"); keyRequested(0x43, metaMod) } },
+        // A clash asks; the field goes back to what is stored until the person answers.
+        { name: "clash-capture-asks", run: () => { focusField("spotlight"); keyRequested(0x43, metaMod) } },
+        { name: "use-it-anyway-moves-the-key", run: () => clickItem(findNamed("useAnywayButton")) },
+        // While a field listens, Hyprland's shortcuts are paused (capture submap).
+        { name: "listening-pauses-hyprland", run: () => {
+            FakeSystem.hyprUserBinds = [{ modmask: 64, key: "q", submap: "", dispatcher: "killactive", arg: "" }]
+            focusField("weather") } },
+        { name: "user-bind-asks", run: () => { keyRequested(0x51, metaMod) } },
+        { name: "cancel-keeps-the-old-shortcut", run: () => clickItem(findNamed("cancelConflictButton")) },
+        // Escape in Hyprland (a bind of the capture submap) makes the field stop listening.
+        { name: "hyprland-escape-stops-listening", run: () => { focusField("weather") } },
+        { name: "hyprland-escape-stopped", run: () => { FakeSystem.setSubmap("") } },
         // Shift+A is typing (a capital letter), not a capture: the field keeps focus and shows it.
         { name: "capital-letter-is-typing", run: () => { focusField("calendar"); keyRequested(0x41, shiftMod) } },
         { name: "capital-letter-cancelled", run: () => { keyRequested(keyEscape, 0) } },

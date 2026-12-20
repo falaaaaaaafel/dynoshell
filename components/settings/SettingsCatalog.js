@@ -21,7 +21,7 @@ var GROUPS = [
 var PAGES = [
     { id: "appearance", group: "personalise", label: "Appearance", icon: "appearance",
       component: "AppearancePage",
-      subtitle: "Light or dark, accent colour and the logo on the Island." },
+      subtitle: "Light or dark, over 60 accent themes, custom colour, surfaces and the logo." },
     { id: "island", group: "personalise", label: "Island", icon: "island",
       component: "IslandPage",
       subtitle: "Position, spacing and what the idle Island shows." },
@@ -98,7 +98,12 @@ var LEGACY_PAGES = {
 var ENTRIES = [
     // Appearance
     { page: "appearance", title: "Appearance mode", keywords: "dark light theme night day auto system" },
-    { page: "appearance", title: "Accent theme", keywords: "colour color accent palette blue green pink amber purple" },
+    { page: "appearance", title: "Accent theme", keywords: "colour color accent palette theme blue green pink amber purple red orange yellow teal cyan grey neutral" },
+    { page: "appearance", title: "Custom colour", keywords: "color hex rgb own accent pick picker" },
+    { page: "appearance", title: "Custom colour hue", keywords: "color hue wheel rainbow slider accent" },
+    { page: "appearance", title: "Surface tint", keywords: "background tinted colour color surfaces" },
+    { page: "appearance", title: "Text contrast", keywords: "accessibility readable high contrast outlines" },
+    { page: "appearance", title: "Dark surfaces", keywords: "black graphite grey gray oled amoled background" },
     { page: "appearance", title: "Operating System Logo", keywords: "logo os distro arch fedora ubuntu apple windows icon" },
     { page: "appearance", title: "Colours from the artwork", keywords: "colors cover album art media accent music" },
 

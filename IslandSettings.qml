@@ -9,6 +9,7 @@ import "components/theme/popup"
 import "components/theme"
 import "components/data/OsLogoCatalog.js" as OsLogoCatalog
 import "components/data/ClockFormat.js" as ClockFormat
+import "components/theme/PaletteCatalog.js" as PaletteCatalog
 
 
 QtObject {
@@ -44,6 +45,16 @@ QtObject {
 
     property string accentThemeId: root.preferences.accentThemeId
 
+    // The theme with the Appearance options (custom colour, surface tint,
+    // contrast, dark style), as one key every colour system reads. With all
+    // options at their defaults it is just the theme id.
+    readonly property string paletteKey: PaletteCatalog.themeKey(root.accentThemeId, {
+        accent: root.preferences.customAccentColor,
+        tint: root.preferences.surfaceTint,
+        contrast: root.preferences.contrastLevel,
+        dark: root.preferences.darkSurfaceStyle
+    })
+
     property string appearanceMode: root.preferences.appearanceMode
 
     function setAppearanceMode(mode) {
@@ -73,7 +84,7 @@ QtObject {
     // =================================
 
     property IdleColorSettings idleColors: IdleColorSettings {
-        themeId: root.accentThemeId
+        themeId: root.paletteKey
         appearanceMode: root.appearanceMode
     }
 
@@ -141,7 +152,7 @@ QtObject {
     // =================================
 
     property PillColorSettings pillColors: PillColorSettings {
-        themeId: root.accentThemeId
+        themeId: root.paletteKey
         appearanceMode: root.appearanceMode
 
         mediaAccent: root.mediaAccent
@@ -156,7 +167,7 @@ QtObject {
     // =================================
 
     property PopupColorSettings popupColors: PopupColorSettings {
-        themeId: root.accentThemeId
+        themeId: root.paletteKey
         appearanceMode: root.appearanceMode
 
         sharedSurfaceColor: root.idleColors.surfaceColor

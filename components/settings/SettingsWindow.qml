@@ -216,6 +216,10 @@ Item {
     // A closed window keeps what was typed (before the page goes away) and
     // forgets the search.
     function windowClosed() {
+        // A shortcut field that was listening gives Hyprland its shortcuts back.
+        if (root.keybindingsManager)
+            root.keybindingsManager.stopCapture()
+
         root.releaseTyping()
         searchField.clear()
         root.pageLive = false

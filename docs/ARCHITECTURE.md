@@ -73,7 +73,7 @@ visual component starts a process.
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
 | `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); while the Control Centre or the level HUD is active, volume follows `pactl subscribe` events (restart with backoff, falls back to a slow timer after 4 quick exits) and brightness is re-read every 4 s only if a backlight answered; coalesces slider drags; monitors are probed once |
 | `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
-| `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload |
+| `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload. While a Settings field listens it puts Hyprland into the empty `dynoshell-capture` submap (Hyprland's `submap` event says when it really entered or left), reads the person's own binds with `hyprctl -j binds` and keeps a clash in `pending` until the person confirms |
 | `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
 | `PrivacyManager` | Microphone-in-use flag for the red privacy dot: follows `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then reads `pactl list short sources` and `source-outputs` (`PrivacyIndicators.js`, monitor sources ignored); never polls. The orange recording dot comes from `QuickToggleManager.recordingActive` |
 | `AudioDevicesManager` | Output and input devices, the microphone's level and mute and each app's volume for Settings > Sound & Display. Runs only while that page is open: `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then one read of `pactl --format=json info`, `list sinks`, `list sources`, `list sink-inputs` (`AudioDevices.js`; monitor sources and event sounds left out). Changes are argument lists (`set-default-sink`, `set-source-volume`, `set-sink-input-mute`...), one at a time, with only the newest value of a slider waiting; unsafe names and indexes give no command. An old pactl without JSON (before PulseAudio 16) or no pactl is reported on the page; never polls |
@@ -153,7 +153,11 @@ pill's round shape, and fades back in as the unlock ends.
 ## Design tokens and theme
 
 `components/theme/` resolves a palette from `PaletteCatalog.js` (accent theme × dark/light) through
-`ColorManager`; `ColorMath.js` blends colours. `components/animations/` holds motion presets;
+`ColorManager`; `ColorMath.js` blends colours. Five classic themes are hand-made; the others (and the custom colour)
+are built by `AccentGenerator.js` from one OKLCH hue and chroma at fixed tones. The Appearance options (custom colour,
+surface tint, contrast, dark style) travel with the theme as one "theme key" (`IslandSettings.paletteKey`, built by
+`PaletteCatalog.themeKey`, e.g. `cobalt;tint=subtle`) that every colour system reads; with all options at their
+defaults the key is the plain theme id. `components/animations/` holds motion presets;
 `MotionGlobal.motionEnabled` is false when animations are disabled, reduced motion is on, or the preset is
 `reduced-motion`, and the island then snaps instead of animating.
 

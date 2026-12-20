@@ -21,7 +21,20 @@ Item {
         commandTimeoutMs: 400
 
         onBindingsEdited: text => mgr.bindingsText = text
+        onCaptureEnded: stage.ended++
     }
+
+    // A second shell start, for the "previous run stopped while capturing" check.
+    KeybindingsManager {
+        id: mgr2
+
+        bindingsText: "{}"
+        configDirectory: "/cfg2"
+        shellQmlPath: "/cfg/quickshell/dynoshell/shell.qml"
+        configHome: "/cfg"
+    }
+
+    property int ended: 0
 
     function evalCalls() {
         return FakeSystem.log.filter(l => l.indexOf("hyprctl eval") === 0).length
@@ -46,7 +59,16 @@ Item {
             bindings: mgr.bindings,
             file: FakeSystem.files["/cfg/keybinds.lua"] || "",
             cmds: FakeSystem.hyprBinds,
-            writes: FakeSystem.fileWrites
+            writes: FakeSystem.fileWrites,
+            submap: FakeSystem.hyprSubmap,
+            submaps: FakeSystem.hyprSubmaps,
+            pending: mgr.pending,
+            captureId: mgr.captureId,
+            paused: mgr.capturePaused,
+            problem: mgr.captureProblem,
+            defined: mgr.captureDefined,
+            foreign: mgr.foreign,
+            ended: stage.ended
         }))
     }
 
@@ -65,7 +87,8 @@ Item {
             mgr.setBinding("dnd", "SUPER+N"); mgr.setBinding("caffeine", "SUPER+M")
         } },
         { name: "swapped", run: () => { mgr.bindingsText = '{"control-centre":"SUPER+SHIFT+C","dnd":"SUPER+M","caffeine":"SUPER+N"}' } },
-        { name: "clash-refused", run: () => { stage.calls0 = evalCalls(); mgr.setBinding("weather", "SUPER+N") } },
+        { name: "clash-asks", run: () => { stage.calls0 = evalCalls(); mgr.setBinding("weather", "SUPER+N") } },
+        { name: "clash-cancelled", run: () => { mgr.cancelPending() } },
 
         // A failing hyprctl: one call, then stop; the manager remembers it does not know the state.
         { name: "failure-stops-and-remembers", run: () => {
@@ -90,7 +113,41 @@ Item {
             Hyprland.rawEvent({ name: "configreloaded" }); Hyprland.rawEvent({ name: "configreloaded" }) } },
 
         { name: "suggested-keeps-custom-shortcuts", run: () => {
-            mgr.bindingsText = '{"calendar":"SUPER+K"}'; mgr.useSuggested() } }
+            mgr.bindingsText = '{"calendar":"SUPER+K"}'; mgr.useSuggested() } },
+
+        // Shortcut capture: Hyprland's shortcuts are paused while a field listens.
+        { name: "capture-begins", run: () => {
+            FakeSystem.hyprUserBinds = [{ modmask: 64, key: "q", submap: "", dispatcher: "killactive", arg: "" }]
+            mgr.beginCapture("weather") } },
+        { name: "user-bind-asks", run: () => { stage.calls0 = evalCalls(); mgr.setBinding("weather", "SUPER+Q") } },
+        { name: "user-bind-confirmed", run: () => { mgr.confirmPending() } },
+        { name: "capture-ends", run: () => { mgr.endCapture() } },
+        { name: "second-capture-defines-once", run: () => { mgr.beginCapture("calendar") } },
+        // Escape (a bind of the capture submap) makes Hyprland leave it.
+        { name: "escape-in-hyprland-ends-capture", run: () => { FakeSystem.setSubmap("") } },
+        // Moving from one field to the next: the first field's reset must not end the second capture.
+        { name: "quick-switch-between-fields", run: () => {
+            mgr.beginCapture("power"); mgr.endCapture(); mgr.beginCapture("dnd") } },
+        { name: "reload-ends-capture", run: () => {
+            stage.ended = 0; FakeSystem.hyprBinds = ({}); FakeSystem.hyprSubmaps = ({}); FakeSystem.hyprSubmap = ""
+            Hyprland.rawEvent({ name: "configreloaded" }) } },
+        { name: "capture-after-reload-defines-again", run: () => { mgr.beginCapture("dnd") } },
+        { name: "capture-watchdog", wait: 700, run: () => {
+            mgr.endCapture(); stage.ended = 0; mgr.captureTimeoutMs = 250; mgr.beginCapture("power") } },
+        // Hyprland lost the submap without a reload event: reported, defined again next time.
+        { name: "missing-submap-reported", run: () => {
+            mgr.captureTimeoutMs = 25000; FakeSystem.hyprSubmaps = ({}); mgr.beginCapture("calendar") } },
+        { name: "next-capture-recovers", run: () => { mgr.endCapture(); mgr.beginCapture("calendar") } },
+        { name: "suggested-skips-user-binds", run: () => {
+            mgr.endCapture()
+            FakeSystem.hyprUserBinds = [{ modmask: 64, key: "D", submap: "", dispatcher: "exec", arg: "rofi" }]
+            mgr.bindingsText = "{}"; mgr.useSuggested() } },
+        { name: "binds-read-failure-still-suggests", run: () => {
+            FakeSystem.hyprBindsExit = 1; mgr.bindingsText = "{}"; mgr.useSuggested() } },
+        // A previous run stopped in the middle of a capture: the next start leaves the submap.
+        { name: "start-leaves-stale-capture", run: () => {
+            FakeSystem.hyprBindsExit = 0; FakeSystem.hyprSubmaps = ({ "dynoshell-capture": 1 })
+            FakeSystem.hyprSubmap = "dynoshell-capture"; mgr2.ready = true } }
     ]
 
     property int index: -1

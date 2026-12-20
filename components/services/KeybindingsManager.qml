@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "../data/Keybindings.js" as Keybindings
@@ -18,6 +19,17 @@ import "../data/Keybindings.js" as Keybindings
 // then remembers `needsResync`, shows the error with a retry, and the next
 // change (or the retry) unbinds and binds EVERYTHING again instead of sending
 // a diff against a state that never happened.
+//
+// Shortcut capture: while a Settings field listens for keys, Hyprland is put
+// into an empty submap (Keybindings.CAPTURE_SUBMAP), so no Hyprland shortcut
+// fires and the keys reach the field. Escape (a bind of that submap), the end
+// of the capture, focus loss, a config reload, the capture watchdog, the shell
+// stopping, or Hyprland's own safety timer all leave it. Hyprland's `submap`
+// event tells the manager when the submap was really entered or left.
+//
+// Clashes: a shortcut that another action or the person's own Hyprland config
+// (read from `hyprctl -j binds` when a capture starts) already uses is not
+// taken at once; `pending` holds it until the person confirms or cancels.
 QtObject {
     id: root
 
@@ -65,6 +77,51 @@ QtObject {
     // every later shortcut change).
     property int commandTimeoutMs: 8000
 
+    // The person's own Hyprland shortcuts, { spec: label }, read when a
+    // capture starts and before "Use suggested".
+    property var foreign: ({})
+
+    // A shortcut waiting for the person's answer:
+    // { id, spec, kind: "action" | "hyprland", label, question } or null.
+    property var pending: null
+
+    // The action whose field is listening ("" when none).
+    property string captureId: ""
+
+    // True once Hyprland reported that it entered the capture submap.
+    property bool captureEntered: false
+
+    // True while Hyprland shortcuts are really paused for a capture.
+    readonly property bool capturePaused: root.captureId !== "" && root.captureEntered
+
+    // Set when the capture submap could not be entered (keys Hyprland uses
+    // still go to Hyprland; they can be typed instead).
+    property string captureProblem: ""
+
+    // The submap exists in the running Hyprland (it is defined once per
+    // config load).
+    property bool captureDefined: false
+
+    // A field that listens longer than this is stopped (the person walked away).
+    property int captureTimeoutMs: 25000
+
+    // Emitted when a capture ends from outside the field (Escape in Hyprland,
+    // watchdog, reload): the field then stops listening.
+    signal captureEnded()
+
+    // `hyprctl` helper calls (capture submap, reading binds), one at a time.
+    property var helperQueue: []
+    property var helperCurrent: null
+
+    // Submap changes this manager asked for whose `submap` event has not come
+    // yet. Events are told apart this way: one that the shell caused is not
+    // taken for Escape or the safety timer (switching fields quickly sends
+    // end + begin, and the end's "reset" event must not stop the new capture).
+    property int submapEventsExpected: 0
+
+    // "Use suggested" waits for the binds read to finish.
+    property bool suggestAfterRead: false
+
     function report(message, isError) {
         root.status = message
         root.statusIsError = isError === true
@@ -74,8 +131,28 @@ QtObject {
         return root.bindings[id] || ""
     }
 
+    // Returns true when the shortcut was stored. A clash sets `pending`
+    // instead (answered with confirmPending or cancelPending).
     function setBinding(id, input) {
-        const result = Keybindings.setBinding(root.bindingsText, id, input)
+        root.pending = null
+
+        const result = Keybindings.setBinding(
+            root.bindingsText, id, input, { foreign: root.foreign })
+
+        if (result.conflict) {
+            const question = Keybindings.conflictQuestion(result.conflict, id)
+
+            root.pending = {
+                id: id,
+                spec: result.conflict.spec,
+                kind: result.conflict.kind,
+                label: result.conflict.label,
+                question: question
+            }
+
+            root.report(question, false)
+            return false
+        }
 
         if (!result.ok) {
             root.report(result.error, true)
@@ -87,15 +164,67 @@ QtObject {
         return true
     }
 
+    // "Use it anyway": takes the keys from the other action, or from the
+    // person's Hyprland config (turned off while DynoShell runs).
+    function confirmPending() {
+        const p = root.pending
+
+        if (!p)
+            return false
+
+        root.pending = null
+
+        const result = Keybindings.setBinding(
+            root.bindingsText, p.id, p.spec,
+            { foreign: root.foreign, replace: true, allowForeign: true })
+
+        if (!result.ok) {
+            root.report(result.error, true)
+            return false
+        }
+
+        root.report(
+            p.kind === "action"
+            ? p.spec + " moved from " + p.label + "."
+            : p.spec + " now belongs to DynoShell.",
+            false
+        )
+
+        root.bindingsEdited(result.text)
+        return true
+    }
+
+    function cancelPending() {
+        if (!root.pending)
+            return
+
+        root.pending = null
+        root.report("", false)
+    }
+
     function useSuggested() {
-        const result = Keybindings.applySuggested(root.bindingsText)
+        root.pending = null
+
+        // The person's own Hyprland shortcuts are read first, so a suggestion
+        // never turns one of them off.
+        if (root.ready) {
+            root.suggestAfterRead = true
+            root.readForeign()
+            return
+        }
+
+        root.applySuggestedNow()
+    }
+
+    function applySuggestedNow() {
+        const result = Keybindings.applySuggested(root.bindingsText, root.foreign)
 
         root.report(
             result.skipped.length === 0
             ? "Suggested shortcuts applied."
             : "Suggested shortcuts applied, except "
               + result.skipped.join(", ")
-              + " (its keys are already used by another action).",
+              + " (its keys are already used by another action or by your Hyprland config).",
             false
         )
 
@@ -103,6 +232,7 @@ QtObject {
     }
 
     function clearAll() {
+        root.pending = null
         root.report("All shortcuts removed.", false)
         root.bindingsEdited("{}")
     }
@@ -199,6 +329,153 @@ QtObject {
         root.report(message, true)
     }
 
+    // =================================
+    // SHORTCUT CAPTURE
+    // =================================
+
+    // A field started listening: pause Hyprland's shortcuts and learn which
+    // keys the person's Hyprland config uses.
+    function beginCapture(id) {
+        if (!Keybindings.action(id))
+            return
+
+        if (root.captureId === id)
+            return
+
+        root.captureId = id
+        root.captureEntered = false
+        root.captureProblem = ""
+        root.captureWatchdog.restart()
+
+        if (!root.ready)
+            return
+
+        root.readForeign()
+        root.helper("begin", Keybindings.evalCommand(
+            Keybindings.captureBeginLua(!root.captureDefined)))
+    }
+
+    // The field stopped listening (a shortcut was taken, Escape, focus lost).
+    function endCapture() {
+        if (root.captureId === "")
+            return
+
+        root.captureId = ""
+        root.captureEntered = false
+        root.captureWatchdog.stop()
+
+        if (root.ready)
+            root.helper("end", Keybindings.evalCommand(Keybindings.captureEndLua()))
+    }
+
+    // Ends the capture and tells the field to stop listening.
+    function stopCapture() {
+        if (root.captureId === "")
+            return
+
+        root.endCapture()
+        root.captureEnded()
+    }
+
+    function readForeign() {
+        root.helper("binds", ["hyprctl", "-j", "binds"])
+    }
+
+    function helper(kind, command) {
+        root.helperQueue = root.helperQueue.concat([{ kind: kind, command: command }])
+        root.nextHelper()
+    }
+
+    function nextHelper() {
+        if (root.helperCurrent !== null || root.helperQueue.length === 0)
+            return
+
+        const job = root.helperQueue[0]
+        const call = helperTemplate.createObject(root, { kind: job.kind, command: job.command })
+
+        root.helperQueue = root.helperQueue.slice(1)
+        root.helperCurrent = call
+
+        if (job.kind === "begin" || job.kind === "end")
+            root.submapEventsExpected++
+        root.helperWatchdog.restart()
+        call.running = true
+    }
+
+    function helperExited(call, exitCode, output, errorText) {
+        if (call !== root.helperCurrent) {
+            call.destroy(100)
+            return
+        }
+
+        root.helperWatchdog.stop()
+        root.helperCurrent = null
+        call.destroy(100)
+
+        // A failed submap change sends no event.
+        if ((call.kind === "begin" || call.kind === "end")
+            && !Keybindings.evalSucceeded(exitCode, output))
+            root.submapEventsExpected = Math.max(0, root.submapEventsExpected - 1)
+
+        root.helperDone(call.kind, exitCode, output, errorText)
+        root.nextHelper()
+    }
+
+    function helperDone(kind, exitCode, output, errorText) {
+        if (kind === "binds") {
+            if (exitCode === 0)
+                root.foreign = Keybindings.foreignBinds(output, root.bindings)
+            else
+                console.warn("[Keyboard] Could not read Hyprland's shortcuts: "
+                    + String(errorText || output || "exit " + exitCode).trim())
+
+            if (root.suggestAfterRead) {
+                root.suggestAfterRead = false
+                root.applySuggestedNow()
+            }
+
+            return
+        }
+
+        if (kind === "begin") {
+            if (Keybindings.evalSucceeded(exitCode, output)) {
+                root.captureDefined = true
+                return
+            }
+
+            // Define it again next time (Hyprland may have lost it).
+            root.captureDefined = false
+
+            const detail = String(output || errorText || "").trim()
+
+            console.warn("[Keyboard] Could not pause Hyprland shortcuts for capture: " + detail)
+
+            if (root.captureId !== "")
+                root.captureProblem =
+                    "Hyprland's own shortcuts could not be paused, so keys that Hyprland uses do not reach this field. Type such a shortcut instead and press Enter."
+
+            return
+        }
+
+        if (kind === "end" && !Keybindings.evalSucceeded(exitCode, output))
+            console.warn("[Keyboard] Could not leave the shortcut capture mode: "
+                + String(output || errorText || "").trim()
+                + ". Press Escape to leave it.")
+
+        if (kind === "check" && exitCode === 0
+            && String(output || "").trim() === Keybindings.CAPTURE_SUBMAP) {
+            // A previous run stopped while capturing: leave the submap.
+            root.helper("end", Keybindings.evalCommand(Keybindings.captureEndLua()))
+        }
+    }
+
+    Component.onDestruction: {
+        // The shell is stopping during a capture: leave the submap without
+        // waiting for an answer.
+        if (root.captureId !== "" && root.ready)
+            Quickshell.execDetached(Keybindings.evalCommand(Keybindings.captureEndLua()))
+    }
+
     onBindingsChanged: root.sync()
 
     onReadyChanged: {
@@ -207,6 +484,17 @@ QtObject {
 
         // First time: unbind before bind in case a sourced file set them.
         root.applyAll()
+
+        // A previous run may have stopped in the middle of a capture.
+        root.helper("check", ["hyprctl", "submap"])
+
+        // A field that started listening before the shell was ready.
+        if (root.captureId !== "") {
+            const id = root.captureId
+
+            root.captureId = ""
+            root.beginCapture(id)
+        }
     }
 
     // Writes the file and binds everything (start, or after a reload).
@@ -235,8 +523,40 @@ QtObject {
         target: Hyprland
 
         function onRawEvent(event) {
-            if (root.ready && event.name === "configreloaded")
+            if (!root.ready)
+                return
+
+            if (event.name === "configreloaded") {
+                // The reload dropped the capture submap and its Escape bind.
+                root.captureDefined = false
+                root.stopCapture()
                 root.applyAll()
+                return
+            }
+
+            if (event.name !== "submap")
+                return
+
+            const submap = String(event.data || "")
+
+            // A change this manager asked for: only the last one counts.
+            if (root.submapEventsExpected > 0) {
+                root.submapEventsExpected--
+
+                if (root.submapEventsExpected === 0)
+                    root.captureEntered =
+                        root.captureId !== "" && submap === Keybindings.CAPTURE_SUBMAP
+
+                return
+            }
+
+            // Left the capture submap on Hyprland's side (Escape, or its
+            // safety timer).
+            if (root.captureId !== "" && root.captureEntered
+                && submap !== Keybindings.CAPTURE_SUBMAP) {
+                root.captureEntered = false
+                root.stopCapture()
+            }
         }
     }
 
@@ -284,5 +604,59 @@ QtObject {
                 + " seconds. The shortcut is saved; press Try again."
             )
         }
+    }
+
+    property Component helperTemplate: Component {
+        Process {
+            id: helperCall
+
+            property string kind: ""
+
+            stdout: StdioCollector {
+                id: helperOutput
+            }
+
+            stderr: StdioCollector {
+                id: helperError
+            }
+
+            onExited: (exitCode, exitStatus) =>
+                root.helperExited(helperCall, exitCode, helperOutput.text, helperError.text)
+        }
+    }
+
+    property var helperWatchdog: Timer {
+        interval: root.commandTimeoutMs
+        repeat: false
+
+        onTriggered: {
+            const stuck = root.helperCurrent
+
+            if (stuck === null)
+                return
+
+            root.helperCurrent = null
+            stuck.running = false
+            stuck.destroy(2000)
+
+            console.warn("[Keyboard] hyprctl did not answer (" + stuck.kind + ").")
+
+            if (stuck.kind === "begin" || stuck.kind === "end")
+                root.submapEventsExpected = Math.max(0, root.submapEventsExpected - 1)
+
+            if (stuck.kind === "binds" && root.suggestAfterRead) {
+                root.suggestAfterRead = false
+                root.applySuggestedNow()
+            }
+
+            root.nextHelper()
+        }
+    }
+
+    property var captureWatchdog: Timer {
+        interval: root.captureTimeoutMs
+        repeat: false
+
+        onTriggered: root.stopCapture()
     }
 }

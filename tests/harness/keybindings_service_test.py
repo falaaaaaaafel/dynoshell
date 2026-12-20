@@ -6,7 +6,10 @@ What this proves: shortcuts are bound exactly once (also when the shell learns t
 Hyprland already loaded keybinds.lua, after a reload, and when two actions swap keys); a failing
 hyprctl stops the queue, is reported, and the next change re-applies everything (including
 removals made while it was broken); a hyprctl that never answers is given up on and does not
-block later changes; "Use suggested" keeps custom shortcuts. It does not prove what a real
+block later changes; "Use suggested" keeps custom shortcuts and skips keys the person's Hyprland
+config uses; a clash asks before it takes keys; while a field listens Hyprland is put into the
+capture submap (defined once per config load) and leaves it on endCapture, Escape, a reload, the
+watchdog, and at the next start after a stop in the middle of a capture. It does not prove what a real
 Hyprland prints or does: the fake follows the documented reply ("ok" or the Lua error)."""
 from __future__ import annotations
 
@@ -21,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 17
+STEPS = 33
 
 
 def main() -> int:
@@ -89,12 +92,17 @@ def main() -> int:
         if "toggles dnd" not in r["cmds"]["SUPER + M"][0] or "toggles caffeine" not in r["cmds"]["SUPER + N"][0]:
             problems.append(f"swapped: keys point at the wrong actions: {r['cmds']}")
 
-    r = get("clash-refused")
+    r = get("clash-asks")
     if r:
-        if not r["isError"] or "already used" not in r["status"]:
-            problems.append(f"clash-refused: status {r['status']!r}")
-        if r["calls"] != prev_calls("clash-refused"):
-            problems.append("clash-refused: a refused shortcut still reached hyprctl")
+        if r["isError"] or "already used by Caffeine. Move it to Weather?" not in r["status"]:
+            problems.append(f"clash-asks: status {r['status']!r}")
+        if not r["pending"] or r["pending"].get("kind") != "action" or r["pending"].get("id") != "weather":
+            problems.append(f"clash-asks: pending {r['pending']}")
+        if r["calls"] != prev_calls("clash-asks"):
+            problems.append("clash-asks: an unconfirmed shortcut still reached hyprctl")
+    r = get("clash-cancelled")
+    if r and (r["pending"] is not None or r["status"] != "" or "weather" in r["bindings"]):
+        problems.append(f"clash-cancelled: pending={r['pending']} status={r['status']!r} bindings={r['bindings']}")
 
     r = get("failure-stops-and-remembers")
     if r:
@@ -144,6 +152,67 @@ def main() -> int:
             problems.append(f"suggested: the custom Calendar shortcut was lost: {r['bindings']}")
         if r["status"] != "Suggested shortcuts applied.":
             problems.append(f"suggested: status {r['status']!r}")
+
+    cap = "dynoshell-capture"
+    r = get("capture-begins")
+    if r:
+        if r["submap"] != cap or not r["paused"] or r["captureId"] != "weather":
+            problems.append(f"capture-begins: submap={r['submap']!r} paused={r['paused']} id={r['captureId']!r}")
+        if r["submaps"].get(cap) != 1 or not r["defined"]:
+            problems.append(f"capture-begins: submap defined {r['submaps']} defined={r['defined']}")
+        if r["foreign"] != {"SUPER+Q": "killactive"}:
+            problems.append(f"capture-begins: the person's binds were not read: {r['foreign']}")
+    r = get("user-bind-asks")
+    if r:
+        if not r["pending"] or r["pending"].get("kind") != "hyprland" or "your Hyprland config (killactive)" not in r["status"]:
+            problems.append(f"user-bind-asks: pending={r['pending']} status={r['status']!r}")
+        if "weather" in r["bindings"] or r["calls"] != prev_calls("user-bind-asks"):
+            problems.append("user-bind-asks: the key was taken without asking")
+    r = binds("user-bind-confirmed", {"SUPER + Q": 1, "SUPER + space": 1, "SUPER + C": 1, "SUPER + D": 1,
+                                      "SUPER + period": 1, "SUPER + K": 1})
+    if r and (r["bindings"].get("weather") != "SUPER+Q" or r["pending"] is not None or "now belongs" not in r["status"]):
+        problems.append(f"user-bind-confirmed: bindings={r['bindings']} status={r['status']!r}")
+    r = get("capture-ends")
+    if r and (r["submap"] != "" or r["paused"] or r["captureId"] != "" or r["ended"] != 0):
+        problems.append(f"capture-ends: submap={r['submap']!r} paused={r['paused']} ended={r['ended']}")
+    r = get("second-capture-defines-once")
+    if r and (r["submap"] != cap or r["submaps"].get(cap) != 1 or not r["paused"]):
+        problems.append(f"second-capture: submap={r['submap']!r} defined={r['submaps']}")
+    r = get("escape-in-hyprland-ends-capture")
+    if r and (r["captureId"] != "" or r["ended"] != 1 or r["submap"] != ""):
+        problems.append(f"escape: id={r['captureId']!r} ended={r['ended']} submap={r['submap']!r}")
+    r = get("quick-switch-between-fields")
+    if r and (r["captureId"] != "dnd" or not r["paused"] or r["submap"] != cap or r["ended"] != 1):
+        problems.append(f"quick-switch: id={r['captureId']!r} paused={r['paused']} submap={r['submap']!r} ended={r['ended']}")
+    r = get("reload-ends-capture")
+    if r and (r["captureId"] != "" or r["ended"] != 1 or r["defined"] or r["submap"] != ""):
+        problems.append(f"reload: id={r['captureId']!r} ended={r['ended']} defined={r['defined']} submap={r['submap']!r}")
+    r = get("capture-after-reload-defines-again")
+    if r and (r["submaps"].get(cap) != 1 or r["submap"] != cap or not r["paused"]):
+        problems.append(f"after-reload: submaps={r['submaps']} submap={r['submap']!r}")
+    r = get("capture-watchdog")
+    if r and (r["captureId"] != "" or r["ended"] != 1 or r["submap"] != ""):
+        problems.append(f"watchdog: id={r['captureId']!r} ended={r['ended']} submap={r['submap']!r}")
+    r = get("missing-submap-reported")
+    if r and ("could not be paused" not in r["problem"] or r["defined"] or r["paused"]):
+        problems.append(f"missing-submap: problem={r['problem']!r} defined={r['defined']} paused={r['paused']}")
+    r = get("next-capture-recovers")
+    if r and (r["problem"] != "" or not r["paused"] or r["submaps"].get(cap) != 1):
+        problems.append(f"recovers-capture: problem={r['problem']!r} paused={r['paused']} submaps={r['submaps']}")
+    r = get("suggested-skips-user-binds")
+    if r:
+        if "dashboard" in r["bindings"] or "except System dashboard" not in r["status"]:
+            problems.append(f"suggested-skips: bindings={r['bindings']} status={r['status']!r}")
+        if r["submap"] != "":
+            problems.append("suggested-skips: the capture submap was not left")
+    r = get("binds-read-failure-still-suggests")
+    if r and (not r["status"].startswith("Suggested shortcuts applied") or "spotlight" not in r["bindings"]):
+        problems.append(f"binds-failure: status={r['status']!r}")
+    warnings[:] = [w for w in warnings if "Could not read Hyprland's shortcuts" not in w
+                   and "Could not pause Hyprland shortcuts" not in w]
+    r = get("start-leaves-stale-capture")
+    if r and r["submap"] != "":
+        problems.append(f"start: a capture submap left by a previous run was not left: {r['submap']!r}")
 
     if len(steps) != STEPS:
         problems.append(f"{len(steps)}/{STEPS} steps reported")
