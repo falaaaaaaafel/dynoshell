@@ -14,6 +14,10 @@ SettingsListRow {
 
     property bool confirmingForget: false
 
+    // A paired device has a Details button that opens its details under it.
+    readonly property bool known: rowState === "connected" || rowState === "paired" || rowState === "connecting" || rowState === "disconnecting"
+    property bool showingDetails: false
+
     readonly property var actionLabels: ({
         connect: "Connect",
         disconnect: "Disconnect",
@@ -38,7 +42,9 @@ SettingsListRow {
             label: actionLabels[id],
             danger: id === "forget",
             prominent: id === "pair" || (id === "connect")
-          }))
+          })).concat(known
+            ? [{ id: "details", label: showingDetails ? "Hide details" : "Details" }]
+            : [])
 
     onActionTriggered: actionId => {
         if (actionId === "connect")
@@ -56,5 +62,24 @@ SettingsListRow {
             manager.forgetBluetooth(device)
         } else if (actionId === "forgetNo")
             confirmingForget = false
+        else if (actionId === "details")
+            showingDetails = !showingDetails
+    }
+
+    // A device that is no longer paired has no details to show.
+    onKnownChanged: if (!known) showingDetails = false
+
+    Loader {
+        width: parent.width
+        active: row.showingDetails && row.known && row.device !== null
+        // A Loader keeps its last height when switched off; hidden, the
+        // column leaves no gap where it was.
+        visible: active
+
+        sourceComponent: BluetoothDeviceDetails {
+            settings: row.settings
+            manager: row.manager
+            device: row.device
+        }
     }
 }

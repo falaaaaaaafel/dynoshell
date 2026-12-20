@@ -359,6 +359,48 @@ Item {
         return true
     }
 
+    // Device details (Settings > Bluetooth > Details). BlueZ keeps these on
+    // the device; a device that is not paired has nothing worth changing.
+
+    // A new name for a paired device. The text is checked by the page; this
+    // only refuses what BlueZ would refuse.
+    function renameBluetooth(device, name) {
+        const text = String(name === undefined || name === null ? "" : name).trim()
+
+        if (!device || !device.paired || text === "" || text.length > 64)
+            return false
+
+        device.name = text
+        return true
+    }
+
+    // A trusted device may connect by itself.
+    function setBluetoothTrusted(device, on) {
+        if (!device || !device.paired)
+            return false
+
+        device.trusted = on === true
+        return true
+    }
+
+    // A blocked device cannot connect until it is unblocked.
+    function setBluetoothBlocked(device, on) {
+        if (!device)
+            return false
+
+        device.blocked = on === true
+        return true
+    }
+
+    // The device may wake the computer from sleep (keyboards, mice).
+    function setBluetoothWakeAllowed(device, on) {
+        if (!device || !device.paired)
+            return false
+
+        device.wakeAllowed = on === true
+        return true
+    }
+
     // =================================
     // PLAIN WORDS FOR THE SETTINGS PAGES
     // =================================

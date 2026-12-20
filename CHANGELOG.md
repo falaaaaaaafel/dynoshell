@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
+
+### Added
+- Settings > Bluetooth: a Details button on every paired device. It shows the kind of device (headset, keyboard,
+  mouse...), its address, model name, battery, pairing and adapter, and lets you rename the device, let it connect by
+  itself (trusted), let it wake the computer, or block it. Changes go to BlueZ through Quickshell.
+
 ## 0.4.0 - 2026-12-19
 
 First stable release. It adds a macOS-style lock screen (on by default) whose padlock pill grows out of the island,

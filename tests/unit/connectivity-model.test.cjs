@@ -171,6 +171,36 @@ check(() => {
 });
 check(() => assert.deepEqual(plain(m.groupBluetooth(undefined)), { connected: [], paired: [], nearby: [] }));
 
+// ---- bluetooth details ------------------------------------------------------
+check(() => assert.equal(m.bluetoothKind('audio-headset'), 'Headset'));
+check(() => assert.equal(m.bluetoothKind('audio-headphones'), 'Headphones'));
+check(() => assert.equal(m.bluetoothKind('audio-card'), 'Speaker'));
+check(() => assert.equal(m.bluetoothKind('input-keyboard'), 'Keyboard'));
+check(() => assert.equal(m.bluetoothKind('input-mouse'), 'Mouse'));
+check(() => assert.equal(m.bluetoothKind('input-gaming'), 'Game controller'));
+check(() => assert.equal(m.bluetoothKind('phone'), 'Phone'));
+check(() => assert.equal(m.bluetoothKind('Computer'), 'Computer'));
+check(() => assert.equal(m.bluetoothKind('input-unknownthing'), 'Input device'));
+check(() => assert.equal(m.bluetoothKind('something-else'), 'Other'));
+check(() => assert.equal(m.bluetoothKind(''), 'Unknown'));
+check(() => assert.equal(m.bluetoothKind(undefined), 'Unknown'));
+check(() => assert.equal(m.bluetoothKind('phonebook'), 'Phone'));
+check(() => assert.equal(m.batteryText(0.8), '80 %'));
+check(() => assert.equal(m.batteryText(1.4), '100 %'));
+check(() => assert.equal(m.batteryText(0), '0 %'));
+check(() => assert.equal(m.batteryText(-1), ''));
+check(() => assert.equal(m.batteryText(undefined), ''));
+check(() => assert.equal(m.batteryText(null), ''));
+check(() => assert.equal(m.deviceNameProblem('Buds'), ''));
+check(() => assert.equal(m.deviceNameProblem('   '), 'Type a name.'));
+check(() => assert.equal(m.deviceNameProblem(undefined), 'Type a name.'));
+check(() => assert.equal(m.deviceNameProblem('x'.repeat(65)), 'Use at most 64 characters.'));
+check(() => assert.equal(m.deviceNameProblem('x'.repeat(64)), ''));
+check(() => assert.equal(m.bluetoothPairingText(true, true, true, false), 'Paired and bonded, trusted'));
+check(() => assert.equal(m.bluetoothPairingText(true, false, false, false), 'Paired'));
+check(() => assert.equal(m.bluetoothPairingText(false, false, false, false), 'Not paired'));
+check(() => assert.equal(m.bluetoothPairingText(true, true, true, true), 'Blocked'));
+
 // ---- network --------------------------------------------------------------
 check(() => assert.equal(m.internetText('full'), 'Connected to the internet'));
 check(() => assert.equal(m.internetText('limited'), 'Connected, but the internet may not be reachable'));

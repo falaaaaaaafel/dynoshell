@@ -58,6 +58,10 @@ Item {
         property bool batteryAvailable: false
         property real battery: 0.8
         property int cancels: 0
+        property bool paired: false
+        property bool trusted: false
+        property bool blocked: false
+        property bool wakeAllowed: false
         function cancelPair() { cancels++ }
     }
 
@@ -180,6 +184,23 @@ Item {
                 words.Disconnected === "disconnected" && words.Connected === "connected" && words.Disconnecting === "disconnecting"
                 && words.Connecting === "connecting" && noBattery === -1 && battery === 0.8 && mgr.bluetoothBattery(null) === -1,
                 JSON.stringify(words) + "/" + noBattery + "/" + battery) } },
+        { label: "device details change only a paired device and refuse bad names", run: () => {}, check: () => {
+            const unpaired = mgr.renameBluetooth(btDevice, "Left") || mgr.setBluetoothTrusted(btDevice, true) || mgr.setBluetoothWakeAllowed(btDevice, true)
+            btDevice.paired = true
+            const renamed = mgr.renameBluetooth(btDevice, "  Desk buds  ")
+            const empty = mgr.renameBluetooth(btDevice, "   ")
+            const long = mgr.renameBluetooth(btDevice, "x".repeat(65))
+            const trusted = mgr.setBluetoothTrusted(btDevice, true)
+            const wake = mgr.setBluetoothWakeAllowed(btDevice, true)
+            const blocked = mgr.setBluetoothBlocked(btDevice, true)
+            const ok = unpaired === false && renamed && empty === false && long === false && btDevice.name === "Desk buds"
+                && trusted && btDevice.trusted && wake && btDevice.wakeAllowed && blocked && btDevice.blocked
+                && mgr.setBluetoothBlocked(null, true) === false && mgr.renameBluetooth(null, "a") === false
+            mgr.setBluetoothBlocked(btDevice, false)
+            btDevice.paired = false
+            btDevice.name = "Buds"
+            stage.check("device details change only a paired device and refuse bad names", ok,
+                [unpaired, renamed, empty, long, btDevice.trusted, btDevice.wakeAllowed].join("/")) } },
         { label: "discoverable only works while Bluetooth is on", run: () => {}, check: () => {
             const on = mgr.setBluetoothDiscoverable(true)
             btAdapter.enabled = false

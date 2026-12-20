@@ -166,6 +166,11 @@ PREFS_PROPS
             property bool pairing: false
             property string word: "disconnected"
             property real battery: -1
+            property string icon: ""
+            property bool bonded: false
+            property bool trusted: false
+            property bool blocked: false
+            property bool wakeAllowed: false
         }
     }
 
@@ -228,6 +233,10 @@ PREFS_PROPS
         function forgetBluetooth(d) { log("btforget:" + d.name); return true }
         function bluetoothStateWord(d) { return d ? d.word : "disconnected" }
         function bluetoothBattery(d) { return d ? d.battery : -1 }
+        function renameBluetooth(d, n) { log("btrename:" + d.name + ":" + n); d.name = n; return true }
+        function setBluetoothTrusted(d, on) { log("bttrust:" + d.name + ":" + on); d.trusted = on; return true }
+        function setBluetoothBlocked(d, on) { log("btblock:" + d.name + ":" + on); d.blocked = on; return true }
+        function setBluetoothWakeAllowed(d, on) { log("btwake:" + d.name + ":" + on); d.wakeAllowed = on; return true }
 
         function checkInternet() { log("check"); return true }
         function setAirplaneMode(on) { log("airplane:" + on); airplaneMode = on; return true }
@@ -310,7 +319,7 @@ PREFS_PROPS
         stage.library = makeNet("Library", { signalStrength: 0.3, kind: "open" })
         stage.corp = makeNet("Corp", { signalStrength: 0.5, kind: "eap" })
         connectivity.wifiNetworks = [stage.cafe, stage.library, stage.corp, stage.home, stage.office, makeNet("", { signalStrength: 0.8 })]
-        stage.buds = makeDevice({ name: "Buds", paired: true, word: "connected", battery: 0.8 })
+        stage.buds = makeDevice({ name: "Buds", paired: true, bonded: true, word: "connected", battery: 0.8, icon: "audio-headset", address: "AA:00:11:22:33:44" })
         stage.mouse = makeDevice({ name: "Mouse", paired: true })
         stage.phone = makeDevice({ name: "Phone" })
         stage.unnamed = makeDevice({ address: "11:22:33:44:55:66" })
@@ -734,6 +743,42 @@ PREFS_PROPS
             const err = stage.press("Phone", "Cancel")
             stage.phone.pairing = false
             return { ok: err === "" && status === "Pairing..." && connectivity.count("btcancel:Phone") === 1, detail: err + status } } },
+        { name: "R39: a device that is not paired has no Details button", run: () => {
+            const phone = stage.rowOf("Phone"), buds = stage.rowOf("Buds")
+            const ids = r => r.actions.map(a => a.id).join(",")
+            stage.closedHeight = buds.height
+            return { ok: ids(phone).indexOf("details") === -1 && ids(buds) === "disconnect,details", detail: ids(phone) + "|" + ids(buds) } } },
+        { name: "R39: Details shows the kind, address, battery and pairing of a device", wait: 60, run: () => {
+            const err = stage.press("Buds", "Details")
+            const row = stage.rowOf("Buds")
+            const info = l => { const i = win.findItem(row, l); return i && i.value !== undefined ? i.value : "missing" }
+            const ok = err === "" && info("Type") === "Headset" && info("Address") === "AA:00:11:22:33:44"
+                && info("Battery") === "80 %" && info("Pairing") === "Paired and bonded" && info("Adapter") === "laptop"
+                && row.height > stage.closedHeight + 200 && win.findItem(row, "Hide details") !== null
+            return { ok: ok, detail: [err, info("Type"), info("Address"), info("Battery"), info("Pairing"), info("Adapter"), row.height].join("|") } } },
+        { name: "R39: the device name is checked, then passed on", run: () => {
+            const field = win.findItem(stage.rowOf("Buds"), "Name")
+            field.valueEdited("   ")
+            const refused = field.problem === "Type a name." && connectivity.calls.filter(c => c.indexOf("btrename") === 0).length === 0
+            field.valueEdited("Desk buds")
+            const ok = refused && field.problem === "" && connectivity.count("btrename:Buds:Desk buds") === 1
+            connectivity.renameBluetooth(stage.buds, "Buds")
+            return { ok: ok, detail: refused + "/" + field.problem + "/" + JSON.stringify(connectivity.calls.slice(-3)) } } },
+        { name: "R39: the device switches are passed on", run: () => {
+            const row = stage.rowOf("Buds")
+            win.findItem(row, "Connect automatically").valueEdited(true)
+            win.findItem(row, "Allow waking the computer").valueEdited(true)
+            win.findItem(row, "Block this device").valueEdited(true)
+            const pairing = win.findItem(row, "Pairing").value
+            win.findItem(row, "Block this device").valueEdited(false)
+            const ok = connectivity.count("bttrust:Buds:true") === 1 && connectivity.count("btwake:Buds:true") === 1
+                && connectivity.count("btblock:Buds:true") === 1 && connectivity.count("btblock:Buds:false") === 1 && pairing === "Blocked"
+            stage.buds.trusted = false; stage.buds.wakeAllowed = false
+            return { ok: ok, detail: pairing + "/" + JSON.stringify(connectivity.calls.slice(-4)) } } },
+        { name: "R39: Hide details leaves no empty space under the device", wait: 60, run: () => {
+            const err = stage.press("Buds", "Hide details")
+            const h = stage.rowOf("Buds").height
+            return { ok: err === "" && Math.abs(h - stage.closedHeight) < 1, detail: err + h + " vs " + stage.closedHeight } } },
         { name: "Bluetooth: Visible to other devices is passed on", run: () => {
             win.findItem(win.pageItem, "Visible to other devices").valueEdited(true)
             return { ok: connectivity.count("visible:true") === 1, detail: "" } } },
