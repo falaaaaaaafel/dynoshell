@@ -151,43 +151,98 @@ function hasCommandModifier(spec) {
     return false
 }
 
-// Returns { ok, text, error }; text is the new stored JSON.
-function setBinding(text, id, input) {
+// Returns { ok, text, error, conflict }; text is the new stored JSON.
+//
+// A shortcut that another DynoShell action already uses, or that the person's
+// own Hyprland config binds (`options.foreign`, see foreignBinds), is not
+// taken silently: the result has ok false and `conflict` says what holds it:
+//   { kind: "action", spec, id: <other action id>, label }
+//   { kind: "hyprland", spec, label: <description of the Hyprland bind or ""> }
+// The caller asks the person and calls again with `options.replace` (the other
+// action loses its shortcut) or `options.allowForeign` (the Hyprland bind is
+// turned off while DynoShell runs).
+function setBinding(text, id, input, options) {
+    var opts = options || {}
+
     if (!action(id))
-        return { ok: false, text: text, error: "Unknown action." }
+        return { ok: false, text: text, error: "Unknown action.", conflict: null }
 
     var bindings = parseBindings(text)
     var raw = String(input || "").trim()
 
     if (raw === "") {
         delete bindings[id]
-        return { ok: true, text: serialize(bindings), error: "" }
+        return { ok: true, text: serialize(bindings), error: "", conflict: null }
     }
 
     var spec = normalizeSpec(raw)
 
     if (spec === "")
-        return { ok: false, text: text, error: "Use modifiers and a key, e.g. SUPER+SHIFT+space." }
+        return { ok: false, text: text, error: "Use modifiers and a key, e.g. SUPER+SHIFT+space.", conflict: null }
 
     if (!hasCommandModifier(spec))
-        return { ok: false, text: text, error: "Add SUPER, CTRL or ALT: a shortcut with only SHIFT would block typing capital letters." }
+        return { ok: false, text: text, error: "Add SUPER, CTRL or ALT: a shortcut with only SHIFT would block typing capital letters.", conflict: null }
 
     var clash = conflictWith(bindings, id, spec)
 
+    if (clash !== "" && opts.replace !== true)
+        return {
+            ok: false,
+            text: text,
+            error: spec + " is already used by " + action(clash).label + ".",
+            conflict: { kind: "action", spec: spec, id: clash, label: action(clash).label }
+        }
+
+    // A key this action already has is not a new clash with Hyprland.
+    var foreign = opts.foreign || {}
+
+    if (bindings[id] !== spec
+        && Object.prototype.hasOwnProperty.call(foreign, spec)
+        && clash === ""
+        && opts.allowForeign !== true) {
+        var owner = String(foreign[spec] || "")
+
+        return {
+            ok: false,
+            text: text,
+            error: spec + " is used by your Hyprland config" + (owner !== "" ? " (" + owner + ")" : "") + ".",
+            conflict: { kind: "hyprland", spec: spec, label: owner }
+        }
+    }
+
     if (clash !== "")
-        return { ok: false, text: text, error: spec + " is already used by " + action(clash).label + "." }
+        delete bindings[clash]
 
     bindings[id] = spec
 
-    return { ok: true, text: serialize(bindings), error: "" }
+    return { ok: true, text: serialize(bindings), error: "", conflict: null }
+}
+
+// The question Settings asks when a shortcut is taken (conflict from setBinding).
+function conflictQuestion(conflict, id) {
+    var me = action(id)
+
+    if (!conflict || !me)
+        return ""
+
+    if (conflict.kind === "action")
+        return conflict.spec + " is already used by " + conflict.label + ". Move it to "
+            + me.label + "? " + conflict.label + " will then have no shortcut."
+
+    return conflict.spec + " is used by your Hyprland config"
+        + (conflict.label ? " (" + conflict.label + ")" : "")
+        + ". Use it for " + me.label
+        + " anyway? Your Hyprland shortcut stops working while DynoShell uses these keys."
 }
 
 // "Use suggested": sets the suggested shortcut of every action that has one and
 // leaves every other action as it was (it used to replace everything, which
 // silently deleted shortcuts the user had set for actions without a suggestion).
-// A suggestion whose keys another kept action already uses is skipped.
+// A suggestion whose keys another kept action already uses, or that the
+// person's own Hyprland config binds (`foreign`, see foreignBinds), is skipped.
 // Returns { text, skipped: [action labels] }.
-function applySuggested(text) {
+function applySuggested(text, foreign) {
+    var taken = foreign || {}
     var current = parseBindings(text)
     var result = {}
     var skipped = []
@@ -201,7 +256,11 @@ function applySuggested(text) {
         if (!a.suggested)
             return
 
-        if (conflictWith(result, a.id, a.suggested) !== "") {
+        var foreignClash =
+            current[a.id] !== a.suggested
+            && Object.prototype.hasOwnProperty.call(taken, a.suggested)
+
+        if (foreignClash || conflictWith(result, a.id, a.suggested) !== "") {
             skipped.push(a.label)
 
             if (current[a.id] && conflictWith(result, a.id, current[a.id]) === "")
@@ -284,12 +343,18 @@ function luaKeys(spec) {
     return spec.split("+").join(" + ")
 }
 
+// Every bind DynoShell makes carries this description, so the shell can tell
+// its own binds from the person's in `hyprctl -j binds` (Hyprland only keeps
+// an opaque reference to a Lua dispatcher, so the command cannot be read back).
+var DESCRIPTION_PREFIX = "DynoShell: "
+
 function bindLua(id, spec, prefix) {
     var command = ipcCommandLine(id, prefix)
 
     return command === ""
         ? ""
-        : "hl.bind(" + luaString(luaKeys(spec)) + ", hl.dsp.exec_cmd(" + luaString(command) + "))"
+        : "hl.bind(" + luaString(luaKeys(spec)) + ", hl.dsp.exec_cmd(" + luaString(command)
+          + "), { description = " + luaString(DESCRIPTION_PREFIX + action(id).label) + " })"
 }
 
 function unbindLua(spec) {
@@ -406,6 +471,135 @@ function specSet(bindings) {
 // output decides.
 function evalSucceeded(exitCode, output) {
     return exitCode === 0 && /^\s*ok\s*$/i.test(String(output || ""))
+}
+
+// =================================
+// SHORTCUT CAPTURE (Hyprland shortcuts paused while a field listens)
+// =================================
+
+// While a shortcut field listens, Hyprland is put into this submap. It has
+// only one bind (Escape leaves it), so no Hyprland shortcut fires and every
+// other key reaches the Settings window: SUPER+Q no longer closes the window,
+// SUPER+L no longer locks the screen while the person presses it.
+var CAPTURE_SUBMAP = "dynoshell-capture"
+
+// Hyprland leaves the submap on its own after this long, even if the shell
+// stopped without leaving it.
+var CAPTURE_SAFETY_MS = 30000
+
+// Lua for `hyprctl eval` that enters the capture submap. `define` adds the
+// submap (needed once per Hyprland config load: entering a submap without any
+// bind fails). A token in a Lua global lets the safety timer leave the submap
+// only when no later capture started and none was ended.
+function captureBeginLua(define) {
+    var parts = [
+        "DYNOSHELL_CAPTURE = (DYNOSHELL_CAPTURE or 0) + 1",
+        "local token = DYNOSHELL_CAPTURE"
+    ]
+
+    if (define)
+        parts.push(
+            "hl.define_submap(" + luaString(CAPTURE_SUBMAP) + ", function() "
+            + "hl.bind(\"Escape\", hl.dsp.submap(\"reset\"), { description = "
+            + luaString(DESCRIPTION_PREFIX + "leave shortcut capture") + " }) end)"
+        )
+
+    parts.push("hl.dispatch(hl.dsp.submap(" + luaString(CAPTURE_SUBMAP) + "))")
+    parts.push(
+        "if hl.timer then hl.timer(function() if DYNOSHELL_CAPTURE == token then "
+        + "hl.dispatch(hl.dsp.submap(\"reset\")) end end, { timeout = "
+        + CAPTURE_SAFETY_MS + ", type = \"oneshot\" }) end"
+    )
+
+    return parts.join("\n")
+}
+
+// Leaves the capture submap (and disarms the safety timer of the last begin).
+function captureEndLua() {
+    return [
+        "DYNOSHELL_CAPTURE = (DYNOSHELL_CAPTURE or 0) + 1",
+        "hl.dispatch(hl.dsp.submap(\"reset\"))"
+    ].join("\n")
+}
+
+// Hyprland modifier mask bits (src/input/Keys.hpp, HL_MODIFIER_*).
+var HYPR_MODS = { SHIFT: 1, CTRL: 4, ALT: 8, SUPER: 64 }
+
+// Modifier bits a shortcut cannot hold (Caps Lock, Num Lock, Mod3, Mod5).
+var HYPR_OTHER_MODS = 2 | 16 | 32 | 128
+
+// "SUPER+SHIFT+Q" from a modmask and key text, or "" when the bind cannot be
+// written as a shortcut (no key text, a keycode bind, other modifiers).
+function specFromHypr(modmask, key) {
+    var mask = Number(modmask) || 0
+
+    if ((mask & HYPR_OTHER_MODS) !== 0)
+        return ""
+
+    var mods = []
+
+    MODIFIERS.forEach(function (m) {
+        if (mask & HYPR_MODS[m])
+            mods.push(m)
+    })
+
+    var keyText = String(key || "").trim()
+
+    if (mods.length === 0 || keyText === "" || keyText.indexOf("+") >= 0)
+        return ""
+
+    return normalizeSpec(mods.concat([keyText]).join("+"))
+}
+
+// The person's own Hyprland shortcuts, from `hyprctl -j binds`, as
+// { spec: label }. Left out: DynoShell's binds (by description, and any key
+// DynoShell binds itself: it unbinds that key anyway), mouse and catch-all
+// binds, and binds of other submaps (they do not fire in the normal mode).
+// The label is the bind's description, or its dispatcher when Hyprland can
+// name it, or "".
+function foreignBinds(jsonText, ownBindings) {
+    var list
+
+    try {
+        list = JSON.parse(String(jsonText || ""))
+    } catch (e) {
+        return {}
+    }
+
+    var out = {}
+
+    if (!Array.isArray(list))
+        return out
+
+    var own = specSet(ownBindings || {})
+
+    list.forEach(function (b) {
+        if (!b || typeof b !== "object" || b.mouse === true || b.catch_all === true)
+            return
+
+        if (String(b.submap || "") !== "" && b.submap_universal !== true)
+            return
+
+        var description = String(b.description || "")
+
+        if (description.indexOf(DESCRIPTION_PREFIX.trim()) === 0)
+            return
+
+        var spec = specFromHypr(b.modmask, b.key)
+
+        if (spec === "" || own[spec] || Object.prototype.hasOwnProperty.call(out, spec))
+            return
+
+        var dispatcher = String(b.dispatcher || "")
+        var label = description
+
+        if (label === "" && dispatcher !== "" && !/^function\b/.test(dispatcher))
+            label = dispatcher + (b.arg ? " " + String(b.arg) : "")
+
+        out[spec] = label.length > 60 ? label.slice(0, 57) + "..." : label
+    })
+
+    return out
 }
 
 // Keyboard layouts: the layout list as a Lua snippet and as a config file.

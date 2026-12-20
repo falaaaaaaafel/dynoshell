@@ -5,6 +5,8 @@ import "project/components"
 import "project/components/theme"
 import "project/components/services"
 import "project/components/settings"
+import "project/components/theme/PaletteCatalog.js" as PaletteCatalog
+import "project/components/theme/AccentGenerator.js" as AccentGenerator
 
 // Loads the REAL SettingsWindow with stand-in services, opens every page in
 // turn and reports what the page contains (texts, titles, heights).
@@ -33,7 +35,7 @@ PREFS_PROPS
 
     ColorManager {
         id: palette
-        themeId: appSettings.accentThemeId
+        themeId: appSettings.paletteKey
         appearanceMode: appSettings.appearanceMode
     }
 
@@ -519,6 +521,26 @@ PREFS_PROPS
 
     // Scrolls `item` into view and clicks (a real mouse click) a few pixels
     // inside its top-left corner.
+    // Every item below `root` for which test(item) is true.
+    function collect(root, test) {
+        const found = []
+        function walk(o) {
+            if (!o) return
+            if (test(o)) found.push(o)
+            for (let i = 0; i < o.children.length; ++i) walk(o.children[i])
+        }
+        walk(root)
+        return found
+    }
+
+    function swatches() { return stage.collect(win.pageItem, o => o.themeId !== undefined && o.swatchColor !== undefined) }
+
+    function pressSwatch(id) {
+        const swatch = stage.swatches().filter(o => o.themeId === id)[0]
+        const area = stage.collect(swatch, o => o.hoverEnabled !== undefined && o.pressAndHoldInterval !== undefined)[0]
+        area.clicked(null)
+    }
+
     function clickOn(item) {
         const top = item.mapToItem(win.pageItem, 0, 0).y
         win.pageView.contentY = Math.max(0, Math.min(win.pageView.contentHeight - win.pageView.height, top - 20))
@@ -964,6 +986,57 @@ PREFS_PROPS
         { name: "R40: ... folded, the group is only as tall as its header", run: () => {
             const group = win.findItem(win.pageItem, "Fine-tuning")
             return { ok: group.expanded === false && Math.abs(group.height - group.header.height) < 1 && group.contentFlick.enabled === false, detail: group.height + "/" + group.header.height } } },
+        { name: "R41: every accent theme has a swatch (plus your own colour)", wait: 300, run: () => {
+            win.openPage("appearance")
+            return { ok: true, detail: "" } } },
+        { name: "R41: ... one per theme, at least 60", run: () => {
+            const ids = stage.swatches().map(o => o.themeId)
+            const want = PaletteCatalog.getThemeList().map(t => t.id).concat(["custom"])
+            return { ok: JSON.stringify(ids) === JSON.stringify(want) && ids.length > 60, detail: ids.length + " swatches" } } },
+        { name: "R41: a click on a swatch chooses the theme everywhere", run: () => {
+            stage.pressSwatch("lime")
+            const swatch = stage.swatches().filter(o => o.themeId === "lime")[0]
+            return { ok: prefs.accentThemeId === "lime" && swatch.chosen
+                     && String(palette.primary).toUpperCase() === PaletteCatalog.getPalette("lime", prefs.appearanceMode).primary.toUpperCase(),
+                     detail: prefs.accentThemeId + " " + palette.primary } } },
+        { name: "R41: a valid custom colour chooses the custom theme", run: () => {
+            const field = win.findItem(win.pageItem, "Custom colour")
+            field.valueEdited("ff6f61")
+            return { ok: prefs.customAccentColor === "#FF6F61" && prefs.accentThemeId === "custom" && field.problem === ""
+                     && appSettings.paletteKey === "custom;accent=#FF6F61"
+                     && String(palette.primary).toUpperCase() === PaletteCatalog.getPalette("custom;accent=#FF6F61", prefs.appearanceMode).primary.toUpperCase(),
+                     detail: prefs.customAccentColor + " " + appSettings.paletteKey } } },
+        { name: "R41: an invalid custom colour is explained and not stored", run: () => {
+            const field = win.findItem(win.pageItem, "Custom colour")
+            field.valueEdited("#12345")
+            return { ok: prefs.customAccentColor === "#FF6F61" && /six hexadecimal digits/.test(field.problem), detail: field.problem } } },
+        { name: "R41: the hue slider turns the custom colour", run: () => {
+            const slider = win.findItem(win.pageItem, "Custom colour hue")
+            slider.valueEdited(200)
+            const h = AccentGenerator.hexToOklch(prefs.customAccentColor).h
+            return { ok: prefs.accentThemeId === "custom" && Math.abs(h - 200) < 3 && Math.abs(slider.value - h) < 1,
+                     detail: prefs.customAccentColor + " h=" + h.toFixed(1) } } },
+        { name: "R41: surface tint, contrast and dark surfaces change the palette", run: () => {
+            prefs.accentThemeId = "cobalt"
+            const before = { surface: String(palette.surface), text: String(palette.textOnSurface) }
+            win.findItem(win.pageItem, "Surface tint").valueEdited("subtle")
+            const tinted = String(palette.surface) !== before.surface
+            win.findItem(win.pageItem, "Text contrast").valueEdited("high")
+            const contrasted = prefs.contrastLevel === "high" && appSettings.paletteKey.indexOf("contrast=high") > 0
+            win.findItem(win.pageItem, "Dark surfaces").valueEdited("graphite")
+            const graphite = prefs.darkSurfaceStyle === "graphite" && appSettings.paletteKey === "cobalt;tint=subtle;contrast=high;dark=graphite"
+            prefs.surfaceTint = "none"; prefs.contrastLevel = "standard"; prefs.darkSurfaceStyle = "black"
+            const restored = appSettings.paletteKey === "cobalt" && String(palette.surface) === before.surface
+            return { ok: prefs.surfaceTint === "none" && tinted && contrasted && graphite && restored,
+                     detail: [tinted, contrasted, graphite, restored].join(",") } } },
+        { name: "R41: Surprise me picks another known theme", run: () => {
+            const button = stage.collect(win.pageItem, o => o.objectName === "surpriseButton")[0]
+            const before = prefs.accentThemeId
+            button.clicked()
+            const ok = prefs.accentThemeId !== before && PaletteCatalog.isKnownTheme(prefs.accentThemeId)
+            const picked = prefs.accentThemeId
+            prefs.accentThemeId = "amber"; prefs.customAccentColor = "#4F8CFF"
+            return { ok: ok, detail: before + " -> " + picked } } },
         { name: "search: opening a page result starts at the top", wait: 300, run: () => {
             win.searchBox.text = "weather"
             win.openResult(win.results[0])
@@ -1681,12 +1754,30 @@ PREFS_PROPS
             toggle.valueEdited(false)
             toggle.valueEdited(true)
             return { ok: keybindings.specFor("lock") === "SUPER+SHIFT+L", detail: keybindings.specFor("lock") } } },
-        { name: "Lock screen: a shortcut used elsewhere is refused and explained", run: () => {
+        { name: "Lock screen: a shortcut used elsewhere is asked about, not taken", run: () => {
             keybindings.setBinding("spotlight", "SUPER+space")
             const field = win.findItem(win.pageItem, "Lock shortcut")
             field.valueEdited("SUPER+space")
-            return { ok: keybindings.specFor("lock") === "SUPER+SHIFT+L" && /already used by Spotlight/.test(field.problem),
-                     detail: keybindings.specFor("lock") + " / " + field.problem } } },
+            const box = (function find(o) {
+                if (!o) return null
+                if (o.objectName === "lockConflict") return o
+                for (let i = 0; i < o.children.length; ++i) { const f = find(o.children[i]); if (f) return f }
+                return null
+            })(win.pageItem)
+            const asked = box !== null && box.visible && field.problem === ""
+                && /already used by Spotlight\. Move it to Lock screen\?/.test(keybindings.pending ? keybindings.pending.question : "")
+            const kept = keybindings.specFor("lock") === "SUPER+SHIFT+L"
+            keybindings.cancelPending()
+            return { ok: asked && kept && !box.visible,
+                     detail: keybindings.specFor("lock") + " / " + field.problem + " / " + JSON.stringify(keybindings.pending) } } },
+        { name: "Lock screen: Use it anyway moves the shortcut", run: () => {
+            const field = win.findItem(win.pageItem, "Lock shortcut")
+            field.valueEdited("SUPER+space")
+            keybindings.confirmPending()
+            const ok = keybindings.specFor("lock") === "SUPER+space" && keybindings.specFor("spotlight") === ""
+            keybindings.setBinding("lock", "SUPER+SHIFT+L")
+            return { ok: ok && keybindings.specFor("lock") === "SUPER+SHIFT+L",
+                     detail: keybindings.specFor("lock") + " / " + keybindings.specFor("spotlight") } } },
         { name: "Lock screen: turning it on leaves other shortcuts alone", run: () => {
             const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
             const field = win.findItem(win.pageItem, "Lock shortcut")

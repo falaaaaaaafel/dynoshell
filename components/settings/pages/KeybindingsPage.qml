@@ -22,11 +22,15 @@ Column {
     // For tests.
     readonly property alias rows: rowRepeater
 
+    // The person's own Hyprland shortcuts, for the clash question of a typed
+    // shortcut (a capture reads them again).
+    Component.onCompleted: root.keybindingsManager.readForeign()
+
     Text {
         textFormat: Text.PlainText
         width: parent.width
 
-        text: "Shortcuts are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and re-applied after a reload while DynoShell runs. To have them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/keybinds.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config).\n\nA shortcut needs SUPER, CTRL or ALT. Setting one replaces any other Hyprland binding of the same keys until the next reload. Keys that Hyprland already uses cannot be captured (Hyprland handles them first): type them instead, for example SUPER+space, and press Enter."
+        text: "Shortcuts are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and re-applied after a reload while DynoShell runs. To have them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/keybinds.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config).\n\nClick a field and press the keys. While a field listens, Hyprland's own shortcuts are paused, so keys like SUPER+Q or SUPER+L reach the field instead of closing a window or locking the screen; Escape cancels. You can also type a shortcut, for example SUPER+SHIFT+space, and press Enter.\n\nA shortcut needs SUPER, CTRL or ALT. If another action or your own Hyprland config already uses the keys, DynoShell asks before it takes them."
 
         color: root.settings.popupColors.common.secondaryText
 
@@ -45,6 +49,62 @@ Column {
 
         color:
             root.keybindingsManager.statusIsError
+            ? root.settings.popupColors.common.error
+            : root.settings.popupColors.common.accent
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: 11
+        wrapMode: Text.WordWrap
+    }
+
+    // The question for a shortcut that is already used (the status line
+    // above holds the text).
+    Flow {
+        objectName: "conflictActions"
+
+        width: parent.width
+        spacing: 8
+
+        visible: root.keybindingsManager.pending !== null
+
+        SettingsButton {
+            objectName: "useAnywayButton"
+
+            settings: root.settings
+            label: "Use it anyway"
+            prominent: true
+
+            onClicked: root.keybindingsManager.confirmPending()
+        }
+
+        SettingsButton {
+            objectName: "cancelConflictButton"
+
+            settings: root.settings
+            label: "Cancel"
+
+            onClicked: root.keybindingsManager.cancelPending()
+        }
+    }
+
+    // Shown while a field listens.
+    Text {
+        objectName: "captureHint"
+
+        textFormat: Text.PlainText
+        width: parent.width
+
+        visible: root.keybindingsManager.captureId !== ""
+
+        text:
+            root.keybindingsManager.captureProblem !== ""
+            ? root.keybindingsManager.captureProblem
+            : root.keybindingsManager.capturePaused
+              ? "Hyprland shortcuts are paused. Press the new shortcut, or Escape to cancel."
+              : "Press the new shortcut, or Escape to cancel."
+
+        color:
+            root.keybindingsManager.captureProblem !== ""
             ? root.settings.popupColors.common.error
             : root.settings.popupColors.common.accent
 
@@ -178,6 +238,33 @@ Column {
                     }
 
                     onTextEdited: input.edited = true
+
+                    // Listening pauses Hyprland's shortcuts (see
+                    // KeybindingsManager.beginCapture).
+                    onActiveFocusChanged: {
+                        if (input.activeFocus)
+                            root.keybindingsManager.beginCapture(row.modelData.id)
+                        else if (root.keybindingsManager.captureId === row.modelData.id)
+                            root.keybindingsManager.endCapture()
+                    }
+
+                    Component.onDestruction: {
+                        if (root.keybindingsManager.captureId === row.modelData.id)
+                            root.keybindingsManager.endCapture()
+                    }
+
+                    // Escape in Hyprland, the watchdog or a reload ended it.
+                    Connections {
+                        target: root.keybindingsManager
+
+                        function onCaptureEnded() {
+                            if (!input.activeFocus)
+                                return
+
+                            input.edited = false
+                            input.focus = false
+                        }
+                    }
 
                     // A modifier combination is captured as pressed. One
                     // combination ends the capture; the field then shows what

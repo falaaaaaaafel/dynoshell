@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell.Hyprland
 
 // Fake operating system for service tests: records every command and models
 // Mako's Do Not Disturb mode and a long-running idle inhibitor.
@@ -65,6 +66,13 @@ QtObject {
     property int hyprReloads: 0           // `hyprctl reload` calls
     property var hyprOptions: ({})        // `hyprctl -j getoption` answers: "input:repeat_rate" -> JSON text
     property var hyprOptionsAfterReload: null  // when set, `hyprctl reload` replaces hyprOptions with this
+    // Shortcut capture: the person's own binds (`hyprctl -j binds` entries), the
+    // current submap and the submaps that exist (each emits Hyprland's `submap` event).
+    property var hyprUserBinds: []
+    property string hyprSubmap: ""
+    property var hyprSubmaps: ({})
+    property int hyprBindsExit: 0
+    property bool hyprBindsHang: false
     property bool holdReads: false             // `getoption` answers wait for releaseReads()
     property var heldReads: []
     function releaseReads() {
@@ -124,14 +132,50 @@ QtObject {
             const next = Object.assign({}, hyprBinds)
             delete next[m[1]]
             hyprBinds = next
-            return
+            return ""
         }
-        m = /^hl\.bind\("([^"]*)", hl\.dsp\.exec_cmd\("(.*)"\)\)$/.exec(lua)
+        if (lua.indexOf("hl.dsp.submap(") >= 0) {
+            const def = /hl\.define_submap\("([^"]+)"/.exec(lua)
+            if (def) {
+                const defined = Object.assign({}, hyprSubmaps)
+                defined[def[1]] = (defined[def[1]] || 0) + 1
+                hyprSubmaps = defined
+            }
+            // The last submap dispatch of the chunk decides (the safety timer is not modelled).
+            const enter = /hl\.dispatch\(hl\.dsp\.submap\("([^"]+)"\)\)/.exec(lua)
+            if (enter) {
+                const name = enter[1] === "reset" ? "" : enter[1]
+                if (name !== "" && !hyprSubmaps[name])
+                    return "error: Cannot set submap " + name + ", submap doesn't exist (wasn't registered!)"
+                setSubmap(name)
+            }
+            return ""
+        }
+        m = /^hl\.bind\("([^"]*)", hl\.dsp\.exec_cmd\("(.*)"\)(?:, \{ description = "[^"]*" \})?\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
             next[m[1]] = (next[m[1]] || []).concat([m[2]])
             hyprBinds = next
         }
+        return ""
+    }
+
+    // Hyprland changes submap and announces it on its event socket.
+    function setSubmap(name) {
+        hyprSubmap = name
+        Qt.callLater(() => Hyprland.rawEvent({ name: "submap", data: name }))
+    }
+
+    // `hyprctl -j binds`: the person's binds plus DynoShell's own (by description).
+    function bindsJson() {
+        const own = Object.keys(hyprBinds).map(keys => {
+            const parts = keys.split(" + ")
+            const bits = { SUPER: 64, SHIFT: 1, CTRL: 4, ALT: 8 }
+            const mask = parts.slice(0, -1).reduce((m, p) => m | (bits[p] || 0), 0)
+            return { modmask: mask, key: parts[parts.length - 1], submap: "", mouse: false,
+                     catch_all: false, description: "DynoShell: x", dispatcher: "function: 0x1", arg: "1" }
+        })
+        return JSON.stringify(hyprUserBinds.concat(own))
     }
 
     function pactlProcs() { return longRunning.filter(p => p.command[0] === "pactl") }
@@ -154,6 +198,7 @@ QtObject {
         audio = null; audioExit = 0; audioError = ""
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
+        hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
@@ -202,9 +247,18 @@ QtObject {
         } else if (cmd[0] === "hyprctl" && cmd[1] === "eval") {
             if (hyprHang)
                 return
-            if (hyprReply === "ok" && hyprExit === 0)
-                evalLua(String(cmd[2]))
+            if (hyprReply === "ok" && hyprExit === 0) {
+                const error = evalLua(String(cmd[2]))
+                finish(proc, 0, (error || "ok") + "\n")
+                return
+            }
             finish(proc, hyprExit, hyprReply + "\n")
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "-j" && cmd[2] === "binds") {
+            if (hyprBindsHang)
+                return
+            finish(proc, hyprBindsExit, hyprBindsExit === 0 ? bindsJson() : "", hyprBindsExit === 0 ? "" : "hyprctl: no socket")
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "submap") {
+            finish(proc, 0, (hyprSubmap === "" ? "default" : hyprSubmap) + "\n")
         } else if (cmd[0] === "hyprctl" && cmd[1] === "devices") {
             finish(proc, 0, '{"keyboards":[{"name":"fake-keyboard","main":true,"active_keymap":"English (US)"}]}')
         } else if (cmd[0] === "hyprctl" && cmd[1] === "getoption") {

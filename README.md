@@ -46,7 +46,7 @@ been run on a live desktop.</sub>
   A slowly blinking red dot means an app is using a microphone; an orange one means DynoShell is recording the screen.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
-- **Light and dark**, five accent themes (Pixel Blue, Mint Green, Lavender, Rose, Amber), adjustable sizes, motion and shadows, and a reduced-motion mode.
+- **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes, motion and shadows, and a reduced-motion mode.
 - **Keyboard shortcuts for every action**, assigned in Settings and applied to Hyprland through `hyprctl eval`
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
@@ -207,9 +207,12 @@ hl.on("hyprland.start", function () hl.exec_cmd("qs -c dynoshell --no-duplicate"
 
 (Check the exact event and function names against the Hyprland wiki for your version; they changed during the
 0.5x series.) If Hyprland rejects a shortcut or does not answer, the Settings page shows the error with a **Try again**
-button and the shortcut stays saved. A shortcut needs SUPER, CTRL or ALT. Keys that Hyprland already uses cannot be
-captured (Hyprland handles them first): type them in the field instead, for example `SUPER+space`, and press Enter.
-Setting a shortcut replaces any other Hyprland binding of the same keys until the next reload.
+button and the shortcut stays saved. A shortcut needs SUPER, CTRL or ALT. While a shortcut field listens, DynoShell
+pauses Hyprland's own shortcuts (an empty submap called `dynoshell-capture`), so keys that Hyprland uses reach the
+field; Escape cancels, and Hyprland leaves the pause by itself after 30 seconds if DynoShell stops. You can also type a
+shortcut, for example `SUPER+space`, and press Enter. If another action or your own Hyprland config already uses the
+keys, DynoShell asks before it takes them; taking keys from your config turns that Hyprland shortcut off while
+DynoShell uses them (a Hyprland reload brings it back once DynoShell no longer does).
 
 ## Notifications (Mako)
 

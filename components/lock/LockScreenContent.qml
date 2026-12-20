@@ -589,7 +589,7 @@ Item {
     // dark colours (in light mode the Island is light, which made a white pill
     // here). While it morphs it blends from the Island's own colours, so the
     // light Island does not flip to dark in one frame.
-    readonly property var pillPalette: IdlePalette.getIdlePalette(settings.accentThemeId, "dark")
+    readonly property var pillPalette: IdlePalette.getIdlePalette(settings.paletteKey !== undefined ? settings.paletteKey : settings.accentThemeId, "dark")
     readonly property color pillDarkSurface: pillPalette.surface
     readonly property color pillDarkOutline: pillPalette.outline
     readonly property color pillDarkSymbol: pillPalette.clock

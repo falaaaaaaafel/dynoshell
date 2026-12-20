@@ -38,8 +38,32 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   **Apps** list with a volume slider and a mute button for every app that is playing sound. It uses `pactl`
   (PipeWire's pipewire-pulse or PulseAudio 16 and newer), only while the page is open, and follows its events instead
   of polling. With an older `pactl`, or none, the page says why.
+- Settings > Appearance has **over 60 accent themes** in eight colour families (Classic, Blue, Cyan and teal, Green,
+  Yellow and orange, Red and pink, Purple, Neutral and earth), shown as round swatches with the name of the theme
+  under the pointer. The new themes are built from one hue each in a perceptual colour space (OKLCH), so every one
+  has readable text in dark and light mode; a test checks the contrast of every theme with every option. Also new:
+  - **Custom colour**: type any `#RRGGBB` colour, or turn the **Custom colour hue** slider, and DynoShell builds a
+    readable theme from it (a very dark or very light colour works too). **Surprise me** picks a random theme.
+  - **Surface tint** (None, Subtle, Strong): mixes a little of the accent into the backgrounds and outlines.
+  - **Text contrast** (Standard, High): stronger text, secondary text and outlines.
+  - **Dark surfaces** (Black, Graphite): graphite is a softer dark grey; black stays the default.
+  All four are new preferences with defaults that keep the current look; an invalid value in the settings file falls
+  back to the default.
 
 ### Changed
+- Settings > Keyboard shortcuts no longer clash with other shortcuts while you set them:
+  - while a shortcut field listens for keys, DynoShell pauses Hyprland's own shortcuts (it switches Hyprland to an
+    empty key mode, a "submap"), so keys such as SUPER+Q or SUPER+L reach the field instead of closing a window or
+    locking the screen. The field says "Hyprland shortcuts are paused". The pause ends when a shortcut is taken, on
+    Escape, when the field loses focus or Settings closes, after 25 seconds, after a Hyprland config reload, and, as
+    a last resort if DynoShell stops, Hyprland ends it by itself after 30 seconds (Escape also always works).
+  - a shortcut that another DynoShell action already uses is no longer just refused: DynoShell asks "Move it to ...?"
+    with **Use it anyway** and **Cancel**.
+  - a shortcut that your own Hyprland config already uses (read with `hyprctl -j binds`) is no longer taken silently:
+    DynoShell names the Hyprland shortcut and asks first. **Use suggested** skips such keys. The same question appears
+    for the lock shortcut in Settings > Lock Screen.
+  - DynoShell's own Hyprland binds now carry a description ("DynoShell: Spotlight"), so `hyprctl binds` shows which
+    are DynoShell's.
 - Settings controls:
   - long lists of choices are now **dropdown menus** instead of a row or grid of buttons: the operating system logo
     (with each logo in the list), Add a layout, Caps Lock key, Compose key, Switch layout with, wind speed and the

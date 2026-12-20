@@ -9,7 +9,10 @@ const derive = load('components/theme/AccentDerive.js', {
     ColorMath: 'components/theme/ColorMath.js'
 });
 const extract = load('components/data/ColorExtract.js');
-const catalog = load('components/theme/PaletteCatalog.js');
+const catalog = load('components/theme/PaletteCatalog.js', {
+    AccentGenerator: 'components/theme/AccentGenerator.js',
+    ColorMath: 'components/theme/ColorMath.js'
+});
 
 let cases = 0;
 const check = (fn) => { fn(); cases++; };

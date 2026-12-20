@@ -2,6 +2,7 @@ import QtQuick
 import "../../layout"
 import ".."
 import "../../theme/PaletteCatalog.js" as PaletteCatalog
+import "../../theme/AccentGenerator.js" as AccentGenerator
 import "../../data/OsLogoCatalog.js" as OsLogoCatalog
 
 Column {
@@ -32,112 +33,310 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Colours"
-        description: "The accent is the colour of switches, sliders, highlights and the Island's accents."
+        description: "The accent is the colour of switches, sliders, highlights and the Island's accents. Every theme is checked for readable text in dark and light mode."
         icon: "palette"
     }
 
-    Text {
-        textFormat: Text.PlainText
-        font.family: root.settings.fontFamily
-        text: "Accent theme"
-        color: root.settings.popupColors.common.text
-        font.pixelSize: 12
-        font.weight: Font.Medium
+    // The theme under the pointer (its name is shown while hovering).
+    property string hoveredTheme: ""
+
+    readonly property string chosenTheme: root.preferences.accentThemeId
+
+    // Caption with the name of the chosen (or hovered) theme. The text
+    // "Accent theme" is what Settings search scrolls to.
+    Row {
+        spacing: 8
+
+        Text {
+            textFormat: Text.PlainText
+            font.family: root.settings.fontFamily
+            text: "Accent theme"
+            color: root.settings.popupColors.common.text
+            font.pixelSize: 12
+            font.weight: Font.Medium
+        }
+
+        Text {
+            objectName: "accentThemeName"
+
+            textFormat: Text.PlainText
+            font.family: root.settings.fontFamily
+
+            text:
+                PaletteCatalog.themeLabel(root.hoveredTheme !== "" ? root.hoveredTheme : root.chosenTheme)
+
+            color: root.settings.popupColors.common.secondaryText
+            font.pixelSize: 12
+        }
     }
 
-    Flow {
+    // One round swatch per theme, grouped by colour family.
+    component ThemeSwatch: Item {
+        id: swatch
+
+        required property string themeId
+        property string label: PaletteCatalog.themeLabel(themeId)
+
+        readonly property bool chosen: root.chosenTheme === swatch.themeId
+
+        // The theme's own accent with the current options and mode.
+        readonly property color swatchColor:
+            PaletteCatalog.getPalette(
+                PaletteCatalog.themeKey(swatch.themeId, { accent: root.preferences.customAccentColor }),
+                root.preferences.appearanceMode
+            ).primary
+
+        width: 34
+        height: 34
+
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: swatch.label
+        Accessible.checked: swatch.chosen
+
+        Rectangle {
+            anchors.fill: parent
+
+            radius: width / 2
+            color: "transparent"
+
+            border.width: swatch.chosen ? 2 : swatchArea.containsMouse ? 1 : 0
+            border.color: root.settings.popupColors.common.accent
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+
+            width: swatch.chosen ? 24 : swatchArea.containsMouse ? 28 : 26
+            height: width
+            radius: width / 2
+
+            color: swatch.swatchColor
+
+            Behavior on width {
+                enabled: root.settings.motion.global.motionEnabled
+                NumberAnimation { duration: 120 }
+            }
+
+            AdaptiveIcon {
+                anchors.centerIn: parent
+
+                width: 12
+                height: 12
+                visible: swatch.chosen
+
+                settings: root.settings
+                source: root.settings.settingsIconSource("check")
+                tintColor: Qt.color(swatch.swatchColor).hslLightness > 0.55 ? "#101114" : "#FFFFFF"
+            }
+        }
+
+        MouseArea {
+            id: swatchArea
+
+            anchors.fill: parent
+
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+
+            onContainsMouseChanged: {
+                if (swatchArea.containsMouse)
+                    root.hoveredTheme = swatch.themeId
+                else if (root.hoveredTheme === swatch.themeId)
+                    root.hoveredTheme = ""
+            }
+
+            onClicked: root.preferences.accentThemeId = swatch.themeId
+        }
+    }
+
+    Column {
+        objectName: "themeFamilies"
+
         width: parent.width
         spacing: 10
 
         Repeater {
-            model: PaletteCatalog.getThemeList()
+            model: PaletteCatalog.getFamilies()
 
-            delegate: Rectangle {
-                id: themeCard
+            delegate: Column {
+                id: familyBlock
 
                 required property var modelData
 
-                readonly property bool chosen: root.preferences.accentThemeId === modelData.id
+                width: parent.width
+                spacing: 4
 
-                width: 174
-                height: 54
-
-                radius: 13
-
-                color:
-                    themeCard.chosen
-                    ? root.settings.popupColors.common.accentContainer
-                    : themeArea.containsMouse
-                      ? Qt.tint(root.settings.popupColors.common.surfaceContainerHigh, root.settings.popupColors.common.hover)
-                      : root.settings.popupColors.common.surfaceContainerHigh
-
-                border.width: themeCard.chosen ? 1 : 0
-                border.color: root.settings.popupColors.common.accent
-
-                Behavior on color {
-                    enabled: root.settings.motion.global.motionEnabled
-                    ColorAnimation { duration: 140 }
+                Text {
+                    textFormat: Text.PlainText
+                    font.family: root.settings.fontFamily
+                    text: familyBlock.modelData.label
+                    color: root.settings.popupColors.common.secondaryText
+                    font.pixelSize: 10
                 }
 
-                AdaptiveIcon {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 12
-                    anchors.verticalCenter: parent.verticalCenter
+                Flow {
+                    width: parent.width
+                    spacing: 4
 
-                    width: 14
-                    height: 14
-                    visible: themeCard.chosen
+                    Repeater {
+                        model: PaletteCatalog.themesIn(familyBlock.modelData.id)
 
-                    settings: root.settings
-                    source: root.settings.settingsIconSource("check")
-                    tintColor: root.settings.popupColors.common.textOnAccentContainer
-                }
+                        delegate: ThemeSwatch {
+                            required property var modelData
 
-                Row {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    spacing: 10
-
-                    Rectangle {
-                        width: 22
-                        height: 22
-
-                        radius: 11
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        color:
-                            PaletteCatalog.getPalette(
-                                modelData.id,
-                                root.preferences.appearanceMode
-                            ).primary
+                            themeId: modelData.id
+                            label: modelData.label
+                        }
                     }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        font.family: root.settings.fontFamily
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: modelData.label
-
-                        color: root.settings.popupColors.common.text
-                        font.pixelSize: 11
-                    }
-                }
-
-                MouseArea {
-                    id: themeArea
-
-                    anchors.fill: parent
-
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked:
-                        root.preferences.accentThemeId = modelData.id
                 }
             }
         }
+
+        // The person's own colour (set below).
+        Column {
+            width: parent.width
+            spacing: 4
+
+            Text {
+                textFormat: Text.PlainText
+                font.family: root.settings.fontFamily
+                text: "Your colour"
+                color: root.settings.popupColors.common.secondaryText
+                font.pixelSize: 10
+            }
+
+            ThemeSwatch {
+                objectName: "customSwatch"
+                themeId: PaletteCatalog.CUSTOM_ID
+            }
+        }
+    }
+
+    Flow {
+        width: parent.width
+        spacing: 8
+
+        // Any other theme, chosen at random.
+        SettingsButton {
+            objectName: "surpriseButton"
+
+            settings: root.settings
+            label: "Surprise me"
+            icon: "repeat"
+
+            onClicked: {
+                const list = PaletteCatalog.getThemeList().filter(t => t.id !== root.chosenTheme)
+
+                root.preferences.accentThemeId = list[Math.floor(Math.random() * list.length)].id
+            }
+        }
+    }
+
+    SettingsTextField {
+        id: customField
+
+        settings: root.settings
+
+        title: "Custom colour"
+        icon: "palette"
+        description: "Any colour as #RRGGBB, for example #FF6F61. DynoShell builds a readable theme from its hue, so very dark or very light colours work too."
+        placeholder: PaletteCatalog.DEFAULT_CUSTOM_ACCENT
+        maximumLength: 7
+        value: root.preferences.customAccentColor
+
+        problem: ""
+
+        onValueEdited: nextValue => {
+            const text = String(nextValue).trim()
+            const hex = text.indexOf("#") === 0 ? text : "#" + text
+
+            if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+                customField.problem = "Use six hexadecimal digits, for example #FF6F61."
+                return
+            }
+
+            customField.problem = ""
+            root.preferences.customAccentColor = hex.toUpperCase()
+            root.preferences.accentThemeId = PaletteCatalog.CUSTOM_ID
+        }
+    }
+
+    // Hue of the custom colour, for people who do not think in hex.
+    SettingsSlider {
+        id: hueSlider
+
+        settings: root.settings
+
+        title: "Custom colour hue"
+        icon: "palette"
+        description: "Turns the custom colour around the colour wheel and uses it."
+        minimum: 0
+        maximum: 359
+        unit: "°"
+        value: Math.round(AccentGenerator.hexToOklch(root.preferences.customAccentColor) !== null
+            ? AccentGenerator.hexToOklch(root.preferences.customAccentColor).h
+            : 0)
+
+        onValueEdited: nextValue => {
+            root.preferences.customAccentColor = AccentGenerator.oklchToHex(0.66, 0.16, nextValue)
+            root.preferences.accentThemeId = PaletteCatalog.CUSTOM_ID
+        }
+    }
+
+    SettingsSection {
+        settings: root.settings
+        heading: "Surfaces"
+        description: "How the backgrounds of the Island, popups and this window look."
+        icon: "layers"
+    }
+
+    SettingsChoice {
+        settings: root.settings
+
+        title: "Surface tint"
+        icon: "opacity"
+        description: "Mixes a little of the accent into the backgrounds and outlines."
+
+        options: [
+            { value: "none", label: "None" },
+            { value: "subtle", label: "Subtle" },
+            { value: "strong", label: "Strong" }
+        ]
+        value: root.preferences.surfaceTint
+
+        onValueEdited: next => root.preferences.surfaceTint = next
+    }
+
+    SettingsChoice {
+        settings: root.settings
+
+        title: "Text contrast"
+        icon: "eye"
+        description: "High makes text, secondary text and outlines stronger."
+
+        options: [
+            { value: "standard", label: "Standard" },
+            { value: "high", label: "High" }
+        ]
+        value: root.preferences.contrastLevel
+
+        onValueEdited: next => root.preferences.contrastLevel = next
+    }
+
+    SettingsChoice {
+        settings: root.settings
+
+        title: "Dark surfaces"
+        icon: "moon"
+        description: "Black suits OLED screens and matches the hardware notch look; graphite is a softer dark grey. Light mode is not affected."
+
+        options: [
+            { value: "black", label: "Black" },
+            { value: "graphite", label: "Graphite" }
+        ]
+        value: root.preferences.darkSurfaceStyle
+
+        onValueEdited: next => root.preferences.darkSurfaceStyle = next
     }
 
     SettingsSection {
