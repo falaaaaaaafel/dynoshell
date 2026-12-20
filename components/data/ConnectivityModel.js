@@ -265,6 +265,62 @@ function bluetoothActions(state) {
     return []
 }
 
+// The kind of device in words, from the BlueZ icon name ("audio-headset").
+var BLUETOOTH_KINDS = [
+    ["audio-headset", "Headset"],
+    ["audio-headphones", "Headphones"],
+    ["audio-card", "Speaker"],
+    ["audio", "Audio device"],
+    ["input-keyboard", "Keyboard"],
+    ["input-mouse", "Mouse"],
+    ["input-tablet", "Drawing tablet"],
+    ["input-gaming", "Game controller"],
+    ["input", "Input device"],
+    ["phone", "Phone"],
+    ["computer", "Computer"],
+    ["camera", "Camera"],
+    ["printer", "Printer"],
+    ["video-display", "Display"],
+    ["multimedia-player", "Media player"],
+    ["network-wireless", "Network device"]
+]
+
+function bluetoothKind(icon) {
+    var name = String(icon || "").trim().toLowerCase()
+    if (name === "") return "Unknown"
+
+    for (var i = 0; i < BLUETOOTH_KINDS.length; i++) {
+        var prefix = BLUETOOTH_KINDS[i][0]
+        if (name === prefix || name.indexOf(prefix + "-") === 0 || (prefix.indexOf("-") === -1 && name.indexOf(prefix) === 0))
+            return BLUETOOTH_KINDS[i][1]
+    }
+
+    return "Other"
+}
+
+// "Battery 80 %" level as "80 %", or "" when unknown. `battery` is 0..1 or -1.
+function batteryText(battery) {
+    var level = Number(battery)
+    if (battery === null || battery === undefined || !isFinite(level) || level < 0) return ""
+    return Math.round(Math.min(1, level) * 100) + " %"
+}
+
+// Why a new device name cannot be used, or "".
+function deviceNameProblem(text) {
+    var name = String(text === undefined || text === null ? "" : text).trim()
+    if (name === "") return "Type a name."
+    if (name.length > 64) return "Use at most 64 characters."
+    return ""
+}
+
+// "Paired · Trusted" style summary of the pairing flags.
+function bluetoothPairingText(paired, bonded, trusted, blocked) {
+    if (blocked === true) return "Blocked"
+    var parts = [paired === true ? (bonded === true ? "Paired and bonded" : "Paired") : "Not paired"]
+    if (trusted === true) parts.push("trusted")
+    return parts.join(", ")
+}
+
 // items: [{ name, state, paired, connected }, ...]
 function groupBluetooth(items) {
     var list = Array.isArray(items) ? items : []
