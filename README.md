@@ -105,6 +105,22 @@ scripts/install.sh                 # installs to ~/.config/quickshell/dynoshell
 Start it with `qs -c dynoshell --no-duplicate`, or run it straight from the checkout with
 `qs --path "$PWD" --no-duplicate`. To remove it again: `scripts/uninstall.sh`.
 
+### Update
+
+`qs -c dynoshell` runs the installed copy in `~/.config/quickshell/dynoshell`, not the checkout, so `git pull` alone
+changes nothing that runs. Pull, install again (your settings are kept and the previous install is backed up), then
+restart DynoShell:
+
+```sh
+cd dynoshell
+git pull
+scripts/install.sh --yes
+qs kill -c dynoshell; hyprctl eval 'hl.exec_cmd("qs -c dynoshell --no-duplicate")'
+```
+
+`--yes` only skips the questions; it never adds the optional extras (autostart, Mako, `hyprland.lua`) unless you pass
+their options.
+
 `scripts/install.sh --help` lists the opt-in extras (`--autostart`, `--mako`, `--add-to-hyprland`, `--yes`). Details are
 in [Run](#run) below.
 
