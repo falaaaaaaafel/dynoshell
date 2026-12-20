@@ -20,7 +20,14 @@ Item {
     signal valueEdited(real nextValue)
 
     width: parent ? parent.width : 360
-    implicitHeight: Math.max(controls.implicitHeight, iconTile.visible ? iconTile.height : 0)
+    // The same 8 px of air above and below the content as every other row:
+    // the title's line box starts 2 px above its letters and the track's
+    // knob ends 5 px above the track's bottom, hence 6 and 3.
+    readonly property real topInset: 6
+    readonly property real bottomInset: 3
+
+    implicitHeight: Math.max(controls.implicitHeight + topInset + bottomInset,
+                             iconTile.visible ? iconTile.height + 16 : 0)
     height: implicitHeight
 
     // Dimmed while the setting has no effect (the page turns it off).
@@ -74,12 +81,15 @@ Item {
 
         settings: root.settings
         icon: root.icon
+
+        anchors.verticalCenter: parent.verticalCenter
     }
 
     Column {
         id: controls
 
         x: iconTile.visible ? iconTile.width + 12 : 0
+        y: root.topInset + Math.max(0, (root.height - root.topInset - root.bottomInset - implicitHeight) / 2)
         width: parent.width - x
         spacing: 4
 

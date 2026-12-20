@@ -35,6 +35,11 @@ Column {
     width: parent ? parent.width : 360
     spacing: 8
 
+    // The same 8 px of air above and below as every other settings row (the
+    // dropdown form already has it inside its own 48 px line).
+    topPadding: root.usesDropdown ? 0 : 8
+    bottomPadding: root.usesDropdown ? 0 : 8
+
     readonly property var colors: root.settings.popupColors.common
 
     Item {
@@ -95,7 +100,9 @@ Column {
     }
 
     Flow {
-        width: parent.width
+        // The buttons line up with the title, not with the icon tile.
+        x: iconTile.visible ? iconTile.width + 12 : 0
+        width: parent.width - x
         spacing: 8
 
         visible: !root.usesDropdown

@@ -18,10 +18,25 @@ Item {
     // A real mouse click at window coordinates (qt_runner.py sends it).
     signal clickRequested(real x, real y)
     signal dragRequested(real x1, real y1, real x2, real y2)
+    signal pointerRequested(real x, real y)
+    signal wheelRequested(real x, real y, real dy)
+    signal typeRequested(string text)
 
     // Stands in for shell.qml's window-wide Escape (which closes Settings).
     property int windowEscapes: 0
     property int escapesBefore: 0
+    property string logoBefore: ""
+    property var savedLayouts: []
+    property real listEndY: 0
+    property int hoverIndex: -1
+    property int typedTarget: -1
+
+    // True when row `index` of a ListView is fully inside the visible area.
+    function rowInView(list, index) {
+        const item = list.itemAtIndex(index)
+        return item !== null && item.y >= list.contentY - 0.5
+            && item.y + item.height <= list.contentY + list.height + 0.5
+    }
     Shortcut {
         sequence: "Escape"
         onActivated: stage.windowEscapes++
@@ -60,6 +75,44 @@ PREFS_PROPS
         id: inputService
         settings: appSettings
         configDirectory: "/cfg"
+        catalogueFile: "/rules/evdev.xml"
+    }
+
+    // A small XKB rules file and symbols files for the Keyboard page.
+    readonly property string rulesXml: '<xkbConfigRegistry><layoutList>'
+        + '<layout><configItem><name>us</name><shortDescription>en</shortDescription><description>English (US)</description>'
+        + '<languageList><iso639Id>eng</iso639Id></languageList></configItem>'
+        + '<variantList><variant><configItem><name>intl</name><description>English (US, intl., with dead keys)</description></configItem></variant>'
+        + '<variant><configItem><name>dvorak</name><description>English (Dvorak)</description></configItem></variant></variantList></layout>'
+        + '<layout><configItem><name>id</name><shortDescription>id</shortDescription><description>Indonesian</description>'
+        + '<languageList><iso639Id>ind</iso639Id></languageList></configItem></layout>'
+        + '<layout><configItem><name>de</name><shortDescription>de</shortDescription><description>German</description>'
+        + '<languageList><iso639Id>ger</iso639Id></languageList></configItem>'
+        + '<variantList><variant><configItem><name>nodeadkeys</name><description>German (no dead keys)</description></configItem></variant></variantList></layout>'
+        + '<layout><configItem><name>fr</name><shortDescription>fr</shortDescription><description>French</description>'
+        + '<languageList><iso639Id>fra</iso639Id></languageList></configItem></layout>'
+        + '<layout><configItem><name>ara</name><shortDescription>ar</shortDescription><description>Arabic</description>'
+        + '<languageList><iso639Id>ara</iso639Id></languageList></configItem></layout>'
+        + '</layoutList></xkbConfigRegistry>'
+    readonly property string usSymbols: 'default xkb_symbols "basic" { name[Group1]="English (US)"; key <TLDE> {[ grave, asciitilde ]}; key <AE01> {[ 1, exclam ]};'
+        + ' key <AD01> {[ q, Q ]}; key <AD02> {[ w, W ]}; key <AC01> {[ a, A ]}; key <AB01> {[ z, Z ]}; };\n'
+        + 'xkb_symbols "intl" { include "us(basic)" key <AC01> {[ a, A, aacute, Aacute ]}; key <AC11> {[ dead_acute, dead_diaeresis ]}; include "level3(ralt_switch)" };\n'
+    readonly property string deSymbols: 'default xkb_symbols "basic" { include "latin" name[Group1]="German"; key <TLDE> {[ dead_circumflex, degree ]}; key <AB01> {[ y, Y ]}; include "level3(ralt_switch)" };\n'
+        + 'xkb_symbols "nodeadkeys" { include "de(basic)" key <TLDE> {[ asciicircum, degree ]}; };\n'
+    readonly property string latinSymbols: 'default xkb_symbols "basic" { key <AD01> {[ q, Q, at ]}; key <AD06> {[ z, Z ]}; key <AC10> {[ odiaeresis, Odiaeresis ]}; };'
+    function seedLanguage() {
+        FakeSystem.files["/rules/evdev.xml"] = stage.rulesXml
+        for (const name of ["id", "fr", "ara"])
+            FakeSystem.files["/xkb/symbols/" + name] = 'default xkb_symbols "basic" { include "latin" };'
+        FakeSystem.files["/xkb/symbols/us"] = stage.usSymbols
+        FakeSystem.files["/xkb/symbols/de"] = stage.deSymbols
+        FakeSystem.files["/xkb/symbols/latin"] = stage.latinSymbols
+    }
+
+    // The real language service, against the fake system.
+    LanguageManager {
+        id: language
+        symbolsDirectory: "/xkb/symbols"
     }
 
     InputOptionsManager {
@@ -398,6 +451,7 @@ PREFS_PROPS
         lockScreenManager: lockScreen
         inputManager: inputService
         inputOptionsManager: inputOptions
+        languageManager: language
         notificationManager: notifications
         powerManager: power
         connectivityManager: connectivity
@@ -517,6 +571,12 @@ PREFS_PROPS
         return rows[index] || null
     }
 
+    function preview() {
+        const card = stage.collect(win.pageItem, o => o.preview !== undefined && o.preview !== null && o.preview.levelNames !== undefined)[0]
+        return card ? card.preview : null
+    }
+    function browser() { return stage.collect(win.pageItem, o => o.previewRequested !== undefined && o.entries !== undefined)[0] || null }
+
     function has(text) { return win.findItem(win.pageItem, text) !== null }
 
     // Scrolls `item` into view and clicks (a real mouse click) a few pixels
@@ -556,10 +616,92 @@ PREFS_PROPS
         return box
     }
 
+
+    // R42: how far a row's visible content sits from the row's own top and
+    // bottom (the cards add the same overhang to every row).
+    function contentBox(item, root, box) {
+        if (!item || !item.visible || item.opacity === 0)
+            return box
+        const name = String(item)
+        if (name.indexOf("QQuickMouseArea") === 0 || name.indexOf("QQuickRepeater") === 0 || name.indexOf("QQuickLoader") === 0 && !item.item)
+            return box
+        const kids = item.children.filter(c => c.visible && c.width > 0 && c.height > 0)
+        const isRect = item.color !== undefined && item.border !== undefined && item.radius !== undefined
+        const transparentRect = isRect && item.color.a === 0 && item.border.width === 0
+        const plain = transparentRect || (kids.length > 0 && !isRect && name.indexOf("QQuickText") !== 0)
+        if (!plain || kids.length === 0) {
+            if (item.width > 0 && item.height > 0 && !(plain && kids.length === 0)) {
+                const p = item.mapToItem(root, 0, 0)
+                box.top = Math.min(box.top, p.y)
+                box.bottom = Math.max(box.bottom, p.y + item.height)
+                box.left = Math.min(box.left, p.x)
+                box.types.push(name.split("_")[0].split("(")[0])
+            }
+            if (!plain) return box
+        }
+        for (const c of kids)
+            stage.contentBox(c, root, box)
+        return box
+    }
+
+    function forceLayouts(item) {
+        if (!item) return
+        if (item.forceLayout !== undefined) item.forceLayout()
+        for (const c of item.children) stage.forceLayouts(c)
+    }
+
+    function rowInsets(row) {
+        const box = stage.contentBox(row, row, { top: 1e9, bottom: -1e9, left: 1e9, types: [] })
+        if (box.top > 1e8) return null
+        return { top: Math.round(box.top * 10) / 10, bottom: Math.round((row.height - box.bottom) * 10) / 10, left: Math.round(box.left) }
+    }
+
+    // Every row inside a card on the current page with its insets.
+    function pageRowInsets() {
+        const page = win.pageItem
+        stage.forceLayouts(page)
+        const out = []
+        function walk(container) {
+            for (const child of container.children) {
+                if (!child.visible || child.height <= 0 || String(child).indexOf("QQuickRepeater") === 0) continue
+                const kind = win.boxedLists.kindOf(child)
+                const rows = kind === "row" ? [child] : kind === "group" ? child.children.filter(c => c.visible && c.height > 0) : []
+                for (const r of rows) {
+                    const ins = stage.rowInsets(r)
+                    if (ins) out.push({ title: String(r.title !== undefined ? r.title : String(r).split("_")[0]), top: ins.top, bottom: ins.bottom, left: ins.left, height: Math.round(r.height) })
+                }
+            }
+        }
+        walk(page)
+        return out
+    }
+
+    readonly property var pageIdsAll: PAGE_IDS
     property var typedBox: null
     property var workRow: null
 
     readonly property var scenarios: [
+        { name: "R42: on every page, every row in a card has the same air above and below its content", run: () => {
+            const uneven = []
+            let count = 0
+            for (const id of stage.pageIdsAll) {
+                win.openPage(id)
+                for (const r of stage.pageRowInsets()) {
+                    count++
+                    if (Math.abs(r.top - r.bottom) > 1.5 || Math.min(r.top, r.bottom) < 6)
+                        uneven.push(id + "/" + r.title + " " + r.top + "/" + r.bottom)
+                }
+            }
+            return { ok: uneven.length === 0 && count > 100, detail: count + " rows; " + uneven.join(", ") } } },
+        { name: "R42: a spacer gets no card and the Shortcuts list gets no card around it", run: () => {
+            win.openPage("system")
+            stage.forceLayouts(win.pageItem); win.boxedLists.revision++
+            const tiny = win.boxedLists.shape.cards.filter(c => c.height < 24).length
+            win.openPage("keyboard")
+            stage.forceLayouts(win.pageItem); win.boxedLists.revision++
+            const huge = win.boxedLists.shape.cards.filter(c => c.height > 600).length
+            const loaded = stage.collect(win.pageItem, o => o.drawsOwnRows === true).length
+            return { ok: tiny === 0 && huge === 0 && loaded === 1, detail: "tiny " + tiny + " huge " + huge + " shortcuts " + loaded } } },
         { name: "old page id 'general' opens Island", run: () => { win.openPage("general"); return { ok: win.currentPage === "island", detail: win.currentPage } } },
         { name: "old page id 'idle' opens Island", run: () => { win.openPage("idle"); return { ok: win.currentPage === "island", detail: win.currentPage } } },
         { name: "an unknown page id opens the first page", run: () => { win.openPage("bogus"); return { ok: win.currentPage === "appearance", detail: win.currentPage } } },
@@ -1092,6 +1234,96 @@ PREFS_PROPS
             win.openPage("appearance")
             const logo = win.findItem(win.pageItem, "Operating System Logo")
             return { ok: logo !== null && logo.options.length > 10 && logo.currentIndex >= 0 && logo.options.every(o => String(o.icon).indexOf("os-logos/") > 0), detail: logo ? logo.options.length + "/" + logo.currentIndex : "none" } } },
+        { name: "R42: the logo list opens with the chosen logo in view", wait: 400, run: () => {
+            win.openPage("appearance")
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            stage.logoBefore = logo.value
+            // Bring the field near the top so real pointer events can reach the list.
+            const top = logo.mapToItem(win.pageItem, 0, 0).y
+            win.pageView.contentY = Math.max(-win.pageView.topMargin, Math.min(win.pageView.contentHeight - win.pageView.height, top - 40))
+            logo.openList()
+            return { ok: logo.open, detail: "" } } },
+        { name: "R42: ... the chosen row is visible and is the keyboard cursor", run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.listItem.listView
+            const ok = list.cursor === logo.currentIndex && stage.rowInView(list, list.cursor)
+            stage.keyRequested(Qt.Key_End, 0)
+            return { ok: ok, detail: list.cursor + "/" + logo.currentIndex } } },
+        { name: "R42: End moves the cursor to the last row and scrolls to the end", wait: 200, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.listItem.listView
+            const ok = list.cursor === logo.options.length - 1 && list.atYEnd && stage.rowInView(list, list.cursor)
+            stage.listEndY = list.contentY
+            const p = list.mapToItem(null, list.width / 2, list.height / 2)
+            for (let i = 0; i < 3; ++i)
+                stage.wheelRequested(p.x, p.y, -120)
+            return { ok: ok, detail: list.cursor + " atYEnd " + list.atYEnd } } },
+        { name: "R42: scrolling past the end keeps the list open and still", wait: 300, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const ok = logo.open && Math.abs(logo.listItem.listView.contentY - stage.listEndY) < 0.5
+            if (logo.open) {
+                const list = logo.listItem.listView
+                const p = list.mapToItem(null, list.width / 2, list.height / 2)
+                stage.wheelRequested(p.x, p.y, 120)
+            }
+            return { ok: ok, detail: "open " + logo.open } } },
+        { name: "R42: scrolling back up moves the list and keeps it open", wait: 400, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.open ? logo.listItem.listView : null
+            const ok = list !== null && list.contentY < stage.listEndY - 1
+            if (list) {
+                stage.listEndY = list.contentY
+                stage.hoverIndex = list.indexAt(list.width / 2, list.contentY + list.height / 2)
+                const p = list.mapToItem(null, list.width / 2, list.height / 2)
+                stage.pointerRequested(p.x, p.y)
+            }
+            return { ok: ok, detail: list ? String(list.contentY) : "closed" } } },
+        { name: "R42: hovering a row highlights it without scrolling the list", wait: 300, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.listItem.listView
+            const ok = Math.abs(list.contentY - stage.listEndY) < 0.5 && list.cursor === stage.hoverIndex && !list.keyboardActive
+            stage.keyRequested(Qt.Key_Home, 0)
+            return { ok: ok, detail: list.contentY + "/" + stage.listEndY + " cursor " + list.cursor + "/" + stage.hoverIndex } } },
+        { name: "R42: Home goes to the first row and the top", wait: 200, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.listItem.listView
+            const ok = list.cursor === 0 && list.atYBeginning && list.keyboardActive
+            stage.keyRequested(Qt.Key_PageDown, 0)
+            return { ok: ok, detail: list.cursor + " " + list.contentY } } },
+        { name: "R42: Page Down moves a page and keeps the cursor in view", wait: 200, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.listItem.listView
+            const ok = list.cursor === list.rowsPerPage() && list.cursor > 1 && stage.rowInView(list, list.cursor)
+            stage.keyRequested(Qt.Key_Down, 0)
+            stage.keyRequested(Qt.Key_Down, 0)
+            stage.keyRequested(Qt.Key_Up, 0)
+            return { ok: ok, detail: list.cursor + "/" + list.rowsPerPage() } } },
+        { name: "R42: Down and Up move one row at a time", wait: 200, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.listItem.listView
+            const ok = list.cursor === list.rowsPerPage() + 1 && stage.rowInView(list, list.cursor)
+            // Type the start of a label far down the list.
+            const target = logo.options.length - 2
+            const label = String(logo.options[target].label).toLowerCase()
+            let prefix = label.slice(0, 3)
+            stage.typedTarget = -1
+            for (let k = 0; k < logo.options.length; ++k) {
+                const i = (list.cursor + k) % logo.options.length
+                if (String(logo.options[i].label).toLowerCase().indexOf(prefix) === 0) { stage.typedTarget = i; break }
+            }
+            stage.typeRequested(prefix)
+            return { ok: ok, detail: list.cursor + " expected " + (list.rowsPerPage() + 1) } } },
+        { name: "R42: typing the start of a name jumps to it", wait: 300, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const list = logo.listItem.listView
+            const ok = stage.typedTarget >= 0 && list.cursor === stage.typedTarget && stage.rowInView(list, list.cursor)
+            stage.keyRequested(Qt.Key_Return, 0)
+            return { ok: ok, detail: list.cursor + "/" + stage.typedTarget } } },
+        { name: "R42: Enter picks the cursor row and closes the list", wait: 400, run: () => {
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            const ok = !logo.open && logo.value === logo.options[stage.typedTarget].value
+            logo.valueEdited(stage.logoBefore)
+            return { ok: ok, detail: logo.value + "/" + (stage.typedTarget >= 0 ? logo.options[stage.typedTarget].value : "") } } },
         { name: "R40: Sound shows the output and input devices, the microphone and the apps", wait: 500, run: () => {
             FakeSystem.audio = stage.audioServer()
             win.openPage("about"); win.openPage("sound")
@@ -1143,7 +1375,7 @@ PREFS_PROPS
             return { ok: true, detail: "" } } },
         { name: "the Keyboard page shows each layout with its name", run: () => {
             const ok = win.findItem(win.pageItem, "English (US)") !== null && win.findItem(win.pageItem, "Indonesian") !== null
-                && win.findItem(win.pageItem, "German") !== null && win.findItem(win.pageItem, "Add a layout") !== null
+                && win.findItem(win.pageItem, "German") !== null && win.findItem(win.pageItem, "Add an input language") !== null
             return { ok: ok, detail: "" } } },
         { name: "R40: the layouts are a reorderable list with grips, arrows and Remove", run: () => {
             const list = stage.reorderList()
@@ -1190,9 +1422,11 @@ PREFS_PROPS
             const hidden = stage.layoutRow(0).removeButton.visible === false
             inputService.configuredLayouts = ["us", "id", "de"]
             return { ok: text.indexOf('"us,id"') >= 0 && hidden, detail: text } } },
-        { name: "R40: Add a layout is a dropdown of the layouts not added yet", wait: 400, run: () => {
-            const add = win.findItem(win.pageItem, "Add a layout")
-            const ok = add !== null && add.options !== undefined && add.options.length > 5
+        { name: "R40: without the system's layout list, Add an input language is a dropdown of the layouts not added yet", wait: 400, run: () => {
+            stage.savedLayouts = inputService.xkbLayouts
+            inputService.xkbLayouts = []
+            const add = win.findItem(win.pageItem, "Add an input language")
+            const ok = add !== null && add.visible && add.options !== undefined && add.options.length > 5
                 && !add.options.some(o => o.value === "us" || o.value === "id" || o.value === "de")
                 && add.currentIndex === -1 && add.field.children.some(c => c.text === "Choose a layout")
             add.valueEdited("fr")
@@ -1200,7 +1434,126 @@ PREFS_PROPS
         { name: "R40: ... picking French adds it at the end", run: () => {
             const text = FakeSystem.files["/cfg/input.lua"] || ""
             inputService.configuredLayouts = ["us", "id", "de"]
+            inputService.xkbLayouts = stage.savedLayouts
             return { ok: text.indexOf('"us,id,de,fr"') >= 0, detail: text } } },
+        // ---- R42: the Keyboard page as the language centre ----
+        { name: "R42: the keyboard picture shows what the first layout types", wait: 600, run: () => {
+            inputService.configuredLayouts = ["us", "id", "de"]
+            win.openPage("keyboard")
+            return { ok: true, detail: "" } } },
+        { name: "R42: ... q on the plain level, Q with Shift", wait: 300, run: () => {
+            const p = stage.preview()
+            if (!p) return { ok: false, detail: "no picture" }
+            const key = id => { for (const row of p.keyRows) for (const k of row) if (k.id === id) return k; return null }
+            const plainOk = p.spec === "us" && p.hasKeys && key("AD01").levels[0].text === "q" && key("AD01").levels[1].text === "Q"
+            p.level = 1
+            const shiftOk = p.typedCount > 0 && p.level === 1
+            p.level = 0
+            return { ok: plainOk && shiftOk && p.form === "ansi", detail: p.spec + "/" + p.hasKeys + "/" + p.form } } },
+        { name: "R42: the ISO switch and a German picture with its accent key", wait: 400, run: () => {
+            const pills = stage.collect(win.pageItem, o => o.selected !== undefined && o.label === "German")
+            if (pills.length === 0) return { ok: false, detail: "no German chip" }
+            pills[0].clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R42: ... German is ISO and has a dead circumflex", wait: 300, run: () => {
+            const p = stage.preview()
+            return { ok: p.spec === "de" && p.form === "iso" && p.deadKeys.length === 1 && p.deadKeys[0].name === "dead_circumflex",
+                     detail: p.spec + "/" + p.form + "/" + JSON.stringify(p.deadKeys) } } },
+        { name: "R42: Layout variant offers German (no dead keys) and replaces the layout", wait: 500, run: () => {
+            const v = win.findItem(win.pageItem, "Layout variant")
+            if (!v) return { ok: false, detail: "no variant dropdown" }
+            const ok = v.options.some(o => o.value === "de(nodeadkeys)") && v.value === "de"
+            v.valueEdited("de(nodeadkeys)")
+            return { ok: ok, detail: JSON.stringify(v.options) } } },
+        { name: "R42: ... the variant is written next to its layout", run: () => {
+            const text = FakeSystem.files["/cfg/input.lua"] || ""
+            return { ok: text.indexOf('"us,id,de"') >= 0 && text.indexOf('",,nodeadkeys"') >= 0, detail: text } } },
+        { name: "R42: the layout search finds German layouts and tries one in the picture", wait: 400, run: () => {
+            inputService.configuredLayouts = ["us", "id"]
+            const b = stage.browser()
+            if (!b) return { ok: false, detail: "no browser" }
+            b.searchField.text = "german"
+            const specs = b.hits.map(h => h.spec)
+            const ok = specs.indexOf("de") >= 0 && specs.indexOf("de(nodeadkeys)") >= 0 && specs.indexOf("us") < 0
+            b.previewRequested("de(nodeadkeys)", "German (no dead keys)")
+            return { ok: ok, detail: JSON.stringify(specs) } } },
+        { name: "R42: ... the picture shows the result and Add puts it in the list", wait: 400, run: () => {
+            const p = stage.preview()
+            const ok = p.spec === "de(nodeadkeys)" && p.deadKeys.length === 0 && p.layoutName === "German (no dead keys)"
+            stage.browser().addRequested("de(nodeadkeys)")
+            return { ok: ok, detail: p.spec + "/" + p.deadKeys.length } } },
+        { name: "R42: ... the added layout is written", run: () => {
+            const text = FakeSystem.files["/cfg/input.lua"] || ""
+            inputService.configuredLayouts = ["us", "id", "de"]
+            stage.browser().searchField.text = ""
+            return { ok: text.indexOf('"us,id,de"') >= 0 && text.indexOf('",,nodeadkeys"') >= 0, detail: text } } },
+        { name: "R42: a click on a special character copies it", wait: 200, run: () => {
+            const picker = stage.collect(win.pageItem, o => o.groupId !== undefined && o.characterPicked !== undefined)[0]
+            if (!picker) return { ok: false, detail: "no picker" }
+            picker.groupId = "currency"
+            picker.characterPicked("€")
+            return { ok: picker.shown[0].text === "€", detail: picker.shown.length } } },
+        { name: "R42: ... the copy went to wl-copy", run: () => {
+            const copied = FakeSystem.log.some(l => l.indexOf("wl-copy") >= 0 && l.indexOf("€") >= 0)
+            return { ok: copied, detail: FakeSystem.log.slice(-3).join("|") } } },
+        { name: "R42: System language lists the installed languages and shows the current one", run: () => {
+            const d = win.findItem(win.pageItem, "System language")
+            if (!d) return { ok: false, detail: "no dropdown" }
+            const ok = d.value === "en_US.UTF-8" && d.options.some(o => o.value === "id_ID.UTF-8") && d.options.length === 4
+            d.valueEdited("de_DE.UTF-8")
+            return { ok: ok, detail: d.value + "/" + JSON.stringify(d.options) } } },
+        { name: "R42: ... localectl got the new language (no password in the command)", wait: 300, run: () => {
+            const call = FakeSystem.log.filter(l => l.indexOf("localectl set-locale") === 0)
+            return { ok: FakeSystem.localeValues.LANG === "de_DE.UTF-8" && call.length === 1 && call[0] === "localectl set-locale LANG=de_DE.UTF-8",
+                     detail: JSON.stringify(call) } } },
+        { name: "R42: Formats sets every format category and the previews follow", wait: 300, run: () => {
+            const f = win.findItem(win.pageItem, "Formats")
+            f.valueEdited("id_ID.UTF-8")
+            return { ok: true, detail: "" } } },
+        { name: "R42: ... dates, numbers and money use the new region", wait: 300, run: () => {
+            const v = FakeSystem.localeValues
+            const ok = v.LANG === "de_DE.UTF-8" && v.LC_TIME === "id_ID.UTF-8" && v.LC_MONETARY === "id_ID.UTF-8" && v.LC_PAPER === "id_ID.UTF-8"
+            const money = win.findItem(win.pageItem, "Money")
+            return { ok: ok && money !== null && money.value.indexOf("Rp") >= 0, detail: JSON.stringify(v) + " " + (money ? money.value : "") } } },
+        { name: "R42: fcitx5's input methods are listed with their names", run: () => {
+            const info = win.findItem(win.pageItem, "fcitx5")
+            const lists = stage.collect(win.pageItem, o => o.dropIndex !== undefined && o.moveRequested !== undefined)
+            const fcitx = lists.find(l => l.items.some(i => i.key === "mozc"))
+            const add = win.findItem(win.pageItem, "Add an input method")
+            const ok = info && info.value.indexOf("On") === 0 && fcitx && fcitx.items[0].subtitle.indexOf("Used when typing starts") === 0
+                && add && !add.options.some(o => o.value === "mozc")
+            return { ok: !!ok, detail: (info ? info.value : "-") + " / " + (fcitx ? JSON.stringify(fcitx.items) : "none") } } },
+        { name: "R42: the input method switch turns fcitx5 off", wait: 400, run: () => {
+            const b = win.findItem(win.pageItem, "Turn input method off")
+            if (!b) return { ok: false, detail: "no switch" }
+            b.clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R42: ... fcitx5 was toggled and the page shows it", run: () => {
+            return { ok: FakeSystem.fcitxStateValue === 1 && win.findItem(win.pageItem, "Turn input method on") !== null,
+                     detail: FakeSystem.fcitxStateValue } } },
+        { name: "R42: when fcitx5 is not running, the page offers to start it", wait: 400, run: () => {
+            FakeSystem.fcitxUp = false
+            language.refreshFcitx()
+            return { ok: true, detail: "" } } },
+        { name: "R42: ... Start fcitx5 is shown", run: () => {
+            const ok = win.findItem(win.pageItem, "Start fcitx5") !== null && win.findItem(win.pageItem, "Add an input method") === null
+            FakeSystem.fcitxUp = true; FakeSystem.fcitxStateValue = 2
+            language.refreshFcitx()
+            return { ok: ok, detail: "" } } },
+        { name: "R42: per-window layouts and the Island indicator are stored", run: () => {
+            const t = win.findItem(win.pageItem, "Remember the layout for each window")
+            const c = win.findItem(win.pageItem, "Layout on the Island")
+            if (!t || !c) return { ok: false, detail: "missing" }
+            t.valueEdited(true); c.valueEdited("code")
+            const ok = prefs.keyboardLayoutPerWindow === true && prefs.keyboardIndicatorStyle === "code" && t.value === true && c.value === "code"
+            t.valueEdited(false); c.valueEdited("both")
+            return { ok: ok, detail: prefs.keyboardLayoutPerWindow + "/" + prefs.keyboardIndicatorStyle } } },
+        { name: "R42: spell checking lists the dictionaries and names a language without one", run: () => {
+            const row = win.findItem(win.pageItem, "Spell checking")
+            const note = stage.collect(win.pageItem, o => o.missing !== undefined && o.visible)[0]
+            const ok = row && row.value.indexOf("English") >= 0 && row.value.indexOf("German") >= 0
+                && note && note.missing.indexOf("Indonesian") >= 0 && note.missing.indexOf("German") < 0
+            return { ok: !!ok, detail: (row ? row.value : "-") + " / " + (note ? note.missing : "none") } } },
         { name: "the old page id 'keybindings' opens the Keyboard page", run: () => {
             win.openPage("keybindings")
             return { ok: win.currentPage === "keyboard" && win.findItem(win.pageItem, "Use suggested") !== null, detail: win.currentPage } } },
@@ -1851,5 +2204,5 @@ PREFS_PROPS
         walkNext()
     }
 
-    Component.onCompleted: { FakeSystem.reset(); FakeSystem.audio = stage.audioServer(); stage.seedConnectivity(); Qt.callLater(next) }
+    Component.onCompleted: { FakeSystem.reset(); stage.seedLanguage(); FakeSystem.audio = stage.audioServer(); stage.seedConnectivity(); Qt.callLater(next) }
 }

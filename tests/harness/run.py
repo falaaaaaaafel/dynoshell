@@ -342,8 +342,15 @@ def workspace_problems(steps: list[dict]) -> list[str]:
         surf = step["surface"]
         settled = not step["moduleOpen"] and step["activePopup"] == ""
         for off in w["capsuleInkOff"]:
-            if abs(off[0]) > 1 or abs(off[1]) > 1:
+            # The capsule is sized so the digits land exactly in the middle (R42).
+            if abs(off[0]) >= 0.5 or abs(off[1]) >= 0.5:
                 found.append(f"step '{label}': the number is {off} px off the centre of its capsule")
+        if w["active"]:
+            mh = w["moduleHeight"]
+            if w["numberSize"] != round(mh * 0.62 * 0.5):
+                found.append(f"step '{label}': the workspace number is {w['numberSize']} px, expected it unchanged ({round(mh * 0.62 * 0.5)})")
+            if not (mh * 0.5 <= w["capsuleHeight"] <= mh * 0.5 + 1.5):
+                found.append(f"step '{label}': the capsule is {w['capsuleHeight']} px high, expected about half the module ({mh * 0.5})")
         if w["badge"] and settled:
             size = w["badgeSize"]
             if size != w["pillHeight"]:
@@ -351,6 +358,9 @@ def workspace_problems(steps: list[dict]) -> list[str]:
             off = w["badgeInkOff"]
             if abs(off[0]) > 1 or abs(off[1]) > 1:
                 found.append(f"step '{label}': the badge number is {off} px off the centre of the circle")
+            off = w.get("badgeSurfaceOff", [0, 0])
+            if abs(off[0]) > 1 or abs(off[1]) > 1:
+                found.append(f"step '{label}': the badge number is {off} px off the centre of the island surface")
             if abs(surf["w"] - size) > 1 or abs(surf["h"] - size) > 1 or abs(surf["r"] - size / 2) > 1:
                 found.append(f"step '{label}': badge surface {surf['w']}x{surf['h']} r{surf['r']}, expected a circle of {size}")
             if w["badgeOpacity"] < 0.99 or w["badgeText"] != w["badge"] or w["contentOpacity"] > 0.01:

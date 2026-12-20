@@ -1020,6 +1020,7 @@ Item {
 
     // The idle content, so tests can measure where its parts really sit.
     readonly property alias idleContentItem: idle.contentItem
+    readonly property alias surfaceShapeItem: surface
     readonly property alias pillModuleItem: pillModule
     readonly property real moduleRevealOpacity: pillModule.opacity
     readonly property real surfaceMorphProgress: morphController.morphProgress

@@ -19,6 +19,10 @@ Column {
     width: parent ? parent.width : 400
     spacing: 12
 
+    // Each shortcut is its own rounded box, so the Keyboard page that shows
+    // this page draws no card behind it (see SettingsBoxedLists).
+    readonly property bool drawsOwnRows: true
+
     // For tests.
     readonly property alias rows: rowRepeater
 

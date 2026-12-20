@@ -33,9 +33,13 @@ Item {
         input.text = root.value
     }
 
+    // The same 8 px of air above and below as every other settings row.
+    readonly property real inset: 8
+
     width: parent ? parent.width : 360
     height:
-        28
+        2 * inset
+        + 28
         + (descriptionText.visible ? descriptionText.implicitHeight + 4 : 0)
         + 38
         + (problemText.visible ? problemText.implicitHeight + 6 : 0)
@@ -57,6 +61,8 @@ Item {
     Text {
         textFormat: Text.PlainText
         id: titleText
+
+        y: root.inset
 
         x: titleIcon.visible ? titleIcon.width + 8 : 0
 
@@ -93,6 +99,7 @@ Item {
         id: problemText
 
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.inset
 
         width: parent.width
 
@@ -109,7 +116,7 @@ Item {
 
     Rectangle {
         anchors.bottom: problemText.visible ? problemText.top : parent.bottom
-        anchors.bottomMargin: problemText.visible ? 6 : 0
+        anchors.bottomMargin: problemText.visible ? 6 : root.inset
 
         width: parent.width
         height: 34

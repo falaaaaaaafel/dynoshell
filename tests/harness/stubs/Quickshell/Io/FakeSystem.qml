@@ -193,6 +193,71 @@ QtObject {
         })
     }
 
+    // Language centre model (LanguageManager tests).
+    property var localeValues: ({ LANG: "en_US.UTF-8" })   // what `localectl status` shows
+    property string localeList: "C.UTF-8\nde_DE.UTF-8\nen_US.UTF-8\nid_ID.UTF-8\n"
+    property int localeExit: 0           // non-zero: every localectl call fails
+    property string localeError: ""
+    property bool localeHang: false      // `localectl set-locale` never answers (password window left open)
+    property bool fcitxUp: true          // fcitx5 answers on the session bus
+    property int fcitxStateValue: 2
+    property string fcitxCurrentName: "keyboard-us"
+    property var fcitxGroupItems: [["keyboard-us", ""], ["mozc", ""]]
+    property var fcitxAll: [["keyboard-us", "English (US)", "", "input-keyboard", "en", "en", false],
+                            ["mozc", "Mozc", "Mozc", "fcitx-mozc", "あ", "ja", true],
+                            ["pinyin", "Pinyin", "拼音", "fcitx-pinyin", "拼", "zh_CN", true]]
+    property int fcitxSetExit: 0
+    property string dictionaryListing: "en_US.aff\nen_US.dic\nde_DE_frami.dic\nhyph_de.dic\n"
+
+    function startLanguage(proc, cmd) {
+        if (cmd[0] === "localectl") {
+            if (localeExit !== 0)
+                return finish(proc, localeExit, "", localeError)
+            if (cmd[1] === "status") {
+                const lines = Object.keys(localeValues).map((k, i) => (i === 0 ? "System Locale: " : "               ") + k + "=" + localeValues[k])
+                return finish(proc, 0, lines.join("\n") + "\n    VC Keymap: us\n")
+            }
+            if (cmd[1] === "list-locales")
+                return finish(proc, 0, localeList)
+            if (cmd[1] === "set-locale") {
+                if (localeHang)
+                    return
+                const next = {}
+                cmd.slice(2).forEach(a => { const at = a.indexOf("="); next[a.slice(0, at)] = a.slice(at + 1) })
+                return finish(proc, 0, "", "", () => { localeValues = next })
+            }
+        } else if (cmd[0] === "busctl") {
+            if (!fcitxUp)
+                return finish(proc, 1, "", "Call failed: The name org.fcitx.Fcitx5 was not provided by any .service files\n")
+            const method = cmd[7]
+            const answer = data => finish(proc, 0, JSON.stringify(data))
+            if (method === "State") return answer({ type: "i", data: [fcitxStateValue] })
+            if (method === "CurrentInputMethodGroup") return answer({ type: "s", data: ["Default"] })
+            if (method === "InputMethodGroupInfo") return answer({ type: "sa(ss)", data: ["keyboard-us", fcitxGroupItems] })
+            if (method === "CurrentInputMethod") return answer({ type: "s", data: [fcitxCurrentName] })
+            if (method === "AvailableInputMethods") return answer({ type: "a(ssssssb)", data: [fcitxAll] })
+            if (method === "SetCurrentIM") return finish(proc, 0, "", "", () => { fcitxCurrentName = cmd[9] })
+            if (method === "Toggle") return finish(proc, 0, "", "", () => { fcitxStateValue = fcitxStateValue === 2 ? 1 : 2 })
+            if (method === "Configure") return finish(proc, 0, "")
+            if (method === "SetInputMethodGroupInfo") {
+                if (fcitxSetExit !== 0)
+                    return finish(proc, fcitxSetExit, "", "Call failed: Access denied\n")
+                const count = Number(cmd[11])
+                const items = []
+                for (let i = 0; i < count; i++)
+                    items.push([cmd[12 + i * 2], cmd[13 + i * 2]])
+                return finish(proc, 0, "", "", () => { fcitxGroupItems = items })
+            }
+            return finish(proc, 1, "", "Unknown method " + method + "\n")
+        } else if (cmd[0] === "cat" && cmd[1] === "--") {
+            const text = files[String(cmd[2])]
+            return text === undefined ? finish(proc, 1, "", "cat: " + cmd[2] + ": No such file or directory\n") : finish(proc, 0, text)
+        } else if (cmd[0] === "sh" && String(cmd[2]).indexOf("hunspell") >= 0) {
+            return finish(proc, 0, dictionaryListing)
+        }
+        return false
+    }
+
     function reset() {
         pactlBroken = false; pactlSources = ""; pactlRecorders = ""
         audio = null; audioExit = 0; audioError = ""
@@ -204,6 +269,8 @@ QtObject {
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
         screencopyReady = true
         nmHandler = null; nmMissing = false; nmCalls = []; nmRunning = 0; nmMaxRunning = 0; nmHung = []
+        localeValues = ({ LANG: "en_US.UTF-8" }); localeExit = 0; localeError = ""; localeHang = false
+        fcitxUp = true; fcitxStateValue = 2; fcitxCurrentName = "keyboard-us"; fcitxGroupItems = [["keyboard-us", ""], ["mozc", ""]]; fcitxSetExit = 0
     }
 
     function release() {
@@ -241,7 +308,10 @@ QtObject {
         const cmd = proc.command || []
         log.push(cmd.join(" "))
 
-        if (cmd[0] === "nmcli"
+        if (cmd[0] === "localectl" || cmd[0] === "busctl" || (cmd[0] === "cat" && cmd[1] === "--")
+            || (cmd[0] === "sh" && String(cmd[2]).indexOf("hunspell") >= 0)) {
+            startLanguage(proc, cmd)
+        } else if (cmd[0] === "nmcli"
             || (cmd[0] === "sh" && cmd[1] === "-c" && (String(cmd[2]).indexOf("passwd-file") >= 0 || String(cmd[2]).indexOf("wl-copy") >= 0))) {
             startNm(proc, cmd)
         } else if (cmd[0] === "hyprctl" && cmd[1] === "eval") {
@@ -262,7 +332,7 @@ QtObject {
         } else if (cmd[0] === "hyprctl" && cmd[1] === "devices") {
             finish(proc, 0, '{"keyboards":[{"name":"fake-keyboard","main":true,"active_keymap":"English (US)"}]}')
         } else if (cmd[0] === "hyprctl" && cmd[1] === "getoption") {
-            finish(proc, 0, hyprOptions[String(cmd[2])] || '{"str":"us,id"}')
+            finish(proc, 0, hyprOptions[String(cmd[2])] || (String(cmd[2]) === "input:kb_variant" ? '{"str":""}' : '{"str":"us,id"}'))
         } else if (cmd[0] === "hyprctl" && cmd[1] === "reload") {
             if (hyprHang)
                 return

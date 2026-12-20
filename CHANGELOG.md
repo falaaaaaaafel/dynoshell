@@ -5,6 +5,31 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- Settings > Keyboard is now the system's **language centre**, in six parts:
+  - **Input languages**: the layouts you type with, now with their **variants** (every language has several: QWERTY
+    or AZERTY, phonetic, Dvorak, without accent keys...). A **picture of the keyboard** shows what every key types on
+    the plain, Shift, AltGr and Shift+AltGr levels, read from the system's own layout files; accent keys ("dead
+    keys", press them then a letter) are marked, small corner characters show Shift and AltGr, the pointer over a
+    key shows everything it types, a click copies its character, and it switches between the ANSI and ISO keyboard
+    shapes, with a short animation. **Layout variant** replaces a layout by one of its variants, and a **search over
+    every layout the system knows** (about 590 on a usual system) finds one by language, country or name; a result
+    can be tried in the picture before it is added. Without the system's list the old short dropdown is shown.
+  - **Input methods** (fcitx5), for languages typed through a converter (Chinese, Japanese, Korean, Vietnamese...):
+    whether fcitx5 runs and which method is in use, its list of input methods (reorder by dragging, remove, add one
+    of the installed ones), turn it on or off, open fcitx5's own settings, or start fcitx5 when it is not running.
+    It talks to fcitx5 over D-Bus (`busctl --user`) only while the page is open.
+  - **System language and region**: the language of apps and the formats of dates, times, numbers, money,
+    measurements and paper (`localectl`), with a live preview of the formats. Changing them asks for the
+    administrator password through your polkit agent (DynoShell never sees it); apps change after the next login.
+  - **Layout tools**: the switch shortcut, **Remember the layout for each window** (each window keeps the layout you
+    last typed in it, from Hyprland's events; off by default) and **Layout on the Island** (icon and code, code
+    only, or icon only). The Island's layout code now bumps briefly when the layout changes.
+  - **Typing**: repeat rate and delay, Num Lock, Caps Lock, and a **Try your keyboard** field.
+  - **Typing helpers**: the Compose key with examples of what it makes, a **special character picker** (accented
+    letters, currency, punctuation, maths, arrows, Greek, symbols; search by name, click to copy), and the installed
+    **spell checking** dictionaries, with a note naming the languages of your layouts that have none.
+- New settings `keyboardLayoutPerWindow` (false) and `keyboardIndicatorStyle` ("both"), both checked by the config
+  schema; old configs keep working.
 - Settings > Bluetooth: a Details button on every paired device. It shows the kind of device (headset, keyboard,
   mouse...), its address, model name, battery, pairing and adapter, and lets you rename the device, let it connect by
   itself (trusted), let it wake the computer, or block it. Changes go to BlueZ through Quickshell.
@@ -51,6 +76,17 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Changed
+- Workspaces in the pill module: the circle behind the focused workspace's number is smaller while the number keeps
+  its size, and the number sits exactly in the middle of it (its own ink decides the rounding).
+- Control Centre media card: the artwork, the title and the controls share one centre line and the same space on all
+  sides, also while media plays.
+- Settings dropdowns (OS logo and every other one): scrolling the open list with the mouse wheel no longer closes it
+  at its ends, the arrow keys move a keyboard cursor that stays in view (also Page Up/Down, Home, End and typing the
+  first letters), hovering only highlights and no longer moves the list or the cursor, and Enter picks the cursor's
+  row.
+- Settings: every row sits in its card with the same space above and below (sliders, text fields, choices, lists,
+  information rows, the hotspot and hidden-network forms), the Shortcuts list no longer gets one huge card around it,
+  and buttons with an icon centre the icon and the words together (the icon could overlap the words).
 - Settings > Keyboard shortcuts no longer clash with other shortcuts while you set them:
   - while a shortcut field listens for keys, DynoShell pauses Hyprland's own shortcuts (it switches Hyprland to an
     empty key mode, a "submap"), so keys such as SUPER+Q or SUPER+L reach the field instead of closing a window or

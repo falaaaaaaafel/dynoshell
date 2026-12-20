@@ -45,6 +45,12 @@ QtObject {
 
     property string accentThemeId: root.preferences.accentThemeId
 
+    // How the Island shows the keyboard layout: "both", "code" or "icon".
+    readonly property string keyboardIndicatorStyle: {
+        const style = String(root.preferences.keyboardIndicatorStyle || "both")
+        return style === "code" || style === "icon" ? style : "both"
+    }
+
     // The theme with the Appearance options (custom colour, surface tint,
     // contrast, dark style), as one key every colour system reads. With all
     // options at their defaults it is just the theme id.
@@ -1380,12 +1386,10 @@ QtObject {
     // =================================
 
     // Artwork geometry.
-    property int controlCentreMediaArtworkSize: 78
-    property int controlCentreMediaArtworkInset: 10
+    property int controlCentreMediaArtworkInset: 12
 
     // Content geometry.
     property int controlCentreMediaContentGap: 12
-    property int controlCentreMediaInfoTop: 14
     property int controlCentreMediaInfoSpacing: 4
 
     // Playback controls.
@@ -1411,7 +1415,6 @@ QtObject {
 
     // Progress indicator.
     property int controlCentreMediaProgressHeight: 6
-    property int controlCentreMediaProgressBottomInset: 12
 
     // Typography.
     property int controlCentreMediaTitleFontSize: 13

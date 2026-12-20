@@ -7,8 +7,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 from PySide6.QtCore import QTimer, QUrl, QtMsgType, qInstallMessageHandler
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QGuiApplication, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
 from PySide6.QtQuick import QQuickView
@@ -76,6 +76,22 @@ def drag_from_to(x1, y1, x2, y2):
     QTest.mouseRelease(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(int(x2), int(y2)), 15)
 
 
+_wheel_clock = 1000
+
+
+def wheel_at(x, y, dy):
+    """One mouse-wheel notch (dy = 120 scrolls up, -120 down) at a point."""
+    point = QPointF(x, y)
+    event = QWheelEvent(point, view.mapToGlobal(point), QPoint(0, 0), QPoint(0, int(dy)),
+                        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                        Qt.ScrollPhase.NoScrollPhase, False)
+    # A real wheel event carries the time it happened; Flickable uses it.
+    global _wheel_clock
+    _wheel_clock += 100
+    event.setTimestamp(_wheel_clock)
+    QGuiApplication.sendEvent(view, event)
+
+
 def press_key(key, modifiers):
     QTest.keyClick(view, Qt.Key(int(key)), Qt.KeyboardModifier(int(modifiers)))
 
@@ -93,6 +109,8 @@ if _root.metaObject().indexOfSignal("clickRequested(double,double)") >= 0:
     _root.clickRequested.connect(click_at)
 if _root.metaObject().indexOfSignal("dragRequested(double,double,double,double)") >= 0:
     _root.dragRequested.connect(drag_from_to)
+if _root.metaObject().indexOfSignal("wheelRequested(double,double,double)") >= 0:
+    _root.wheelRequested.connect(wheel_at)
 if _root.metaObject().indexOfSignal("keyRequested(int,int)") >= 0:
     _root.keyRequested.connect(press_key)
 if _root.metaObject().indexOfSignal("typeRequested(QString)") >= 0:

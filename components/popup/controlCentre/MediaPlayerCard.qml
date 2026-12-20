@@ -19,6 +19,12 @@ Item {
     // bigger thumbnail and stacks its content.
     readonly property bool large: settings.controlCentreMediaLarge
 
+    // For tests (geometry of the parts).
+    readonly property alias artworkItem: artworkFrame
+    readonly property alias infoItem: information
+    readonly property alias controlsItem: playbackControls
+    readonly property alias progressItem: progressTrack
+
     // Over artwork the palette is not guaranteed to contrast, so text and
     // controls switch to fixed light colours on the dark scrim.
     readonly property bool overArtwork:
@@ -39,11 +45,25 @@ Item {
         ? "#FFFFFF"
         : settings.popupColors.controlCentre.mediaControl
 
-    readonly property real artworkSize:
-        large ? 88 : settings.controlCentreMediaArtworkSize
-
+    // One grid for every part (R42): the same inset on all four sides; the
+    // artwork, the text and (compact) the controls share one centre line;
+    // the progress bar is as far below the content as the inset.
     readonly property real contentInset:
         large ? 14 : settings.controlCentreMediaArtworkInset
+
+    readonly property real progressGap: contentInset
+
+    // Compact: the artwork fills the height left above the progress bar.
+    readonly property real artworkSize:
+        large
+        ? 88
+        : Math.max(
+            40,
+            height - contentInset * 2 - progressGap - settings.controlCentreMediaProgressHeight
+        )
+
+    // Vertical centre of the artwork row.
+    readonly property real rowCentre: contentInset + artworkSize / 2
 
     readonly property real progress:
         manager.mediaLength > 0
@@ -276,10 +296,8 @@ Item {
                 + artworkFrame.width
                 + root.settings.controlCentreMediaContentGap
 
-            y:
-                root.large
-                ? root.contentInset + 4
-                : root.settings.controlCentreMediaInfoTop
+            // Centred on the artwork.
+            y: Math.round(root.rowCentre - height / 2)
 
             width: Math.max(
                 0,
@@ -369,12 +387,8 @@ Item {
 
             y:
                 root.large
-                ? parent.height
-                    - root.settings.controlCentreMediaProgressBottomInset
-                    - root.settings.controlCentreMediaProgressHeight
-                    - 10
-                    - height
-                : Math.round((parent.height - height) / 2)
+                ? progressTrack.y - root.progressGap - height
+                : Math.round(root.rowCentre - height / 2)
 
             spacing:
                 root.settings.controlCentreMediaControlSpacing
@@ -515,7 +529,7 @@ Item {
             x: root.contentInset
 
             y: parent.height
-                - root.settings.controlCentreMediaProgressBottomInset
+                - root.contentInset
                 - height
 
             width: parent.width - root.contentInset * 2
