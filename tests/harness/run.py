@@ -157,8 +157,8 @@ def media_width_problems(steps: list[dict]) -> list[str]:
                 and not step["moduleOpen"] and step["activePopup"] == ""
                 and not step.get("hovered")):
             # The charging indicator, when shown, widens the surface by its own width.
-            plain_extra = plain.get("power", {}).get("extraW", 0)
-            extra = step.get("power", {}).get("extraW", 0)
+            plain_extra = plain.get("power", {}).get("extraW", 0) + plain.get("privacy", {}).get("extraW", 0)
+            extra = step.get("power", {}).get("extraW", 0) + step.get("privacy", {}).get("extraW", 0)
             want = plain["surface"]["w"] - plain_extra + live["mediaExtraW"] + extra
             got = step["surface"]["w"]
             if abs(got - want) > 1.0:
@@ -238,10 +238,46 @@ def power_problems(steps: list[dict]) -> list[str]:
         resting = (not step["moduleOpen"] and step["activePopup"] == "" and not step.get("hovered")
                    and not step.get("live", {}).get("mode") and not step.get("live", {}).get("mediaVisible"))
         if resting and plain is not None and plain is not step:
-            want = plain["surface"]["w"] - plain["power"]["extraW"] + power["extraW"]
+            privacy = step.get("privacy", {}).get("extraW", 0)
+            want = (plain["surface"]["w"] - plain["power"]["extraW"] - plain.get("privacy", {}).get("extraW", 0)
+                    + power["extraW"] + privacy)
             if abs(step["surface"]["w"] - want) > 1.0:
                 found.append(f"step '{label}': resting width {step['surface']['w']}, expected {want:.1f} "
-                             f"(plain {plain['surface']['w']} + indicator {power['extraW']})")
+                             f"(plain {plain['surface']['w']} + indicator {power['extraW']} + privacy {privacy})")
+    return found
+
+
+def privacy_problems(steps: list[dict]) -> list[str]:
+    """The red microphone dot shows only while an app uses the microphone, left of the OS logo;
+    the orange recording dot only while the screen is recorded, right of everything else. Both on
+    the idle surface and in the open pill module; both blink only when motion is allowed."""
+    found = []
+    for step in steps:
+        p = step.get("privacy")
+        if p is None:
+            continue
+        label = step["label"]
+        # Only the visible half is checked: the idle surface at rest, the pill module when open.
+        for where in (("pill",) if step["moduleOpen"] else ("idle",)):
+            if p[f"{where}MicShown"] != p["mic"]:
+                found.append(f"step '{label}': {where} microphone dot shown={p[where + 'MicShown']}, expected {p['mic']}")
+            if p[f"{where}RecShown"] != p["rec"]:
+                found.append(f"step '{label}': {where} recording dot shown={p[where + 'RecShown']}, expected {p['rec']}")
+        if p["mic"]:
+            if p["idleMicRight"] > p["idleLogoLeft"] + 0.5:
+                found.append(f"step '{label}': idle microphone dot ends at {p['idleMicRight']}, after the logo ({p['idleLogoLeft']})")
+            if step["moduleOpen"] and p["pillMicRight"] > p["pillFirstLeft"] + 0.5:
+                found.append(f"step '{label}': pill microphone dot ends at {p['pillMicRight']}, after the logo ({p['pillFirstLeft']})")
+        if p["rec"]:
+            if p["idleRecLeft"] < p["idleLastRight"] - 0.5:
+                found.append(f"step '{label}': idle recording dot at {p['idleRecLeft']} is not right of the clock ({p['idleLastRight']})")
+            if step["moduleOpen"] and p["pillRecLeft"] < p["pillLastRight"] - 0.5:
+                found.append(f"step '{label}': pill recording dot at {p['pillRecLeft']} is not at the right end ({p['pillLastRight']})")
+        want_blink = step["power"]["motionOn"] and not step["power"]["lowResource"]
+        if p["mic"] and p["micBlinking"] != want_blink:
+            found.append(f"step '{label}': microphone dot blinking {p['micBlinking']}, expected {want_blink}")
+        if p["rec"] and p["recBlinking"] != want_blink:
+            found.append(f"step '{label}': recording dot blinking {p['recBlinking']}, expected {want_blink}")
     return found
 
 
@@ -312,6 +348,7 @@ def main() -> int:
         problems.extend(hover_radius_problems(run["results"]))
         problems.extend(idle_centre_problems(run["results"]))
         problems.extend(power_problems(run["results"]))
+        problems.extend(privacy_problems(run["results"]))
         if run["scenario"] == "accent":
             problems.extend(accent_problems(run["results"]))
         for warning in run["warnings"]:

@@ -30,6 +30,10 @@ Item {
     // Optional: level HUD / mini media state (IdleTransientManager).
     property var idleTransient: null
 
+    // Privacy dots: an app uses the microphone; the screen is being recorded.
+    property bool microphoneInUse: false
+    property bool screenRecording: false
+
     // "hud" while a level change is shown, otherwise "".
     readonly property string idleTransientMode:
         idleTransient ? idleTransient.mode : ""
@@ -785,6 +789,8 @@ Item {
         surfaceWidth: morphController.surfaceWidth
         liveState: root.idleTransient
         chargeMode: root.powerManager ? root.powerManager.chargeMode : ""
+        microphoneInUse: root.microphoneInUse
+        screenRecording: root.screenRecording
 
         expanded: root.idleHovered
                 // Keep Idle hover separate from System Tray.
@@ -900,6 +906,7 @@ Item {
 
     // The idle content, so tests can measure where its parts really sit.
     readonly property alias idleContentItem: idle.contentItem
+    readonly property alias pillModuleItem: pillModule
     readonly property real moduleRevealOpacity: pillModule.opacity
     readonly property real surfaceMorphProgress: morphController.morphProgress
 
@@ -943,6 +950,9 @@ Item {
 
             mediaPlaying: root.idleTransient ? root.idleTransient.mediaPlaying : false
             mediaArtUrl: root.idleTransient ? root.idleTransient.mediaArtUrl : ""
+
+            microphoneInUse: root.microphoneInUse
+            screenRecording: root.screenRecording
 
             width: root.moduleContentWidth
             height: root.settings.moduleHeight

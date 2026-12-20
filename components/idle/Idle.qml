@@ -18,6 +18,10 @@ Item {
     // Charging state shown next to the clock: "charging", "plugged" or "".
     property string chargeMode: ""
 
+    // Privacy dots (microphone in use, screen recording).
+    property bool microphoneInUse: false
+    property bool screenRecording: false
+
     // "hud" replaces the idle content; the media player decorates it.
     readonly property string transientMode:
         liveState ? liveState.mode : ""
@@ -114,6 +118,8 @@ Item {
         mediaPlaying: root.liveState ? root.liveState.mediaPlaying : false
         mediaArtUrl: root.liveState ? root.liveState.mediaArtUrl : ""
         chargeMode: root.chargeMode
+        microphoneInUse: root.microphoneInUse
+        screenRecording: root.screenRecording
 
         onLogoActivated: root.dashboardRequested()
 

@@ -71,6 +71,9 @@ PREFS_PROPS
         inputPopupOpen: stage.activePopup === "input-keyboard"
         controlCentrePopupOpen: stage.activePopup === "control-centre"
 
+        microphoneInUse: stage.micOn
+        screenRecording: stage.recOn
+
         x: (stage.width - width) / 2
         y: appSettings.topOffset
     }
@@ -129,6 +132,7 @@ PREFS_PROPS
                       container: String(appSettings.popupColors.common.accentContainer) },
             idleCentres: idleCentres(),
             power: powerState(),
+            privacy: privacyState(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
                       r: r2(island.targetSurfaceRadius) },
@@ -178,6 +182,34 @@ PREFS_PROPS
                  lowResource: appSettings.motion.global.lowResourceMode }
     }
 
+    property bool micOn: false
+    property bool recOn: false
+
+    // The privacy dots: red before the OS logo, orange after the clock group,
+    // on the idle surface and in the open pill module, in window coordinates.
+    function privacyState() {
+        const c = island.idleContentItem
+        const p = island.pillModuleItem
+        const left = (item) => r2(item.mapToItem(stage, 0, 0).x)
+        const right = (item) => r2(item.mapToItem(stage, item.width, 0).x)
+        const logo = c.logoItem
+        const pi = c.powerIndicator
+        const lastIdle = pi.visible ? pi : c.clockItem
+        const pillRow = p.microphoneDot.parent
+        const pillItems = pillRow.children.filter(i => i.visible && i.width > 0 && i !== p.microphoneDot && i !== p.recordingDot)
+        const mic = c.microphoneDot, rec = c.recordingDot
+        return { mic: stage.micOn, rec: stage.recOn,
+                 idleMicShown: mic.visible, idleRecShown: rec.visible,
+                 idleMicRight: right(mic), idleLogoLeft: left(logo),
+                 idleRecLeft: left(rec), idleLastRight: right(lastIdle),
+                 pillMicShown: p.microphoneDot.visible, pillRecShown: p.recordingDot.visible,
+                 pillMicRight: right(p.microphoneDot), pillFirstLeft: pillItems.length ? left(pillItems[0]) : 0,
+                 pillRecLeft: left(p.recordingDot), pillLastRight: pillItems.length ? right(pillItems[pillItems.length - 1]) : 0,
+                 micBlinking: mic.blinking, recBlinking: rec.blinking,
+                 extraW: (mic.visible ? r2(mic.width + appSettings.itemSpacing) : 0)
+                         + (rec.visible ? r2(rec.width + appSettings.itemSpacing) : 0) }
+    }
+
     function sig() {
         const s = island.surfaceInputRegion
         return [r2(s.width), r2(s.height), r2(s.radius), island.contentMode,
@@ -204,6 +236,12 @@ PREFS_PROPS
             // "charging", "plugged" or "none" (on battery / no battery).
             const kind = a.substring(6)
             powerM.chargeMode = kind === "none" ? "" : kind
+        }
+        else if (a.indexOf("privacy:") === 0) {
+            // "mic", "rec", "both" or "none".
+            const kind = a.substring(8)
+            micOn = kind === "mic" || kind === "both"
+            recOn = kind === "rec" || kind === "both"
         }
         else if (a.indexOf("live:") === 0) {
             const kind = a.substring(5)

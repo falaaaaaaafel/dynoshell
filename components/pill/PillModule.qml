@@ -21,6 +21,14 @@ Item {
     property bool mediaPlaying: false
     property url mediaArtUrl: ""
 
+    // Privacy dots: red before the OS logo while an app uses the microphone,
+    // orange at the right end while the screen is being recorded.
+    property bool microphoneInUse: false
+    property bool screenRecording: false
+
+    readonly property alias microphoneDot: microphoneDot
+    readonly property alias recordingDot: recordingDot
+
     signal moduleRequested(string moduleId)
 
     // =================================
@@ -126,6 +134,15 @@ Item {
 
         // Never distribute extra surface width into gaps.
         spacing: root.settings.moduleSpacing
+
+        PrivacyDot {
+            id: microphoneDot
+
+            settings: root.settings
+            slotHeight: parent.height
+            active: root.microphoneInUse
+            color: "#FF453A"
+        }
 
         // OS logo opens System Information.
         ModuleButton {
@@ -239,6 +256,14 @@ Item {
                 root.moduleRequested(requestedId)
         }
 
+        PrivacyDot {
+            id: recordingDot
+
+            settings: root.settings
+            slotHeight: parent.height
+            active: root.screenRecording
+            color: "#FF9F0A"
+        }
     }
 
     // =================================
