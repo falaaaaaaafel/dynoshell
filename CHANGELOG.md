@@ -19,6 +19,9 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   out even when it is focused, and the indicator is hidden when there is only one workspace to show. When you switch
   workspace, the resting island turns into a circle with the workspace number for a moment. Everything comes from
   Quickshell's Hyprland connection (events, no polling); special workspaces (scratchpads) are ignored.
+- Tray icon menus are drawn by DynoShell in the shell's own colours, font, rounded corners and shadow (light and dark),
+  instead of the toolkit's plain menu. Check boxes and radio buttons use the accent colour, a submenu opens in place
+  with a Back row, and a click outside or opening a popup closes the menu.
 
 ## 0.4.0 - 2026-12-19
 

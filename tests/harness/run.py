@@ -296,6 +296,47 @@ def workspace_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def tray_menu_problems(steps: list[dict], scenario: str) -> list[str]:
+    """The tray menu shows the app's entries as plain text (no access-key marks), opens a submenu in
+    place with a Back row, sends a click to the app and then closes; a disabled entry does nothing."""
+    if scenario != "tray-menu":
+        return []
+    want = {
+        "open": (["Show window", "Muted", "More", "Disabled", "Quit"], 0, []),
+        "submenu": (["More", "Deep option", "Radio"], 1, []),
+        "back": (["Show window", "Muted", "More", "Disabled", "Quit"], 0, []),
+        "disabled-click": (["Show window", "Muted", "More", "Disabled", "Quit"], 0, []),
+        "deep-click": (None, 0, ["Deep option"]),
+        "reopen": (["Show window", "Muted", "More", "Disabled", "Quit"], 0, ["Deep option"]),
+        # The app gets its own entry back (the log holds the entry's raw label).
+        "quit": (None, 0, ["Deep option", "<u>Q</u>uit"]),
+        "outside": (None, 0, ["Deep option", "<u>Q</u>uit"]),
+        "open-then-popup": (None, 0, ["Deep option", "<u>Q</u>uit"]),
+    }
+    found = []
+    for step in steps:
+        menu = step.get("trayMenu")
+        if menu is None or step["label"] not in want:
+            continue
+        rows, depth, log = want[step["label"]]
+        label = step["label"]
+        if rows is None:
+            if menu["open"] or menu["visible"]:
+                found.append(f"step '{label}': the menu is still open")
+        else:
+            if not menu["open"] or menu["opacity"] < 0.99:
+                found.append(f"step '{label}': the menu is not open (opacity {menu['opacity']})")
+            if menu["rows"] != rows:
+                found.append(f"step '{label}': rows {menu['rows']}, expected {rows}")
+            if menu["depth"] != depth:
+                found.append(f"step '{label}': submenu depth {menu['depth']}, expected {depth}")
+            if menu["x"] < 0 or menu["x"] + menu["w"] > menu["windowW"]:
+                found.append(f"step '{label}': the menu at {menu['x']} (width {menu['w']}) leaves the window")
+        if menu["log"] != log:
+            found.append(f"step '{label}': clicks sent {menu['log']}, expected {log}")
+    return found
+
+
 def privacy_problems(steps: list[dict]) -> list[str]:
     """The red microphone dot shows only while an app uses the microphone, left of the OS logo;
     the orange recording dot only while the screen is recorded, right of everything else. Both on
@@ -399,6 +440,7 @@ def main() -> int:
         problems.extend(power_problems(run["results"]))
         problems.extend(privacy_problems(run["results"]))
         problems.extend(workspace_problems(run["results"]))
+        problems.extend(tray_menu_problems(run["results"], run["scenario"]))
         if run["scenario"] == "accent":
             problems.extend(accent_problems(run["results"]))
         for warning in run["warnings"]:

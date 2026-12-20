@@ -1,0 +1,183 @@
+import QtQuick
+import Quickshell
+import "../theme"
+import "../data/TrayMenu.js" as TrayMenu
+
+// The menu of a tray icon, drawn by DynoShell in the shell's own colours,
+// font, corners and shadow instead of the toolkit's menu. A submenu opens in
+// place, with a Back row at the top. A click on an entry sends it to the app
+// and closes the menu; a click outside closes it (the shell's input grab).
+Item {
+    id: root
+
+    required property var settings
+
+    // The tray item's menu handle (SystemTrayItem.menu), or null when closed.
+    property var menuHandle: null
+
+    readonly property bool open: root.menuHandle !== null
+
+    // Submenus opened from this menu, innermost last.
+    property var stack: []
+
+    readonly property var current: root.stack.length > 0 ? root.stack[root.stack.length - 1] : root.menuHandle
+    readonly property var entries: opener.children ? opener.children.values : []
+
+    readonly property real menuWidth: 248
+    readonly property real rowHeight: 32
+    readonly property real padding: 6
+
+    // For tests.
+    readonly property alias column: column
+
+    signal closeRequested()
+
+    function openMenu(handle) {
+        root.stack = []
+        root.menuHandle = handle
+    }
+
+    function close() {
+        root.stack = []
+        root.menuHandle = null
+    }
+
+    function activate(entry) {
+        if (!entry || entry.isSeparator || entry.enabled === false)
+            return
+
+        if (entry.hasChildren) {
+            root.stack = root.stack.concat([entry])
+            return
+        }
+
+        entry.triggered()
+        root.closeRequested()
+    }
+
+    function back() {
+        root.stack = root.stack.slice(0, -1)
+    }
+
+    QsMenuOpener {
+        id: opener
+        menu: root.current
+    }
+
+    visible: root.open
+    width: root.menuWidth
+    height: column.implicitHeight + root.padding * 2
+
+    opacity: root.open ? 1 : 0
+    scale: root.open ? 1 : 0.96
+    transformOrigin: Item.Top
+
+    Behavior on opacity {
+        enabled: root.settings.motion.global.motionEnabled
+        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+    }
+
+    Behavior on scale {
+        enabled: root.settings.motion.global.motionEnabled
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+
+    GlobalShadow {
+        anchors.fill: background
+        z: -1
+        shadowSettings: root.settings.shadowSettings
+        cornerRadius: background.radius
+    }
+
+    Rectangle {
+        id: background
+
+        anchors.fill: parent
+
+        radius: 16
+        color: root.settings.popupColors.common.surface
+
+        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
+        border.color: root.settings.popupColors.common.outlineVariant
+    }
+
+    // Keeps clicks inside the menu from reaching what is under it.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+    }
+
+    Column {
+        id: column
+
+        x: root.padding
+        y: root.padding
+        width: root.width - root.padding * 2
+
+        // ---- back row (inside a submenu) ----
+        TrayMenuRow {
+            visible: root.stack.length > 0
+
+            settings: root.settings
+            width: parent.width
+            height: root.rowHeight
+
+            text: root.stack.length > 0 ? TrayMenu.cleanLabel(root.stack[root.stack.length - 1].text) : ""
+            back: true
+
+            onClicked: root.back()
+        }
+
+        Rectangle {
+            visible: root.stack.length > 0
+            width: parent.width
+            height: 9
+            color: "transparent"
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 1
+                color: root.settings.popupColors.common.outlineVariant
+            }
+        }
+
+        Repeater {
+            model: root.entries
+
+            Item {
+                id: entryItem
+
+                required property var modelData
+
+                width: column.width
+                height: entryItem.modelData.isSeparator ? 9 : root.rowHeight
+
+                Rectangle {
+                    visible: entryItem.modelData.isSeparator
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 8
+                    width: parent.width - 16
+                    height: 1
+                    color: root.settings.popupColors.common.outlineVariant
+                }
+
+                TrayMenuRow {
+                    visible: !entryItem.modelData.isSeparator
+                    anchors.fill: parent
+
+                    settings: root.settings
+
+                    text: TrayMenu.cleanLabel(entryItem.modelData.text)
+                    iconSource: String(entryItem.modelData.icon || "")
+                    mark: TrayMenu.markKind(entryItem.modelData.buttonType)
+                    checked: entryItem.modelData.checkState === Qt.Checked
+                    submenu: entryItem.modelData.hasChildren === true
+                    enabled: entryItem.modelData.enabled !== false
+
+                    onClicked: root.activate(entryItem.modelData)
+                }
+            }
+        }
+    }
+}
