@@ -9,12 +9,12 @@
     A8.5 8.5 0 1 0 19.3 15.3Z
   "
   stroke="#444750"
-  stroke-width="1.8"
+  stroke-width="1.4"
   stroke-linecap="round"
   stroke-linejoin="round"/>
 
   <path d="M17.5 3.5v2M16.5 4.5h2"
         stroke="#444750"
-        stroke-width="1.5"
+        stroke-width="1.25"
         stroke-linecap="round"/>
 </svg>

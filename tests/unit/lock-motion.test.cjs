@@ -127,6 +127,10 @@ check(() => {
     near(m.coverStrength(m.frame(0, 0).blur), 0, 'none as the lock starts');
     near(m.coverStrength(m.frame(1, 1).blur), 0, 'none as the unlock ends');
     near(m.coverStrength(m.frame(1, 0).blur), 1, 'full while locked');
+    // Rises smoothly: no jump, and little cover while the blur cannot hide its edges yet.
+    let last = -1;
+    for (const b of steps(300)) { const c = m.coverStrength(b); assert.ok(c >= last - 1e-12); last = c; }
+    assert.ok(m.coverStrength(0.05) < 0.1, `little cover at a faint blur: ${m.coverStrength(0.05)}`);
 });
 
 // The unlock starts from exactly the locked frame (no jump).

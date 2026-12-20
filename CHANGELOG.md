@@ -10,6 +10,15 @@ valid. See `docs/RELEASE_REPORT.md` for exactly what was tested and at which lev
 **Needs:** Quickshell 0.3.x built with its default PAM, session-lock and screencopy options (they are on unless a
 package turned them off). Without them, turn the lock screen off in Settings to use `hyprlock`.
 
+### Changed (R38)
+- Thinner system icons: every line icon (Control Centre, Settings, lock screen, input, power, weather) is drawn with a
+  thinner line (1.7-1.8 px became 1.35-1.4 px on the 24 px grid), and the icons that were filled outlines (restart,
+  search, clear all, chevron, volume) were inset by the same amount.
+- The cover over the island in the desktop copy now fades in only once the blur is strong enough to soften its edges:
+  in the lock animation it showed as a hard-edged box around the island for a frame or two.
+- README: an "Update" section. `git pull` alone does not change the installed copy that `qs -c dynoshell` runs; the
+  installer has to run again. (The R37 screen recording was made with the R36 install for this reason.)
+
 ### Fixed (R37, from a screen recording of R36)
 - The screen still flickered when locking: one black frame. Hyprland treats the session as locked once every lock
   surface has drawn a frame and then draws black under it; the lock surface's own copy of the desktop arrived one

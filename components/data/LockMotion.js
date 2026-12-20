@@ -139,12 +139,15 @@ function frame(t, u) {
 }
 
 // How much of the cover over the Island in the desktop copy (and of the
-// pill's own shadow) shows, for a blur of 0..1. Full from a light blur on;
-// none on a sharp desktop, where the copy shows as it is.
-var COVER_FADE_BLUR = 0.15
+// pill's own shadow) shows, for a blur of 0..1: none on a sharp desktop,
+// where the copy shows as it is, full once the blur is strong enough to
+// soften the cover's edges (it lies under the same blur; with a weaker blur
+// its edges showed as a box around the Island).
+var COVER_FADE_BLUR = 0.3
 
 function coverStrength(blur) {
-    return clamp01(blur / COVER_FADE_BLUR)
+    var p = clamp01(blur / COVER_FADE_BLUR)
+    return p * p * (3 - 2 * p)
 }
 
 // Horizontal offset of the password field after a wrong password (s: 0..1).
