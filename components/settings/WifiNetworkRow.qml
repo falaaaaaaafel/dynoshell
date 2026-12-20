@@ -237,6 +237,9 @@ SettingsListRow {
     Loader {
         width: parent.width
         active: row.showingDetails && row.expanded && row.detailsManager !== null
+        // A Loader keeps its last height when switched off; hidden, the
+        // column leaves no gap where it was.
+        visible: active
 
         sourceComponent: ConnectionDetails {
             settings: row.settings

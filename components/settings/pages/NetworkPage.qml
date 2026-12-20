@@ -184,6 +184,9 @@ Column {
                 Loader {
                     width: parent.width
                     active: root.detailsManager !== null && root.openWired === String(modelData.name)
+                    // A Loader keeps its last height when switched off; hidden, the
+                    // column leaves no gap where it was.
+                    visible: active
 
                     sourceComponent: ConnectionDetails {
                         settings: root.settings

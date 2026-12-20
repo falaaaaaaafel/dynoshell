@@ -166,6 +166,9 @@ Column {
                 Loader {
                     width: parent.width
                     active: row.open
+                    // A Loader keeps its last height when switched off; hidden, the
+                    // column leaves no gap where it was.
+                    visible: active
 
                     sourceComponent: ConnectionDetails {
                         settings: root.settings
