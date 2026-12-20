@@ -10,6 +10,10 @@ Window {
     readonly property PanelMargins margins: PanelMargins {}
     readonly property PanelSurfaceFormat surfaceFormat: PanelSurfaceFormat {}
 
+    // Quickshell's PanelWindow takes one of Quickshell.screens (here plain
+    // objects), not a Qt screen.
+    property var screen: null
+
     property int exclusiveZone: 0
     property int exclusionMode: 0
     property bool focusable: false

@@ -25,7 +25,10 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'connections', 'input', 'system', 'advanced']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 21));
+check(() => assert.equal(m.pages().length, 23));
+check(() => assert.equal(m.page('wallpaper').group, 'personalise'));
+check(() => assert.equal(m.search('swww')[0].page, 'wallpaper'));
+check(() => assert.ok(m.search('slideshow').some((r) => r.page === 'wallpaper' && r.title === 'Change the picture')));
 
 for (const p of m.pages()) {
     check(() => assert.ok(m.groups().some((g) => g.id === p.group), `${p.id}: group exists`));
@@ -112,7 +115,14 @@ check(() => assert.deepEqual(plain(m.search(null)), []));
 check(() => assert.deepEqual(plain(m.search('zzzzqqq')), []));
 check(() => assert.equal(top('volume')[0], 'Volume'));
 check(() => assert.equal(m.search('volume')[0].page, 'sound'));
-check(() => assert.equal(m.search('volume')[0].pageLabel, 'Sound & Display'));
+check(() => assert.equal(m.search('volume')[0].pageLabel, 'Sound'));
+// R43: Display is its own page; brightness, night light and monitors are there
+check(() => assert.equal(m.page('display').label, 'Display'));
+check(() => assert.equal(m.page('display').group, 'system'));
+check(() => assert.equal(m.search('brightness')[0].page, 'display'));
+check(() => assert.equal(m.search('night light')[0].page, 'display'));
+check(() => assert.equal(m.search('refresh rate')[0].title, 'Refresh rate'));
+check(() => assert.equal(m.search('dummy output')[0].page, 'sound'));
 check(() => assert.ok(top('volume').includes('Volume and brightness HUD')));
 check(() => assert.equal(top('dnd')[0], 'Do Not Disturb schedule'));
 check(() => assert.equal(top('BRIGHT')[0], 'Brightness'));
@@ -126,7 +136,7 @@ check(() => assert.equal(top("Hide Mako's")[0], "Hide Mako's own banners", 'apos
 // A prefix finds the shorter, closer title first.
 check(() => assert.deepEqual(plain(top('vol').slice(0, 2)), ['Volume', 'Volume and brightness HUD']));
 check(() => assert.equal(top('vol')[2], 'Microphone volume', 'a later word of a title also matches'));
-check(() => assert.equal(top('vol')[3], 'Sound & Display', 'a keyword-only match comes after the title matches'));
+check(() => assert.equal(top('vol')[3], 'Sound', 'a keyword-only match comes after the title matches'));
 check(() => assert.ok(top('vol').indexOf('Volume and brightness HUD') > top('vol').indexOf('Volume')));
 
 // Several words must all match.

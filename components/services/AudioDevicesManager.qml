@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "../data/AudioDevices.js" as AudioDevices
 import "../data/SystemLevels.js" as SystemLevels
@@ -40,6 +41,35 @@ QtObject {
     // [{ index, label, detail, volume, muted, paused, iconName }]
     property var streams: []
 
+    // Sound cards and their profiles (turn a card on, pick HDMI or analog...).
+    property var cards: []
+
+    // Why there is no real output, read only when there is none:
+    // { pipewire, "pipewire-pulse", wireplumber } and the kernel's card count.
+    property var services: ({})
+    property int alsaCards: -1
+    readonly property var diagnosis: AudioDevices.diagnose({
+        available: root.available, problem: root.problem, outputs: root.outputs,
+        cards: root.cards, services: root.services, alsaCards: root.alsaCards
+    })
+    readonly property bool onlyDummy: root.loaded && root.outputs.every(d => d.dummy)
+    property bool restarting: false
+    property string message: ""
+
+    // Speaker test ("" or the output name playing) and microphone test
+    // ("", "recording", "playing").
+    property string testingOutput: ""
+    property string micTest: ""
+    property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || ""
+    readonly property string micTestFile: root.runtimeDir !== "" ? root.runtimeDir + "/dynoshell-mic-test.wav" : ""
+    readonly property string testSoundFile: {
+        const url = String(Qt.resolvedUrl("../../" + AudioDevices.TEST_SOUND))
+        return url.indexOf("file://") === 0 ? decodeURIComponent(url.slice(7)) : ""
+    }
+
+    // The output level and balance last asked for, until the next read.
+    property var outputLevel: ({ name: "", volume: -1, balance: 0 })
+
     readonly property var currentInput: AudioDevices.chosen(root.inputs)
     readonly property var currentOutput: AudioDevices.chosen(root.outputs)
 
@@ -56,6 +86,7 @@ QtObject {
     property string infoText: ""
     property string sinksText: ""
     property string sourcesText: ""
+    property string streamsText: ""
     property bool readAgain: false
 
     // Waiting changes: key -> command; `pendingOrder` keeps their order.
@@ -70,7 +101,7 @@ QtObject {
         if (!root.monitoring)
             return
 
-        if (infoQuery.running || sinksQuery.running || sourcesQuery.running || streamsQuery.running) {
+        if (infoQuery.running || sinksQuery.running || sourcesQuery.running || streamsQuery.running || cardsQuery.running) {
             root.readAgain = true
             return
         }
@@ -85,6 +116,101 @@ QtObject {
 
     function setDefaultInput(name) {
         return root.queue("default-source", AudioDevices.setDefaultCommand("source", name))
+    }
+
+    // A stereo output with a balance keeps it: both levels are sent. Volume
+    // and balance share one queue slot, so the newest of either wins.
+    function setOutputVolume(percent) {
+        const output = root.currentOutput
+        if (output === null)
+            return false
+
+        const balance = root.outputLevel.name === output.name ? root.outputLevel.balance : output.balance
+        const command = output.stereo && balance !== 0
+            ? AudioDevices.setBalanceCommand("sink", output.name, percent, balance)
+            : AudioDevices.setDeviceVolumeCommand("sink", output.name, percent)
+
+        if (!root.queue("sink-volume", command))
+            return false
+        root.outputLevel = { name: output.name, volume: AudioDevices.clampPercent(percent), balance: balance }
+        return true
+    }
+
+    function setOutputMuted(muted) {
+        const output = root.currentOutput
+        return output !== null
+            && root.queue("sink-mute", AudioDevices.setDeviceMuteCommand("sink", output.name, muted))
+    }
+
+    // -1 left only .. 1 right only, at the output's volume.
+    function setOutputBalance(balance) {
+        const output = root.currentOutput
+        if (output === null || !output.stereo)
+            return false
+
+        // The level just asked for, not the one read before it was sent.
+        const volume = root.outputLevel.name === output.name ? root.outputLevel.volume : output.volume
+        const b = Math.max(-1, Math.min(1, Number(balance) || 0))
+
+        if (!root.queue("sink-volume", AudioDevices.setBalanceCommand("sink", output.name, volume, b)))
+            return false
+        root.outputLevel = { name: output.name, volume: volume, balance: b }
+        return true
+    }
+
+    function setPort(kind, deviceName, portName) {
+        return root.queue(kind + "-port-" + deviceName, AudioDevices.setPortCommand(kind, deviceName, portName))
+    }
+
+    function setCardProfile(cardName, profileName) {
+        return root.queue("card-" + cardName, AudioDevices.setCardProfileCommand(cardName, profileName))
+    }
+
+    function moveStream(index, sinkName) {
+        return root.queue("stream-move-" + index, AudioDevices.moveStreamCommand(index, sinkName))
+    }
+
+    // Does what the diagnosis offers: turn a card on, or restart PipeWire,
+    // its PulseAudio part and WirePlumber (the user's own services).
+    function fix() {
+        const d = root.diagnosis
+        if (d === null)
+            return false
+        if (d.action === "profile")
+            return root.setCardProfile(d.card, d.profile)
+        if (d.action === "restart")
+            return root.restartSoundSystem()
+        return false
+    }
+
+    function restartSoundSystem() {
+        if (restarter.running)
+            return false
+        root.restarting = true
+        root.message = "Restarting the sound system…"
+        restarter.running = true
+        return true
+    }
+
+    function testOutput(name) {
+        const command = AudioDevices.testSoundCommand(name, root.testSoundFile)
+        if (command.length === 0 || tester.running)
+            return false
+        root.testingOutput = name
+        tester.command = command
+        tester.running = true
+        return true
+    }
+
+    // Records three seconds from the microphone, then plays them back.
+    function testMicrophone(sourceName) {
+        const command = AudioDevices.recordCommand(sourceName, root.micTestFile, 3)
+        if (command.length === 0 || root.micTest !== "")
+            return false
+        root.micTest = "recording"
+        recorder.command = command
+        recorder.running = true
+        return true
     }
 
     function setInputVolume(percent) {
@@ -172,6 +298,13 @@ QtObject {
             : detail.indexOf("format") >= 0 || detail.indexOf("Invalid") >= 0 || detail.indexOf("unrecognized") >= 0
               ? "This pactl is too old to list devices (PulseAudio 16 or newer is needed)."
               : "The sound server could not be read" + (detail !== "" ? ": " + detail.split("\n")[0] : ".")
+        root.checkSystem()
+    }
+
+    // The services and the kernel's sound cards (only when something is wrong).
+    function checkSystem() {
+        if (!serviceQuery.running)
+            serviceQuery.running = true
     }
 
     // =================================
@@ -266,17 +399,40 @@ QtObject {
                 return
             }
 
+            root.streamsText = String(streamsOutput.text || "")
+            cardsQuery.running = true
+        }
+    }
+
+    readonly property var cardsQuery: Process {
+        command: ["pactl", "--format=json", "list", "cards"]
+
+        stdout: StdioCollector { id: cardsOutput }
+        stderr: StdioCollector { id: cardsErrors }
+
+        onExited: (exitCode, exitStatus) => {
+            // An old pactl without cards in JSON still lists devices.
+            root.cards = exitCode === 0 ? AudioDevices.parseCards(String(cardsOutput.text || "")) : []
+
             const info = AudioDevices.parseInfo(root.infoText)
 
             root.defaultSink = info.defaultSink
             root.defaultSource = info.defaultSource
             root.outputs = AudioDevices.parseDevices(root.sinksText, info.defaultSink, "sink")
             root.inputs = AudioDevices.parseDevices(root.sourcesText, info.defaultSource, "source")
-            root.streams = AudioDevices.parseStreams(String(streamsOutput.text || ""))
+            root.streams = AudioDevices.parseStreams(root.streamsText)
+            if (root.pendingOrder.indexOf("sink-volume") < 0 && !setter.running)
+                root.outputLevel = { name: "", volume: -1, balance: 0 }
 
             root.available = true
             root.loaded = true
             root.problem = ""
+
+            // Look for the reason only when there is no real output.
+            if (root.outputs.every(d => d.dummy))
+                root.checkSystem()
+            else
+                root.services = ({})
 
             if (root.readAgain)
                 Qt.callLater(root.refresh)
@@ -295,6 +451,106 @@ QtObject {
             // Without a live event stream, read the result once.
             if (!root.live)
                 debounce.restart()
+        }
+    }
+
+    readonly property var serviceQuery: Process {
+        command: AudioDevices.SERVICE_STATUS_COMMAND
+
+        stdout: StdioCollector { id: serviceOutput }
+
+        // `is-active` exits non-zero when a service is not active; the words
+        // are what count.
+        onExited: (exitCode, exitStatus) => {
+            root.services = AudioDevices.parseServiceStatus(String(serviceOutput.text || ""))
+            alsaQuery.running = true
+        }
+    }
+
+    readonly property var alsaQuery: Process {
+        command: ["cat", "/proc/asound/cards"]
+
+        stdout: StdioCollector { id: alsaOutput }
+
+        onExited: (exitCode, exitStatus) => {
+            root.alsaCards = exitCode === 0 ? AudioDevices.alsaCardCount(String(alsaOutput.text || "")) : -1
+        }
+    }
+
+    readonly property var restarter: Process {
+        command: AudioDevices.RESTART_COMMAND
+
+        stderr: StdioCollector { id: restartErrors }
+
+        onExited: (exitCode, exitStatus) => {
+            root.restarting = false
+            root.message = exitCode === 0
+                ? "The sound system was restarted."
+                : "Restarting the sound system failed: " + (String(restartErrors.text || "").trim().split("\n")[0] || "exit code " + exitCode)
+            if (exitCode !== 0)
+                console.warn("[Audio] Restarting the sound system failed:", String(restartErrors.text || "").trim())
+            // The services need a moment before pactl answers again.
+            afterRestart.restart()
+        }
+    }
+
+    readonly property var afterRestart: Timer {
+        interval: 1500
+        onTriggered: {
+            root.failures = 0
+            root.refresh()
+        }
+    }
+
+    readonly property var tester: Process {
+        stderr: StdioCollector { id: testerErrors }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                root.message = "The test sound could not be played: " + (String(testerErrors.text || "").trim().split("\n")[0] || "exit code " + exitCode)
+                console.warn("[Audio] Test sound failed:", String(testerErrors.text || "").trim())
+            }
+            root.testingOutput = ""
+        }
+    }
+
+    readonly property var recorder: Process {
+        stderr: StdioCollector { id: recorderErrors }
+
+        // `timeout` stops parecord with an interrupt and exits 124.
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0 && exitCode !== 124) {
+                root.message = "The microphone could not be recorded: " + (String(recorderErrors.text || "").trim().split("\n")[0] || "exit code " + exitCode)
+                console.warn("[Audio] Microphone test failed:", String(recorderErrors.text || "").trim())
+                remover.command = ["rm", "-f", "--", root.micTestFile]
+                remover.running = true
+                return
+            }
+            root.micTest = "playing"
+            player.command = ["paplay", "--", root.micTestFile]
+            player.running = true
+        }
+    }
+
+    readonly property var player: Process {
+        stderr: StdioCollector { id: playerErrors }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                root.message = "The recording could not be played: " + (String(playerErrors.text || "").trim().split("\n")[0] || "exit code " + exitCode)
+                console.warn("[Audio] Playing the microphone test failed:", String(playerErrors.text || "").trim())
+            }
+            // The recording is the user's voice: it is not kept.
+            remover.command = ["rm", "-f", "--", root.micTestFile]
+            remover.running = true
+        }
+    }
+
+    readonly property var remover: Process {
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                console.warn("[Audio] The microphone test recording could not be removed:", root.micTestFile)
+            root.micTest = ""
         }
     }
 

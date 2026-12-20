@@ -5,6 +5,38 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Settings > Wallpaper** (new page, off by default): DynoShell can draw the wallpaper itself, behind every window,
+  on every display. A preview, the pictures of a folder as thumbnails (click one to use it), a picture file path,
+  one picture for every display or a different one per display, **Picture position** (fill, fit, stretch, centre,
+  tile), a background colour, **Dim the wallpaper** and a **slideshow** (every 5 minutes to every day). A new picture
+  fades in over the old one. When another wallpaper program also draws (swww, awww, hyprpaper, swaybg, mpvpaper,
+  wpaperd), a banner says so and **Stop** ends it; remove its line from `hyprland.lua` so it does not come back.
+  Light on the computer: the picture is decoded once, at the screen's size, and then costs nothing; no timer runs
+  unless the slideshow is on; while the wallpaper is off there is no window at all.
+- **Settings > Sound** (was *Sound & Display*), much richer:
+  - **No sound / "Dummy Output"**: when only PipeWire's Dummy Output is left, a banner says why (the sound card is
+    turned off, the sound service is not running, no driver found...) and one button fixes it (turns the card on, or
+    restarts PipeWire, WirePlumber and pipewire-pulse). **Restart the sound system** is also under Troubleshooting.
+  - **Output port** and **Input port** (speakers or headphones, internal or headset microphone), **Balance**
+    (left/right), **Play a test sound**, **Test the microphone** (records 3 seconds, plays them back, then deletes
+    the recording).
+  - Each app can be moved to another output (**Play … on**), and each **sound card's profile** can be chosen.
+- **Settings > Display** (new page, split from Sound):
+  - An **arrangement** picture of the displays; drag one to move it (it snaps to the others' edges).
+  - For each display: **resolution**, **refresh rate**, **scale**, **rotation**, **variable refresh rate**,
+    **10-bit colour**, **mirror**, turn it off or on, and reset it. A risky change asks *Keep these settings?* and goes
+    back by itself after 15 seconds without an answer. Kept settings are applied again when DynoShell starts and
+    after Hyprland reloads its config, and are written to `~/.config/dynoshell/monitors.lua` (add
+    `pcall(dofile, "<that path>")` to your `hyprland.lua` if you want Hyprland itself to use them at login; DynoShell
+    never edits `hyprland.lua`).
+  - **Screen brightness** moved here.
+  - **Night light** (needs `hyprsunset`): warmth from 1500 K to 6500 K, always or on a schedule. If you already run
+    hyprsunset, DynoShell steers it instead of starting a second one. Nothing runs while it is off.
+- New settings, all checked by the config schema, old configs keep working: `displaySettingsJson` ("{}"),
+  `nightLightEnabled` (false), `nightLightMode` ("always"), `nightLightFrom` ("20:00"), `nightLightTo` ("07:00"),
+  `nightLightTemperature` (4000), `wallpaperEnabled` (false), `wallpaperPath` (""), `wallpaperFolder` (""),
+  `wallpaperFill` ("fill"), `wallpaperColor` ("#101014"), `wallpaperSlideshowMinutes` (0), `wallpaperDim` (0),
+  `wallpaperPerMonitorJson` ("{}"). The two per-display ones are not saved in profiles.
 - Settings > Keyboard is now the system's **language centre**, in six parts:
   - **Input languages**: the layouts you type with, now with their **variants** (every language has several: QWERTY
     or AZERTY, phonetic, Dvorak, without accent keys...). A **picture of the keyboard** shows what every key types on

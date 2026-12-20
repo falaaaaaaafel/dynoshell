@@ -202,18 +202,66 @@ PREFS_PROPS
             defaultSink: "alsa_output.analog",
             defaultSource: "alsa_input.analog",
             sinks: [
-                { index: 50, name: "alsa_output.analog", description: "Built-in Audio", volume: 40 },
+                { index: 50, name: "alsa_output.analog", description: "Built-in Audio", volume: 40,
+                  ports: [{ name: "analog-output-speaker", description: "Speakers" }, { name: "analog-output-headphones", description: "Headphones", unplugged: true }],
+                  activePort: "analog-output-speaker" },
                 { index: 52, name: "bluez_output.AA_BB", description: "WH-1000XM4", volume: 30, properties: { "device.form_factor": "headphone" } }
             ],
             sources: [
                 { index: 60, name: "alsa_output.analog.monitor", description: "Monitor of Built-in Audio", volume: 100, monitor: true },
-                { index: 61, name: "alsa_input.analog", description: "Built-in Microphone", volume: 70 }
+                { index: 61, name: "alsa_input.analog", description: "Built-in Microphone", volume: 70,
+                  ports: [{ name: "analog-input-internal-mic", description: "Internal Microphone" }, { name: "analog-input-headset-mic", description: "Headset Microphone", unplugged: true }],
+                  activePort: "analog-input-internal-mic" }
             ],
             streams: [
                 { index: 90, app: "Spotify", volume: 80 },
                 { index: 88, app: "Firefox", volume: 100, mute: true }
             ]
         }
+    }
+
+    // The real display and night-light services, on the fake Hyprland.
+    property string displayRules: "{}"
+    DisplayManager {
+        id: displays
+        confirmSeconds: 30
+        configDirectory: "/cfg"
+        ready: true
+        rulesText: stage.displayRules
+        monitoring: win.displayWanted
+        onRulesEdited: text => stage.displayRules = text
+    }
+    NightLightManager {
+        id: nightLight
+        turnedOn: prefs.nightLightEnabled
+        mode: prefs.nightLightMode
+        from: prefs.nightLightFrom
+        to: prefs.nightLightTo
+        temperature: prefs.nightLightTemperature
+    }
+    // Real pictures (the project's own screenshots), only read.
+    readonly property string picturesDir: "PICTURES_DIR"
+    readonly property var pictureNames: ["dashboard-dark.png", "hero-dark.png", "island-dark.png", "settings-light.png"]
+    WallpaperManager {
+        id: wallpapers
+        turnedOn: prefs.wallpaperEnabled
+        path: prefs.wallpaperPath
+        folder: prefs.wallpaperFolder
+        slideshowMinutes: prefs.wallpaperSlideshowMinutes
+        perScreenText: prefs.wallpaperPerMonitorJson
+        browsing: win.wallpaperWanted
+        home: "/home/tester"
+    }
+    function screens() {
+        return [
+            { id: 0, name: "eDP-1", description: "BOE 0x0A1B", make: "BOE", model: "0x0A1B", width: 1920, height: 1200, refreshRate: 60.0,
+              physicalWidth: 300, physicalHeight: 190, x: 0, y: 0, scale: 1.25, transform: 0, focused: false, vrr: false, disabled: false,
+              currentFormat: "XRGB8888", mirrorOf: "none", availableModes: ["1920x1200@60.00Hz", "1920x1200@48.00Hz", "1280x800@60.00Hz"] },
+            { id: 1, name: "DP-1", description: "Dell U2723QE", make: "Dell Inc.", model: "DELL U2723QE", width: 2560, height: 1440, refreshRate: 143.97,
+              physicalWidth: 600, physicalHeight: 340, x: 1536, y: 0, scale: 1.0, transform: 0, focused: true, vrr: false, disabled: false,
+              currentFormat: "XRGB8888", mirrorOf: "none", availableModes: ["2560x1440@143.97Hz", "2560x1440@60.00Hz", "1920x1080@60.00Hz"],
+              hardwareDetails: { vrrCapable: true } }
+        ]
     }
 
     QtObject {
@@ -459,6 +507,9 @@ PREFS_PROPS
         systemInfo: systemInfo
         levelsService: levels
         audioService: audio
+        displayManager: displays
+        nightLight: nightLight
+        wallpaperManager: wallpapers
         configDirectory: "/cfg"
         appVersion: "9.9.9"
     }
@@ -676,6 +727,30 @@ PREFS_PROPS
         return out
     }
 
+    // The current page's rows have even air (R42 rule), for pages whose
+    // content changes with the state (Sound with a problem, Display).
+    function insetCheck() {
+        const bad = stage.pageRowInsets().filter(r => Math.abs(r.top - r.bottom) > 1.5 || Math.min(r.top, r.bottom) < 6)
+        return { ok: bad.length === 0, detail: bad.map(r => r.title + " " + r.top + "/" + r.bottom).join(", ") }
+    }
+
+    // The visible problem or "Keep these settings?" banner, or null.
+    function findBanner(item) {
+        if (!item)
+            return null
+        for (const child of item.children) {
+            if (child.visible === false)
+                continue
+            if (child.boxedByItself === true && child.heading !== undefined)
+                return child
+            const deeper = stage.findBanner(child)
+            if (deeper)
+                return deeper
+        }
+        return null
+    }
+    property int mark: 0
+
     readonly property var pageIdsAll: PAGE_IDS
     property var typedBox: null
     property var workRow: null
@@ -721,6 +796,11 @@ PREFS_PROPS
             if (!mute) return { ok: false, detail: "no Mute switch" }
             mute.valueEdited(true)
             return { ok: levels.muteCalls === 1 && mute.value === true, detail: levels.muteCalls + "/" + mute.value } } },
+        { name: "R43: brightness is not on the Sound page any more", run: () => {
+            return { ok: win.findItem(win.pageItem, "Brightness") === null, detail: "" } } },
+        { name: "R43: the Display page also asks for live levels (brightness)", wait: 300, run: () => {
+            win.openPage("display")
+            return { ok: win.levelsWanted === true && win.displayWanted === true && win.soundWanted === false, detail: win.levelsWanted + "/" + win.displayWanted } } },
         { name: "the brightness slider sets the brightness", run: () => {
             const slider = win.findItem(win.pageItem, "Brightness")
             if (!slider) return { ok: false, detail: "no Brightness slider" }
@@ -733,6 +813,7 @@ PREFS_PROPS
             const text = win.findItem(win.pageItem, "External monitors: DELL U2723QE.")
             return { ok: text !== null, detail: "" } } },
         { name: "an unavailable volume hides the slider and says why", wait: 100, run: () => {
+            win.openPage("sound")
             levels.volumeAvailable = false
             return { ok: win.findItem(win.pageItem, "Volume") === null && win.findItem(win.pageItem, "Mute") === null, detail: "" } } },
         { name: "the page copes with no levels service at all", wait: 100, run: () => {
@@ -1359,11 +1440,225 @@ PREFS_PROPS
             return { ok: true, detail: "" } } },
         { name: "R40: ... Firefox plays again and its button says Mute", run: () => {
             return { ok: FakeSystem.audio.streams[1].mute === false && win.findItem(win.pageItem, "Mute Firefox") !== null, detail: JSON.stringify(FakeSystem.audio.streams[1]) } } },
+        // R43: richer Sound page
+        { name: "R43: Sound shows balance, the test buttons and troubleshooting; no problem banner", run: () => {
+            const balance = win.findItem(win.pageItem, "Balance")
+            const test = win.findItem(win.pageItem, "Play a test sound")
+            const mic = win.findItem(win.pageItem, "Test the microphone")
+            const restart = win.findItem(win.pageItem, "Restart the sound system")
+            const banner = stage.findBanner(win.pageItem)
+            const inPort = win.findItem(win.pageItem, "Input port")
+            return { ok: balance !== null && test !== null && mic !== null && restart !== null && banner === null
+                     && win.findItem(win.pageItem, "Output port") === null
+                     && inPort !== null && inPort.value === "analog-input-internal-mic" && inPort.options[1].label === "Headset Microphone (unplugged)",
+                     detail: [balance, test, mic, restart, banner].map(x => x !== null).join(",") } } },
+        { name: "R43: the balance slider sends both levels", wait: 300, run: () => {
+            stage.mark = FakeSystem.log.length
+            win.findItem(win.pageItem, "Balance").valueEdited(-50)
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... left louder", run: () => {
+            const sent = FakeSystem.log.slice(stage.mark).filter(l => l.indexOf("pactl set-sink-volume") === 0)
+            return { ok: sent.length === 1 && /^pactl set-sink-volume bluez_output\.AA_BB 30% 15%$/.test(sent[0]), detail: sent.join(",") } } },
+        { name: "R43: two outputs: each app gets a Play on list", run: () => {
+            const playOn = win.findItem(win.pageItem, "Play Spotify on")
+            return { ok: playOn !== null && playOn.options.length === 2, detail: playOn ? JSON.stringify(playOn.options) : "none" } } },
+        { name: "R43: Play on moves the app", wait: 400, run: () => {
+            win.findItem(win.pageItem, "Play Spotify on").valueEdited("alsa_output.analog")
+            FakeSystem.emitPactl("Event 'change' on sink-input #90")
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... Spotify plays on the built-in output", run: () => {
+            const playOn = win.findItem(win.pageItem, "Play Spotify on")
+            return { ok: FakeSystem.audio.streams[0].sink === 50 && playOn.value === "alsa_output.analog", detail: JSON.stringify(FakeSystem.audio.streams[0]) } } },
+        { name: "R43: the built-in output shows its ports; picking one sends it", wait: 500, run: () => {
+            win.findItem(win.pageItem, "Output device").valueEdited("alsa_output.analog")
+            FakeSystem.emitPactl("Event 'change' on server #4294967295")
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... Output port", wait: 500, run: () => {
+            const port = win.findItem(win.pageItem, "Output port")
+            if (!port) return { ok: false, detail: "no Output port" }
+            const ok = port.value === "analog-output-speaker" && port.options.length === 2
+            port.valueEdited("analog-output-headphones")
+            FakeSystem.emitPactl("Event 'change' on sink #50")
+            return { ok: ok, detail: port.value } } },
+        { name: "R43: ... the headphones port is active", run: () => {
+            return { ok: FakeSystem.audio.sinks[0].activePort === "analog-output-headphones" && win.findItem(win.pageItem, "Output port").value === "analog-output-headphones",
+                     detail: FakeSystem.audio.sinks[0].activePort } } },
+        { name: "R43: only a Dummy Output: a banner says the card is off and its button turns it on", wait: 600, run: () => {
+            FakeSystem.audio = {
+                defaultSink: "auto_null", defaultSource: "auto_null.monitor",
+                sinks: [{ index: 30, name: "auto_null", description: "Dummy Output", volume: 100 }],
+                sources: [{ index: 31, name: "auto_null.monitor", description: "Monitor of Dummy Output", volume: 100, monitor: true }],
+                streams: [],
+                cards: [{ index: 0, name: "alsa_card.pci", description: "Built-in Audio", active: "off",
+                          profiles: { off: { description: "Off", sinks: 0, sources: 0, priority: 0, available: true },
+                                      "output:analog-stereo": { description: "Analog Stereo Output", sinks: 1, sources: 0, priority: 6500, available: true } },
+                          sink: { index: 50, name: "alsa_output.pci.analog-stereo", description: "Built-in Audio Analog Stereo", volume: 60 } }]
+            }
+            FakeSystem.emitPactl("Event 'change' on server #4294967295")
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... the banner and the card's profile list are shown", run: () => {
+            const banner = stage.findBanner(win.pageItem)
+            const card = win.findItem(win.pageItem, "Built-in Audio")
+            return { ok: banner !== null && banner.heading === "Built-in Audio is switched off" && banner.actionLabel === "Turn it on"
+                     && card !== null && card.value === "off" && card.options.length === 2
+                     && win.findItem(win.pageItem, "Balance") === null,
+                     detail: (banner ? banner.heading + "/" + banner.actionLabel : "no banner") + " | " + (card ? card.value : "no card") } } },
+        { name: "R43: the banner's button turns the card on", wait: 600, run: () => {
+            stage.findBanner(win.pageItem).actionClicked()
+            FakeSystem.emitPactl("Event 'change' on card #0")
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... the real output replaces the Dummy and the banner goes", run: () => {
+            const output = win.findItem(win.pageItem, "Output device")
+            return { ok: stage.findBanner(win.pageItem) === null && output.value === "alsa_output.pci.analog-stereo"
+                     && FakeSystem.log.indexOf("pactl set-card-profile alsa_card.pci output:analog-stereo") >= 0,
+                     detail: output.value } } },
+        { name: "R43: the Sound page lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R43: put the usual sound server back", wait: 500, run: () => {
+            FakeSystem.audio = stage.audioServer()
+            FakeSystem.emitPactl("Event 'change' on server #4294967295")
+            return { ok: true, detail: "" } } },
+
         { name: "R40: leaving the Sound page stops the sound devices service", wait: 300, run: () => {
             win.openPage("about")
             return { ok: true, detail: "" } } },
         { name: "R40: ... no pactl subscribe is left running", run: () => {
             return { ok: audio.monitoring === false && FakeSystem.pactlProcs().length === 0, detail: FakeSystem.pactlProcs().length } } },
+
+        // R43: Display page
+        { name: "R43: Display reads the monitors once and shows the arrangement and the focused display", wait: 400, run: () => {
+            stage.mark = FakeSystem.log.length
+            win.openPage("display")
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... arrangement, picker and the focused display's settings", run: () => {
+            const picture = win.findItem(win.pageItem, "Arrangement")
+            const picker = win.findItem(win.pageItem, "Display to set up")
+            const res = win.findItem(win.pageItem, "Resolution")
+            const rate = win.findItem(win.pageItem, "Refresh rate")
+            const scale = win.findItem(win.pageItem, "Scale")
+            const vrr = win.findItem(win.pageItem, "Variable refresh rate")
+            const ok = picture !== null && picture.shown.length === 2 && picker !== null && picker.value === "DP-1" && picker.options.length === 2
+                && res !== null && res.value === "2560x1440" && res.options.length === 2
+                && rate !== null && rate.value === "143.97" && rate.options.length === 2
+                && scale !== null && scale.value === "1" && vrr !== null && vrr.value === false
+                && FakeSystem.log.slice(stage.mark).filter(l => l === "hyprctl -j monitors all").length === 1
+            return { ok: ok, detail: [picture && picture.shown.length, picker && picker.value, res && res.value, rate && rate.value, scale && scale.value].join(",") } } },
+        { name: "R43: picking the laptop panel shows its settings", run: () => {
+            win.findItem(win.pageItem, "Display to set up").valueEdited("eDP-1")
+            const res = win.findItem(win.pageItem, "Resolution")
+            return { ok: res.value === "1920x1200" && win.findItem(win.pageItem, "Variable refresh rate") === null
+                     && win.findItem(win.pageItem, "Scale").value === "1.25", detail: res.value } } },
+        { name: "R43: a new scale asks to keep it", wait: 400, run: () => {
+            win.findItem(win.pageItem, "Scale").valueEdited("1.5")
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... Keep these settings? with a countdown, and the scale is applied", run: () => {
+            const banner = stage.findBanner(win.pageItem)
+            return { ok: banner !== null && banner.heading === "Keep these settings?" && banner.secondaryLabel === "Revert"
+                     && FakeSystem.hyprMonitors[0].scale === 1.5 && JSON.parse(stage.displayRules)["eDP-1"].scale === 1.5
+                     && win.findItem(win.pageItem, "Scale").value === "1.5",
+                     detail: (banner ? banner.detail : "no banner") + " | " + stage.displayRules } } },
+        { name: "R43: Revert puts the old scale back", wait: 400, run: () => {
+            stage.findBanner(win.pageItem).secondaryClicked()
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... 125 % again, nothing stored, no banner", run: () => {
+            return { ok: FakeSystem.hyprMonitors[0].scale === 1.25 && stage.findBanner(win.pageItem) === null && stage.displayRules === "{}",
+                     detail: FakeSystem.hyprMonitors[0].scale + " | " + stage.displayRules } } },
+        { name: "R43: with the night light off its controls are greyed out", run: () => {
+            return { ok: win.findItem(win.pageItem, "Warmth").enabled === false && win.findItem(win.pageItem, "Night light schedule").enabled === false, detail: "" } } },
+        { name: "R43: turning on the night light enables its schedule and warmth and starts hyprsunset", wait: 300, run: () => {
+            win.findItem(win.pageItem, "Turn on night light").valueEdited(true)
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... night light controls and hyprsunset", run: () => {
+            const warmth = win.findItem(win.pageItem, "Warmth")
+            const schedule = win.findItem(win.pageItem, "Night light schedule")
+            const from = win.findItem(win.pageItem, "Night light turns on at")
+            const ok = prefs.nightLightEnabled === true && warmth !== null && warmth.value === 4000 && warmth.enabled && schedule !== null && schedule.enabled
+                && from !== null && from.enabled === false && FakeSystem.sunsetProcs().length === 1
+            return { ok: ok, detail: FakeSystem.sunsetProcs().length + "" } } },
+        { name: "R43: a schedule shows the two times", run: () => {
+            win.findItem(win.pageItem, "Night light schedule").valueEdited("schedule")
+            return { ok: prefs.nightLightMode === "schedule" && win.findItem(win.pageItem, "Night light turns on at").enabled
+                     && win.findItem(win.pageItem, "Night light turns off at").enabled, detail: prefs.nightLightMode } } },
+        { name: "R43: a bad time is refused", run: () => {
+            win.findItem(win.pageItem, "Night light turns on at").valueEdited("25:99")
+            return { ok: prefs.nightLightFrom === "20:00", detail: prefs.nightLightFrom } } },
+        { name: "R43: the Display page lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R43: turning the night light off stops hyprsunset", wait: 300, run: () => {
+            win.findItem(win.pageItem, "Night light schedule").valueEdited("always")
+            win.findItem(win.pageItem, "Turn on night light").valueEdited(false)
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... no hyprsunset left", run: () => {
+            return { ok: FakeSystem.sunsetProcs().length === 0 && prefs.nightLightEnabled === false, detail: FakeSystem.sunsetProcs().length } } },
+        { name: "R43: leaving the Display page stops reading monitor events", wait: 200, run: () => {
+            win.openPage("about")
+            stage.mark = FakeSystem.log.length
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... a monitor event reads nothing", run: () => {
+            return { ok: displays.monitoring === false && FakeSystem.log.length === stage.mark, detail: FakeSystem.log.slice(stage.mark).join(",") } } },
+        // R43: Wallpaper page
+        { name: "R43: Wallpaper lists the folder once and shows the pictures", wait: 400, run: () => {
+            stage.mark = FakeSystem.log.length
+            win.openPage("wallpaper")
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... the folder's pictures, the preview and the look settings; nothing else runs", run: () => {
+            const grid = win.findItem(win.pageItem, "Pictures")
+            const finds = FakeSystem.log.slice(stage.mark).filter(l => l.indexOf("find ") === 0)
+            const ok = grid !== null && grid.images.length === 4 && win.findItem(win.pageItem, "Preview") !== null
+                && win.findItem(win.pageItem, "Picture position").value === "fill" && finds.length === 1
+                && FakeSystem.log.slice(stage.mark).filter(l => l.indexOf("pgrep -l -x") === 0).length === 1
+            return { ok: ok, detail: (grid ? grid.images.length : "no grid") + " | " + FakeSystem.log.slice(stage.mark).join(",") } } },
+        { name: "R43: turning the wallpaper on with swww running warns and offers to stop it", wait: 300, run: () => {
+            FakeSystem.wallpaperTools = ["swww-daemon"]
+            win.findItem(win.pageItem, "Draw the wallpaper").valueEdited(true)
+            wallpapers.lookForOthers()
+            return { ok: true, detail: "" } } },
+        { name: "R43: ... the banner names swww-daemon; its button stops it", wait: 300, run: () => {
+            const banner = stage.findBanner(win.pageItem)
+            const ok = prefs.wallpaperEnabled === true && banner !== null && banner.heading.indexOf("swww-daemon") === 0 && banner.actionLabel === "Stop swww-daemon"
+            if (banner) banner.actionClicked()
+            return { ok: ok, detail: banner ? banner.heading : "no banner" } } },
+        { name: "R43: ... swww-daemon is stopped and the banner goes", run: () => {
+            return { ok: FakeSystem.log.indexOf("pkill -x swww-daemon") >= 0 && FakeSystem.wallpaperTools.length === 0 && stage.findBanner(win.pageItem) === null,
+                     detail: FakeSystem.wallpaperTools.join() } } },
+        { name: "R43: clicking a picture uses it on every display", run: () => {
+            win.findItem(win.pageItem, "Pictures").picked(stage.picturesDir + "/hero-dark.png")
+            return { ok: prefs.wallpaperPath === stage.picturesDir + "/hero-dark.png" && win.findItem(win.pageItem, "Picture file").value === prefs.wallpaperPath,
+                     detail: prefs.wallpaperPath } } },
+        { name: "R43: one display can have its own picture, and go back to the common one", run: () => {
+            const screen = wallpapers.screenNames[0]
+            win.findItem(win.pageItem, "Set the picture for").valueEdited(screen)
+            win.findItem(win.pageItem, "Pictures").picked(stage.picturesDir + "/island-dark.png")
+            const own = wallpapers.pathFor(screen), common = wallpapers.pathFor("HDMI-A-9")
+            const button = win.findItem(win.pageItem, "Use the common picture here")
+            if (button) button.clicked()
+            const back = wallpapers.pathFor(screen)
+            win.findItem(win.pageItem, "Set the picture for").valueEdited("")
+            return { ok: own.endsWith("island-dark.png") && common.endsWith("hero-dark.png") && button !== null && back.endsWith("hero-dark.png") && prefs.wallpaperPerMonitorJson === "{}",
+                     detail: [own, common, back, prefs.wallpaperPerMonitorJson].join(" | ") } } },
+        { name: "R43: a bad colour and a relative picture path are refused", run: () => {
+            win.findItem(win.pageItem, "Background colour").valueEdited("red")
+            win.findItem(win.pageItem, "Picture file").valueEdited("Pictures/x.png")
+            return { ok: prefs.wallpaperColor === "#101014" && prefs.wallpaperPath.endsWith("hero-dark.png"), detail: prefs.wallpaperColor + " " + prefs.wallpaperPath } } },
+        { name: "R43: ~ in a picture path means the home folder", run: () => {
+            win.findItem(win.pageItem, "Picture file").valueEdited("~/Pictures/x.png")
+            const ok = prefs.wallpaperPath === "/home/tester/Pictures/x.png"
+            prefs.wallpaperPath = stage.picturesDir + "/hero-dark.png"
+            return { ok: ok, detail: prefs.wallpaperPath } } },
+        { name: "R43: the slideshow runs only while chosen", run: () => {
+            win.findItem(win.pageItem, "Change the picture").valueEdited("30")
+            const on = wallpapers.slideshow.running && wallpapers.slideshow.interval === 1800000
+            win.findItem(win.pageItem, "Change the picture").valueEdited("0")
+            return { ok: on && !wallpapers.slideshow.running && prefs.wallpaperSlideshowMinutes === 0, detail: on } } },
+        { name: "R43: the Wallpaper page lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R43: leaving the Wallpaper page lists nothing more; turning it off stops its timer", wait: 200, run: () => {
+            win.openPage("about")
+            stage.mark = FakeSystem.log.length
+            wallpapers.folder = "/elsewhere"
+            prefs.wallpaperEnabled = false
+            const ok = wallpapers.browsing === false && !wallpapers.slideshow.running
+            wallpapers.folder = Qt.binding(() => prefs.wallpaperFolder)
+            return { ok: ok, detail: "" } } },
+        { name: "R43: ... no folder listing ran", run: () => {
+            return { ok: FakeSystem.log.slice(stage.mark).filter(l => l.indexOf("find ") === 0).length === 0, detail: FakeSystem.log.slice(stage.mark).join(",") } } },
         { name: "search: every catalogue entry can be found by its own title", run: () => {
             const catalog = stage.entryTitles
             const bad = catalog.filter(e => { win.searchBox.text = e.title; return win.results.length === 0 || win.results.every(r => !(r.page === e.page && r.title === e.title)) })
@@ -2204,5 +2499,5 @@ PREFS_PROPS
         walkNext()
     }
 
-    Component.onCompleted: { FakeSystem.reset(); stage.seedLanguage(); FakeSystem.audio = stage.audioServer(); stage.seedConnectivity(); Qt.callLater(next) }
+    Component.onCompleted: { FakeSystem.reset(); stage.seedLanguage(); FakeSystem.audio = stage.audioServer(); FakeSystem.hyprMonitors = stage.screens(); prefs.wallpaperFolder = stage.picturesDir; FakeSystem.findOutput = stage.pictureNames.map(n => stage.picturesDir + "/" + n).join("\n") + "\n"; stage.seedConnectivity(); Qt.callLater(next) }
 }

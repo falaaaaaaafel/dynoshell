@@ -1,12 +1,13 @@
 import QtQuick
 import ".."
 
-// Settings > Sound & Display: output and input devices, volume, the
-// microphone, the volume of each app, and screen brightness. Volume and
-// brightness come from the same service as the Control Centre (wpctl,
-// brightnessctl, ddcutil), so both always agree; devices, the microphone and
-// apps come from AudioDevicesManager (pactl), which runs only while this page
-// is open.
+// Settings > Sound: output and input devices, their ports, volume, balance,
+// a test sound, the microphone and its test, the volume and output of each
+// app, sound card profiles, and why there is no sound when only PipeWire's
+// Dummy Output exists (with a fix). Volume and mute come from the same
+// service as the Control Centre (wpctl), so both always agree; everything else
+// comes from AudioDevicesManager (pactl), which runs only while this page is
+// open. Brightness and monitors are on the Display page.
 Column {
     id: root
 
@@ -29,6 +30,34 @@ Column {
         root.hasAudio && root.audioService.available === true
     readonly property var currentInput:
         root.audioUsable ? root.audioService.currentInput : null
+    readonly property var currentOutput:
+        root.audioUsable ? root.audioService.currentOutput : null
+    readonly property var diagnosis:
+        root.hasAudio && root.audioService.loaded ? root.audioService.diagnosis : null
+    // A balanced output keeps its balance only when the volume goes through
+    // pactl with both levels; otherwise the Control Centre's path is used.
+    readonly property bool balanced:
+        root.currentOutput !== null && root.currentOutput.stereo && root.currentOutput.balance !== 0
+
+    function portOptions(device) {
+        return (device ? device.ports : []).map(port => ({
+            value: port.name,
+            label: port.available ? port.label : port.label + " (unplugged)"
+        }))
+    }
+
+    function profileOptions(card) {
+        return card.profiles.map(profile => ({
+            value: profile.name,
+            label: profile.available || profile.name === card.activeProfile ? profile.label : profile.label + " (unavailable)"
+        }))
+    }
+
+    function fixLabel(d) {
+        if (!d || d.action === "")
+            return ""
+        return d.action === "profile" ? "Turn it on" : "Restart the sound system"
+    }
 
     function deviceOptions(devices) {
         return (devices || []).map(device => ({
@@ -38,12 +67,23 @@ Column {
         }))
     }
 
-    readonly property bool brightnessUsable:
-        root.hasService && root.levelsService.brightnessAvailable === true
-
     // The service reads the levels when the page opens and keeps them current
     // only while this page is shown (the window tells the shell).
     Component.onCompleted: if (root.hasService) root.levelsService.refresh()
+
+    // Only a Dummy Output, or no sound server: what is wrong and the fix.
+    SettingsBanner {
+        settings: root.settings
+        visible: root.diagnosis !== null
+
+        heading: root.diagnosis ? root.diagnosis.title : ""
+        detail: root.diagnosis ? root.diagnosis.detail : ""
+        tone: root.diagnosis && root.diagnosis.action === "" ? "error" : "warning"
+        actionLabel: root.fixLabel(root.diagnosis)
+        busy: root.hasAudio && root.audioService.restarting
+
+        onActionClicked: root.audioService.fix()
+    }
 
     SettingsSection {
         settings: root.settings
@@ -67,6 +107,20 @@ Column {
         onValueEdited: next => root.audioService.setDefaultOutput(next)
     }
 
+    SettingsDropdown {
+        settings: root.settings
+        visible: root.currentOutput !== null && root.currentOutput.ports.length > 1
+
+        title: "Output port"
+        description: "Which connector of this device plays: speakers, headphones, line out."
+        icon: "cable"
+
+        options: root.portOptions(root.currentOutput)
+        value: root.currentOutput ? root.currentOutput.activePort : ""
+
+        onValueEdited: next => root.audioService.setPort("sink", root.currentOutput.name, next)
+    }
+
     SettingsSlider {
         settings: root.settings
         visible: root.volumeUsable
@@ -82,8 +136,30 @@ Column {
         stepSize: 1
         unit: " %"
 
-        onValueEdited: value =>
-            root.levelsService.setVolume(Math.round(value))
+        onValueEdited: value => {
+            if (root.balanced)
+                root.audioService.setOutputVolume(Math.round(value))
+            else
+                root.levelsService.setVolume(Math.round(value))
+        }
+    }
+
+    SettingsSlider {
+        settings: root.settings
+        visible: root.currentOutput !== null && root.currentOutput.stereo && !root.currentOutput.dummy
+
+        title: "Balance"
+        icon: "balance"
+        description: "Left or right. 0 plays both sides equally."
+
+        value: root.currentOutput ? Math.round(root.currentOutput.balance * 100) : 0
+
+        minimum: -100
+        maximum: 100
+        stepSize: 5
+        unit: ""
+
+        onValueEdited: value => root.audioService.setOutputBalance(Math.round(value) / 100)
     }
 
     SettingsToggle {
@@ -98,6 +174,29 @@ Column {
 
         onValueEdited: value =>
             root.levelsService.toggleMute()
+    }
+
+    Row {
+        visible: root.currentOutput !== null && !root.currentOutput.dummy
+        spacing: 8
+
+        SettingsButton {
+            settings: root.settings
+            label: "Play a test sound"
+            icon: "play"
+            enabled: root.hasAudio && root.audioService.testingOutput === ""
+
+            onClicked: root.audioService.testOutput(root.currentOutput.name)
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: root.hasAudio && root.audioService.testingOutput !== "" ? "Left, then right…" : "A tone on the left, then on the right."
+            color: root.settings.popupColors.common.secondaryText
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
     }
 
     Text {
@@ -140,6 +239,20 @@ Column {
         onValueEdited: next => root.audioService.setDefaultInput(next)
     }
 
+    SettingsDropdown {
+        settings: root.settings
+        visible: root.currentInput !== null && root.currentInput.ports.length > 1
+
+        title: "Input port"
+        description: "Which connector records: the built-in microphone, a headset or line in."
+        icon: "cable"
+
+        options: root.portOptions(root.currentInput)
+        value: root.currentInput ? root.currentInput.activePort : ""
+
+        onValueEdited: next => root.audioService.setPort("source", root.currentInput.name, next)
+    }
+
     SettingsSlider {
         settings: root.settings
         visible: root.currentInput !== null
@@ -171,6 +284,33 @@ Column {
         value: root.currentInput ? root.currentInput.muted : false
 
         onValueEdited: value => root.audioService.setInputMuted(value)
+    }
+
+    Row {
+        visible: root.currentInput !== null
+        spacing: 8
+
+        SettingsButton {
+            settings: root.settings
+            label: "Test the microphone"
+            icon: "mic"
+            enabled: root.hasAudio && root.audioService.micTest === "" && root.audioService.micTestFile !== ""
+                && root.currentInput !== null && !root.currentInput.muted
+
+            onClicked: root.audioService.testMicrophone(root.currentInput.name)
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: !root.hasAudio ? ""
+                : root.audioService.micTest === "recording" ? "Recording… say something."
+                : root.audioService.micTest === "playing" ? "Playing it back…"
+                : "Records 3 seconds, plays them back, then deletes them."
+            color: root.audioService && root.audioService.micTest !== "" ? root.settings.popupColors.common.accent : root.settings.popupColors.common.secondaryText
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
     }
 
     Text {
@@ -211,7 +351,7 @@ Column {
             readonly property string title: modelData.label
 
             width: root.width
-            height: appSlider.height
+            height: appSlider.height + (playOn.visible ? playOn.height : 0)
 
             SettingsSlider {
                 id: appSlider
@@ -250,6 +390,27 @@ Column {
 
                 onClicked: root.audioService.setStreamMuted(appRow.modelData.index, !appRow.modelData.muted)
             }
+
+            // With more than one output, each app can play on its own.
+            SettingsDropdown {
+                id: playOn
+
+                anchors.top: appSlider.bottom
+                width: parent.width
+                visible: root.audioService.outputs.filter(d => !d.dummy).length > 1
+
+                settings: root.settings
+                title: ["Play", appRow.modelData.label, "on"].join(" ")
+                icon: "headphones"
+
+                options: root.deviceOptions(root.audioService.outputs.filter(d => !d.dummy))
+                value: {
+                    const sink = root.audioService.outputs.find(d => d.index === appRow.modelData.sink)
+                    return sink ? sink.name : ""
+                }
+
+                onValueEdited: next => root.audioService.moveStream(appRow.modelData.index, next)
+            }
         }
     }
 
@@ -283,63 +444,69 @@ Column {
         font.pixelSize: 11
     }
 
+    // =================================
+    // SOUND CARDS
+    // =================================
+
     SettingsSection {
         settings: root.settings
-        heading: "Display"
-        icon: "display"
+        visible: root.audioUsable && root.audioService.cards.length > 0
+        heading: "Sound cards"
+        description: "A card's profile decides which outputs and inputs it offers (analog, HDMI, headset…). Off gives none."
+        icon: "soundcard"
     }
 
-    SettingsSlider {
-        settings: root.settings
-        visible: root.brightnessUsable
+    Repeater {
+        model: root.audioUsable ? root.audioService.cards : []
 
-        title: "Brightness"
-        icon: "brightness"
-        description: "One level for the built-in screen and every external monitor that supports DDC/CI."
+        delegate: SettingsDropdown {
+            required property var modelData
 
-        value: root.brightnessUsable ? root.levelsService.brightness : 0
+            settings: root.settings
+            title: modelData.label
+            description: modelData.off ? "Off: this card plays and records nothing." : "Profile"
+            icon: "soundcard"
 
-        // The service never goes below 5 %, so the screen cannot be turned fully dark.
-        minimum: 5
-        maximum: 100
-        stepSize: 1
-        unit: " %"
+            options: root.profileOptions(modelData)
+            value: modelData.activeProfile
 
-        onValueEdited: value =>
-            root.levelsService.setBrightness(Math.round(value))
-    }
-
-    Text {
-        visible: root.brightnessUsable
-            && root.levelsService.externalDisplays !== undefined
-            && root.levelsService.externalDisplays.length > 0
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: {
-            if (!visible)
-                return ""
-
-            const names = root.levelsService.externalDisplays.map(d => d.name || "External monitor")
-            return "External monitors: " + names.join(", ") + "."
+            onValueEdited: next => root.audioService.setCardProfile(modelData.name, next)
         }
+    }
 
-        color: root.settings.popupColors.common.secondaryText
+    // =================================
+    // TROUBLESHOOTING
+    // =================================
 
-        font.family: root.settings.fontFamily
-        font.pixelSize: 10
+    SettingsSection {
+        settings: root.settings
+        visible: root.hasAudio
+        heading: "Troubleshooting"
+        icon: "reset"
+    }
+
+    Row {
+        visible: root.hasAudio
+        spacing: 8
+
+        SettingsButton {
+            settings: root.settings
+            label: "Restart the sound system"
+            icon: "reset"
+            enabled: root.hasAudio && !root.audioService.restarting
+
+            onClicked: root.audioService.restartSoundSystem()
+        }
     }
 
     Text {
-        visible: !root.brightnessUsable
-
+        visible: root.hasAudio
         width: parent.width
         textFormat: Text.PlainText
         wrapMode: Text.WordWrap
-        text: root.hasService
-            ? "Brightness control is not available. It needs brightnessctl for a laptop screen, or ddcutil for an external monitor."
-            : "Brightness control is not available in this window."
+        text: root.hasAudio && root.audioService.message !== ""
+            ? root.audioService.message
+            : "Restarts PipeWire, its PulseAudio part and WirePlumber for your user (no password). Apps playing sound may need to start playing again."
 
         color: root.settings.popupColors.common.secondaryText
 

@@ -1,0 +1,128 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../data/Wallpaper.js" as Wallpaper
+
+// The wallpaper DynoShell draws (Settings > Wallpaper): the picture of each
+// screen, the folder of pictures, the slideshow, and other wallpaper
+// programs that would draw at the same time.
+//
+// Light by design: nothing runs while the wallpaper is off. The folder is
+// listed once (`find`) when the Settings page opens or the slideshow starts;
+// the slideshow is one timer; the other programs are looked for once
+// (`pgrep`) when the page opens or the wallpaper is turned on.
+QtObject {
+    id: root
+
+    // Bound to preferences in shell.qml.
+    property bool turnedOn: false
+    property string path: ""
+    property string folder: ""
+    property int slideshowMinutes: 0
+    property string perScreenText: "{}"
+
+    // True while Settings > Wallpaper is open.
+    property bool browsing: false
+
+    property string home: Quickshell.env("HOME") || ""
+
+    readonly property string folderPath: Wallpaper.expandHome(root.folder, root.home)
+    readonly property var perScreen: Wallpaper.parsePerScreen(root.perScreenText)
+    readonly property bool slideshowOn: root.turnedOn && root.slideshowMinutes > 0 && root.folderPath !== ""
+
+    // The folder's pictures, and whether it was read.
+    property var images: []
+    property bool listed: false
+    property string listProblem: ""
+
+    // The slideshow's picture (not stored: it changes too often).
+    property string slideshowPath: ""
+
+    // Other wallpaper programs that are running: ["swww-daemon", ...].
+    property var others: []
+
+    // The screens' names, for "Set the picture for".
+    readonly property var screenNames: Quickshell.screens.map(screen => screen.name)
+
+    function pathFor(screenName) {
+        return Wallpaper.pathFor(screenName, root.perScreen, root.slideshowOn ? root.slideshowPath : "", root.path)
+    }
+
+    function list() {
+        const command = Wallpaper.listCommand(root.folderPath)
+        if (command.length === 0) {
+            root.images = []
+            root.listed = root.folder !== ""
+            root.listProblem = root.folder !== "" ? "Use a full folder path, for example ~/Pictures/Wallpapers." : ""
+            return
+        }
+        if (lister.running) {
+            root.listAgain = true
+            return
+        }
+        lister.command = command
+        lister.running = true
+    }
+
+    property bool listAgain: false
+
+    function lookForOthers() {
+        if (!finder.running)
+            finder.running = true
+    }
+
+    function stopOther(name) {
+        const command = Wallpaper.stopCommand(name)
+        if (command.length === 0 || stopper.running)
+            return false
+        stopper.command = command
+        stopper.running = true
+        return true
+    }
+
+    function nextPicture() {
+        if (root.images.length === 0)
+            return
+        root.slideshowPath = Wallpaper.nextPath(root.images, root.slideshowPath || root.path)
+    }
+
+    onBrowsingChanged: if (root.browsing) { root.list(); root.lookForOthers() }
+    onFolderPathChanged: if (root.browsing || root.slideshowOn) root.list()
+    onSlideshowOnChanged: if (root.slideshowOn && !root.listed) root.list()
+    onTurnedOnChanged: if (root.turnedOn) root.lookForOthers()
+
+    readonly property var lister: Process {
+        stdout: StdioCollector { id: listOutput }
+        stderr: StdioCollector { id: listErrors }
+
+        onExited: (exitCode, exitStatus) => {
+            root.images = Wallpaper.parseList(String(listOutput.text || ""))
+            root.listed = true
+            root.listProblem = exitCode !== 0 && root.images.length === 0
+                ? "The folder could not be read" + (String(listErrors.text || "").trim() !== "" ? ": " + String(listErrors.text).trim().split("\n")[0] : ".")
+                : root.images.length === 0 ? "No pictures (JPEG, PNG, WebP, BMP, GIF) in this folder." : ""
+            if (root.listAgain) {
+                root.listAgain = false
+                Qt.callLater(root.list)
+            }
+        }
+    }
+
+    readonly property var finder: Process {
+        command: Wallpaper.RUNNING_COMMAND
+        stdout: StdioCollector { id: finderOutput }
+        onExited: (exitCode, exitStatus) => root.others = Wallpaper.parseRunning(String(finderOutput.text || ""))
+    }
+
+    readonly property var stopper: Process {
+        onExited: (exitCode, exitStatus) => root.lookForOthers()
+    }
+
+    // Runs only while the slideshow is on.
+    readonly property var slideshow: Timer {
+        interval: Math.max(1, root.slideshowMinutes) * 60000
+        repeat: true
+        running: root.slideshowOn && root.images.length > 1
+        onTriggered: root.nextPicture()
+    }
+}

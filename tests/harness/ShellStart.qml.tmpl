@@ -50,6 +50,22 @@ Item {
         }
     }
 
+    // The wallpaper layer inside the running shell.
+    function wallpaperLayer() {
+        const seen = []
+        function walk(o) {
+            if (!o || seen.indexOf(o) >= 0) return null
+            seen.push(o)
+            if (o.windowCount !== undefined && o.manager !== undefined && o.fillName !== undefined) return o
+            for (const list of [o.data, o.children, o.resources]) {
+                if (!list) continue
+                for (let i = 0; i < list.length; i++) { const f = walk(list[i]); if (f) return f }
+            }
+            return null
+        }
+        return walk(shell)
+    }
+
     function popupSteps() {
         const list = []
         popupNames.forEach(name => {
@@ -76,6 +92,18 @@ Item {
             check("first run writes the settings file", FakeSystem.files[settingsPath] !== undefined, Object.keys(FakeSystem.files).join(","))
             check("lock screen on by default", storedSettings().lockScreenEnabled === true, FakeSystem.files[settingsPath])
             check("not locked at start", ipc("lock").isLocked() === false, "")
+            const layer = wallpaperLayer()
+            check("wallpaper off by default: no wallpaper window", layer !== null && layer.windowCount === 0 && storedSettings().wallpaperEnabled === false, layer ? layer.windowCount : "no layer")
+            if (layer) layer.turnedOn = true
+        } },
+        { wait: 600, run: () => {
+            const layer = wallpaperLayer()
+            check("wallpaper on: one background window per screen", layer !== null && layer.windowCount > 0, layer ? layer.windowCount : "no layer")
+            if (layer) layer.turnedOn = false
+        } },
+        { wait: 300, run: () => {
+            const layer = wallpaperLayer()
+            check("wallpaper off again: its windows are gone", layer !== null && layer.windowCount === 0, layer ? [layer.windowCount, layer.turnedOn, layer.manager].join(",") : "no layer")
         } }
     ].concat(popupSteps()).concat([
         { wait: 300, run: () => {
