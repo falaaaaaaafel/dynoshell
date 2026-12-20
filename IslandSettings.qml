@@ -581,26 +581,25 @@ QtObject {
     property int notificationCentreIconSize: 16
 
     // =================================
-    // FULLSCREEN POPUP
+    // NOTIFICATION CENTRE POPUP (opens out of the island)
     // =================================
 
-    property int notificationCentrePopupWidth: 560
-    property int notificationCentrePopupPadding: 20
-    property int notificationCentrePopupHeaderHeight: 42
-    property int notificationCentrePopupSectionSpacing: 12
-    property int notificationCentrePopupRadius: 30
+    property int notificationsPopupWidth: 400
+    property int notificationsPopupGap: 12
+    property int notificationsPopupOuterInset: 16
+    property int notificationsPopupRadius: 36
+    property int notificationsPopupPadding: 16
+    property int notificationsPopupHeaderHeight: 36
+    property int notificationsPopupSectionSpacing: 10
 
-    property int notificationCentrePopupMaxHeight: 760
+    // The list scrolls past this height.
+    property int notificationsPopupMaxListHeight: 540
 
     // Notification list.
-    property int notificationCentrePopupRowHeight: 92
-    property int notificationCentrePopupRowSpacing: 10
-    property int notificationCentrePopupGroupHeaderHeight: 30
-    property int notificationCentrePopupMaxRows: 8
-
-    // Surface.
-    property real notificationCentrePopupSurfaceOpacity: 0.94
-    property real notificationCentrePopupRowOpacity: 0.52
+    property int notificationsPopupRowHeight: 80
+    property int notificationsPopupRowSpacing: 8
+    property int notificationsPopupGroupHeaderHeight: 30
+    property int notificationsPopupMaxRows: 8
 
     // Typography.
     property int notificationCentreHeaderFontSize: 15
@@ -609,21 +608,16 @@ QtObject {
     property int notificationCentreBodyFontSize: 11
 
     // =================================
-    // FLOATING NOTIFICATION BANNER
+    // NOTIFICATION BANNER (the resting island grows into it)
     // =================================
 
-    property int notificationBannerWidth: 420
-    property int notificationBannerExpandedWidth: 500
-
-    property int notificationBannerCollapsedHeight: 92
-    property int notificationBannerExpandedHeight: 226
-
-    // Align banner with the Island's top position.
-    property int notificationBannerTopMargin: topOffset
-
+    property int notificationBannerWidth: 380
+    property int notificationBannerPadding: 12
     property int notificationBannerRadius: 26
 
-    property real notificationBannerSurfaceOpacity: 1.0
+    // Text block and action row heights inside the banner.
+    property int notificationBannerContentHeight: 46
+    property int notificationBannerActionHeight: 28
 
     // Pill Module typography.
     property int moduleClockFontSize: 13

@@ -25,6 +25,10 @@ Item {
 
     readonly property alias badgeItem: badge
 
+    // True while something else fills the surface (the notification banner):
+    // the idle content and the level HUD step aside.
+    property bool contentHidden: false
+
     // Privacy dots (microphone in use, screen recording).
     property bool microphoneInUse: false
     property bool screenRecording: false
@@ -133,7 +137,7 @@ Item {
         timeSource: root.timeSource
         surfaceProgress: root.surfaceProgress
 
-        opacity: root.transientMode === "" && root.badgeText === "" ? 1 : 0
+        opacity: root.transientMode === "" && root.badgeText === "" && !root.contentHidden ? 1 : 0
 
         Behavior on opacity {
             enabled: root.settings.motion.global.motionEnabled
@@ -171,7 +175,7 @@ Item {
         width: Math.max(0, root.surfaceWidth - root.transientInset * 2)
         height: root.settings.pillHeight
 
-        opacity: root.transientMode === "hud" && root.badgeText === "" ? 1 : 0
+        opacity: root.transientMode === "hud" && root.badgeText === "" && !root.contentHidden ? 1 : 0
 
         Behavior on opacity {
             enabled: root.settings.motion.global.motionEnabled

@@ -15,6 +15,15 @@ Item {
     readonly property real controlCentreContentTargetHeight:
     controlCentreContent.targetHeight
 
+    // The notification centre is as tall as its list (up to a maximum).
+    readonly property real notificationsContentHeight:
+        notificationsContent.implicitHeight
+
+    readonly property real notificationsMaximumHeight:
+        notificationsContent.maximumHeight
+
+    readonly property alias notificationsPopupItem: notificationsContent
+
     function requestSpotlightFocus() {
         if (
             !controller.spotlightPopupOpen
@@ -485,6 +494,56 @@ Item {
 
             active: controller.controlCentrePopupOpen
 
+        }
+    }
+
+    // =================================
+    // NOTIFICATION CENTRE VIEWPORT
+    // =================================
+
+    Item {
+        id: notificationsViewport
+
+        width: controller.notificationsViewportWidth
+
+        x: surfaceItem.x + (surfaceItem.width - width) / 2
+
+        y: controller.settings.moduleHeight
+            + controller.settings.notificationsPopupGap
+
+        height: Math.max(
+            0,
+            surfaceItem.height
+                - y
+                - controller.settings.notificationsPopupOuterInset
+        )
+
+        clip: true
+        z: 10
+
+        visible:
+            controller.moduleOpen
+            && (
+                controller.notificationsPopupOpen
+                || controller.notificationsClosing
+            )
+
+        enabled: controller.notificationsPopupOpen
+
+        NotificationsPopup {
+            id: notificationsContent
+
+            settings: controller.settings
+            manager: controller.notificationManager
+
+            sharedSurfaceParentRadius: surfaceItem.radius
+            sharedSurfaceSideInset: controller.notificationsPopupHorizontalInset
+
+            active: controller.notificationsPopupOpen
+
+            width: notificationsViewport.width
+
+            onClearAllRequested: controller.clearAllNotifications()
         }
     }
 }

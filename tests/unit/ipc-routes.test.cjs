@@ -9,7 +9,7 @@ const load = require('./_load.cjs');
 const m = load('components/data/IpcRoutes.js');
 const names = JSON.parse(JSON.stringify(m.names()));
 
-assert.deepEqual(names.sort(), ['calendar', 'control-centre', 'dashboard', 'input', 'power', 'spotlight', 'weather']);
+assert.deepEqual(names.sort(), ['calendar', 'control-centre', 'dashboard', 'input', 'notifications', 'power', 'spotlight', 'weather']);
 assert.equal(m.resolvePopup('Spotlight'), 'spotlight');
 assert.equal(m.resolvePopup('  POWER '), 'power-management');
 assert.equal(m.resolvePopup('calendar'), 'calendar-clock');

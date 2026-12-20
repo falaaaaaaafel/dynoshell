@@ -4,7 +4,7 @@ import "project/components"
 import "project/components/theme"
 import "project/components/popup"
 
-// Drives the REAL NotificationCentrePopup with a stand-in manager and reads back
+// Drives the REAL NotificationsPopup (the island notification centre) with a stand-in manager and reads back
 // how the list is sized and where its edge mask is.
 Item {
     id: stage
@@ -42,7 +42,7 @@ PREFS_PROPS
         function clearAll() {}
     }
 
-    NotificationCentrePopup {
+    NotificationsPopup {
         id: popup
         settings: appSettings
         manager: manager
@@ -57,7 +57,8 @@ PREFS_PROPS
         for (let i = 0; i < count; ++i) {
             const app = apps[Math.min(apps.length - 1, Math.floor(i * apps.length / count))]
             list.push({ id: count - i, app: app, app_name: app, app_icon: "", summary: "Message " + (i + 1),
-                        body: "Body", actions: [], groupCount: 1 })
+                        body: "Body", groupCount: 1,
+                        actions: i === 0 ? [{ key: "reply", label: "Reply" }, { key: "read", label: "Mark read" }] : [] })
         }
         return list
     }
@@ -70,7 +71,10 @@ PREFS_PROPS
             count: manager.notificationCount,
             viewport: list.height,
             content: list.contentHeight,
-            panel: popup.popupPanelHeight,
+            panel: popup.implicitHeight,
+            empty: popup.empty,
+            firstActions: list.itemAtIndex(0) ? list.itemAtIndex(0).actions.length : -1,
+            clearAllVisible: popup.clearAllButton.visible,
             contentY: list.contentY,
             maskActive: mask.active,
             topFade: mask.topFade,

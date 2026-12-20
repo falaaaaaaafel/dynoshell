@@ -60,6 +60,8 @@ Item {
             * Math.min(fadeSize, view.height / 2)
     }
 
+    readonly property alias maskItem: maskRoot
+
     // Takes no room. This item stays "visible" on purpose: a layer source
     // inside a hidden parent is not rendered, so only the mask item hides.
     width: 0

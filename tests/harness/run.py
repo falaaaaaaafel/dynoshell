@@ -144,7 +144,10 @@ def reveal_problems(step: dict, start: float = 0.35) -> list[str]:
 
 
 def badged(step: dict) -> bool:
-    """The island is the workspace badge circle: the idle width and hover rules do not apply."""
+    """The island is the workspace badge circle or the notification banner: the idle width and
+    hover rules do not apply."""
+    if step.get("notif", {}).get("bannerShown"):
+        return True
     return bool(step.get("workspaces", {}).get("badge")) and not step["moduleOpen"]
 
 
@@ -257,6 +260,60 @@ def power_problems(steps: list[dict]) -> list[str]:
             if abs(step["surface"]["w"] - want) > 1.0:
                 found.append(f"step '{label}': resting width {step['surface']['w']}, expected {want:.1f} "
                              f"(plain {plain['surface']['w']} + indicator {power['extraW']} + privacy {privacy})")
+    return found
+
+
+def notification_problems(steps: list[dict], scenario: str) -> list[str]:
+    """A banner turns the resting island into a card of the banner's size with its content shown and
+    the idle content hidden, and shrinks back to the pill when it goes. The notification centre opens
+    out of the island: the surface is the module, the gap, the popup and the inset. No banner shows
+    while the island is open; a click on the banner opens the centre."""
+    if scenario != "notifications":
+        return []
+    found = []
+    tol = 1.0
+    want = {
+        "banner": "banner", "banner-actions": "banner", "banner-again": "banner",
+        "idle": "pill", "banner-off": "pill", "done": "pill",
+        "open-centre": "centre", "more-notifications": "centre", "banner-while-open": "centre",
+        "banner-click": "centre",
+    }
+    for step in steps:
+        label, n, surf = step["label"], step["notif"], step["surface"]
+        kind = want.get(label)
+        if kind == "banner":
+            if not n["bannerShown"] or n["bannerOpacity"] < 0.99:
+                found.append(f"step '{label}': banner shown={n['bannerShown']} at opacity {n['bannerOpacity']}")
+            if abs(surf["w"] - n["bannerW"]) > tol or abs(surf["h"] - n["bannerH"]) > tol:
+                found.append(f"step '{label}': surface {surf['w']}x{surf['h']}, expected the banner {n['bannerW']}x{n['bannerH']}")
+            radius = min(n["bannerRadius"], n["bannerH"] / 2)
+            if abs(surf["r"] - radius) > tol:
+                found.append(f"step '{label}': surface radius {surf['r']}, expected {radius}")
+            if n["idleContentOpacity"] > 0.01:
+                found.append(f"step '{label}': idle content still visible ({n['idleContentOpacity']}) under the banner")
+        elif kind == "pill":
+            if n["bannerVisible"] or step["moduleOpen"]:
+                found.append(f"step '{label}': banner visible={n['bannerVisible']}, module open={step['moduleOpen']}")
+            if abs(surf["h"] - n["pillHeight"]) > tol:
+                found.append(f"step '{label}': surface height {surf['h']}, expected the resting island {n['pillHeight']}")
+            if n["idleContentOpacity"] < 0.99:
+                found.append(f"step '{label}': idle content at opacity {n['idleContentOpacity']}")
+        elif kind == "centre":
+            if step["activePopup"] != "notifications" or not step["moduleOpen"] or not n["popupOpen"]:
+                found.append(f"step '{label}': popup {step['activePopup']!r}, module open={step['moduleOpen']}")
+            height = n["moduleHeight"] + n["gap"] + n["popupH"] + n["inset"]
+            if abs(surf["h"] - height) > tol:
+                found.append(f"step '{label}': surface height {surf['h']}, expected {height} for the centre")
+            if n["bannerShown"]:
+                found.append(f"step '{label}': a banner shows while the island is open")
+    banner = next((s for s in steps if s["label"] == "banner"), None)
+    actions = next((s for s in steps if s["label"] == "banner-actions"), None)
+    if banner and actions and not actions["notif"]["bannerH"] > banner["notif"]["bannerH"]:
+        found.append("a banner with actions is not taller than one without")
+    few = next((s for s in steps if s["label"] == "open-centre"), None)
+    many = next((s for s in steps if s["label"] == "more-notifications"), None)
+    if few and many and not many["notif"]["popupH"] > few["notif"]["popupH"]:
+        found.append("the centre did not grow with more notifications")
     return found
 
 
@@ -449,6 +506,7 @@ def main() -> int:
         problems.extend(privacy_problems(run["results"]))
         problems.extend(workspace_problems(run["results"]))
         problems.extend(tray_menu_problems(run["results"], run["scenario"]))
+        problems.extend(notification_problems(run["results"], run["scenario"]))
         if run["scenario"] == "accent":
             problems.extend(accent_problems(run["results"]))
         for warning in run["warnings"]:

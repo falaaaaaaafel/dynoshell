@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the real NotificationCentrePopup with a stand-in manager and checks how its
+"""Runs the real NotificationsPopup (the notification centre in the island) with a stand-in manager and checks how its
 list is sized and where its edge mask is. usage: notification_list_test.py [--python PY]
 
 What this proves: the panel is as tall as its rows plus the application headers
@@ -107,8 +107,17 @@ def main() -> int:
             if abs(got - want) > 0.01:
                 problems.append(f"{name}: panel {channel} is {got:.2f}, the palette surface has {want:.2f}")
                 break
-        if abs(r["panel_rgba"][3] - 0.94) > 0.01:
-            problems.append(f"{name}: panel opacity {r['panel_rgba'][3]:.2f}, expected the setting (0.94)")
+        if abs(r["panel_rgba"][3] - 1.0) > 0.01:
+            problems.append(f"{name}: panel opacity {r['panel_rgba'][3]:.2f}, expected an opaque popup surface")
+        # The newest notification carries two actions; both must reach its row.
+        # (-1: scrolled to the end, the first row is not created.)
+        if r["count"] > 0 and r["firstActions"] != 2 and not (name == "many-at-end" and r["firstActions"] == -1):
+            problems.append(f"{name}: the first row has {r['firstActions']} actions, expected 2")
+        # With nothing to show the popup says so and offers no Clear all.
+        if (r["count"] == 0) != r["empty"]:
+            problems.append(f"{name}: empty={r['empty']} with {r['count']} notifications")
+        if r["clearAllVisible"] == (r["count"] == 0):
+            problems.append(f"{name}: Clear all visible={r['clearAllVisible']} with {r['count']} notifications")
     for name, r in steps.items():
         if r["maskActive"] and abs(r["maskW"] - 0) < 0.5:
             problems.append(f"{name}: mask has no size")

@@ -70,6 +70,10 @@ PREFS_PROPS
         powerPopupOpen: stage.activePopup === "power-management"
         inputPopupOpen: stage.activePopup === "input-keyboard"
         controlCentrePopupOpen: stage.activePopup === "control-centre"
+        notificationsPopupOpen: stage.activePopup === "notifications"
+
+        // The notification centre pill and the banner ask for their popup.
+        onModuleRequested: requestedId => stage.request(requestedId)
 
         microphoneInUse: stage.micOn
         screenRecording: stage.recOn
@@ -108,7 +112,8 @@ PREFS_PROPS
     }
 
     readonly property var zNames: ({ "8": "dashboard", "9": "spotlight", "3": "calendar",
-                                     "4": "weather", "5": "power", "6": "input", "7": "controlCentre" })
+                                     "4": "weather", "5": "power", "6": "input", "7": "controlCentre",
+                                     "10": "notifications" })
 
     function snap(label) {
         const layer = findLayer()
@@ -138,6 +143,7 @@ PREFS_PROPS
             power: powerState(),
             privacy: privacyState(),
             workspaces: workspaceState(),
+            notif: notificationState(),
             trayMenu: trayMenuState(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
@@ -280,6 +286,30 @@ PREFS_PROPS
         return [r2(ink.x - box.x), r2(ink.y - box.y)]
     }
 
+    // The banner (the island grown into a card) and the notification centre.
+    function notificationState() {
+        const b = island.bannerItem
+        const layer = findLayer()
+        return { bannerShown: island.bannerShown, bannerVisible: b.visible,
+                 bannerOpacity: r2(b.contentOpacity), bannerH: r2(b.bannerHeight),
+                 bannerW: appSettings.notificationBannerWidth, bannerRadius: appSettings.notificationBannerRadius,
+                 bannerActions: b.actions.length,
+                 idleContentOpacity: r2(island.idleContentItem.opacity),
+                 popupH: layer ? r2(layer.notificationsContentHeight) : -1,
+                 popupOpen: island.notificationsPopupOpen,
+                 pillHeight: appSettings.pillHeight, moduleHeight: appSettings.moduleHeight,
+                 gap: appSettings.notificationsPopupGap, inset: appSettings.notificationsPopupOuterInset,
+                 count: notifM.notificationCount }
+    }
+
+    function makeNotifications(count) {
+        const list = []
+        for (let i = 0; i < count; ++i)
+            list.push({ id: 100 + i, app: i % 2 ? "Mail" : "Chat", app_name: i % 2 ? "Mail" : "Chat", app_icon: "",
+                        summary: "Message " + (i + 1), body: "Body text", actions: [], groupCount: 1 })
+        return list
+    }
+
     property bool micOn: false
     property bool recOn: false
 
@@ -357,6 +387,30 @@ PREFS_PROPS
         else if (a.indexOf("badge:") === 0) {
             const v = a.substring(6)
             wsBadge = v === "none" ? "" : v
+        }
+        else if (a.indexOf("notif:") === 0) {
+            // "notif:N" N notifications; "notif:toggle" the pill; "notif:bannerclick" a click on the banner.
+            const v = a.substring(6)
+            if (v === "toggle") island.toggleNotificationCentrePopup()
+            else if (v === "bannerclick") island.bannerItem.openRequested()
+            else {
+                notifM.notifications = makeNotifications(parseInt(v))
+                notifM.notificationCount = notifM.notifications.length
+                notifM.hasNotifications = notifM.notifications.length > 0
+            }
+        }
+        else if (a.indexOf("banner:") === 0) {
+            // "on", "actions" (with two actions) or "off".
+            const v = a.substring(7)
+            if (v === "off") {
+                notifM.bannerVisible = false
+                notifM.bannerNotification = null
+            } else {
+                notifM.bannerNotification = { id: 7, app: "Chat", app_name: "Chat", app_icon: "",
+                    summary: "Ayu", body: "Lunch at 12?",
+                    actions: v === "actions" ? [{ key: "reply", label: "Reply" }, { key: "read", label: "Mark read" }] : [] }
+                notifM.bannerVisible = true
+            }
         }
         else if (a.indexOf("privacy:") === 0) {
             // "mic", "rec", "both" or "none".

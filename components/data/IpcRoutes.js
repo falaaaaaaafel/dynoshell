@@ -10,7 +10,8 @@ var popups = {
     "weather": "weather",
     "power": "power-management",
     "input": "input-keyboard",
-    "control-centre": "control-centre"
+    "control-centre": "control-centre",
+    "notifications": "notifications"
 }
 
 // Returns the module id, or "" for an unknown name (case-insensitive).
