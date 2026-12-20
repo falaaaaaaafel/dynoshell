@@ -22,6 +22,10 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
+    // Tabs (SettingsTabPane below).
+    readonly property var tabs: [{ id: "output", label: "Output" }, { id: "input", label: "Input" }, { id: "apps", label: "Apps" }, { id: "advanced", label: "Advanced" }]
+    property string currentTab: "output"
+
     readonly property bool hasService: root.levelsService !== null
     readonly property bool volumeUsable:
         root.hasService && root.levelsService.volumeAvailable === true
@@ -85,432 +89,433 @@ Column {
         onActionClicked: root.audioService.fix()
     }
 
-    SettingsSection {
-        settings: root.settings
-        heading: "Output"
-        icon: "sound"
-    }
+    SettingsTabPane {
+        tab: "output"
 
-    SettingsDropdown {
-        settings: root.settings
-        visible: root.audioUsable && root.audioService.outputs.length > 0
-
-        title: "Output device"
-        description: "Where sound plays: speakers, headphones or a monitor."
-        icon: root.audioUsable && root.audioService.currentOutput
-            ? root.audioService.currentOutput.icon
-            : "sound"
-
-        options: root.deviceOptions(root.audioUsable ? root.audioService.outputs : [])
-        value: root.audioUsable && root.audioService.currentOutput ? root.audioService.currentOutput.name : ""
-
-        onValueEdited: next => root.audioService.setDefaultOutput(next)
-    }
-
-    SettingsDropdown {
-        settings: root.settings
-        visible: root.currentOutput !== null && root.currentOutput.ports.length > 1
-
-        title: "Output port"
-        description: "Which connector of this device plays: speakers, headphones, line out."
-        icon: "cable"
-
-        options: root.portOptions(root.currentOutput)
-        value: root.currentOutput ? root.currentOutput.activePort : ""
-
-        onValueEdited: next => root.audioService.setPort("sink", root.currentOutput.name, next)
-    }
-
-    SettingsSlider {
-        settings: root.settings
-        visible: root.volumeUsable
-
-        title: "Volume"
-        icon: "sound"
-        description: "Output volume of the default speakers or headphones."
-
-        value: root.volumeUsable ? root.levelsService.volume : 0
-
-        minimum: 0
-        maximum: 100
-        stepSize: 1
-        unit: " %"
-
-        onValueEdited: value => {
-            if (root.balanced)
-                root.audioService.setOutputVolume(Math.round(value))
-            else
-                root.levelsService.setVolume(Math.round(value))
-        }
-    }
-
-    SettingsSlider {
-        settings: root.settings
-        visible: root.currentOutput !== null && root.currentOutput.stereo && !root.currentOutput.dummy
-
-        title: "Balance"
-        icon: "balance"
-        description: "Left or right. 0 plays both sides equally."
-
-        value: root.currentOutput ? Math.round(root.currentOutput.balance * 100) : 0
-
-        minimum: -100
-        maximum: 100
-        stepSize: 5
-        unit: ""
-
-        onValueEdited: value => root.audioService.setOutputBalance(Math.round(value) / 100)
-    }
-
-    SettingsToggle {
-        settings: root.settings
-        visible: root.volumeUsable
-
-        title: "Mute"
-        icon: "muted"
-        description: "Silence the output without changing the volume."
-
-        value: root.volumeUsable ? root.levelsService.muted : false
-
-        onValueEdited: value =>
-            root.levelsService.toggleMute()
-    }
-
-    Row {
-        visible: root.currentOutput !== null && !root.currentOutput.dummy
-        spacing: 8
-
-        SettingsButton {
+        SettingsDropdown {
             settings: root.settings
-            label: "Play a test sound"
-            icon: "play"
-            enabled: root.hasAudio && root.audioService.testingOutput === ""
+            visible: root.audioUsable && root.audioService.outputs.length > 0
 
-            onClicked: root.audioService.testOutput(root.currentOutput.name)
+            title: "Output device"
+            description: "Where sound plays: speakers, headphones or a monitor."
+            icon: root.audioUsable && root.audioService.currentOutput
+                ? root.audioService.currentOutput.icon
+                : "sound"
+
+            options: root.deviceOptions(root.audioUsable ? root.audioService.outputs : [])
+            value: root.audioUsable && root.audioService.currentOutput ? root.audioService.currentOutput.name : ""
+
+            onValueEdited: next => root.audioService.setDefaultOutput(next)
         }
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: root.hasAudio && root.audioService.testingOutput !== "" ? "Left, then right…" : "A tone on the left, then on the right."
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: 11
-        }
-    }
-
-    Text {
-        visible: !root.volumeUsable
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: root.hasService
-            ? "Volume control is not available. It needs PipeWire with the wpctl command; check the About page."
-            : "Volume control is not available in this window."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    // =================================
-    // INPUT
-    // =================================
-
-    SettingsSection {
-        settings: root.settings
-        heading: "Input"
-        icon: "mic"
-    }
-
-    SettingsDropdown {
-        settings: root.settings
-        visible: root.audioUsable && root.audioService.inputs.length > 0
-
-        title: "Input device"
-        description: "The microphone apps record from."
-        icon: root.currentInput ? root.currentInput.icon : "mic"
-
-        options: root.deviceOptions(root.audioUsable ? root.audioService.inputs : [])
-        value: root.currentInput ? root.currentInput.name : ""
-
-        onValueEdited: next => root.audioService.setDefaultInput(next)
-    }
-
-    SettingsDropdown {
-        settings: root.settings
-        visible: root.currentInput !== null && root.currentInput.ports.length > 1
-
-        title: "Input port"
-        description: "Which connector records: the built-in microphone, a headset or line in."
-        icon: "cable"
-
-        options: root.portOptions(root.currentInput)
-        value: root.currentInput ? root.currentInput.activePort : ""
-
-        onValueEdited: next => root.audioService.setPort("source", root.currentInput.name, next)
-    }
-
-    SettingsSlider {
-        settings: root.settings
-        visible: root.currentInput !== null
-
-        title: "Microphone volume"
-        icon: "mic"
-        description: "How loud the microphone records."
-
-        enabled: root.currentInput !== null && !root.currentInput.muted
-
-        value: root.currentInput ? Math.max(0, root.currentInput.volume) : 0
-
-        minimum: 0
-        maximum: 100
-        stepSize: 1
-        unit: " %"
-
-        onValueEdited: value => root.audioService.setInputVolume(Math.round(value))
-    }
-
-    SettingsToggle {
-        settings: root.settings
-        visible: root.currentInput !== null
-
-        title: "Mute microphone"
-        icon: "muted"
-        description: "No app hears the microphone while this is on."
-
-        value: root.currentInput ? root.currentInput.muted : false
-
-        onValueEdited: value => root.audioService.setInputMuted(value)
-    }
-
-    Row {
-        visible: root.currentInput !== null
-        spacing: 8
-
-        SettingsButton {
+        SettingsDropdown {
             settings: root.settings
-            label: "Test the microphone"
-            icon: "mic"
-            enabled: root.hasAudio && root.audioService.micTest === "" && root.audioService.micTestFile !== ""
-                && root.currentInput !== null && !root.currentInput.muted
+            visible: root.currentOutput !== null && root.currentOutput.ports.length > 1
 
-            onClicked: root.audioService.testMicrophone(root.currentInput.name)
+            title: "Output port"
+            description: "Which connector of this device plays: speakers, headphones, line out."
+            icon: "cable"
+
+            options: root.portOptions(root.currentOutput)
+            value: root.currentOutput ? root.currentOutput.activePort : ""
+
+            onValueEdited: next => root.audioService.setPort("sink", root.currentOutput.name, next)
         }
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: !root.hasAudio ? ""
-                : root.audioService.micTest === "recording" ? "Recording… say something."
-                : root.audioService.micTest === "playing" ? "Playing it back…"
-                : "Records 3 seconds, plays them back, then deletes them."
-            color: root.audioService && root.audioService.micTest !== "" ? root.settings.popupColors.common.accent : root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: 11
+        SettingsSlider {
+            settings: root.settings
+            visible: root.volumeUsable
+
+            title: "Volume"
+            icon: "sound"
+            description: "Output volume of the default speakers or headphones."
+
+            value: root.volumeUsable ? root.levelsService.volume : 0
+
+            minimum: 0
+            maximum: 100
+            stepSize: 1
+            unit: " %"
+
+            onValueEdited: value => {
+                if (root.balanced)
+                    root.audioService.setOutputVolume(Math.round(value))
+                else
+                    root.levelsService.setVolume(Math.round(value))
+            }
         }
-    }
 
-    Text {
-        visible: root.audioUsable && root.audioService.inputs.length === 0
+        SettingsSlider {
+            settings: root.settings
+            visible: root.currentOutput !== null && root.currentOutput.stereo && !root.currentOutput.dummy
 
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "No microphone was found."
+            title: "Balance"
+            icon: "balance"
+            description: "Left or right. 0 plays both sides equally."
 
-        color: root.settings.popupColors.common.secondaryText
+            value: root.currentOutput ? Math.round(root.currentOutput.balance * 100) : 0
 
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
+            minimum: -100
+            maximum: 100
+            stepSize: 5
+            unit: ""
 
-    // =================================
-    // APPS
-    // =================================
+            onValueEdited: value => root.audioService.setOutputBalance(Math.round(value) / 100)
+        }
 
-    SettingsSection {
-        settings: root.settings
-        visible: root.audioUsable
-        heading: "Apps"
-        description: "The volume of each app that is playing sound now."
-        icon: "apps"
-    }
+        SettingsToggle {
+            settings: root.settings
+            visible: root.volumeUsable
 
-    Repeater {
-        model: root.audioUsable ? root.audioService.streams : []
+            title: "Mute"
+            icon: "muted"
+            description: "Silence the output without changing the volume."
 
-        delegate: Item {
-            id: appRow
+            value: root.volumeUsable ? root.levelsService.muted : false
 
-            required property var modelData
+            onValueEdited: value =>
+                root.levelsService.toggleMute()
+        }
 
-            // For the boxed list and the window's search.
-            readonly property string title: modelData.label
+        Row {
+            visible: root.currentOutput !== null && !root.currentOutput.dummy
+            spacing: 8
 
-            width: root.width
-            height: appSlider.height + (playOn.visible ? playOn.height : 0)
-
-            SettingsSlider {
-                id: appSlider
-
-                anchors.left: parent.left
-                anchors.right: muteButton.left
-                anchors.rightMargin: 8
-
+            SettingsButton {
                 settings: root.settings
+                label: "Play a test sound"
+                icon: "play"
+                enabled: root.hasAudio && root.audioService.testingOutput === ""
 
-                title: appRow.modelData.label
-                description: appRow.modelData.detail
-                icon: "apps"
-
-                enabled: !appRow.modelData.muted
-
-                value: Math.max(0, Math.min(root.audioService.maximumPercent, appRow.modelData.volume))
-                minimum: 0
-                maximum: 100
-                stepSize: 1
-                unit: " %"
-
-                onValueEdited: value =>
-                    root.audioService.setStreamVolume(appRow.modelData.index, Math.round(value))
+                onClicked: root.audioService.testOutput(root.currentOutput.name)
             }
 
-            SettingsIconButton {
-                id: muteButton
-
-                anchors.right: parent.right
+            Text {
                 anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: root.hasAudio && root.audioService.testingOutput !== "" ? "Left, then right…" : "A tone on the left, then on the right."
+                color: root.settings.popupColors.common.secondaryText
+                font.family: root.settings.fontFamily
+                font.pixelSize: 11
+            }
+        }
 
+        Text {
+            visible: !root.volumeUsable
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hasService
+                ? "Volume control is not available. It needs PipeWire with the wpctl command; check the About page."
+                : "Volume control is not available in this window."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        // =================================
+        // INPUT
+        // =================================
+    }
+
+    SettingsTabPane {
+        tab: "input"
+
+        SettingsDropdown {
+            settings: root.settings
+            visible: root.audioUsable && root.audioService.inputs.length > 0
+
+            title: "Input device"
+            description: "The microphone apps record from."
+            icon: root.currentInput ? root.currentInput.icon : "mic"
+
+            options: root.deviceOptions(root.audioUsable ? root.audioService.inputs : [])
+            value: root.currentInput ? root.currentInput.name : ""
+
+            onValueEdited: next => root.audioService.setDefaultInput(next)
+        }
+
+        SettingsDropdown {
+            settings: root.settings
+            visible: root.currentInput !== null && root.currentInput.ports.length > 1
+
+            title: "Input port"
+            description: "Which connector records: the built-in microphone, a headset or line in."
+            icon: "cable"
+
+            options: root.portOptions(root.currentInput)
+            value: root.currentInput ? root.currentInput.activePort : ""
+
+            onValueEdited: next => root.audioService.setPort("source", root.currentInput.name, next)
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            visible: root.currentInput !== null
+
+            title: "Microphone volume"
+            icon: "mic"
+            description: "How loud the microphone records."
+
+            enabled: root.currentInput !== null && !root.currentInput.muted
+
+            value: root.currentInput ? Math.max(0, root.currentInput.volume) : 0
+
+            minimum: 0
+            maximum: 100
+            stepSize: 1
+            unit: " %"
+
+            onValueEdited: value => root.audioService.setInputVolume(Math.round(value))
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            visible: root.currentInput !== null
+
+            title: "Mute microphone"
+            icon: "muted"
+            description: "No app hears the microphone while this is on."
+
+            value: root.currentInput ? root.currentInput.muted : false
+
+            onValueEdited: value => root.audioService.setInputMuted(value)
+        }
+
+        Row {
+            visible: root.currentInput !== null
+            spacing: 8
+
+            SettingsButton {
                 settings: root.settings
-                icon: appRow.modelData.muted ? "muted" : "sound"
-                label: appRow.modelData.muted ? "Unmute " + appRow.modelData.label : "Mute " + appRow.modelData.label
+                label: "Test the microphone"
+                icon: "mic"
+                enabled: root.hasAudio && root.audioService.micTest === "" && root.audioService.micTestFile !== ""
+                    && root.currentInput !== null && !root.currentInput.muted
 
-                onClicked: root.audioService.setStreamMuted(appRow.modelData.index, !appRow.modelData.muted)
+                onClicked: root.audioService.testMicrophone(root.currentInput.name)
             }
 
-            // With more than one output, each app can play on its own.
-            SettingsDropdown {
-                id: playOn
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: !root.hasAudio ? ""
+                    : root.audioService.micTest === "recording" ? "Recording… say something."
+                    : root.audioService.micTest === "playing" ? "Playing it back…"
+                    : "Records 3 seconds, plays them back, then deletes them."
+                color: root.audioService && root.audioService.micTest !== "" ? root.settings.popupColors.common.accent : root.settings.popupColors.common.secondaryText
+                font.family: root.settings.fontFamily
+                font.pixelSize: 11
+            }
+        }
 
-                anchors.top: appSlider.bottom
-                width: parent.width
-                visible: root.audioService.outputs.filter(d => !d.dummy).length > 1
+        Text {
+            visible: root.audioUsable && root.audioService.inputs.length === 0
 
-                settings: root.settings
-                title: ["Play", appRow.modelData.label, "on"].join(" ")
-                icon: "headphones"
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "No microphone was found."
 
-                options: root.deviceOptions(root.audioService.outputs.filter(d => !d.dummy))
-                value: {
-                    const sink = root.audioService.outputs.find(d => d.index === appRow.modelData.sink)
-                    return sink ? sink.name : ""
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        // =================================
+        // APPS
+        // =================================
+    }
+
+    SettingsTabPane {
+        tab: "apps"
+
+        SettingsTabIntro {
+            settings: root.settings
+            text: "The volume of each app that is playing sound now."
+        }
+
+        Repeater {
+            model: root.audioUsable ? root.audioService.streams : []
+
+            delegate: Item {
+                id: appRow
+
+                required property var modelData
+
+                // For the boxed list and the window's search.
+                readonly property string title: modelData.label
+
+                width: root.width
+                height: appSlider.height + (playOn.visible ? playOn.height : 0)
+
+                SettingsSlider {
+                    id: appSlider
+
+                    anchors.left: parent.left
+                    anchors.right: muteButton.left
+                    anchors.rightMargin: 8
+
+                    settings: root.settings
+
+                    title: appRow.modelData.label
+                    description: appRow.modelData.detail
+                    icon: "apps"
+
+                    enabled: !appRow.modelData.muted
+
+                    value: Math.max(0, Math.min(root.audioService.maximumPercent, appRow.modelData.volume))
+                    minimum: 0
+                    maximum: 100
+                    stepSize: 1
+                    unit: " %"
+
+                    onValueEdited: value =>
+                        root.audioService.setStreamVolume(appRow.modelData.index, Math.round(value))
                 }
 
-                onValueEdited: next => root.audioService.moveStream(appRow.modelData.index, next)
+                SettingsIconButton {
+                    id: muteButton
+
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    settings: root.settings
+                    icon: appRow.modelData.muted ? "muted" : "sound"
+                    label: appRow.modelData.muted ? "Unmute " + appRow.modelData.label : "Mute " + appRow.modelData.label
+
+                    onClicked: root.audioService.setStreamMuted(appRow.modelData.index, !appRow.modelData.muted)
+                }
+
+                // With more than one output, each app can play on its own.
+                SettingsDropdown {
+                    id: playOn
+
+                    anchors.top: appSlider.bottom
+                    width: parent.width
+                    visible: root.audioService.outputs.filter(d => !d.dummy).length > 1
+
+                    settings: root.settings
+                    title: ["Play", appRow.modelData.label, "on"].join(" ")
+                    icon: "headphones"
+
+                    options: root.deviceOptions(root.audioService.outputs.filter(d => !d.dummy))
+                    value: {
+                        const sink = root.audioService.outputs.find(d => d.index === appRow.modelData.sink)
+                        return sink ? sink.name : ""
+                    }
+
+                    onValueEdited: next => root.audioService.moveStream(appRow.modelData.index, next)
+                }
             }
         }
+
+        Text {
+            visible: root.audioUsable && root.audioService.streams.length === 0
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "No app is playing sound right now."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        Text {
+            visible: root.hasAudio && root.audioService.loaded && !root.audioService.available
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hasAudio
+                ? "Devices, the microphone and app volumes are not available. " + root.audioService.problem
+                : ""
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        // =================================
+        // SOUND CARDS
+        // =================================
     }
 
-    Text {
-        visible: root.audioUsable && root.audioService.streams.length === 0
+    SettingsTabPane {
+        tab: "advanced"
 
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "No app is playing sound right now."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    Text {
-        visible: root.hasAudio && root.audioService.loaded && !root.audioService.available
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: root.hasAudio
-            ? "Devices, the microphone and app volumes are not available. " + root.audioService.problem
-            : ""
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    // =================================
-    // SOUND CARDS
-    // =================================
-
-    SettingsSection {
-        settings: root.settings
-        visible: root.audioUsable && root.audioService.cards.length > 0
-        heading: "Sound cards"
-        description: "A card's profile decides which outputs and inputs it offers (analog, HDMI, headset…). Off gives none."
-        icon: "soundcard"
-    }
-
-    Repeater {
-        model: root.audioUsable ? root.audioService.cards : []
-
-        delegate: SettingsDropdown {
-            required property var modelData
-
+        SettingsSection {
             settings: root.settings
-            title: modelData.label
-            description: modelData.off ? "Off: this card plays and records nothing." : "Profile"
+            visible: root.audioUsable && root.audioService.cards.length > 0
+            heading: "Sound cards"
+            description: "A card's profile decides which outputs and inputs it offers (analog, HDMI, headset…). Off gives none."
             icon: "soundcard"
-
-            options: root.profileOptions(modelData)
-            value: modelData.activeProfile
-
-            onValueEdited: next => root.audioService.setCardProfile(modelData.name, next)
         }
-    }
 
-    // =================================
-    // TROUBLESHOOTING
-    // =================================
+        Repeater {
+            model: root.audioUsable ? root.audioService.cards : []
 
-    SettingsSection {
-        settings: root.settings
-        visible: root.hasAudio
-        heading: "Troubleshooting"
-        icon: "reset"
-    }
+            delegate: SettingsDropdown {
+                required property var modelData
 
-    Row {
-        visible: root.hasAudio
-        spacing: 8
+                settings: root.settings
+                title: modelData.label
+                description: modelData.off ? "Off: this card plays and records nothing." : "Profile"
+                icon: "soundcard"
 
-        SettingsButton {
+                options: root.profileOptions(modelData)
+                value: modelData.activeProfile
+
+                onValueEdited: next => root.audioService.setCardProfile(modelData.name, next)
+            }
+        }
+
+        // =================================
+        // TROUBLESHOOTING
+        // =================================
+
+        SettingsSection {
             settings: root.settings
-            label: "Restart the sound system"
+            visible: root.hasAudio
+            heading: "Troubleshooting"
             icon: "reset"
-            enabled: root.hasAudio && !root.audioService.restarting
-
-            onClicked: root.audioService.restartSoundSystem()
         }
-    }
 
-    Text {
-        visible: root.hasAudio
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: root.hasAudio && root.audioService.message !== ""
-            ? root.audioService.message
-            : "Restarts PipeWire, its PulseAudio part and WirePlumber for your user (no password). Apps playing sound may need to start playing again."
+        Row {
+            visible: root.hasAudio
+            spacing: 8
 
-        color: root.settings.popupColors.common.secondaryText
+            SettingsButton {
+                settings: root.settings
+                label: "Restart the sound system"
+                icon: "reset"
+                enabled: root.hasAudio && !root.audioService.restarting
 
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
+                onClicked: root.audioService.restartSoundSystem()
+            }
+        }
+
+        Text {
+            visible: root.hasAudio
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hasAudio && root.audioService.message !== ""
+                ? root.audioService.message
+                : "Restarts PipeWire, its PulseAudio part and WirePlumber for your user (no password). Apps playing sound may need to start playing again."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
     }
 }

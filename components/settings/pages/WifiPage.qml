@@ -19,6 +19,10 @@ Column {
     width: parent ? parent.width : 400
     spacing: 14
 
+    // Tabs (SettingsTabPane below).
+    readonly property var tabs: [{ id: "networks", label: "Networks" }, { id: "more", label: "Adapter & hotspot" }]
+    property string currentTab: "networks"
+
     readonly property bool hasService: root.connectivityManager !== null
     readonly property bool adapterPresent: root.hasService && root.connectivityManager.wifiAvailable === true
     readonly property bool hardwareOn: root.adapterPresent && root.connectivityManager.wifiHardwareEnabled === true
@@ -153,300 +157,308 @@ Column {
             root.detailsManager.closeDetails()
     }
 
-    SettingsSection {
-        settings: root.settings
-        heading: "Connection"
-        icon: "wifi"
-    }
+    SettingsTabPane {
+        tab: "networks"
 
-    Text {
-        visible: !root.hasService || !root.adapterPresent
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: root.hasService
-            ? "No Wi-Fi adapter was found. This is normal on a desktop computer without a Wi-Fi card. Wi-Fi also needs NetworkManager to be running."
-            : "Wi-Fi is not available in this window."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    SettingsToggle {
-        settings: root.settings
-        visible: root.adapterPresent
-
-        title: "Wi-Fi"
-        icon: "wifi"
-        description: root.hardwareOn
-            ? "Turn the wireless radio on or off."
-            : "Switched off by a hardware switch or a key on this computer. Switch it on there first."
-
-        enabled: root.hardwareOn
-        opacity: enabled ? 1 : 0.5
-
-        value: root.radioOn
-
-        onValueEdited: nextValue =>
-            root.connectivityManager.setWifiEnabled(nextValue)
-    }
-
-    SettingsToggle {
-        settings: root.settings
-        visible: root.adapterPresent && root.connectivityManager.wifiAutoconnectSupported === true
-
-        title: "Connect automatically"
-        icon: "repeat"
-        description: "Join a saved network by itself when it is in range."
-
-        value: root.hasService && root.connectivityManager.wifiAutoconnect === true
-
-        onValueEdited: nextValue =>
-            root.connectivityManager.setWifiAutoconnect(nextValue)
-    }
-
-    SettingsButton {
-        settings: root.settings
-        visible: root.radioOn
-
-        label: "Scan for networks"
-        icon: "search"
-        enabled: !root.scanning
-
-        onClicked: root.startScan()
-    }
-
-    Text {
-        visible: root.scanning
-
-        width: parent.width
-        textFormat: Text.PlainText
-        text: "Looking for networks..."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 10
-    }
-
-    // ---- connected ---------------------------------------------------------
-
-    SettingsSection {
-        settings: root.settings
-        visible: root.connectedNames.length > 0
-        heading: "Connected network"
-        icon: "check"
-    }
-
-    Column {
-        width: parent.width
-        visible: root.connectedNames.length > 0
-
-        Repeater {
-            model: root.connectedNames
-
-            WifiNetworkRow {
-                required property string modelData
-
-                readonly property var live: root.networkNamed(modelData)
-
-                visible: live !== null
-                settings: root.settings
-                manager: root.connectivityManager
-                detailsManager: root.detailsManager
-                network: live
-                expanded: root.expandedName === modelData
-
-                onExpandRequested: root.expandedName = modelData
-                onCollapseRequested: root.expandedName = ""
-            }
-        }
-    }
-
-    // ---- saved -------------------------------------------------------------
-
-    SettingsSection {
-        settings: root.settings
-        visible: root.savedNames.length > 0
-        heading: "Saved networks"
-        icon: "lock"
-        description: "Networks you have joined before."
-    }
-
-    Column {
-        width: parent.width
-        visible: root.savedNames.length > 0
-
-        Repeater {
-            model: root.savedNames
-
-            WifiNetworkRow {
-                required property string modelData
-
-                readonly property var live: root.networkNamed(modelData)
-
-                visible: live !== null
-                settings: root.settings
-                manager: root.connectivityManager
-                detailsManager: root.detailsManager
-                network: live
-                expanded: root.expandedName === modelData
-
-                onExpandRequested: root.expandedName = modelData
-                onCollapseRequested: root.expandedName = ""
-            }
-        }
-    }
-
-    // ---- available ---------------------------------------------------------
-
-    SettingsSection {
-        settings: root.settings
-        visible: root.radioOn
-        heading: "Available networks"
-        icon: "wifi"
-    }
-
-    Text {
-        visible: root.radioOn && !root.scanning && root.availableNames.length === 0
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "No other networks found. Press Scan for networks to look again."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    Column {
-        width: parent.width
-        visible: root.availableNames.length > 0
-
-        Repeater {
-            model: root.availableNames
-
-            WifiNetworkRow {
-                required property string modelData
-
-                readonly property var live: root.networkNamed(modelData)
-
-                visible: live !== null
-                settings: root.settings
-                manager: root.connectivityManager
-                detailsManager: root.detailsManager
-                network: live
-                expanded: root.expandedName === modelData
-
-                onExpandRequested: root.expandedName = modelData
-                onCollapseRequested: root.expandedName = ""
-            }
-        }
-    }
-
-    Text {
-        visible: root.adapterPresent && !root.radioOn
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "Wi-Fi is off. Turn it on to see networks."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    // ---- adapter -----------------------------------------------------------
-
-    SettingsSection {
-        settings: root.settings
-        visible: root.adapterPresent
-        heading: "Adapter"
-        icon: "system"
-    }
-
-    SettingsInfoRow {
-        settings: root.settings
-        visible: root.adapterPresent
-
-        label: "Adapter name"
-        icon: "wifi"
-        value: root.adapterPresent ? root.connectivityManager.wifiAdapterName : ""
-    }
-
-    SettingsInfoRow {
-        settings: root.settings
-        visible: root.adapterPresent
-
-        label: "Hardware address"
-        icon: "system"
-        value: root.adapterPresent ? root.connectivityManager.wifiAdapterAddress : ""
-    }
-
-    // ---- hidden network and hotspot ---------------------------------------
-
-    Text {
-        visible: root.hasDetails && root.detailsManager.available === false
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    SettingsSection {
-        settings: root.settings
-        visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
-        heading: "Join a hidden network"
-        icon: "eye"
-        description: "For a network that does not show its name in the list."
-    }
-
-    Loader {
-        width: parent.width
-        active: root.hasDetails && root.adapterPresent && root.detailsManager.available
-        // A Loader keeps its last height when switched off; hidden, the
-        // column leaves no gap where it was.
-        visible: active
-
-        sourceComponent: HiddenNetworkForm {
+        SettingsSection {
             settings: root.settings
-            manager: root.detailsManager
-            device: root.adapterDevice
+            heading: "Connection"
+            icon: "wifi"
         }
-    }
 
-    SettingsSection {
-        settings: root.settings
-        visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
-        heading: "Personal hotspot"
-        icon: "network"
-        description: "Let other devices join a Wi-Fi network made by this computer."
-    }
+        Text {
+            visible: !root.hasService || !root.adapterPresent
 
-    Loader {
-        width: parent.width
-        active: root.hasDetails && root.adapterPresent && root.detailsManager.available
-        // A Loader keeps its last height when switched off; hidden, the
-        // column leaves no gap where it was.
-        visible: active
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hasService
+                ? "No Wi-Fi adapter was found. This is normal on a desktop computer without a Wi-Fi card. Wi-Fi also needs NetworkManager to be running."
+                : "Wi-Fi is not available in this window."
 
-        sourceComponent: HotspotPanel {
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        SettingsToggle {
             settings: root.settings
-            manager: root.detailsManager
-            device: root.adapterDevice
+            visible: root.adapterPresent
+
+            title: "Wi-Fi"
+            icon: "wifi"
+            description: root.hardwareOn
+                ? "Turn the wireless radio on or off."
+                : "Switched off by a hardware switch or a key on this computer. Switch it on there first."
+
+            enabled: root.hardwareOn
+            opacity: enabled ? 1 : 0.5
+
+            value: root.radioOn
+
+            onValueEdited: nextValue =>
+                root.connectivityManager.setWifiEnabled(nextValue)
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            visible: root.adapterPresent && root.connectivityManager.wifiAutoconnectSupported === true
+
+            title: "Connect automatically"
+            icon: "repeat"
+            description: "Join a saved network by itself when it is in range."
+
+            value: root.hasService && root.connectivityManager.wifiAutoconnect === true
+
+            onValueEdited: nextValue =>
+                root.connectivityManager.setWifiAutoconnect(nextValue)
+        }
+
+        SettingsButton {
+            settings: root.settings
+            visible: root.radioOn
+
+            label: "Scan for networks"
+            icon: "search"
+            enabled: !root.scanning
+
+            onClicked: root.startScan()
+        }
+
+        Text {
+            visible: root.scanning
+
+            width: parent.width
+            textFormat: Text.PlainText
+            text: "Looking for networks..."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 10
+        }
+
+        // ---- connected ---------------------------------------------------------
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.connectedNames.length > 0
+            heading: "Connected network"
+            icon: "check"
+        }
+
+        Column {
+            width: parent.width
+            visible: root.connectedNames.length > 0
+
+            Repeater {
+                model: root.connectedNames
+
+                WifiNetworkRow {
+                    required property string modelData
+
+                    readonly property var live: root.networkNamed(modelData)
+
+                    visible: live !== null
+                    settings: root.settings
+                    manager: root.connectivityManager
+                    detailsManager: root.detailsManager
+                    network: live
+                    expanded: root.expandedName === modelData
+
+                    onExpandRequested: root.expandedName = modelData
+                    onCollapseRequested: root.expandedName = ""
+                }
+            }
+        }
+
+        // ---- saved -------------------------------------------------------------
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.savedNames.length > 0
+            heading: "Saved networks"
+            icon: "lock"
+            description: "Networks you have joined before."
+        }
+
+        Column {
+            width: parent.width
+            visible: root.savedNames.length > 0
+
+            Repeater {
+                model: root.savedNames
+
+                WifiNetworkRow {
+                    required property string modelData
+
+                    readonly property var live: root.networkNamed(modelData)
+
+                    visible: live !== null
+                    settings: root.settings
+                    manager: root.connectivityManager
+                    detailsManager: root.detailsManager
+                    network: live
+                    expanded: root.expandedName === modelData
+
+                    onExpandRequested: root.expandedName = modelData
+                    onCollapseRequested: root.expandedName = ""
+                }
+            }
+        }
+
+        // ---- available ---------------------------------------------------------
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.radioOn
+            heading: "Available networks"
+            icon: "wifi"
+        }
+
+        Text {
+            visible: root.radioOn && !root.scanning && root.availableNames.length === 0
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "No other networks found. Press Scan for networks to look again."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        Column {
+            width: parent.width
+            visible: root.availableNames.length > 0
+
+            Repeater {
+                model: root.availableNames
+
+                WifiNetworkRow {
+                    required property string modelData
+
+                    readonly property var live: root.networkNamed(modelData)
+
+                    visible: live !== null
+                    settings: root.settings
+                    manager: root.connectivityManager
+                    detailsManager: root.detailsManager
+                    network: live
+                    expanded: root.expandedName === modelData
+
+                    onExpandRequested: root.expandedName = modelData
+                    onCollapseRequested: root.expandedName = ""
+                }
+            }
+        }
+
+        Text {
+            visible: root.adapterPresent && !root.radioOn
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "Wi-Fi is off. Turn it on to see networks."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        // ---- adapter -----------------------------------------------------------
+    }
+
+    SettingsTabPane {
+        tab: "more"
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.adapterPresent
+            heading: "Adapter"
+            icon: "system"
+        }
+
+        SettingsInfoRow {
+            settings: root.settings
+            visible: root.adapterPresent
+
+            label: "Adapter name"
+            icon: "wifi"
+            value: root.adapterPresent ? root.connectivityManager.wifiAdapterName : ""
+        }
+
+        SettingsInfoRow {
+            settings: root.settings
+            visible: root.adapterPresent
+
+            label: "Hardware address"
+            icon: "system"
+            value: root.adapterPresent ? root.connectivityManager.wifiAdapterAddress : ""
+        }
+
+        // ---- hidden network and hotspot ---------------------------------------
+
+        Text {
+            visible: root.hasDetails && root.detailsManager.available === false
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
+            heading: "Join a hidden network"
+            icon: "eye"
+            description: "For a network that does not show its name in the list."
+        }
+
+        Loader {
+            width: parent.width
+            active: root.hasDetails && root.adapterPresent && root.detailsManager.available
+            // A Loader keeps its last height when switched off; hidden, the
+            // column leaves no gap where it was.
+            visible: active
+
+            sourceComponent: HiddenNetworkForm {
+                settings: root.settings
+                manager: root.detailsManager
+                device: root.adapterDevice
+            }
+        }
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
+            heading: "Personal hotspot"
+            icon: "network"
+            description: "Let other devices join a Wi-Fi network made by this computer."
+        }
+
+        Loader {
+            width: parent.width
+            active: root.hasDetails && root.adapterPresent && root.detailsManager.available
+            // A Loader keeps its last height when switched off; hidden, the
+            // column leaves no gap where it was.
+            visible: active
+
+            sourceComponent: HotspotPanel {
+                settings: root.settings
+                manager: root.detailsManager
+                device: root.adapterDevice
+            }
         }
     }
 }

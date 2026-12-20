@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import Quickshell.Wayland
 import "project"
 import "project/components"
 import "project/components/theme"
@@ -7,6 +8,7 @@ import "project/components/services"
 import "project/components/settings"
 import "project/components/theme/PaletteCatalog.js" as PaletteCatalog
 import "project/components/theme/AccentGenerator.js" as AccentGenerator
+import "project/components/data/TimeDate.js" as TimeDate
 
 // Loads the REAL SettingsWindow with stand-in services, opens every page in
 // turn and reports what the page contains (texts, titles, heights).
@@ -173,7 +175,27 @@ PREFS_PROPS
         property string activeMode: "lite"
         property bool maxModeAvailable: false
         property var modes: []
+        property bool runningOnBattery: false
+        property bool discharging: false
+        property bool fullyCharged: false
+        property var otherDevices: [{ name: "MX Master 3", kind: "Mouse", percent: 80, charging: false }]
         function setMode(mode) { modes = modes.concat([mode]); activeMode = mode }
+    }
+
+    // The real Settings > Power automation, on the stand-in battery above.
+    PowerAutomation {
+        id: powerAuto
+        powerManager: power
+        saverOnBattery: prefs.powerSaverOnBattery
+        saverBelow: prefs.powerSaverBelow
+        lowNotice: prefs.batteryLowNotice
+        lowLevel: prefs.batteryLowLevel
+        fullNotice: prefs.batteryFullNotice
+        lockMinutes: prefs.idleLockMinutes
+        screensMinutes: prefs.idleScreensOffMinutes
+        sleepMinutes: prefs.idleSleepMinutes
+        sleepOnBatteryOnly: prefs.idleSleepOnBatteryOnly
+        monitoring: win.powerWanted
     }
 
     QtObject {
@@ -251,6 +273,12 @@ PREFS_PROPS
         perScreenText: prefs.wallpaperPerMonitorJson
         browsing: win.wallpaperWanted
         home: "/home/tester"
+    }
+    TimeDateManager {
+        id: timeDate
+        monitoring: win.dateTimeWanted
+        clocks: TimeDate.parseClocks(prefs.worldClocksJson)
+        clocksWanted: monitoring
     }
     function screens() {
         return [
@@ -510,6 +538,8 @@ PREFS_PROPS
         displayManager: displays
         nightLight: nightLight
         wallpaperManager: wallpapers
+        timeDateManager: timeDate
+        powerAutomation: powerAuto
         configDirectory: "/cfg"
         appVersion: "9.9.9"
     }
@@ -715,6 +745,7 @@ PREFS_PROPS
         function walk(container) {
             for (const child of container.children) {
                 if (!child.visible || child.height <= 0 || String(child).indexOf("QQuickRepeater") === 0) continue
+                if (child.isSettingsTabPane === true) { walk(child); continue }
                 const kind = win.boxedLists.kindOf(child)
                 const rows = kind === "row" ? [child] : kind === "group" ? child.children.filter(c => c.visible && c.height > 0) : []
                 for (const r of rows) {
@@ -732,6 +763,18 @@ PREFS_PROPS
     function insetCheck() {
         const bad = stage.pageRowInsets().filter(r => Math.abs(r.top - r.bottom) > 1.5 || Math.min(r.top, r.bottom) < 6)
         return { ok: bad.length === 0, detail: bad.map(r => r.title + " " + r.top + "/" + r.bottom).join(", ") }
+    }
+
+    // A shown list row whose title starts with `start` (world clock rows add the time).
+    function rowTitled(start, item) {
+        item = item || win.pageItem
+        if (!item || item.visible === false) return null
+        if (item.actionTriggered !== undefined && typeof item.title === "string" && item.title.indexOf(start) === 0) return item
+        for (let i = 0; i < item.children.length; ++i) {
+            const hit = stage.rowTitled(start, item.children[i])
+            if (hit) return hit
+        }
+        return null
     }
 
     // The visible problem or "Keep these settings?" banner, or null.
@@ -761,11 +804,17 @@ PREFS_PROPS
             let count = 0
             for (const id of stage.pageIdsAll) {
                 win.openPage(id)
-                for (const r of stage.pageRowInsets()) {
-                    count++
-                    if (Math.abs(r.top - r.bottom) > 1.5 || Math.min(r.top, r.bottom) < 6)
-                        uneven.push(id + "/" + r.title + " " + r.top + "/" + r.bottom)
+                // R44: every tab of a page with tabs
+                const tabs = win.pageTabs.length > 0 ? win.pageTabs.map(t => t.id) : [""]
+                for (const tab of tabs) {
+                    if (tab !== "") win.showTab(tab)
+                    for (const r of stage.pageRowInsets()) {
+                        count++
+                        if (Math.abs(r.top - r.bottom) > 1.5 || Math.min(r.top, r.bottom) < 6)
+                            uneven.push(id + (tab ? "/" + tab : "") + "/" + r.title + " " + r.top + "/" + r.bottom)
+                    }
                 }
+                if (tabs[0] !== "") win.showTab(tabs[0])
             }
             return { ok: uneven.length === 0 && count > 100, detail: count + " rows; " + uneven.join(", ") } } },
         { name: "R42: a spacer gets no card and the Shortcuts list gets no card around it", run: () => {
@@ -1659,6 +1708,211 @@ PREFS_PROPS
             return { ok: ok, detail: "" } } },
         { name: "R43: ... no folder listing ran", run: () => {
             return { ok: FakeSystem.log.slice(stage.mark).filter(l => l.indexOf("find ") === 0).length === 0, detail: FakeSystem.log.slice(stage.mark).join(",") } } },
+        // R44: tabs
+        { name: "R44: Sound shows its four tabs and opens on Output", run: () => {
+            win.openPage("sound")
+            return { ok: win.tabBar.visible && win.pageTabs.map(t => t.label).join(",") === "Output,Input,Apps,Advanced" && win.pageTab === "output"
+                     && win.findItem(win.pageItem, "Balance") !== null && win.pageTab === "output",
+                     detail: win.pageTabs.map(t => t.label).join(",") + " / " + win.pageTab } } },
+        { name: "R44: a search result in another tab opens that tab and scrolls to it", wait: 400, run: () => {
+            win.searchBox.text = "Restart the sound system"
+            win.openResult(win.results.find(r => r.page === "sound" && r.title === "Restart the sound system"))
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... the Advanced tab is open and the setting is shown", run: () => {
+            const item = win.findShown(win.pageItem, "Restart the sound system")
+            return { ok: win.pageTab === "advanced" && item !== null && item.visible, detail: win.pageTab } } },
+        { name: "R44: a page opens on the tab it was left on", run: () => {
+            win.openPage("about")
+            win.openPage("sound")
+            return { ok: win.pageTab === "advanced", detail: win.pageTab } } },
+        { name: "R44: clicking a tab shows it from the top", run: () => {
+            win.pageView.contentY = 200
+            win.tabBar.picked("input")
+            const ok = win.pageTab === "input" && win.pageView.contentY <= 0 && win.findShown(win.pageItem, "Input device") !== null
+                && win.findShown(win.pageItem, "Output device") === null
+            win.tabBar.picked("output")
+            return { ok: ok, detail: win.pageTab + " " + win.pageView.contentY } } },
+        { name: "R44: a page without tabs shows no tab bar and keeps the page where it was", run: () => {
+            win.openPage("about")
+            return { ok: !win.tabBar.visible && win.pageTabs.length === 0 && win.tabBarRoom === 0, detail: win.pageTabs.length } } },
+        { name: "R44: a setting hidden for another reason is not found in another tab", run: () => {
+            win.openPage("display")
+            const before = win.pageTab
+            const vrr = win.findItem(win.pageItem, "No such setting anywhere")
+            return { ok: vrr === null && win.pageTab === before, detail: win.pageTab } } },
+        // R44: Date & Time
+        { name: "R44: Date & Time reads the system time once; its tabs are Clock, Date & calendar, System time, World clocks", wait: 400, run: () => {
+            stage.mark = FakeSystem.log.length
+            win.openPage("datetime")
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... the preview shows the clock and nothing else runs", run: () => {
+            const log = FakeSystem.log.slice(stage.mark)
+            const ok = win.pageTabs.map(t => t.label).join(",") === "Clock,Date & calendar,System time,World clocks"
+                && win.findItem(win.pageItem, "Clock preview") !== null && timeDate.loaded && timeDate.status.timezone === "Asia/Jakarta"
+                && log.length === 1 && log[0] === "timedatectl show"
+            return { ok: ok, detail: log.join(",") } } },
+        { name: "R44: 12-hour time and seconds change the island's formats", run: () => {
+            win.findItem(win.pageItem, "Time format").valueEdited("12")
+            win.findItem(win.pageItem, "Show seconds").valueEdited(true)
+            const ok = appSettings.clockFormat === "h.mm AP" && appSettings.idleClockFormat === "h.mm.ss AP"
+            win.findItem(win.pageItem, "Time format").valueEdited("24")
+            win.findItem(win.pageItem, "Show seconds").valueEdited(false)
+            return { ok: ok && appSettings.clockFormat === "HH.mm" && prefs.clockHourFormat === "24" && prefs.clockShowSeconds === false,
+                     detail: appSettings.clockFormat + " " + appSettings.idleClockFormat } } },
+        { name: "R44: the date style, first weekday and week numbers reach the calendar", run: () => {
+            win.findItem(win.pageItem, "Date on the Island").valueEdited("iso")
+            win.findItem(win.pageItem, "Week starts on").valueEdited("sunday")
+            win.findItem(win.pageItem, "Week numbers").valueEdited(true)
+            const ok = appSettings.dateFormat === "yyyy-MM-dd" && appSettings.calendarGridLocaleName === "en_US" && appSettings.calendarWeekNumbers === true
+            win.findItem(win.pageItem, "Date on the Island").valueEdited("short")
+            win.findItem(win.pageItem, "Week starts on").valueEdited("monday")
+            win.findItem(win.pageItem, "Week numbers").valueEdited(false)
+            return { ok: ok && prefs.dateStyle === "short" && appSettings.calendarGridLocaleName === "en_GB", detail: appSettings.dateFormat + " " + appSettings.calendarGridLocaleName } } },
+        { name: "R44: the System time tab shows the zone and the sync; typing a city reads the zone list once", wait: 300, run: () => {
+            win.showTab("system")
+            stage.mark = FakeSystem.log.length
+            const picker = win.findItem(win.pageItem, "Change the time zone")
+            picker.searchField.text = "tok"
+            picker.searchField.text = "toky"
+            return { ok: win.findShown(win.pageItem, "Time zone").value.indexOf("Asia/Jakarta") >= 0, detail: win.findShown(win.pageItem, "Time zone").value } } },
+        { name: "R44: ... Tokyo is offered with a Use button", run: () => {
+            const picker = win.findItem(win.pageItem, "Change the time zone")
+            const log = FakeSystem.log.slice(stage.mark)
+            return { ok: picker.hits.length === 1 && picker.hits[0] === "Asia/Tokyo" && log.filter(l => l.indexOf("timedatectl list-timezones") === 0).length === 1,
+                     detail: picker.hits.join(",") + " | " + log.join(",") } } },
+        { name: "R44: Use sets the time zone", wait: 400, run: () => {
+            win.findItem(win.pageItem, "Change the time zone").picked("Asia/Tokyo")
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... the new zone is shown with the restart hint", run: () => {
+            return { ok: FakeSystem.log.indexOf("timedatectl set-timezone Asia/Tokyo") >= 0 && timeDate.status.timezone === "Asia/Tokyo"
+                     && win.findShown(win.pageItem, "Time zone").value.indexOf("Asia/Tokyo") >= 0 && timeDate.message.indexOf("restart DynoShell") >= 0,
+                     detail: timeDate.message } } },
+        { name: "R44: with automatic time on, the date and time cannot be typed", run: () => {
+            return { ok: win.findShown(win.pageItem, "Date to set") === null && win.findShown(win.pageItem, "Set the date and time") === null, detail: "" } } },
+        { name: "R44: turning automatic time off shows the date and time fields", wait: 400, run: () => {
+            win.findItem(win.pageItem, "Set the time automatically").valueEdited(false)
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... the fields hold today's date and time", run: () => {
+            const date = win.findShown(win.pageItem, "Date to set"), time = win.findShown(win.pageItem, "Time to set")
+            return { ok: timeDate.status.ntp === false && date !== null && /^\d{4}-\d{2}-\d{2}$/.test(date.value) && time !== null && /^\d{2}:\d{2}$/.test(time.value),
+                     detail: date ? date.value + " " + (time ? time.value : "") : "no field" } } },
+        { name: "R44: a typed date and time are set with one command", wait: 400, run: () => {
+            stage.mark = FakeSystem.log.length
+            win.findShown(win.pageItem, "Date to set").valueEdited("2026-12-24")
+            win.findShown(win.pageItem, "Time to set").valueEdited("08:30")
+            win.findShown(win.pageItem, "Set the date and time").clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... timedatectl set-time ran and the page says so", run: () => {
+            return { ok: FakeSystem.log.slice(stage.mark).indexOf("timedatectl set-time 2026-12-24 08:30:00") >= 0 && timeDate.message === "Date and time set.",
+                     detail: FakeSystem.log.slice(stage.mark).join(",") + " | " + timeDate.message } } },
+        { name: "R44: the System time tab lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R44: adding two world clocks stores them and reads their offsets", wait: 400, run: () => {
+            win.showTab("world")
+            const picker = win.findItem(win.pageItem, "Add a world clock")
+            picker.picked("Europe/Paris")
+            picker.picked("America/New_York")
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... two rows with their time and difference", run: () => {
+            return { ok: prefs.worldClocksJson === '["Europe/Paris","America/New_York"]' && timeDate.offsets["Europe/Paris"] === 60
+                     && appSettings.calendarWorldClockZones.length === 2 && stage.rowTitled("Paris") !== null && stage.rowTitled("Paris").subtitle.indexOf("+1 h · ") === 0,
+                     detail: prefs.worldClocksJson + " | " + (stage.rowTitled("Paris") ? stage.rowTitled("Paris").subtitle : "no row") } } },
+        { name: "R44: Move up and Remove change the list", run: () => {
+            stage.rowTitled("New York").actionTriggered("up")
+            const moved = prefs.worldClocksJson === '["America/New_York","Europe/Paris"]'
+            stage.rowTitled("Paris").actionTriggered("remove")
+            return { ok: moved && prefs.worldClocksJson === '["America/New_York"]', detail: prefs.worldClocksJson } } },
+        { name: "R44: the World clocks tab lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R44: turning world clocks off in the calendar hides them there only", run: () => {
+            win.showTab("calendar")
+            win.findItem(win.pageItem, "World clocks in the calendar").valueEdited(false)
+            const ok = appSettings.calendarWorldClockZones.length === 0 && prefs.worldClocksJson === '["America/New_York"]'
+            win.findItem(win.pageItem, "World clocks in the calendar").valueEdited(true)
+            prefs.worldClocksJson = "[]"
+            return { ok: ok, detail: "" } } },
+        // Automatic time stays off, so the walk below finds "Date to set" and "Time to set".
+        { name: "R44: leaving Date & Time runs nothing more", wait: 200, run: () => {
+            win.openPage("about")
+            stage.mark = FakeSystem.log.length
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... no timedatectl and no hourly timer", run: () => {
+            return { ok: timeDate.monitoring === false && FakeSystem.log.length === stage.mark, detail: FakeSystem.log.slice(stage.mark).join(",") } } },
+        // R44: Power
+        { name: "R44: Power has the tabs Battery, Power mode, Notices, When idle and shows the charge and other devices", run: () => {
+            power.activeMode = "lite"
+            power.modes = []
+            win.openPage("power")
+            win.showTab("battery")
+            const hero = win.findItem(win.pageItem, "Battery status")
+            return { ok: win.pageTabs.map(t => t.label).join(",") === "Battery,Power mode,Notices,When idle" && hero !== null
+                     && win.findShown(win.pageItem, "64%") !== null && win.findShown(win.pageItem, "MX Master 3") !== null,
+                     detail: win.pageTabs.map(t => t.label).join(",") } } },
+        { name: "R44: the Battery tab lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R44: Power saver on battery switches the mode when unplugged and back when plugged in", wait: 200, run: () => {
+            win.findItem(win.pageItem, "Power saver on battery").valueEdited(true)
+            power.runningOnBattery = true
+            power.discharging = true
+            const on = prefs.powerSaverOnBattery === true && power.activeMode === "eco" && powerAuto.saverActive
+            power.runningOnBattery = false
+            power.discharging = false
+            win.findItem(win.pageItem, "Power saver on battery").valueEdited(false)
+            return { ok: on && power.modes.join() === "eco,lite" && power.activeMode === "lite", detail: power.modes.join() } } },
+        { name: "R44: Power saver below stores the level", run: () => {
+            win.findItem(win.pageItem, "Power saver below").valueEdited("20")
+            const ok = prefs.powerSaverBelow === 20
+            win.findItem(win.pageItem, "Power saver below").valueEdited("0")
+            return { ok: ok && prefs.powerSaverBelow === 0, detail: prefs.powerSaverBelow } } },
+        { name: "R44: the Power mode tab lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R44: the low battery level is greyed out until the notice is on", run: () => {
+            win.showTab("notices")
+            const slider = win.findItem(win.pageItem, "Notify at")
+            const off = slider.enabled === false
+            win.findItem(win.pageItem, "Low battery notice").valueEdited(true)
+            slider.valueEdited(25)
+            return { ok: off && slider.enabled && prefs.batteryLowNotice && prefs.batteryLowLevel === 25, detail: prefs.batteryLowLevel } } },
+        { name: "R44: Send a test notice runs notify-send", wait: 300, run: () => {
+            stage.mark = FakeSystem.log.length
+            win.findItem(win.pageItem, "Send a test notice").clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... one notification", run: () => {
+            const sent = FakeSystem.log.slice(stage.mark).filter(l => l.indexOf("notify-send") === 0)
+            win.findItem(win.pageItem, "Low battery notice").valueEdited(false)
+            prefs.batteryLowLevel = 15
+            return { ok: sent.length === 1 && sent[0].indexOf("Battery low 64% left") >= 0, detail: sent.join(" | ") } } },
+        { name: "R44: the Notices tab lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R44: choosing an idle lock time makes one idle monitor and says what will happen", run: () => {
+            win.showTab("idle")
+            const before = IdleMonitors.live.length
+            win.findItem(win.pageItem, "Lock the screen").valueEdited("5")
+            win.findItem(win.pageItem, "Turn the screens off").valueEdited("10")
+            const intro = win.findShown(win.pageItem, "When you leave the computer alone: lock after 5 minutes, then screens off after 10 minutes.")
+            return { ok: before === 0 && prefs.idleLockMinutes === 5 && prefs.idleScreensOffMinutes === 10 && IdleMonitors.live.length === 2 && intro !== null,
+                     detail: before + " " + IdleMonitors.live.length } } },
+        { name: "R44: Sleep only on battery is greyed out without a sleep time; Lock before sleep needs the lock screen", run: () => {
+            const onlyBattery = win.findItem(win.pageItem, "Sleep only on battery")
+            const lockFirst = win.findItem(win.pageItem, "Lock before sleep")
+            const was = prefs.lockScreenEnabled
+            prefs.lockScreenEnabled = false
+            const off = onlyBattery.enabled === false && lockFirst.enabled === false
+            win.findItem(win.pageItem, "Go to sleep").valueEdited("30")
+            prefs.lockScreenEnabled = true
+            const on = onlyBattery.enabled && lockFirst.enabled
+            prefs.lockScreenEnabled = was
+            return { ok: off && on && prefs.idleSleepMinutes === 30, detail: off + " " + on } } },
+        { name: "R44: with hypridle running a banner says so", wait: 300, run: () => {
+            FakeSystem.hypridleRunning = true
+            win.openPage("about")
+            win.openPage("power")
+            return { ok: true, detail: "" } } },
+        { name: "R44: ... the hypridle banner", run: () => {
+            const banner = stage.findBanner(win.pageItem)
+            return { ok: win.pageTab === "idle" && banner !== null && banner.heading === "hypridle is also running", detail: banner ? banner.heading : "no banner" } } },
+        { name: "R44: the When idle tab lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R44: Never removes the idle monitors", run: () => {
+            win.findItem(win.pageItem, "Lock the screen").valueEdited("0")
+            win.findItem(win.pageItem, "Turn the screens off").valueEdited("0")
+            win.findItem(win.pageItem, "Go to sleep").valueEdited("0")
+            FakeSystem.hypridleRunning = false
+            return { ok: IdleMonitors.live.length === 0 && prefs.idleLockMinutes === 0 && stage.findBanner(win.pageItem) === null, detail: IdleMonitors.live.length } } },
         { name: "search: every catalogue entry can be found by its own title", run: () => {
             const catalog = stage.entryTitles
             const bad = catalog.filter(e => { win.searchBox.text = e.title; return win.results.length === 0 || win.results.every(r => !(r.page === e.page && r.title === e.title)) })
@@ -2214,7 +2468,7 @@ PREFS_PROPS
             const field = win.findItem(win.pageItem, "Schedule ends at")
             stage.typedBox = stage.typeIn(field, "6:15")
             const focused = stage.typedBox.activeFocus
-            stage.clickOn(win.findItem(win.pageItem, "Quiet hours"))
+            stage.clickOn(win.findItem(win.pageItem, "Do Not Disturb holds banners back, except urgent ones. Notifications that arrive meanwhile are still kept in the list."))
             return { ok: focused && prefs.dndScheduleEnd === "06:15" && !stage.typedBox.activeFocus,
                      detail: focused + "/" + prefs.dndScheduleEnd + "/" + stage.typedBox.activeFocus } } },
         { name: "R29: opening another page keeps what was typed", wait: 100, run: () => {

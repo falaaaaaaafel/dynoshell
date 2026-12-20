@@ -77,6 +77,30 @@ QtObject {
         if (action === "lock" && root.lockScreen && root.lockScreen.enabled)
             return root.lockScreen.lock()
 
+        // Settings > Power: lock first, then sleep once the lock screen is up
+        // (or after a few seconds if it does not come).
+        if (
+            action === "suspend"
+            && root.lockBeforeSuspend
+            && !root.lockTried
+            && root.lockScreen
+            && root.lockScreen.enabled
+            && !root.lockScreen.active
+        ) {
+            if (root.suspendAfterLock)
+                return true
+            // Set first: the lock screen may report "active" inside lock().
+            root.suspendAfterLock = true
+            root.lockWait.start()
+            if (root.lockScreen.lock()) {
+                if (root.lockScreen.active)
+                    Qt.callLater(root.suspendNow)
+                return true
+            }
+            root.suspendAfterLock = false
+            root.lockWait.stop()
+        }
+
         if (root.busy) {
             root.lastError = "Another system action is running."
             return false
@@ -188,6 +212,39 @@ QtObject {
                     message
                 )
             }
+        }
+    }
+
+    // =================================
+    // LOCK BEFORE SLEEP
+    // =================================
+
+    property bool lockBeforeSuspend: false
+    property bool suspendAfterLock: false
+    property bool lockTried: false
+
+    function suspendNow() {
+        if (!root.suspendAfterLock)
+            return
+        root.suspendAfterLock = false
+        root.lockWait.stop()
+        root.lockTried = true
+        root.runAction("suspend")
+        root.lockTried = false
+    }
+
+    property var lockWait: Timer {
+        interval: 3000
+        onTriggered: root.suspendNow()
+    }
+
+    property var lockWatch: Connections {
+        target: root.lockScreen
+        ignoreUnknownSignals: true
+
+        function onActiveChanged() {
+            if (root.lockScreen.active)
+                root.suspendNow()
         }
     }
 

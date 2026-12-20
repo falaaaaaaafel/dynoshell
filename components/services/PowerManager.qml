@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Services.UPower
+import "../data/PowerRules.js" as PowerRules
 
 QtObject {
     id: root
@@ -116,6 +117,48 @@ QtObject {
         default:
             return ""
         }
+    }
+
+    // =================================
+    // ON BATTERY, FULL (Settings > Power, PowerAutomation)
+    // =================================
+
+    // Running from the battery (UPower's own answer, so a desktop is never on battery).
+    readonly property bool runningOnBattery: UPower.onBattery === true
+
+    readonly property bool discharging:
+        batteryAvailable
+        && (battery.state === UPowerDeviceState.Discharging
+            || battery.state === UPowerDeviceState.PendingDischarge
+            || battery.state === UPowerDeviceState.Empty)
+
+    readonly property bool fullyCharged:
+        batteryAvailable && battery.state === UPowerDeviceState.FullyCharged
+
+    // Other things with a battery that UPower knows (a mouse, headphones...):
+    // [{ name, kind, percent, charging }]. Types: quickshell's UPowerDeviceType
+    // (1 line power, 2 battery, 4 monitor, 11 computer are not shown).
+    readonly property var otherDevices: {
+        const devices = UPower.devices && UPower.devices.values ? UPower.devices.values : []
+        const out = []
+        for (const device of devices) {
+            if (!device || !device.ready || device.isLaptopBattery)
+                continue
+            const type = Number(device.type)
+            if (type === 0 || type === 1 || type === 2 || type === 4 || type === 11)
+                continue
+            const percent = PowerRules.devicePercent(device.percentage)
+            if (percent < 0)
+                continue
+            const kind = PowerRules.deviceKind(type)
+            out.push({
+                name: String(device.model || "").trim() !== "" ? String(device.model).trim() : kind,
+                kind: kind,
+                percent: percent,
+                charging: device.state === UPowerDeviceState.Charging
+            })
+        }
+        return out
     }
 
     // =================================

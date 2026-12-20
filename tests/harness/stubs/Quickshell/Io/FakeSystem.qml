@@ -237,7 +237,21 @@ QtObject {
     // (`pgrep -l -x`, `pkill -x`).
     property string findOutput: ""
     property int findExit: 0
+    property var findDirs: []
     property var wallpaperTools: []
+
+    // systemd-timedated (`timedatectl`): its state, the zones it knows, the
+    // UTC offsets `date +%z` gives per zone, and the answer to a change
+    // (0 = allowed; otherwise timeError is printed).
+    // Power: notify-send and hypridle.
+    property bool notifyInstalled: true
+    property bool hypridleRunning: false
+    property var timeState: ({ Timezone: "Asia/Jakarta", LocalRTC: "no", CanNTP: "yes", NTP: "yes", NTPSynchronized: "yes" })
+    property var timeZones: ["Asia/Jakarta", "Asia/Tokyo", "Europe/Paris", "America/New_York", "Australia/Perth", "UTC"]
+    property var zoneOffsets: ({ "Asia/Jakarta": "+0700", "Asia/Tokyo": "+0900", "Europe/Paris": "+0100", "America/New_York": "-0500", "Australia/Perth": "+0800", "UTC": "+0000" })
+    property int timeChangeExit: 0
+    property string timeError: "Failed to set time zone: Interactive authentication required."
+    property bool timedatectlInstalled: true
 
     // Hyprland changes submap and announces it on its event socket.
     function setSubmap(name) {
@@ -339,7 +353,7 @@ QtObject {
 
     function reset() {
         pactlBroken = false; pactlSources = ""; pactlRecorders = ""
-        hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; wallpaperTools = []
+        hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; findDirs = []; timeState = { Timezone: "Asia/Jakarta", LocalRTC: "no", CanNTP: "yes", NTP: "yes", NTPSynchronized: "yes" }; timeChangeExit = 0; timedatectlInstalled = true; wallpaperTools = []; notifyInstalled = true; hypridleRunning = false
         audio = null; audioExit = 0; audioError = ""; audioCardsExit = 0; audioServices = "active\nactive\nactive\n"
         audioRestarts = 0; audioAfterRestart = null; paplayExit = 0; parecordExit = 124
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
@@ -406,14 +420,52 @@ QtObject {
             finish(proc, hyprExit, hyprReply + "\n")
         } else if (cmd[0] === "hyprctl" && cmd[1] === "-j" && cmd[2] === "monitors") {
             finish(proc, hyprMonitorsExit, hyprMonitorsExit === 0 ? JSON.stringify(hyprMonitors) : "", hyprMonitorsExit === 0 ? "" : "HYPRLAND_INSTANCE_SIGNATURE was not set!\n")
+        } else if (cmd[0] === "timedatectl") {
+            if (!timedatectlInstalled)
+                return finish(proc, 127, "", "execvp: No such file or directory\n")
+            if (cmd[1] === "show")
+                return finish(proc, 0, Object.keys(timeState).map(k => k + "=" + timeState[k]).join("\n") + "\nTimeUSec=Sun 2026-12-20 14:05:00 WIB\n")
+            if (cmd[1] === "list-timezones")
+                return finish(proc, 0, timeZones.join("\n") + "\n")
+            if (timeChangeExit !== 0)
+                return finish(proc, timeChangeExit, "", timeError + "\n")
+            if (cmd[1] === "set-timezone") {
+                if (timeZones.indexOf(cmd[2]) < 0)
+                    return finish(proc, 1, "", "Failed to set time zone: Invalid or not installed time zone '" + cmd[2] + "'\n")
+                return finish(proc, 0, "", "", () => { const n = Object.assign({}, timeState); n.Timezone = cmd[2]; timeState = n })
+            }
+            if (cmd[1] === "set-ntp") {
+                if (timeState.CanNTP !== "yes")
+                    return finish(proc, 1, "", "Failed to set ntp: NTP not supported\n")
+                return finish(proc, 0, "", "", () => { const n = Object.assign({}, timeState); n.NTP = cmd[2] === "true" ? "yes" : "no"; n.NTPSynchronized = n.NTP; timeState = n })
+            }
+            if (cmd[1] === "set-time") {
+                if (timeState.NTP === "yes")
+                    return finish(proc, 1, "", "Failed to set time: Automatic time synchronization is enabled\n")
+                return finish(proc, 0, "")
+            }
+            return finish(proc, 1, "", "Unknown command verb " + cmd[1] + ".\n")
+        } else if (cmd[0] === "env" && String(cmd[1]).indexOf("TZ=") === 0 && cmd[2] === "date") {
+            const zone = String(cmd[1]).slice(3)
+            return finish(proc, 0, (zoneOffsets[zone] || "+0000") + "\n")
+        } else if (cmd[0] === "find" && cmd.indexOf("-maxdepth") >= 0 && cmd[cmd.indexOf("-maxdepth") + 1] === "0") {
+            // Which of the given folders exist (`findDirs`); missing ones are an error.
+            const asked = cmd.slice(2, cmd.indexOf("-maxdepth"))
+            const there = asked.filter(p => findDirs.indexOf(p) >= 0)
+            finish(proc, there.length === asked.length ? 0 : 1, there.map(p => p + "\n").join(""),
+                   asked.filter(p => findDirs.indexOf(p) < 0).map(p => "find: '" + p + "': No such file or directory\n").join(""))
         } else if (cmd[0] === "find") {
-            finish(proc, findExit, findOutput, findExit !== 0 ? "find: '" + cmd[1] + "': No such file or directory\n" : "")
+            finish(proc, findExit, findOutput, findExit !== 0 ? "find: '" + cmd[2] + "': No such file or directory\n" : "")
         } else if (cmd[0] === "pgrep" && cmd[1] === "-l") {
             finish(proc, wallpaperTools.length > 0 ? 0 : 1, wallpaperTools.map((n, i) => (100 + i) + " " + n).join("\n") + "\n")
         } else if (cmd[0] === "pkill" && cmd[1] === "-x") {
             const was = wallpaperTools.length
             wallpaperTools = wallpaperTools.filter(n => n !== cmd[2])
             finish(proc, wallpaperTools.length < was ? 0 : 1, "")
+        } else if (cmd[0] === "notify-send") {
+            finish(proc, notifyInstalled ? 0 : 127, "", notifyInstalled ? "" : "execvp: No such file or directory\n")
+        } else if (cmd[0] === "pgrep" && cmd[2] === "hypridle") {
+            finish(proc, hypridleRunning ? 0 : 1, hypridleRunning ? "777\n" : "")
         } else if (cmd[0] === "pgrep" && cmd[2] === "hyprsunset") {
             finish(proc, sunsetRunning ? 0 : 1, sunsetRunning ? "4242\n" : "")
         } else if (cmd[0] === "hyprctl" && cmd[1] === "hyprsunset") {

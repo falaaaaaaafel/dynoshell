@@ -20,6 +20,8 @@ Item {
     required property var powerManager
     required property var inputManager
     required property var weatherManager
+    // World clocks' offsets for the calendar (TimeDateManager), or null.
+    property var timeDateManager: null
     required property var controlCentreService
     required property var panelWindow
     required property var notificationManager
@@ -808,7 +810,8 @@ Item {
 
     SystemClock {
         id: systemClock
-        precision: SystemClock.Minutes
+        // Every second only when the Island shows seconds.
+        precision: root.settings.clockShowSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     // =================================

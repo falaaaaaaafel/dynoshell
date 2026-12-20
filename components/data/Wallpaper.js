@@ -69,26 +69,58 @@ function fileName(path) {
     return p.slice(p.lastIndexOf("/") + 1)
 }
 
-// What `find` printed (one path per line) -> the pictures, by name.
-function parseList(output) {
+// The most pictures read from one folder (the grid shows a page at a time).
+var MAX_PICTURES = 2000
+
+// How deep `find` looks: the folder and up to 3 levels of folders inside it.
+var MAX_DEPTH = 4
+
+// What `find` printed (one path per line) -> the pictures, by path inside the
+// folder (so the pictures of one subfolder stay together). Pictures inside a
+// hidden folder (".thumbnails", ".cache") are left out.
+function parseList(output, folder) {
+    var base = cleanPath(folder)
     var seen = {}
     var out = []
     var lines = String(output || "").split("\n")
 
-    for (var i = 0; i < lines.length; ++i) {
+    for (var i = 0; i < lines.length && out.length < MAX_PICTURES; ++i) {
         var p = cleanPath(lines[i])
 
-        if (p !== "" && isImage(p) && !seen[p]) {
-            seen[p] = true
-            out.push(p)
-        }
+        if (p === "" || !isImage(p) || seen[p])
+            continue
+
+        var inside = base !== "" && p.indexOf(base + "/") === 0 ? p.slice(base.length + 1) : fileName(p)
+        if (/(^|\/)\./.test(inside))
+            continue
+
+        seen[p] = true
+        out.push(p)
     }
 
-    out.sort(function (a, b) { return fileName(a).toLowerCase().localeCompare(fileName(b).toLowerCase()) || a.localeCompare(b) })
+    function key(path) {
+        return (base !== "" && path.indexOf(base + "/") === 0 ? path.slice(base.length + 1) : fileName(path)).toLowerCase()
+    }
+
+    out.sort(function (a, b) { return key(a).localeCompare(key(b)) || a.localeCompare(b) })
     return out
 }
 
-// Lists the pictures directly in `folder` (not in folders inside it).
+// Where a picture is inside the folder: "" directly in it, else "nature/".
+function subfolder(path, folder) {
+    var base = cleanPath(folder)
+    var p = String(path || "")
+
+    if (base === "" || p.indexOf(base + "/") !== 0)
+        return ""
+
+    var inside = p.slice(base.length + 1)
+    var cut = inside.lastIndexOf("/")
+    return cut > 0 ? inside.slice(0, cut + 1) : ""
+}
+
+// Lists the pictures in `folder` and its folders (up to MAX_DEPTH), following
+// links to pictures and folders kept elsewhere.
 function listCommand(folder) {
     var f = cleanPath(folder)
 
@@ -102,7 +134,68 @@ function listCommand(folder) {
         names.push("-iname", "*." + EXTENSIONS[i])
     }
 
-    return ["find", f + "/", "-maxdepth", "1", "-type", "f", "("].concat(names).concat([")"])
+    return ["find", "-L", f + "/", "-maxdepth", String(MAX_DEPTH), "-type", "f", "("].concat(names).concat([")"])
+}
+
+// The Pictures folder of ~/.config/user-dirs.dirs (it has the language's
+// name, for example ~/Gambar or ~/Bilder), or "".
+function picturesDir(userDirsText, home) {
+    var m = /^\s*XDG_PICTURES_DIR\s*=\s*"([^"\n]*)"/m.exec(String(userDirsText || ""))
+
+    if (!m)
+        return ""
+
+    var p = m[1].replace(/^\$HOME(?=\/|$)/, String(home || ""))
+    p = cleanPath(p)
+    return p === cleanPath(home) ? "" : p
+}
+
+// The usual wallpaper folders, most likely first.
+function folderGuesses(home, pictures) {
+    var h = cleanPath(home)
+
+    if (h === "" || h === "/")
+        return []
+
+    var bases = []
+    if (cleanPath(pictures) !== "")
+        bases.push(cleanPath(pictures))
+    bases.push(h + "/Pictures")
+
+    var out = []
+    function add(p) { if (cleanPath(p) !== "" && out.indexOf(p) < 0) out.push(p) }
+
+    bases.forEach(function (b) { ["Wallpapers", "wallpapers", "Wallpaper", "wallpaper", "Backgrounds", "backgrounds"].forEach(function (n) { add(b + "/" + n) }) })
+    ;["Wallpapers", "wallpapers", "Wallpaper", "wallpaper", ".local/share/wallpapers", ".local/share/backgrounds"].forEach(function (n) { add(h + "/" + n) })
+    bases.forEach(add)
+    return out
+}
+
+// Which of the guesses exist (one `find`; missing ones only print an error).
+function guessCommand(guesses) {
+    var list = (guesses || []).filter(function (p) { return cleanPath(p) !== "" })
+    return list.length === 0 ? [] : ["find", "-L"].concat(list).concat(["-maxdepth", "0", "-type", "d"])
+}
+
+// The first guess that `find` printed, or "".
+function chooseFolder(output, guesses) {
+    var found = String(output || "").split("\n").map(cleanPath)
+
+    for (var i = 0; i < (guesses || []).length; ++i) {
+        if (found.indexOf(cleanPath(guesses[i])) >= 0)
+            return cleanPath(guesses[i])
+    }
+    return ""
+}
+
+// "/home/me/Pictures/Wallpapers" -> "~/Pictures/Wallpapers".
+function tildePath(path, home) {
+    var p = String(path || "")
+    var h = cleanPath(home)
+
+    if (h !== "" && h !== "/" && (p === h || p.indexOf(h + "/") === 0))
+        return "~" + p.slice(h.length)
+    return p
 }
 
 // The slideshow's next picture after `current` (the first when unknown).

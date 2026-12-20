@@ -22,7 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 11
+EXPECTED_CHECKS = 13
 # Warnings the failure steps cause on purpose; each must appear exactly once.
 EXPECTED_WARNINGS = ("[Wallpaper] The picture could not be loaded", "QML Image: Error decoding: file://")
 
