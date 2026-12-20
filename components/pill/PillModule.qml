@@ -26,6 +26,13 @@ Item {
     property bool microphoneInUse: false
     property bool screenRecording: false
 
+    // Workspaces that hold a window (WorkspaceManager.items / shown).
+    property var workspaceItems: []
+    property bool workspacesShown: false
+
+    signal workspaceRequested(int workspaceId)
+
+    readonly property alias workspaceIndicator: workspaceIndicator
     readonly property alias microphoneDot: microphoneDot
     readonly property alias recordingDot: recordingDot
 
@@ -162,6 +169,17 @@ Item {
 
             onActivated: (requestedId) =>
                 root.moduleRequested(requestedId)
+        }
+
+        // Workspaces with windows, between the logo and the clock.
+        WorkspaceIndicator {
+            id: workspaceIndicator
+
+            settings: root.settings
+            items: root.workspaceItems
+            shown: root.workspacesShown
+
+            onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
         }
 
         // Clock and date open Calendar & Clock.

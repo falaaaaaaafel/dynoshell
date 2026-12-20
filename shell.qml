@@ -589,6 +589,12 @@ PanelWindow {
         microphoneInUse: privacyBackend.microphoneInUse
         screenRecording: quickToggleBackend.recordingActive
 
+        // Workspaces in the pill module; the badge after a switch.
+        workspaceItems: workspaceBackend.items
+        workspacesShown: workspaceBackend.shown
+        workspaceBadge: workspaceBackend.badge
+        onWorkspaceRequested: workspaceId => workspaceBackend.activate(workspaceId)
+
         // Connect Calendar state.
         calendarPopupOpen:
             panel.activePopup === "calendar-clock"
@@ -1212,6 +1218,14 @@ PanelWindow {
 
     PrivacyManager {
         id: privacyBackend
+    }
+
+    // =================================
+    // HYPRLAND WORKSPACES
+    // =================================
+
+    WorkspaceManager {
+        id: workspaceBackend
     }
 
     // =================================

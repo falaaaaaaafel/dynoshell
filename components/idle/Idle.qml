@@ -18,6 +18,12 @@ Item {
     // Charging state shown next to the clock: "charging", "plugged" or "".
     property string chargeMode: ""
 
+    // The number of the workspace just switched to ("" none): the surface is a
+    // circle then and shows only this.
+    property string badgeText: ""
+
+    readonly property alias badgeItem: badge
+
     // Privacy dots (microphone in use, screen recording).
     property bool microphoneInUse: false
     property bool screenRecording: false
@@ -126,7 +132,7 @@ Item {
         timeSource: root.timeSource
         surfaceProgress: root.surfaceProgress
 
-        opacity: root.transientMode === "" ? 1 : 0
+        opacity: root.transientMode === "" && root.badgeText === "" ? 1 : 0
 
         Behavior on opacity {
             enabled: root.settings.motion.global.motionEnabled
@@ -164,7 +170,7 @@ Item {
         width: Math.max(0, root.surfaceWidth - root.transientInset * 2)
         height: root.settings.pillHeight
 
-        opacity: root.transientMode === "hud" ? 1 : 0
+        opacity: root.transientMode === "hud" && root.badgeText === "" ? 1 : 0
 
         Behavior on opacity {
             enabled: root.settings.motion.global.motionEnabled
@@ -180,6 +186,44 @@ Item {
             hud: root.liveState.hud
         }
     }
+
+    // =================================
+    // WORKSPACE BADGE
+    // =================================
+
+    Text {
+        id: badge
+
+        // The last number stays while it fades out.
+        property string shownText: ""
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.settings.hoverAreaPaddingY + (root.surfaceHeight - height) / 2
+
+        textFormat: Text.PlainText
+        text: badge.shownText
+
+        color: root.settings.idleColors.clockColor
+        font.family: root.settings.fontFamily
+        font.pixelSize: Math.round(root.settings.pillHeight * 0.62)
+        font.weight: Font.DemiBold
+
+        opacity: root.badgeText !== "" ? 1 : 0
+        scale: root.badgeText !== "" ? 1 : 0.6
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        Behavior on scale {
+            enabled: root.settings.motion.global.motionEnabled
+            NumberAnimation { duration: 260; easing.type: Easing.OutBack }
+        }
+    }
+
+    onBadgeTextChanged: if (root.badgeText !== "") badge.shownText = root.badgeText
 
     // =================================
     // DYNAMIC HOVER REGION
