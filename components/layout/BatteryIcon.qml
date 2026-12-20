@@ -1,7 +1,7 @@
 import QtQuick
 
-// Battery glyph: one rounded body with a small nub on the right, a level fill
-// that is cut straight at the percentage, and the number inside in one colour
+// Battery glyph: a short rounded body and, after a small gap, a separate
+// terminal (nub) on the right; a level fill cut straight at the percentage, and the number inside in one colour
 // (dark on a light fill, light on a dark fill).
 //
 //   normal      fill follows `tintColor` (white on a dark Island, black on a light one)
@@ -10,7 +10,7 @@ import QtQuick
 //   <= 20 %     red fill
 //
 // The size is driven by `height`; the width keeps the proportions of the
-// design (97.5 : 46). Colours are the ones of the battery mockup, in a dark
+// design (88 : 46): body 80, gap 3, terminal 5. Colours are the ones of the battery mockup, in a dark
 // and a light set; the set follows the brightness of `tintColor`.
 Item {
     id: root
@@ -65,56 +65,43 @@ Item {
     readonly property real unit: height / 46
 
     implicitHeight: 14
-    implicitWidth: Math.round(height * 97.5 / 46)
+    implicitWidth: Math.round(height * 88 / 46)
 
-    readonly property real bodyWidth: 92 * unit
-    readonly property real bodyRadius: 16 * unit
+    readonly property real bodyWidth: 80 * unit
+    readonly property real bodyRadius: 15 * unit
+    readonly property real terminalGap: 3 * unit
+    readonly property real terminalWidth: 5 * unit
+    readonly property real terminalHeight: 16 * unit
 
-    // The outline of the battery in one colour: body and nub.
-    component Silhouette: Item {
-        property color color
+    // The terminal is filled only when the battery is full.
+    readonly property bool terminalFilled: root.available && root.percent >= 100
 
-        width: root.width
+    // The body, in the track colour.
+    Rectangle {
+        width: root.bodyWidth
         height: root.height
+
+        radius: root.bodyRadius
+        color: root.trackColor
+
+        antialiasing: true
+    }
+
+    // The fill: the body cut at the level.
+    Item {
+        width: root.available ? root.bodyWidth * root.level : 0
+        height: root.height
+
+        clip: true
 
         Rectangle {
             width: root.bodyWidth
             height: root.height
 
             radius: root.bodyRadius
-            color: parent.color
-
-            antialiasing: true
-        }
-
-        Rectangle {
-            // Starts inside the body so that the two are one shape.
-            x: root.bodyWidth - 4 * root.unit
-            y: 18 * root.unit
-
-            width: 9.5 * root.unit
-            height: 10 * root.unit
-
-            radius: 5 * root.unit
-            color: parent.color
-
-            antialiasing: true
-        }
-    }
-
-    Silhouette {
-        color: root.trackColor
-    }
-
-    // The fill is the same shape cut at the level.
-    Item {
-        width: root.available ? root.width * root.level : 0
-        height: root.height
-
-        clip: true
-
-        Silhouette {
             color: root.fillColor
+
+            antialiasing: true
         }
 
         Behavior on width {
@@ -127,14 +114,38 @@ Item {
         }
     }
 
+    // The terminal: separate from the body, rounded on the outer side.
+    Rectangle {
+        id: terminal
+
+        x: root.bodyWidth + root.terminalGap
+        y: (root.height - height) / 2
+
+        width: root.terminalWidth
+        height: root.terminalHeight
+
+        topRightRadius: width
+        bottomRightRadius: width
+        topLeftRadius: width * 0.3
+        bottomLeftRadius: width * 0.3
+
+        color: root.terminalFilled ? root.fillColor : root.trackColor
+
+        antialiasing: true
+    }
+
+    readonly property real boltGap: 1.5 * unit
+    readonly property real groupWidth: number.width
+        + (root.charging && root.available ? root.boltGap + bolt.width : 0)
+
     // Number (with a bolt after it while charging).
     Text {
         id: number
 
         visible: root.showPercent && root.available
 
-        // Centre of the number: the middle of the body, or further left when a bolt follows.
-        x: (root.charging ? 38.5 : 46) * root.unit - width / 2
+        // The number (and the bolt after it) is centred in the body.
+        x: Math.round(root.bodyWidth / 2 - root.groupWidth / 2)
         y: (root.height - height) / 2 - root.height * 0.01
 
         text: root.percent
@@ -153,8 +164,10 @@ Item {
 
         visible: root.charging && root.available
 
-        // After the number (1, 2 or 3 digits), or centred when there is no number.
-        x: (root.showPercent ? [52, 59, 67.5][Math.max(0, Math.min(2, String(root.percent).length - 1))] : 46 - 6.2) * root.unit
+        // After the number, or centred in the body when there is no number.
+        x: number.visible
+            ? number.x + number.width + root.boltGap
+            : root.bodyWidth / 2 - width / 2
         y: 12.5 * root.unit
 
         width: 12.4 * root.unit

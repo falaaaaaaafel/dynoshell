@@ -1,5 +1,6 @@
 
 import QtQuick
+import "../layout"
 
 Item {
     id: root
@@ -191,26 +192,34 @@ Item {
     // WORKSPACE BADGE
     // =================================
 
-    Text {
+    // A square over the circle; the number is centred by its glyphs.
+    Item {
         id: badge
 
         // The last number stays while it fades out.
         property string shownText: ""
+        readonly property string text: badge.shownText
+        readonly property alias glyph: glyph
 
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.settings.hoverAreaPaddingY + (root.surfaceHeight - height) / 2
-
-        textFormat: Text.PlainText
-        text: badge.shownText
-
-        color: root.settings.idleColors.clockColor
-        font.family: root.settings.fontFamily
-        font.pixelSize: Math.round(root.settings.pillHeight * 0.62)
-        font.weight: Font.DemiBold
+        y: root.settings.hoverAreaPaddingY
+        width: root.surfaceHeight
+        height: root.surfaceHeight
 
         opacity: root.badgeText !== "" ? 1 : 0
         scale: root.badgeText !== "" ? 1 : 0.6
         visible: opacity > 0.01
+
+        CentredGlyphText {
+            id: glyph
+
+            text: badge.shownText
+
+            color: root.settings.idleColors.clockColor
+            font.family: root.settings.fontFamily
+            font.pixelSize: Math.round(root.settings.pillHeight * 0.5)
+            font.weight: Font.DemiBold
+        }
 
         Behavior on opacity {
             enabled: root.settings.motion.global.motionEnabled

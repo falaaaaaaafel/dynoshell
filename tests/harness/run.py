@@ -284,8 +284,16 @@ def workspace_problems(steps: list[dict]) -> list[str]:
                 found.append(f"step '{label}': the focused workspace is not wider than the dots ({widths})")
         surf = step["surface"]
         settled = not step["moduleOpen"] and step["activePopup"] == ""
+        for off in w["capsuleInkOff"]:
+            if abs(off[0]) > 1 or abs(off[1]) > 1:
+                found.append(f"step '{label}': the number is {off} px off the centre of its capsule")
         if w["badge"] and settled:
             size = w["badgeSize"]
+            if size != w["pillHeight"]:
+                found.append(f"step '{label}': badge circle is {size} px, expected the resting island height {w['pillHeight']}")
+            off = w["badgeInkOff"]
+            if abs(off[0]) > 1 or abs(off[1]) > 1:
+                found.append(f"step '{label}': the badge number is {off} px off the centre of the circle")
             if abs(surf["w"] - size) > 1 or abs(surf["h"] - size) > 1 or abs(surf["r"] - size / 2) > 1:
                 found.append(f"step '{label}': badge surface {surf['w']}x{surf['h']} r{surf['r']}, expected a circle of {size}")
             if w["badgeOpacity"] < 0.99 or w["badgeText"] != w["badge"] or w["contentOpacity"] > 0.01:

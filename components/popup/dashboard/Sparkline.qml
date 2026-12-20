@@ -16,6 +16,11 @@ Canvas {
 
     property int pointCount: 30
 
+    // Radius of the card's bottom corners when the chart sits on the card's
+    // bottom edge: the drawing is cut to the same rounded shape (anti-aliased,
+    // inside this one paint, so no extra layer).
+    property real bottomRadius: 0
+
     readonly property real scaleMax: {
         if (root.maxValue > 0)
             return root.maxValue
@@ -31,6 +36,7 @@ Canvas {
     onFillColorChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
+    onBottomRadiusChanged: requestPaint()
 
     onPaint: {
         const ctx = getContext("2d")
@@ -44,16 +50,37 @@ Canvas {
         const startX = width - (data.length - 1) * step
         const inset = 2
 
-        function yOf(v) {
-            const f = Math.max(0, Math.min(1, v / root.scaleMax))
-            return height - inset - f * (height - inset * 2)
+        // Lowest y inside the card at x: the bottom edge, curved up in the
+        // rounded corners. The fill and the line are kept above it, so the
+        // chart follows the card's corners with anti-aliased edges (a clip
+        // path would be jagged in Canvas).
+        const r = Math.min(root.bottomRadius, width / 2, height)
+        function edgeY(x) {
+            const dx = x < r ? r - x : (x > width - r ? x - (width - r) : 0)
+            if (dx <= 0)
+                return height
+            return height - r + Math.sqrt(Math.max(0, r * r - dx * dx))
         }
 
+        function yOf(v, x) {
+            const f = Math.max(0, Math.min(1, v / root.scaleMax))
+            return Math.min(height - inset - f * (height - inset * 2), edgeY(x) - 1.5)
+        }
+
+        const endX = startX + (data.length - 1) * step
+
         ctx.beginPath()
-        ctx.moveTo(startX, height)
-        for (let i = 0; i < data.length; ++i)
-            ctx.lineTo(startX + i * step, yOf(data[i]))
-        ctx.lineTo(startX + (data.length - 1) * step, height)
+        for (let i = 0; i < data.length; ++i) {
+            const x = startX + i * step
+            if (i === 0)
+                ctx.moveTo(x, yOf(data[i], x))
+            else
+                ctx.lineTo(x, yOf(data[i], x))
+        }
+        // Back along the bottom edge, one pixel at a time in the corners.
+        for (let bx = endX; bx > startX; bx -= (r > 0 && (bx <= r + 1 || bx >= width - r - 1)) ? 1 : Math.max(1, bx - Math.max(startX, r + 1)))
+            ctx.lineTo(bx, edgeY(bx))
+        ctx.lineTo(startX, edgeY(startX))
         ctx.closePath()
         // The fill fades from the colour at the top of the chart to nothing.
         const gradient = ctx.createLinearGradient(0, 0, 0, height)
@@ -65,7 +92,7 @@ Canvas {
         ctx.beginPath()
         for (let j = 0; j < data.length; ++j) {
             const x = startX + j * step
-            const y = yOf(data[j])
+            const y = yOf(data[j], x)
             if (j === 0)
                 ctx.moveTo(x, y)
             else
@@ -76,5 +103,6 @@ Canvas {
         ctx.lineCap = "round"
         ctx.strokeStyle = root.lineColor
         ctx.stroke()
+
     }
 }

@@ -35,6 +35,7 @@ Rectangle {
         anchors.bottom: parent.bottom
 
         height: parent.height * 0.5
+        bottomRadius: root.radius
 
         values: root.history2
         maxValue: root.maxValue
@@ -50,6 +51,7 @@ Rectangle {
         anchors.bottom: parent.bottom
 
         height: parent.height * 0.5
+        bottomRadius: root.radius
 
         values: root.history
         maxValue: root.maxValue

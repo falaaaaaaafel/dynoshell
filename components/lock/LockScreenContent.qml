@@ -716,9 +716,11 @@ Item {
 
             radius: islandPill.radius
             color: "white"
+            antialiasing: true
 
             visible: false
             layer.enabled: true
+            layer.smooth: true
         }
 
         LockPadlock {

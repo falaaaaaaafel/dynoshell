@@ -34,4 +34,8 @@ Rectangle {
     // =================================
 
     radius: controller.surfaceCornerRadius
+
+    // Smooth rounded edges while the radius changes in the morph (vertex
+    // anti-aliasing: no extra pass).
+    antialiasing: true
 }

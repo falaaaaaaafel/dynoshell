@@ -47,8 +47,9 @@ Item {
     readonly property bool workspaceBadgeShown:
         workspaceBadge !== "" && !moduleOpen
 
+    // The circle is as tall as the resting island (not the hovered one).
     readonly property real workspaceBadgeSize:
-        Math.round(settings.pillHeight * 1.25)
+        Math.round(settings.pillHeight)
 
     // "hud" while a level change is shown, otherwise "".
     readonly property string idleTransientMode:

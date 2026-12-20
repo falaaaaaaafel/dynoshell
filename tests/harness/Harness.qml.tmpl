@@ -263,7 +263,21 @@ PREFS_PROPS
                  entryWidths: entries.map(e => r2(e.width)),
                  badgeSize: island.workspaceBadgeSize, badgeOpacity: r2(island.idleContentItem.parent.badgeItem.opacity),
                  badgeText: island.idleContentItem.parent.badgeItem.text,
-                 contentOpacity: r2(island.idleContentItem.opacity) }
+                 contentOpacity: r2(island.idleContentItem.opacity),
+                 pillHeight: island.settings.pillHeight,
+                 badgeInkOff: inkOffset(island.idleContentItem.parent.badgeItem.glyph),
+                 capsuleInkOff: entries.filter(e => e.active).map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))) }
+    }
+
+    // How far the ink centre of a CentredGlyphText is from the centre of the
+    // item it fills, in window pixels: [dx, dy].
+    function inkOffset(g) {
+        if (!g || g.label.text === "")
+            return [0, 0]
+        const r = g.inkRect
+        const ink = g.label.mapToItem(stage, r.x + r.width / 2, g.label.baselineOffset + r.y + r.height / 2)
+        const box = g.mapToItem(stage, g.width / 2, g.height / 2)
+        return [r2(ink.x - box.x), r2(ink.y - box.y)]
     }
 
     property bool micOn: false
