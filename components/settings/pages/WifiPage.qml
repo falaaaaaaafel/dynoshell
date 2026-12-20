@@ -156,6 +156,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Connection"
+        icon: "wifi"
     }
 
     Text {
@@ -179,6 +180,7 @@ Column {
         visible: root.adapterPresent
 
         title: "Wi-Fi"
+        icon: "wifi"
         description: root.hardwareOn
             ? "Turn the wireless radio on or off."
             : "Switched off by a hardware switch or a key on this computer. Switch it on there first."
@@ -197,6 +199,7 @@ Column {
         visible: root.adapterPresent && root.connectivityManager.wifiAutoconnectSupported === true
 
         title: "Connect automatically"
+        icon: "repeat"
         description: "Join a saved network by itself when it is in range."
 
         value: root.hasService && root.connectivityManager.wifiAutoconnect === true
@@ -210,6 +213,7 @@ Column {
         visible: root.radioOn
 
         label: "Scan for networks"
+        icon: "search"
         enabled: !root.scanning
 
         onClicked: root.startScan()
@@ -234,6 +238,7 @@ Column {
         settings: root.settings
         visible: root.connectedNames.length > 0
         heading: "Connected network"
+        icon: "check"
     }
 
     Column {
@@ -267,6 +272,7 @@ Column {
         settings: root.settings
         visible: root.savedNames.length > 0
         heading: "Saved networks"
+        icon: "lock"
         description: "Networks you have joined before."
     }
 
@@ -301,6 +307,7 @@ Column {
         settings: root.settings
         visible: root.radioOn
         heading: "Available networks"
+        icon: "wifi"
     }
 
     Text {
@@ -362,6 +369,7 @@ Column {
         settings: root.settings
         visible: root.adapterPresent
         heading: "Adapter"
+        icon: "system"
     }
 
     SettingsInfoRow {
@@ -369,6 +377,7 @@ Column {
         visible: root.adapterPresent
 
         label: "Adapter name"
+        icon: "wifi"
         value: root.adapterPresent ? root.connectivityManager.wifiAdapterName : ""
     }
 
@@ -377,6 +386,7 @@ Column {
         visible: root.adapterPresent
 
         label: "Hardware address"
+        icon: "system"
         value: root.adapterPresent ? root.connectivityManager.wifiAdapterAddress : ""
     }
 
@@ -400,6 +410,7 @@ Column {
         settings: root.settings
         visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
         heading: "Join a hidden network"
+        icon: "eye"
         description: "For a network that does not show its name in the list."
     }
 
@@ -421,6 +432,7 @@ Column {
         settings: root.settings
         visible: root.hasDetails && root.adapterPresent && root.detailsManager.available
         heading: "Personal hotspot"
+        icon: "network"
         description: "Let other devices join a Wi-Fi network made by this computer."
     }
 

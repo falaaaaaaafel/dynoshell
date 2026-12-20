@@ -33,7 +33,27 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   lines between them, group headings are bolder, and the page title and its one-line description are centred in a
   header above the page. New keyboard shortcuts: Ctrl+F jumps to the search box, Ctrl+Page Down / Ctrl+Tab opens the
   next page in the sidebar and Ctrl+Page Up / Ctrl+Shift+Tab the previous one. Every page starts at the top.
+- Settings > Sound & Display can now choose the **output device** (speakers, headphones, a monitor) and the **input
+  device** (microphone) from dropdowns, set the **microphone volume** and **mute the microphone**, and shows an
+  **Apps** list with a volume slider and a mute button for every app that is playing sound. It uses `pactl`
+  (PipeWire's pipewire-pulse or PulseAudio 16 and newer), only while the page is open, and follows its events instead
+  of polling. With an older `pactl`, or none, the page says why.
+
 ### Changed
+- Settings controls:
+  - long lists of choices are now **dropdown menus** instead of a row or grid of buttons: the operating system logo
+    (with each logo in the list), Add a layout, Caps Lock key, Compose key, Switch layout with, wind speed and the
+    other choices with more than three options. The list opens over the page, scrolls with soft fading edges when it
+    is long, and works with the keyboard (Up/Down change the value; in the open list Enter picks and Escape closes
+    it without closing Settings).
+  - advanced settings are folded into **groups that open with a click** (Island > Fine-tuning, Shadows > Shape and
+    position, Mouse & Touchpad > More touchpad options). Searching for a setting inside a folded group opens it.
+  - keyboard layouts are reordered by **dragging the grip** (the dotted handle) or with **up and down arrow buttons**,
+    instead of a menu with Move up / Move down; the other rows slide apart to show where a dragged layout will land,
+    and a remove button sits next to the arrows. A drag is written in one change.
+  - many more icons: almost every row has a small coloured icon tile, group headings and buttons have icons, short
+    choices show an icon in each button (Dark/Light, motion presets), and the chosen accent colour has a check mark.
+    The look of the window is otherwise unchanged.
 - Workspaces: the number in the pill module is smaller, and the circle the island turns into when you switch is as
   tall as the resting island (it was a quarter taller). Both numbers are centred by the shape of the digits, not by the
   font's line box, so they sit in the middle with any font.

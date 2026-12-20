@@ -51,7 +51,8 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Layouts"
-        description: "The first layout is the one the keyboard starts with."
+        description: "The first layout is the one the keyboard starts with. Drag a layout by its grip, or use the arrows, to change the order."
+        icon: "keyboard"
     }
 
     Text {
@@ -68,82 +69,54 @@ Column {
         font.pixelSize: 11
     }
 
-    Repeater {
-        model: root.layouts
+    // Drag a layout by its grip, or use the arrows, to change the order.
+    SettingsReorderList {
+        visible: root.hasLayouts && root.layouts.length > 0
+        settings: root.settings
+        width: root.width
 
-        delegate: SettingsListRow {
-            required property var modelData
-            required property int index
+        busy: root.layoutsBusy
 
-            settings: root.settings
-            width: root.width
+        items: root.layouts.map((code, index) => {
+            const notes = []
 
-            title: root.inputManager.layoutTitle(modelData)
-            subtitle:
-                modelData === root.layouts[root.inputManager.activeLayoutIndex]
-                ? "In use now"
-                : ""
+            if (index === 0)
+                notes.push("Starts with the keyboard")
 
-            actions: {
-                const list = []
+            if (code === root.layouts[root.inputManager.activeLayoutIndex])
+                notes.push("In use now")
 
-                if (index > 0)
-                    list.push({ id: "up", label: "Move up" })
-
-                if (index < root.layouts.length - 1)
-                    list.push({ id: "down", label: "Move down" })
-
-                if (root.layouts.length > 1)
-                    list.push({ id: "remove", label: "Remove", danger: true })
-
-                return list
+            return {
+                key: code,
+                title: root.inputManager.layoutTitle(code),
+                subtitle: notes.join(" · "),
+                icon: "keyboard"
             }
+        })
 
-            enabled: !root.layoutsBusy
-
-            onActionTriggered: actionId => {
-                if (actionId === "up")
-                    root.inputManager.moveKeyboardLayout(modelData, -1)
-                else if (actionId === "down")
-                    root.inputManager.moveKeyboardLayout(modelData, 1)
-                else if (actionId === "remove")
-                    root.inputManager.removeKeyboardLayout(modelData)
-            }
-        }
+        onMoveRequested: (code, toIndex) =>
+            root.inputManager.moveKeyboardLayoutTo(code, toIndex)
+        onRemoveRequested: code =>
+            root.inputManager.removeKeyboardLayout(code)
     }
 
-    Text {
+    // Dozens of layouts can be added: a dropdown, not a wall of buttons.
+    // Picking one adds it at the end of the list.
+    SettingsDropdown {
         visible: root.hasLayouts && root.addable.length > 0
+        settings: root.settings
 
-        textFormat: Text.PlainText
-        text: "Add a layout"
+        title: "Add a layout"
+        description: "Pick a layout to add it at the end of the list."
+        icon: "keyboard"
+        placeholder: "Choose a layout"
 
-        color: root.settings.popupColors.common.text
+        enabled: !root.layoutsBusy
 
-        font.family: root.settings.fontFamily
-        font.pixelSize: 12
-        font.weight: Font.Medium
-    }
+        options: root.addable.map(item => ({ value: item.code, label: item.name }))
+        value: ""
 
-    Flow {
-        visible: root.hasLayouts
-
-        width: parent.width
-        spacing: 6
-
-        Repeater {
-            model: root.addable
-
-            delegate: SettingsButton {
-                required property var modelData
-
-                settings: root.settings
-                label: modelData.name
-                enabled: !root.layoutsBusy
-
-                onClicked: root.inputManager.addKeyboardLayout(modelData.code)
-            }
-        }
+        onValueEdited: code => root.inputManager.addKeyboardLayout(code)
     }
 
     Text {
@@ -167,6 +140,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Typing"
+        icon: "text"
         description: "Only what you change here is sent to Hyprland. Everything else stays as your hyprland.lua says."
     }
 
@@ -175,6 +149,7 @@ Column {
         settings: root.settings
 
         title: "Repeat rate"
+        icon: "repeat"
         description: "How many characters per second appear while a key is held."
 
         value: root.effective.repeatRate !== undefined ? root.effective.repeatRate : 25
@@ -192,6 +167,7 @@ Column {
         settings: root.settings
 
         title: "Repeat delay"
+        icon: "timer"
         description: "How long a key is held before it starts repeating."
 
         value: root.effective.repeatDelay !== undefined ? root.effective.repeatDelay : 600
@@ -209,6 +185,7 @@ Column {
         settings: root.settings
 
         title: "Num Lock at start"
+        icon: "keyboard"
         description: "Turn Num Lock on when the keyboard starts."
 
         value: root.effective.numlock === true
@@ -222,7 +199,7 @@ Column {
         settings: root.settings
 
         title: "Caps Lock key"
-
+        icon: "keyboard"
         options: [
             { value: "normal", label: "Caps Lock" },
             { value: "escape", label: "Escape" },
@@ -240,7 +217,7 @@ Column {
         settings: root.settings
 
         title: "Compose key"
-
+        icon: "text"
         options: [
             { value: "off", label: "Off" },
             { value: "ralt", label: "Right Alt" },
@@ -258,7 +235,7 @@ Column {
         settings: root.settings
 
         title: "Switch layout with"
-
+        icon: "swap"
         options: [
             { value: "off", label: "No shortcut" },
             { value: "altshift", label: "Alt + Shift" },
@@ -294,6 +271,7 @@ Column {
         settings: root.settings
 
         label: "Reset typing options"
+        icon: "reset"
         danger: true
 
         onClicked: root.inputOptionsManager.resetOptions(root.ownedOptions)
@@ -319,6 +297,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Shortcuts"
+        icon: "keyboard"
     }
 
     Text {

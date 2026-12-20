@@ -10,6 +10,9 @@ Item {
     required property real maximum
 
     property string description: ""
+
+    // Optional Settings icon name, shown in a tile before the title.
+    property string icon: ""
     property string unit: ""
     property real stepSize: 1
     property int decimals: 0
@@ -17,7 +20,7 @@ Item {
     signal valueEdited(real nextValue)
 
     width: parent ? parent.width : 360
-    implicitHeight: controls.implicitHeight
+    implicitHeight: Math.max(controls.implicitHeight, iconTile.visible ? iconTile.height : 0)
     height: implicitHeight
 
     // Dimmed while the setting has no effect (the page turns it off).
@@ -66,10 +69,18 @@ Item {
         )
     }
 
+    SettingsRowIcon {
+        id: iconTile
+
+        settings: root.settings
+        icon: root.icon
+    }
+
     Column {
         id: controls
 
-        width: parent.width
+        x: iconTile.visible ? iconTile.width + 12 : 0
+        width: parent.width - x
         spacing: 4
 
         Item {

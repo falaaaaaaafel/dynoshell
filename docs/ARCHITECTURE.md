@@ -13,7 +13,7 @@ as [TESTING.md](TESTING.md) says.
 - **one** instance of every shared service (`PowerManager`, `InputManager`, `SystemInfoManager`,
   `CommandManager`, `ApplicationManager`, `ConnectivityManager`, `MediaManager`, `SystemActionsManager`,
   `NotificationManager`, `QuickToggleManager`, `ControlCentreManager`, `ConfigManager`, `KeybindingsManager`,
-  `IdleTransientManager`, `PrivacyManager`, `WorkspaceManager`),
+  `IdleTransientManager`, `PrivacyManager`, `WorkspaceManager`, `AudioDevicesManager`),
 - the persisted preferences (`FileView` + `JsonAdapter` writing `settings.json`),
 - `panel.activePopup`: a single string naming the open popup, which is why at most one popup is open at a time.
 
@@ -76,6 +76,7 @@ visual component starts a process.
 | `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload |
 | `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
 | `PrivacyManager` | Microphone-in-use flag for the red privacy dot: follows `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then reads `pactl list short sources` and `source-outputs` (`PrivacyIndicators.js`, monitor sources ignored); never polls. The orange recording dot comes from `QuickToggleManager.recordingActive` |
+| `AudioDevicesManager` | Output and input devices, the microphone's level and mute and each app's volume for Settings > Sound & Display. Runs only while that page is open: `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then one read of `pactl --format=json info`, `list sinks`, `list sources`, `list sink-inputs` (`AudioDevices.js`; monitor sources and event sounds left out). Changes are argument lists (`set-default-sink`, `set-source-volume`, `set-sink-input-mute`...), one at a time, with only the newest value of a slider waiting; unsafe names and indexes give no command. An old pactl without JSON (before PulseAudio 16) or no pactl is reported on the page; never polls |
 | `WorkspaceManager` | Workspaces for the pill module and the switch badge (`Workspaces.js`): Quickshell's Hyprland connection (`Hyprland.workspaces`, `focusedWorkspace`), events only; workspaces without windows and special ones are left out, shown only with 2 or more; `activate(id)` switches |
 | `SystemMetricsManager` | Live CPU, load, temperature, swap and network readings for the dashboard (`/proc`, sysfs); polls only while the dashboard is open (owned by `SystemDashboardPopup`) |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Weather) |

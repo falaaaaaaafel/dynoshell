@@ -51,6 +51,8 @@ been run on a live desktop.</sub>
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
   The Settings window uses GNOME-style rounded cards; Ctrl+F searches, Ctrl+Page Down / Ctrl+Page Up change page.
+  Long choices are dropdowns, advanced settings fold away, keyboard layouts are reordered by dragging, and Sound &
+  Display picks the output and input device and sets the microphone and each app's volume.
 - **Light on resources.** No permanent polling: volume follows `pactl subscribe`, brightness is polled slowly and only
   when a backlight exists, and timers and processes stop when nothing needs them.
 - **A careful installer.** Interactive or `--yes`, with `--dry-run`, backups, and an uninstaller that lists what it

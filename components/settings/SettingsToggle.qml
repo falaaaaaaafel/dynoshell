@@ -9,6 +9,9 @@ Item {
 
     property string description: ""
 
+    // Optional Settings icon name, shown in a tile before the title.
+    property string icon: ""
+
     signal valueEdited(bool nextValue)
 
     width: parent ? parent.width : 360
@@ -19,10 +22,21 @@ Item {
 
     opacity: enabled ? 1 : 0.45
 
+    SettingsRowIcon {
+        id: iconTile
+
+        settings: root.settings
+        icon: root.icon
+
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+    }
+
     Column {
         id: textColumn
 
-        anchors.left: parent.left
+        anchors.left: iconTile.visible ? iconTile.right : parent.left
+        anchors.leftMargin: iconTile.visible ? 12 : 0
         anchors.right: switchTrack.left
         anchors.rightMargin: 12
         anchors.verticalCenter: parent.verticalCenter
@@ -82,6 +96,16 @@ Item {
             y: 4
 
             color: "#FFFFFF"
+
+            Behavior on x {
+                enabled: root.settings.motion.global.motionEnabled
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
+        }
+
+        Behavior on color {
+            enabled: root.settings.motion.global.motionEnabled
+            ColorAnimation { duration: 160 }
         }
     }
 

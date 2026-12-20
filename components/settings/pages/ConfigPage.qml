@@ -189,6 +189,7 @@ Column {
         settings: root.settings
 
         title: "Save current settings as"
+        icon: "backup"
         placeholder: "Profile name, e.g. Work"
         maximumLength: 32
 
@@ -203,6 +204,7 @@ Column {
         settings: root.settings
 
         label: "Save profile"
+        icon: "backup"
         prominent: true
         enabled: profileName.typedText.trim() !== ""
 
@@ -244,6 +246,7 @@ Column {
         SettingsButton {
             settings: root.settings
             label: "Export"
+            icon: "export"
 
             // The shell reports the result once the file is written.
             onClicked: root.configManager.exportNow()
@@ -252,6 +255,7 @@ Column {
         SettingsButton {
             settings: root.settings
             label: "Import"
+            icon: "import"
 
             onClicked: root.importRequested()
         }
@@ -259,6 +263,7 @@ Column {
         SettingsButton {
             settings: root.settings
             label: "Reset to defaults"
+            icon: "reset"
             danger: true
             visible: !root.confirmingReset
 
@@ -291,6 +296,7 @@ Column {
             SettingsButton {
                 settings: root.settings
                 label: "Reset everything"
+                icon: "reset"
                 danger: true
 
                 onClicked: {

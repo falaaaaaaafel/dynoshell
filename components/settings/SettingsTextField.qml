@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 
 // Single-line text preference. The value is committed on Enter or when the
 // field loses focus (not per keystroke), so dependent services refresh once.
@@ -15,6 +16,9 @@ Item {
     property string placeholder: ""
     property int maximumLength: 64
     property string problem: ""
+
+    // Optional Settings icon name, shown small before the title.
+    property string icon: ""
 
     // A draft field (a name for something the page creates) stores nothing
     // by itself: the page reads `typedText`, acts on Enter (`accepted`) or
@@ -36,9 +40,25 @@ Item {
         + 38
         + (problemText.visible ? problemText.implicitHeight + 6 : 0)
 
+    AdaptiveIcon {
+        id: titleIcon
+
+        anchors.verticalCenter: titleText.verticalCenter
+
+        width: 15
+        height: 15
+        visible: root.icon !== ""
+
+        settings: root.settings
+        source: visible ? root.settings.settingsIconSource(root.icon) : ""
+        tintColor: root.settings.popupColors.common.accent
+    }
+
     Text {
         textFormat: Text.PlainText
         id: titleText
+
+        x: titleIcon.visible ? titleIcon.width + 8 : 0
 
         text: root.title
 

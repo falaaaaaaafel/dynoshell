@@ -125,7 +125,8 @@ check(() => assert.equal(top("Hide Mako's")[0], "Hide Mako's own banners", 'apos
 
 // A prefix finds the shorter, closer title first.
 check(() => assert.deepEqual(plain(top('vol').slice(0, 2)), ['Volume', 'Volume and brightness HUD']));
-check(() => assert.equal(top('vol')[2], 'Sound & Display', 'a keyword-only match comes after the title matches'));
+check(() => assert.equal(top('vol')[2], 'Microphone volume', 'a later word of a title also matches'));
+check(() => assert.equal(top('vol')[3], 'Sound & Display', 'a keyword-only match comes after the title matches'));
 check(() => assert.ok(top('vol').indexOf('Volume and brightness HUD') > top('vol').indexOf('Volume')));
 
 // Several words must all match.

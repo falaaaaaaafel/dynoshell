@@ -51,7 +51,7 @@ var PAGES = [
 
     { id: "sound", group: "system", label: "Sound & Display", icon: "sound",
       component: "SoundPage",
-      subtitle: "Volume and screen brightness." },
+      subtitle: "Speakers, microphone, app volumes and screen brightness." },
     { id: "notifications", group: "system", label: "Notifications", icon: "notifications",
       component: "NotificationsPage",
       subtitle: "Banners, Mako and the Do Not Disturb schedule." },
@@ -104,6 +104,7 @@ var ENTRIES = [
 
     // Island
     { page: "island", title: "Island top offset", keywords: "position top edge distance margin" },
+    { page: "island", title: "Fine-tuning", keywords: "advanced cover padding date spacing fine tune layout" },
     { page: "island", title: "Window spacing", keywords: "gap spacing windows hyprland" },
     { page: "island", title: "Hover magnification", keywords: "hover grow zoom scale bigger" },
     { page: "island", title: "Vertical content inset", keywords: "padding inset height" },
@@ -160,6 +161,10 @@ var ENTRIES = [
     // Sound & Display
     { page: "sound", title: "Volume", keywords: "sound audio speaker loudness mute output" },
     { page: "sound", title: "Mute", keywords: "silence quiet sound off audio" },
+    { page: "sound", title: "Output device", keywords: "speakers headphones hdmi bluetooth audio output default sink" },
+    { page: "sound", title: "Input device", keywords: "microphone mic headset recording audio input default source" },
+    { page: "sound", title: "Microphone volume", keywords: "mic level gain input recording loudness" },
+    { page: "sound", title: "Mute microphone", keywords: "mic silence input recording off" },
     { page: "sound", title: "Brightness", keywords: "screen display monitor backlight dim ddc" },
 
     // Notifications
@@ -191,6 +196,7 @@ var ENTRIES = [
     { page: "pointer", title: "Mouse acceleration", keywords: "accel flat adaptive pointer mouse" },
     { page: "pointer", title: "Mouse scroll speed", keywords: "wheel scroll factor mouse" },
     { page: "pointer", title: "Natural scrolling (mouse)", keywords: "reverse scroll direction wheel mouse" },
+    { page: "pointer", title: "More touchpad options", keywords: "advanced touchpad scroll speed fingers middle button clickfinger" },
     { page: "pointer", title: "Left-handed mouse", keywords: "swap buttons left right primary mouse" },
     { page: "pointer", title: "Focus follows mouse", keywords: "hover focus window click to focus pointer" },
     { page: "pointer", title: "Reset mouse options", keywords: "default restore clear mouse" },
@@ -235,6 +241,7 @@ var ENTRIES = [
     { page: "shadow", title: "Enable shadows", keywords: "drop shadow on off" },
     { page: "shadow", title: "Opacity", keywords: "shadow strength transparent" },
     { page: "shadow", title: "Blur", keywords: "shadow soft radius" },
+    { page: "shadow", title: "Shape and position", keywords: "advanced shadow spread offset horizontal vertical" },
     { page: "shadow", title: "Spread", keywords: "shadow size grow" },
     { page: "shadow", title: "Horizontal offset", keywords: "shadow x move" },
     { page: "shadow", title: "Vertical offset", keywords: "shadow y move" },

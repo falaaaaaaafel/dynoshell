@@ -16,12 +16,14 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Place"
+        icon: "location"
     }
 
     SettingsTextField {
         settings: root.settings
 
         title: "Location"
+        icon: "location"
         description: "City to show. Only the part before the first comma is searched."
         placeholder: "e.g. Jakarta"
 
@@ -35,6 +37,7 @@ Column {
         settings: root.settings
 
         title: "Country code"
+        icon: "location"
         description: "Two-letter code (ID, US, DE...) to narrow the search. Leave empty to search worldwide."
         placeholder: "worldwide"
         maximumLength: 2
@@ -58,12 +61,14 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Units"
+        icon: "thermometer"
     }
 
     SettingsChoice {
         settings: root.settings
 
         title: "Temperature"
+        icon: "thermometer"
         options: [
             { value: "celsius", label: "Celsius" },
             { value: "fahrenheit", label: "Fahrenheit" }
@@ -79,6 +84,7 @@ Column {
         settings: root.settings
 
         title: "Wind speed"
+        icon: "wind"
         options: [
             { value: "kmh", label: "km/h" },
             { value: "ms", label: "m/s" },

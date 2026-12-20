@@ -372,3 +372,19 @@ function effective(values, hyprValues) {
 
     return out
 }
+
+// `list` with the item at `from` moved to `to` (both clamped to the list), as
+// a new array; the list itself is not changed. Used to drop a dragged
+// keyboard layout at a new place in one change.
+function movedTo(list, from, to) {
+    var next = (list || []).slice()
+
+    if (from < 0 || from >= next.length)
+        return next
+
+    var target = Math.max(0, Math.min(next.length - 1, Math.round(Number(to) || 0)))
+    var item = next.splice(from, 1)[0]
+
+    next.splice(target, 0, item)
+    return next
+}

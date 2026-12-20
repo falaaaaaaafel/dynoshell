@@ -13,12 +13,14 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Media"
+        icon: "media"
     }
 
     SettingsToggle {
         settings: root.settings
 
         title: "Large media card"
+        icon: "artwork"
         description: "Show the track artwork as a blurred, darkened background."
 
         value: root.preferences.controlCentreMediaLarge
@@ -30,12 +32,14 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Stay awake"
+        icon: "timer"
     }
 
     SettingsChoice {
         settings: root.settings
 
         title: "Caffeine turns itself off after"
+        icon: "timer"
         options: [
             { value: "0", label: "Never" },
             { value: "30", label: "30 min" },
@@ -52,12 +56,14 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Privacy"
+        icon: "shield"
     }
 
     SettingsToggle {
         settings: root.settings
 
         title: "Record clipboard history"
+        icon: "layers"
         description: "Keeps what you copy (text and images) in the Input popup. Password-manager copies are skipped. Turn off to stop recording; existing history stays until you clear it."
 
         value: root.preferences.clipboardRecordingEnabled

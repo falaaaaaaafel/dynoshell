@@ -64,6 +64,18 @@ def click_at(x, y):
     QTest.mouseClick(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(int(x), int(y)))
 
 
+def drag_from_to(x1, y1, x2, y2):
+    """A real press, a few moves and a release, as a hand dragging."""
+    start = QPoint(int(x1), int(y1))
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    steps = 8
+    for step in range(1, steps + 1):
+        x = int(x1 + (x2 - x1) * step / steps)
+        y = int(y1 + (y2 - y1) * step / steps)
+        QTest.mouseMove(view, QPoint(x, y), 15)
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(int(x2), int(y2)), 15)
+
+
 def press_key(key, modifiers):
     QTest.keyClick(view, Qt.Key(int(key)), Qt.KeyboardModifier(int(modifiers)))
 
@@ -79,6 +91,8 @@ if _root.metaObject().indexOfSignal("pointerRequested(double,double)") >= 0:
     _root.pointerRequested.connect(move_pointer)
 if _root.metaObject().indexOfSignal("clickRequested(double,double)") >= 0:
     _root.clickRequested.connect(click_at)
+if _root.metaObject().indexOfSignal("dragRequested(double,double,double,double)") >= 0:
+    _root.dragRequested.connect(drag_from_to)
 if _root.metaObject().indexOfSignal("keyRequested(int,int)") >= 0:
     _root.keyRequested.connect(press_key)
 if _root.metaObject().indexOfSignal("typeRequested(QString)") >= 0:

@@ -14,6 +14,7 @@ Column {
     SettingsSection {
         settings: root.settings
         heading: "Clock"
+        icon: "clock"
         description: "Applies to every clock: the idle Island, the pill module and the calendar."
     }
 
@@ -21,6 +22,7 @@ Column {
         settings: root.settings
 
         title: "Clock separator"
+        icon: "text"
         options: [
             { value: ".", label: "12.15" },
             { value: ":", label: "12:15" }

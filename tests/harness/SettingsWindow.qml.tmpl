@@ -15,6 +15,15 @@ Item {
     signal finished()
     // A real mouse click at window coordinates (qt_runner.py sends it).
     signal clickRequested(real x, real y)
+    signal dragRequested(real x1, real y1, real x2, real y2)
+
+    // Stands in for shell.qml's window-wide Escape (which closes Settings).
+    property int windowEscapes: 0
+    property int escapesBefore: 0
+    Shortcut {
+        sequence: "Escape"
+        onActivated: stage.windowEscapes++
+    }
     signal keyRequested(int key, int modifiers)
 
     QtObject {
@@ -124,6 +133,32 @@ PREFS_PROPS
         property string errorMessage: ""
         property int refreshCalls: 0
         function refresh() { refreshCalls++ }
+    }
+
+    // The real sound devices service, on the fake sound server.
+    AudioDevicesManager {
+        id: audio
+        backoffScale: 0.01
+        monitoring: win.levelsWanted
+    }
+
+    function audioServer() {
+        return {
+            defaultSink: "alsa_output.analog",
+            defaultSource: "alsa_input.analog",
+            sinks: [
+                { index: 50, name: "alsa_output.analog", description: "Built-in Audio", volume: 40 },
+                { index: 52, name: "bluez_output.AA_BB", description: "WH-1000XM4", volume: 30, properties: { "device.form_factor": "headphone" } }
+            ],
+            sources: [
+                { index: 60, name: "alsa_output.analog.monitor", description: "Monitor of Built-in Audio", volume: 100, monitor: true },
+                { index: 61, name: "alsa_input.analog", description: "Built-in Microphone", volume: 70 }
+            ],
+            streams: [
+                { index: 90, app: "Spotify", volume: 80 },
+                { index: 88, app: "Firefox", volume: 100, mute: true }
+            ]
+        }
     }
 
     QtObject {
@@ -367,6 +402,7 @@ PREFS_PROPS
         networkDetailsManager: netDetails
         systemInfo: systemInfo
         levelsService: levels
+        audioService: audio
         configDirectory: "/cfg"
         appVersion: "9.9.9"
     }
@@ -455,6 +491,28 @@ PREFS_PROPS
             if (deeper) return deeper
         }
         return null
+    }
+
+    // The Keyboard page's layout list and its rows (in list order).
+    function reorderList() {
+        const find = item => {
+            if (!item) return null
+            for (let i = 0; i < item.children.length; ++i) {
+                const child = item.children[i]
+                if (child.dropIndex !== undefined && child.moveRequested !== undefined) return child
+                const deeper = find(child)
+                if (deeper) return deeper
+            }
+            return null
+        }
+        return find(win.pageItem)
+    }
+    function layoutRow(index) {
+        const list = stage.reorderList()
+        if (!list) return null
+        const rows = list.children.filter(c => c.grip !== undefined)
+        rows.sort((a, b) => a.index - b.index)
+        return rows[index] || null
     }
 
     function has(text) { return win.findItem(win.pageItem, text) !== null }
@@ -892,10 +950,20 @@ PREFS_PROPS
             win.searchBox.text = "date spacing"
             win.openResult(win.results[0])
             return { ok: win.currentPage === "island", detail: win.currentPage } } },
-        { name: "search: the page is scrolled and the setting is visible", wait: 300, run: () => {
+        { name: "search: the page is scrolled and the setting is visible", wait: 600, run: () => {
             const item = win.findItem(win.pageItem, "Date spacing")
             if (!item) return { ok: false, detail: "no Date spacing item" }
             return { ok: win.pageView.contentY > 0 && stage.visibleInView(item), detail: "contentY " + win.pageView.contentY } } },
+        { name: "R40: a result inside a folded group opened the group", run: () => {
+            const group = win.findItem(win.pageItem, "Fine-tuning")
+            return { ok: group !== null && group.isSettingsExpander === true && group.expanded === true, detail: group ? String(group.expanded) : "no group" } } },
+        { name: "R40: a click on the group's header folds it again", wait: 400, run: () => {
+            const group = win.findItem(win.pageItem, "Fine-tuning")
+            stage.clickOn(group.header)
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... folded, the group is only as tall as its header", run: () => {
+            const group = win.findItem(win.pageItem, "Fine-tuning")
+            return { ok: group.expanded === false && Math.abs(group.height - group.header.height) < 1 && group.contentFlick.enabled === false, detail: group.height + "/" + group.header.height } } },
         { name: "search: opening a page result starts at the top", wait: 300, run: () => {
             win.searchBox.text = "weather"
             win.openResult(win.results[0])
@@ -906,9 +974,91 @@ PREFS_PROPS
             win.searchBox.text = "date spacing"
             win.openResult(win.results[0])
             return { ok: win.currentPage === "island", detail: "" } } },
-        { name: "search: scrolled again on the same page", wait: 300, run: () => {
+        { name: "search: scrolled again on the same page", wait: 600, run: () => {
             const item = win.findItem(win.pageItem, "Date spacing")
             return { ok: item !== null && win.pageView.contentY > 0 && stage.visibleInView(item), detail: "contentY " + win.pageView.contentY } } },
+        { name: "R40: the shadow's shape group is off while shadows are off", run: () => {
+            win.openPage("shadow")
+            const group = win.findItem(win.pageItem, "Shape and position")
+            const before = prefs.shadowEnabled
+            prefs.shadowEnabled = false
+            const off = group !== null && group.enabled === false
+            prefs.shadowEnabled = true
+            const on = group !== null && group.enabled === true
+            prefs.shadowEnabled = before
+            return { ok: off && on, detail: "" } } },
+        { name: "R40: long choices are dropdowns, short ones stay buttons", run: () => {
+            win.openPage("keyboard")
+            const caps = win.findItem(win.pageItem, "Caps Lock key")
+            win.openPage("power")
+            const power = win.findItem(win.pageItem, "Power mode")
+            return { ok: caps.usesDropdown === true && caps.dropdownItem !== null && power.usesDropdown === false, detail: caps.usesDropdown + "/" + power.usesDropdown } } },
+        { name: "R40: the dropdown opens its list over the page and a pick stores the value", wait: 300, run: () => {
+            win.openPage("keyboard")
+            const caps = win.findItem(win.pageItem, "Caps Lock key")
+            caps.dropdownItem.openList()
+            return { ok: caps.dropdownItem.open === true && caps.dropdownItem.listItem.listView.count === 4, detail: String(caps.dropdownItem.open) } } },
+        { name: "R40: ... picking a row closes the list and stores the choice", wait: 400, run: () => {
+            const caps = win.findItem(win.pageItem, "Caps Lock key")
+            caps.dropdownItem.pick(2)
+            return { ok: caps.dropdownItem.open === false && JSON.parse(inputOptions.optionsText).capsLock === "ctrl", detail: inputOptions.optionsText } } },
+        { name: "R40: Escape closes an open dropdown list without closing the window", wait: 200, run: () => {
+            const caps = win.findItem(win.pageItem, "Caps Lock key")
+            caps.dropdownItem.openList()
+            return { ok: caps.dropdownItem.open, detail: "" } } },
+        { name: "R40: (Escape)", wait: 200, run: () => {
+            stage.escapesBefore = stage.windowEscapes
+            stage.keyRequested(Qt.Key_Escape, 0)
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... the list closed and the window stayed open", run: () => {
+            const caps = win.findItem(win.pageItem, "Caps Lock key")
+            const ok = caps.dropdownItem.open === false && stage.windowEscapes === stage.escapesBefore
+            inputOptions.optionsText = "{}"
+            return { ok: ok, detail: caps.dropdownItem.open + "/" + stage.windowEscapes + "/" + stage.escapesBefore } } },
+        { name: "R40: the logo is a dropdown with a row for every logo", run: () => {
+            win.openPage("appearance")
+            const logo = win.findItem(win.pageItem, "Operating System Logo")
+            return { ok: logo !== null && logo.options.length > 10 && logo.currentIndex >= 0 && logo.options.every(o => String(o.icon).indexOf("os-logos/") > 0), detail: logo ? logo.options.length + "/" + logo.currentIndex : "none" } } },
+        { name: "R40: Sound shows the output and input devices, the microphone and the apps", wait: 500, run: () => {
+            FakeSystem.audio = stage.audioServer()
+            win.openPage("about"); win.openPage("sound")
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... devices, microphone and app rows are shown", run: () => {
+            const output = win.findItem(win.pageItem, "Output device")
+            const input = win.findItem(win.pageItem, "Input device")
+            const mic = win.findItem(win.pageItem, "Microphone volume")
+            const spotify = win.findItem(win.pageItem, "Spotify")
+            const ok = output !== null && output.options.length === 2 && output.value === "alsa_output.analog"
+                && input !== null && input.options.length === 1 && mic !== null && mic.value === 70
+                && spotify !== null && win.findItem(win.pageItem, "Firefox") !== null
+            return { ok: ok, detail: (output ? JSON.stringify(output.options) : "no output") + " / " + (mic ? mic.value : "no mic") } } },
+        { name: "R40: picking headphones makes them the default output", wait: 500, run: () => {
+            win.findItem(win.pageItem, "Output device").valueEdited("bluez_output.AA_BB")
+            FakeSystem.emitPactl("Event 'change' on server #4294967295")
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... the server and the dropdown show the headphones", run: () => {
+            const output = win.findItem(win.pageItem, "Output device")
+            return { ok: FakeSystem.audio.defaultSink === "bluez_output.AA_BB" && output.value === "bluez_output.AA_BB" && output.icon === "headphones", detail: FakeSystem.audio.defaultSink + "/" + output.value } } },
+        { name: "R40: the microphone slider and mute change the microphone", wait: 500, run: () => {
+            win.findItem(win.pageItem, "Microphone volume").valueEdited(45)
+            win.findItem(win.pageItem, "Mute microphone").valueEdited(true)
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... the microphone is at 45 % and muted", run: () => {
+            const mic = FakeSystem.audio.sources[1]
+            return { ok: mic.volume === 45 && mic.mute === true, detail: JSON.stringify(mic) } } },
+        { name: "R40: an app's mute button unmutes it", wait: 500, run: () => {
+            const button = win.findItem(win.pageItem, "Unmute Firefox")
+            if (!button) return { ok: false, detail: "no Unmute Firefox button" }
+            button.clicked()
+            FakeSystem.emitPactl("Event 'change' on sink-input #88")
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... Firefox plays again and its button says Mute", run: () => {
+            return { ok: FakeSystem.audio.streams[1].mute === false && win.findItem(win.pageItem, "Mute Firefox") !== null, detail: JSON.stringify(FakeSystem.audio.streams[1]) } } },
+        { name: "R40: leaving the Sound page stops the sound devices service", wait: 300, run: () => {
+            win.openPage("about")
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... no pactl subscribe is left running", run: () => {
+            return { ok: audio.monitoring === false && FakeSystem.pactlProcs().length === 0, detail: FakeSystem.pactlProcs().length } } },
         { name: "search: every catalogue entry can be found by its own title", run: () => {
             const catalog = stage.entryTitles
             const bad = catalog.filter(e => { win.searchBox.text = e.title; return win.results.length === 0 || win.results.every(r => !(r.page === e.page && r.title === e.title)) })
@@ -922,6 +1072,62 @@ PREFS_PROPS
             const ok = win.findItem(win.pageItem, "English (US)") !== null && win.findItem(win.pageItem, "Indonesian") !== null
                 && win.findItem(win.pageItem, "German") !== null && win.findItem(win.pageItem, "Add a layout") !== null
             return { ok: ok, detail: "" } } },
+        { name: "R40: the layouts are a reorderable list with grips, arrows and Remove", run: () => {
+            const list = stage.reorderList()
+            if (!list) return { ok: false, detail: "no reorder list" }
+            const first = stage.layoutRow(0), last = stage.layoutRow(2)
+            const ok = first.title === "English (US)" && first.grip !== undefined
+                && first.upButton.enabled === false && first.downButton.enabled === true
+                && last.downButton.enabled === false && last.upButton.enabled === true
+                && first.removeButton.visible && first.subtitle.indexOf("Starts with the keyboard") === 0
+            return { ok: ok, detail: first.title + "/" + first.subtitle + "/" + first.upButton.enabled + "/" + last.downButton.enabled } } },
+        { name: "R40: the down arrow moves a layout one place later", wait: 400, run: () => {
+            stage.layoutRow(0).downButton.clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... and the new order is written", run: () => {
+            const text = FakeSystem.files["/cfg/input.lua"] || ""
+            return { ok: text.indexOf('"id,us,de"') >= 0, detail: text } } },
+        { name: "R40: dragging a layout by its grip drops it at the new place", wait: 600, run: () => {
+            inputService.configuredLayouts = ["us", "id", "de"]
+            return { ok: true, detail: "" } } },
+        { name: "R40: (drag) the first layout is dragged below the last", wait: 600, run: () => {
+            const list = stage.reorderList()
+            const row = stage.layoutRow(0)
+            const top = list.mapToItem(win.pageItem, 0, 0).y
+            win.pageView.contentY = Math.max(0, Math.min(win.pageView.contentHeight - win.pageView.height, top - 20))
+            const from = row.grip.mapToItem(null, row.grip.width / 2, row.grip.height / 2)
+            stage.dragRequested(from.x, from.y, from.x, from.y + list.rowHeight * 2 + 4)
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... the drop wrote one change with the layout last", run: () => {
+            const text = FakeSystem.files["/cfg/input.lua"] || ""
+            return { ok: text.indexOf('"id,de,us"') >= 0 && stage.reorderList().dragIndex === -1, detail: text } } },
+        { name: "R40: nothing can be moved or removed while a change is written", run: () => {
+            inputService.configuredLayouts = ["us", "id", "de"]
+            inputService.layoutConfigBusy = true
+            const row = stage.layoutRow(1)
+            const locked = !row.upButton.enabled && !row.downButton.enabled && !row.removeButton.enabled && !row.grip.enabled
+            inputService.layoutConfigBusy = false
+            return { ok: locked && row.upButton.enabled, detail: "" } } },
+        { name: "R40: Remove takes the layout out", wait: 400, run: () => {
+            stage.layoutRow(2).removeButton.clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R40: ... and a single layout cannot be removed", run: () => {
+            const text = FakeSystem.files["/cfg/input.lua"] || ""
+            inputService.configuredLayouts = ["us"]
+            const hidden = stage.layoutRow(0).removeButton.visible === false
+            inputService.configuredLayouts = ["us", "id", "de"]
+            return { ok: text.indexOf('"us,id"') >= 0 && hidden, detail: text } } },
+        { name: "R40: Add a layout is a dropdown of the layouts not added yet", wait: 400, run: () => {
+            const add = win.findItem(win.pageItem, "Add a layout")
+            const ok = add !== null && add.options !== undefined && add.options.length > 5
+                && !add.options.some(o => o.value === "us" || o.value === "id" || o.value === "de")
+                && add.currentIndex === -1 && add.field.children.some(c => c.text === "Choose a layout")
+            add.valueEdited("fr")
+            return { ok: ok, detail: add ? add.options.length : "none" } } },
+        { name: "R40: ... picking French adds it at the end", run: () => {
+            const text = FakeSystem.files["/cfg/input.lua"] || ""
+            inputService.configuredLayouts = ["us", "id", "de"]
+            return { ok: text.indexOf('"us,id,de,fr"') >= 0, detail: text } } },
         { name: "the old page id 'keybindings' opens the Keyboard page", run: () => {
             win.openPage("keybindings")
             return { ok: win.currentPage === "keyboard" && win.findItem(win.pageItem, "Use suggested") !== null, detail: win.currentPage } } },
@@ -1554,5 +1760,5 @@ PREFS_PROPS
         walkNext()
     }
 
-    Component.onCompleted: { FakeSystem.reset(); stage.seedConnectivity(); Qt.callLater(next) }
+    Component.onCompleted: { FakeSystem.reset(); FakeSystem.audio = stage.audioServer(); stage.seedConnectivity(); Qt.callLater(next) }
 }
