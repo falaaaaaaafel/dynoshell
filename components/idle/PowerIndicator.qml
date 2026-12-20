@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 
+import "../data/PowerRules.js" as PowerRules
+
 // Charging state next to the idle clock.
 //
 //   "charging"  a green lightning bolt, glowing, blinking very slowly (4 s)
@@ -10,7 +12,10 @@ import QtQuick.Shapes
 //
 // The blink runs only while the indicator is shown, and not at all when
 // animations are off, motion is reduced or the low-resource mode is on; the
-// glow stays then.
+// glow stays then. It is drawn in small steps (PowerRules.BLINK_FRAME_MS)
+// rather than on every screen refresh, because it runs for as long as the
+// charger is plugged in: a full-rate fade kept the Island redrawing 60 times a
+// second and cost about 12 % CPU on an older laptop.
 Item {
     id: root
 
@@ -44,7 +49,9 @@ Item {
 
     // For tests.
     readonly property alias glyph: glyphItem
+    readonly property alias blinkTimer: blinkTimer
     property real pulse: 1.0
+    property int blinkStep: 0
 
     visible: root.active
 
@@ -113,28 +120,23 @@ Item {
         }
     }
 
-    SequentialAnimation {
+    Timer {
+        id: blinkTimer
+
+        interval: PowerRules.BLINK_FRAME_MS
+        repeat: true
         running: root.blinking
-        loops: Animation.Infinite
 
-        onRunningChanged: if (!running) root.pulse = 1.0
-
-        NumberAnimation {
-            target: root
-            property: "pulse"
-            from: 1.0
-            to: 0.35
-            duration: root.halfCycle
-            easing.type: Easing.InOutSine
+        onRunningChanged: {
+            root.blinkStep = 0
+            root.pulse = 1.0
         }
 
-        NumberAnimation {
-            target: root
-            property: "pulse"
-            from: 0.35
-            to: 1.0
-            duration: root.halfCycle
-            easing.type: Easing.InOutSine
+        onTriggered: {
+            // One full blink is two halves; start again after it.
+            const frames = Math.max(1, Math.round(2 * root.halfCycle / interval))
+            root.blinkStep = (root.blinkStep + 1) % frames
+            root.pulse = PowerRules.blinkPulse(root.blinkStep * interval, root.halfCycle)
         }
     }
 }

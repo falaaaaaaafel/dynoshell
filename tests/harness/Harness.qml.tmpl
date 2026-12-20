@@ -190,6 +190,9 @@ PREFS_PROPS
                  spacing: appSettings.itemSpacing,
                  extraW: shown ? r2(pi.width + appSettings.itemSpacing) : 0,
                  blinking: pi.blinking,
+                 blinkRunning: pi.blinkTimer.running,
+                 blinkFrameMs: pi.blinkTimer.interval,
+                 pulse: r2(pi.pulse),
                  motionOn: appSettings.motion.global.motionEnabled,
                  lowResource: appSettings.motion.global.lowResourceMode }
     }

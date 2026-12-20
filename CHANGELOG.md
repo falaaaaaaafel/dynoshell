@@ -141,6 +141,12 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **About 12 % CPU while the charger is plugged in**: the charging bolt or dot next to the Island's clock blinked
+  with a smooth fade that redrew the Island on every screen refresh (60 times a second), for as long as the charger
+  was in. It now blinks the same way, drawn in steps 10 times a second, so it costs about a sixth.
+- **Hover on the Settings tabs could not be seen**: the hover colour was almost the same as the tab bar (in the
+  default dark theme `#25272A` on `#25272B`). It is now drawn from the tab bar's own colour and shows in every
+  theme, light and dark.
 - **Settings > Wallpaper did not find the pictures of a folder that exists**: only pictures directly in the folder
   were read, so pictures in folders inside it, or in a linked folder, were missed; and the empty field's example
   looked like a chosen folder. Pictures are now found up to four folders deep (links followed, hidden folders such

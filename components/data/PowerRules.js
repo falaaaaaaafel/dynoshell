@@ -222,3 +222,24 @@ function devicePercent(value) {
         return -1
     return Math.max(0, Math.min(100, Math.round(raw <= 1 ? raw * 100 : raw)))
 }
+
+// ---- Charging blink in the idle Island ----
+//
+// The bolt or dot fades from full to BLINK_LOW and back. It is drawn in steps,
+// BLINK_FRAME_MS apart, instead of on every screen refresh: a slow fade looks
+// the same, and the Island is redrawn about 10 times a second instead of 60
+// for as long as the charger is plugged in.
+var BLINK_FRAME_MS = 100
+var BLINK_LOW = 0.35
+
+// The brightness `elapsedMs` after the blink started, for half a blink of
+// `halfCycleMs` (dim, then bright again takes two halves). An ease-in-out
+// curve: 1 at the start, BLINK_LOW after one half, 1 again after two.
+function blinkPulse(elapsedMs, halfCycleMs) {
+    var t = Number(elapsedMs)
+    var half = Number(halfCycleMs)
+    if (!isFinite(t) || !isFinite(half) || half <= 0)
+        return 1
+    var wave = (1 + Math.cos(Math.PI * t / half)) / 2
+    return BLINK_LOW + (1 - BLINK_LOW) * wave
+}

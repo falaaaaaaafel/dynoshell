@@ -105,6 +105,22 @@ for (const id of keys) {
     }
 }
 
+// The Settings tab bar's hover is drawn from the bar's own colour and must show:
+// the shared hover colour was the same as the bar in many themes (R46).
+const colorMath = load('components/theme/ColorMath.js');
+check(() => assert.equal(colorMath.hoverOn('#000000', '#FFFFFF'), '#1F1F1F'));
+for (const id of keys) {
+    for (const mode of ['dark', 'light']) {
+        check(() => {
+            const palette = palettes.getPalette(id, mode);
+            const bar = palette.surfaceContainerHigh.slice(0, 7);
+            const hover = colorMath.hoverOn(bar, palette.textOnSurface.slice(0, 7)).slice(0, 7);
+            const ratio = contrast(bar, hover);
+            assert.ok(ratio >= 1.2, `${id}/${mode}: tab hover ${hover} on ${bar} is ${ratio.toFixed(3)}:1 (< 1.2)`);
+        });
+    }
+}
+
 // Generated and custom palettes have the complete token set too.
 for (const id of keys.filter((_, i) => i % 7 === 0)) {
     for (const mode of ['dark', 'light']) {
