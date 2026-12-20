@@ -23,6 +23,9 @@ QtObject {
     property var held: []
     // `pactl subscribe` model: broken = exits at once (missing tool).
     property bool pactlBroken: false
+    // What `pactl list short sources` / `source-outputs` print (PrivacyManager tests).
+    property string pactlSources: ""
+    property string pactlRecorders: ""
 
     // Hyprland model (KeybindingsManager tests): `hyprctl eval` runs Lua text;
     // only hl.bind / hl.unbind are understood. hyprBinds: key text -> [commands].
@@ -119,7 +122,7 @@ QtObject {
     }
 
     function reset() {
-        pactlBroken = false
+        pactlBroken = false; pactlSources = ""; pactlRecorders = ""
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
@@ -203,6 +206,8 @@ QtObject {
             finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
         } else if (cmd[0] === "makoctl" && cmd[1] === "list") {
             finish(proc, 0, notificationsJson)
+        } else if (cmd[0] === "pactl" && cmd[1] === "list") {
+            finish(proc, pactlBroken ? 1 : 0, cmd[3] === "sources" ? pactlSources : pactlRecorders)
         } else if (cmd[0] === "pactl" && pactlBroken) {
             Qt.callLater(() => proc.exited(127, 0))
         } else if (cmd[0] === "dbus-monitor" || cmd[0] === "pactl") {

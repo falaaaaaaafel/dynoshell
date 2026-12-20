@@ -585,6 +585,10 @@ PanelWindow {
 
         notificationManager: notificationBackend
 
+        // Privacy dots on the island.
+        microphoneInUse: privacyBackend.microphoneInUse
+        screenRecording: quickToggleBackend.recordingActive
+
         // Connect Calendar state.
         calendarPopupOpen:
             panel.activePopup === "calendar-clock"
@@ -1200,6 +1204,14 @@ PanelWindow {
         id: quickToggleBackend
 
         settings: appSettings
+    }
+
+    // =================================
+    // MICROPHONE-IN-USE DOT
+    // =================================
+
+    PrivacyManager {
+        id: privacyBackend
     }
 
     // =================================

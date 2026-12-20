@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 import "../media"
 
 Item {
@@ -18,6 +19,11 @@ Item {
     // Charging state next to the clock: "charging", "plugged" or "".
     property string chargeMode: ""
 
+    // Privacy dots: red before the logo while an app uses the microphone,
+    // orange after the clock while the screen is being recorded.
+    property bool microphoneInUse: false
+    property bool screenRecording: false
+
     signal logoActivated()
 
     // Exposed for layout tests (where do the header and the date really sit).
@@ -25,6 +31,9 @@ Item {
     readonly property alias dateItem: dateContent
     readonly property alias clockItem: clockItem
     readonly property alias powerIndicator: powerIndicator
+    readonly property alias microphoneDot: microphoneDot
+    readonly property alias recordingDot: recordingDot
+    readonly property alias logoItem: osLogo
 
     readonly property bool logoHovered:
         osLogo.pointerHovered
@@ -310,6 +319,15 @@ Item {
             // Both children take the header's own height. Their implicit
             // height is the pill height (30), taller than the expanded
             // header (24); top-aligned in the Row, their glyphs sat 3 px low.
+            PrivacyDot {
+                id: microphoneDot
+
+                settings: root.settings
+                slotHeight: contentRow.height
+                active: root.microphoneInUse
+                color: "#FF453A"
+            }
+
             OsLogo {
                 id: osLogo
 
@@ -338,6 +356,15 @@ Item {
 
                 settings: root.settings
                 mode: root.chargeMode
+            }
+
+            PrivacyDot {
+                id: recordingDot
+
+                settings: root.settings
+                slotHeight: contentRow.height
+                active: root.screenRecording
+                color: "#FF9F0A"
             }
         }
 

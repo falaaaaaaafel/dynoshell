@@ -8,6 +8,12 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 - Settings > Bluetooth: a Details button on every paired device. It shows the kind of device (headset, keyboard,
   mouse...), its address, model name, battery, pairing and adapter, and lets you rename the device, let it connect by
   itself (trusted), let it wake the computer, or block it. Changes go to BlueZ through Quickshell.
+- Privacy dots on the island, at rest and in the open pill module:
+  - a red, glowing dot that blinks slowly, left of the OS logo, only while an app records from a microphone. It
+    follows `pactl subscribe` events (no polling) and ignores apps that only read what the speakers play (audio
+    visualisers). Without `pactl` the dot stays hidden and the reason is logged once.
+  - an orange, glowing dot that blinks slowly, at the right end, only while DynoShell's screen recorder is running.
+    Recorders started outside DynoShell (OBS, wf-recorder) are not detected.
 
 ## 0.4.0 - 2026-12-19
 
