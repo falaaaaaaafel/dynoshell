@@ -20,6 +20,11 @@ Rectangle {
     // Battery reads the other way round: low is bad.
     property bool lowIsBad: false
 
+    // The metric's own colour (DashboardModel.seriesColor). The arc takes it
+    // while the value is fine and the status colour once it is not; the card
+    // and the ring's track are tinted with it.
+    property color seriesColor: settings.dashboardAccent
+
     readonly property real clamped: Math.max(0, Math.min(100, percent))
 
     readonly property color arcColor: {
@@ -31,16 +36,19 @@ Rectangle {
             return c.error
         if (bad >= warnAt)
             return c.warning
-        return root.settings.dashboardAccent
+        return root.seriesColor
     }
+
+    readonly property color tint: Qt.rgba(root.seriesColor.r, root.seriesColor.g, root.seriesColor.b, 1)
 
     // Grows with the card, between 58 and 76 px.
     readonly property real ringSize:
         Math.max(58, Math.min(76, height - 62))
 
-    readonly property real ringWidth: 6
+    readonly property real ringWidth: 8
 
-    color: settings.popupColors.common.surfaceContainerHigh
+    color: Qt.tint(settings.popupColors.common.surfaceContainerHigh,
+                   Qt.rgba(root.tint.r, root.tint.g, root.tint.b, settings.isDarkAppearance ? 0.12 : 0.10))
 
     Item {
         id: ring
@@ -59,7 +67,7 @@ Rectangle {
 
             ShapePath {
                 fillColor: "transparent"
-                strokeColor: root.settings.popupColors.common.surfaceContainer
+                strokeColor: Qt.rgba(root.arcColor.r, root.arcColor.g, root.arcColor.b, 0.18)
                 strokeWidth: root.ringWidth
                 capStyle: ShapePath.RoundCap
 
@@ -130,8 +138,19 @@ Rectangle {
         text: root.label
 
         horizontalAlignment: Text.AlignHCenter
+        leftPadding: 12
 
         color: root.settings.popupColors.common.text
+
+        // The metric's colour, as a dot before its name.
+        Rectangle {
+            x: (caption.width - caption.contentWidth - caption.leftPadding) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: 7
+            height: 7
+            radius: 3.5
+            color: root.arcColor
+        }
 
         font.family: root.settings.fontFamily
         font.pixelSize: 11
