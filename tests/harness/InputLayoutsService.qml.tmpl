@@ -19,6 +19,15 @@ Item {
     function file() { return FakeSystem.files[luaPath] || "" }
     function writes() { return FakeSystem.log.filter(l => l.indexOf("input.lua.tmp") >= 0) }
 
+    readonly property string rulesXml: '<xkbConfigRegistry><layoutList>'
+        + '<layout><configItem><name>us</name><shortDescription>en</shortDescription><description>English (US)</description></configItem>'
+        + '<variantList><variant><configItem><name>intl</name><description>English (US, intl., with dead keys)</description></configItem></variant></variantList></layout>'
+        + '<layout><configItem><name>de</name><shortDescription>de</shortDescription><description>German</description></configItem>'
+        + '<variantList><variant><configItem><name>nodeadkeys</name><description>German (no dead keys)</description></configItem></variant></variantList></layout>'
+        + '<layout><configItem><name>ch</name><shortDescription>de</shortDescription><description>German (Switzerland)</description></configItem>'
+        + '<variantList><variant><configItem><name>fr</name><description>French (Switzerland)</description></configItem></variant></variantList></layout>'
+        + '</layoutList></xkbConfigRegistry>'
+
     property var res: []
     property int marks: 0
 
@@ -79,7 +88,56 @@ Item {
 
         { label: "after a failure the next change works", wait: 300,
           run: () => { FakeSystem.layoutExit = 0; stage.res = [mgr.removeKeyboardLayout("id")] },
-          check: () => ({ ok: stage.res[0] === true && mgr.layoutUpdateMessage.indexOf("Layout removed.") === 0, detail: mgr.layoutUpdateMessage }) }
+          check: () => ({ ok: stage.res[0] === true && mgr.layoutUpdateMessage.indexOf("Layout removed.") === 0, detail: mgr.layoutUpdateMessage }) },
+
+        { label: "variants: without the rules file a variant is refused", wait: 100,
+          run: () => { mgr.configuredLayouts = ["us"]; stage.marks = stage.writes().length; stage.res = [mgr.addKeyboardLayout("de(nodeadkeys)")] },
+          check: () => ({ ok: stage.res[0] === false && stage.writes().length === stage.marks, detail: JSON.stringify(stage.res) }) },
+
+        { label: "variants: the rules file is read once, when asked", wait: 300,
+          run: () => { FakeSystem.files["/rules/evdev.xml"] = stage.rulesXml; mgr.catalogueFile = "/rules/evdev.xml"; mgr.loadCatalogue(); mgr.loadCatalogue() },
+          check: () => ({ ok: mgr.xkbLayouts.length === 3 && mgr.xkbEntries.length === 6 && !mgr.catalogueFailed, detail: mgr.xkbLayouts.length + "/" + mgr.xkbEntries.length }) },
+
+        { label: "variants: a layout with a variant is written as kb_layout and kb_variant", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us"]; stage.res = [mgr.addKeyboardLayout("de(nodeadkeys)")] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('kb_layout = "us,de", kb_variant = ",nodeadkeys"') >= 0, detail: stage.file() }) },
+
+        { label: "variants: an unknown variant or a broken spec is refused", wait: 100,
+          run: () => { mgr.configuredLayouts = ["us"]; stage.marks = stage.writes().length; stage.res = [mgr.addKeyboardLayout("de(bogus)"), mgr.addKeyboardLayout("de(x\") ; rm"), mgr.addKeyboardLayout("zz")] },
+          check: () => ({ ok: stage.res.every(r => r === false) && stage.writes().length === stage.marks, detail: JSON.stringify(stage.res) }) },
+
+        { label: "variants: a layout of the rules file that is not in the short list can be added", wait: 300,
+          run: () => { mgr.configuredLayouts = ["us"]; stage.res = [mgr.addKeyboardLayout("ch")] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('kb_layout = "us,ch", kb_variant = ""') >= 0, detail: stage.file() }) },
+
+        { label: "variants: picking a variant replaces the layout in its place", wait: 300,
+          run: () => { mgr.configuredLayouts = ["de", "us"]; stage.res = [mgr.replaceKeyboardLayout("de", "de(nodeadkeys)")] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('kb_layout = "de,us", kb_variant = "nodeadkeys,"') >= 0 && mgr.layoutUpdateMessage.indexOf("Layout changed.") === 0, detail: stage.file() }) },
+
+        { label: "variants: going back to the plain layout clears the variant", wait: 300,
+          run: () => { mgr.configuredLayouts = ["de(nodeadkeys)", "us"]; stage.res = [mgr.replaceKeyboardLayout("de(nodeadkeys)", "de")] },
+          check: () => ({ ok: stage.res[0] === true && stage.file().indexOf('kb_layout = "de,us", kb_variant = ""') >= 0, detail: stage.file() }) },
+
+        { label: "variants: replacing with the same, an added or an unknown spec is refused", wait: 100,
+          run: () => { mgr.configuredLayouts = ["de", "us"]; stage.marks = stage.writes().length; stage.res = [mgr.replaceKeyboardLayout("de", "de"), mgr.replaceKeyboardLayout("de", "us"), mgr.replaceKeyboardLayout("de", "de(bogus)"), mgr.replaceKeyboardLayout("fr", "de(nodeadkeys)")] },
+          check: () => ({ ok: stage.res.every(r => r === false) && stage.writes().length === stage.marks, detail: JSON.stringify(stage.res) }) },
+
+        { label: "variants: names come from the rules file", wait: 50,
+          run: () => {},
+          check: () => ({ ok: mgr.layoutTitle("de(nodeadkeys)") === "German (no dead keys)" && mgr.layoutTitle("ch") === "German (Switzerland)" && mgr.layoutTitle("id") === "Indonesian",
+              detail: mgr.layoutTitle("de(nodeadkeys)") + "/" + mgr.layoutTitle("ch") }) },
+
+        { label: "variants: Hyprland's kb_layout and kb_variant are read back as specs", wait: 400,
+          run: () => { FakeSystem.hyprOptions = { "input:kb_layout": '{"str":"us,de"}', "input:kb_variant": '{"str":",nodeadkeys"}' }; mgr.refreshKeyboardState() },
+          check: () => ({ ok: JSON.stringify(mgr.configuredLayouts) === '["us","de(nodeadkeys)"]', detail: JSON.stringify(mgr.configuredLayouts) }) },
+
+        { label: "variants: the active keymap is found by its rules-file name", wait: 50,
+          run: () => { mgr.keyboardLayoutName = "German (no dead keys)"; mgr.keyboardLayoutCode = mgr.codeForKeymap(mgr.keyboardLayoutName) },
+          check: () => ({ ok: mgr.activeLayoutIndex === 1 && mgr.keyboardLayoutCode === "DE", detail: mgr.activeLayoutIndex + "/" + mgr.keyboardLayoutCode }) },
+
+        { label: "variants: a missing rules file leaves the short list working", wait: 300,
+          run: () => { mgr.xkbLayouts = []; mgr.catalogueRequested = false; mgr.catalogueFile = "/nowhere/evdev.xml"; mgr.loadCatalogue() },
+          check: () => ({ ok: mgr.catalogueFailed && mgr.isKnownSpec("de") && !mgr.isKnownSpec("de(nodeadkeys)"), detail: String(mgr.catalogueFailed) }) }
     ]
 
     property int index: -1

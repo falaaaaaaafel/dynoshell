@@ -71,6 +71,8 @@ var SCHEMA = [
     { k: "idleMediaMiniEnabled", t: "bool", d: true },
     { k: "idleMediaArtPadding", t: "int", d: 3, min: 0, max: 8 },
     { k: "clipboardRecordingEnabled", t: "bool", d: true },
+    { k: "keyboardLayoutPerWindow", t: "bool", d: false },
+    { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },
     { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 4096 },

@@ -272,7 +272,9 @@ PREFS_PROPS
                  contentOpacity: r2(island.idleContentItem.opacity),
                  pillHeight: island.settings.pillHeight,
                  badgeInkOff: inkOffset(island.idleContentItem.parent.badgeItem.glyph),
-                 capsuleInkOff: entries.filter(e => e.active).map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))) }
+                 badgeSurfaceOff: inkOffsetTo(island.idleContentItem.parent.badgeItem.glyph, findSurface()),
+                 capsuleInkOff: entries.filter(e => e.active).map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))),
+                 capsuleHeight: wi.capsuleHeight, numberSize: wi.numberPixelSize, moduleHeight: island.settings.moduleHeight }
     }
 
     // How far the ink centre of a CentredGlyphText is from the centre of the
@@ -285,6 +287,19 @@ PREFS_PROPS
         const box = g.mapToItem(stage, g.width / 2, g.height / 2)
         return [r2(ink.x - box.x), r2(ink.y - box.y)]
     }
+
+    // The same, measured from the centre of another item (the island surface).
+    function inkOffsetTo(g, target) {
+        if (!g || !target || g.label.text === "")
+            return [0, 0]
+        const r = g.inkRect
+        const ink = g.label.mapToItem(stage, r.x + r.width / 2, g.label.baselineOffset + r.y + r.height / 2)
+        const box = target.mapToItem(stage, target.width / 2, target.height / 2)
+        return [r2(ink.x - box.x), r2(ink.y - box.y)]
+    }
+
+    // The island's shared surface (the shape that morphs).
+    function findSurface() { return island.surfaceShapeItem }
 
     // The banner (the island grown into a card) and the notification centre.
     function notificationState() {

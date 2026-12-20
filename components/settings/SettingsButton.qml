@@ -29,41 +29,44 @@ Rectangle {
 
     opacity: root.enabled ? 1 : 0.45
 
-    AdaptiveIcon {
-        id: buttonIcon
+    // The icon and the words, centred together.
+    Row {
+        anchors.centerIn: parent
+        spacing: 6
 
-        anchors.verticalCenter: parent.verticalCenter
-        x: (parent.width - labelText.implicitWidth - width - 6) / 2
+        AdaptiveIcon {
+            id: buttonIcon
 
-        width: 14
-        height: 14
-        visible: root.icon !== ""
+            anchors.verticalCenter: parent.verticalCenter
 
-        settings: root.settings
-        source: visible ? root.settings.settingsIconSource(root.icon) : ""
-        tintColor: labelText.color
-    }
+            width: 14
+            height: 14
+            visible: root.icon !== ""
 
-    Text {
-        textFormat: Text.PlainText
-        id: labelText
+            settings: root.settings
+            source: visible ? root.settings.settingsIconSource(root.icon) : ""
+            tintColor: labelText.color
+        }
 
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.horizontalCenter: buttonIcon.visible ? undefined : parent.horizontalCenter
-        x: buttonIcon.visible ? buttonIcon.x + buttonIcon.width + 6 : 0
+        Text {
+            textFormat: Text.PlainText
+            id: labelText
 
-        text: root.label
+            anchors.verticalCenter: parent.verticalCenter
 
-        color:
-            root.danger
-            ? root.settings.popupColors.common.error
-            : root.prominent
-              ? root.settings.popupColors.common.textOnAccentContainer
-              : root.settings.popupColors.common.text
+            text: root.label
 
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-        font.weight: Font.Medium
+            color:
+                root.danger
+                ? root.settings.popupColors.common.error
+                : root.prominent
+                  ? root.settings.popupColors.common.textOnAccentContainer
+                  : root.settings.popupColors.common.text
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.Medium
+        }
     }
 
     HoverHandler {

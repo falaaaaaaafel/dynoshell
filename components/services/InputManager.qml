@@ -4,6 +4,8 @@ import Quickshell.Io
 import "../data/ClipboardRecording.js" as ClipboardRecording
 import "../data/Keybindings.js" as Keybindings
 import "../data/InputSettings.js" as InputSettings
+import "../data/XkbRegistry.js" as XkbRegistry
+import "../data/LayoutMemory.js" as LayoutMemory
 
 Item {
     id: root
@@ -21,6 +23,13 @@ Item {
     // Clipboard history is recorded only while this is on (Settings).
     property bool clipboardRecordingEnabled: true
 
+    // Each window keeps its own keyboard layout (Settings > Keyboard).
+    property bool layoutPerWindow: false
+    property var layoutMemory: LayoutMemory.empty()
+
+    onLayoutPerWindowChanged: root.layoutMemory = LayoutMemory.reset(root.layoutMemory)
+    onConfiguredLayoutsChanged: root.layoutMemory = LayoutMemory.reset(root.layoutMemory)
+
     // =================================
     // KEYBOARD STATE
     // =================================
@@ -29,7 +38,61 @@ Item {
     property string keyboardLayoutName: ""
     property string keyboardLayoutCode: "--"
 
+    // The layouts Hyprland uses, first = the one it starts with. Each is a
+    // spec: "de" or, with a variant, "de(nodeadkeys)".
     property var configuredLayouts: []
+
+    // Every layout and variant this computer knows (xkeyboard-config's
+    // rules file), read the first time something asks (loadCatalogue).
+    property string catalogueFile: "/usr/share/X11/xkb/rules/evdev.xml"
+    property var xkbLayouts: []
+    readonly property var xkbEntries: XkbRegistry.entries(root.xkbLayouts)
+    property bool catalogueRequested: false
+    property bool catalogueFailed: false
+
+    function loadCatalogue() {
+        if (root.catalogueRequested)
+            return
+        root.catalogueRequested = true
+        catalogueView.path = root.catalogueFile
+    }
+
+    property var catalogueView: FileView {
+        id: catalogueView
+
+        printErrors: false
+
+        onLoaded: {
+            root.xkbLayouts = XkbRegistry.parse(catalogueView.text())
+            if (root.keyboardLayoutName !== "")
+                root.keyboardLayoutCode = root.codeForKeymap(root.keyboardLayoutName)
+            root.catalogueFailed = root.xkbLayouts.length === 0
+            if (root.catalogueFailed)
+                console.warn("[Input] No keyboard layouts in " + root.catalogueFile)
+        }
+        onLoadFailed: error => {
+            root.catalogueFailed = true
+            console.warn("[Input] Unable to read " + root.catalogueFile + ":", error)
+        }
+    }
+
+    // A layout spec that may be added: a layout of the short built-in list
+    // (always), or any layout and variant of the rules file once it is read.
+    function isKnownSpec(spec) {
+        const parts = XkbRegistry.splitSpec(spec)
+        if (parts.layout === "")
+            return false
+        if (parts.variant === "" && root.availableLayouts.some(item => item.code === parts.layout))
+            return true
+        const layout = XkbRegistry.find(root.xkbLayouts, parts.layout)
+        return layout !== null && (parts.variant === "" || layout.variants.some(v => v.name === parts.variant))
+    }
+
+    // "de(nodeadkeys)" as written in the list ("" when it is not a spec).
+    function normalSpec(spec) {
+        const parts = XkbRegistry.splitSpec(spec)
+        return parts.layout === "" ? "" : XkbRegistry.joinSpec(parts.layout, parts.variant)
+    }
 
     // =================================
     // AVAILABLE KEYBOARD LAYOUTS
@@ -72,6 +135,11 @@ Item {
     property string pendingLayoutDone: ""
 
     readonly property int activeLayoutIndex: {
+        // Hyprland names the active keymap by its rules-file name.
+        const byName = XkbRegistry.indexForKeymap(root.xkbLayouts, configuredLayouts, keyboardLayoutName)
+        if (byName >= 0)
+            return byName
+
         for (let i = 0; i < configuredLayouts.length; i++) {
             if (
                 codeForLayout(configuredLayouts[i])
@@ -142,13 +210,26 @@ Item {
     }
 
     function layoutTitle(layout) {
+        const parts = XkbRegistry.splitSpec(layout)
+
+        if (XkbRegistry.find(root.xkbLayouts, parts.layout))
+            return XkbRegistry.specLabel(root.xkbLayouts, layout)
+
         const entry = availableLayouts.find(
-            item => item.code === layout
+            item => item.code === parts.layout
         )
 
-        return entry
-            ? entry.name
-            : String(layout).toUpperCase()
+        if (entry)
+            return parts.variant ? entry.name + " (" + parts.variant + ")" : entry.name
+
+        return String(layout).toUpperCase()
+    }
+
+    // The Island's short code for the active keymap name: from the rules
+    // file when it knows the name, else from the name itself.
+    function codeForKeymap(name) {
+        const code = XkbRegistry.shortCode(root.xkbLayouts, XkbRegistry.specForKeymap(root.xkbLayouts, name))
+        return code !== "" ? code : codeForLayout(name)
     }
 
     function parseKeyboardDevices(output) {
@@ -173,7 +254,7 @@ Item {
                 || ""
 
             keyboardLayoutCode =
-                codeForLayout(keyboardLayoutName)
+                codeForKeymap(keyboardLayoutName)
 
         } catch (error) {
             console.warn(
@@ -183,15 +264,16 @@ Item {
         }
     }
 
+    // kb_layout's answer; kb_variant is read next, then both become specs.
+    property string pendingLayoutOption: ""
+
     function parseConfiguredLayouts(output) {
         try {
             const data = JSON.parse(output)
-            const layoutString = String(data.str || "")
+            root.pendingLayoutOption = String(data.str || "")
 
-            configuredLayouts = layoutString
-                .split(",")
-                .map(layout => layout.trim())
-                .filter(layout => layout.length > 0)
+            if (!keyboardVariantsQuery.running)
+                keyboardVariantsQuery.running = true
 
         } catch (error) {
             console.warn(
@@ -199,6 +281,18 @@ Item {
                 error
             )
         }
+    }
+
+    function parseConfiguredVariants(output) {
+        let variants = ""
+
+        try {
+            variants = String(JSON.parse(output).str || "")
+        } catch (error) {
+            // An older Hyprland or no variant option: the layouts stand alone.
+        }
+
+        configuredLayouts = XkbRegistry.specsFromOptions(root.pendingLayoutOption, variants)
     }
 
     function refreshKeyboardState() {
@@ -245,13 +339,9 @@ Item {
     // =================================
 
     function addKeyboardLayout(layoutCode) {
-        const code = String(layoutCode)
-            .trim()
-            .toLowerCase()
+        const code = root.normalSpec(layoutCode)
 
-        const supported = availableLayouts.some(
-            item => item.code === code
-        )
+        const supported = code !== "" && root.isKnownSpec(code)
 
         if (!supported || layoutConfigBusy)
             return false
@@ -271,7 +361,7 @@ Item {
     // Removes one configured layout. The last one cannot be removed, because
     // Hyprland needs at least one layout.
     function removeKeyboardLayout(layoutCode) {
-        const code = String(layoutCode).trim().toLowerCase()
+        const code = root.normalSpec(layoutCode)
 
         if (layoutConfigBusy || !configuredLayouts.includes(code))
             return false
@@ -291,7 +381,7 @@ Item {
     // Moves a configured layout one place earlier (-1) or later (+1). The
     // first layout is the one Hyprland starts with.
     function moveKeyboardLayout(layoutCode, direction) {
-        const code = String(layoutCode).trim().toLowerCase()
+        const code = root.normalSpec(layoutCode)
         const from = configuredLayouts.indexOf(code)
         const to = from + (direction < 0 ? -1 : 1)
 
@@ -308,7 +398,7 @@ Item {
     // Moves a configured layout to place `index` (0 = first), in one change:
     // where a dragged layout is dropped in Settings.
     function moveKeyboardLayoutTo(layoutCode, index) {
-        const code = String(layoutCode).trim().toLowerCase()
+        const code = root.normalSpec(layoutCode)
         const from = configuredLayouts.indexOf(code)
         const target = Math.round(Number(index))
 
@@ -323,7 +413,29 @@ Item {
         )
     }
 
+    // Swaps a configured layout for another spec in the same place (a
+    // variant picked for it): "de" -> "de(nodeadkeys)".
+    function replaceKeyboardLayout(layoutCode, nextSpec) {
+        const code = root.normalSpec(layoutCode)
+        const next = root.normalSpec(nextSpec)
+        const at = configuredLayouts.indexOf(code)
+
+        if (layoutConfigBusy || at < 0 || next === "" || next === code || !root.isKnownSpec(next))
+            return false
+
+        if (configuredLayouts.includes(next)) {
+            layoutUpdateMessage = "Layout already added"
+            return false
+        }
+
+        const list = configuredLayouts.slice()
+        list[at] = next
+
+        return applyLayouts(list, "Switching to " + layoutTitle(next), "Layout changed.")
+    }
+
     function applyLayouts(nextLayouts, busyMessage, doneMessage) {
+        const options = XkbRegistry.optionsFromSpecs(nextLayouts)
         pendingLayoutString = nextLayouts.join(",")
         pendingLayoutDone = doneMessage
 
@@ -339,8 +451,8 @@ Item {
             "set -eu; mkdir -p \"$1\"; tmp=\"$1/input.lua.tmp.$$\"; printf '%s' \"$3\" > \"$tmp\"; mv -f \"$tmp\" \"$1/input.lua\"; out=$(hyprctl eval \"$2\" 2>&1) || true; case \"$out\" in ok*) ;; *) printf '%s' \"$out\" >&2; exit 1 ;; esac",
             "dynoshell",
             root.configDirectory,
-            Keybindings.layoutLua(pendingLayoutString),
-            Keybindings.layoutFileText(pendingLayoutString)
+            Keybindings.layoutLua(options.layout, options.variant),
+            Keybindings.layoutFileText(options.layout, options.variant)
         ]
 
         layoutAddProcess.running = true
@@ -527,6 +639,22 @@ Item {
     }
 
     Process {
+        id: keyboardVariantsQuery
+
+        command: [
+            "hyprctl",
+            "getoption",
+            "input:kb_variant",
+            "-j"
+        ]
+
+        stdout: StdioCollector {
+            onStreamFinished:
+                root.parseConfiguredVariants(this.text)
+        }
+    }
+
+    Process {
         id: layoutAddProcess
 
         onExited: (exitCode, exitStatus) => {
@@ -570,6 +698,19 @@ Item {
         target: Hyprland
 
         function onRawEvent(event) {
+            if (root.layoutPerWindow && event.name === "activewindowv2") {
+                const result = LayoutMemory.focus(root.layoutMemory, String(event.data), root.activeLayoutIndex)
+                root.layoutMemory = result.state
+                if (result.switchTo >= 0 && result.switchTo < root.configuredLayouts.length)
+                    root.switchToLayout(result.switchTo)
+                return
+            }
+
+            if (root.layoutPerWindow && event.name === "closewindow") {
+                root.layoutMemory = LayoutMemory.closed(root.layoutMemory, String(event.data))
+                return
+            }
+
             if (event.name !== "activelayout")
                 return
 
@@ -600,7 +741,10 @@ Item {
             root.keyboardLayoutName = eventLayout
 
             root.keyboardLayoutCode =
-                root.codeForLayout(eventLayout)
+                root.codeForKeymap(eventLayout)
+
+            if (root.layoutPerWindow)
+                root.layoutMemory = LayoutMemory.layoutChanged(root.layoutMemory, root.activeLayoutIndex)
         }
     }
 

@@ -7,8 +7,12 @@ import "../popup"
 // with the title on the left and a field with the current choice on the
 // right. A click opens the list under the field (above it when there is no
 // room); a long list scrolls and dissolves at its edges. Up and Down on the
-// field change the value without opening it; in the open list they move,
-// Enter picks and Escape closes.
+// field change the value without opening it. In the open list Up/Down,
+// Page Up/Down, Home/End and typing the first letters move the keyboard
+// cursor (the list scrolls just enough to show it, at once), Enter picks and
+// Escape closes. Hovering only highlights a row: it never moves the cursor or
+// scrolls the list, and the wheel never leaks out of the list (it used to
+// close the list at the top or bottom).
 //
 // options: [{ value, label, icon (optional: a Settings icon name such as
 // "sun", or a full url), tint (optional bool: tint the icon with the text
@@ -341,6 +345,15 @@ Item {
                 border.color: root.colors.outlineVariant
                 antialiasing: true
 
+                // Wheel and clicks on the card stay in the card: at the top or
+                // bottom of the list the wheel used to fall through to the
+                // close-on-outside layer and close the list.
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    onWheel: wheel => wheel.accepted = true
+                }
+
                 opacity: 0
                 scale: 0.97
                 transformOrigin: overlay.above ? Item.Bottom : Item.Top
@@ -370,16 +383,66 @@ Item {
                     focus: true
                     boundsBehavior: Flickable.StopAtBounds
 
+                    // The keyboard cursor is our own: ListView's currentIndex
+                    // scrolls the view by itself (slowly) whenever it changes.
+                    keyNavigationEnabled: false
+                    highlightFollowsCurrentItem: false
+                    currentIndex: -1
+
+                    property int cursor: Math.max(0, root.currentIndex)
+
+                    // True after a key press, false once the mouse moves: only
+                    // then does the cursor row show as highlighted.
+                    property bool keyboardActive: false
+
+                    // Letters typed in a row ("ge" -> Gentoo), reset after a pause.
+                    property string typed: ""
+
+                    // Where the pointer last really moved to, in window coordinates.
+                    property point pointerAt: Qt.point(-1, -1)
+
                     // The list dissolves at the edge it can scroll towards.
                     layer.enabled: listEdgeMask.active
                     layer.effect: listEdgeMask.effect
 
                     model: root.options
-                    currentIndex: Math.max(0, root.currentIndex)
 
                     Component.onCompleted: {
-                        positionViewAtIndex(currentIndex, ListView.Center)
+                        Qt.callLater(() => list.positionViewAtIndex(list.cursor, ListView.Center))
                         forceActiveFocus()
+                    }
+
+                    function moveCursor(index) {
+                        const next = Math.max(0, Math.min(root.options.length - 1, index))
+                        list.cursor = next
+                        list.keyboardActive = true
+                        list.positionViewAtIndex(next, ListView.Contain)
+                    }
+
+                    function rowsPerPage() {
+                        return Math.max(1, Math.floor(list.height / root.rowHeight) - 1)
+                    }
+
+                    // Next option (after the cursor, wrapping) whose label starts
+                    // with the typed letters; -1 if none.
+                    function findTyped(text) {
+                        const want = text.toLowerCase()
+                        const n = root.options.length
+                        const start = want.length > 1 ? list.cursor : list.cursor + 1
+
+                        for (let k = 0; k < n; ++k) {
+                            const i = (start + k) % n
+                            if (String(root.options[i].label).toLowerCase().indexOf(want) === 0)
+                                return i
+                        }
+
+                        return -1
+                    }
+
+                    Timer {
+                        id: typedReset
+                        interval: 800
+                        onTriggered: list.typed = ""
                     }
 
                     // Escape closes the list, not the Settings window.
@@ -388,13 +451,40 @@ Item {
                     }
 
                     Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Escape) {
+                        const key = event.key
+
+                        if (key === Qt.Key_Escape) {
                             root.closeList()
-                            event.accepted = true
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                            root.pick(list.currentIndex)
-                            event.accepted = true
+                        } else if (key === Qt.Key_Return || key === Qt.Key_Enter
+                                   || (key === Qt.Key_Space && list.typed === "")) {
+                            root.pick(list.cursor)
+                        } else if (key === Qt.Key_Down) {
+                            list.moveCursor(list.cursor + 1)
+                        } else if (key === Qt.Key_Up) {
+                            list.moveCursor(list.cursor - 1)
+                        } else if (key === Qt.Key_PageDown) {
+                            list.moveCursor(list.cursor + list.rowsPerPage())
+                        } else if (key === Qt.Key_PageUp) {
+                            list.moveCursor(list.cursor - list.rowsPerPage())
+                        } else if (key === Qt.Key_Home) {
+                            list.moveCursor(0)
+                        } else if (key === Qt.Key_End) {
+                            list.moveCursor(root.options.length - 1)
+                        } else if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
+                            root.closeList()
+                        } else if (event.text.length === 1 && event.text.trim() !== ""
+                                   && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                            list.typed += event.text
+                            typedReset.restart()
+
+                            const found = list.findTyped(list.typed)
+                            if (found >= 0)
+                                list.moveCursor(found)
+                        } else {
+                            return
                         }
+
+                        event.accepted = true
                     }
 
                     delegate: Rectangle {
@@ -404,7 +494,8 @@ Item {
                         required property int index
 
                         readonly property bool selected: row.index === root.currentIndex
-                        readonly property bool highlighted: row.index === list.currentIndex
+                        readonly property bool highlighted:
+                            list.keyboardActive ? row.index === list.cursor : rowArea.containsMouse
 
                         width: list.width
                         height: root.rowHeight
@@ -412,9 +503,13 @@ Item {
 
                         color: row.selected
                             ? root.colors.accentContainer
-                            : row.highlighted || rowArea.containsMouse
+                            : row.highlighted
                               ? root.colors.hover
                               : "transparent"
+
+                        // The keyboard cursor on the chosen row still shows.
+                        border.width: row.selected && row.highlighted && list.keyboardActive ? 1 : 0
+                        border.color: root.colors.accent
 
                         AdaptiveIcon {
                             id: rowIcon
@@ -477,7 +572,21 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
 
-                            onEntered: list.currentIndex = row.index
+                            // A real mouse move hands the highlight back to the
+                            // pointer (and the cursor follows it for Enter), without
+                            // scrolling the list.
+                            // Rows sliding under a resting pointer (after a key
+                            // or the wheel scrolled the list) also report a
+                            // move; only a change of the pointer's own place counts.
+                            onPositionChanged: mouse => {
+                                const at = rowArea.mapToItem(null, mouse.x, mouse.y)
+                                if (Math.abs(at.x - list.pointerAt.x) < 0.5 && Math.abs(at.y - list.pointerAt.y) < 0.5)
+                                    return
+
+                                list.pointerAt = at
+                                list.keyboardActive = false
+                                list.cursor = row.index
+                            }
                             onClicked: root.pick(row.index)
                         }
                     }

@@ -57,7 +57,7 @@ done
 if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "harness: popup scenarios" python3 -I tests/harness/run.py --python "$QTPY"
 
-    for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts network_details lock_screen privacy workspace audio_devices; do
+    for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts language network_details lock_screen privacy workspace audio_devices; do
         run "service: $service" python3 -I "tests/harness/${service}_service_test.py" --python "$QTPY"
     done
 
@@ -66,6 +66,7 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "popup: notification list and edge mask" python3 -I tests/harness/notification_list_test.py --python "$QTPY"
     run "settings: window and pages" python3 -I tests/harness/settings_window_test.py --python "$QTPY"
     run "settings: keybindings page" python3 -I tests/harness/keybindings_page_test.py --python "$QTPY"
+    run "control centre: media card" python3 -I tests/harness/media_card_test.py --python "$QTPY"
     run "shell: starts and runs (real shell.qml)" python3 -I tests/harness/shell_start_test.py --python "$QTPY"
     run "lint: own component members" python3 -I tests/harness/own_types_lint_test.py --python "$QTPY"
 else

@@ -31,6 +31,16 @@ Item {
 
         const name = String(item)
 
+        // An empty spacer only makes room; it gets no card.
+        if (name.indexOf("QQuickItem") === 0 && item.title === undefined
+                && item.children.every(c => !c.visible || c.width <= 0 || c.height <= 0))
+            return "plain"
+
+        // A page shown inside another (Keyboard shows the Shortcuts page)
+        // that boxes its own rows gets no card around all of it.
+        if (item.item && item.item.drawsOwnRows === true)
+            return "plain"
+
         // Notes and lines of buttons sit between cards.
         if (item.title === undefined && (name.indexOf("QQuickText") === 0 || item.clicked !== undefined
                 || name.indexOf("QQuickRow") === 0 || name.indexOf("QQuickFlow") === 0))

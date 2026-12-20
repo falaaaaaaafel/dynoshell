@@ -467,6 +467,8 @@ PanelWindow {
 
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
+            property bool keyboardLayoutPerWindow: false
+            property string keyboardIndicatorStyle: "both"
             property bool idleMediaMiniEnabled: true
             property int idleMediaArtPadding: 3
             property bool mediaAccentEnabled: true
@@ -854,6 +856,13 @@ PanelWindow {
         settings: appSettings
         configDirectory: panel.configDirectory
         clipboardRecordingEnabled: userPreferences.clipboardRecordingEnabled
+        layoutPerWindow: userPreferences.keyboardLayoutPerWindow
+    }
+
+    // The Keyboard page's system side (locale, fcitx5, keyboard picture);
+    // it runs nothing until the page asks.
+    LanguageManager {
+        id: languageBackend
     }
 
     SystemInfoManager {
@@ -954,6 +963,7 @@ PanelWindow {
             lockScreenManager: lockScreenManager
             inputManager: inputService
             inputOptionsManager: inputOptionsBackend
+            languageManager: languageBackend
             notificationManager: notificationBackend
             powerManager: powerBackend
             connectivityManager: connectivityBackend

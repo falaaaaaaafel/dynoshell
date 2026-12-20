@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 13
+EXPECTED_CHECKS = 25
 
 
 def main() -> int:
@@ -57,7 +57,11 @@ def main() -> int:
     expected = [w for w in warnings if "Failed to change keyboard layouts" in w]
     if len(expected) != 1:
         problems.append(f"expected one 'Failed to change keyboard layouts' warning, saw {len(expected)}")
-    problems += [f"qt warning: {w[:200]}" for w in warnings if w not in expected]
+    # The missing-rules-file step must log exactly one warning too.
+    unreadable = [w for w in warnings if "Unable to read /nowhere/evdev.xml" in w]
+    if len(unreadable) != 1:
+        problems.append(f"expected one 'Unable to read' warning, saw {len(unreadable)}")
+    problems += [f"qt warning: {w[:200]}" for w in warnings if w not in expected and w not in unreadable]
 
     print(f"{'FAIL' if problems else 'ok  '} input-layouts-service: {len(checks)}/{EXPECTED_CHECKS} checks")
     for problem in problems:

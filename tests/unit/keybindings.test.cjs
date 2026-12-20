@@ -116,6 +116,10 @@ check(() => assert.equal(m.evalSucceeded(1, 'ok'), false));
 check(() => assert.equal(m.layoutLua('us,de'), 'hl.config({ input = { kb_layout = "us,de" } })'));
 check(() => assert.equal(m.layoutLua('us"x'), 'hl.config({ input = { kb_layout = "us\\"x" } })'));
 check(() => assert.equal(m.layoutFileText('us').trim().split('\n').pop(), 'hl.config({ input = { kb_layout = "us" } })'));
+check(() => assert.equal(m.layoutLua('us,de', ',nodeadkeys'), 'hl.config({ input = { kb_layout = "us,de", kb_variant = ",nodeadkeys" } })'));
+check(() => assert.equal(m.layoutLua('us', ''), 'hl.config({ input = { kb_layout = "us", kb_variant = "" } })'));
+check(() => assert.equal(m.layoutLua('us', 'x"y'), 'hl.config({ input = { kb_layout = "us", kb_variant = "x\\"y" } })'));
+check(() => assert.equal(m.layoutFileText('de', 'neo').trim().split('\n').pop(), 'hl.config({ input = { kb_layout = "de", kb_variant = "neo" } })'));
 
 // Key capture (Qt key codes)
 const META = 0x10000000, SHIFT = 0x02000000, CTRL = 0x04000000;

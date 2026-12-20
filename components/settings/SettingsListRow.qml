@@ -41,14 +41,15 @@ Item {
         return count > 0 ? total + extraColumn.spacing * (count - 1) : 0
     }
 
-    implicitHeight: head.height + extraHeight + (extraHeight > 0 ? 10 : 0) + 1
+    // 8 px of air under the content, as above it and in every other row.
+    implicitHeight: head.height + extraHeight + (extraHeight > 0 ? 8 : 0)
     height: implicitHeight
 
     Item {
         id: head
 
         width: parent.width
-        height: Math.max(54, textColumn.implicitHeight + 20)
+        height: Math.max(48, textColumn.implicitHeight + 16)
 
         SignalBars {
             id: meter

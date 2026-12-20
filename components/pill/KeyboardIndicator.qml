@@ -13,6 +13,15 @@ Item {
     readonly property string layoutCode:
         inputManager.keyboardLayoutCode
 
+    // Settings > Keyboard: "both" (icon and code), "code" or "icon".
+    readonly property string indicatorStyle: root.settings.keyboardIndicatorStyle
+
+    // A short nudge when the layout changes, so a switch is noticed.
+    onLayoutCodeChanged: {
+        if (root.settings.motion.global.motionEnabled && root.visible)
+            nudge.restart()
+    }
+
     implicitWidth: button.implicitWidth
     implicitHeight: button.implicitHeight
 
@@ -28,9 +37,18 @@ Item {
 
         moduleId: "input-keyboard"
 
-        imageSource: root.settings.keyboardIconSource
+        imageSource: root.indicatorStyle === "code" ? "" : root.settings.keyboardIconSource
 
-        label: root.layoutCode
+        label: root.indicatorStyle === "icon" ? "" : root.layoutCode
+
+        transformOrigin: Item.Center
+
+        SequentialAnimation on scale {
+            id: nudge
+            running: false
+            NumberAnimation { to: 1.12; duration: 90; easing.type: Easing.OutCubic }
+            NumberAnimation { to: 1; duration: 180; easing.type: Easing.OutBack }
+        }
 
         onActivated: (requestedId) =>
             root.activated(requestedId)

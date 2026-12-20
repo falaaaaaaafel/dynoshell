@@ -15,6 +15,11 @@ Column {
     width: parent ? parent.width : 400
     spacing: 10
 
+    // Even air above and below inside its card, as in every settings row
+    // (a text field at the top brings its own).
+    topPadding: 8
+    bottomPadding: 8
+
     property string hotspotName: "DynoShell"
 
     readonly property bool active: root.manager.hotspotActive

@@ -44,7 +44,7 @@ var PAGES = [
 
     { id: "keyboard", group: "input", label: "Keyboard", icon: "keyboard",
       component: "KeyboardPage", embeds: ["KeybindingsPage"],
-      subtitle: "Layouts, typing options and the shortcuts that open the Island's popups." },
+      subtitle: "Input languages, input methods, system language and region, typing helpers and shortcuts." },
     { id: "pointer", group: "input", label: "Mouse & Touchpad", icon: "mouse",
       component: "PointerPage",
       subtitle: "Pointer speed, scrolling, tapping and focus." },
@@ -185,7 +185,16 @@ var ENTRIES = [
     { page: "controlcentre", title: "Record clipboard history", keywords: "clipboard copy paste history privacy password record" },
 
     // Keyboard (the shortcuts are the embedded KeybindingsPage)
-    { page: "keyboard", title: "Add a layout", keywords: "keyboard layout language input source add dvorak azerty qwertz arabic indonesian german french" },
+    { page: "keyboard", title: "Add an input language", keywords: "keyboard layout language input source add search dvorak azerty qwertz colemak phonetic arabic indonesian german french japanese" },
+    { page: "keyboard", title: "Layout variant", keywords: "keyboard layout variant dead keys intl international dvorak azerty phonetic" },
+    { page: "keyboard", title: "Add an input method", keywords: "fcitx fcitx5 ime input method chinese pinyin japanese mozc korean hangul vietnamese unikey" },
+    { page: "keyboard", title: "System language", keywords: "locale language translation menus apps localectl lang region" },
+    { page: "keyboard", title: "Formats", keywords: "region locale date time number currency money measurement paper first day week" },
+    { page: "keyboard", title: "Remember the layout for each window", keywords: "per window keyboard layout memory switch app language" },
+    { page: "keyboard", title: "Layout on the Island", keywords: "keyboard indicator code icon flag island pill" },
+    { page: "keyboard", title: "Try your keyboard", keywords: "test typing field try keys accents" },
+    { page: "keyboard", title: "Special characters", keywords: "symbols emoji accents copy euro degree arrow greek maths character map" },
+    { page: "keyboard", title: "Spell checking", keywords: "dictionary hunspell spelling spellcheck" },
     { page: "keyboard", title: "Repeat rate", keywords: "key repeat speed typing hold characters per second" },
     { page: "keyboard", title: "Repeat delay", keywords: "key repeat wait typing hold delay" },
     { page: "keyboard", title: "Num Lock at start", keywords: "numlock numpad number keys boot start" },

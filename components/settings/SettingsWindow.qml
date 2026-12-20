@@ -27,6 +27,8 @@ Item {
     // (InputOptionsManager) for the two pages of the Input group.
     property var inputManager: null
     property var inputOptionsManager: null
+    // The system language, input methods and keyboard picture (LanguageManager).
+    property var languageManager: null
     property var notificationManager: null
 
     // Battery and power mode (PowerManager) and the system snapshot
@@ -827,8 +829,8 @@ Item {
             contentWidth: width
             contentHeight: pageLoader.height
 
-            // Room above the first group and below the last one.
-            topMargin: 10
+            // The same room above the first group (card or heading) as below the last.
+            topMargin: 16
             bottomMargin: 16
 
             boundsBehavior: Flickable.StopAtBounds
@@ -1064,7 +1066,9 @@ Item {
 
         KeyboardPage {
             settings: root.settings
+            preferences: root.preferences
             inputManager: root.inputManager
+            languageManager: root.languageManager
             inputOptionsManager: root.inputOptionsManager
             keybindingsManager: root.keybindingsManager
             configDirectory: root.configDirectory

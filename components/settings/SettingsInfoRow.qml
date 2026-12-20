@@ -15,7 +15,7 @@ Item {
     property string icon: ""
 
     width: parent ? parent.width : 360
-    implicitHeight: Math.max(labelText.implicitHeight, valueText.implicitHeight) + 18
+    implicitHeight: Math.max(labelText.implicitHeight, valueText.implicitHeight) + 16
     height: implicitHeight
 
     AdaptiveIcon {
