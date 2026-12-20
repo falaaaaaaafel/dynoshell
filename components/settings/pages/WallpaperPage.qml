@@ -19,7 +19,7 @@ Column {
     spacing: 18
 
     // Tabs (SettingsTabPane below).
-    readonly property var tabs: root.usable ? [{ id: "picture", label: "Picture" }, { id: "look", label: "Look" }] : []
+    readonly property var tabs: root.usable ? [{ id: "picture", label: "Picture" }, { id: "look", label: "Look" }, { id: "parallax", label: "Parallax" }] : []
     property string currentTab: "picture"
 
     readonly property bool usable: root.preferences !== null && root.wallpaperManager !== null
@@ -302,6 +302,77 @@ Column {
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
             font.pixelSize: 10
+        }
+    }
+
+    SettingsTabPane {
+        tab: "parallax"
+
+        SettingsTabIntro {
+            settings: root.settings
+            visible: root.usable
+            text: "The picture is a little larger than the screen and slides when you switch workspace: workspace 1 shows one end, the last workspace the other. Each display follows its own workspace."
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            visible: root.usable
+
+            title: "Slide on workspace switch"
+            icon: "layers"
+            description: "Moves only when the workspace changes; nothing runs in between."
+
+            value: root.usable && root.preferences.wallpaperParallax
+
+            onValueEdited: on => root.preferences.wallpaperParallax = on
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            visible: root.usable
+            enabled: root.usable && root.preferences.wallpaperParallax
+
+            title: "Slide distance"
+            icon: "size"
+            description: "How much larger than the screen the picture is. More means a longer slide and a closer crop."
+
+            value: root.usable ? root.preferences.wallpaperParallaxAmount : 10
+            minimum: 2
+            maximum: 30
+            stepSize: 1
+            unit: " %"
+
+            onValueEdited: value => root.preferences.wallpaperParallaxAmount = Math.round(value)
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            visible: root.usable
+            enabled: root.usable && root.preferences.wallpaperParallax
+
+            title: "Workspaces across the picture"
+            icon: "layouts"
+            description: "The workspace at the far end. Higher workspaces stay there."
+
+            value: root.usable ? root.preferences.wallpaperParallaxWorkspaces : 10
+            minimum: 2
+            maximum: 20
+            stepSize: 1
+
+            onValueEdited: value => root.preferences.wallpaperParallaxWorkspaces = Math.round(value)
+        }
+
+        SettingsChoice {
+            settings: root.settings
+            visible: root.usable
+            enabled: root.usable && root.preferences.wallpaperParallax
+
+            title: "Slide direction"
+            icon: "swap"
+            options: [{ value: "horizontal", label: "Sideways" }, { value: "vertical", label: "Up and down" }]
+            value: root.usable ? root.preferences.wallpaperParallaxDirection : "horizontal"
+
+            onValueEdited: next => root.preferences.wallpaperParallaxDirection = next
         }
     }
 }

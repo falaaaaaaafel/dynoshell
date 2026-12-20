@@ -17,9 +17,27 @@ Item {
     property real pixelRatio: 1
     property bool animate: true
 
+    // Parallax (Settings > Wallpaper > Parallax): the picture is `parallaxAmount`
+    // percent larger than the screen and shows the part at `parallaxPosition`
+    // (0..1). It slides there in one animation; nothing runs in between.
+    property real parallaxAmount: 0
+    property string parallaxDirection: "horizontal"
+    property real parallaxPosition: 0
+
+    // Follows parallaxPosition with an animation; a new size applies at once.
+    property real shownPosition: root.parallaxPosition
+
+    Behavior on shownPosition {
+        enabled: root.animate
+        NumberAnimation { duration: 700; easing.type: Easing.OutCubic }
+    }
+
+    readonly property var box: Wallpaper.parallaxBox(root.width, root.height, root.parallaxAmount,
+                                                     root.parallaxDirection, root.shownPosition)
+
     readonly property var mode: Wallpaper.fill(root.fillName)
     readonly property size decodeSize: root.mode.screenSized
-        ? Qt.size(Math.round(root.width * root.pixelRatio), Math.round(root.height * root.pixelRatio))
+        ? Qt.size(Math.round(root.box.width * root.pixelRatio), Math.round(root.box.height * root.pixelRatio))
         : Qt.size(-1, -1)
 
     // Which of the two images shows the current picture.
@@ -53,36 +71,51 @@ Item {
         color: root.backgroundColor
     }
 
-    Image {
-        id: imageA
+    clip: root.parallaxAmount > 0
 
-        anchors.fill: parent
-        asynchronous: true
-        cache: false
-        smooth: true
-        mipmap: false
-        fillMode: root.fillMode()
-        sourceSize: root.decodeSize
-        opacity: 1
-        z: root.frontIsA ? 0 : 1
+    // For tests.
+    readonly property Item slideItem: slide
 
-        onStatusChanged: root.loaded(imageA)
-    }
+    // Both pictures, in the (possibly larger) parallax box.
+    Item {
+        id: slide
 
-    Image {
-        id: imageB
+        x: root.box.x
+        y: root.box.y
+        width: root.box.width
+        height: root.box.height
 
-        anchors.fill: parent
-        asynchronous: true
-        cache: false
-        smooth: true
-        mipmap: false
-        fillMode: root.fillMode()
-        sourceSize: root.decodeSize
-        opacity: 0
-        z: root.frontIsA ? 1 : 0
+        Image {
+            id: imageA
 
-        onStatusChanged: root.loaded(imageB)
+            anchors.fill: parent
+            asynchronous: true
+            cache: false
+            smooth: true
+            mipmap: false
+            fillMode: root.fillMode()
+            sourceSize: root.decodeSize
+            opacity: 1
+            z: root.frontIsA ? 0 : 1
+
+            onStatusChanged: root.loaded(imageA)
+        }
+
+        Image {
+            id: imageB
+
+            anchors.fill: parent
+            asynchronous: true
+            cache: false
+            smooth: true
+            mipmap: false
+            fillMode: root.fillMode()
+            sourceSize: root.decodeSize
+            opacity: 0
+            z: root.frontIsA ? 1 : 0
+
+            onStatusChanged: root.loaded(imageB)
+        }
     }
 
     // Set when a picture cannot be loaded (the old one stays).

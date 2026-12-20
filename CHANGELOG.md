@@ -31,6 +31,13 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   `calendarWorldClocks` (true), `worldClocksJson` ("[]"), `powerSaverOnBattery` (false), `powerSaverBelow` (0),
   `batteryLowNotice` (false), `batteryLowLevel` (15), `batteryFullNotice` (false), `idleLockMinutes` (0),
   `idleScreensOffMinutes` (0), `idleSleepMinutes` (0), `idleSleepOnBatteryOnly` (true), `lockBeforeSleep` (false).
+- **Wallpaper parallax** (Settings > Wallpaper > Parallax, off by default): the picture is a little larger than the
+  screen and slides when you switch workspace: workspace 1 shows one end, the last one the other end. Each display
+  follows its own workspace; a special workspace (scratchpad) keeps the place. **Slide distance** (2 to 30 %),
+  **Workspaces across the picture** (2 to 20) and **Slide direction** (sideways or up and down). Light on the
+  computer: it moves only when Hyprland reports a workspace change (no timer, no polling), with one short animation,
+  and decodes the picture at most 30 % larger. New settings: `wallpaperParallax` (false), `wallpaperParallaxAmount`
+  (10), `wallpaperParallaxWorkspaces` (10), `wallpaperParallaxDirection` ("horizontal").
 - **Settings > Wallpaper** (new page, off by default): DynoShell can draw the wallpaper itself, behind every window,
   on every display. A preview, the pictures of a folder as thumbnails (click one to use it), a picture file path,
   one picture for every display or a different one per display, **Picture position** (fill, fit, stretch, centre,

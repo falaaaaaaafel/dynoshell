@@ -100,4 +100,22 @@ check(() => assert.deepEqual(plain(m.parseRunning('')), []));
 check(() => assert.deepEqual(plain(m.stopCommand('awww-daemon')), ['pkill', '-x', 'awww-daemon']));
 check(() => assert.deepEqual(plain(m.stopCommand('Hyprland')), []));
 
+// parallax
+check(() => assert.equal(m.parallaxPosition(1, 10), 0));
+check(() => assert.equal(m.parallaxPosition(10, 10), 1));
+check(() => assert.equal(m.parallaxPosition(4, 10), 1 / 3));
+check(() => assert.equal(m.parallaxPosition(15, 10), 1, 'past the last stays at the end'));
+check(() => assert.equal(m.parallaxPosition(2, 2), 1));
+check(() => assert.equal(m.parallaxPosition(-98, 10), -1, 'special workspace keeps the place'));
+check(() => assert.equal(m.parallaxPosition(0, 10), -1));
+check(() => assert.equal(m.parallaxPosition(undefined, 10), -1));
+check(() => assert.equal(m.parallaxPosition(6, 1), 5 / 9, 'a bad count falls back to 10'));
+check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 10, 'horizontal', 0)), { x: 0, y: 0, width: 2112, height: 1080 }));
+check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 10, 'horizontal', 1)), { x: -192, y: 0, width: 2112, height: 1080 }));
+check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 10, 'horizontal', 0.5)), { x: -96, y: 0, width: 2112, height: 1080 }));
+check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 20, 'vertical', 1)), { x: 0, y: -216, width: 1920, height: 1296 }));
+check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 0, 'horizontal', 1)), { x: 0, y: 0, width: 1920, height: 1080 }, 'off: the screen'));
+check(() => assert.deepEqual(plain(m.parallaxBox(100, 100, 500, 'horizontal', 9)), { x: -50, y: 0, width: 150, height: 100 }, 'amount and position are clamped'));
+check(() => assert.deepEqual(plain(m.PARALLAX_DIRECTIONS), ['horizontal', 'vertical']));
+
 console.log(`ok   wallpaper: ${cases} cases`);

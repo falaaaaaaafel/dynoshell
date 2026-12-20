@@ -1,6 +1,8 @@
 import QtQuick
 import Quickshell.Io
 import Quickshell.Services.Pam
+import Quickshell
+import Quickshell.Hyprland
 import "project/components/data/IpcRoutes.js" as IpcRoutes
 
 // Starts the REAL shell.qml against the stand-ins in stubs/ and drives it the
@@ -50,6 +52,28 @@ Item {
         }
     }
 
+    // The wallpaper picture of screen 0 (an item with parallaxPosition).
+    function wallpaperView(layer) {
+        const win = layer ? layer.windowAt(0) : null
+        const seen = []
+        function walk(o) {
+            if (!o || seen.indexOf(o) >= 0) return null
+            seen.push(o)
+            if (o.parallaxPosition !== undefined && o.slideItem !== undefined) return o
+            for (const list of [o.data, o.children, o.resources, o.contentItem ? [o.contentItem] : null]) {
+                if (!list) continue
+                for (let i = 0; i < list.length; i++) { const f = walk(list[i]); if (f) return f }
+            }
+            return null
+        }
+        return walk(win)
+    }
+    function setWorkspace(id) {
+        const all = {}
+        Quickshell.screens.forEach(sc => all[sc.name] = { activeWorkspace: { id: id } })
+        Hyprland.monitorsByName = all
+    }
+
     // The wallpaper layer inside the running shell.
     function wallpaperLayer() {
         const seen = []
@@ -94,11 +118,23 @@ Item {
             check("not locked at start", ipc("lock").isLocked() === false, "")
             const layer = wallpaperLayer()
             check("wallpaper off by default: no wallpaper window", layer !== null && layer.windowCount === 0 && storedSettings().wallpaperEnabled === false, layer ? layer.windowCount : "no layer")
-            if (layer) layer.turnedOn = true
+            stage.setWorkspace(4)
+            if (layer) { layer.turnedOn = true; layer.parallax = true }
         } },
         { wait: 600, run: () => {
             const layer = wallpaperLayer()
             check("wallpaper on: one background window per screen", layer !== null && layer.windowCount > 0, layer ? layer.windowCount : "no layer")
+            const view = stage.wallpaperView(layer)
+            check("parallax: the picture starts at its screen's workspace (4 of 10)", view !== null && Math.abs(view.parallaxPosition - 1 / 3) < 1e-9 && view.parallaxAmount === 10,
+                  view ? view.parallaxPosition + " " + view.parallaxAmount : "no view")
+            stage.setWorkspace(10)
+            const far = view ? view.parallaxPosition : -1
+            stage.setWorkspace(-98)
+            const special = view ? view.parallaxPosition : -1
+            stage.setWorkspace(1)
+            check("parallax: it follows the screen's workspace; a scratchpad keeps the place", far === 1 && special === 1 && view.parallaxPosition === 0, [far, special, view ? view.parallaxPosition : ""].join(","))
+            layer.parallax = false
+            check("parallax off: the picture fits the screen again", view.parallaxAmount === 0, view.parallaxAmount)
             if (layer) layer.turnedOn = false
         } },
         { wait: 300, run: () => {

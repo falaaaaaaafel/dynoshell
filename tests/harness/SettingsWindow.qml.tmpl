@@ -1913,6 +1913,30 @@ PREFS_PROPS
             win.findItem(win.pageItem, "Go to sleep").valueEdited("0")
             FakeSystem.hypridleRunning = false
             return { ok: IdleMonitors.live.length === 0 && prefs.idleLockMinutes === 0 && stage.findBanner(win.pageItem) === null, detail: IdleMonitors.live.length } } },
+        // R45: wallpaper parallax
+        { name: "R45: Wallpaper has a Parallax tab; its controls are greyed out until it is on", run: () => {
+            win.openPage("wallpaper")
+            win.showTab("parallax")
+            const amount = win.findShown(win.pageItem, "Slide distance")
+            return { ok: win.pageTabs.map(t => t.label).join(",") === "Picture,Look,Parallax" && amount !== null && amount.enabled === false
+                     && win.findShown(win.pageItem, "Slide direction").enabled === false && prefs.wallpaperParallax === false,
+                     detail: win.pageTabs.map(t => t.label).join(",") } } },
+        { name: "R45: turning parallax on stores it and the distance, workspaces and direction", run: () => {
+            win.findItem(win.pageItem, "Slide on workspace switch").valueEdited(true)
+            win.findItem(win.pageItem, "Slide distance").valueEdited(18)
+            win.findItem(win.pageItem, "Workspaces across the picture").valueEdited(5)
+            win.findItem(win.pageItem, "Slide direction").valueEdited("vertical")
+            const ok = prefs.wallpaperParallax && prefs.wallpaperParallaxAmount === 18 && prefs.wallpaperParallaxWorkspaces === 5
+                && prefs.wallpaperParallaxDirection === "vertical" && win.findShown(win.pageItem, "Slide distance").enabled
+            return { ok: ok, detail: [prefs.wallpaperParallaxAmount, prefs.wallpaperParallaxWorkspaces, prefs.wallpaperParallaxDirection].join(",") } } },
+        { name: "R45: the Parallax tab lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R45: back to the defaults", run: () => {
+            win.findItem(win.pageItem, "Slide direction").valueEdited("horizontal")
+            win.findItem(win.pageItem, "Slide distance").valueEdited(10)
+            win.findItem(win.pageItem, "Workspaces across the picture").valueEdited(10)
+            win.findItem(win.pageItem, "Slide on workspace switch").valueEdited(false)
+            win.showTab("picture")
+            return { ok: prefs.wallpaperParallax === false && prefs.wallpaperParallaxAmount === 10, detail: "" } } },
         { name: "search: every catalogue entry can be found by its own title", run: () => {
             const catalog = stage.entryTitles
             const bad = catalog.filter(e => { win.searchBox.text = e.title; return win.results.length === 0 || win.results.every(r => !(r.page === e.page && r.title === e.title)) })

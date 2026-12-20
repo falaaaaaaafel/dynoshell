@@ -180,6 +180,10 @@ var ENTRIES = [
     { page: "wallpaper", title: "Background colour", keywords: "wallpaper color solid plain" },
     { page: "wallpaper", title: "Dim the wallpaper", keywords: "darker dark dim wallpaper" },
     { page: "wallpaper", title: "Change the picture", keywords: "slideshow rotate cycle every minutes wallpaper random" },
+    { page: "wallpaper", title: "Slide on workspace switch", keywords: "parallax wallpaper move slide workspace switch effect" },
+    { page: "wallpaper", title: "Slide distance", keywords: "parallax wallpaper amount strength distance zoom" },
+    { page: "wallpaper", title: "Workspaces across the picture", keywords: "parallax wallpaper workspaces count number" },
+    { page: "wallpaper", title: "Slide direction", keywords: "parallax wallpaper horizontal vertical direction sideways" },
 
     // Sound
     { page: "sound", title: "Volume", keywords: "sound audio speaker loudness mute output" },

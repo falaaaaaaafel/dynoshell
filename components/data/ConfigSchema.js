@@ -107,5 +107,9 @@ var SCHEMA = [
     { k: "wallpaperSlideshowMinutes", t: "int", d: 0, min: 0, max: 1440 },
     { k: "wallpaperDim", t: "real", d: 0, min: 0, max: 0.6 },
     { k: "wallpaperPerMonitorJson", t: "string", d: "{}", maxLength: 4096 },
+    { k: "wallpaperParallax", t: "bool", d: false },
+    { k: "wallpaperParallaxAmount", t: "int", d: 10, min: 2, max: 30 },
+    { k: "wallpaperParallaxWorkspaces", t: "int", d: 10, min: 2, max: 20 },
+    { k: "wallpaperParallaxDirection", t: "string", d: "horizontal", oneOf: ["horizontal", "vertical"] },
     { k: "profilesJson", t: "string", d: "{}", maxLength: 65536 }
 ]

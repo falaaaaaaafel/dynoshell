@@ -304,3 +304,37 @@ var RUNNING_COMMAND = ["pgrep", "-l", "-x", OTHER_TOOLS.join("|")]
 function stopCommand(name) {
     return OTHER_TOOLS.indexOf(name) >= 0 ? ["pkill", "-x", name] : []
 }
+
+// ---------------------------------------------------------------------------
+// Parallax: the picture is a little larger than the screen and slides as the
+// screen's workspace changes (workspace 1 at one end, the last at the other).
+// ---------------------------------------------------------------------------
+
+var PARALLAX_DIRECTIONS = ["horizontal", "vertical"]
+var PARALLAX_DEFAULT_WORKSPACES = 10
+
+// Where workspace `id` sits on the slide, 0..1; -1 for a special workspace
+// (a scratchpad, id <= 0) or no workspace: the picture then stays put.
+// Workspaces past `count` sit at the far end.
+function parallaxPosition(id, count) {
+    var n = Math.round(Number(count))
+    var w = Number(id)
+    if (!isFinite(w) || w <= 0)
+        return -1
+    if (!(n >= 2))
+        n = PARALLAX_DEFAULT_WORKSPACES
+    return Math.max(0, Math.min(1, (Math.min(Math.round(w), n) - 1) / (n - 1)))
+}
+
+// The picture's box for a screen of width x height: `amount` is how much
+// larger it is, in percent of the screen (0 = no parallax), `position` 0..1.
+function parallaxBox(width, height, amount, direction, position) {
+    var w = Math.max(0, Number(width) || 0)
+    var h = Math.max(0, Number(height) || 0)
+    var extra = Math.max(0, Math.min(50, Number(amount) || 0)) / 100
+    var p = Math.max(0, Math.min(1, Number(position) || 0))
+
+    if (direction === "vertical")
+        return { x: 0, y: -Math.round(p * h * extra), width: w, height: Math.round(h * (1 + extra)) }
+    return { x: -Math.round(p * w * extra), y: 0, width: Math.round(w * (1 + extra)), height: h }
+}
