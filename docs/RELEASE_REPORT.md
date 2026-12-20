@@ -3,7 +3,12 @@
 Decision: **stable once the owner's live check passes.** Everything that can run without a real Hyprland session
 passes (see Gates). The release is tagged and published only after the owner runs the
 [short live check](#short-live-check-for-040-about-10-minutes) below on their own computer and it passes. Until then
-this commit is on `main` but there is no `v0.4.0` tag.
+there is no `v0.4.0` tag.
+
+**Which commit becomes 0.4.0:** `0f742fe` (R39 Wi-Fi fix), not the newest commit on `main`. The features made after it
+(Bluetooth details, privacy dots, workspaces, tray menu, dashboard, Settings redesign; see *Unreleased* in
+`CHANGELOG.md`) are new and only tested with stand-ins, so they wait for the next release. The publish commands at the
+end tag that commit and build the archive from it.
 
 The previous release, 0.3.0-beta.1, was published by the owner on 2026-12-18.
 
@@ -18,7 +23,7 @@ The previous release, 0.3.0-beta.1, was published by the owner on 2026-12-18.
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | Locally 56 passed, 0 failed, 1 skipped (shellcheck not installed here) after R38. **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
+| `scripts/run-tests.sh` | Locally 62 passed, 0 failed, 1 skipped (shellcheck not installed here) after the R39 features (the first run found two services missing from `docs/ARCHITECTURE.md`; added, and the static validator passes again). **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
 | Static validator | passes |
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
@@ -110,6 +115,13 @@ The previous release, 0.3.0-beta.1, was published by the owner on 2026-12-18.
 | R31 | macOS-style lock screen; the island becomes a round padlock pill; lock and unlock animations | Update | Done in code, **off by default, not live-tested** | see `git log` (R31) | `LockScreen.js` (64 unit cases), `LockMotion.js` (50 unit cases), `LockScreenManager` (81-check service test with stand-ins for the session lock, PAM and the system: right and wrong password, a check that never answers, a refused lock, a lock ended by the compositor, crash-recovery state file, power actions only while locked), Settings > Lock Screen (7 window checks); four deliberate breakages (no state file, password not cleared, failures not counted, power actions while unlocked) are caught, the last one only after a check was added for it. `WlSessionLock`, `PamContext` and `ScreencopyView` names and behaviour were read from the Quickshell source; `misc:allow_session_lock_restore` from the Hyprland source. The look and every animation frame were checked in renders only. Real PAM, the real session lock, the desktop copy's timing and key focus were **not** seen live | mock + render |
 | R32 | Lock screen missing in Settings; Control Centre > Lock does nothing | Issue | Lock: fixed in code, **not live-tested**; Settings page: **cause not found yet** | see `git log` (R32) | Lock: with `hyprlock` missing, `startDetached()` fails silently (read in the Quickshell source); Lock and Log out now check known programs first and the Control Centre shows the reason (3 new service checks, fail without the fix; dialog checked in renders). Settings page: the page is in the catalogue and loads in the window test; every Quickshell name used by the lock screen exists in Quickshell 0.2.1 and 0.3.0; `shell.qml` was reviewed and compared with qmllint before and after R31. Most likely the running DynoShell is still the old version; waiting for the owner's log | mock + render |
 | R33 | Island shows white on the lock screen; make the lock screen the default | Issue + update | Done in code, **not live-tested** | see `git log` (R33) | The pill used the island's colours for the current mode, so in light mode it was a white pill on the dark lock screen (seen in the R31 light renders). It now always uses the dark island colours, blending from the island's own colours as it morphs (2 service checks, one fails without the fix; renders, light and dark, every phase). Default `lockScreenEnabled` is now true (schema and shell; 4 config cases: default, stored off kept, absent, bad value; window test now checks on by default and that off disables Lock now). If the island was white in **dark** mode too, the cause is something else and still open | mock + render |
+| R39 | Wi-Fi: Hide details leaves a big empty space | Issue | Fixed in code, **not live-tested** | `0f742fe` | Cause: a Qt `Loader` keeps its last height after it is switched off, and a `Column` keeps its height when none of its children is visible. The details Loaders now hide with `visible: active` and the list row measures only visible children. Window-test steps fail without the fix. **This is the last commit of 0.4.0** | mock + render |
+| R39-A | Bluetooth device details | Update | Done, **after 0.4.0** | `6f6be4b` | Details on paired devices: type, address, model, battery, pairing, adapter; rename, trusted, wake, block (Quickshell `BluetoothDevice` properties read in its source). 149 unit cases, 21-check service test, window-test steps; mutations caught | mock + render |
+| R39-B | Microphone (red) and screen-recording (orange) dots | Update | Done, **after 0.4.0** | `46f970f` | `PrivacyIndicators.js` (20 cases), `PrivacyManager` (`pactl subscribe`, no polling, gives up with one warning after 4 failures; 9 checks), harness scenario `idle-privacy`. Only DynoShell's own recorder lights the orange dot | mock + render |
+| R39-C | Workspaces in the pill module; numbered circle on switch | Update | Done, **after 0.4.0** | `f8d8a85` | `Workspaces.js` (19 cases), `WorkspaceManager` (8 checks), harness scenario `workspaces` (placement, hidden with one workspace, badge size and radius). Real Hyprland events **not** seen | mock + render |
+| R39-D | Tray menus in the shell's theme | Update | Done, **after 0.4.0** | `ee5fd99` | `TrayMenu.js` (15 cases), `TrayMenu` with `QsMenuOpener`, harness scenario `tray-menu` (open, submenu, Back, click-away). Real apps' menus **not** seen | mock + render |
+| R39-E | Colourful dashboard | Update | Done, **after 0.4.0** | `a2539c2` | Palette checked for colour blindness in dark and light; `DashboardModel.js` 51 checks; popup matrix passes | mock + render |
+| R39-F | Settings window redesign (GNOME reference) | Update | Done, **after 0.4.0** | `aa21cfe` | Rows on rounded cards (`BoxedList.js`, 10 cases), centred header, Ctrl+F / Ctrl+PgDown / Ctrl+PgUp; window test 285 checks; renders of 12 pages | mock + render |
 | R38 | Second screen recording: "see the anomalies in the video"; make the system icons less bold | Issue + update | Done in code, **not live-tested** | see `git log` (R38) | Read frame by frame: the recording shows exactly what R36 did (an empty black pill at the end of the unlock, a hard-edged box around the island, the tray bubble left uncovered, a blank pill in the first lock frame) and nothing of R37. Cause: the update steps given after R37 were `git pull` and a restart, but `qs -c dynoshell` runs the copy that `scripts/install.sh` made in `~/.config/quickshell/dynoshell` (read in `install.sh`), so R36 kept running. README now has an Update section and the live check says to run the installer. The volume row shows 87 % in this recording. One R37 weakness the recording still shows: at a faint blur the cover's edges are sharp; it now fades in with a smooth curve up to blur 0.3. Icons: 122 of 136 SVG files thinned (stroke 1.7/1.8 to 1.35/1.4; six filled outline icons and their light variants inset with shapely, before/after sheet rendered); the spinner and solid glyphs (play, music, moon) are unchanged | render + unit |
 | R37 | Screen recording of R36: a shadow still stays as the unlock ends; one flicker when locking; the Control Centre volume slider does not work | Issue | Fixed in code, **not live-tested**; volume: **cause not known yet** (logged now) | see `git log` (R37) | Read frame by frame from the recording. Flicker: the first lock frame was see-through, the next one **fully black** (Hyprland draws black under the lock once every surface has drawn, read in its `SessionLockManager.cpp`), then the copy of the desktop arrived. Now a picture of every screen is taken just before the lock (`LockBackdropCapture`, `grabToImage` of a `ScreencopyView` in the shell's own window; that a picture taken in one window shows in another was tried with PySide6 under Xvfb) and the lock surface draws it from its first frame; without it (refused, over 0.6 s, or not loadable) the surface copies its screen as before. Unlock: for about 250 ms after the pill reached the island's size the lock screen still showed an **empty black pill** and a light band under it (the stretched cover from R36). The cover and the pill's shadow now follow the blur (none on the sharp desktop), the blur/zoom/pill finish earlier and the island's content fades back into the pill; the cover takes in the tray bubble (a dark smudge in the recording) and the notification pill; the content in the shrinking pill is cut round (square corners in the recording). Volume: the recording shows "n/a"; the volume code has not changed since 0.3.0-beta.1 and `wpctl` 0.5.18 and 0.5.19 print the same line (read in its source), so the cause is on the system (no output device, or PipeWire not answering). The reason is now logged once and the volume is retried while the Control Centre is open. 26 new lock-screen checks, 6 new volume steps, 2 unit cases; 11 deliberate breakages are all caught. The shell start test also caught two real mistakes in the new code before commit (a picture size of 0 and a Repeater binding loop), both fixed | mock + render |
 | R36 | Live: the screen flashes when locking; a shadow stays behind during the unlock morph | Issue | Fixed in code, **not live-tested** | see `git log` (R36) | Flash: Hyprland draws the desktop under a lock surface only until every screen has shown a lock frame, then black (read in Hyprland's `Renderer.cpp` and `SessionLockManager.cpp`); Quickshell shows the lock surfaces at once and the screen copy arrives a frame or two later (read in Quickshell's `session_lock.cpp` and `screencopy/view.cpp`), so our opaque dark placeholder showed first, then the sharp copy, then the blur. Also the blur layer was switched on as the blur began. Now: see-through surface, animation waits for the copy (at most 300 ms), layer always on. Shadow: the cover over the island in the copy was 14 px; the shadow reaches 24 px sideways and 32 px below; the cover now follows the shadow settings and the pill casts the island's shadow (before/after renders). 14 new service checks; 7 deliberate breakages (opaque surface, no wait, placeholder while waiting, layer toggled, 14 px cover, no pill shadow, no time limit) are all caught. The real timing on a screen was **not** seen | mock + render |
@@ -166,6 +178,18 @@ publish then.
 
 If all eight are fine, tell Claude "live check passed", or run the publish commands below yourself.
 
+### Extra check for the features after 0.4.0 (not needed to publish 0.4.0)
+
+1. Settings > Bluetooth: press **Details** on a paired device, rename it, then **Hide details**: no empty space.
+2. Open an app that records sound (for example a voice recorder or a call): a red dot blinks left of the OS logo.
+   Close it: the dot goes.
+3. Control Centre > Screen recording: an orange dot blinks at the right end. Stop: it goes.
+4. Open windows on two workspaces and switch: the island briefly shows the number in a circle; the open pill shows
+   the number and a dot.
+5. Right-click a tray icon: the menu uses the shell's colours; a submenu opens with a Back row.
+6. Open the System Information dashboard in dark and light mode.
+7. Settings: rows sit on cards; Ctrl+F, Ctrl+Page Down and Ctrl+Page Up work.
+
 ## Draft release notes
 
 See `CHANGELOG.md`, section *0.4.0*. Summary: macOS-style lock screen (on by default) with an island padlock pill and
@@ -176,10 +200,15 @@ modules. Known limits: single island screen; only the steps above were checked l
 
 ## Commands to publish (only after the live check passes)
 
+Run them one by one in your `dynoshell` folder. They tag commit `0f742fe`, build the archive from that commit, and
+return to `main` at the end.
+
 ```sh
+git tag -a v0.4.0 0f742fe -m "DynoShell 0.4.0"
+git checkout v0.4.0
 scripts/package.sh dist         # dist/dynoshell-0.4.0.tar.xz + .sha256
-git tag -a v0.4.0 -m "DynoShell 0.4.0"
 git push origin v0.4.0
 gh release create v0.4.0 dist/dynoshell-0.4.0.tar.xz dist/dynoshell-0.4.0.tar.xz.sha256 \
   --title "DynoShell 0.4.0" --notes-file docs/RELEASE_REPORT.md
+git checkout main
 ```

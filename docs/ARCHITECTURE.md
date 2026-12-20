@@ -12,7 +12,7 @@ as [TESTING.md](TESTING.md) says.
 - **one** instance of every shared service (`PowerManager`, `InputManager`, `SystemInfoManager`,
   `CommandManager`, `ApplicationManager`, `ConnectivityManager`, `MediaManager`, `SystemActionsManager`,
   `NotificationManager`, `QuickToggleManager`, `ControlCentreManager`, `ConfigManager`, `KeybindingsManager`,
-  `IdleTransientManager`),
+  `IdleTransientManager`, `PrivacyManager`, `WorkspaceManager`),
 - the persisted preferences (`FileView` + `JsonAdapter` writing `settings.json`),
 - `panel.activePopup`: a single string naming the open popup, which is why at most one popup is open at a time.
 
@@ -74,6 +74,8 @@ visual component starts a process.
 | `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
 | `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload |
 | `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
+| `PrivacyManager` | Microphone-in-use flag for the red privacy dot: follows `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then reads `pactl list short sources` and `source-outputs` (`PrivacyIndicators.js`, monitor sources ignored); never polls. The orange recording dot comes from `QuickToggleManager.recordingActive` |
+| `WorkspaceManager` | Workspaces for the pill module and the switch badge (`Workspaces.js`): Quickshell's Hyprland connection (`Hyprland.workspaces`, `focusedWorkspace`), events only; workspaces without windows and special ones are left out, shown only with 2 or more; `activate(id)` switches |
 | `SystemMetricsManager` | Live CPU, load, temperature, swap and network readings for the dashboard (`/proc`, sysfs); polls only while the dashboard is open (owned by `SystemDashboardPopup`) |
 | `WeatherManager` | Open-Meteo geocoding and forecast over HTTP (location and units come from Settings > Weather) |
 | `PopupInputGrab` | Compositor focus grab (`hyprland_focus_grab_v1` through Quickshell's `HyprlandFocusGrab`): while a popup or the notification centre is open, DynoShell owns pointer and keyboard input; the first click outside DynoShell's windows ends the grab, returns input to the active application and emits `dismissed`, which closes the popups (Hyprland consumes that click). Not active for the Settings window, which is full screen |
