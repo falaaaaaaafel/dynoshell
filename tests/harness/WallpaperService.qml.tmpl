@@ -148,6 +148,40 @@ Item {
             stage.check("centre decodes the picture at its own size (1600×1000), not stretched to the screen",
                 centred[0] === Image.Ready && centred[1] === 1600 && centred[2] === 1000 && centred[3] === Image.Pad, centred.join(",")) } },
 
+        { label: "parallax: the picture is larger than the screen", run: () => {
+            view.parallaxAmount = 10
+        }, wait: 500, check: () => {
+            const f = view.front
+            stage.check("parallax 10 %: the picture box is 10 % wider, decoded at that size, cut at the screen's edge, at workspace 1's end",
+                view.slideItem.width === 440 && view.slideItem.height === 250 && view.slideItem.x === 0 && view.clip
+                && f.status === Image.Ready && f.sourceSize.width === 880 && f.sourceSize.height === 500,
+                view.slideItem.width + " " + view.slideItem.x + " " + f.sourceSize.width) } },
+
+        { label: "parallax: a workspace change slides once", run: () => {
+            view.parallaxPosition = 1
+            stage.res = [view.slideItem.x]
+        }, wait: 150, check: () => {
+            stage.res.push(view.slideItem.x)
+        } },
+        { label: "parallax: ... and stops at the far end", wait: 900, check: () => {
+            stage.check("the last workspace slides the picture to the far end, animated (not at once), and it stops there",
+                stage.res[0] === 0 && stage.res[1] < 0 && stage.res[1] > -40 && view.slideItem.x === -40, stage.res.join(",") + "," + view.slideItem.x) } },
+
+        { label: "parallax: no animation when motion is off; vertical; off", run: () => {
+            view.animate = false
+            view.parallaxPosition = 0.5
+            stage.res = [view.slideItem.x]
+            view.parallaxDirection = "vertical"
+            stage.res.push(view.slideItem.y, view.slideItem.height, view.slideItem.width)
+            view.parallaxAmount = 0
+            stage.res.push(view.slideItem.x, view.slideItem.y, view.slideItem.width, view.slideItem.height, view.clip)
+            view.parallaxDirection = "horizontal"
+            view.parallaxPosition = 0
+            view.animate = true
+        }, wait: 100, check: () => {
+            stage.check("with motion off it moves at once; up and down slides vertically; off fills the screen exactly again",
+                stage.res.join(",") === "-20,-13,275,400,0,0,400,250,false", stage.res.join(",")) } },
+
         { label: "no picture: only the colour", run: () => {
             view.path = ""
         }, wait: 200, check: () => {

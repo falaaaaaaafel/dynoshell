@@ -504,6 +504,11 @@ PanelWindow {
             property int wallpaperSlideshowMinutes: 0
             property real wallpaperDim: 0
             property string wallpaperPerMonitorJson: "{}"
+            // Settings > Wallpaper > Parallax (off by default).
+            property bool wallpaperParallax: false
+            property int wallpaperParallaxAmount: 10
+            property int wallpaperParallaxWorkspaces: 10
+            property string wallpaperParallaxDirection: "horizontal"
 
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
@@ -601,6 +606,10 @@ PanelWindow {
         backgroundColor: userPreferences.wallpaperColor
         dim: userPreferences.wallpaperDim
         animate: appSettings.motion.global.motionEnabled
+        parallax: userPreferences.wallpaperParallax
+        parallaxAmount: userPreferences.wallpaperParallaxAmount
+        parallaxWorkspaces: userPreferences.wallpaperParallaxWorkspaces
+        parallaxDirection: userPreferences.wallpaperParallaxDirection
     }
 
     NightLightManager {
