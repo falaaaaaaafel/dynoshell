@@ -248,8 +248,18 @@ def power_problems(steps: list[dict]) -> list[str]:
             want_blink = power["motionOn"] and not power["lowResource"]
             if power["blinking"] != want_blink:
                 found.append(f"step '{label}': blinking is {power['blinking']}, expected {want_blink}")
+            # The blink steps at no more than 10 frames a second (R46: a full-rate fade cost
+            # about 12 % CPU for as long as the charger was plugged in).
+            if power["blinkRunning"] != want_blink:
+                found.append(f"step '{label}': blink timer running is {power['blinkRunning']}, expected {want_blink}")
+            if power["blinkFrameMs"] < 100:
+                found.append(f"step '{label}': blink redraws every {power['blinkFrameMs']} ms (< 100)")
+            if not want_blink and power["pulse"] != 1:
+                found.append(f"step '{label}': not blinking but the glyph is dimmed to {power['pulse']}")
         elif power["shown"] or power["extraW"] != 0:
             found.append(f"step '{label}': indicator shown with no charger (mode {power['mode']!r})")
+        if power["mode"] not in ("charging", "plugged") and power["blinkRunning"]:
+            found.append(f"step '{label}': blink timer runs with no charger")
 
         resting = (not step["moduleOpen"] and step["activePopup"] == "" and not step.get("hovered")
                    and not step.get("live", {}).get("mode") and not step.get("live", {}).get("mediaVisible"))

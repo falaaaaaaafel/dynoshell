@@ -162,4 +162,23 @@ check(() => assert.equal(m.devicePercent(140), 100));
 check(() => assert.equal(m.devicePercent(-1), -1));
 check(() => assert.equal(m.devicePercent('x'), -1));
 
+// Charging blink (R46): drawn in steps of at least 100 ms, never every screen refresh.
+check(() => assert.ok(m.BLINK_FRAME_MS >= 100));
+check(() => assert.equal(m.blinkPulse(0, 2000), 1));
+check(() => assert.ok(Math.abs(m.blinkPulse(2000, 2000) - m.BLINK_LOW) < 1e-9));
+check(() => assert.ok(Math.abs(m.blinkPulse(4000, 2000) - 1) < 1e-9));
+check(() => assert.ok(Math.abs(m.blinkPulse(1000, 2000) - (1 + m.BLINK_LOW) / 2) < 1e-9));
+check(() => assert.ok(m.blinkPulse(500, 1200) < 1 && m.blinkPulse(500, 1200) > m.BLINK_LOW));
+// Dims, then brightens again: it never goes outside BLINK_LOW..1.
+check(() => {
+    for (let t = 0; t <= 4000; t += m.BLINK_FRAME_MS) {
+        const p = m.blinkPulse(t, 2000);
+        assert.ok(p >= m.BLINK_LOW - 1e-9 && p <= 1 + 1e-9, `t=${t}: ${p}`);
+        if (t > 0 && t <= 2000) assert.ok(p < m.blinkPulse(t - m.BLINK_FRAME_MS, 2000));
+    }
+});
+check(() => assert.equal(m.blinkPulse(100, 0), 1));
+check(() => assert.equal(m.blinkPulse('x', 2000), 1));
+check(() => assert.equal(m.blinkPulse(100, -5), 1));
+
 console.log(`ok   power-rules: ${cases} cases`);

@@ -73,3 +73,12 @@ function blend(source, target, amount) {
         toHex(blue)
 }
 
+
+// How much of the text colour a hover adds on top of a background. Drawn from
+// the background it sits on, so it shows in every theme and in light and dark
+// mode (a fixed hover colour can be the same colour as the background).
+var HOVER_TINT = 0.12
+
+function hoverOn(background, ink) {
+    return blend(background, ink, HOVER_TINT)
+}

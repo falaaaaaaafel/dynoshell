@@ -1,5 +1,7 @@
 import QtQuick
 
+import "../theme/ColorMath.js" as ColorMath
+
 // The tabs of a Settings page, as one rounded segmented row centred under the
 // page title. It scrolls sideways when the tabs are wider than the page.
 Item {
@@ -12,6 +14,14 @@ Item {
     property string current: ""
 
     signal picked(string id)
+
+    // Drawn from the bar's own colour: the shared hover colour is almost the
+    // same as this bar in many themes, so it did not show.
+    // Same result as ColorMath.hoverOn(), for any colour value.
+    readonly property color inkColor: root.settings.popupColors.common.text
+    readonly property color hoverColor: Qt.tint(
+        root.settings.popupColors.common.surfaceContainerHigh,
+        Qt.rgba(root.inkColor.r, root.inkColor.g, root.inkColor.b, ColorMath.HOVER_TINT))
 
     implicitHeight: 34
 
@@ -62,7 +72,7 @@ Item {
 
                         color: tab.selected
                             ? root.settings.popupColors.common.accentContainer
-                            : tabHover.hovered ? root.settings.popupColors.common.hover : "transparent"
+                            : tabHover.hovered ? root.hoverColor : "transparent"
 
                         Behavior on color {
                             ColorAnimation { duration: 120 }
