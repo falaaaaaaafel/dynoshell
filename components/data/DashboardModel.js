@@ -80,3 +80,63 @@ function gib(value) {
 function usageText(usage) {
     return usage.available ? gib(usage.used) + " / " + gib(usage.total) + " GB" : "--"
 }
+
+// ---------------------------------------------------------------------------
+// Colours and levels of the dashboard graphics (R39)
+
+// One colour per metric, the same in every card, so a metric is recognised by
+// its colour. Picked from a colour-blind-checked categorical palette (OKLab
+// separation between neighbours >= 12, checked for both modes); every
+// coloured mark also has a text label, so colour is never the only cue.
+var SERIES = {
+    memory:  { light: "#257de0", dark: "#338ced" },
+    storage: { light: "#00b894", dark: "#00a888" },
+    cpu:     { light: "#f47230", dark: "#e76624" },
+    down:    { light: "#6a4ce2", dark: "#9887ef" },
+    up:      { light: "#ee7fac", dark: "#e24d8b" }
+}
+
+function seriesColor(name, dark) {
+    var entry = SERIES[name]
+    if (!entry) return dark ? "#9c9c9c" : "#666666"
+    return dark ? entry.dark : entry.light
+}
+
+// "good" | "warning" | "critical" for a CPU temperature in °C ("" unknown).
+function temperatureLevel(celsius) {
+    if (celsius === null || celsius === undefined || celsius === "") return ""
+    var t = Number(celsius)
+    if (!isFinite(t)) return ""
+    if (t >= 85) return "critical"
+    if (t >= 70) return "warning"
+    return "good"
+}
+
+// Battery: low is bad. "" while there is no battery.
+function batteryLevel(percent, available) {
+    if (available !== true) return ""
+    var p = clampPercent(percent)
+    if (p <= 10) return "critical"
+    if (p <= 20) return "warning"
+    return "good"
+}
+
+// Where a temperature sits on a 30..100 °C bar (0..1); 0 when unknown.
+function temperatureFraction(celsius) {
+    var t = Number(celsius)
+    if (celsius === null || celsius === undefined || !isFinite(t)) return 0
+    return Math.max(0, Math.min(1, (t - 30) / 70))
+}
+
+// The three load averages as bar heights (0..1) against the thread count: a
+// load equal to the number of threads fills the bar. [] when unknown.
+function loadBars(load, threads) {
+    if (!Array.isArray(load) || load.length === 0) return []
+    var capacity = Number(threads)
+    if (!isFinite(capacity) || capacity <= 0) capacity = 1
+
+    return load.slice(0, 3).map(function (v) {
+        var n = Number(v)
+        return isFinite(n) && n > 0 ? Math.min(1, n / capacity) : 0
+    })
+}

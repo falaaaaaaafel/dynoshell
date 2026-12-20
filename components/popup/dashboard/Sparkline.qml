@@ -55,7 +55,11 @@ Canvas {
             ctx.lineTo(startX + i * step, yOf(data[i]))
         ctx.lineTo(startX + (data.length - 1) * step, height)
         ctx.closePath()
-        ctx.fillStyle = root.fillColor
+        // The fill fades from the colour at the top of the chart to nothing.
+        const gradient = ctx.createLinearGradient(0, 0, 0, height)
+        gradient.addColorStop(0, root.fillColor)
+        gradient.addColorStop(1, Qt.rgba(root.fillColor.r, root.fillColor.g, root.fillColor.b, 0))
+        ctx.fillStyle = gradient
         ctx.fill()
 
         ctx.beginPath()
@@ -67,7 +71,7 @@ Canvas {
             else
                 ctx.lineTo(x, y)
         }
-        ctx.lineWidth = 1.6
+        ctx.lineWidth = 2
         ctx.lineJoin = "round"
         ctx.lineCap = "round"
         ctx.strokeStyle = root.lineColor

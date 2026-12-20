@@ -44,4 +44,28 @@ check(() => assert.equal(m.usageText(m.parseUsage('x')), '--'));
 check(() => assert.equal(m.clampPercent(150), 100));
 check(() => assert.equal(m.clampPercent('abc'), 0));
 
+// ---- colours and levels (R39) ----
+check(() => assert.equal(m.seriesColor('memory', true), '#338ced'));
+check(() => assert.equal(m.seriesColor('memory', false), '#257de0'));
+check(() => assert.equal(m.seriesColor('cpu', true), '#e76624'));
+check(() => assert.equal(m.seriesColor('nope', true), '#9c9c9c'));
+check(() => assert.notEqual(m.seriesColor('down', false), m.seriesColor('up', false)));
+check(() => assert.equal(m.temperatureLevel(61), 'good'));
+check(() => assert.equal(m.temperatureLevel(70), 'warning'));
+check(() => assert.equal(m.temperatureLevel(90), 'critical'));
+check(() => assert.equal(m.temperatureLevel(null), ''));
+check(() => assert.equal(m.temperatureLevel('x'), ''));
+check(() => assert.equal(m.batteryLevel(18, true), 'warning'));
+check(() => assert.equal(m.batteryLevel(5, true), 'critical'));
+check(() => assert.equal(m.batteryLevel(80, true), 'good'));
+check(() => assert.equal(m.batteryLevel(80, false), ''));
+check(() => assert.equal(m.temperatureFraction(65), 0.5));
+check(() => assert.equal(m.temperatureFraction(10), 0));
+check(() => assert.equal(m.temperatureFraction(150), 1));
+check(() => assert.equal(m.temperatureFraction(null), 0));
+check(() => assert.deepEqual(plain(m.loadBars([0.5, 4, 20], 8)), [0.0625, 0.5, 1]));
+check(() => assert.deepEqual(plain(m.loadBars([1, 2, 3, 4], 0)), [1, 1, 1]));
+check(() => assert.deepEqual(plain(m.loadBars(null, 8)), []));
+check(() => assert.deepEqual(plain(m.loadBars([-1, 'x', 2], 4)), [0, 0, 0.5]));
+
 console.log(`dashboard-model: ${cases} checks passed`);

@@ -22,6 +22,12 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 - Tray icon menus are drawn by DynoShell in the shell's own colours, font, rounded corners and shadow (light and dark),
   instead of the toolkit's plain menu. Check boxes and radio buttons use the accent colour, a submenu opens in place
   with a Back row, and a click outside or opening a popup closes the menu.
+- A more colourful and graphical System Information dashboard: every metric has its own colour (memory blue,
+  storage teal, CPU orange, download violet, upload pink; a colour-blind-checked palette in light and dark), each card
+  is tinted with it, rings are thicker with a tinted track, charts fade from the colour to nothing, and the network
+  chart has colour dots for download and upload. The hardware chips gained small graphics: the CPU temperature as a
+  bar in the status colour (green, amber, red), swap as a bar, and the three load averages as bars against the
+  number of threads. Battery uses the status colours. The layout and sizes did not change.
 
 ## 0.4.0 - 2026-12-19
 

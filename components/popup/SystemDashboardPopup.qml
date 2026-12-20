@@ -98,6 +98,23 @@ Item {
         }
     ]
 
+    // One colour per metric (DashboardModel.seriesColor) and the status
+    // colours for levels that need attention.
+    readonly property bool dark: root.settings.isDarkAppearance
+    readonly property color memoryColor: DashboardModel.seriesColor("memory", root.dark)
+    readonly property color storageColor: DashboardModel.seriesColor("storage", root.dark)
+    readonly property color cpuColor: DashboardModel.seriesColor("cpu", root.dark)
+    readonly property color downColor: DashboardModel.seriesColor("down", root.dark)
+    readonly property color upColor: DashboardModel.seriesColor("up", root.dark)
+
+    function statusColor(level) {
+        const c = root.settings.popupColors.common
+        if (level === "critical") return c.error
+        if (level === "warning") return c.warning
+        if (level === "good") return c.success
+        return c.secondaryText
+    }
+
     readonly property string cpuLiveText:
         root.metrics.cpuPercent === null
         ? "--"
@@ -290,6 +307,17 @@ Item {
                 color:
                     root.settings.dashboardAccentContainer
 
+                // A soft sweep from the accent into the memory blue.
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: root.settings.dashboardAccentContainer }
+                    GradientStop {
+                        position: 1.0
+                        color: Qt.tint(root.settings.dashboardAccentContainer,
+                                       Qt.rgba(root.memoryColor.r, root.memoryColor.g, root.memoryColor.b, 0.35))
+                    }
+                }
+
                 AdaptiveIcon {
                     id: identityLogo
 
@@ -412,6 +440,7 @@ Item {
 
                     available: root.memoryUsage.available
                     percent: root.memoryUsage.percent
+                    seriesColor: root.memoryColor
                 }
 
                 RingGauge {
@@ -428,6 +457,7 @@ Item {
 
                     available: root.diskUsage.available
                     percent: root.diskUsage.percent
+                    seriesColor: root.storageColor
                 }
 
                 RingGauge {
@@ -450,6 +480,7 @@ Item {
                     lowIsBad: true
                     warnAt: 80
                     criticalAt: 90
+                    seriesColor: root.statusColor("good")
                 }
             }
 
@@ -479,6 +510,7 @@ Item {
 
                     history: root.metrics.cpuHistory
                     maxValue: 100
+                    accentColor: root.cpuColor
                 }
 
                 MetricCard {
@@ -497,6 +529,9 @@ Item {
                     history2: root.metrics.upHistory
                     maxValue: 0
                     floor: 10240
+                    accentColor: root.downColor
+                    accent2Color: root.upColor
+                    legendDots: true
                 }
             }
 
@@ -513,66 +548,114 @@ Item {
 
                 spacing: root.settings.dashboardPopupCardSpacing
 
-                Repeater {
-                    model: root.detailItems
+                readonly property real chipWidth: (informationGrid.width - informationGrid.spacing) / 2
 
-                    delegate: Rectangle {
-                        required property var modelData
+                // CPU, with its temperature as a bar in the status colour.
+                DashboardChip {
+                    width: informationGrid.chipWidth
+                    height: root.settings.dashboardInfoRowHeight
+                    radius: identityCard.radius
+                    settings: root.settings
 
-                        width:
-                            (informationGrid.width - informationGrid.spacing) / 2
+                    label: root.detailItems[0].label + " · " + root.detailItems[0].hint
+                    value: root.detailItems[0].value
+                    tint: root.cpuColor
+                    graphicWidth: root.metrics.tempC === null ? 0 : 44
 
-                        height: root.settings.dashboardInfoRowHeight
+                    Row {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        visible: root.metrics.tempC !== null
 
-                        radius: identityCard.radius
-
-                        color:
-                            root.settings.popupColors.common.surfaceContainerHigh
-
-                        Column {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
+                        Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
+                            textFormat: Text.PlainText
+                            text: root.metrics.tempC === null ? "" : Math.round(root.metrics.tempC) + "°"
+                            color: root.settings.popupColors.common.text
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
 
-                            spacing: 3
+                        MiniBar {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 6
+                            height: 26
+                            settings: root.settings
+                            fraction: DashboardModel.temperatureFraction(root.metrics.tempC)
+                            color: root.statusColor(DashboardModel.temperatureLevel(root.metrics.tempC))
+                        }
+                    }
+                }
 
-                            Text {
-                                textFormat: Text.PlainText
-                                width: parent.width
+                DashboardChip {
+                    width: informationGrid.chipWidth
+                    height: root.settings.dashboardInfoRowHeight
+                    radius: identityCard.radius
+                    settings: root.settings
 
-                                text:
-                                    modelData.hint
-                                    ? modelData.label + " · " + modelData.hint
-                                    : modelData.label
+                    label: root.detailItems[1].label
+                    value: root.detailItems[1].value
+                    tint: root.downColor
+                }
 
-                                color:
-                                    root.settings.popupColors.common.secondaryText
+                // Swap, with how full it is as a bar.
+                DashboardChip {
+                    width: informationGrid.chipWidth
+                    height: root.settings.dashboardInfoRowHeight
+                    radius: identityCard.radius
+                    settings: root.settings
 
-                                font.family: root.settings.fontFamily
-                                font.pixelSize:
-                                    root.settings.dashboardPopupLabelFontSize
+                    label: root.detailItems[2].label
+                    value: root.detailItems[2].value
+                    tint: root.memoryColor
+                    graphicWidth: root.metrics.swapPercent === null ? 0 : 56
 
-                                elide: Text.ElideRight
-                            }
+                    MiniBar {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 56
+                        height: 7
+                        vertical: false
+                        visible: root.metrics.swapPercent !== null
+                        settings: root.settings
+                        fraction: root.metrics.swapPercent === null ? 0 : root.metrics.swapPercent / 100
+                        color: root.memoryColor
+                    }
+                }
 
-                            Text {
-                                textFormat: Text.PlainText
-                                width: parent.width
+                // Load averages as three bars against the thread count.
+                DashboardChip {
+                    id: loadChip
 
-                                text: modelData.value
+                    readonly property var bars: DashboardModel.loadBars(root.metrics.load, Number(root.systemInfo.info.cpu_threads))
 
-                                color:
-                                    root.settings.popupColors.common.text
+                    width: informationGrid.chipWidth
+                    height: root.settings.dashboardInfoRowHeight
+                    radius: identityCard.radius
+                    settings: root.settings
 
-                                font.family: root.settings.fontFamily
-                                font.pixelSize:
-                                    root.settings.dashboardPopupValueFontSize
-                                font.weight: Font.Medium
+                    label: root.detailItems[3].label + " · " + root.detailItems[3].hint
+                    value: root.detailItems[3].value
+                    tint: root.cpuColor
+                    graphicWidth: loadChip.bars.length > 0 ? 30 : 0
 
-                                maximumLineCount: 1
-                                elide: Text.ElideRight
+                    Row {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+
+                        Repeater {
+                            model: loadChip.bars
+
+                            MiniBar {
+                                required property var modelData
+                                width: 6
+                                height: 26
+                                settings: root.settings
+                                fraction: modelData
+                                color: root.cpuColor
                             }
                         }
                     }
