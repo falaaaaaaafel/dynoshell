@@ -49,13 +49,4 @@ Item {
         font.pixelSize: 11
         font.weight: Font.Medium
     }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-
-        height: 1
-        color: root.settings.popupColors.common.surfaceContainerHigh
-    }
 }

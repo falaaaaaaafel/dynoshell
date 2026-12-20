@@ -29,6 +29,11 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   bar in the status colour (green, amber, red), swap as a bar, and the three load averages as bars against the
   number of threads. Battery uses the status colours. The layout and sizes did not change.
 
+- Settings window redesign, modelled on GNOME Settings: the rows of each group now sit on rounded cards with thin
+  lines between them, group headings are bolder, and the page title and its one-line description are centred in a
+  header above the page. New keyboard shortcuts: Ctrl+F jumps to the search box, Ctrl+Page Down / Ctrl+Tab opens the
+  next page in the sidebar and Ctrl+Page Up / Ctrl+Shift+Tab the previous one. Every page starts at the top.
+
 ## 0.4.0 - 2026-12-19
 
 First stable release. It adds a macOS-style lock screen (on by default) whose padlock pill grows out of the island,

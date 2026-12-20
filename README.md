@@ -40,12 +40,16 @@ been run on a live desktop.</sub>
 - **A macOS-style lock screen** (on by default, can be turned off): a large clock, your picture, a password field and
   now-playing over a blurred copy of the desktop. While locked the island turns into a round pill with a padlock;
   the shackle snaps shut on lock and pops open on unlock. See [Lock screen](#lock-screen).
+- **Workspaces and privacy dots** (after 0.4.0). The open pill shows every workspace that holds a window (the
+  focused one as its number, the others as dots), and the island briefly becomes a numbered circle when you switch.
+  A slowly blinking red dot means an app is using a microphone; an orange one means DynoShell is recording the screen.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
 - **Light and dark**, five accent themes (Pixel Blue, Mint Green, Lavender, Rose, Amber), adjustable sizes, motion and shadows, and a reduced-motion mode.
 - **Keyboard shortcuts for every action**, assigned in Settings and applied to Hyprland through `hyprctl eval`
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
+  The Settings window uses GNOME-style rounded cards; Ctrl+F searches, Ctrl+Page Down / Ctrl+Page Up change page.
 - **Light on resources.** No permanent polling: volume follows `pactl subscribe`, brightness is polled slowly and only
   when a backlight exists, and timers and processes stop when nothing needs them.
 - **A careful installer.** Interactive or `--yes`, with `--dry-run`, backups, and an uninstaller that lists what it
