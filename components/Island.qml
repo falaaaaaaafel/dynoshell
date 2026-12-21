@@ -28,6 +28,8 @@ Item {
     required property var notificationManager
     required property var systemInfoManager
     required property var systemActionsManager
+    // R54: an update is ready; the dashboard's Settings button shows a dot.
+    property bool updateAttention: false
     required property var commandManager
     required property var applicationManager
 

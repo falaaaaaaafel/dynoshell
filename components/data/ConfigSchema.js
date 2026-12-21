@@ -89,6 +89,9 @@ var SCHEMA = [
     { k: "visualAlert", t: "bool", d: false },
     // R53: the last typing speed test results (TypingTest.parseResults reads it).
     { k: "typingResultsJson", t: "string", d: "[]", maxLength: 4096 },
+    // R54 Settings > Updates
+    { k: "updateChannel", t: "string", d: "stable", oneOf: ["stable", "main"] },
+    { k: "updateAutoCheck", t: "bool", d: true },
     { k: "surfaceOutlineEnabled", t: "bool", d: false },
     { k: "surfaceOutlineWidth", t: "real", d: 1, min: 0.5, max: 2 },
     { k: "moduleCloseDelay", t: "int", d: 450, min: 150, max: 2000 },

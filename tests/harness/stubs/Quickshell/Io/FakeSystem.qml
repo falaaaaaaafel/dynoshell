@@ -375,7 +375,7 @@ QtObject {
         hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; findDirs = []; timeState = { Timezone: "Asia/Jakarta", LocalRTC: "no", CanNTP: "yes", NTP: "yes", NTPSynchronized: "yes" }; timeChangeExit = 0; timedatectlInstalled = true; wallpaperTools = []; notifyInstalled = true; hypridleRunning = false
         audio = null; audioExit = 0; audioError = ""; audioCardsExit = 0; audioServices = "active\nactive\nactive\n"
         audioRestarts = 0; audioAfterRestart = null; paplayExit = 0; parecordExit = 124
-        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []
+        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
@@ -423,12 +423,22 @@ QtObject {
     // stops running and sends no `exited` (R53).
     property var missingPrograms: []
 
+    // A test's own answers: a function(cmd) that returns null (not mine) or
+    // { code, out, err }. Asked before every built-in answer (R54).
+    property var handler: null
+
     function start(proc) {
         const cmd = proc.command || []
         log.push(cmd.join(" "))
 
         if (missingPrograms.indexOf(cmd[0]) >= 0) {
             Qt.callLater(() => { proc.running = false })
+            return
+        }
+
+        const own = handler ? handler(cmd) : null
+        if (own) {
+            finish(proc, own.code || 0, own.out || "", own.err || "")
             return
         }
 

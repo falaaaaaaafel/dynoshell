@@ -13,6 +13,8 @@ Item {
     required property var systemInfo
     required property var powerManager
     required property var systemActionsManager
+    // R54: an update is ready (or the updater has a problem): a quiet dot on Settings.
+    property bool updateAttention: false
 
     property bool active: false
 
@@ -274,6 +276,18 @@ Item {
 
                         sourceSize: Qt.size(32, 32)
                         fillMode: Image.PreserveAspectFit
+                    }
+
+                    // The quiet update dot.
+                    Rectangle {
+                        objectName: "updateDot"
+                        visible: root.updateAttention
+                        width: 7
+                        height: 7
+                        radius: 3.5
+                        x: parent.width - width - 5
+                        y: 5
+                        color: root.settings.popupColors.common.accent
                     }
 
                     HoverHandler {

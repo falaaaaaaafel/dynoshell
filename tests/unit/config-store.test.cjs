@@ -183,6 +183,14 @@ check(() => assert.equal(store.validate(SCHEMA, { visualAlert: true }).values.vi
 check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.typingResultsJson, undefined));
 check(() => assert.equal(store.validate(SCHEMA, { typingResultsJson: '[{"wpm":40,"accuracy":97}]' }).values.typingResultsJson, '[{"wpm":40,"accuracy":97}]'));
 check(() => assert.equal(store.validate(SCHEMA, { typingResultsJson: 'x'.repeat(5000) }).values.typingResultsJson, '[]'));
+
+// R54: updates. Stable and daily checks by default; a bad value gets the default.
+check(() => assert.equal(store.defaults(SCHEMA).updateChannel, 'stable'));
+check(() => assert.equal(store.defaults(SCHEMA).updateAutoCheck, true));
+check(() => assert.equal(store.validate(SCHEMA, { updateChannel: 'main' }).values.updateChannel, 'main'));
+check(() => assert.equal(store.validate(SCHEMA, { updateChannel: 'nightly' }).values.updateChannel, 'stable'));
+check(() => assert.equal(store.validate(SCHEMA, { updateAutoCheck: false }).values.updateAutoCheck, false));
+check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.updateChannel, undefined));
 check(() => {
     // Twenty results with the largest numbers still fit the limit.
     const t = load('components/data/TypingTest.js');
