@@ -103,19 +103,21 @@ DynoShell draws its text in the system's default `sans-serif` font, so the same 
 heights on different computers. The Settings test checks that every row in a card has the same air above and below
 its content, and rows must stay even with any font. CI (Ubuntu 24.04) has only `fonts-dejavu-core`; a computer with
 another default font (for example Inter or Noto Sans) can pass where CI fails. To run a test with CI's fonts, write a
-fontconfig file that lists only the DejaVu folder and point `FONTCONFIG_FILE` at it:
+fontconfig file that lists only the DejaVu folder, keeps the system's font rules (hinting changes line heights by a
+pixel) and point `FONTCONFIG_FILE` at it; run with `QT_QPA_PLATFORM=offscreen` like CI:
 
 ```xml
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
   <dir>/usr/share/fonts/truetype/dejavu</dir>
+  <include ignore_missing="yes">/etc/fonts/conf.d</include>
   <cachedir>/tmp/fc-dejavu-cache</cachedir>
 </fontconfig>
 ```
 
 ```sh
-FONTCONFIG_FILE=/path/to/that/fonts.conf python3 -I tests/harness/settings_window_test.py --python <python-with-PySide6>
+QT_QPA_PLATFORM=offscreen FONTCONFIG_FILE=/path/to/that/fonts.conf python3 -I tests/harness/settings_window_test.py --python <python-with-PySide6>
 ```
 
 
