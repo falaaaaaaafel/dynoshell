@@ -133,6 +133,7 @@ Item {
         root.releaseTyping()
         searchField.clear()
         root.pendingTarget = result.top ? "" : result.title
+        root.scrollDeadline = 0
 
         // A result that names its tab opens that tab (not the tab the page
         // was last left on); the item is then found inside it.
@@ -261,7 +262,9 @@ Item {
         return opened
     }
 
-    property int scrollTries: 0
+    // While a search result's page or tab is still being laid out, the scroll
+    // tries again until this time (ms since epoch); 0 = not waiting.
+    property real scrollDeadline: 0
 
     function scrollToPending() {
         const name = root.pendingTarget
@@ -298,13 +301,14 @@ Item {
 
         // The page is still growing (a tab or folded group that just opened):
         // the item lies below what is laid out so far. Try again shortly.
-        if (top + found.height > pageFlick.contentHeight + 1 && root.scrollTries < 20) {
-            root.scrollTries += 1
+        if (root.scrollDeadline === 0)
+            root.scrollDeadline = Date.now() + 3000
+        if (top + found.height > pageFlick.contentHeight + 1 && Date.now() < root.scrollDeadline) {
             root.pendingTarget = name
             scrollTimer.restart()
             return
         }
-        root.scrollTries = 0
+        root.scrollDeadline = 0
 
         pageFlick.contentY = Math.max(first, Math.min(limit, top - 12))
 

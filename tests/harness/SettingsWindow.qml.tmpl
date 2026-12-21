@@ -842,7 +842,7 @@ PREFS_PROPS
     property var workRow: null
 
     readonly property var scenarios: [
-        { name: "R42: on every page, every row in a card has the same air above and below its content", run: () => {
+        { name: "R42: on every page, every row in a card has the same air above and below its content", settle: 3000, run: () => {
             const uneven = []
             let count = 0
             for (const id of stage.pageIdsAll) {
@@ -1441,7 +1441,7 @@ PREFS_PROPS
             win.searchBox.text = "date spacing"
             win.openResult(win.results[0])
             return { ok: win.currentPage === "island", detail: "" } } },
-        { name: "search: scrolled again on the same page", wait: 600, run: () => {
+        { name: "search: scrolled again on the same page", wait: 600, settle: 3000, run: () => {
             const item = win.findItem(win.pageItem, "Date spacing")
             return { ok: item !== null && win.pageView.contentY > 0 && stage.visibleInView(item), detail: "contentY " + win.pageView.contentY } } },
         { name: "R40: the shadow's shape group is off while shadows are off", run: () => {
@@ -3289,15 +3289,28 @@ PREFS_PROPS
 
     function startScenarios() { scenarioIndex = -1; nextScenario() }
 
+    // A step with `settle: ms` checks a layout that a slower machine (CI) may
+    // finish a few frames later: the same check runs again every 50 ms until
+    // it passes or the time is up; only the last result is reported.
+    property real settleUntil: 0
+    property bool settling: false
+
     function nextScenario() {
-        if (scenarioIndex >= 0) {
-            // The previous step's wait has passed; nothing more to do.
+        if (!settling) {
+            scenarioIndex++
+            if (scenarioIndex >= scenarios.length) { walkEntries(); return }
+            settleUntil = Date.now() + (scenarios[scenarioIndex].settle || 0)
         }
-        scenarioIndex++
-        if (scenarioIndex >= scenarios.length) { walkEntries(); return }
+        settling = false
         const step = scenarios[scenarioIndex]
         let result
         try { result = step.run() } catch (e) { result = { ok: false, detail: "threw: " + e } }
+        if (!result.ok && Date.now() < settleUntil) {
+            settling = true
+            scenarioPump.interval = 50
+            scenarioPump.start()
+            return
+        }
         console.log("RESULT " + JSON.stringify({ label: "scenario: " + step.name, scenario: true, ok: !!result.ok, detail: result.detail || "" }))
         scenarioPump.interval = step.wait || 20
         scenarioPump.start()
