@@ -87,8 +87,9 @@ All verified to have a single reference:
 
 ### Deliberately not changed
 
-- **Extracting a `PopupViewport` component** from `IslandPopupLayer`: each popup's `visible` condition differs
-  slightly, and transient frames cannot be proven identical without a real compositor.
+- ~~Extracting a `PopupViewport` component~~: done in R48. Each popup keeps its own `visible` condition word for
+  word; only the shared geometry, clip and close fade moved into the component, and the harness now samples every
+  close in flight.
 - **Moving weather fetching into a service**, **splitting `SettingsWindow.qml`/`IslandSettings.qml`**,
   **debouncing `writeAdapter()`** and **moving preferences to XDG**: each changes behaviour that cannot be
   verified without Quickshell; they are in the roadmap.

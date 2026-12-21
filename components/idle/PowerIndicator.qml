@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 
-import "../data/PowerRules.js" as PowerRules
+import "../layout"
 
 // Charging state next to the idle clock.
 //
@@ -12,10 +12,9 @@ import "../data/PowerRules.js" as PowerRules
 //
 // The blink runs only while the indicator is shown, and not at all when
 // animations are off, motion is reduced or the low-resource mode is on; the
-// glow stays then. It is drawn in small steps (PowerRules.BLINK_FRAME_MS)
-// rather than on every screen refresh, because it runs for as long as the
-// charger is plugged in: a full-rate fade kept the Island redrawing 60 times a
-// second and cost about 12 % CPU on an older laptop.
+// glow stays then. StepBlink draws it in small steps, because it runs for as
+// long as the charger is plugged in: a full-rate fade kept the Island
+// redrawing 60 times a second and cost about 12 % CPU on an older laptop.
 Item {
     id: root
 
@@ -50,8 +49,7 @@ Item {
     // For tests.
     readonly property alias glyph: glyphItem
     readonly property alias blinkTimer: blinkTimer
-    property real pulse: 1.0
-    property int blinkStep: 0
+    readonly property real pulse: blinkTimer.pulse
 
     visible: root.active
 
@@ -120,23 +118,10 @@ Item {
         }
     }
 
-    Timer {
+    StepBlink {
         id: blinkTimer
 
-        interval: PowerRules.BLINK_FRAME_MS
-        repeat: true
         running: root.blinking
-
-        onRunningChanged: {
-            root.blinkStep = 0
-            root.pulse = 1.0
-        }
-
-        onTriggered: {
-            // One full blink is two halves; start again after it.
-            const frames = Math.max(1, Math.round(2 * root.halfCycle / interval))
-            root.blinkStep = (root.blinkStep + 1) % frames
-            root.pulse = PowerRules.blinkPulse(root.blinkStep * interval, root.halfCycle)
-        }
+        halfCycle: root.halfCycle
     }
 }

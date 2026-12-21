@@ -41,8 +41,9 @@ been run on a live desktop.</sub>
 - **A macOS-style lock screen** (on by default, can be turned off): a large clock, your picture, a password field and
   now-playing over a blurred copy of the desktop. While locked the island turns into a round pill with a padlock;
   the shackle snaps shut on lock and pops open on unlock. See [Lock screen](#lock-screen).
-- **Workspaces and privacy dots** (after 0.4.0). The open pill shows every workspace that holds a window (the
-  focused one as its number, the others as dots), and the island briefly becomes a numbered circle when you switch.
+- **Workspaces and privacy dots** (after 0.4.0). A small pill left of the island shows every workspace that holds a
+  window (the focused one as its number, the others as dots; click one to switch); the open pill shows them too, and
+  the island briefly becomes a numbered circle when you switch.
   A slowly blinking red dot means an app is using a microphone; an orange one means DynoShell is recording the screen.
 - **Your wallpaper, drawn by DynoShell** (after 0.4.0, off by default): a picture per display or one for all,
   a folder of pictures as thumbnails, fill / fit / tile, dimming, a slideshow, and a **parallax** effect: the picture
@@ -63,7 +64,9 @@ been run on a live desktop.</sub>
   problem in one click); Display arranges your monitors and sets resolution, refresh rate, scale and night light.
 - **Light on resources.** No permanent polling: volume follows `pactl subscribe`, brightness is polled slowly and only
   when a backlight exists, workspace changes and idle times come from Hyprland's own events, and timers and processes
-  stop when nothing needs them. On battery and idle the shell itself used about 0.2 % CPU in the owner's measurement.
+  stop when nothing needs them. Always-on indicators (charging, microphone, recording) blink in small steps instead of
+  redrawing on every screen refresh. On battery and idle the shell itself used about 0.2 % CPU in the owner's
+  measurement.
 - **A careful installer.** Interactive or `--yes`, with `--dry-run`, backups, and an uninstaller that lists what it
   leaves behind. Nothing outside DynoShell's own directories changes unless you opt in.
 
@@ -88,7 +91,7 @@ The screenshots follow your light or dark mode on GitHub.
   <tr>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png"><img src="docs/images/calendar-light.png" alt="Calendar with world clocks"></picture><br><sub>Calendar with week numbers and world clocks</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tray-menu-dark.png"><img src="docs/images/tray-menu-light.png" alt="Tray menu in the shell style"></picture><br><sub>Tray menus in the shell style</sub></td>
-    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/workspaces-dark.png"><img src="docs/images/workspaces-light.png" alt="Workspaces in the pill and the workspace badge"></picture><br><sub>Workspaces and the switch badge</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/workspaces-dark.png"><img src="docs/images/workspaces-light.png" alt="The workspace pill left of the resting island, and the open pill module with the workspaces and the battery"></picture><br><sub>Workspace pill beside the island</sub></td>
   </tr>
 </table>
 

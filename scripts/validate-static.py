@@ -169,8 +169,13 @@ if light_root.exists():
             )
 
 # 8. Check popup viewport geometry: width-derived insets must never size height.
+# Each viewport's height comes from PopupViewport (surface height minus its
+# `y` and `bottomInset`); the inset given to it must be the vertical one.
 layer_path = ROOT / 'components' / 'island' / 'IslandPopupLayer.qml'
 layer_text = layer_path.read_text(encoding='utf-8', errors='replace')
+viewport_text = (ROOT / 'components' / 'island' / 'PopupViewport.qml').read_text(encoding='utf-8', errors='replace')
+if not re.search(r'height\s*:\s*Math\.max\(\s*0\s*,\s*surfaceItem\.height\s*-\s*y\s*-\s*bottomInset\s*\)', viewport_text):
+    errors.append('PopupViewport.qml: height must be the surface height minus y and bottomInset')
 for popup in ('dashboard', 'spotlight', 'calendar', 'weather', 'power', 'input'):
     marker = f'id: {popup}Viewport'
     start = layer_text.find(marker)
@@ -179,15 +184,18 @@ for popup in ('dashboard', 'spotlight', 'calendar', 'weather', 'power', 'input')
         continue
     next_item = layer_text.find('\n    // =================================', start)
     block = layer_text[start: next_item if next_item >= 0 else len(layer_text)]
-    height_match = re.search(r'height\s*:\s*Math\.max\((.*?)\n\s*\)', block, re.S)
-    if not height_match:
-        errors.append(f'IslandPopupLayer.qml: cannot inspect {popup}Viewport height binding')
+    inset_match = re.search(r'^\s*bottomInset\s*:\s*(.+)$', block, re.M)
+    if not inset_match:
+        errors.append(f'IslandPopupLayer.qml: cannot inspect {popup}Viewport bottomInset binding')
         continue
-    height_binding = height_match.group(1)
-    if f'{popup}PopupSideInset' not in height_binding:
+    inset_binding = inset_match.group(1)
+    if f'{popup}PopupSideInset' not in inset_binding:
         errors.append(f'IslandPopupLayer.qml: {popup}Viewport height must use vertical SideInset')
-    if f'{popup}PopupHorizontalInset' in height_binding:
+    if f'{popup}PopupHorizontalInset' in inset_binding:
         errors.append(f'IslandPopupLayer.qml: {popup}Viewport height incorrectly uses HorizontalInset')
+    # The viewport itself must not override the height PopupViewport computes.
+    if re.search(r'^        height\s*:', block, re.M):
+        errors.append(f'IslandPopupLayer.qml: {popup}Viewport overrides the height PopupViewport computes')
 
 # 9. Keep process execution out of visual QML components.
 for path in qml_files:

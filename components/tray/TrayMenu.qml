@@ -59,6 +59,14 @@ Item {
         root.stack = root.stack.slice(0, -1)
     }
 
+    // Holds the app's menu for as long as the menu is open. Quickshell drops
+    // a DBus menu, with every submenu in it, when its last opener lets go:
+    // with only the opener below, moving it into a submenu let go of the top
+    // menu, and the submenu opened empty.
+    QsMenuOpener {
+        menu: root.menuHandle
+    }
+
     QsMenuOpener {
         id: opener
         menu: root.current

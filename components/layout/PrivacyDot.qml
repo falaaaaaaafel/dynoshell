@@ -5,8 +5,11 @@ import QtQuick.Effects
 // microphone, orange while the screen is being recorded. It takes no space
 // while hidden.
 //
-// The blink runs only while the dot is shown, and not at all when animations
+// The blink runs only while the dot is shown on the surface in use (the idle
+// island or the open module disable the one they hide), and not at all when animations
 // are off, motion is reduced or the low-resource mode is on; the glow stays.
+// StepBlink draws it in small steps, like the charging indicator, so a call
+// or a recording of an hour does not keep the Island redrawing every frame.
 Item {
     id: root
 
@@ -25,11 +28,13 @@ Item {
 
     readonly property bool blinking:
         root.active
+        && root.visible
+        && root.enabled
         && root.settings.motion.global.motionEnabled
         && !root.settings.motion.global.lowResourceMode
 
     // For tests.
-    property real pulse: 1.0
+    readonly property real pulse: blink.pulse
 
     visible: root.active
 
@@ -69,28 +74,10 @@ Item {
         }
     }
 
-    SequentialAnimation {
+    StepBlink {
+        id: blink
+
         running: root.blinking
-        loops: Animation.Infinite
-
-        onRunningChanged: if (!running) root.pulse = 1.0
-
-        NumberAnimation {
-            target: root
-            property: "pulse"
-            from: 1.0
-            to: 0.3
-            duration: root.halfCycle
-            easing.type: Easing.InOutSine
-        }
-
-        NumberAnimation {
-            target: root
-            property: "pulse"
-            from: 0.3
-            to: 1.0
-            duration: root.halfCycle
-            easing.type: Easing.InOutSine
-        }
+        halfCycle: root.halfCycle
     }
 }

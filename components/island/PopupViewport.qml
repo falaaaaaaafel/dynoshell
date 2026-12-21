@@ -1,0 +1,72 @@
+import QtQuick
+
+// The clipped area one island popup lives in. The island's surface grows
+// and shrinks around it, and this area follows the surface.
+//
+// On close the content fades out and lifts a little, fast, at the start
+// of the close. Without that the shrinking surface edge cut through the
+// cards while they were still fully visible.
+Item {
+    id: root
+
+    required property bool open
+    required property bool closing
+    required property var motion
+
+    // The island surface it is cut from, and where in it the popup starts:
+    // `gap` below the module row, `bottomInset` above the surface's bottom
+    // edge. Horizontally it is centred on the surface; `width` is the
+    // popup's own.
+    required property var surfaceItem
+    required property real moduleHeight
+    property real gap: 0
+    property real bottomInset: 0
+
+    // Open, or still closing.
+    readonly property bool shown: open || closing
+
+    x: surfaceItem.x + (surfaceItem.width - width) / 2
+    y: moduleHeight + gap
+    height: Math.max(0, surfaceItem.height - y - bottomInset)
+
+    default property alias content: body.data
+
+    readonly property bool fading: closing && !open
+
+    // For tests: how far the content has faded, and how tall it is.
+    readonly property real contentOpacity: body.opacity
+    readonly property real contentHeight: body.childrenRect.height
+
+    clip: true
+
+    Item {
+        id: body
+
+        width: root.width
+        height: root.height
+
+        opacity: root.fading ? 0 : 1
+
+        Behavior on opacity {
+            enabled: root.motion.motionEnabled
+
+            NumberAnimation {
+                duration: 90
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        transform: Translate {
+            y: root.fading && root.motion.motionEnabled ? -8 : 0
+
+            Behavior on y {
+                enabled: root.motion.motionEnabled
+
+                NumberAnimation {
+                    duration: 90
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+}

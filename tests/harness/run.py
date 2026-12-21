@@ -143,6 +143,18 @@ def reveal_problems(step: dict, start: float = 0.35) -> list[str]:
     return found
 
 
+def close_fade_problems(step: dict) -> list[str]:
+    """While a popup closes, its content fades out before the shrinking surface cuts into it
+    (R48): once the viewport is shorter than 90 % of the content, the content is mostly gone."""
+    found = []
+    for s in step.get("samples", []):
+        for f in s.get("fades", []):
+            if f["ch"] > 0 and f["fh"] < f["ch"] * 0.9 and f["fo"] > 0.35:
+                found.append(f"{f['name']} closing: viewport {f['fh']} of {f['ch']} px with the content "
+                             f"still at opacity {f['fo']}")
+    return found
+
+
 def badged(step: dict) -> bool:
     """The island is the workspace badge circle or the notification banner: the idle width and
     hover rules do not apply."""
@@ -329,7 +341,7 @@ def notification_problems(steps: list[dict], scenario: str) -> list[str]:
 
 def workspace_problems(steps: list[dict]) -> list[str]:
     """The workspace indicator shows only with two or more workspaces, between the OS logo and the
-    clock in the open pill module; the focused one is a number capsule wider than the dots. While a
+    clock in the open pill module, and in its own pill left of the resting island; the focused one is a number capsule wider than the dots. While a
     badge is set, the resting island is a circle that shows only the number."""
     found = []
     for step in steps:
@@ -378,6 +390,23 @@ def workspace_problems(steps: list[dict]) -> list[str]:
                              f"clock at {w['contentOpacity']}")
         elif settled and w["badgeOpacity"] > 0.01:
             found.append(f"step '{label}': badge still visible ({w['badgeOpacity']}) with no switch")
+        # R48: the workspaces also have their own pill left of the resting island.
+        want_pill = want_shown and not step["moduleOpen"]
+        if w["pillShown"] != want_pill:
+            found.append(f"step '{label}': workspace pill shown={w['pillShown']}, expected {want_pill}")
+        if settled and want_pill:
+            if w["pillOpacity"] < 0.99:
+                found.append(f"step '{label}': workspace pill at opacity {w['pillOpacity']}")
+            if abs(w["surfaceLeft"] - w["gap"] - w["pillRight"]) > 1:
+                found.append(f"step '{label}': workspace pill ends at {w['pillRight']}, expected {w['gap']} px "
+                             f"left of the island ({w['surfaceLeft']})")
+            if w["pillH"] != w["pillHeight"]:
+                found.append(f"step '{label}': workspace pill is {w['pillH']} px high, expected {w['pillHeight']}")
+            for off in w["pillInkOff"]:
+                if abs(off[0]) >= 0.5 or abs(off[1]) >= 0.5:
+                    found.append(f"step '{label}': the pill's number is {off} px off the centre of its capsule")
+        if settled and not want_pill and w["pillOpacity"] > 0.01:
+            found.append(f"step '{label}': workspace pill still visible ({w['pillOpacity']})")
     return found
 
 
@@ -453,6 +482,8 @@ def privacy_problems(steps: list[dict]) -> list[str]:
             found.append(f"step '{label}': microphone dot blinking {p['micBlinking']}, expected {want_blink}")
         if p["rec"] and p["recBlinking"] != want_blink:
             found.append(f"step '{label}': recording dot blinking {p['recBlinking']}, expected {want_blink}")
+        if p.get("hiddenBlinking"):
+            found.append(f"step '{label}': a privacy dot on the hidden surface is still blinking")
     return found
 
 
@@ -517,8 +548,14 @@ def main() -> int:
         if len(run["results"]) != run["steps"]:
             problems.append(f"only {len(run['results'])}/{run['steps']} steps reported")
         for step in run["results"]:
-            for text in invariant_violations(step) + reveal_problems(step):
+            for text in invariant_violations(step) + reveal_problems(step) + close_fade_problems(step):
                 problems.append(f"step '{step['label']}': {text}")
+        if run["scenario"] == "popup-matrix":
+            # The close-fade check must have seen popups mid-close, or it proved nothing.
+            cut = sum(1 for step in run["results"] for s in step.get("samples", [])
+                      for f in s.get("fades", []) if f["ch"] > 0 and f["fh"] < f["ch"] * 0.9)
+            if cut == 0:
+                problems.append("no popup was sampled while closing: the close-fade check saw nothing")
         problems.extend(media_width_problems(run["results"]))
         problems.extend(hover_radius_problems(run["results"]))
         problems.extend(idle_centre_problems(run["results"]))
