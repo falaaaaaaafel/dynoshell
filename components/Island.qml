@@ -115,6 +115,12 @@ Item {
     readonly property bool wifiPasswordDialogOpen:
     popupLayer.wifiPasswordDialogOpen
 
+    readonly property bool calendarEditorOpen: popupLayer.calendarEditorOpen
+
+    function closeCalendarEditor() {
+        popupLayer.closeCalendarEditor()
+    }
+
     property bool surfaceSyncReady: false
 
     property bool calendarClosing: false
