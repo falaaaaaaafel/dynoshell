@@ -51,6 +51,11 @@ been run on a live desktop.</sub>
   a folder of pictures as thumbnails, fill / fit / tile, dimming, a slideshow, and a **parallax** effect: the picture
   slides a little when you switch workspace. Another wallpaper program running at the same time is detected and can be
   stopped from Settings.
+- **Rich Connections pages** (after 0.4.0): Wi-Fi, Bluetooth, Network and VPN each open with a status card (the
+  network in use and its signal, connected devices and battery, online or offline, the active VPN). Sort Wi-Fi A to Z
+  and hide weak networks; hide nameless Bluetooth devices, set how long this computer stays visible and whether others
+  may ask to pair; switch NetworkManager's internet check; see and remove every saved connection; import a VPN file
+  found in Downloads in one click.
 - **Rich Date & Time and Power pages** (after 0.4.0): 12/24-hour clock with seconds, nine date styles, week numbers,
   world clocks under the calendar, time zone and automatic time; battery details and other devices' batteries,
   automatic Power saver on battery, low and full battery notices, and lock / screens off / sleep when idle.
@@ -106,6 +111,17 @@ The screenshots follow your light or dark mode on GitHub.
 ### Settings
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-island-dark.png"><img src="docs/images/settings-island-light.png" alt="Island page: Around the Island, with a live preview and a switch for each pill and sign" width="70%"></picture><br><sub>Island: a live preview of the pills; each part slides away when you turn it off</sub></p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-wifi-dark.png"><img src="docs/images/settings-wifi-light.png" alt="Wi-Fi page with a status card for the network in use"></picture><br><sub>Wi-Fi: a status card, sort the list A to Z, hide weak networks</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-bluetooth-dark.png"><img src="docs/images/settings-bluetooth-light.png" alt="Bluetooth page, Adapter tab"></picture><br><sub>Bluetooth: how long this computer stays visible, pairing requests</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-network-dark.png"><img src="docs/images/settings-network-light.png" alt="Network page, Saved connections tab"></picture><br><sub>Network: every saved connection, filtered by kind</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-vpn-dark.png"><img src="docs/images/settings-vpn-light.png" alt="VPN page, Add a VPN tab with files found in Downloads"></picture><br><sub>VPN: files found in Downloads, imported in one click</sub></td>
+  </tr>
+</table>
 
 <table>
   <tr>

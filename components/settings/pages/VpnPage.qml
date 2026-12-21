@@ -1,4 +1,6 @@
 import QtQuick
+import QtCore
+import Qt.labs.folderlistmodel
 import ".."
 import "../../data/NetworkSettings.js" as NetworkSettings
 
@@ -16,6 +18,18 @@ Column {
 
     width: parent ? parent.width : 400
     spacing: 14
+
+    // Tabs (SettingsTabPane below).
+    readonly property var tabs: [{ id: "connections", label: "Connections" }, { id: "add", label: "Add a VPN" }]
+    property string currentTab: "connections"
+
+    // Where VPN files are looked for: the Downloads folder, as a plain path.
+    property string filesFolder: {
+        const url = String(StandardPaths.writableLocation(StandardPaths.DownloadLocation))
+        return url.indexOf("file://") === 0 ? decodeURIComponent(url.slice(7)) : url
+    }
+
+    readonly property var activeVpn: root.vpns.find(v => v.active) || null
 
     readonly property bool hasService: root.detailsManager !== null
     readonly property bool unavailable: root.hasService && root.detailsManager.available === false
@@ -67,208 +81,328 @@ Column {
             root.detailsManager.closeDetails()
     }
 
-    SettingsSection {
-        settings: root.settings
-        heading: "VPN connections"
-        icon: "vpn"
-        description: "Private tunnels that NetworkManager has saved."
-    }
 
-    Text {
-        visible: !root.hasService || root.unavailable
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: root.hasService
-            ? "VPN needs NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
-            : "VPN is not available in this window."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    Text {
-        visible: root.hasService && !root.unavailable && root.vpnIds.length === 0
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "No VPN is saved yet. Import a file below to add one."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    Column {
-        width: parent.width
-        visible: root.vpnIds.length > 0
-
-        Repeater {
-            model: root.vpnIds
-
-            SettingsListRow {
-                id: row
-
-                required property string modelData
-
-                readonly property var vpn: root.vpnFor(modelData)
-                readonly property bool open: root.openUuid === modelData
-                readonly property bool confirming: root.confirmUuid === modelData
-
-                visible: vpn !== null
-                settings: root.settings
-
-                title: vpn !== null ? vpn.name : ""
-
-                subtitle: confirming
-                    ? "Remove this VPN? Its saved settings are deleted."
-                    : vpn === null ? "" : NetworkSettings.vpnKindLabel(vpn.kind) + " · " + (vpn.active ? "Connected" : "Not connected")
-
-                actions: confirming
-                    ? [
-                        { id: "deleteYes", label: "Remove VPN", danger: true },
-                        { id: "deleteNo", label: "Keep" }
-                      ]
-                    : [
-                        vpn !== null && vpn.active
-                            ? { id: "disconnect", label: "Disconnect" }
-                            : { id: "connect", label: "Connect", prominent: true },
-                        { id: "details", label: open ? "Hide details" : "Details" },
-                        { id: "delete", label: "Remove", danger: true }
-                      ]
-
-                onActionTriggered: actionId => {
-                    if (actionId === "connect") {
-                        root.detailsManager.connectTo(modelData)
-                    } else if (actionId === "disconnect") {
-                        root.detailsManager.disconnectFrom(modelData)
-                    } else if (actionId === "details") {
-                        if (open) {
-                            root.openUuid = ""
-                        } else {
-                            root.openUuid = modelData
-                            root.detailsManager.openDetails(modelData)
-                        }
-                    } else if (actionId === "delete") {
-                        root.confirmUuid = modelData
-                    } else if (actionId === "deleteNo") {
-                        root.confirmUuid = ""
-                    } else if (actionId === "deleteYes") {
-                        root.confirmUuid = ""
-                        root.detailsManager.forget(modelData)
-                    }
-                }
-
-                Loader {
-                    width: parent.width
-                    active: row.open
-                    // A Loader keeps its last height when switched off; hidden, the
-                    // column leaves no gap where it was.
-                    visible: active
-
-                    sourceComponent: ConnectionDetails {
-                        settings: root.settings
-                        manager: root.detailsManager
-                    }
-                }
-            }
-        }
-    }
-
-    Text {
-        visible: root.hasService && !root.unavailable && root.openUuid === "" && root.detailsManager.status !== ""
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: root.hasService ? root.detailsManager.status : ""
-
-        color: root.hasService && root.detailsManager.statusIsError
-            ? root.settings.popupColors.common.error
-            : root.settings.popupColors.common.accent
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 11
-    }
-
-    // ---- import ---------------------------------------------------------------
-
-    SettingsSection {
-        settings: root.settings
-        visible: root.hasService && !root.unavailable
-        heading: "Add a VPN"
-        icon: "import"
-        description: "Import the file your VPN provider gave you."
-    }
+    // ---- VPN files in the Downloads folder (read only while the Add tab is open) ----
 
     property string importPath: ""
     property string importKind: "wireguard"
 
-    SettingsTextField {
-        settings: root.settings
-        visible: root.hasService && !root.unavailable
+    // [{ name, kind }] of .conf and .ovpn files in `filesFolder`.
+    property var foundFiles: []
 
-        title: "Configuration file"
-        icon: "file"
-        description: "The full path of a WireGuard (.conf) or OpenVPN (.ovpn) file, for example /home/you/office.conf."
-        placeholder: "/home/you/office.conf"
-        maximumLength: 400
+    function readFound() {
+        const names = []
 
-        value: root.importPath
+        for (let i = 0; i < finder.count; ++i)
+            names.push(String(finder.get(i, "fileName")))
 
-        onValueEdited: nextValue => {
-            root.importPath = nextValue
-            root.importKind = NetworkSettings.vpnKindFromPath(nextValue)
-        }
+        const next = NetworkSettings.vpnFilesIn(names)
+
+        if (JSON.stringify(next) !== JSON.stringify(root.foundFiles))
+            root.foundFiles = next
     }
 
-    SettingsChoice {
+    FolderListModel {
+        id: finder
+
+        // Not read at all until the Add tab is opened, and not after.
+        folder: root.currentTab === "add" && root.filesFolder !== "" ? "file://" + root.filesFolder : ""
+        nameFilters: ["*.conf", "*.ovpn"]
+        caseSensitive: false
+        showDirs: false
+        showHidden: false
+        sortField: FolderListModel.Name
+
+        onCountChanged: root.readFound()
+        onStatusChanged: root.readFound()
+    }
+
+    // The state at a glance, on every tab.
+    ConnectionHero {
         settings: root.settings
         visible: root.hasService && !root.unavailable
 
-        title: "VPN type"
         icon: "vpn"
-        options: [
-            { value: "wireguard", label: "WireGuard" },
-            { value: "openvpn", label: "OpenVPN" }
-        ]
+        active: root.activeVpn !== null
+        good: root.activeVpn !== null
+        heading: root.activeVpn !== null ? root.activeVpn.name : "No VPN connected"
+        detail: root.activeVpn !== null
+            ? "Connected · " + NetworkSettings.vpnKindLabel(root.activeVpn.kind)
+            : root.vpnIds.length > 0
+                ? "Connect one of your VPNs below to send your traffic through it."
+                : "Add a VPN from the file your provider gave you."
+        facts: {
+            const list = [{ icon: "shield", text: root.vpnIds.length === 1 ? "1 saved" : root.vpnIds.length + " saved" }]
+            const wireguard = root.vpns.filter(v => v.kind === "wireguard").length
 
-        value: root.importKind
+            if (wireguard > 0)
+                list.push({ icon: "vpn", text: wireguard + " WireGuard" })
 
-        onValueEdited: nextValue => root.importKind = nextValue
-    }
+            if (root.vpns.length - wireguard > 0)
+                list.push({ icon: "vpn", text: (root.vpns.length - wireguard) + " OpenVPN or other" })
 
-    SettingsButton {
-        settings: root.settings
-        visible: root.hasService && !root.unavailable
-
-        label: "Import VPN"
-        icon: "import"
-        prominent: true
-        enabled: root.hasService && !root.detailsManager.applying && NetworkSettings.vpnFileProblem(root.importPath) === ""
-
-        onClicked: {
-            root.forceActiveFocus()
-            root.detailsManager.importVpn(root.importKind, root.importPath)
+            return list
         }
     }
 
-    Text {
-        visible: root.hasService && !root.unavailable
+    SettingsTabPane {
+        tab: "connections"
 
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-        text: "WireGuard works with NetworkManager as it is. OpenVPN needs the NetworkManager OpenVPN plugin (often called networkmanager-openvpn). A VPN that needs a password asks for it in nm-connection-editor."
+        SettingsSection {
+            settings: root.settings
+            heading: "VPN connections"
+            icon: "vpn"
+            description: "Private tunnels that NetworkManager has saved."
+        }
 
-        color: root.settings.popupColors.common.secondaryText
+        Text {
+            visible: !root.hasService || root.unavailable
 
-        font.family: root.settings.fontFamily
-        font.pixelSize: 10
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hasService
+                ? "VPN needs NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
+                : "VPN is not available in this window."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        Text {
+            visible: root.hasService && !root.unavailable && root.vpnIds.length === 0
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "No VPN is saved yet. Import a file below to add one."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+
+        Column {
+            width: parent.width
+            visible: root.vpnIds.length > 0
+
+            Repeater {
+                model: root.vpnIds
+
+                SettingsListRow {
+                    id: row
+
+                    required property string modelData
+
+                    readonly property var vpn: root.vpnFor(modelData)
+                    readonly property bool open: root.openUuid === modelData
+                    readonly property bool confirming: root.confirmUuid === modelData
+
+                    visible: vpn !== null
+                    settings: root.settings
+
+                    title: vpn !== null ? vpn.name : ""
+
+                    subtitle: confirming
+                        ? "Remove this VPN? Its saved settings are deleted."
+                        : vpn === null ? "" : NetworkSettings.vpnKindLabel(vpn.kind) + " · " + (vpn.active ? "Connected" : "Not connected")
+
+                    actions: confirming
+                        ? [
+                            { id: "deleteYes", label: "Remove VPN", danger: true },
+                            { id: "deleteNo", label: "Keep" }
+                          ]
+                        : [
+                            vpn !== null && vpn.active
+                                ? { id: "disconnect", label: "Disconnect" }
+                                : { id: "connect", label: "Connect", prominent: true },
+                            { id: "details", label: open ? "Hide details" : "Details" },
+                            { id: "delete", label: "Remove", danger: true }
+                          ]
+
+                    onActionTriggered: actionId => {
+                        if (actionId === "connect") {
+                            root.detailsManager.connectTo(modelData)
+                        } else if (actionId === "disconnect") {
+                            root.detailsManager.disconnectFrom(modelData)
+                        } else if (actionId === "details") {
+                            if (open) {
+                                root.openUuid = ""
+                            } else {
+                                root.openUuid = modelData
+                                root.detailsManager.openDetails(modelData)
+                            }
+                        } else if (actionId === "delete") {
+                            root.confirmUuid = modelData
+                        } else if (actionId === "deleteNo") {
+                            root.confirmUuid = ""
+                        } else if (actionId === "deleteYes") {
+                            root.confirmUuid = ""
+                            root.detailsManager.forget(modelData)
+                        }
+                    }
+
+                    Loader {
+                        width: parent.width
+                        active: row.open
+                        // A Loader keeps its last height when switched off; hidden, the
+                        // column leaves no gap where it was.
+                        visible: active
+
+                        sourceComponent: ConnectionDetails {
+                            settings: root.settings
+                            manager: root.detailsManager
+                        }
+                    }
+                }
+            }
+        }
+
+        Text {
+            visible: root.hasService && !root.unavailable && root.openUuid === "" && root.detailsManager.status !== ""
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hasService ? root.detailsManager.status : ""
+
+            color: root.hasService && root.detailsManager.statusIsError
+                ? root.settings.popupColors.common.error
+                : root.settings.popupColors.common.accent
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
+    }
+
+    SettingsTabPane {
+        tab: "add"
+
+        // ---- files found in Downloads ------------------------------------------
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.hasService && !root.unavailable && root.foundFiles.length > 0
+            heading: "Found in Downloads"
+            icon: "file"
+            description: "VPN files in " + root.filesFolder + ". Pick one to fill in the form below."
+        }
+
+        Column {
+            width: parent.width
+            visible: root.hasService && !root.unavailable && root.foundFiles.length > 0
+
+            Repeater {
+                model: root.foundFiles
+
+                SettingsListRow {
+                    required property var modelData
+
+                    settings: root.settings
+                    title: modelData.name
+                    subtitle: modelData.kind === "openvpn" ? "OpenVPN file" : "WireGuard file"
+                    actions: [{ id: "use", label: root.importPath === NetworkSettings.joinPath(root.filesFolder, modelData.name) ? "Chosen" : "Use this file", prominent: true }]
+
+                    onActionTriggered: actionId => {
+                        if (actionId === "use") {
+                            root.importPath = NetworkSettings.joinPath(root.filesFolder, modelData.name)
+                            root.importKind = modelData.kind
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- import ---------------------------------------------------------------
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.hasService && !root.unavailable
+            heading: "Import a file"
+            icon: "import"
+            description: "Import the file your VPN provider gave you."
+        }
+
+        SettingsTextField {
+            settings: root.settings
+            visible: root.hasService && !root.unavailable
+
+            title: "Configuration file"
+            icon: "file"
+            description: "The full path of a WireGuard (.conf) or OpenVPN (.ovpn) file, for example /home/you/office.conf."
+            placeholder: "/home/you/office.conf"
+            maximumLength: 400
+
+            value: root.importPath
+
+            onValueEdited: nextValue => {
+                root.importPath = nextValue
+                root.importKind = NetworkSettings.vpnKindFromPath(nextValue)
+            }
+        }
+
+        SettingsChoice {
+            settings: root.settings
+            visible: root.hasService && !root.unavailable
+
+            title: "VPN type"
+            icon: "vpn"
+            options: [
+                { value: "wireguard", label: "WireGuard" },
+                { value: "openvpn", label: "OpenVPN" }
+            ]
+
+            value: root.importKind
+
+            onValueEdited: nextValue => root.importKind = nextValue
+        }
+
+        SettingsButton {
+            settings: root.settings
+            visible: root.hasService && !root.unavailable
+
+            label: "Import VPN"
+            icon: "import"
+            prominent: true
+            enabled: root.hasService && !root.detailsManager.applying && NetworkSettings.vpnFileProblem(root.importPath) === ""
+
+            onClicked: {
+                root.forceActiveFocus()
+                root.detailsManager.importVpn(root.importKind, root.importPath)
+            }
+        }
+
+        Text {
+            visible: root.hasService && !root.unavailable
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: "WireGuard works with NetworkManager as it is. OpenVPN needs the NetworkManager OpenVPN plugin (often called networkmanager-openvpn). A VPN that needs a password asks for it in nm-connection-editor."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 10
+        }
+
+        Text {
+            visible: root.hasService && !root.unavailable && root.detailsManager.status !== ""
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hasService ? root.detailsManager.status : ""
+
+            color: root.hasService && root.detailsManager.statusIsError
+                ? root.settings.popupColors.common.error
+                : root.settings.popupColors.common.accent
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 11
+        }
     }
 }

@@ -178,7 +178,9 @@ Item {
         for (let i = 0; i < item.children.length; ++i) {
             const child = item.children[i]
 
-            if (child.visible === false)
+            // A status card repeats names (a network, a device) that
+            // belong to the rows below it: search never lands on it.
+            if (child.visible === false || child.skippedBySearch === true)
                 continue
 
             if (child.title === name || child.text === name || child.label === name)
@@ -1165,6 +1167,7 @@ Item {
 
         WifiPage {
             settings: root.settings
+            preferences: root.preferences
             connectivityManager: root.connectivityManager
             detailsManager: root.networkDetailsManager
         }
@@ -1175,6 +1178,7 @@ Item {
 
         BluetoothPage {
             settings: root.settings
+            preferences: root.preferences
             connectivityManager: root.connectivityManager
         }
     }

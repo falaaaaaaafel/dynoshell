@@ -555,6 +555,9 @@ PanelWindow {
             property int weatherPopupWidth: 360
             property bool wallpaperShuffle: false
             property bool wallpaperPauseOnBattery: false
+            property string wifiSortOrder: "signal"
+            property bool wifiHideWeak: false
+            property bool bluetoothHideUnnamed: false
             property int idleMediaArtPadding: 3
             property bool mediaAccentEnabled: true
         }

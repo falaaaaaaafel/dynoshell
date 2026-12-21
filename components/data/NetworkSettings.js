@@ -962,3 +962,109 @@ function vpnKindLabel(kind) {
 function activeUuids(text) {
     return String(text || "").split("\n").map(function (l) { return l.trim() }).filter(function (l) { return UUID_PATTERN.test(l) })
 }
+
+// ---------------------------------------------------------------------------
+// Saved connections (Settings > Network, R51)
+
+var OTHER_TYPE_LABELS = {
+    "bridge": "Bridge",
+    "bond": "Bond",
+    "vlan": "VLAN",
+    "gsm": "Mobile broadband",
+    "cdma": "Mobile broadband",
+    "bluetooth": "Bluetooth network",
+    "tun": "Tunnel",
+    "ip-tunnel": "Tunnel",
+    "wifi-p2p": "Wi-Fi Direct",
+    "pppoe": "DSL (PPPoE)",
+    "infiniband": "InfiniBand"
+}
+
+// "Wi-Fi", "Ethernet", "VPN", "WireGuard", or a name for another type.
+function connectionKindLabel(kind, type) {
+    if (kind === "wifi") return "Wi-Fi"
+    if (kind === "ethernet") return "Ethernet"
+    if (kind === "vpn") return "VPN"
+    if (kind === "wireguard") return "WireGuard"
+
+    var t = String(type || "").toLowerCase()
+    return OTHER_TYPE_LABELS[t] || "Other"
+}
+
+// Which filter a connection falls under: "wifi", "ethernet", "vpn" (VPN and
+// WireGuard) or "other".
+function connectionGroup(kind) {
+    if (kind === "wifi" || kind === "ethernet") return kind
+    if (kind === "vpn" || kind === "wireguard") return "vpn"
+    return "other"
+}
+
+// The rows of the saved connections list: every profile except the
+// loopback one (it is part of the system and not something to remove),
+// matching `filter` ("all" or a group), active ones first, then A to Z.
+// Each row: { name, uuid, kind, type, device, active, group, label }.
+function savedConnections(connections, active, filter) {
+    var on = Array.isArray(active) ? active : []
+    var wanted = String(filter || "all")
+
+    return (Array.isArray(connections) ? connections : [])
+        .filter(function (c) { return c && UUID_PATTERN.test(String(c.uuid || "")) })
+        .filter(function (c) { return String(c.type || "").toLowerCase() !== "loopback" })
+        .map(function (c) {
+            var group = connectionGroup(c.kind)
+            return {
+                name: String(c.name || ""),
+                uuid: c.uuid,
+                kind: c.kind,
+                type: String(c.type || ""),
+                device: String(c.device || ""),
+                active: on.indexOf(c.uuid) >= 0,
+                group: group,
+                label: connectionKindLabel(c.kind, c.type)
+            }
+        })
+        .filter(function (c) { return wanted === "all" || c.group === wanted })
+        .sort(function (a, b) {
+            if (a.active !== b.active)
+                return a.active ? -1 : 1
+
+            // Without case, the same order in every locale.
+            var x = a.name.toLowerCase(), y = b.name.toLowerCase()
+            return x < y ? -1 : x > y ? 1 : 0
+        })
+}
+
+// How many saved connections fall under each filter, for the filter labels.
+function savedConnectionCounts(connections) {
+    var counts = { all: 0, wifi: 0, ethernet: 0, vpn: 0, other: 0 }
+
+    savedConnections(connections, [], "all").forEach(function (c) {
+        counts.all++
+        counts[c.group]++
+    })
+
+    return counts
+}
+
+// ---------------------------------------------------------------------------
+// VPN files found in a folder (Settings > VPN, R51)
+
+// The VPN configuration files among `names` (plain file names): .conf and
+// .ovpn, A to Z, at most `limit` (default 20). Each: { name, kind }.
+function vpnFilesIn(names, limit) {
+    var max = Number(limit) > 0 ? Math.floor(Number(limit)) : 20
+
+    return (Array.isArray(names) ? names : [])
+        .map(function (n) { return String(n || "") })
+        .filter(function (n) { return n !== "" && n.indexOf("/") < 0 && /\.(conf|ovpn)$/i.test(n) })
+        .filter(function (n) { return !/[\u0000-\u001f\u007f]/.test(n) })
+        .sort(function (a, b) { return a.localeCompare(b) })
+        .slice(0, max)
+        .map(function (n) { return { name: n, kind: vpnKindFromPath(n) } })
+}
+
+// `folder` and `name` joined with exactly one slash.
+function joinPath(folder, name) {
+    var f = String(folder || "").replace(/\/+$/, "")
+    return f + "/" + String(name || "")
+}

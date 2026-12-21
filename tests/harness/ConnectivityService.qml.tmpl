@@ -72,6 +72,8 @@ Item {
         property bool enabled: true
         property bool discovering: false
         property bool discoverable: false
+        property int discoverableTimeout: 180
+        property bool pairable: true
         property var devices: ({ values: [] })
     }
 
@@ -208,6 +210,35 @@ Item {
             btAdapter.enabled = true
             stage.check("discoverable only works while Bluetooth is on",
                 on && btAdapter.discoverable === true && off === false && mgr.bluetoothDiscoverable === true, on + "/" + off) } },
+        { label: "R51: adapter id, visible time and pairing follow the adapter and refuse bad values", run: () => {}, check: () => {
+            const id = mgr.bluetoothAdapterId
+            const time = mgr.setBluetoothDiscoverableTimeout(300)
+            const negative = mgr.setBluetoothDiscoverableTimeout(-1)
+            const huge = mgr.setBluetoothDiscoverableTimeout(99999)
+            const nan = mgr.setBluetoothDiscoverableTimeout("x")
+            const shown = mgr.bluetoothDiscoverableTimeout
+            const pairOff = mgr.setBluetoothPairable(false)
+            const pairState = mgr.bluetoothPairable
+            btAdapter.enabled = false
+            const pairWhileOff = mgr.setBluetoothPairable(true)
+            btAdapter.enabled = true
+            mgr.setBluetoothPairable(true)
+            mgr.setBluetoothDiscoverableTimeout(180)
+            stage.check("R51: adapter id, visible time and pairing follow the adapter and refuse bad values",
+                id === "hci0" && time && !negative && !huge && !nan && shown === 300 && pairOff && pairState === false
+                && pairWhileOff === false && btAdapter.pairable === true,
+                [id, time, negative, huge, nan, shown, pairOff, pairState, pairWhileOff].join("/")) } },
+        { label: "R51: the internet check can be switched off and on only where it is offered", run: () => {}, check: () => {
+            const on = mgr.internetCheckEnabled
+            const off = mgr.setInternetCheckEnabled(false)
+            const afterOff = mgr.internetCheckEnabled
+            Networking.canCheckConnectivity = false
+            const refused = mgr.setInternetCheckEnabled(true)
+            Networking.canCheckConnectivity = true
+            mgr.setInternetCheckEnabled(true)
+            stage.check("R51: the internet check can be switched off and on only where it is offered",
+                on === true && off && afterOff === false && refused === false && Networking.connectivityCheckEnabled === true,
+                [on, off, afterOff, refused].join("/")) } },
         { label: "cancelling pairing only acts on a device that is pairing", run: () => {}, check: () => {
             const idle = mgr.cancelBluetoothPair(btDevice)
             btDevice.pairing = true
