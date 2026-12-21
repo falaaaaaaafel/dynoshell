@@ -24,6 +24,8 @@ Item {
 
     function file() { return FakeSystem.files[luaPath] || "" }
     function evals() { return FakeSystem.hyprEvals }
+    function since() { return FakeSystem.hyprEvals.slice(stage.marks) }
+    function lastCursor() { const c = FakeSystem.setcursorCalls; return c.length ? c[c.length - 1] : "" }
     function lastEval() { return FakeSystem.hyprEvals.length ? FakeSystem.hyprEvals[FakeSystem.hyprEvals.length - 1] : "" }
 
     property int marks: 0
@@ -182,6 +184,78 @@ Item {
         { label: "an outside change that only adds an option does not reload", wait: 700,
           run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.optionsText = '{"repeatRate":44}' },
           check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark && stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf("repeat_rate = 44") > 0, detail: stage.lastEval() }) },
+
+        // ---- R52: gestures, devices, cursor ----
+        { label: "turning on a gesture reloads Hyprland once and adds it (after removing a same-finger one)", wait: 900,
+          run: () => { mgr.ipcPrefix = ["qs", "-c", "dynoshell"]; stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.setOption("gestureSwipe", "workspace") },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1
+                  && stage.since().some(e => e === 'pcall(hl.gesture, { fingers = 3, direction = "horizontal", action = "unset" })\nhl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })')
+                  && stage.file().indexOf('pcall(hl.gesture, { fingers = 3, direction = "horizontal", action = "workspace" })') > 0 && !mgr.statusIsError,
+              detail: stage.since().join(" | ") + "/" + mgr.status }) },
+
+        { label: "a swipe-up gesture opens a DynoShell popup through this shell's qs command", wait: 900,
+          run: () => { stage.marks = stage.evals().length; mgr.setOption("gestureUp", "control-centre") },
+          check: () => ({ ok: stage.since().some(e => e.indexOf('hl.gesture({ fingers = 3, direction = "up", action = hl.dsp.exec_cmd("qs -c dynoshell ipc call island toggle control-centre") })') > 0)
+                  && stage.since().filter(e => e.indexOf("hl.gesture({") >= 0).length === 2,
+              detail: stage.since().join(" | ") }) },
+
+        { label: "a gesture that clashes with the person's own is reported with what to do", wait: 900,
+          run: () => { FakeSystem.gestureClash = "down"; mgr.setOption("gestureDown", "dashboard") },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("same fingers and direction") >= 0 && mgr.values.gestureDown === "dashboard" && !mgr.busy,
+              detail: mgr.status }) },
+
+        { label: "turning the gestures off reloads Hyprland and adds none", wait: 900,
+          run: () => { FakeSystem.gestureClash = ""; stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads
+                       stage.res = [mgr.resetOptions(["gestureSwipe", "gestureUp", "gestureDown"])] },
+          check: () => ({ ok: stage.res[0] === true && FakeSystem.hyprReloads === stage.reloadMark + 1 && !stage.since().some(e => e.indexOf("hl.gesture") >= 0)
+                  && stage.file().indexOf("hl.gesture") < 0 && !mgr.statusIsError,
+              detail: stage.since().join(" | ") + "/" + mgr.status }) },
+
+        { label: "a mouse's own setting is sent without a reload", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; stage.res = [mgr.setDeviceOption("logitech-mouse", "speed", 0.3), mgr.setDeviceOption("bad name", "speed", 0)] },
+          check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && FakeSystem.hyprReloads === stage.reloadMark
+                  && stage.since().indexOf('hl.device({ name = "logitech-mouse", sensitivity = 0.3 })') >= 0 && stage.file().indexOf('hl.device({ name = "logitech-mouse"') > 0,
+              detail: stage.since().join(" | ") }) },
+
+        { label: "a mouse that follows the general settings again reloads Hyprland", wait: 900,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; stage.res = [mgr.resetDevice("logitech-mouse"), mgr.resetDevice("logitech-mouse")] },
+          check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && FakeSystem.hyprReloads === stage.reloadMark + 1
+                  && !stage.since().some(e => e.indexOf("hl.device") >= 0) && mgr.values.devices === undefined,
+              detail: stage.since().join(" | ") }) },
+
+        { label: "a cursor theme is set with hyprctl setcursor at the current size", wait: 700,
+          run: () => { mgr.sessionCursorTheme = "Adwaita"; mgr.setOption("cursorTheme", "Bibata-Modern-Ice") },
+          check: () => ({ ok: stage.lastCursor() === "Bibata-Modern-Ice 24" && stage.file().indexOf('hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")') > 0,
+              detail: FakeSystem.setcursorCalls.join("|") }) },
+
+        { label: "resetting the theme puts the session's own cursor back", wait: 900,
+          run: () => { mgr.resetOption("cursorTheme") },
+          check: () => ({ ok: stage.lastCursor() === "Adwaita 24" && stage.file().indexOf("XCURSOR_THEME") < 0, detail: FakeSystem.setcursorCalls.join("|") }) },
+
+        { label: "Find my cursor makes the cursor three times bigger, once at a time", wait: 100,
+          run: () => { mgr.findCursorMs = 300; stage.res = [mgr.findCursor(), mgr.findCursor()] },
+          check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && stage.lastCursor() === "Adwaita 72" && mgr.findingCursor,
+              detail: FakeSystem.setcursorCalls.join("|") }) },
+
+        { label: "after a moment the cursor is its normal size again", wait: 500,
+          run: () => {},
+          check: () => ({ ok: stage.lastCursor() === "Adwaita 24" && !mgr.findingCursor, detail: FakeSystem.setcursorCalls.join("|") }) },
+
+        { label: "the mice and touchpads are read when asked, touchpads recognised by name", wait: 300,
+          run: () => { FakeSystem.hyprMice = [{ name: "logitech-mouse" }, { name: "bcm5974" }]; mgr.readDevices() },
+          check: () => ({ ok: mgr.devicesRead && mgr.devices.length === 2 && mgr.devices[0].name === "bcm5974" && mgr.devices[0].touchpad && !mgr.devices[1].touchpad,
+              detail: JSON.stringify(mgr.devices) }) },
+
+        { label: "cursor themes are found and each arrow picture is read in one second step", wait: 400,
+          run: () => {
+              const img = [36, 4294770690, 8, 1, 8, 8, 0, 0, 0].concat(new Array(64).fill(4278190080))
+              FakeSystem.themeScanOutput = "T\tZeta\t/home/u/.icons/Zeta\txcursor\t/home/u/.icons/Zeta/cursors/left_ptr\nH\t1920295768 16 65536 1 4294770690 8 28\nT\tHypr\t/usr/share/icons/Hypr\thyprcursor\t\n"
+              FakeSystem.themeReadOutput = "I\tZeta\t" + img.join(" ") + "\n"
+              mgr.scanCursorThemes() },
+          check: () => ({ ok: mgr.themesScanned && !mgr.scanningThemes && mgr.cursorThemes.map(t => t.name).join(",") === "Hypr,Zeta"
+                  && mgr.cursorPreviews.Zeta !== undefined && mgr.cursorPreviews.Zeta.runs.length === 8
+                  && FakeSystem.themeReadArgs.join(" ") === "Zeta /home/u/.icons/Zeta/cursors/left_ptr 28 548",
+              detail: JSON.stringify(FakeSystem.themeReadArgs) + "/" + mgr.cursorThemes.length }) },
 
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },

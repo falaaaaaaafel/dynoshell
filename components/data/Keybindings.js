@@ -22,6 +22,7 @@ var ACTIONS = [
     { id: "screenshot", label: "Screenshot", ipc: ["toggles", "screenshot"], suggested: "" },
     { id: "recording", label: "Screen recording", ipc: ["toggles", "recording"], suggested: "" },
     { id: "darkmode", label: "Dark mode", ipc: ["toggles", "darkmode"], suggested: "" },
+    { id: "find-cursor", label: "Find my cursor", ipc: ["pointer", "find"], suggested: "" },
     // No suggestion: "Use suggested" must never take a key that hyprland.lua
     // may already give to hyprlock (often SUPER+L). The person chooses one in
     // Settings > Lock Screen or Settings > Keyboard.

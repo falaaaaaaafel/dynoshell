@@ -13,7 +13,8 @@ const check = (fn) => { fn(); cases++; };
 check(() => assert.equal(new Set(m.keys()).size, m.keys().length, 'keys are unique'));
 check(() => assert.equal(new Set(m.OPTIONS.map(o => o.path.join('.'))).size, m.OPTIONS.length, 'Lua paths are unique'));
 for (const o of m.OPTIONS) {
-    check(() => assert.equal(o.path[0], 'input'));
+    // R52: gesture fine-tuning and cursor options live in their own Hyprland sections.
+    check(() => assert.ok(['input', 'gestures', 'cursor'].includes(o.path[0]), `${o.key}: section`));
     // Hyprland writes a dash where the Lua name has an underscore (`tap-to-click` / `tap_to_click`).
     check(() => assert.equal(o.hypr.replace(/-/g, '_'), o.path.join(':'), `${o.key}: hypr name matches the Lua path`));
     check(() => assert.ok(['bool', 'int', 'real', 'choice'].includes(o.type)));
@@ -190,5 +191,103 @@ check(() => assert.deepEqual(plain(m.movedTo(['us', 'id'], 5, 0)), ['us', 'id'])
 check(() => assert.deepEqual(plain(m.movedTo(undefined, 0, 1)), []));
 // The list passed in is not changed.
 check(() => { const list = ['us', 'id']; m.movedTo(list, 0, 1); assert.deepEqual(list, ['us', 'id']); });
+
+// ---- R52: gestures, devices, cursor -----------------------------------------
+// (The theme's default "" means "the session's theme" and is never stored.)
+for (const o of m.SHELL_OPTIONS.filter(o => o.type !== 'text'))
+    check(() => assert.deepEqual(plain(m.withValue({}, o.key, o.def))[o.key], o.def, `${o.key}: default is valid`));
+// Gestures are all off by default: nothing is written for them.
+check(() => assert.deepEqual(plain(m.gestureList({})), []));
+check(() => assert.equal(m.effective({}, {}).gestureSwipe, 'off'));
+check(() => assert.equal(m.fileText({}, '').indexOf('hl.gesture'), -1));
+check(() => assert.equal(m.withValue({}, 'gestureFingers', 5).gestureFingers, 4, 'fingers clamped to 3..4'));
+check(() => assert.equal(m.withValue({}, 'gestureUp', 'explode').gestureUp, undefined));
+check(() => {
+    const v = { gestureSwipe: 'workspace', gestureFingers: 4, gestureUp: 'spotlight', gestureDown: 'fullscreen', gesturePinch: 'zoom' };
+    assert.deepEqual(plain(m.gestureList(v)).map(g => g.direction + ':' + g.choice + ':' + g.fingers),
+        ['horizontal:workspace:4', 'up:spotlight:4', 'down:fullscreen:4', 'pinch:zoom:4']);
+    const evals = plain(m.gestureEvals(v, ['qs', '-c', 'dynoshell']));
+    assert.equal(evals.length, 4);
+    // Each first removes a gesture on the same fingers and direction.
+    assert.ok(evals.every(e => e.startsWith('pcall(hl.gesture, { fingers = 4, direction = ')));
+    assert.ok(evals[0].endsWith('hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })'));
+    assert.ok(evals[1].indexOf('action = hl.dsp.exec_cmd("qs -c dynoshell ipc call island toggle spotlight")') > 0);
+    assert.ok(evals[3].indexOf('action = "cursor_zoom", zoom_level = "2", mode = "live"') > 0);
+    // In the file each one is wrapped in pcall so a clash never breaks hyprland.lua.
+    const file = m.fileText(v, '', ['qs', '-c', 'dynoshell']);
+    assert.equal(file.split('\n').filter(l => l.startsWith('pcall(hl.gesture, {')).length, 4);
+});
+// A path with a space is quoted for the shell, and the quote escaped for Lua.
+check(() => assert.ok(m.gestureTable({ fingers: 3, direction: 'up', choice: 'dashboard' }, ['qs', '-p', '/my dir'])
+    .indexOf(`hl.dsp.exec_cmd("qs -p '/my dir' ipc call island toggle dashboard")`) > 0));
+
+// Devices.
+check(() => {
+    let v = m.withDeviceValue({}, 'logitech-mouse', 'speed', 0.25);
+    v = m.withDeviceValue(v, 'logitech-mouse', 'acceleration', 'flat');
+    v = m.withDeviceValue(v, 'bcm5974', 'naturalScroll', true);
+    assert.deepEqual(plain(m.deviceLua(v)), [
+        'hl.device({ name = "bcm5974", natural_scroll = true })',
+        'hl.device({ name = "logitech-mouse", sensitivity = 0.25, accel_profile = "flat" })']);
+    // Round trip through the stored text.
+    assert.deepEqual(plain(m.parse(m.serialize(v))), plain(v));
+    // Bad names, fields and values change nothing.
+    assert.deepEqual(plain(m.withDeviceValue(v, 'bad name', 'speed', 0)), plain(v));
+    assert.deepEqual(plain(m.withDeviceValue(v, 'x', 'turbo', 1)), plain(v));
+    assert.deepEqual(plain(m.withDeviceValue(v, 'x', 'acceleration', 'warp')), plain(v));
+    assert.equal(m.withDeviceValue(v, 'x', 'speed', 9).devices.x.speed, 1, 'clamped');
+    // Removing one device keeps the other and needs a reload.
+    const less = m.withoutDevice(v, 'bcm5974');
+    assert.deepEqual(Object.keys(less.devices), ['logitech-mouse']);
+    assert.equal(m.needsReload(v, less), true);
+    assert.equal(m.withoutDevice(less, 'logitech-mouse').devices, undefined);
+    assert.equal(m.needsReload(less, m.withDeviceValue(less, 'logitech-mouse', 'leftHanded', true)), false, 'adding needs no reload');
+});
+check(() => {
+    const raw = { devices: { 'ok-1': { speed: 0.5, junk: 1 }, 'bad name': { speed: 1 }, 'empty': {}, 'arr': [1] } };
+    assert.deepEqual(plain(m.parse(JSON.stringify(raw))).devices, { 'ok-1': { speed: 0.5 } });
+    const many = { devices: {} };
+    for (let i = 0; i < 20; i++) many.devices['d' + String(i).padStart(2, '0')] = { leftHanded: true };
+    assert.equal(Object.keys(m.parse(JSON.stringify(many)).devices).length, m.MAX_DEVICES);
+});
+check(() => {
+    const e = plain(m.deviceEffective({ devices: { a: { speed: 0.5 } } }, 'a', { mouseSpeed: 0, mouseAcceleration: 'flat' }));
+    assert.equal(e.custom, true); assert.equal(e.speed, 0.5); assert.equal(e.acceleration, 'flat'); assert.equal(e.scrollSpeed, 1);
+    assert.equal(m.deviceEffective({}, 'b', {}).custom, false);
+});
+// Gesture changes need a reload (Hyprland cannot replace one at run time); a plain option does not.
+check(() => assert.equal(m.needsReload({}, { gestureSwipe: 'workspace' }), true));
+check(() => assert.equal(m.needsReload({}, { mouseSpeed: 0.2 }), false));
+
+// hyprctl -j devices
+check(() => assert.deepEqual(plain(m.parseDevices(JSON.stringify({ mice: [
+    { name: 'zz-mouse' }, { name: 'apple-spi-touchpad' }, { name: 'zz-mouse' }, { name: 'bad name' }, {} ] }))), [
+    { name: 'apple-spi-touchpad', touchpad: true }, { name: 'zz-mouse', touchpad: false }]));
+check(() => assert.deepEqual(plain(m.parseDevices('nope')), []));
+check(() => assert.deepEqual(plain(m.parseDevices('{"keyboards":[]}')), []));
+check(() => assert.equal(m.isTouchpadName('bcm5974'), true));
+check(() => assert.equal(m.isTouchpadName('elan0501:00-04f3:3060-touchpad'), true));
+check(() => assert.equal(m.deviceLabel('logitech-usb-receiver'), 'Logitech Usb Receiver'));
+
+// Cursor.
+check(() => assert.equal(m.cursorChoice({}, 'Adwaita', 24), null));
+check(() => assert.deepEqual(plain(m.cursorChoice({ cursorSize: 32 }, 'Adwaita', 24)), { theme: 'Adwaita', size: 32 }));
+check(() => assert.deepEqual(plain(m.cursorChoice({ cursorSize: 32 }, '', 24)), { theme: 'default', size: 32 }));
+check(() => assert.deepEqual(plain(m.cursorChoice({ cursorTheme: 'Bibata' }, 'Adwaita', 30)), { theme: 'Bibata', size: 30 }));
+check(() => assert.deepEqual(plain(m.cursorNow({}, 'Adwaita', 30)), { theme: 'Adwaita', size: 30 }));
+check(() => assert.deepEqual(plain(m.cursorNow({}, '', 'x')), { theme: 'default', size: 24 }));
+for (const bad of ['../etc', 'a/b', '', ' lead', 'x'.repeat(70), 'new\nline', 7])
+    check(() => assert.equal(m.withValue({}, 'cursorTheme', bad).cursorTheme, undefined, `theme ${JSON.stringify(bad)} refused`));
+check(() => assert.equal(m.withValue({}, 'cursorTheme', 'Bibata Modern Ice').cursorTheme, 'Bibata Modern Ice'));
+check(() => assert.equal(m.withValue({}, 'cursorSize', 500).cursorSize, 96));
+check(() => {
+    const file = m.fileText({ cursorTheme: 'Bibata-Modern-Ice', cursorSize: 32 }, '');
+    assert.ok(file.indexOf('hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")') > 0);
+    assert.ok(file.indexOf('hl.env("XCURSOR_SIZE", "32")') > 0);
+    assert.equal(file.indexOf('hl.config'), -1);
+});
+// New hl.config options use the right sections.
+check(() => assert.equal(m.configLua({ swipeDistance: 450, cursorHideAfter: 3, touchpadThreeFingerDrag: 1 }, ''),
+    'hl.config({ cursor = { inactive_timeout = 3 }, gestures = { workspace_swipe_distance = 450 }, input = { touchpad = { drag_3fg = 1 } } })'));
 
 console.log(`ok   input-settings: ${cases} cases`);

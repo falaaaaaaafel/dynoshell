@@ -234,6 +234,7 @@ PanelWindow {
     //   qs ipc call island close
     //   qs ipc call island settings
     //   qs ipc call toggles dnd | caffeine | screenshot | recording
+    //   qs ipc call pointer find                (Find my cursor)
     //   qs ipc call lock lock                   (DynoShell lock screen, or the
     //                                            lock command while it is off)
     //
@@ -330,6 +331,15 @@ PanelWindow {
         function darkmode(): void {
             userPreferences.appearanceMode =
                 userPreferences.appearanceMode === "light" ? "dark" : "light"
+        }
+    }
+
+    //   qs ipc call pointer find   (cursor big for a moment: "Find my cursor")
+    IpcHandler {
+        target: "pointer"
+
+        function find(): void {
+            inputOptionsBackend.findCursor()
         }
     }
 
@@ -591,6 +601,12 @@ PanelWindow {
 
         // Only once the config directory exists (see configPrepare).
         ready: preferencesFile.path !== ""
+
+        // Gestures that open a popup call this shell through `qs ipc`.
+        ipcPrefix: keybindingsBackend.ipcPrefix
+
+        sessionCursorTheme: Quickshell.env("XCURSOR_THEME") || ""
+        sessionCursorSize: Number(Quickshell.env("XCURSOR_SIZE")) || 24
 
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
