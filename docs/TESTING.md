@@ -118,3 +118,9 @@ fontconfig file that lists only the DejaVu folder and point `FONTCONFIG_FILE` at
 FONTCONFIG_FILE=/path/to/that/fonts.conf python3 -I tests/harness/settings_window_test.py --python <python-with-PySide6>
 ```
 
+
+### Layout checks on slow machines
+
+A Settings window step may carry `settle: ms`: if its check fails, the same check runs again every 50 ms until it
+passes or the time is up, and only the last result counts. Use it only for layout that a slower machine (such as CI)
+finishes a few frames later, never to accept a wrong result.

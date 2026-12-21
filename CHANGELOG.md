@@ -277,6 +277,8 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
   back to the default.
 
 ### Fixed
+- **Settings search on a slow computer** (R55). A search result inside another tab gave up scrolling after about
+  0.6 s while the tab was still being laid out, so the page stayed at the top. It now keeps trying for up to 3 s.
 - **Calendar day title** (R55). Picking a day further ahead read "Tomorrow, 25 December"; only the day after today
   says Tomorrow now (and only the day before says Yesterday).
 - **Whole-shell bug audit** (R53), each with a test:
