@@ -27,7 +27,9 @@ QtObject {
         { name: "brightnessctl", feature: "Brightness slider (built-in panel)" },
         { name: "ddcutil", feature: "Brightness slider (external monitors)" },
         { name: "lspci", feature: "GPU name in Dashboard" },
-        { name: "localsend", feature: "LocalSend" }
+        { name: "localsend", feature: "LocalSend" },
+        { name: "python3", feature: "Updates" },
+        { name: "git", feature: "Updates from the main branch" }
     ]
 
     property bool ready: false

@@ -90,6 +90,9 @@ var PAGES = [
     { id: "config", group: "advanced", label: "Backup & Reset", icon: "backup",
       component: "ConfigPage",
       subtitle: "Profiles, export and import, and reset to defaults." },
+    { id: "updates", group: "advanced", label: "Updates", icon: "reset",
+      component: "UpdatesPage",
+      subtitle: "New versions, what is new in them, and going back." },
     { id: "about", group: "advanced", label: "About", icon: "about",
       component: "AboutPage",
       subtitle: "Version, detected programs and where settings are stored." }
@@ -440,6 +443,10 @@ var ENTRIES = [
     { page: "config", title: "Reset to defaults", keywords: "factory restore reset clear" },
 
     // About
+    { page: "updates", title: "Updates", keywords: "update upgrade new version check now install", top: true },
+    { page: "updates", title: "Update channel", keywords: "stable release main branch nightly" },
+    { page: "updates", title: "Check once a day", keywords: "automatic update check daily metered" },
+    { page: "updates", title: "Go back", keywords: "rollback downgrade earlier previous version undo update" },
     { page: "about", title: "About DynoShell", keywords: "version license info", top: true }
 ]
 

@@ -565,6 +565,8 @@ PanelWindow {
             property bool boldText: false
             property bool visualAlert: false
             property string typingResultsJson: "[]"
+            property string updateChannel: "stable"
+            property bool updateAutoCheck: true
             property bool surfaceOutlineEnabled: false
             property real surfaceOutlineWidth: 1
             property int moduleCloseDelay: 450
@@ -688,6 +690,13 @@ PanelWindow {
         parallaxDirection: userPreferences.wallpaperParallaxDirection
     }
 
+    UpdateManager {
+        id: updateBackend
+
+        preferences: userPreferences
+        locked: lockScreenManager.active
+    }
+
     NightLightManager {
         id: nightLightBackend
 
@@ -794,6 +803,7 @@ PanelWindow {
         systemInfoManager: systemInfoBackend
         idleTransient: idleTransientBackend
         systemActionsManager: systemActionsBackend
+        updateAttention: updateBackend.attention
         commandManager: commandBackend
         applicationManager: applicationBackend
         dashboardPopupOpen: panel.activePopup === "dashboard"
@@ -1221,6 +1231,7 @@ PanelWindow {
             wallpaperManager: wallpaperBackend
             timeDateManager: timeDateBackend
             powerAutomation: powerAutomation
+            updateManager: updateBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 

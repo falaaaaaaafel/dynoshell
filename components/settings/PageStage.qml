@@ -19,6 +19,7 @@ import QtQuick.Shapes
 //   about          the Island growing and settling back
 //   motion         a card travelling at the animation speed (or fading)
 //   shadows        a card lifting off the page with its shadow
+//   updates        the installed version making way for the new one
 Rectangle {
     id: root
 
@@ -34,6 +35,8 @@ Rectangle {
     property int count: 0
     property real level: 0.6
     property string label: ""
+    // updates: the version on offer ("" when up to date).
+    property string nextLabel: ""
     property real speed: 1
     property bool reduced: false
     property real shadowOpacity: 0.3
@@ -75,7 +78,7 @@ Rectangle {
     // Each mode's own pace; Motion follows the chosen speed.
     readonly property int sceneDuration:
         root.mode === "motion" ? Math.round((root.reduced ? 300 : 700) / Math.max(0.25, root.speed))
-        : root.mode === "about" ? 1100
+        : root.mode === "about" || root.mode === "updates" ? 1100
         : root.mode === "weather" || root.mode === "backup" ? 1200
         : 750
 
@@ -751,6 +754,91 @@ Rectangle {
         }
     }
 
+    // ---- updates ---------------------------------------------------------------
+
+    // Built only while this mode is shown.
+    Loader {
+        active: root.mode === "updates"
+        anchors.fill: parent
+
+        sourceComponent: Item {
+            readonly property bool offer: root.nextLabel !== ""
+            readonly property real slide: offer ? root.part(0.2, 0.9) : 0
+
+            Island {
+                width: 120
+                height: 28
+                radius: 14
+                x: (parent.width - width) / 2 - (parent.offer ? 74 * parent.slide : 0)
+                y: 46
+                opacity: parent.offer ? 1 - 0.55 * parent.slide : 1
+
+                Text {
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: root.label
+                    color: "white"
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: root.settings.textSize(11)
+                    font.weight: root.settings.mediumFontWeight
+                }
+            }
+
+            Rectangle {
+                visible: parent.offer
+                width: 120
+                height: 28
+                radius: 14
+                x: (parent.width - width) / 2 + 74 + 60 * (1 - parent.slide)
+                y: 46
+                opacity: parent.slide
+                color: root.accent
+
+                Text {
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: root.nextLabel
+                    color: root.colors.textOnAccent
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: root.settings.textSize(11)
+                    font.weight: root.settings.mediumFontWeight
+                }
+            }
+
+            AdaptiveIcon {
+                visible: parent.offer
+                width: 16
+                height: 16
+                x: (parent.width - width) / 2
+                y: 52
+                opacity: parent.slide
+                settings: root.settings
+                source: root.settings.settingsIconSource("arrow-right")
+                tintColor: root.colors.secondaryText
+            }
+
+            AdaptiveIcon {
+                visible: !parent.offer
+                width: 18
+                height: 18
+                x: (parent.width - width) / 2 + 70
+                y: 51
+                opacity: root.ease
+                settings: root.settings
+                source: root.settings.settingsIconSource("check")
+                tintColor: root.accent
+            }
+
+            Caption {
+                x: 14
+                y: root.height - 26
+                width: root.width - 28
+                horizontalAlignment: Text.AlignHCenter
+                text: parent.offer ? "A new version is ready when you are" : "You have the newest version"
+            }
+        }
+    }
+
     // ---- motion ----------------------------------------------------------------
 
     // Built only while this mode is shown.
@@ -882,6 +970,7 @@ Rectangle {
     onOnChanged: changed.restart()
     onCountChanged: changed.restart()
     onLabelChanged: changed.restart()
+    onNextLabelChanged: changed.restart()
     onSpeedChanged: changed.restart()
     onReducedChanged: changed.restart()
     onShadowOpacityChanged: changed.restart()

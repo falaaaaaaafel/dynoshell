@@ -56,6 +56,10 @@ check_command wpctl      optional "Control Centre volume slider (PipeWire/WirePl
 check_command brightnessctl optional "Control Centre brightness slider (built-in panel)"
 check_command ddcutil optional "Control Centre brightness slider (external monitors, DDC/CI)"
 
+printf '\nUpdates\n'
+check_command python3    optional "Settings > Updates and dynoshell-update"
+check_command git        optional "updates from the main branch"
+
 printf '\nOptional integrations\n'
 check_command localsend  optional "Control Centre > LocalSend"
 check_command qmllint    optional "development only: static QML checks"

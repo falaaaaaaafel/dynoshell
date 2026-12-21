@@ -72,6 +72,14 @@ been run on a live desktop.</sub>
 - **Keyboard practice** (after 0.4.0): remap Caps Lock, Alt, Super and Ctrl with built-in options, a key tester, a
   typing speed test with your last 20 results as a chart, and a cheat sheet of every shortcut you can filter by
   holding a modifier. Every Settings page opens with a small picture that plays once when you change something.
+- **Updates in one click** (after 0.4.0): Settings > Updates checks once a day (never on a metered connection),
+  downloads and self-tests a new version in the background, shows what is new and waits for **Update now** or **At
+  next login**. Only from this GitHub repository over HTTPS; release archives must match their SHA-256; your settings
+  are backed up first; if the new version does not start within 30 seconds the old one comes back by itself; **Go
+  back** keeps the last 3 versions. Stable releases by default, or follow the main branch. In a terminal:
+  `dynoshell-update`.
+- **New icons** (after 0.4.0): one clean, rounded outline set based on [Lucide](https://lucide.dev); toggles show an
+  off icon while off.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
 - **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes, motion and shadows, and a reduced-motion mode.
@@ -223,6 +231,18 @@ qs kill -c dynoshell; hyprctl eval 'hl.exec_cmd("qs -c dynoshell --no-duplicate"
 
 `--yes` only skips the questions; it never adds the optional extras (autostart, Mako, `hyprland.lua`) unless you pass
 their options.
+
+From the first install that has it, **Settings > Updates** does all of this for you (it keeps its own private copy of
+the source in `~/.local/share/dynoshell`, so your clone is left alone). The same from a terminal:
+
+```sh
+dynoshell-update              # check, download and self-test; installs nothing
+dynoshell-update --apply      # install what is ready and restart DynoShell
+dynoshell-update --status     # what is installed and what is ready
+dynoshell-update --rollback   # go back to the version before
+```
+
+It needs `python3` (and `git` to follow the main branch).
 
 `scripts/install.sh --help` lists the opt-in extras (`--autostart`, `--mako`, `--add-to-hyprland`, `--yes`). Details are
 in [Run](#run) below.

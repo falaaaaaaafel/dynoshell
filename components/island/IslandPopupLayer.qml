@@ -72,6 +72,7 @@ Item {
             systemInfo: controller.systemInfoManager
             powerManager: controller.powerManager
             systemActionsManager: controller.systemActionsManager
+            updateAttention: controller.updateAttention
 
             sharedSurfaceParentRadius: root.surfaceItem.radius
             sharedSurfaceSideInset: controller.dashboardPopupHorizontalInset

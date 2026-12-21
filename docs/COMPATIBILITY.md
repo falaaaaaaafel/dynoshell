@@ -59,6 +59,8 @@ just the feature listed.
 | `ddcutil` | Brightness slider also drives external monitors over DDC/CI. Needs the `i2c-dev` kernel module and access to `/dev/i2c-*` (usually the `i2c` group). Monitors are probed once (it takes seconds); each is scaled to its own maximum. Unverified on real hardware |
 | `lspci` | GPU name in the System Dashboard |
 | `localsend` | Optional LocalSend toggle |
+| `python3` | Settings > Updates and `dynoshell-update` (also its self-test) |
+| `git` | Updates that follow the main branch |
 
 The `MacTahoe-blue` icon theme named in `shell.qml` is a system theme and is not bundled.
 

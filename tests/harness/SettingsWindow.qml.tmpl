@@ -8,6 +8,7 @@ import "project/components/services"
 import "project/components/settings"
 import "project/components/theme/PaletteCatalog.js" as PaletteCatalog
 import "project/components/theme/AccentGenerator.js" as AccentGenerator
+import "project/components/data/UpdateModel.js" as UpdateModel
 import "project/components/data/TimeDate.js" as TimeDate
 
 // Loads the REAL SettingsWindow with stand-in services, opens every page in
@@ -532,6 +533,30 @@ PREFS_PROPS
         function lock() { locks++; return true }
     }
 
+    // Stand-in for UpdateManager (the updater itself is tested end to end by
+    // updater_test.py): records what the page asks for.
+    QtObject {
+        id: updates
+        property var status: UpdateModel.parseStatus(JSON.stringify({
+            channel: "stable", checkedAt: Date.now() / 1000 - 7200, result: "ready",
+            current: { version: "0.4.0", commit: "" },
+            available: { version: "0.5.0", commit: "", channel: "stable", notes: "- New icons\n- An updater" },
+            prepared: { version: "0.5.0", commit: "", selfTest: "62 checks passed" },
+            history: [{ version: "0.3.9", commit: "", leftAt: Date.now() / 1000 - 86400, reason: "updated" }]
+        }))
+        property string busy: ""
+        property string error: ""
+        property bool restartWaiting: false
+        property string restartBlock: ""
+        readonly property string headline: UpdateModel.headline(status, busy)
+        property var calls: []
+        function refresh() { calls = calls.concat(["refresh"]) }
+        function checkNow() { calls = calls.concat(["check"]) }
+        function installNow(mode) { calls = calls.concat(["install:" + mode]) }
+        function goBack(i) { calls = calls.concat(["back:" + i]) }
+        function cancelWaiting() { restartWaiting = false }
+    }
+
     SettingsWindow {
         id: win
         anchors.fill: parent
@@ -556,6 +581,7 @@ PREFS_PROPS
         wallpaperManager: wallpapers
         timeDateManager: timeDate
         powerAutomation: powerAuto
+        updateManager: updates
         configDirectory: "/cfg"
         appVersion: "9.9.9"
     }
@@ -3049,7 +3075,7 @@ PREFS_PROPS
             return { ok: pic.t === 1 && pic.playing === false, detail: pic.t + "/" + pic.playing } } },
         { name: "R53: every page without its own picture shows one built only for its mode", run: () => {
             const pages = { popups: "popups", notifications: "notifications", controlcentre: "controlcentre", lockscreen: "lockscreen",
-                            sound: "sound", system: "system", weather: "weather", config: "backup", about: "about" }
+                            sound: "sound", system: "system", weather: "weather", config: "backup", about: "about", updates: "updates" }
             const missing = []
             for (const id in pages) {
                 win.openPage(id)
@@ -3058,6 +3084,59 @@ PREFS_PROPS
                 if (!pic || built !== 1) missing.push(id + ":" + built)
             }
             return { ok: missing.length === 0, detail: missing.join(",") } } },
+
+        // ---- R54 Updates ------------------------------------------------------
+        { name: "R54: Updates shows the ready version, what is new and its picture", run: () => {
+            win.openPage("about")
+            updates.calls = []
+            win.openPage("updates")
+            const head = stage.collect(win.pageItem, o => o.objectName === "updateHeadline")[0]
+            const pic = stage.collect(win.pageItem, o => o.mode === "updates" && o.sceneDuration !== undefined && o.visible)[0]
+            const notes = stage.collect(win.pageItem, o => o.objectName === "whatsNew")[0]
+            const ok = head && head.text === "DynoShell 0.5.0 is ready to install."
+                && pic && pic.nextLabel === "0.5.0" && pic.label === "0.4.0"
+                && notes && notes.visible && updates.calls.indexOf("refresh") >= 0
+            return { ok: !!ok, detail: (head ? head.text : "-") + " " + (pic ? pic.nextLabel : "-") + " " + updates.calls } } },
+        { name: "R54: Update now and At next login ask the updater, nothing else", run: () => {
+            updates.calls = []
+            const now = stage.collect(win.pageItem, o => o.objectName === "updateNow")[0]
+            const later = stage.collect(win.pageItem, o => o.objectName === "updateAtLogin")[0]
+            if (!now || !later) return { ok: false, detail: "no buttons" }
+            now.clicked(); later.clicked()
+            return { ok: updates.calls.join(",") === "install:now,install:login", detail: updates.calls.join(",") } } },
+        { name: "R54: Check now asks once; the channel and daily check are settings", run: () => {
+            updates.calls = []
+            const check = stage.collect(win.pageItem, o => o.objectName === "checkNow")[0]
+            check.clicked()
+            const channel = stage.collect(win.pageItem, o => o.title === "Update channel")[0]
+            channel.valueEdited("main")
+            const daily = stage.collect(win.pageItem, o => o.title === "Check once a day")[0]
+            daily.valueEdited(false)
+            const ok = updates.calls.join(",") === "check" && prefs.updateChannel === "main" && prefs.updateAutoCheck === false
+            prefs.updateChannel = "stable"; prefs.updateAutoCheck = true
+            return { ok: ok, detail: updates.calls.join(",") + " " + prefs.updateChannel } } },
+        { name: "R54: Go back lists the earlier version and asks for it", run: () => {
+            updates.calls = []
+            const row = stage.collect(win.pageItem, o => o.title === "0.3.9" && o.actionTriggered !== undefined)[0]
+            if (!row) return { ok: false, detail: "no row" }
+            row.actionTriggered("back")
+            return { ok: updates.calls.join(",") === "back:1", detail: updates.calls.join(",") } } },
+        { name: "R54: while busy, the buttons wait", run: () => {
+            updates.busy = "check"
+            const check = stage.collect(win.pageItem, o => o.objectName === "checkNow")[0]
+            const now = stage.collect(win.pageItem, o => o.objectName === "updateNow")[0]
+            const ok = check.enabled === false && now.enabled === false && check.label === "Checking…"
+            updates.busy = ""
+            return { ok: ok, detail: check.enabled + "/" + now.enabled + " " + check.label } } },
+        { name: "R54: an up-to-date computer says so, and a problem is shown", run: () => {
+            const keep = updates.status
+            updates.status = UpdateModel.parseStatus(JSON.stringify({ result: "up-to-date", problem: "The download does not match its published SHA-256; refused." }))
+            const head = stage.collect(win.pageItem, o => o.objectName === "updateHeadline")[0]
+            const banner = stage.collect(win.pageItem, o => o.heading === "The last update step did not work" && o.visible)[0]
+            const now = stage.collect(win.pageItem, o => o.objectName === "updateNow")[0]
+            const ok = head.text === "DynoShell is up to date." && !!banner && now.visible === false
+            updates.status = keep
+            return { ok: ok, detail: head.text + " " + !!banner + " " + now.visible } } },
 
         // ---- R53 Keyboard: test & practice, cheat sheet -----------------------
         { name: "R53: Key tester lights a held key and counts it once", run: () => {

@@ -25,7 +25,9 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'connections', 'input', 'system', 'advanced']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 23));
+check(() => assert.equal(m.pages().length, 24));
+check(() => assert.equal(m.search('rollback')[0].page, 'updates', 'R54: Updates page'));
+check(() => assert.equal(m.search('upgrade')[0].page, 'updates'));
 check(() => assert.equal(m.search('gaps')[0].page, 'windows', 'R53: Windows page'));
 check(() => assert.equal(m.search('window rule')[0].tab, 'rules'));
 check(() => assert.equal(m.page('wallpaper').group, 'personalise'));

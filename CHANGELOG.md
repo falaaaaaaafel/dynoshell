@@ -5,6 +5,18 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Updates** (R54). New page **Settings > Updates** and the terminal command `dynoshell-update` (linked into
+  `~/.local/bin` by the installer). It checks once a day a few seconds after login (skipped on a metered connection;
+  can be turned off) or when you press **Check now**, downloads and verifies the new version in the background, runs
+  its self-test (the static validation and, with Node.js, every unit test) and then waits: nothing installs without a
+  click on **Update now** (restarts in about a second) or **At next login**, and never while the screen is locked or
+  a full-screen app is open. A quiet dot on the System Dashboard's Settings button says an update is ready. **Stable
+  releases** by default (the archive must match its published SHA-256; pre-releases count), or **Follow main** (git,
+  forward only: a rewritten history is refused). Only github.com/falaaaaaaafel/dynoshell over HTTPS. Settings are
+  backed up first; if the new version does not say it started fine within 30 seconds, the previous one comes back by
+  itself with one notice and that version is not offered again. **Go back** offers the last 3 versions. The updater
+  keeps its own copy of the source in `~/.local/share/dynoshell`; your clone is never touched. New settings
+  `updateChannel` (`stable`) and `updateAutoCheck` (on); the installer now records the installed commit in `BUILD`.
 - **New icons** (R54). Every UI icon except the battery is redrawn in one clean, rounded outline style based on
   [Lucide](https://lucide.dev) (ISC licence): a 24-point grid, one line width of 1.75 and round ends and corners. The
   media buttons are filled. Each icon is now one white file that the shell tints for dark and light, so the separate

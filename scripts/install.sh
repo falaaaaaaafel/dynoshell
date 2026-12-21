@@ -262,6 +262,22 @@ copy_tree() { # copy_tree <destination>
     (cd "$SOURCE_ROOT" && tar -cf - "${EXCLUDES[@]}" .) | (cd "$1" && tar -xf -)
 }
 
+# ~/.local/bin/dynoshell-update points at the installed updater. A file of the
+# same name that is not this link is left alone.
+link_updater() {
+    local bin="$HOME/.local/bin" link="$HOME/.local/bin/dynoshell-update"
+    local want="$TARGET/scripts/dynoshell-update"
+    [[ -f "$want" ]] || return 0
+    if [[ -L "$link" && "$(readlink -- "$link")" == "$want" ]]; then return 0; fi
+    if [[ -e "$link" || -L "$link" ]]; then
+        warn "$link already exists and is not DynoShell's; left alone."
+        return 0
+    fi
+    mkdir -p "$bin"
+    ln -s -- "$want" "$link"
+    ok "Updater: dynoshell-update (in $bin)"
+}
+
 STAGING=""
 cleanup() { if [[ -n "$STAGING" && -d "$STAGING" ]]; then rm -rf -- "$STAGING"; fi; }
 
@@ -286,6 +302,11 @@ install_files() {
     fi
     ok "Files copied ($(find "$STAGING" -type f | wc -l | tr -d ' ') files)"
 
+    # Which commit this is, so the updater knows what is installed.
+    local build="${DYNOSHELL_BUILD_COMMIT:-}"
+    if [[ -z "$build" ]]; then build="$(git -C "$SOURCE_ROOT" rev-parse HEAD 2>/dev/null || true)"; fi
+    if [[ "$build" =~ ^[0-9a-f]{40}$ ]]; then printf '%s\n' "$build" > "$STAGING/BUILD"; fi
+
     # Preferences live in $USER_CONFIG/settings.json, outside the source tree, so an
     # upgrade never touches them. Older versions wrote settings.json next to
     # shell.qml; carry such a file over once (never overwrite an existing one).
@@ -303,6 +324,8 @@ install_files() {
     if [[ -e "$TARGET" ]]; then
         mv -- "$TARGET" "$BACKUP"
         ok "Previous install kept: $BACKUP"
+        # The updater reads where the previous install went (for "Go back").
+        if [[ -n "${DYNOSHELL_BACKUP_REPORT:-}" ]]; then printf '%s\n' "$BACKUP" > "$DYNOSHELL_BACKUP_REPORT"; fi
     fi
 
     if mv -- "$STAGING" "$TARGET"; then
@@ -311,6 +334,7 @@ install_files() {
         if [[ "$migrated" == 1 ]]; then ok "Your old settings were carried over."; fi
         if [[ -f "$USER_CONFIG/settings.json" ]]; then note "Settings: $USER_CONFIG/settings.json (untouched)"; fi
         if [[ -e "$LEGACY_TARGET" ]]; then note "The old directory $LEGACY_TARGET is untouched; remove it when you are happy."; fi
+        link_updater
     else
         if [[ -d "$BACKUP" && ! -e "$TARGET" ]]; then
             mv -- "$BACKUP" "$TARGET"

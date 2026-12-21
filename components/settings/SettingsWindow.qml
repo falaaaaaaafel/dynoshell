@@ -66,6 +66,8 @@ Item {
     property var powerAutomation: null
 
     property string appVersion: ""
+    // R54 Settings > Updates.
+    property var updateManager: null
     property string configDirectory: ""
 
     // False while the shell hides the window. The shell hides the window
@@ -1120,6 +1122,7 @@ Item {
         system: systemPage,
         weather: weatherPage,
         config: configPage,
+        updates: updatesPage,
         about: aboutPage
     })
 
@@ -1345,6 +1348,16 @@ Item {
             preferences: root.preferences
             keybindingsManager: root.keybindingsManager
             lockScreenManager: root.lockScreenManager
+        }
+    }
+
+    Component {
+        id: updatesPage
+
+        UpdatesPage {
+            settings: root.settings
+            preferences: root.preferences
+            updateManager: root.updateManager
         }
     }
 

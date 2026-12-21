@@ -340,7 +340,9 @@ for key in sorted(reserved_icons):
 
 # 19. Guard against re-vendoring large third-party trees.
 BUDGET_BYTES = 8 * 1024 * 1024
-total_bytes = sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and '.git' not in p.parts)
+# Caches and local notes are not part of the source.
+SKIPPED_PARTS = {'.git', '__pycache__', '.afk', 'dist'}
+total_bytes = sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and not SKIPPED_PARTS.intersection(p.parts))
 if total_bytes > BUDGET_BYTES:
     errors.append(
         f'source tree is {total_bytes / 1048576:.1f} MiB (budget {BUDGET_BYTES // 1048576} MiB); '
