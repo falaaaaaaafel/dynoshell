@@ -16,13 +16,24 @@ import re
 import shutil
 import subprocess
 import sys
+import struct
 import tempfile
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
 CATALOG = "components/settings/SettingsCatalog.js"
+
+
+def solid_png(path: Path, width: int, height: int, rgb: tuple[int, int, int]) -> None:
+    """A small one-colour PNG written with the standard library only."""
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    rows = b"".join(b"\x00" + bytes(rgb) * width for _ in range(height))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
 def preference_lines() -> str:
@@ -65,8 +76,14 @@ def main() -> int:
         vpn_dir.mkdir()
         for name in ("office.conf", "home.ovpn", "notes.txt"):
             (vpn_dir / name).write_text("# test\n")
+        # Sample pictures for Settings > Wallpaper (a release archive has no docs/images).
+        pictures_dir = work / "pictures"
+        pictures_dir.mkdir()
+        for name, rgb in (("dashboard-dark.png", (40, 44, 60)), ("hero-dark.png", (16, 16, 20)),
+                          ("island-dark.png", (90, 60, 40)), ("settings-light.png", (230, 232, 240))):
+            solid_png(pictures_dir / name, 160, 100, rgb)
         template = (HERE / "SettingsWindow.qml.tmpl").read_text()
-        qml = template.replace("VPN_DIR", str(vpn_dir)).replace("PICTURES_DIR", str(PROJECT / "docs" / "images")).replace("PREFS_PROPS", preference_lines()).replace("PAGE_IDS", json.dumps(ids)) \
+        qml = template.replace("VPN_DIR", str(vpn_dir)).replace("PICTURES_DIR", str(pictures_dir)).replace("PREFS_PROPS", preference_lines()).replace("PAGE_IDS", json.dumps(ids)) \
             .replace("ENTRY_TITLES", json.dumps([{"page": e["page"], "title": e["title"], "top": e.get("top", False)} for e in info["entries"]]))
         (work / "Test.qml").write_text(qml)
         proc = subprocess.run(

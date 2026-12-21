@@ -98,8 +98,14 @@ exit 0
     env.pop("XDG_RUNTIME_DIR", None)
 
     # A copy of this project as "GitHub": tracked and new files, as package.sh takes them.
-    files = sh(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=PROJECT).stdout
-    for name in files.split("\0"):
+    # From an extracted release archive (no .git) every file in the tree is the package.
+    if (PROJECT / ".git").exists():
+        files = sh(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=PROJECT).stdout
+        names = files.split("\0")
+    else:
+        names = [str(p.relative_to(PROJECT)) for p in sorted(PROJECT.rglob("*"))
+                 if p.is_file() and "__pycache__" not in p.parts]
+    for name in names:
         if not name or name.startswith("docs/images/"):
             continue
         src = PROJECT / name
