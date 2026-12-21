@@ -222,7 +222,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         SettingsInfoRow {
@@ -290,7 +291,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Column {
@@ -355,7 +357,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
     }
 
@@ -380,7 +383,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         SettingsChoice {
@@ -416,7 +420,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Column {
@@ -498,7 +503,8 @@ Column {
                 : root.settings.popupColors.common.accent
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
     }
 }

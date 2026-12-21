@@ -44,4 +44,13 @@ check(() => assert.equal(m.badgeFor(NaN, 2, '2'), ''));
 check(() => assert.equal(m.badgeFor(2, -98, 'special:magic'), ''));
 check(() => assert.equal(m.badgeFor(-98, 4, '4'), '4'));
 
+// R53: a named workspace never shows half an emoji.
+check(() => assert.equal(m.label(3, '🔥web'), '🔥w'));
+check(() => assert.equal(m.label(3, '👨‍💻 code'), '👨‍💻 '));
+check(() => assert.equal(m.label(3, '👍🏽ok'), '👍🏽o'));
+check(() => assert.equal(m.label(3, '❤️x'), '❤️x'));
+check(() => assert.equal(m.label(3, 'é'), 'é'));
+check(() => assert.equal(m.label(3, 'web'), 'we'));
+check(() => assert.equal(m.firstCharacters('', 2), ''));
+
 console.log(`ok   workspaces: ${cases} cases`);

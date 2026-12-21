@@ -73,7 +73,7 @@ Rectangle {
             text: root.heading
             color: root.colors.text
             font.family: root.settings.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: root.settings.textSize(13)
             font.weight: Font.DemiBold
         }
 
@@ -85,7 +85,8 @@ Rectangle {
             text: root.detail
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
             lineHeight: 1.15
         }
 

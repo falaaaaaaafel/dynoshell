@@ -86,7 +86,7 @@ Column {
 
                 color: root.colors.text
                 font.family: root.settings.fontFamily
-                font.pixelSize: 13
+                font.pixelSize: root.settings.textSize(13)
                 font.weight: Font.DemiBold
             }
 
@@ -100,7 +100,8 @@ Column {
 
                 color: root.colors.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: root.settings.textSize(10)
+                font.weight: root.settings.normalFontWeight
             }
         }
 
@@ -326,7 +327,8 @@ Column {
 
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
     }
 
@@ -367,7 +369,8 @@ Column {
                         text: root.levelNames[index] + "  " + modelData.text + (modelData.dead ? "  (accent key)" : "")
                         color: index === root.level ? root.colors.textOnAccentContainer : root.colors.text
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: root.settings.textSize(10)
+                        font.weight: root.settings.normalFontWeight
                     }
                 }
             }
@@ -398,7 +401,8 @@ Column {
                         text: "´"
                         color: root.colors.warning
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.settings.textSize(11)
+                        font.weight: root.settings.normalFontWeight
                     }
                 }
                 Text {
@@ -407,7 +411,8 @@ Column {
                     text: "Accent key: press it, then a letter (´ then e gives é)"
                     color: root.colors.secondaryText
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: root.settings.textSize(10)
+                    font.weight: root.settings.normalFontWeight
                 }
             }
 
@@ -420,7 +425,8 @@ Column {
                     : "Click a key to copy its character."
                 color: root.colors.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: root.settings.textSize(10)
+                font.weight: root.settings.normalFontWeight
             }
         }
     }

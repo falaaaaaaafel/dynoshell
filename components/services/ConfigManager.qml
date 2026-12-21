@@ -25,6 +25,18 @@ QtObject {
         root.statusIsError = Boolean(isError)
     }
 
+    // While the settings file is protected (saveBlocked), a reset, import or
+    // profile change is refused: it could not be saved, and a success message
+    // would hide the error that says why (R53).
+    function refuseWhileBlocked() {
+        if (!root.saveBlocked)
+            return false
+
+        root.report("Not done: the settings file is left untouched, so changes cannot be saved. Fix or remove the file first.", true)
+
+        return true
+    }
+
     function currentValues() {
         const values = {}
 
@@ -118,6 +130,9 @@ QtObject {
     }
 
     function resetToDefaults() {
+        if (root.refuseWhileBlocked())
+            return
+
         const values = ConfigStore.defaults(ConfigSchema.SCHEMA)
 
         // Saved profiles are the user's own data; keep them.
@@ -140,6 +155,9 @@ QtObject {
     }
 
     function importText(text) {
+        if (root.refuseWhileBlocked())
+            return false
+
         const result = ConfigStore.importText(text, ConfigSchema.SCHEMA)
 
         if (!result.ok) {
@@ -164,6 +182,9 @@ QtObject {
     }
 
     function saveProfile(name) {
+        if (root.refuseWhileBlocked())
+            return false
+
         const result = ConfigStore.saveProfile(
             root.preferences.profilesJson,
             name,
@@ -183,6 +204,9 @@ QtObject {
     }
 
     function applyProfile(name) {
+        if (root.refuseWhileBlocked())
+            return false
+
         const result = ConfigStore.profileForApply(
             root.preferences.profilesJson,
             name,
@@ -202,6 +226,9 @@ QtObject {
     }
 
     function deleteProfile(name) {
+        if (root.refuseWhileBlocked())
+            return
+
         root.preferences.profilesJson =
             ConfigStore.deleteProfile(root.preferences.profilesJson, name)
 

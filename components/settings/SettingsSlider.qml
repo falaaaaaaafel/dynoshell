@@ -118,7 +118,7 @@ Item {
                 color: root.settings.popupColors.common.text
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
                 font.weight: Font.Medium
             }
 
@@ -134,7 +134,8 @@ Item {
                 color: root.settings.popupColors.common.secondaryText
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
+                font.weight: root.settings.normalFontWeight
             }
         }
 
@@ -152,7 +153,8 @@ Item {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
             wrapMode: Text.WordWrap
         }
 

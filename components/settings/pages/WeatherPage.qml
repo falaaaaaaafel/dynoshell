@@ -13,6 +13,12 @@ Column {
     // What is wrong with the typed country code; empty when it is fine.
     property string countryProblem: ""
 
+    PageStage {
+        settings: root.settings
+        mode: "weather"
+        label: root.preferences.weatherTemperatureUnit === "fahrenheit" ? "75 °F" : "24 °C"
+    }
+
     SettingsSection {
         settings: root.settings
         heading: "Place"

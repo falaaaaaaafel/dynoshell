@@ -889,7 +889,51 @@ Item {
         x: (root.width - width) / 2
         y: 0
     }
-        
+
+    // Settings > Accessibility > Hearing (R53): a new notification makes the
+    // Island's edge flash twice in the accent colour, then it rests. Only an
+    // outline over the surface; nothing moves, so it is also used with
+    // reduced motion.
+    Rectangle {
+        id: visualAlert
+
+        objectName: "visualAlert"
+        z: 4
+
+        x: surface.x
+        y: surface.y
+        width: surface.width
+        height: surface.height
+        radius: surface.radius
+        antialiasing: true
+
+        color: "transparent"
+        border.width: 3
+        border.color: root.settings.popupColors.common.accent
+        opacity: 0
+        visible: opacity > 0
+
+        SequentialAnimation {
+            id: visualAlertFlash
+
+            loops: 2
+
+            NumberAnimation { target: visualAlert; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: visualAlert; property: "opacity"; to: 0; duration: 320; easing.type: Easing.OutCubic }
+        }
+    }
+
+    // How many times the edge has flashed (read by the tests).
+    property int visualAlertCount: 0
+    readonly property real visualAlertOpacity: visualAlert.opacity
+
+    onBannerNotificationChanged: {
+        if (root.bannerNotification !== null && root.settings.visualAlert) {
+            root.visualAlertCount++
+            visualAlertFlash.restart()
+        }
+    }
+
     function requestSpotlightFocus() {
         popupLayer.requestSpotlightFocus()
     }
@@ -1143,7 +1187,7 @@ Item {
             activeModuleId: root.activeModuleId
 
             mediaPresent:
-                root.idleTransient
+                !!root.idleTransient
                 && root.idleTransient.mediaVisible
 
             mediaPlaying: root.idleTransient ? root.idleTransient.mediaPlaying : false
@@ -1151,10 +1195,6 @@ Item {
 
             microphoneInUse: root.settings.privacyDotsEnabled && root.microphoneInUse
             screenRecording: root.settings.privacyDotsEnabled && root.screenRecording
-
-            workspaceItems: root.workspaceItems
-            workspacesShown: root.workspacesShown
-            onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
 
             width: root.moduleContentWidth
             height: root.settings.moduleHeight

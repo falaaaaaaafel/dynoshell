@@ -1386,7 +1386,10 @@ PREFS_PROPS
             const before = { surface: String(palette.surface), text: String(palette.textOnSurface) }
             win.findItem(win.pageItem, "Surface tint").valueEdited("subtle")
             const tinted = String(palette.surface) !== before.surface
+            // R53: Text contrast lives on Accessibility > Vision now.
+            win.openPage("accessibility"); win.showTab("vision")
             win.findItem(win.pageItem, "Text contrast").valueEdited("high")
+            win.openPage("appearance")
             const contrasted = prefs.contrastLevel === "high" && appSettings.paletteKey.indexOf("contrast=high") > 0
             win.findItem(win.pageItem, "Dark surfaces").valueEdited("graphite")
             const graphite = prefs.darkSurfaceStyle === "graphite" && appSettings.paletteKey === "cobalt;tint=subtle;contrast=high;dark=graphite"
@@ -1435,10 +1438,11 @@ PREFS_PROPS
             win.openPage("keyboard")
             const caps = win.findItem(win.pageItem, "Caps Lock key")
             caps.dropdownItem.openList()
-            return { ok: caps.dropdownItem.open === true && caps.dropdownItem.listItem.listView.count === 4, detail: String(caps.dropdownItem.open) } } },
+            return { ok: caps.dropdownItem.open === true && caps.dropdownItem.listItem.listView.count === 6, detail: String(caps.dropdownItem.open) } } },
         { name: "R40: ... picking a row closes the list and stores the choice", wait: 400, run: () => {
             const caps = win.findItem(win.pageItem, "Caps Lock key")
-            caps.dropdownItem.pick(2)
+            // R53: six choices now; the fourth is Ctrl.
+            caps.dropdownItem.pick(3)
             return { ok: caps.dropdownItem.open === false && JSON.parse(inputOptions.optionsText).capsLock === "ctrl", detail: inputOptions.optionsText } } },
         { name: "R40: Escape closes an open dropdown list without closing the window", wait: 200, run: () => {
             const caps = win.findItem(win.pageItem, "Caps Lock key")
@@ -1584,7 +1588,8 @@ PREFS_PROPS
             return { ok: FakeSystem.audio.streams[1].mute === false && win.findItem(win.pageItem, "Mute Firefox") !== null, detail: JSON.stringify(FakeSystem.audio.streams[1]) } } },
         // R43: richer Sound page
         { name: "R43: Sound shows balance, the test buttons and troubleshooting; no problem banner", run: () => {
-            const balance = win.findItem(win.pageItem, "Balance")
+            // R53: Balance moved to Accessibility > Hearing; Sound keeps a link to it.
+            const balance = stage.collect(win.pageItem, o => o.name === "Balance" && o.page === "accessibility" && o.tab === "hearing")[0] || null
             const test = win.findItem(win.pageItem, "Play a test sound")
             const mic = win.findItem(win.pageItem, "Test the microphone")
             const restart = win.findItem(win.pageItem, "Restart the sound system")
@@ -1596,10 +1601,12 @@ PREFS_PROPS
                      detail: [balance, test, mic, restart, banner].map(x => x !== null).join(",") } } },
         { name: "R43: the balance slider sends both levels", wait: 300, run: () => {
             stage.mark = FakeSystem.log.length
+            win.openPage("accessibility"); win.showTab("hearing")
             win.findItem(win.pageItem, "Balance").valueEdited(-50)
             return { ok: true, detail: "" } } },
         { name: "R43: ... left louder", run: () => {
             const sent = FakeSystem.log.slice(stage.mark).filter(l => l.indexOf("pactl set-sink-volume") === 0)
+            win.openPage("sound")
             return { ok: sent.length === 1 && /^pactl set-sink-volume bluez_output\.AA_BB 30% 15%$/.test(sent[0]), detail: sent.join(",") } } },
         { name: "R43: two outputs: each app gets a Play on list", run: () => {
             const playOn = win.findItem(win.pageItem, "Play Spotify on")
@@ -1695,7 +1702,9 @@ PREFS_PROPS
         { name: "R43: ... Keep these settings? with a countdown, and the scale is applied", run: () => {
             const banner = stage.findBanner(win.pageItem)
             return { ok: banner !== null && banner.heading === "Keep these settings?" && banner.secondaryLabel === "Revert"
-                     && FakeSystem.hyprMonitors[0].scale === 1.5 && JSON.parse(stage.displayRules)["eDP-1"].scale === 1.5
+                     && FakeSystem.hyprMonitors[0].scale === 1.5
+                     // R53: a change that asks to be kept is stored only after Keep.
+                     && JSON.parse(stage.displayRules)["eDP-1"] === undefined
                      && win.findItem(win.pageItem, "Scale").value === "1.5",
                      detail: (banner ? banner.detail : "no banner") + " | " + stage.displayRules } } },
         { name: "R43: Revert puts the old scale back", wait: 400, run: () => {
@@ -1705,6 +1714,8 @@ PREFS_PROPS
             return { ok: FakeSystem.hyprMonitors[0].scale === 1.25 && stage.findBanner(win.pageItem) === null && stage.displayRules === "{}",
                      detail: FakeSystem.hyprMonitors[0].scale + " | " + stage.displayRules } } },
         { name: "R43: with the night light off its controls are greyed out", run: () => {
+            // R53: night light moved to Accessibility > Colour & light.
+            win.openPage("accessibility"); win.showTab("colour")
             return { ok: win.findItem(win.pageItem, "Warmth").enabled === false && win.findItem(win.pageItem, "Night light schedule").enabled === false, detail: "" } } },
         { name: "R43: turning on the night light enables its schedule and warmth and starts hyprsunset", wait: 300, run: () => {
             win.findItem(win.pageItem, "Turn on night light").valueEdited(true)
@@ -1723,7 +1734,12 @@ PREFS_PROPS
         { name: "R43: a bad time is refused", run: () => {
             win.findItem(win.pageItem, "Night light turns on at").valueEdited("25:99")
             return { ok: prefs.nightLightFrom === "20:00", detail: prefs.nightLightFrom } } },
-        { name: "R43: the Display page lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },
+        { name: "R43: the Display page lays out its cards evenly", wait: 200, run: () => {
+            const here = stage.insetCheck()
+            win.openPage("display"); win.showTab("light")
+            const display = stage.insetCheck()
+            win.openPage("accessibility")
+            return { ok: here.ok && display.ok && win.pageTab === "colour", detail: here.detail + " | " + display.detail + " | " + win.pageTab } } },
         { name: "R43: turning the night light off stops hyprsunset", wait: 300, run: () => {
             win.findItem(win.pageItem, "Night light schedule").valueEdited("always")
             win.findItem(win.pageItem, "Turn on night light").valueEdited(false)
@@ -1805,7 +1821,7 @@ PREFS_PROPS
         { name: "R44: Sound shows its four tabs and opens on Output", run: () => {
             win.openPage("sound")
             return { ok: win.tabBar.visible && win.pageTabs.map(t => t.label).join(",") === "Output,Input,Apps,Advanced" && win.pageTab === "output"
-                     && win.findItem(win.pageItem, "Balance") !== null && win.pageTab === "output",
+                     && stage.collect(win.pageItem, o => o.name === "Balance" && o.page === "accessibility").length === 1 && win.pageTab === "output",
                      detail: win.pageTabs.map(t => t.label).join(",") + " / " + win.pageTab } } },
         { name: "R44: a search result in another tab opens that tab and scrolls to it", wait: 400, run: () => {
             win.searchBox.text = "Restart the sound system"
@@ -1982,13 +1998,14 @@ PREFS_PROPS
                      detail: before + " " + IdleMonitors.live.length } } },
         { name: "R44: Sleep only on battery is greyed out without a sleep time; Lock before sleep needs the lock screen", run: () => {
             const onlyBattery = win.findItem(win.pageItem, "Sleep only on battery")
-            const lockFirst = win.findItem(win.pageItem, "Lock before sleep")
+            // R53: Lock before sleep moved to the Lock Screen page; Power links to it.
+            const moved = stage.collect(win.pageItem, o => o.name === "Lock before sleep" && o.page === "lockscreen" && o.visible).length === 1
             const was = prefs.lockScreenEnabled
             prefs.lockScreenEnabled = false
-            const off = onlyBattery.enabled === false && lockFirst.enabled === false
+            const off = onlyBattery.enabled === false && moved
             win.findItem(win.pageItem, "Go to sleep").valueEdited("30")
             prefs.lockScreenEnabled = true
-            const on = onlyBattery.enabled && lockFirst.enabled
+            const on = onlyBattery.enabled === true
             prefs.lockScreenEnabled = was
             return { ok: off && on && prefs.idleSleepMinutes === 30, detail: off + " " + on } } },
         { name: "R44: with hypridle running a banner says so", wait: 300, run: () => {
@@ -2224,26 +2241,42 @@ PREFS_PROPS
             win.openPage("keybindings")
             return { ok: win.currentPage === "keyboard" && win.findItem(win.pageItem, "Use suggested") !== null, detail: win.currentPage } } },
         { name: "the repeat rate slider stores only that option", wait: 400, run: () => {
-            win.openPage("keyboard")
+            // R53: key repeat moved to Accessibility > Typing.
+            win.openPage("accessibility"); win.showTab("typing")
             const slider = win.findItem(win.pageItem, "Repeat rate")
             if (!slider) return { ok: false, detail: "no slider" }
             slider.valueEdited(40)
             return { ok: JSON.parse(inputOptions.optionsText).repeatRate === 40 && Object.keys(JSON.parse(inputOptions.optionsText)).length === 1, detail: inputOptions.optionsText } } },
         { name: "the slider shows the stored value and Hyprland got it", wait: 100, run: () => {
             const slider = win.findItem(win.pageItem, "Repeat rate")
-            return { ok: slider && slider.value === 40 && FakeSystem.hyprEvals.some(l => l.indexOf("repeat_rate = 40") > 0), detail: JSON.stringify(FakeSystem.hyprEvals) } } },
+            const ok = slider && slider.value === 40 && FakeSystem.hyprEvals.some(l => l.indexOf("repeat_rate = 40") > 0)
+            win.openPage("keyboard")
+            return { ok: ok, detail: JSON.stringify(FakeSystem.hyprEvals) } } },
         { name: "the Caps Lock choice stores a keyboard option", wait: 400, run: () => {
             const choice = win.findItem(win.pageItem, "Caps Lock key")
             if (!choice) return { ok: false, detail: "no choice" }
             choice.valueEdited("escape")
             return { ok: JSON.parse(inputOptions.optionsText).capsLock === "escape" && choice.value === "escape", detail: inputOptions.optionsText } } },
+        { name: "R53: Alt and Super keys can be swapped (an XKB option)", wait: 400, run: () => {
+            const choice = win.findItem(win.pageItem, "Alt and Super keys")
+            if (!choice) return { ok: false, detail: "no choice" }
+            choice.valueEdited("swap")
+            win.findItem(win.pageItem, "Ctrl keys").valueEdited("swapcaps")
+            const v = JSON.parse(inputOptions.optionsText)
+            return { ok: v.altWinKeys === "swap" && v.ctrlKeys === "swapcaps" && choice.value === "swap", detail: inputOptions.optionsText } } },
+        { name: "R53: ... both choices show what is in effect (the kb_options text is checked in input-settings.test.cjs)", run: () => {
+            const ok = inputOptions.effective.altWinKeys === "swap" && inputOptions.effective.ctrlKeys === "swapcaps"
+                && win.findItem(win.pageItem, "Ctrl keys").value === "swapcaps"
+            return { ok: ok, detail: JSON.stringify(inputOptions.effective) } } },
         { name: "Reset typing options removes only the Keyboard page's options", wait: 400, run: () => {
             inputOptions.setOption("mouseSpeed", 0.5)
             const button = win.findItem(win.pageItem, "Reset typing options")
             if (!button) return { ok: false, detail: "no button" }
             button.clicked()
             const left = JSON.parse(inputOptions.optionsText)
-            return { ok: left.mouseSpeed === 0.5 && left.repeatRate === undefined && left.capsLock === undefined, detail: inputOptions.optionsText } } },
+            // R53: key repeat lives on Accessibility now, so this button leaves it alone.
+            return { ok: left.mouseSpeed === 0.5 && left.repeatRate === 40 && left.capsLock === undefined
+                && left.altWinKeys === undefined && left.ctrlKeys === undefined, detail: inputOptions.optionsText } } },
         { name: "the Mouse & Touchpad page switches are bound to Hyprland's value", wait: 150, run: () => {
             win.openPage("pointer")
             const tap = win.findItem(win.pageItem, "Tap to click")
@@ -2337,9 +2370,12 @@ PREFS_PROPS
             const pic = stage.collect(win.pageItem, o => o.replayScene === "find")[0]
             return { ok: calls.length > 0 && calls[calls.length - 1].indexOf("Zeta ") === 0 && pic.cursorPicture !== undefined, detail: calls.join("|") + "/" + Object.keys(inputOptions.cursorPreviews) } } },
         { name: "R52: Find my cursor now makes the cursor big", wait: 50, run: () => {
+            // R53: Find my cursor moved to Accessibility > Vision.
+            win.openPage("accessibility"); win.showTab("vision")
             win.findItem(win.pageItem, "Find my cursor now").clicked()
             const ok = inputOptions.findingCursor
-            win.findItem(win.pageItem, "Reset cursor options").clicked()
+            win.openPage("pointer")
+            win.findItem(win.pageItem, "Reset cursor theme").clicked()
             return { ok: ok && JSON.parse(inputOptions.optionsText).cursorTheme === undefined, detail: FakeSystem.setcursorCalls.join("|") } } },
         { name: "R52: the Test tab lights a held button and counts it", wait: 50, run: () => {
             win.showTab("test")
@@ -2890,6 +2926,195 @@ PREFS_PROPS
             prefs.motionPreset = before
             const hidden = !stage.has("The current preset turns animations off. Pick a preset above to turn them back on.")
             return { ok: shown && hidden, detail: shown + "/" + hidden } } },
+        // ---- R53 Windows ----------------------------------------------------
+        { name: "R53: Windows: a gap change sends and keeps only that option", wait: 400, run: () => {
+            win.openPage("windows")
+            stage.mark = Object.keys(JSON.parse(inputOptions.optionsText)).length
+            win.findItem(win.pageItem, "Gaps between windows").valueEdited(12)
+            return { ok: true, detail: "" } } },
+        { name: "R53: ... gaps_in = 12 sent, one more stored option", run: () => {
+            const v = JSON.parse(inputOptions.optionsText)
+            return { ok: v.gapsIn === 12 && Object.keys(v).length === stage.mark + 1 && FakeSystem.hyprEvals.some(l => l.indexOf("gaps_in = 12") > 0)
+                     && win.findItem(win.pageItem, "Gaps between windows").value === 12, detail: inputOptions.optionsText } } },
+        { name: "R53: Windows: Use my config for the look removes it again", wait: 400, run: () => {
+            stage.mark = FakeSystem.hyprReloads
+            const b = stage.collect(win.pageItem, o => o.label === "Use my config for the look")[0]
+            b.clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R53: ... gone, and Hyprland reloaded so the config decides", run: () => {
+            return { ok: JSON.parse(inputOptions.optionsText).gapsIn === undefined && FakeSystem.hyprReloads > stage.mark, detail: inputOptions.optionsText } } },
+        { name: "R53: Windows: Master layout shows the master options only", run: () => {
+            win.showTab("layout")
+            win.findItem(win.pageItem, "Layout").valueEdited("master")
+            const ok = JSON.parse(inputOptions.optionsText).windowLayout === "master"
+                && win.findItem(win.pageItem, "Big window side").enabled === true && win.findItem(win.pageItem, "Keep the split direction").enabled === false
+            return { ok: ok, detail: inputOptions.optionsText } } },
+        { name: "R53: Windows: a rule is added from the typed app and the chosen action", wait: 400, run: () => {
+            win.openPage("windows"); win.showTab("rules")
+            const field = win.findItem(win.pageItem, "App (window class)")
+            field.clear()
+            stage.typeInto ? stage.typeInto(field, "pavucontrol") : null
+            const input = stage.collect(field, o => o.cursorPosition !== undefined && o.text !== undefined)[0]
+            input.text = "pavucontrol"
+            win.findItem(win.pageItem, "What happens").valueEdited("workspace")
+            win.findItem(win.pageItem, "Workspace").valueEdited(4)
+            const added = stage.collect(win.pageItem, o => o.label === "Add rule")[0]
+            added.clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R53: ... the rule is stored, listed in words and sent", run: () => {
+            const rules = JSON.parse(inputOptions.optionsText).windowRules || []
+            const row = stage.rowTitled("pavucontrol")
+            const ok = rules.length === 1 && rules[0].app === "pavucontrol" && rules[0].action === "workspace" && rules[0].value === 4
+                && row !== null && row.subtitle === "Opens on workspace 4"
+                && FakeSystem.hyprEvals.some(l => l.indexOf("hl.window_rule") >= 0 && l.indexOf("pavucontrol") > 0)
+            return { ok: ok, detail: inputOptions.optionsText } } },
+        { name: "R53: Windows: an app name with spaces cannot be added", run: () => {
+            const field = win.findItem(win.pageItem, "App (window class)")
+            const input = stage.collect(field, o => o.cursorPosition !== undefined && o.text !== undefined)[0]
+            input.text = "bad name"
+            const added = stage.collect(win.pageItem, o => o.label === "Add rule")[0]
+            const ok = added.enabled === false && field.problem !== ""
+            input.text = ""
+            return { ok: ok, detail: field.problem } } },
+        { name: "R53: Windows: removing the rule clears the list", wait: 400, run: () => {
+            stage.rowTitled("pavucontrol").actionTriggered("remove")
+            return { ok: true, detail: "" } } },
+        { name: "R53: ... no rules left", run: () => {
+            win.showTab("layout")
+            win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
+            return { ok: JSON.parse(inputOptions.optionsText).windowRules === undefined, detail: inputOptions.optionsText } } },
+
+        // ---- R53 Accessibility ---------------------------------------------
+        { name: "R53: Larger text makes this window's text bigger and Bold text heavier", run: () => {
+            win.openPage("accessibility"); win.showTab("vision")
+            const row = win.findItem(win.pageItem, "Bold text")
+            const label = stage.collect(row, o => o.text === "Bold text" && o.font !== undefined)[0]
+            const desc = stage.collect(row, o => o.text === "Thin text becomes a little heavier." && o.font !== undefined)[0]
+            const before = label.font.pixelSize
+            const thin = desc.font.weight
+            win.findItem(win.pageItem, "Larger text").valueEdited(130)
+            const bigger = prefs.textScale === 1.3 && label.font.pixelSize === Math.round(before * 1.3)
+            win.findItem(win.pageItem, "Bold text").valueEdited(true)
+            const heavy = prefs.boldText === true && desc.font.weight > thin
+            prefs.textScale = 1; prefs.boldText = false
+            const back = label.font.pixelSize === before && desc.font.weight === thin
+            return { ok: bigger && heavy && back, detail: [before, bigger, heavy, back].join(",") } } },
+        { name: "R53: Screen zoom sends only cursor:zoom_factor", wait: 400, run: () => {
+            win.findItem(win.pageItem, "Screen zoom").valueEdited(2.5)
+            return { ok: true, detail: "" } } },
+        { name: "R53: ... zoom stored and sent", run: () => {
+            const ok = JSON.parse(inputOptions.optionsText).zoomFactor === 2.5 && FakeSystem.hyprEvals.some(l => l.indexOf("zoom_factor = 2.5") > 0)
+            return { ok: ok, detail: inputOptions.optionsText } } },
+        { name: "R53: a colour filter is stored and the before/after picture follows it", wait: 400, run: () => {
+            win.showTab("colour")
+            win.findItem(win.pageItem, "Colour filter").valueEdited("greyscale")
+            return { ok: true, detail: "" } } },
+        { name: "R53: ... greyscale stored, picture shows it", run: () => {
+            const pic = stage.collect(win.pageItem, o => o.mode === "colour" && o.filter !== undefined)[0]
+            return { ok: JSON.parse(inputOptions.optionsText).colourFilter === "greyscale" && pic && pic.filter === "greyscale",
+                     detail: inputOptions.optionsText } } },
+        { name: "R53: choosing Off removes the filter again", wait: 400, run: () => {
+            win.findItem(win.pageItem, "Colour filter").valueEdited("off")
+            return { ok: true, detail: "" } } },
+        { name: "R53: ... no filter stored", run: () => {
+            return { ok: JSON.parse(inputOptions.optionsText).colourFilter === undefined, detail: inputOptions.optionsText } } },
+        { name: "R53: the Island flash for notifications is a preference", run: () => {
+            win.showTab("hearing")
+            win.findItem(win.pageItem, "Flash the Island for notifications").valueEdited(true)
+            const on = prefs.visualAlert === true && appSettings.visualAlert === true
+            win.findItem(win.pageItem, "Flash the Island for notifications").valueEdited(false)
+            return { ok: on && prefs.visualAlert === false, detail: "" + on } } },
+        { name: "R53: Reduced motion is on Accessibility > Motion and Appearance links to it", run: () => {
+            win.showTab("motion")
+            win.findItem(win.pageItem, "Reduced motion").valueEdited(true)
+            const on = prefs.reducedMotion === true
+            prefs.reducedMotion = false
+            win.openPage("appearance"); win.showTab("motion")
+            const link = stage.collect(win.pageItem, o => o.name === "Reduced motion" && o.page === "accessibility" && o.tab === "motion" && o.visible)[0]
+            if (!link) return { ok: false, detail: "no link" }
+            link.open()
+            return { ok: on && win.currentPage === "accessibility" && win.pageTab === "motion", detail: win.currentPage + "/" + win.pageTab } } },
+
+        // ---- R53 pictures ----------------------------------------------------
+        { name: "R53: the Popups picture follows the gap and plays once", wait: 1500, run: () => {
+            win.openPage("popups")
+            const pic = stage.collect(win.pageItem, o => o.mode === "popups" && o.sceneDuration !== undefined && o.visible)[0]
+            if (!pic) return { ok: false, detail: "no picture" }
+            stage.mark = prefs.dashboardPopupGap
+            prefs.dashboardPopupGap = 30
+            return { ok: pic.gap === 30, detail: "" + pic.gap } } },
+        { name: "R53: ... and then rests (nothing keeps moving)", run: () => {
+            const pic = stage.collect(win.pageItem, o => o.mode === "popups" && o.sceneDuration !== undefined && o.visible)[0]
+            prefs.dashboardPopupGap = stage.mark
+            return { ok: pic.t === 1 && pic.playing === false, detail: pic.t + "/" + pic.playing } } },
+        { name: "R53: every page without its own picture shows one built only for its mode", run: () => {
+            const pages = { popups: "popups", notifications: "notifications", controlcentre: "controlcentre", lockscreen: "lockscreen",
+                            sound: "sound", system: "system", weather: "weather", config: "backup", about: "about" }
+            const missing = []
+            for (const id in pages) {
+                win.openPage(id)
+                const pic = stage.collect(win.pageItem, o => o.mode === pages[id] && o.sceneDuration !== undefined && o.visible)[0]
+                const built = pic ? stage.collect(pic, o => o.active !== undefined && o.sourceComponent !== undefined && o.item !== null).length : 0
+                if (!pic || built !== 1) missing.push(id + ":" + built)
+            }
+            return { ok: missing.length === 0, detail: missing.join(",") } } },
+
+        // ---- R53 Keyboard: test & practice, cheat sheet -----------------------
+        { name: "R53: Key tester lights a held key and counts it once", run: () => {
+            win.openPage("keyboard"); win.showTab("practice")
+            const tester = stage.collect(win.pageItem, o => o.keyCount !== undefined && o.testedCount !== undefined)[0]
+            if (!tester) return { ok: false, detail: "no tester" }
+            tester.reset()
+            tester.press(Qt.Key_A, "a", 0, false)
+            const held = tester.held.A === true
+            tester.press(Qt.Key_A, "a", 0, true)
+            tester.release(Qt.Key_A, false)
+            tester.press(Qt.Key_Shift, "", Qt.ShiftModifier, false)
+            const ok = held && tester.held.A === undefined && tester.held.Shift === true && tester.testedCount === 2
+                && tester.lastName === "Shift" && tester.lastMods === "Shift" && tester.keyCount > 50
+            tester.reset()
+            return { ok: ok, detail: JSON.stringify(tester.held) + " " + tester.testedCount + " " + tester.lastName } } },
+        { name: "R53: Typing test starts on the first letter and keeps the result", run: () => {
+            const test = stage.collect(win.pageItem, o => o.phase !== undefined && o.target !== undefined && o.finish !== undefined)[0]
+            if (!test) return { ok: false, detail: "no test" }
+            prefs.typingResultsJson = "[]"
+            test.setDuration(60)
+            test.restart()
+            const idle = test.phase === "ready" && test.remaining === 60
+            const words = test.target.slice(0, 3)
+            test.takeTyping(words[0] + " " + words[1] + " " + words[2] + "x ")
+            const running = test.phase === "running" && test.clockRunning === true
+            test.finish(60)
+            const r = JSON.parse(prefs.typingResultsJson)
+            const ok = idle && running && test.phase === "done" && test.result.words === 2 && test.result.typedWords === 3
+                && r.length === 1 && r[0].seconds === 60 && r[0].wpm === test.result.wpm
+            return { ok: ok, detail: prefs.typingResultsJson + " " + JSON.stringify(test.result) } } },
+        { name: "R53: ... the clock does not run once the test is over; Restart clears it", run: () => {
+            const test = stage.collect(win.pageItem, o => o.phase !== undefined && o.target !== undefined && o.finish !== undefined)[0]
+            const stopped = test.clockRunning === false
+            test.restart()
+            const ok = stopped && test.phase === "ready" && test.result === null && test.typed === ""
+            test.clearResults()
+            return { ok: ok && prefs.typingResultsJson === "[]", detail: stopped + "/" + test.phase } } },
+        { name: "R53: Cheat sheet lists both kinds and filters by a held modifier", run: () => {
+            keybindings.bindingsText = JSON.stringify({ "control-centre": "SUPER+C" })
+            keybindings.foreign = ({ "SUPER+Return": "exec kitty", "ALT+F4": "killactive" })
+            win.showTab("shortcuts")
+            const sheet = stage.collect(win.pageItem, o => o.sheet !== undefined && o.heldMods !== undefined)[0]
+            if (!sheet) return { ok: false, detail: "no sheet" }
+            const all = sheet.sheet.length
+            const both = sheet.sheet.some(e => e.source === "dynoshell") && sheet.sheet.some(e => e.source === "hyprland")
+            sheet.keyChanged(Qt.Key_Meta, Qt.MetaModifier, true)
+            const superOnly = sheet.shown.length > 0 && sheet.shown.every(e => e.mods.indexOf("SUPER") >= 0) && sheet.shown.length < all
+            sheet.keyChanged(Qt.Key_Meta, 0, false)
+            const back = sheet.shown.length === all
+            sheet.togglePicked("ALT")
+            const alt = sheet.shown.length === 1 && sheet.shown[0].key === "F4"
+            sheet.togglePicked("ALT")
+            keybindings.bindingsText = "{}"
+            keybindings.foreign = ({})
+            return { ok: both && superOnly && back && alt, detail: [all, both, superOnly, back, alt].join(",") } } },
+
         // ---- Lock Screen ----------------------------------------------------
         { name: "Lock screen: on by default, Lock now enabled", wait: 60, run: () => {
             win.openPage("lockscreen")
@@ -2897,9 +3122,12 @@ PREFS_PROPS
             const now = win.findItem(win.pageItem, "Lock now")
             return { ok: prefs.lockScreenEnabled === true && toggle && toggle.value === true && now && now.enabled === true,
                      detail: prefs.lockScreenEnabled + "/" + (now && now.enabled) } } },
-        { name: "Lock screen: off disables Lock now", run: () => {
+        { name: "Lock screen: off disables Lock now and Lock before sleep (R53: moved here from Power)", run: () => {
             const toggle = win.findItem(win.pageItem, "Use DynoShell lock screen")
+            const first = win.findItem(win.pageItem, "Lock before sleep")
+            const wasOn = first !== null && first.enabled === true
             toggle.valueEdited(false)
+            if (!wasOn || first.enabled !== false) return { ok: false, detail: "Lock before sleep " + wasOn + "/" + (first && first.enabled) }
             const now = win.findItem(win.pageItem, "Lock now")
             return { ok: prefs.lockScreenEnabled === false && toggle.value === false && now.enabled === false,
                      detail: prefs.lockScreenEnabled + "/" + now.enabled } } },

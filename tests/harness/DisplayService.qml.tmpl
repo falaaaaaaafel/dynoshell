@@ -66,26 +66,31 @@ Item {
                 mgr.available && m.length === 2 && m[0].name === "eDP-1" && m[0].logicalWidth === 1536 && m[1].vrrCapable
                 && stage.count("hyprctl -j monitors all") === 1, JSON.stringify(m.map(x => x.name)) + " | " + FakeSystem.log.join(",")) } },
 
-        { label: "a scale change is applied, stored, written, and asks to keep it", run: () => {
+        { label: "a scale change is tried and asks to keep it (R53: not saved yet)", run: () => {
             stage.mark = FakeSystem.log.length
             stage.res = [mgr.setScale("DP-1", "1.25")]
         }, wait: 300, check: () => {
             const lua = stage.evals().slice(-1)[0]
             const file = FakeSystem.files["/cfg/monitors.lua"] || ""
-            stage.check("a scale change is applied with hl.monitor, stored, written to monitors.lua and asks to keep it",
+            // R53: a risky change is not saved before it is kept, so a hard reset
+            // during the countdown cannot bring a bad mode back at every login.
+            const stored = JSON.parse(stage.rulesText)["DP-1"]
+            stage.check("a scale change is applied with hl.monitor and asks to keep it, but is not saved yet",
                 stage.res[0] === true
                 && lua === 'hl.monitor({ output = "DP-1", mode = "2560x1440@143.97", position = "1536x0", scale = "1.25", transform = 0 })'
-                && JSON.parse(stage.rulesText)["DP-1"].scale === 1.25
-                && file.indexOf('scale = "1.25"') > 0 && file.indexOf('pcall(dofile, "/cfg/monitors.lua")') > 0
+                && (stored === undefined || stored.scale === undefined)
+                && file.indexOf('scale = "1.25"') < 0
                 && mgr.confirm !== null && mgr.secondsLeft >= 1 && mgr.monitors[1].scale === 1.25,
                 lua + " | " + stage.rulesText + " | " + file) } },
 
         { label: "Keep keeps it", run: () => {
             mgr.keep()
         }, wait: 2300, check: () => {
-            stage.check("Keep keeps it: the countdown stops and nothing is reverted",
-                mgr.confirm === null && JSON.parse(stage.rulesText)["DP-1"].scale === 1.25 && FakeSystem.hyprMonitors[1].scale === 1.25 && mgr.status === "Kept.",
-                mgr.status) } },
+            const file = FakeSystem.files["/cfg/monitors.lua"] || ""
+            stage.check("Keep keeps it: the countdown stops, nothing is reverted, and only now is it saved and written",
+                mgr.confirm === null && JSON.parse(stage.rulesText)["DP-1"].scale === 1.25 && FakeSystem.hyprMonitors[1].scale === 1.25 && mgr.status === "Kept."
+                && file.indexOf('scale = "1.25"') > 0 && file.indexOf('pcall(dofile, "/cfg/monitors.lua")') > 0,
+                mgr.status + " | " + file) } },
 
         { label: "no answer: the previous settings come back", run: () => {
             mgr.setRotation("DP-1", "1")
@@ -177,6 +182,14 @@ Item {
                 stage.res[0] === true && JSON.parse(stage.rulesText)["DP-1"] === undefined && JSON.parse(stage.rulesText)["eDP-1"] !== undefined
                 && stage.since("hyprctl reload").length === 1, stage.rulesText) } },
 
+        { label: "a settings reset (rules changed from outside) rewrites monitors.lua and reloads once", run: () => {
+            stage.mark = FakeSystem.log.length
+            stage.rulesText = "{}"
+        }, wait: 300, check: () => {
+            const file = FakeSystem.files["/cfg/monitors.lua"] || ""
+            stage.check("after a reset or import monitors.lua no longer holds the old displays and Hyprland reloads once",
+                file.indexOf("eDP-1") < 0 && file.indexOf("DP-1") < 0 && stage.since("hyprctl reload").length === 1, file) } },
+
         { label: "a monitor event while the page is open reads again", run: () => {
             stage.mark = FakeSystem.log.length
             Hyprland.rawEvent({ name: "monitoraddedv2", data: "2,HDMI-A-1,x" })
@@ -259,6 +272,15 @@ Item {
         }, wait: 300, check: () => {
             night.turnedOn = false
             stage.check("without hyprsunset the night light says it is not installed, without retrying",
+                night.missing && night.problem.indexOf("not installed") >= 0 && stage.count("hyprsunset") === 1, night.problem + " | " + FakeSystem.log.join(",")) } },
+
+        { label: "hyprsunset that cannot be started (no exit sent): says so", run: () => {
+            FakeSystem.reset()
+            FakeSystem.missingPrograms = ["hyprsunset"]
+            night.turnedOn = true
+        }, wait: 300, check: () => {
+            night.turnedOn = false
+            stage.check("a hyprsunset that cannot be started is reported as not installed, without retrying (R53)",
                 night.missing && night.problem.indexOf("not installed") >= 0 && stage.count("hyprsunset") === 1, night.problem + " | " + FakeSystem.log.join(",")) } },
 
         { label: "a schedule outside its hours runs nothing and waits", run: () => {

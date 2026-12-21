@@ -16,14 +16,13 @@ Column {
 
     property var levelsService: null
     property var displayManager: null
-    property var nightLight: null
     property string configDirectory: ""
 
     width: parent ? parent.width : 400
     spacing: 18
 
     // Tabs (SettingsTabPane below).
-    readonly property var tabs: [{ id: "displays", label: "Displays" }, { id: "light", label: "Brightness & night light" }]
+    readonly property var tabs: [{ id: "displays", label: "Displays" }, { id: "light", label: "Brightness" }]
     property string currentTab: "displays"
 
     readonly property bool hasDisplays: root.displayManager !== null
@@ -42,7 +41,6 @@ Column {
     readonly property string currentResolution: root.current ? root.current.width + "x" + root.current.height : ""
     readonly property bool currentOn: root.current !== null && !root.current.disabled
 
-    readonly property bool nightOn: root.preferences !== null && root.preferences.nightLightEnabled
 
     readonly property bool brightnessUsable:
         root.levelsService !== null && root.levelsService.brightnessAvailable === true
@@ -262,7 +260,8 @@ Column {
             text: root.hasDisplays ? root.displayManager.status : ""
             color: root.hasDisplays && root.displayManager.statusIsError ? root.settings.popupColors.common.error : root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Text {
@@ -275,7 +274,8 @@ Column {
                 : "Reading the displays…"
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -329,7 +329,8 @@ Column {
 
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
 
         Text {
@@ -344,108 +345,17 @@ Column {
 
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
-        // =================================
-        // NIGHT LIGHT
-        // =================================
-
-        SettingsSection {
+        SettingsMovedLink {
             settings: root.settings
             visible: root.preferences !== null
-            heading: "Night light"
-            description: "A warmer screen in the evening is easier on the eyes. Uses hyprsunset."
-            icon: "moon"
-        }
-
-        SettingsToggle {
-            settings: root.settings
-            visible: root.preferences !== null
-
-            title: "Turn on night light"
-            icon: "moon"
-
-            value: root.preferences ? root.preferences.nightLightEnabled : false
-
-            onValueEdited: on => root.preferences.nightLightEnabled = on
-        }
-
-        SettingsChoice {
-            settings: root.settings
-            visible: root.preferences !== null
-            enabled: root.nightOn
-
-            title: "Night light schedule"
-            icon: "clock"
-
-            options: [{ value: "always", label: "Always on" }, { value: "schedule", label: "From – to" }]
-            value: root.preferences ? root.preferences.nightLightMode : "always"
-
-            onValueEdited: next => root.preferences.nightLightMode = next
-        }
-
-        SettingsTextField {
-            settings: root.settings
-            visible: root.preferences !== null
-            enabled: root.nightOn && root.preferences.nightLightMode === "schedule"
-
-            title: "Night light turns on at"
-            icon: "moon"
-            description: "24-hour time, e.g. 20:00."
-            placeholder: "20:00"
-            maximumLength: 5
-
-            value: root.preferences ? root.preferences.nightLightFrom : ""
-            problem: Displays.minutes(value) < 0 && value !== "" ? "Use HH:MM, e.g. 20:00." : ""
-
-            onValueEdited: next => { if (Displays.minutes(next) >= 0) root.preferences.nightLightFrom = next }
-        }
-
-        SettingsTextField {
-            settings: root.settings
-            visible: root.preferences !== null
-            enabled: root.nightOn && root.preferences.nightLightMode === "schedule"
-
-            title: "Night light turns off at"
-            icon: "sun"
-            description: "If this is earlier than the start, the night light stays on past midnight."
-            placeholder: "07:00"
-            maximumLength: 5
-
-            value: root.preferences ? root.preferences.nightLightTo : ""
-            problem: Displays.minutes(value) < 0 && value !== "" ? "Use HH:MM, e.g. 07:00." : ""
-
-            onValueEdited: next => { if (Displays.minutes(next) >= 0) root.preferences.nightLightTo = next }
-        }
-
-        SettingsSlider {
-            settings: root.settings
-            visible: root.preferences !== null
-            enabled: root.nightOn
-
-            title: "Warmth"
-            icon: "thermometer"
-            description: "Lower is warmer (more orange). 6500 K is no change."
-
-            value: root.preferences ? root.preferences.nightLightTemperature : 4000
-            minimum: 1500
-            maximum: 6500
-            stepSize: 100
-            unit: " K"
-
-            onValueEdited: value => root.preferences.nightLightTemperature = Math.round(value / 100) * 100
-        }
-
-        Text {
-            visible: root.nightLight !== null && root.nightLight.problem !== ""
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            text: root.nightLight ? root.nightLight.problem : ""
-            color: root.settings.popupColors.common.error
-            font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            name: "Night light"
+            page: "accessibility"
+            tab: "colour"
+            target: "Turn on night light"
         }
 
         Text {
@@ -455,7 +365,8 @@ Column {
             text: "Display changes are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/monitors.lua\")  to hyprland.lua, after your own monitor lines (pcall keeps a missing file from breaking the config)."
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
     }
 }

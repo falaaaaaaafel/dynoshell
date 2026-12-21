@@ -90,6 +90,17 @@ function isVolumeEvent(line) {
     return /^Event '(change|new|remove)' on (sink|server)(\s|$)/.test(String(line || "").trim())
 }
 
+// Backlight changes (R53): the kernel sends a "change" uevent each time a
+// backlight's brightness is written (also by brightnessctl or a hotkey), so
+// the brightness is read again only then instead of on a timer.
+var BACKLIGHT_EVENTS_COMMAND = ["udevadm", "monitor", "--kernel", "--subsystem-match=backlight"]
+
+// `udevadm monitor` prints "KERNEL[1234.56] change   /devices/.../backlight/intel_backlight (backlight)"
+// for each event, after a few header lines.
+function isBacklightEvent(line) {
+    return /^KERNEL\[[0-9.]+\]\s+change\s+\S+\s+\(backlight\)\s*$/.test(String(line || "").trim())
+}
+
 // Delay before restarting a stopped `pactl subscribe`: 1 s, 2 s, 4 s ... 30 s.
 function restartDelay(failures) {
     var count = Math.max(0, Math.min(10, Math.round(Number(failures) || 0)))

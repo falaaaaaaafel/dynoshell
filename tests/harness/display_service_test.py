@@ -23,9 +23,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 25
+EXPECTED_CHECKS = 27
 # Warnings the failure steps cause on purpose; each must appear exactly once.
-EXPECTED_WARNINGS = ("[NightLight] hyprsunset is not installed",)
+# Each "missing hyprsunset" step (exit 127, and one that cannot start at all) says so once.
+EXPECTED_WARNINGS = {"[NightLight] hyprsunset is not installed": 2}
 
 
 def main() -> int:
@@ -55,8 +56,8 @@ def main() -> int:
             warnings.append(line)
     for expected in EXPECTED_WARNINGS:
         seen = [w for w in warnings if expected in w]
-        if len(seen) != 1:
-            print(f"FAIL: the warning {expected!r} was logged {len(seen)} times, expected once")
+        if len(seen) != EXPECTED_WARNINGS[expected]:
+            print(f"FAIL: the warning {expected!r} was logged {len(seen)} times, expected {EXPECTED_WARNINGS[expected]}")
             return 1
     warnings = [w for w in warnings if not any(e in w for e in EXPECTED_WARNINGS)]
 

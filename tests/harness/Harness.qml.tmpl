@@ -163,9 +163,9 @@ PREFS_PROPS
                     hoverRadius: appSettings.hoverSurfaceRadius(island.idleTransient ? island.idleTransient.mediaVisible : false,
                                                                 island.targetSurfaceWidth, island.targetSurfaceHeight),
                     expandedH: appSettings.expandedHeight,
-                    // The cover on the left, mirrored on the right; the waveform has its own pill.
-                    mediaExtraW: 2 * appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading
-                        - appSettings.horizontalPadding * 2,
+                    // R53: the cover on the left only; the right keeps the normal side padding.
+                    mediaExtraW: appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading
+                        - appSettings.horizontalPadding,
                     hoverCoverSize: appSettings.hoverContentBlockHeight * appSettings.effectiveHoverContentScale },
             viewports: vps
         }
@@ -177,7 +177,12 @@ PREFS_PROPS
         const c = island.idleContentItem
         const r = island.surfaceInputRegion
         const centre = (item) => item.mapToItem(stage, item.width / 2, 0).x
+        // With media the clock and date sit centred right of the cover: half the
+        // cover's room minus half the right padding, in window pixels.
+        const shift = (c.sideWidth - c.trailAt(c.progress)) * c.contentScale / 2
         return { surface: r2(centre(r)), header: r2(centre(c.headerItem)), date: r2(centre(c.dateItem)),
+                 shift: r2(shift),
+                 coverDecode: c.coverItem.decodeDiameter,
                  dateOpacity: r2(c.dateItem.opacity) }
     }
 
@@ -275,25 +280,17 @@ PREFS_PROPS
     property var wsItems: []
     property string wsBadge: ""
 
-    // The workspace indicator in the pill module (between the OS logo and the
-    // clock) and the badge circle, in window coordinates.
+    // The workspace indicator in the workspace pill (R53: the pill module has
+    // none) and the badge circle, in window coordinates.
     function workspaceState() {
-        const p = island.pillModuleItem
-        const wi = p.workspaceIndicator
-        const row = wi.parent
-        const kids = row.children
-        const at = kids.indexOf(wi)
-        const before = kids.slice(0, at).filter(i => i.visible && i.width > 0).pop()
-        const after = kids.slice(at + 1).find(i => i.visible && i.width > 0)
-        const left = (item) => item ? r2(item.mapToItem(stage, 0, 0).x) : 0
+        const wi = island.workspacePillItem.indicator
         const right = (item) => item ? r2(item.mapToItem(stage, item.width, 0).x) : 0
         const entries = wi.row.children.filter(i => i.modelData !== undefined)
         return { items: wsItems.length, active: wsItems.filter(i => i.active).length,
                  // The badge only when it is turned on in Settings > Island.
                  badge: appSettings.workspaceBadgeEnabled ? wsBadge : "", rawBadge: wsBadge,
                  pillPref: appSettings.workspacePillEnabled,
-                 indicatorShown: wi.visible, indicatorW: r2(wi.width), indicatorLeft: left(wi), indicatorRight: right(wi),
-                 beforeRight: right(before), afterLeft: left(after),
+                 indicatorW: r2(wi.width), moduleIndicators: countWorkspaceIndicators(island.pillModuleItem),
                  entryWidths: entries.map(e => r2(e.width)),
                  badgeSize: island.workspaceBadgeSize, badgeWidth: island.workspaceBadgeWidth, badgeOpacity: r2(island.idleContentItem.parent.badgeItem.opacity),
                  badgeText: island.idleContentItem.parent.badgeItem.text,
@@ -352,7 +349,18 @@ PREFS_PROPS
                  animating: w.animating, playing: w.playing,
                  media: island.idleTransient ? island.idleTransient.mediaVisible : false,
                  enabledPref: appSettings.waveformPillEnabled,
-                 idleWaveforms: countWaveforms(island.idleContentItem) }
+                 idleWaveforms: countWaveforms(island.idleContentItem),
+                 moduleWaveforms: countWaveforms(island.pillModuleItem) }
+    }
+
+    // Workspace indicators inside an item tree (the pill module must have none).
+    function countWorkspaceIndicators(item) {
+        if (!item)
+            return 0
+        let n = item.numberPixelSize !== undefined && item.row !== undefined ? 1 : 0
+        for (let i = 0; i < item.children.length; ++i)
+            n += countWorkspaceIndicators(item.children[i])
+        return n
     }
 
     // Waveforms inside an item tree (the idle content must have none now).
@@ -378,7 +386,8 @@ PREFS_PROPS
                  popupOpen: island.notificationsPopupOpen,
                  pillHeight: appSettings.pillHeight, moduleHeight: appSettings.moduleHeight,
                  gap: appSettings.notificationsPopupGap, inset: appSettings.notificationsPopupOuterInset,
-                 count: notifM.notificationCount }
+                 count: notifM.notificationCount, flashes: island.visualAlertCount,
+                 flashOpacity: r2(island.visualAlertOpacity) }
     }
 
     function makeNotifications(count) {

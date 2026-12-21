@@ -11,7 +11,43 @@ function label(id, name) {
 
     if (/^-?\d+$/.test(text)) return text
     if (text === "" && isFinite(number)) return String(Math.round(number))
-    return text.slice(0, 2)
+    return firstCharacters(text, 2)
+}
+
+// A code point that belongs to the character before it: a zero-width
+// joiner, a variation selector, a skin-tone modifier or a combining mark.
+function joinsPrevious(cp) {
+    return cp === 0x200D
+        || (cp >= 0xFE00 && cp <= 0xFE0F)
+        || (cp >= 0x1F3FB && cp <= 0x1F3FF)
+        || (cp >= 0x0300 && cp <= 0x036F)
+        || (cp >= 0x1AB0 && cp <= 0x1AFF)
+        || (cp >= 0x20D0 && cp <= 0x20FF)
+        || (cp >= 0xFE20 && cp <= 0xFE2F)
+        || (cp >= 0xE0020 && cp <= 0xE007F)
+}
+
+// The first `count` visible characters of `text`. Never cuts an emoji in
+// half (R53: slice() split a surrogate pair and showed a broken glyph).
+function firstCharacters(text, count) {
+    var points = Array.from(String(text || ""))
+    var out = ""
+    var taken = 0
+
+    for (var i = 0; i < points.length; ++i) {
+        var cp = points[i].codePointAt(0)
+        var afterJoiner = i > 0 && points[i - 1].codePointAt(0) === 0x200D
+
+        if (!joinsPrevious(cp) && !afterJoiner) {
+            if (taken === count)
+                break
+            taken++
+        }
+
+        out += points[i]
+    }
+
+    return out
 }
 
 // entries: [{ id, name, windows }] from Hyprland; focusedId: the focused one.

@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 13
+TOTAL = 15
 
 
 def main() -> int:
@@ -82,6 +82,10 @@ def main() -> int:
     # A damaged or newer file is never rewritten: saving is blocked, a backup is requested.
     expect("unreadable-file", blocked=True, backups=1, isError=True)
     expect("newer-file-left-alone", blocked=True, backups=1, schemaVersion=99, topOffset=9999, isError=True)
+    # R53: while the file is protected, a reset or import is refused with an
+    # error instead of reporting success for changes that are never saved.
+    expect("reset-refused-while-blocked", blocked=True, isError=True, topOffset=9999)
+    expect("import-refused-while-blocked", blocked=True, isError=True, topOffset=9999)
     expect("first-run-is-current", schemaVersion=3, blocked=False)
 
     if len(steps) != TOTAL:

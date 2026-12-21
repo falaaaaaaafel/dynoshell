@@ -25,7 +25,9 @@ QtObject {
     readonly property var battery: {
         const display = UPower.displayDevice
 
-        if (display && display.ready)
+        // A desktop's display device is "ready" but holds no battery (it
+        // showed a red 0 %); only a present battery counts (R53).
+        if (display && display.ready && display.isPresent)
             return display
 
         return physicalBattery

@@ -90,7 +90,7 @@ Item {
                                 : root.settings.popupColors.common.text
 
                             font.family: root.settings.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: root.settings.textSize(11)
                             font.weight: tab.selected ? Font.DemiBold : Font.Normal
                         }
 

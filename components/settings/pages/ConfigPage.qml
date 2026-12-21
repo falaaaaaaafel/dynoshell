@@ -27,6 +27,11 @@ Column {
             profileName.clear()
     }
 
+    PageStage {
+        settings: root.settings
+        mode: "backup"
+    }
+
     Text {
         textFormat: Text.PlainText
         width: parent.width
@@ -36,7 +41,8 @@ Column {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -55,7 +61,8 @@ Column {
             : root.settings.popupColors.common.accent
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -70,7 +77,7 @@ Column {
         color: root.settings.popupColors.common.text
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 12
+        font.pixelSize: root.settings.textSize(12)
         font.weight: Font.Medium
     }
 
@@ -83,7 +90,8 @@ Column {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -123,7 +131,8 @@ Column {
                     : root.settings.popupColors.common.text
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
+                font.weight: root.settings.normalFontWeight
 
                 elide: Text.ElideRight
             }
@@ -180,7 +189,8 @@ Column {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
     }
 
     SettingsTextField {
@@ -222,7 +232,7 @@ Column {
         color: root.settings.popupColors.common.text
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 12
+        font.pixelSize: root.settings.textSize(12)
         font.weight: Font.Medium
     }
 
@@ -235,7 +245,8 @@ Column {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -287,7 +298,8 @@ Column {
             color: root.settings.popupColors.common.error
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Row {

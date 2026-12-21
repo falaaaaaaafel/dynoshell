@@ -312,6 +312,9 @@ QtObject {
     // =================================
 
     readonly property var events: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: AudioDevices.SUBSCRIBE_COMMAND
         running: root.monitoring && !root.abandoned && !restart.running
 
@@ -337,6 +340,9 @@ QtObject {
     }
 
     readonly property var infoQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["pactl", "--format=json", "info"]
 
         stdout: StdioCollector { id: infoOutput }
@@ -354,6 +360,9 @@ QtObject {
     }
 
     readonly property var sinksQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["pactl", "--format=json", "list", "sinks"]
 
         stdout: StdioCollector { id: sinksOutput }
@@ -371,6 +380,9 @@ QtObject {
     }
 
     readonly property var sourcesQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["pactl", "--format=json", "list", "sources"]
 
         stdout: StdioCollector { id: sourcesOutput }
@@ -388,6 +400,9 @@ QtObject {
     }
 
     readonly property var streamsQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["pactl", "--format=json", "list", "sink-inputs"]
 
         stdout: StdioCollector { id: streamsOutput }
@@ -405,6 +420,9 @@ QtObject {
     }
 
     readonly property var cardsQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["pactl", "--format=json", "list", "cards"]
 
         stdout: StdioCollector { id: cardsOutput }
@@ -440,6 +458,9 @@ QtObject {
     }
 
     readonly property var setter: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         stderr: StdioCollector { id: setterErrors }
 
         onExited: (exitCode, exitStatus) => {
@@ -455,6 +476,9 @@ QtObject {
     }
 
     readonly property var serviceQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: AudioDevices.SERVICE_STATUS_COMMAND
 
         stdout: StdioCollector { id: serviceOutput }
@@ -468,6 +492,9 @@ QtObject {
     }
 
     readonly property var alsaQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["cat", "/proc/asound/cards"]
 
         stdout: StdioCollector { id: alsaOutput }
@@ -478,6 +505,9 @@ QtObject {
     }
 
     readonly property var restarter: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: AudioDevices.RESTART_COMMAND
 
         stderr: StdioCollector { id: restartErrors }
@@ -503,6 +533,9 @@ QtObject {
     }
 
     readonly property var tester: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         stderr: StdioCollector { id: testerErrors }
 
         onExited: (exitCode, exitStatus) => {
@@ -515,6 +548,9 @@ QtObject {
     }
 
     readonly property var recorder: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         stderr: StdioCollector { id: recorderErrors }
 
         // `timeout` stops parecord with an interrupt and exits 124.
@@ -533,6 +569,9 @@ QtObject {
     }
 
     readonly property var player: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         stderr: StdioCollector { id: playerErrors }
 
         onExited: (exitCode, exitStatus) => {
@@ -547,6 +586,9 @@ QtObject {
     }
 
     readonly property var remover: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0)
                 console.warn("[Audio] The microphone test recording could not be removed:", root.micTestFile)

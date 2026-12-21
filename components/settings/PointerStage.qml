@@ -457,7 +457,8 @@ Rectangle {
         textFormat: Text.PlainText
         text: "›"
         color: root.colors.secondaryText
-        font.pixelSize: 18
+        font.pixelSize: root.settings.textSize(18)
+        font.weight: root.settings.normalFontWeight
     }
 
     // =================================
@@ -728,6 +729,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         color: root.colors.secondaryText
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 }

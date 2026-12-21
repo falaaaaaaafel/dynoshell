@@ -26,6 +26,8 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'connections', 'input', 'system', 'advanced']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
 check(() => assert.equal(m.pages().length, 23));
+check(() => assert.equal(m.search('gaps')[0].page, 'windows', 'R53: Windows page'));
+check(() => assert.equal(m.search('window rule')[0].tab, 'rules'));
 check(() => assert.equal(m.page('wallpaper').group, 'personalise'));
 check(() => assert.equal(m.search('swww')[0].page, 'wallpaper'));
 check(() => assert.ok(m.search('slideshow').some((r) => r.page === 'wallpaper' && r.title === 'Change the picture')));
@@ -53,6 +55,24 @@ check(() => assert.equal(m.page('nope'), null));
 const files = fs.readdirSync(path.join(root, 'components/settings/pages'))
     .filter((f) => f.endsWith('Page.qml')).map((f) => f.replace('.qml', '')).sort();
 check(() => assert.deepEqual(files, plain(m.pages().flatMap((p) => [p.component, ...embedded(p)]).sort())));
+
+// R53: a `top` result on a page with tabs names the tab that holds it, and
+// that tab exists on the page (otherwise the page opened on the last tab used).
+const pageTabIds = (p) => {
+    const src = fs.readFileSync(pageFile(p), 'utf8');
+    const m2 = src.match(/property var tabs:[^\n]*\[([\s\S]*?)\]\s*\n/);
+    return m2 ? [...m2[1].matchAll(/id: "([^"]+)"/g)].map((x) => x[1]) : [];
+};
+for (const e of m.entries ? m.entries() : []) {
+    if (!e.top) continue;
+    const p = m.page(e.page);
+    const ids = pageTabIds(p);
+    if (ids.length === 0) continue;
+    check(() => assert.ok(ids.includes(e.tab), `${e.page} "${e.title}": tab ${e.tab} is one of ${ids.join(', ')}`));
+}
+
+check(() => assert.equal(m.search('hotspot').find((r) => r.title === 'Hotspot').tab, 'more'));
+check(() => assert.equal(m.search('battery status').find((r) => r.title === 'Battery status').tab, 'battery'));
 
 // ---- old ids --------------------------------------------------------------
 
@@ -149,7 +169,16 @@ check(() => assert.equal(m.search('volume')[0].pageLabel, 'Sound'));
 check(() => assert.equal(m.page('display').label, 'Display'));
 check(() => assert.equal(m.page('display').group, 'system'));
 check(() => assert.equal(m.search('brightness')[0].page, 'display'));
-check(() => assert.equal(m.search('night light')[0].page, 'display'));
+check(() => assert.equal(m.search('night light')[0].page, 'accessibility', 'R53: night light moved to Accessibility'));
+check(() => assert.equal(m.search('night light')[0].tab, 'colour'));
+// R53: Accessibility holds the options that were spread over other pages, each once.
+check(() => assert.equal(m.page('accessibility').group, 'system'));
+for (const [q, title, tab] of [['zoom', 'Screen zoom', 'vision'], ['larger text', 'Larger text', 'vision'], ['colour blind', 'Colour filter', 'colour'],
+        ['repeat rate', 'Repeat rate', 'typing'], ['cursor size', 'Cursor size', 'vision'], ['balance', 'Balance', 'hearing'],
+        ['reduced motion', 'Reduced motion', 'motion'], ['visual alert', 'Flash the Island for notifications', 'hearing'], ['bold', 'Bold text', 'vision']]) {
+    const hit = m.search(q).find((r) => r.title === title);
+    check(() => assert.ok(hit && hit.page === 'accessibility' && hit.tab === tab, `${q}: ${JSON.stringify(hit)}`));
+}
 check(() => assert.equal(m.search('refresh rate')[0].title, 'Refresh rate'));
 check(() => assert.equal(m.search('dummy output')[0].page, 'sound'));
 check(() => assert.ok(top('volume').includes('Volume and brightness HUD')));
@@ -185,7 +214,11 @@ check(() => assert.ok(top('palm').includes('Ignore touchpad while typing')));
 
 // Ranking: whole title, then title starts with it, then contains it, then keywords.
 check(() => assert.equal(top('opacity')[0], 'Opacity'));
-check(() => assert.equal(top('animation')[0], 'Animation'));
+check(() => assert.equal(top('blur')[0], 'Blur'));
+// R53: the Animation page became the Motion tab of Appearance.
+check(() => assert.equal(m.search('animation')[0].page, 'appearance'));
+check(() => assert.equal(m.search('animation')[0].tab, 'motion'));
+check(() => assert.equal(m.search('shadow opacity')[0].tab, 'shadows'));
 
 // Limits.
 check(() => assert.ok(m.search('a', 3).length <= 3));
@@ -210,5 +243,11 @@ check(() => {
     assert.equal(m.neighbourPage(order[2], 0), order[2]);
 });
 check(() => assert.equal(m.neighbourPage('no-such-page', 1), m.sidebarOrder()[1]));
+
+// R53: every page opens with a picture of what it sets.
+const PICTURES = ['PageStage', 'AccessibilityStage', 'WindowStage', 'PointerStage', 'IslandPartsPreview', 'KeyboardPreview',
+    'DisplayArrangement', 'ConnectionHero', 'WallpaperGrid', 'SystemClock', 'BatteryIcon', 'ThemeSwatch', '    Stage {'];
+for (const p of m.pages())
+    check(() => assert.ok(PICTURES.some((name) => pageSource(p).includes(name)), `${p.id} has no picture`));
 
 console.log(`ok   settings-catalog: ${cases} cases`);

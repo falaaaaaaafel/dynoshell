@@ -165,7 +165,7 @@ def badged(step: dict) -> bool:
 
 def media_width_problems(steps: list[dict]) -> list[str]:
     """The idle surface with the player is wider than without it by exactly the
-    cover + waveform decoration (cover left, waveform right, same surface)."""
+    cover on the left (R53: no mirrored space on the right, where the old waveform was)."""
     plain = next((s for s in steps
                   if s["label"] == "idle" and not s["moduleOpen"]), None)
     if plain is None:
@@ -215,8 +215,8 @@ def hover_radius_problems(steps: list[dict]) -> list[str]:
 
 
 def idle_centre_problems(steps: list[dict]) -> list[str]:
-    """Hovered idle: the clock row and the date are centred on the surface,
-    with and without the media player (cover and waveform on the ends)."""
+    """Hovered idle: the clock row and the date are centred on the surface without media; with the
+    media player they are centred in the room right of the cover (R53)."""
     found = []
     for step in steps:
         if badged(step):
@@ -224,10 +224,18 @@ def idle_centre_problems(steps: list[dict]) -> list[str]:
         if not step.get("hovered") or step["moduleOpen"] or step.get("live", {}).get("mode"):
             continue
         centres = step["idleCentres"]
+        if not step.get("live", {}).get("mediaVisible") and centres["shift"] != 0:
+            found.append(f"step '{step['label']}': the text is shifted by {centres['shift']} px without media")
+        # The cover is decoded for one size while the surface grows (R53):
+        # a size that followed the animation decoded the image every frame.
+        decode = {s["idleCentres"]["coverDecode"] for s in steps if "idleCentres" in s}
+        if len(decode) > 1:
+            found.append(f"step '{step['label']}': the idle cover is decoded at several sizes {sorted(decode)}")
+        want = centres["surface"] + centres["shift"]
         for part in ("header", "date"):
-            if abs(centres[part] - centres["surface"]) > 1.0:
-                found.append(f"step '{step['label']}': {part} centre {centres[part]} is off the surface centre "
-                             f"{centres['surface']}")
+            if abs(centres[part] - want) > 1.0:
+                found.append(f"step '{step['label']}': {part} centre {centres[part]} is off its centre "
+                             f"{want} (surface {centres['surface']}, shift {centres['shift']})")
     return found
 
 
@@ -301,6 +309,7 @@ def notification_problems(steps: list[dict], scenario: str) -> list[str]:
     tol = 1.0
     want = {
         "banner": "banner", "banner-actions": "banner", "banner-again": "banner",
+        "banner-alert": "banner", "banner-quiet": "banner",
         "idle": "pill", "banner-off": "pill", "done": "pill",
         "open-centre": "centre", "more-notifications": "centre", "banner-while-open": "centre",
         "banner-click": "centre",
@@ -337,6 +346,22 @@ def notification_problems(steps: list[dict], scenario: str) -> list[str]:
     actions = next((s for s in steps if s["label"] == "banner-actions"), None)
     if banner and actions and not actions["notif"]["bannerH"] > banner["notif"]["bannerH"]:
         found.append("a banner with actions is not taller than one without")
+    # R53 Accessibility > Hearing: a new banner flashes the Island's edge
+    # once (two blinks) only while the visual alert is on, then the edge rests.
+    by = {s["label"]: s for s in steps}
+    if all(k in by for k in ("banner-again", "banner-alert", "banner-quiet")):
+        f0, f1, f2 = (by[k]["notif"]["flashes"] for k in ("banner-again", "banner-alert", "banner-quiet"))
+        if f0 != 0:
+            found.append(f"the edge flashed {f0} times with the visual alert off")
+        if f1 != 1:
+            found.append(f"the edge flashed {f1} times for one banner with the visual alert on, expected 1")
+        if f2 != f1:
+            found.append("the edge flashed again after the visual alert was turned off")
+        for k in ("banner-alert", "banner-quiet"):
+            if by[k]["notif"]["flashOpacity"] > 0.01:
+                found.append(f"step '{k}': the flash did not come to rest (opacity {by[k]['notif']['flashOpacity']})")
+    else:
+        found.append("visual alert steps missing")
     few = next((s for s in steps if s["label"] == "open-centre"), None)
     many = next((s for s in steps if s["label"] == "more-notifications"), None)
     if few and many and not many["notif"]["popupH"] > few["notif"]["popupH"]:
@@ -404,6 +429,9 @@ def waveform_problems(steps: list[dict]) -> list[str]:
             found.append(f"step '{label}': waveform pill shown={w['shown']}, expected {want}")
         if w["idleWaveforms"] != 0:
             found.append(f"step '{label}': the idle content still has {w['idleWaveforms']} waveform(s)")
+        # R53: the pill module shows no waveform either, whatever the setting.
+        if w["moduleWaveforms"] != 0:
+            found.append(f"step '{label}': the pill module still has {w['moduleWaveforms']} waveform(s)")
         if w["animating"] and not w["shown"]:
             found.append(f"step '{label}': waveform bars animate while the pill is hidden")
         if not w["shown"]:
@@ -422,9 +450,9 @@ def waveform_problems(steps: list[dict]) -> list[str]:
 
 
 def workspace_problems(steps: list[dict]) -> list[str]:
-    """The workspace indicator shows only with two or more workspaces, between the OS logo and the
-    clock in the open pill module, and in its own pill left of the resting island; the focused one is a number capsule wider than the dots. While a
-    badge is set, the resting island is a circle that shows only the number."""
+    """The workspace indicator shows only with two or more workspaces, in its own pill left of the
+    resting island (R53: never in the pill module); the focused one is a number capsule wider than
+    the dots. While a badge is set, the resting island is a circle that shows only the number."""
     found = []
     for step in steps:
         w = step.get("workspaces")
@@ -432,14 +460,11 @@ def workspace_problems(steps: list[dict]) -> list[str]:
             continue
         label = step["label"]
         want_shown = w["items"] >= 2
-        if step["moduleOpen"] and w["indicatorShown"] != want_shown:
-            found.append(f"step '{label}': indicator shown={w['indicatorShown']} with {w['items']} workspaces")
+        if w["moduleIndicators"] != 0:
+            found.append(f"step '{label}': the pill module still has {w['moduleIndicators']} workspace indicator(s)")
         if not want_shown and w["indicatorW"] != 0:
             found.append(f"step '{label}': hidden indicator still takes {w['indicatorW']} px")
-        if step["moduleOpen"] and want_shown:
-            if w["indicatorLeft"] < w["beforeRight"] - 0.5 or w["indicatorRight"] > w["afterLeft"] + 0.5:
-                found.append(f"step '{label}': indicator {w['indicatorLeft']}-{w['indicatorRight']} is not between "
-                             f"the logo ({w['beforeRight']}) and the clock ({w['afterLeft']})")
+        if want_shown:
             widths = w["entryWidths"]
             if w["active"] == 1 and len(widths) == w["items"] and max(widths) <= min(widths) + 0.5:
                 found.append(f"step '{label}': the focused workspace is not wider than the dots ({widths})")

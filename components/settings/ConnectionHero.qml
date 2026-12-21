@@ -124,7 +124,7 @@ Rectangle {
 
                 color: root.colors.text
                 font.family: root.settings.fontFamily
-                font.pixelSize: 17
+                font.pixelSize: root.settings.textSize(17)
                 font.weight: Font.DemiBold
             }
 
@@ -149,7 +149,8 @@ Rectangle {
 
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: root.settings.textSize(12)
+            font.weight: root.settings.normalFontWeight
         }
 
         Flow {
@@ -194,7 +195,8 @@ Rectangle {
 
                             color: root.colors.text
                             font.family: root.settings.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: root.settings.textSize(11)
+                            font.weight: root.settings.normalFontWeight
                         }
                     }
                 }

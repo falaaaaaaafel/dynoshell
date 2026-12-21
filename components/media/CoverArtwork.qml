@@ -11,6 +11,10 @@ Item {
 
     property url source: ""
     property real diameter: 32
+    // The size the image is decoded for. A cover whose diameter animates
+    // (the island on hover) passes its largest size here, so the image is
+    // decoded once and not again on every animation frame (R53).
+    property real decodeDiameter: diameter
 
     // Corner radius as a share of the side: 0.5 is a circle.
     property real radiusRatio: 0.5
@@ -41,7 +45,7 @@ Item {
         visible: false
 
         source: root.source
-        sourceSize: Qt.size(root.diameter * 2, root.diameter * 2)
+        sourceSize: Qt.size(Math.ceil(root.decodeDiameter) * 2, Math.ceil(root.decodeDiameter) * 2)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }

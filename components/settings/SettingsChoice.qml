@@ -77,7 +77,7 @@ Column {
                 color: root.colors.text
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
                 font.weight: Font.Medium
 
                 elide: Text.ElideRight
@@ -92,7 +92,8 @@ Column {
 
                 color: root.colors.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: root.settings.textSize(10)
+                font.weight: root.settings.normalFontWeight
 
                 wrapMode: Text.WordWrap
             }
@@ -166,7 +167,7 @@ Column {
                             ? root.colors.textOnAccentContainer
                             : root.colors.text
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.settings.textSize(11)
                         font.weight: option.selected ? Font.Medium : Font.Normal
                     }
                 }

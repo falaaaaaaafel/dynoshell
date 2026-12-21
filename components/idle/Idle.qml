@@ -94,8 +94,8 @@ Item {
     // CONTENT GEOMETRY
     // =================================
 
-    // With media the cover and waveform carry their own edge padding (and
-    // scale with the content), so the surface adds none.
+    // With media the cover and the padding right of the clock are part of
+    // the (scaled) content, so the surface adds none.
     readonly property real compactWidth:
         content.compactContentWidth
         + (mediaVisible ? 0 : settings.horizontalPadding * 2)

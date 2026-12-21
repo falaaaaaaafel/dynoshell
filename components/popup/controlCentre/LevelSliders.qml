@@ -235,6 +235,11 @@ Item {
 
                 // Mouse wheel / touchpad: 2 % per notch.
                 onWheel: wheel => {
+                    // A sideways scroll (touchpad) changes nothing: before,
+                    // a zero vertical delta counted as "down" (R53).
+                    if (wheel.angleDelta.y === 0)
+                        return
+
                     const direction = wheel.angleDelta.y > 0 ? 1 : -1
                     const percent = Math.max(
                         row.minimum,

@@ -114,9 +114,19 @@ whose `Component.onDestruction` stops what it started (Wi-Fi and Bluetooth scans
 saves on Enter or when it loses focus; a click on empty page space, a page change and closing all take its focus.
 A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
 
-* Groups: **Personalise** (Appearance, Wallpaper, Island, Popups), **Connections** (Wi-Fi, Bluetooth, Network),
-  **System** (Sound, Display, Notifications, Control Centre,
-  Keyboard, Date & Time, Power, System Info, Weather), **Advanced** (Animation, Shadows, Backup & Reset, About).
+* Groups (R53): **Personalise** (Appearance, Wallpaper, Island, Popups, Windows), **Connections** (Wi-Fi,
+  Bluetooth, Network, VPN), **Input** (Keyboard, Mouse & Touchpad), **System** (Sound, Display, Accessibility,
+  Notifications, Control Centre, Date & Time, Power, Lock Screen, System Info, Weather), **Advanced** (Backup & Reset,
+  About). The old Animation and Shadow pages are tabs of Appearance; their ids still open those tabs.
+* One home per option (R53): an option lives on one page. Where it used to be, a `SettingsMovedLink` names the new
+  page and tab and opens it; the search entry points at the new place (`tab`).
+* Pictures (R53): every page opens with a picture of what it sets: a page's own (`WindowStage`, `AccessibilityStage`,
+  `PointerStage`, `IslandPartsPreview`, …) or the shared `PageStage.qml`, whose `mode` picks one small scene built
+  through a `Loader` only for that page. A picture plays once when a setting changes (or on Play) and then rests;
+  nothing moves while the page is only looked at. A unit test checks that every page has one.
+* Keyboard round 2 (R53): `KeyTester.qml`, `TypingSpeedTest.qml` (pure logic in `components/data/TypingTest.js`,
+  results in `typingResultsJson`) and `ShortcutCheatSheet.qml` (`Keybindings.cheatSheet`/`cheatFilter`); the remap
+  choices are `kb_options` groups in `InputSettings.js` (`exact` groups replace only their own tokens).
 * Search matches whole-word prefixes of a setting's title, its page name and its keywords. A result opens its page and
   scrolls to the item whose `title`, `text` or `label` equals the entry's title (`top: true` entries open the page at
   its top). A unit test checks that every `title:` in a page file is in the index and that every entry exists on its

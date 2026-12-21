@@ -48,7 +48,7 @@ Column {
                 text: root.title
                 color: root.colors.text
                 font.family: root.settings.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
                 font.weight: Font.Medium
             }
 
@@ -59,7 +59,8 @@ Column {
                 text: "Click a character to copy it, then paste it anywhere with Ctrl + V."
                 color: root.colors.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
+                font.weight: root.settings.normalFontWeight
             }
         }
 
@@ -93,7 +94,7 @@ Column {
                 text: "Copied " + root.copied
                 color: root.colors.textOnAccentContainer
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
                 font.weight: Font.DemiBold
             }
         }
@@ -193,7 +194,8 @@ Column {
             : root.shown.length + " characters"
         color: root.colors.secondaryText
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
     }
 
     Timer {

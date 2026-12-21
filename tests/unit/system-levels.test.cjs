@@ -36,6 +36,15 @@ check(() => assert.equal(m.parseBrightness('a,backlight,1,10%,10\nb,backlight,5,
 check(() => assert.equal(m.parseBrightness('kbd_backlight,leds,0,0%,3'), null));
 check(() => assert.deepEqual(plain(m.BRIGHTNESS_QUERY_COMMAND), ['brightnessctl', '--class=backlight', '-m']));
 check(() => assert.equal(m.isVolumeEvent("Event 'change' on sink #52"), true));
+// R53: backlight change events from `udevadm monitor --kernel`.
+check(() => assert.equal(m.isBacklightEvent('KERNEL[5120.334812] change   /devices/pci0000:00/0000:00:02.0/drm/card1/card1-eDP-1/intel_backlight (backlight)'), true));
+check(() => assert.equal(m.isBacklightEvent('KERNEL[12.5] change /devices/platform/backlight/acpi_video0 (backlight)\n'), true));
+check(() => assert.equal(m.isBacklightEvent('monitor will print the received events for:'), false));
+check(() => assert.equal(m.isBacklightEvent('KERNEL - the kernel uevent'), false));
+check(() => assert.equal(m.isBacklightEvent('KERNEL[12.5] add      /devices/x/intel_backlight (backlight)'), false));
+check(() => assert.equal(m.isBacklightEvent('KERNEL[12.5] change   /devices/x/card1 (drm)'), false));
+check(() => assert.equal(m.isBacklightEvent(undefined), false));
+check(() => assert.deepEqual([...m.BACKLIGHT_EVENTS_COMMAND], ['udevadm', 'monitor', '--kernel', '--subsystem-match=backlight']));
 check(() => assert.equal(m.isVolumeEvent("Event 'change' on server #-1"), true));
 check(() => assert.equal(m.isVolumeEvent("Event 'new' on sink #3\n"), true));
 check(() => assert.equal(m.isVolumeEvent("Event 'change' on sink-input #7"), false));

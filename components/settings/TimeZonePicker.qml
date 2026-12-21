@@ -45,7 +45,7 @@ Column {
         text: root.title
         color: root.colors.text
         font.family: root.settings.fontFamily
-        font.pixelSize: 12
+        font.pixelSize: root.settings.textSize(12)
         font.weight: Font.Medium
     }
 
@@ -100,7 +100,8 @@ Column {
                     text: TimeDate.city(hitRow.modelData)
                     color: root.colors.text
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 12
+                    font.pixelSize: root.settings.textSize(12)
+                    font.weight: root.settings.normalFontWeight
                 }
 
                 Text {
@@ -110,7 +111,8 @@ Column {
                     text: [TimeDate.region(hitRow.modelData), hitRow.modelData].filter(t => t !== "").join(" · ")
                     color: root.colors.secondaryText
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: root.settings.textSize(10)
+                    font.weight: root.settings.normalFontWeight
                 }
             }
 
@@ -141,6 +143,7 @@ Column {
             : "No time zone matches “" + searchField.text + "”. Try a big city nearby, in English."
         color: root.colors.secondaryText
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 }

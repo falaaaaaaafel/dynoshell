@@ -33,7 +33,7 @@ Column {
     spacing: 14
 
     // Tabs (SettingsTabPane below).
-    readonly property var tabs: [{ id: "layouts", label: "Layouts" }, { id: "methods", label: "Input methods" }, { id: "language", label: "Language & region" }, { id: "typing", label: "Typing" }, { id: "shortcuts", label: "Shortcuts" }]
+    readonly property var tabs: [{ id: "layouts", label: "Layouts" }, { id: "methods", label: "Input methods" }, { id: "language", label: "Language & region" }, { id: "typing", label: "Typing" }, { id: "practice", label: "Test & practice" }, { id: "shortcuts", label: "Shortcuts" }]
     property string currentTab: "layouts"
 
     readonly property var colors: root.settings.popupColors.common
@@ -86,7 +86,7 @@ Column {
 
     // The options this page owns (for its reset button).
     readonly property var ownedOptions: [
-        "repeatRate", "repeatDelay", "numlock", "capsLock", "composeKey", "layoutSwitch"
+        "numlock", "capsLock", "altWinKeys", "ctrlKeys", "composeKey", "layoutSwitch"
     ]
 
     // The locale names for the format previews ("id_ID.UTF-8" -> "id_ID").
@@ -164,7 +164,8 @@ Column {
             color: root.colors.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // Drag a layout by its grip, or use the arrows, to change the order.
@@ -301,7 +302,7 @@ Column {
 
             color: root.colors.text
             font.family: root.settings.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: root.settings.textSize(13)
             font.weight: Font.DemiBold
         }
 
@@ -316,7 +317,8 @@ Column {
 
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         LayoutBrowser {
@@ -379,7 +381,8 @@ Column {
             color: root.colors.accent
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -405,7 +408,8 @@ Column {
 
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         SettingsInfoRow {
@@ -433,7 +437,8 @@ Column {
 
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         SettingsButton {
@@ -531,7 +536,8 @@ Column {
 
             color: root.colors.accent
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -560,7 +566,8 @@ Column {
 
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         SettingsDropdown {
@@ -660,7 +667,8 @@ Column {
 
             color: root.colors.accent
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -746,40 +754,13 @@ Column {
             description: "Only what you change here is sent to Hyprland. Everything else stays as your hyprland.lua says."
         }
 
-        SettingsSlider {
-            visible: root.hasOptions
+        SettingsMovedLink {
             settings: root.settings
-
-            title: "Repeat rate"
-            icon: "repeat"
-            description: "How many characters per second appear while a key is held."
-
-            value: root.effective.repeatRate !== undefined ? root.effective.repeatRate : 25
-            minimum: 1
-            maximum: 100
-            stepSize: 1
-            unit: " /s"
-
-            onValueEdited: nextValue =>
-                root.inputOptionsManager.setOption("repeatRate", nextValue)
-        }
-
-        SettingsSlider {
-            visible: root.hasOptions
-            settings: root.settings
-
-            title: "Repeat delay"
-            icon: "timer"
-            description: "How long a key is held before it starts repeating."
-
-            value: root.effective.repeatDelay !== undefined ? root.effective.repeatDelay : 600
-            minimum: 100
-            maximum: 1000
-            stepSize: 50
-            unit: " ms"
-
-            onValueEdited: nextValue =>
-                root.inputOptionsManager.setOption("repeatDelay", nextValue)
+            name: "Key repeat rate and delay"
+            verb: "have moved to"
+            page: "accessibility"
+            tab: "typing"
+            target: "Repeat rate"
         }
 
         SettingsTextField {
@@ -809,22 +790,73 @@ Column {
                 root.inputOptionsManager.setOption("numlock", nextValue)
         }
 
-        SettingsChoice {
+        // =================================
+        // REMAP KEYS (R53: more XKB options)
+        // =================================
+
+        SettingsSection {
             visible: root.hasOptions
             settings: root.settings
+            heading: "Remap keys"
+            icon: "key"
+            description: "Built into the keyboard system: works in every app, with every layout."
+        }
 
-            title: "Caps Lock key"
-            icon: "keyboard"
-            options: [
-                { value: "normal", label: "Caps Lock" },
-                { value: "escape", label: "Escape" },
-                { value: "ctrl", label: "Ctrl" },
-                { value: "off", label: "Nothing" }
-            ]
-            value: root.effective.capsLock || "normal"
+        Column {
+            visible: root.hasOptions
+            width: parent.width
 
-            onValueEdited: nextValue =>
-                root.inputOptionsManager.setOption("capsLock", nextValue)
+            SettingsChoice {
+                settings: root.settings
+
+                title: "Caps Lock key"
+                icon: "keyboard"
+                options: [
+                    { value: "normal", label: "Caps Lock" },
+                    { value: "escape", label: "Escape" },
+                    { value: "swapescape", label: "Swap with Escape" },
+                    { value: "ctrl", label: "Ctrl" },
+                    { value: "backspace", label: "Backspace" },
+                    { value: "off", label: "Nothing" }
+                ]
+                value: root.effective.capsLock || "normal"
+
+                onValueEdited: nextValue =>
+                    root.inputOptionsManager.setOption("capsLock", nextValue)
+            }
+
+            SettingsChoice {
+                settings: root.settings
+
+                title: "Alt and Super keys"
+                icon: "keyboard"
+                description: "Swap them for a Mac keyboard, where the Command key sits next to the space bar."
+                options: [
+                    { value: "normal", label: "As printed" },
+                    { value: "swap", label: "Swap Alt and Super" },
+                    { value: "ctrlwin", label: "Super acts as Ctrl" }
+                ]
+                value: root.effective.altWinKeys || "normal"
+
+                onValueEdited: nextValue =>
+                    root.inputOptionsManager.setOption("altWinKeys", nextValue)
+            }
+
+            SettingsChoice {
+                settings: root.settings
+
+                title: "Ctrl keys"
+                icon: "keyboard"
+                options: [
+                    { value: "normal", label: "As printed" },
+                    { value: "swapcaps", label: "Swap Ctrl and Caps Lock" },
+                    { value: "swapalt", label: "Swap left Alt and left Ctrl" }
+                ]
+                value: root.effective.ctrlKeys || "normal"
+
+                onValueEdited: nextValue =>
+                    root.inputOptionsManager.setOption("ctrlKeys", nextValue)
+            }
         }
 
         // =================================
@@ -873,7 +905,8 @@ Column {
 
                 color: root.colors.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
+                font.weight: root.settings.normalFontWeight
             }
 
             Flow {
@@ -916,7 +949,8 @@ Column {
                                         text: modelData
                                         color: root.colors.text
                                         font.family: root.settings.fontFamily
-                                        font.pixelSize: 10
+                                        font.pixelSize: root.settings.textSize(10)
+                                        font.weight: root.settings.normalFontWeight
                                     }
                                 }
                             }
@@ -927,7 +961,7 @@ Column {
                                 text: "→ " + modelData.result
                                 color: root.colors.accent
                                 font.family: root.settings.fontFamily
-                                font.pixelSize: 12
+                                font.pixelSize: root.settings.textSize(12)
                                 font.weight: Font.DemiBold
                             }
                         }
@@ -977,7 +1011,8 @@ Column {
 
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Text {
@@ -994,7 +1029,8 @@ Column {
                 : root.colors.accent
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         SettingsButton {
@@ -1018,7 +1054,8 @@ Column {
             color: root.colors.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -1026,8 +1063,50 @@ Column {
         // =================================
     }
 
+    // R53: a key tester and a typing speed test.
+    SettingsTabPane {
+        tab: "practice"
+
+        SettingsSection {
+            settings: root.settings
+            heading: "Press any key"
+            icon: "keyboard"
+            description: "Click the picture and press keys: each key lights while held and keeps an outline once it works."
+        }
+
+        KeyTester {
+            settings: root.settings
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "How fast do you type?"
+            icon: "text"
+            description: "Type the English words as fast and as right as you can. The last 20 results are kept."
+        }
+
+        TypingSpeedTest {
+            settings: root.settings
+            preferences: root.preferences
+        }
+    }
+
     SettingsTabPane {
         tab: "shortcuts"
+
+        SettingsSection {
+            visible: root.keybindingsManager !== null
+            settings: root.settings
+            heading: "All shortcuts at a glance"
+            icon: "keyboard"
+            description: "Every shortcut in one place: DynoShell's own and the ones in your Hyprland config."
+        }
+
+        ShortcutCheatSheet {
+            visible: root.keybindingsManager !== null
+            settings: root.settings
+            keybindingsManager: root.keybindingsManager
+        }
 
         Text {
             visible: root.keybindingsManager === null
@@ -1040,7 +1119,8 @@ Column {
             color: root.colors.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Loader {

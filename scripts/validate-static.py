@@ -432,6 +432,16 @@ for name in schema:
     if name not in adapter:
         errors.append(f'ConfigSchema.js entry {name} has no property in the shell.qml JsonAdapter')
 
+# 13a. pactl translates its output; the services that parse it must run it
+# with LC_ALL=C, or the microphone dot and the live volume stop updating on a
+# non-English system (R53).
+for name in ('PrivacyManager', 'AudioDevicesManager', 'SystemLevelsManager'):
+    text = (ROOT / 'components' / 'services' / f'{name}.qml').read_text(encoding='utf-8')
+    blocks = re.split(r'\bProcess \{', text)[1:]
+    for index, block in enumerate(blocks, 1):
+        if 'LC_ALL: "C"' not in block[:400]:
+            errors.append(f'{name}.qml: Process #{index} does not set LC_ALL=C for its parsed output')
+
 # 13. Documentation parity: every service and every harness scenario must be
 # described, so docs do not drift from the code on later updates.
 architecture_doc = (ROOT / 'docs' / 'ARCHITECTURE.md').read_text(encoding='utf-8')

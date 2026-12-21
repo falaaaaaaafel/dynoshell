@@ -51,7 +51,7 @@ Column {
         "swipeDistance", "swipeInvert", "swipeCancelRatio", "swipeMinSpeed", "swipeCreateNew", "swipeForever"
     ])
 
-    readonly property var cursorOptions: ["cursorTheme", "cursorSize", "cursorHideAfter", "cursorHideOnKey"]
+    readonly property var cursorOptions: ["cursorTheme"]
 
     // What the gesture choices are called on screen.
     readonly property var upDownChoices: [
@@ -108,7 +108,8 @@ Column {
             : root.settings.popupColors.common.accent
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
 
         readonly property bool boxedByItself: true
     }
@@ -124,7 +125,8 @@ Column {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 
     // =================================
@@ -536,7 +538,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
     }
 
@@ -767,33 +770,6 @@ Column {
         SettingsSection {
             visible: root.hasOptions
             settings: root.settings
-            heading: "Size"
-            icon: "size"
-        }
-
-        Column {
-            visible: root.hasOptions
-            width: parent.width
-
-            SettingsSlider {
-                settings: root.settings
-
-                title: "Cursor size"
-                icon: "cursor"
-                description: "Changes at once. 24 is the usual size; larger is easier to see."
-                value: root.hasOptions ? root.inputOptionsManager.cursorNow.size : 24
-                minimum: 12
-                maximum: 96
-                stepSize: 4
-                unit: " px"
-
-                onValueEdited: nextValue => root.change("cursorSize", nextValue, null, "")
-            }
-        }
-
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
             heading: "Theme"
             icon: "palette"
             description: root.hasOptions && root.inputOptionsManager.scanningThemes
@@ -820,63 +796,14 @@ Column {
             }
         }
 
-        SettingsSection {
+        SettingsMovedLink {
             visible: root.hasOptions
             settings: root.settings
-            heading: "Hiding"
-            icon: "eye"
-        }
-
-        Column {
-            visible: root.hasOptions
-            width: parent.width
-
-            SettingsToggle {
-                settings: root.settings
-
-                title: "Hide the cursor while typing"
-                icon: "keyboard"
-                description: "It comes back as soon as the mouse moves."
-                value: root.effective.cursorHideOnKey === true
-
-                onValueEdited: nextValue => root.change("cursorHideOnKey", nextValue, null, "")
-            }
-
-            SettingsSlider {
-                settings: root.settings
-
-                title: "Hide when not moved"
-                icon: "timer"
-                description: "Seconds without movement before the cursor hides. 0 never hides it."
-                value: root.number("cursorHideAfter", 0)
-                minimum: 0
-                maximum: 20
-                stepSize: 1
-                unit: " s"
-
-                onValueEdited: nextValue => root.change("cursorHideAfter", nextValue, null, "")
-            }
-        }
-
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
-            heading: "Find my cursor"
-            icon: "search"
-            description: "Makes the cursor big for a moment. Give it a shortcut under Keyboard > Shortcuts (\"Find my cursor\")."
-        }
-
-        SettingsButton {
-            visible: root.hasOptions
-            settings: root.settings
-
-            label: "Find my cursor now"
-            icon: "search"
-
-            onClicked: {
-                root.inputOptionsManager.findCursor()
-                cursorStage.play("find")
-            }
+            name: "Cursor size, hiding and Find my cursor"
+            verb: "have moved to"
+            page: "accessibility"
+            tab: "vision"
+            target: "Cursor size"
         }
 
         StatusLine {}
@@ -885,7 +812,7 @@ Column {
             visible: root.hasOptions
             settings: root.settings
 
-            label: "Reset cursor options"
+            label: "Reset cursor theme"
             icon: "reset"
             danger: true
 

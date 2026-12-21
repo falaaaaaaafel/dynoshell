@@ -62,6 +62,9 @@ QtObject {
     }
 
     readonly property var events: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: PrivacyIndicators.SUBSCRIBE_COMMAND
         running: root.watching && !root.abandoned && !restart.running
 
@@ -89,6 +92,9 @@ QtObject {
     }
 
     readonly property var sourcesQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: PrivacyIndicators.SOURCES_COMMAND
 
         stdout: StdioCollector {
@@ -106,6 +112,9 @@ QtObject {
     }
 
     readonly property var recordersQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: PrivacyIndicators.RECORDERS_COMMAND
 
         stdout: StdioCollector {

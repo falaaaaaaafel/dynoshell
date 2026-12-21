@@ -65,6 +65,13 @@ been run on a live desktop.</sub>
 - **Rich Date & Time and Power pages** (after 0.4.0): 12/24-hour clock with seconds, nine date styles, week numbers,
   world clocks under the calendar, time zone and automatic time; battery details and other devices' batteries,
   automatic Power saver on battery, low and full battery notices, and lock / screens off / sleep when idle.
+- **Accessibility and window management** (after 0.4.0): screen zoom with a shortcut, larger and bold text in
+  Settings, colour filters for colour blindness, greyscale and invert, the Island flashing for notifications, key
+  repeat and reduced motion on one page. A Windows page sets gaps, borders, corners, blur, dim, the tiling layout,
+  window rules in plain words and window animations; only what you change is sent, and "Use my config" hands it back.
+- **Keyboard practice** (after 0.4.0): remap Caps Lock, Alt, Super and Ctrl with built-in options, a key tester, a
+  typing speed test with your last 20 results as a chart, and a cheat sheet of every shortcut you can filter by
+  holding a modifier. Every Settings page opens with a small picture that plays once when you change something.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
 - **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes, motion and shadows, and a reduced-motion mode.
@@ -152,6 +159,14 @@ The screenshots follow your light or dark mode on GitHub.
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-display-dark.png"><img src="docs/images/settings-display-light.png" alt="Display page with the monitor arrangement"></picture><br><sub>Display: arrangement, resolution, night light</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-keyboard-dark.png"><img src="docs/images/settings-keyboard-light.png" alt="Keyboard page with the layout picture"></picture><br><sub>Keyboard: layouts, input methods, languages</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-accessibility-dark.png"><img src="docs/images/settings-accessibility-light.png" alt="Accessibility page, Vision tab with the zoom lens picture"></picture><br><sub>Accessibility: zoom, larger and bold text, colour filters, visual alerts</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-dark.png"><img src="docs/images/settings-windows-light.png" alt="Windows page, Look tab with a mini desktop"></picture><br><sub>Windows: gaps, borders, layout, window rules, animations</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-keyboard-practice-dark.png"><img src="docs/images/settings-keyboard-practice-light.png" alt="Keyboard page, Test and practice tab with the key tester and the typing speed test"></picture><br><sub>Keyboard: key tester and typing speed test</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-popups-dark.png"><img src="docs/images/settings-popups-light.png" alt="Popups page with a picture of the popup under the Island"></picture><br><sub>Every page opens with a picture of what it sets</sub></td>
   </tr>
 </table>
 

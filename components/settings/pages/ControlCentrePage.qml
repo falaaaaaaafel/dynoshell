@@ -10,6 +10,12 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
+    PageStage {
+        settings: root.settings
+        mode: "controlcentre"
+        on: root.preferences.controlCentreMediaLarge
+    }
+
     SettingsSection {
         settings: root.settings
         heading: "Media"

@@ -227,8 +227,24 @@ QtObject {
     property string fontFamily:
         root.preferences.interfaceFont !== "" ? root.preferences.interfaceFont : "sans-serif"
     property real letterSpacing: 0
-    property int normalFontWeight: Font.Normal
-    property int mediumFontWeight: Font.Medium
+
+    // Settings > Accessibility (R53): bold text and larger text. Both apply
+    // to the Settings window, whose layout grows with its text; the Island
+    // keeps its fixed geometry.
+    readonly property bool boldText: root.preferences.boldText === true
+    property int normalFontWeight: boldText ? Font.Medium : Font.Normal
+    property int mediumFontWeight: boldText ? Font.DemiBold : Font.Medium
+    readonly property real textScale: {
+        const v = Number(root.preferences.textScale)
+        return isFinite(v) ? Math.max(1, Math.min(1.3, v)) : 1
+    }
+
+    function textSize(px) {
+        return Math.round(px * root.textScale)
+    }
+
+    // Settings > Accessibility > Hearing: the Island flashes for a new notification.
+    readonly property bool visualAlert: root.preferences.visualAlert === true
 
     // =================================
     // UNIVERSAL PILL GEOMETRY TOKENS

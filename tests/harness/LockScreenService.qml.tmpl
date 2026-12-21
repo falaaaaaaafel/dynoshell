@@ -584,6 +584,17 @@ PREFS_PROPS
             actions.busy = false
         } },
         { wait: 60, run: () => {
+            actions.busy = false
+            actions.lockBeforeSuspend = false
+            FakeSystem.missingPrograms = ["systemctl"]
+            actions.runAction("suspend")
+        } },
+        { wait: 120, run: () => {
+            check("a power program that cannot be started ends the action with a reason (R53)",
+                  !actions.busy && actions.activeAction === "" && /could not be started/.test(actions.lastError), actions.busy + " " + actions.lastError)
+            FakeSystem.missingPrograms = []
+        } },
+        { wait: 60, run: () => {
             check("nothing locked at the very end", lockManager.phase === "unlocked" && !lock.locked && !lockManager.capturing, lockManager.phase)
         } }
     ]

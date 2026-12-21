@@ -131,6 +131,22 @@ Item {
         searchField.clear()
         root.pendingTarget = result.top ? "" : result.title
 
+        // A result that names its tab opens that tab (not the tab the page
+        // was last left on); the item is then found inside it.
+        if (result.tab) {
+            if (root.currentPage === result.page) {
+                root.showTab(result.tab)
+                pageFlick.contentY = -pageFlick.topMargin
+                if (root.pendingTarget !== "")
+                    scrollTimer.restart()
+                return
+            }
+
+            const memory = Object.assign({}, root.tabMemory)
+            memory[result.page] = result.tab
+            root.tabMemory = memory
+        }
+
         if (root.currentPage === result.page) {
             scrollTimer.restart()
             return
@@ -288,6 +304,13 @@ Item {
         const canonical = Catalog.canonicalPage(root.currentPage)
 
         if (canonical !== root.currentPage) {
+            // An old page that is now a tab of another page opens that tab.
+            const tab = Catalog.legacyTab(root.currentPage)
+            if (tab !== "") {
+                const memory = Object.assign({}, root.tabMemory)
+                memory[canonical] = tab
+                root.tabMemory = memory
+            }
             root.currentPage = canonical
             return
         }
@@ -520,7 +543,7 @@ Item {
             color: root.settings.popupColors.common.text
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 16
+            font.pixelSize: root.settings.textSize(16)
             font.weight: Font.DemiBold
         }
 
@@ -534,7 +557,8 @@ Item {
 
             color: root.settings.popupColors.common.secondaryText
 
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -613,7 +637,7 @@ Item {
                                 color: root.settings.popupColors.common.secondaryText
 
                                 font.family: root.settings.fontFamily
-                                font.pixelSize: 9
+                                font.pixelSize: root.settings.textSize(9)
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: 0.8
                             }
@@ -672,7 +696,7 @@ Item {
                                         color: root.settings.popupColors.common.text
 
                                         font.family: root.settings.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: root.settings.textSize(11)
                                         font.weight:
                                             root.currentPage === navItem.modelData.id
                                             ? Font.Medium
@@ -748,7 +772,7 @@ Item {
                                 color: root.settings.popupColors.common.text
 
                                 font.family: root.settings.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: root.settings.textSize(11)
                                 font.weight: Font.Medium
                             }
 
@@ -762,7 +786,8 @@ Item {
                                 color: root.settings.popupColors.common.secondaryText
 
                                 font.family: root.settings.fontFamily
-                                font.pixelSize: 9
+                                font.pixelSize: root.settings.textSize(9)
+                                font.weight: root.settings.normalFontWeight
                             }
                         }
 
@@ -796,7 +821,8 @@ Item {
                     color: root.settings.popupColors.common.secondaryText
 
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: root.settings.textSize(10)
+                    font.weight: root.settings.normalFontWeight
                 }
             }
         }
@@ -838,7 +864,7 @@ Item {
             color: root.settings.popupColors.common.text
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 15
+            font.pixelSize: root.settings.textSize(15)
             font.weight: Font.Bold
         }
 
@@ -856,7 +882,8 @@ Item {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
 
         Rectangle {
@@ -922,7 +949,8 @@ Item {
                 text: "×"
 
                 color: root.settings.popupColors.common.text
-                font.pixelSize: 22
+                font.pixelSize: root.settings.textSize(22)
+                font.weight: root.settings.normalFontWeight
             }
 
             HoverHandler {
@@ -1008,6 +1036,12 @@ Item {
                 sourceComponent:
                     root.pageComponents[root.currentPage] || appearancePage
 
+                // A "moved" link on a page (SettingsMovedLink) opens the
+                // option in its new home through this.
+                function goTo(page, title, tab) {
+                    root.openResult({ page: page, title: title, top: title === "", tab: tab })
+                }
+
                 // A page opens on the tab it was left on.
                 onLoaded: {
                     const remembered = root.tabMemory[root.currentPage]
@@ -1071,8 +1105,10 @@ Item {
         wallpaper: wallpaperPage,
         island: islandPage,
         popups: popupPage,
+        windows: windowsPage,
         sound: soundPage,
         display: displayPage,
+        accessibility: accessibilityPage,
         notifications: notificationsPage,
         controlcentre: controlCentrePage,
         keyboard: keyboardPage,
@@ -1086,8 +1122,6 @@ Item {
         lockscreen: lockScreenPage,
         system: systemPage,
         weather: weatherPage,
-        animation: animationPage,
-        shadow: shadowPage,
         config: configPage,
         about: aboutPage
     })
@@ -1147,8 +1181,28 @@ Item {
             preferences: root.preferences
             levelsService: root.levelsService
             displayManager: root.displayManager
-            nightLight: root.nightLight
             configDirectory: root.configDirectory
+        }
+    }
+
+    Component {
+        id: windowsPage
+
+        WindowsPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: accessibilityPage
+
+        AccessibilityPage {
+            settings: root.settings
+            preferences: root.preferences
+            inputOptionsManager: root.inputOptionsManager
+            nightLight: root.nightLight
+            audioService: root.audioService
         }
     }
 
@@ -1269,24 +1323,6 @@ Item {
         id: weatherPage
 
         WeatherPage {
-            settings: root.settings
-            preferences: root.preferences
-        }
-    }
-
-    Component {
-        id: animationPage
-
-        AnimationPage {
-            settings: root.settings
-            preferences: root.preferences
-        }
-    }
-
-    Component {
-        id: shadowPage
-
-        ShadowPage {
             settings: root.settings
             preferences: root.preferences
         }

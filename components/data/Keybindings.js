@@ -23,6 +23,7 @@ var ACTIONS = [
     { id: "recording", label: "Screen recording", ipc: ["toggles", "recording"], suggested: "" },
     { id: "darkmode", label: "Dark mode", ipc: ["toggles", "darkmode"], suggested: "" },
     { id: "find-cursor", label: "Find my cursor", ipc: ["pointer", "find"], suggested: "" },
+    { id: "zoom", label: "Zoom the screen", ipc: ["pointer", "zoom"], suggested: "" },
     // No suggestion: "Use suggested" must never take a key that hyprland.lua
     // may already give to hyprlock (often SUPER+L). The person chooses one in
     // Settings > Lock Screen or Settings > Keyboard.
@@ -668,4 +669,72 @@ function specFromQtKey(key, modifiers) {
         return ""
 
     return normalizeSpec(mods.concat([name]).join("+"))
+}
+
+// ---------------------------------------------------------------------------
+// Shortcut cheat sheet (Settings > Keyboard > Shortcuts, R53)
+
+// Every shortcut in one list: DynoShell's own (`bindings`, { actionId: spec })
+// and the person's own Hyprland ones (`foreign`, { spec: label }), as
+// [{ spec, mods: ["SUPER", ...], key, label, source: "dynoshell" | "hyprland" }],
+// sorted by modifiers, then key. A spec DynoShell binds is listed once, as DynoShell's.
+function cheatSheet(bindings, foreign) {
+    var out = []
+    var seen = {}
+    var own = bindings || {}
+    var theirs = foreign || {}
+
+    ACTIONS.forEach(function (a) {
+        var spec = normalizeSpec(own[a.id] || "")
+        if (spec === "" || seen[spec])
+            return
+        seen[spec] = true
+        out.push(cheatEntry(spec, a.label, "dynoshell"))
+    })
+
+    Object.keys(theirs).forEach(function (raw) {
+        var spec = normalizeSpec(raw)
+        if (spec === "" || seen[spec])
+            return
+        seen[spec] = true
+        out.push(cheatEntry(spec, String(theirs[raw] || "") || "Hyprland shortcut", "hyprland"))
+    })
+
+    out.sort(function (a, b) {
+        var ma = a.mods.join("+")
+        var mb = b.mods.join("+")
+        if (a.mods.length !== b.mods.length)
+            return a.mods.length - b.mods.length
+        if (ma !== mb)
+            return ma < mb ? -1 : 1
+        return a.key.toLowerCase() < b.key.toLowerCase() ? -1 : a.key.toLowerCase() > b.key.toLowerCase() ? 1 : 0
+    })
+
+    return out
+}
+
+function cheatEntry(spec, label, source) {
+    var parts = spec.split("+")
+    return { spec: spec, mods: parts.slice(0, -1), key: parts[parts.length - 1], label: label, source: source }
+}
+
+// The entries that use every modifier held now (an empty list holds none: all).
+function cheatFilter(list, held) {
+    var want = Array.isArray(held) ? held : []
+    if (want.length === 0)
+        return list
+    return list.filter(function (e) {
+        return want.every(function (m) { return e.mods.indexOf(m) >= 0 })
+    })
+}
+
+// Qt modifier flags -> ["SUPER", "SHIFT", "CTRL", "ALT"] (in that order).
+function modsFromQt(modifiers) {
+    var m = Number(modifiers) || 0
+    var out = []
+    if (m & 0x10000000) out.push("SUPER")
+    if (m & 0x02000000) out.push("SHIFT")
+    if (m & 0x04000000) out.push("CTRL")
+    if (m & 0x08000000) out.push("ALT")
+    return out
 }
