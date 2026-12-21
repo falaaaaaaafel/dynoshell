@@ -166,6 +166,8 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **CI icon tint test** (R50): the GitHub runner now installs the X11 libraries (`libxcb-cursor0` and related)
+  that Qt needs to open a window under Xvfb, so the icon tint pixel test runs there instead of failing to start.
 - **Workspace switch number** (R50): the number now sits exactly in the middle of the circle at any display scale
   (it was rounded to whole pixels, which at 1.25 put it up to half a pixel off), and two digits get a capsule
   instead of a crowded circle. The pop-in is a short ease-out instead of an overshoot.
