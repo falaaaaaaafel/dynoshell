@@ -176,6 +176,7 @@ Item {
         CalendarPopup {
             settings: root.settings
             timeDate: controller.timeDateManager || null
+            reminders: controller.reminderManager || null
 
             active: controller.calendarPopupOpen
 

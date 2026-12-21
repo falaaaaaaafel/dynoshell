@@ -23,6 +23,9 @@ Item {
     // TimeDateManager (the world clocks' offsets), or null.
     property var timeDate: null
 
+    // ReminderManager (the reminders of this calendar), or null.
+    property var reminders: null
+
     readonly property real sharedSurfaceRadius:
         settings.concentricRadius(
             sharedSurfaceParentRadius,

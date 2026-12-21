@@ -23,6 +23,7 @@ Item {
     required property var weatherManager
     // World clocks' offsets for the calendar (TimeDateManager), or null.
     property var timeDateManager: null
+    property var reminderManager: null
     required property var controlCentreService
     required property var panelWindow
     required property var notificationManager
