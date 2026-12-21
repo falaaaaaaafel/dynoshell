@@ -115,10 +115,12 @@ whose `Component.onDestruction` stops what it started (Wi-Fi and Bluetooth scans
 saves on Enter or when it loses focus; a click on empty page space, a page change and closing all take its focus.
 A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
 
-* Groups (R53): **Personalise** (Appearance, Wallpaper, Island, Popups, Windows), **Connections** (Wi-Fi,
-  Bluetooth, Network, VPN), **Input** (Keyboard, Mouse & Touchpad), **System** (Sound, Display, Accessibility,
-  Notifications, Control Centre, Date & Time, Power, Lock Screen, System Info, Weather), **Advanced** (Backup & Reset,
-  About). The old Animation and Shadow pages are tabs of Appearance; their ids still open those tabs.
+* Groups (R54, by what you touch): **Look** (Appearance, Wallpaper, Windows), **DynoShell** (Island & Popups,
+  Control Centre, Notifications, Lock Screen, Weather), **Connections** (Wi-Fi, Bluetooth, Network, VPN), **Devices**
+  (Display, Sound, Keyboard, Mouse & Touchpad, Power), **General** (Date & Time, Accessibility), **This computer**
+  (Updates, Backup & Reset, About). No group has more than five pages (a unit test checks it). Popups is a tab of
+  Island & Popups and System Info is the This computer tab of About; the old Animation, Shadow, Popups and System
+  ids still open their tab.
 * One home per option (R53): an option lives on one page. Where it used to be, a `SettingsMovedLink` names the new
   page and tab and opens it; the search entry points at the new place (`tab`).
 * Pictures (R53): every page opens with a picture of what it sets: a page's own (`WindowStage`, `AccessibilityStage`,

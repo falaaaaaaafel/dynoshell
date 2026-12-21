@@ -17,6 +17,12 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   itself with one notice and that version is not offered again. **Go back** offers the last 3 versions. The updater
   keeps its own copy of the source in `~/.local/share/dynoshell`; your clone is never touched. New settings
   `updateChannel` (`stable`) and `updateAutoCheck` (on); the installer now records the installed commit in `BUILD`.
+- **Settings regrouped** (R54). The sidebar had a "System" group of eleven unrelated pages. It now has six groups
+  by what you touch: **Look**, **DynoShell** (the parts of the shell), **Connections**, **Devices**, **General** and
+  **This computer**, none with more than five pages. **Popups** is now a tab of **Island & Popups** (popups open
+  from the Island) and **System Info** is the **This computer** tab of **About**: 22 pages instead of 24. No setting
+  changed or moved its stored value; old links and search open the new place. A search result in a tab or group that
+  has just opened now waits for the page to finish growing before it scrolls (it could stay at the top).
 - **New icons** (R54). Every UI icon except the battery is redrawn in one clean, rounded outline style based on
   [Lucide](https://lucide.dev) (ISC licence): a 24-point grid, one line width of 1.75 and round ends and corners. The
   media buttons are filled. Each icon is now one white file that the shell tints for dark and light, so the separate

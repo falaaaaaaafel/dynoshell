@@ -114,7 +114,8 @@ Item {
     // Opens a page by id; an old id opens the page that took over its content.
     function openPage(id) {
         root.releaseTyping()
-        root.currentPage = Catalog.canonicalPage(id)
+        // onCurrentPageChanged swaps an old id for its page (and its tab).
+        root.currentPage = String(id === undefined || id === null ? "" : id)
     }
 
     // Takes keyboard focus away from any text field on the page, so a field
@@ -260,6 +261,8 @@ Item {
         return opened
     }
 
+    property int scrollTries: 0
+
     function scrollToPending() {
         const name = root.pendingTarget
 
@@ -292,6 +295,16 @@ Item {
         const top = found.mapToItem(pageLoader.item, 0, 0).y
         const first = -pageFlick.topMargin
         const limit = Math.max(first, pageFlick.contentHeight - pageFlick.height + pageFlick.bottomMargin)
+
+        // The page is still growing (a tab or folded group that just opened):
+        // the item lies below what is laid out so far. Try again shortly.
+        if (top + found.height > pageFlick.contentHeight + 1 && root.scrollTries < 20) {
+            root.scrollTries += 1
+            root.pendingTarget = name
+            scrollTimer.restart()
+            return
+        }
+        root.scrollTries = 0
 
         pageFlick.contentY = Math.max(first, Math.min(limit, top - 12))
 
@@ -1103,7 +1116,6 @@ Item {
         appearance: appearancePage,
         wallpaper: wallpaperPage,
         island: islandPage,
-        popups: popupPage,
         windows: windowsPage,
         sound: soundPage,
         display: displayPage,
@@ -1119,7 +1131,6 @@ Item {
         vpn: vpnPage,
         power: powerPage,
         lockscreen: lockScreenPage,
-        system: systemPage,
         weather: weatherPage,
         config: configPage,
         updates: updatesPage,
@@ -1144,14 +1155,6 @@ Item {
         }
     }
 
-    Component {
-        id: popupPage
-
-        PopupPage {
-            settings: root.settings
-            preferences: root.preferences
-        }
-    }
 
     Component {
         id: soundPage
@@ -1267,14 +1270,6 @@ Item {
         }
     }
 
-    Component {
-        id: systemPage
-
-        SystemPage {
-            settings: root.settings
-            systemInfo: root.systemInfo
-        }
-    }
 
     Component {
         id: controlCentrePage
@@ -1366,6 +1361,7 @@ Item {
 
         AboutPage {
             settings: root.settings
+            systemInfo: root.systemInfo
             capabilities: root.capabilities
             appVersion: root.appVersion
             configDirectory: root.configDirectory

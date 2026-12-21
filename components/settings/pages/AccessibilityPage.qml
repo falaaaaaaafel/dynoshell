@@ -630,8 +630,8 @@ Column {
             settings: root.settings
             name: "How long popups wait before closing"
             verb: "is set in"
-            page: "popups"
-            tab: "closing"
+            page: "island"
+            tab: "popups"
             target: "Close delay"
         }
 
