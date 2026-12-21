@@ -118,7 +118,7 @@ The screenshots follow your light or dark mode on GitHub.
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/weather-dark.png"><img src="docs/images/weather-light.png" alt="Weather popup"></picture><br><sub>Weather</sub></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png"><img src="docs/images/calendar-light.png" alt="Calendar with world clocks"></picture><br><sub>Calendar with week numbers and world clocks</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png"><img src="docs/images/calendar-light.png" alt="Calendar with reminders and analog world clocks"></picture><br><sub>Calendar with reminders and moving world clocks</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tray-menu-dark.png"><img src="docs/images/tray-menu-light.png" alt="Tray menu in the shell style"></picture><br><sub>Tray menus in the shell style</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/workspaces-dark.png"><img src="docs/images/workspaces-light.png" alt="The workspace pill left of the resting island, and the open pill module with the workspaces and the battery"></picture><br><sub>Workspace pill beside the island</sub></td>
   </tr>

@@ -237,6 +237,19 @@ function differenceLabel(zoneOffset, localOffset) {
 }
 
 // "Today", "Tomorrow" or "Yesterday" for a zone's date against ours.
+// Whole calendar days from `now`'s date to `there`'s date (DST-safe).
+function dayDifference(now, there) {
+    var a = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+    var b = Date.UTC(there.getFullYear(), there.getMonth(), there.getDate())
+    return Math.round((b - a) / 86400000)
+}
+
+// "Today", "Tomorrow" or "Yesterday" for a selected day; "" for any other day.
+function nearDayLabel(now, there) {
+    var days = dayDifference(now, there)
+    return days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday" : ""
+}
+
 function dayLabel(now, there) {
     var a = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
     var b = Date.UTC(there.getFullYear(), there.getMonth(), there.getDate())

@@ -125,8 +125,8 @@ Item {
     }
 
     function dayTitle(date) {
-        const label = TimeDate.dayLabel(systemClock.date, date)
-        return label === "Today" || label === "Tomorrow" || label === "Yesterday"
+        const label = TimeDate.nearDayLabel(systemClock.date, date)
+        return label !== ""
             ? label + ", " + root.calendarLocale.toString(date, "d MMMM")
             : root.calendarLocale.toString(date, "dddd, d MMMM")
     }
