@@ -666,7 +666,6 @@ QtObject {
     property int dashboardPopupPadding: 16
     property int dashboardPopupHeaderHeight: 34
 
-    property int dashboardPopupCardHeight: 58
     property int dashboardPopupCardSpacing: 8
 
     // Fixed rows of the dashboard. The popup is exactly as tall as its content

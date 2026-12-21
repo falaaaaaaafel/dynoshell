@@ -222,7 +222,11 @@ Item {
             moduleId: "power-management"
 
             // iOS-style glyph with the percentage inside; no text label.
-            iconSlotWidth: Math.round(glyphHeight * 97.5 / 46)
+            // The glyph is drawn smaller than the other icons; the number
+            // keeps the size it has on a full-size glyph.
+            readonly property real batteryHeight: Math.round(glyphHeight * 0.84)
+
+            iconSlotWidth: Math.round(batteryHeight * 97.5 / 46)
 
             iconContent: Component {
                 BatteryIcon {
@@ -230,7 +234,8 @@ Item {
 
                     settings: root.settings
 
-                    height: batteryButton.glyphHeight
+                    height: batteryButton.batteryHeight
+                    numberPixelSize: batteryButton.glyphHeight * 29 / 46
 
                     percent: root.batteryPercentage
                     charging: root.batteryCharging

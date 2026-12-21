@@ -28,7 +28,6 @@ Column {
 
     // "" = every display, else a screen name.
     property string target: ""
-    readonly property string previewScreen: root.target !== "" ? root.target : (root.screens[0] || "")
     readonly property string currentPath: !root.usable ? ""
         : root.target !== "" ? root.wallpaperManager.pathFor(root.target)
         : root.preferences.wallpaperPath

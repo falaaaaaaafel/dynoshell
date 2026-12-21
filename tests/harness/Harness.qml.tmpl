@@ -209,6 +209,22 @@ PREFS_PROPS
             property int checkState: 0
             property bool hasChildren: false
             property var entries: []
+            // Reference counting like Quickshell's menu handle: the whole
+            // tree is gone once the top menu has no opener left, and is
+            // read again from the app when an opener comes back.
+            property bool alive: true
+            property int refs: 0
+            property var tree: null
+            function ref() {
+                refs += 1
+                if (refs === 1 && tree !== null)
+                    for (const item of tree) item.alive = true
+            }
+            function unref() {
+                refs -= 1
+                if (refs === 0 && tree !== null)
+                    for (const item of tree) item.alive = false
+            }
             signal triggered()
             onTriggered: stage.menuLog = stage.menuLog.concat([text])
         }
@@ -224,6 +240,7 @@ PREFS_PROPS
         const root = e({ text: "root" })
         root.entries = [e({ text: "<u>S</u>how window" }), e({ text: "Muted", buttonType: 1, checkState: 2 }),
                         e({ isSeparator: true }), sub, e({ text: "Disabled", enabled: false }), e({ text: "<u>Q</u>uit" })]
+        root.tree = [root, sub]
         return root
     }
 
@@ -277,7 +294,14 @@ PREFS_PROPS
                  badgeInkOff: inkOffset(island.idleContentItem.parent.badgeItem.glyph),
                  badgeSurfaceOff: inkOffsetTo(island.idleContentItem.parent.badgeItem.glyph, findSurface()),
                  capsuleInkOff: entries.filter(e => e.active).map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))),
-                 capsuleHeight: wi.capsuleHeight, numberSize: wi.numberPixelSize, moduleHeight: island.settings.moduleHeight }
+                 capsuleHeight: wi.capsuleHeight, numberSize: wi.numberPixelSize, moduleHeight: island.settings.moduleHeight,
+                 // The workspace pill left of the resting island.
+                 pillShown: island.workspacePillShown, pillOpacity: r2(island.workspacePillItem.opacity),
+                 pillRight: right(island.workspacePillItem), pillH: r2(island.workspacePillItem.height),
+                 surfaceLeft: r2(findSurface().mapToItem(stage, 0, 0).x), gap: island.settings.systemTrayGap,
+                 pillInkOff: island.workspacePillItem.indicator.row.children
+                     .filter(e => e.modelData !== undefined && e.active)
+                     .map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))) }
     }
 
     // How far the ink centre of a CentredGlyphText is from the centre of the
@@ -351,7 +375,11 @@ PREFS_PROPS
                  pillMicShown: p.microphoneDot.visible, pillRecShown: p.recordingDot.visible,
                  pillMicRight: right(p.microphoneDot), pillFirstLeft: pillItems.length ? left(pillItems[0]) : 0,
                  pillRecLeft: left(p.recordingDot), pillLastRight: pillItems.length ? right(pillItems[pillItems.length - 1]) : 0,
-                 micBlinking: mic.blinking, recBlinking: rec.blinking,
+                 // The dots blink only on the surface that is shown.
+                 micBlinking: (island.moduleOpen ? p.microphoneDot : mic).blinking,
+                 recBlinking: (island.moduleOpen ? p.recordingDot : rec).blinking,
+                 hiddenBlinking: (island.moduleOpen ? mic : p.microphoneDot).blinking
+                     || (island.moduleOpen ? rec : p.recordingDot).blinking,
                  extraW: (mic.visible ? r2(mic.width + appSettings.itemSpacing) : 0)
                          + (rec.visible ? r2(rec.width + appSettings.itemSpacing) : 0) }
     }
@@ -479,8 +507,19 @@ PREFS_PROPS
     function sample() {
         const v = island.moduleViewportItem
         const s = island.surfaceInputRegion
+        // Popups being closed: how tall their viewport still is, against
+        // their content, and how far the content has faded.
+        const layer = findLayer()
+        const fades = []
+        if (layer)
+            for (let i = 0; i < layer.children.length; ++i) {
+                const p = layer.children[i]
+                if (p.fading && p.visible)
+                    fades.push({ name: zNames[String(p.z)], fh: r2(p.height),
+                                 ch: r2(p.contentHeight), fo: r2(p.contentOpacity) })
+            }
         if (samples.length < 80)
-            samples.push({ sx: r2(s.x), sw: r2(s.width), sh: r2(s.height), vis: v.visible,
+            samples.push({ fades: fades, sx: r2(s.x), sw: r2(s.width), sh: r2(s.height), vis: v.visible,
                            vw: r2(v.width), vh: r2(v.height), vx: r2(v.x), vy: r2(v.y),
                            op: r2(island.moduleRevealOpacity), mp: r2(island.surfaceMorphProgress), cm: island.contentMode, open: island.moduleOpen,
                            target: r2(island.moduleContentWidth) })

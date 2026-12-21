@@ -17,6 +17,9 @@ Item {
 
     readonly property real dotSize: 6
 
+    // Height of the row it sits in: the open module, or the workspace pill.
+    property real rowHeight: root.settings.moduleHeight
+
     // The number keeps its size (it used to be half of a 62 % capsule); the
     // capsule around it is smaller and fits the digits more closely.
     readonly property int numberPixelSize: Math.round(root.settings.moduleHeight * 0.62 * 0.5)
@@ -45,7 +48,7 @@ Item {
     visible: root.shown
 
     implicitWidth: root.shown ? row.implicitWidth + root.settings.moduleItemPadding * 2 : 0
-    implicitHeight: root.settings.moduleHeight
+    implicitHeight: root.rowHeight
 
     width: implicitWidth
     height: implicitHeight
@@ -72,7 +75,7 @@ Item {
                 width: entry.active
                     ? root.evenFit(Math.max(entry.capsuleHeight, label.inkRect.width + 12), Math.round(label.inkRect.width))
                     : root.dotSize + 6
-                height: root.settings.moduleHeight
+                height: root.rowHeight
 
                 Behavior on width {
                     enabled: root.settings.motion.global.motionEnabled

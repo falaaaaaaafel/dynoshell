@@ -134,9 +134,33 @@ Item {
         antialiasing: true
     }
 
+    // The number's size. Callers may keep the number large on a smaller
+    // glyph; it still shrinks when it would not fit in the body.
+    property real numberPixelSize: height * 29 / 46
+
     readonly property real boltGap: 1.5 * unit
-    readonly property real groupWidth: number.width
-        + (root.charging && root.available ? root.boltGap + bolt.width : 0)
+    readonly property real boltRoom:
+        root.charging && root.available ? root.boltGap + bolt.width : 0
+
+    TextMetrics {
+        id: metrics
+
+        font.family: root.settings.fontFamily
+        font.pixelSize: Math.max(1, Math.round(root.numberPixelSize))
+        font.weight: Font.Bold
+        text: root.percent
+    }
+
+    readonly property real numberFit: Math.min(
+        1,
+        Math.max(0.5, (root.bodyWidth - 8 * root.unit - root.boltRoom)
+            / Math.max(1, metrics.advanceWidth))
+    )
+
+    readonly property int shownPixelSize:
+        Math.max(1, Math.floor(root.numberPixelSize * root.numberFit))
+
+    readonly property real groupWidth: number.width + root.boltRoom
 
     // Number (with a bolt after it while charging).
     Text {
@@ -154,9 +178,9 @@ Item {
         color: root.numberColor
 
         font.family: root.settings.fontFamily
-        font.pixelSize: Math.max(1, Math.round(root.height * 29 / 46))
+        font.pixelSize: root.shownPixelSize
         font.weight: Font.Bold
-        font.letterSpacing: -0.8 * root.unit
+        font.letterSpacing: -0.8 * root.shownPixelSize / 29
     }
 
     Canvas {

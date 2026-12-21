@@ -5,6 +5,9 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Workspace pill**: the workspaces have their own small pill left of the resting Island (the focused one as its
+  number, the others as dots; click one to switch). It shows with two or more workspaces and fades out while the
+  pill module is open, which shows the same workspaces. The system tray moves left of it.
 - **README**: many more screenshots (calendar, workspaces, tray menu, lock screen and seven Settings pages, in
   light and dark), and a refreshed feature list.
 - **Tabs in Settings**: pages with many settings (Sound, Display, Keyboard, Notifications, Appearance, Wi-Fi,
@@ -143,6 +146,16 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **Tray menus: a submenu opened empty** (for example an update tool's "All", "Packages" or "Flatpak" entries showed
+  only the back row). Quickshell drops an app's menu, submenus included, when nothing holds it any more; opening a
+  submenu moved the only holder into the submenu, so its rows were gone. The top menu is now held while the menu is
+  open.
+- **Popups looked broken while closing**: the island shrank around a popup whose content stayed fully visible, so the
+  shrinking edge cut through the cards (for example the Control Centre's Wi-Fi and media cards). The content now
+  fades out and lifts a little in 90 ms at the start of the close, before the edge reaches it. All popups; with
+  animations off it goes at once.
+- The microphone and recording dots no longer blink on the surface that is hidden (the idle Island while the pill
+  module is open, and the other way round).
 - **Uneven spacing in two kinds of Settings rows with some fonts** (and the failing CI check since R43): an app's
   row on Sound > Apps with the "Play ... on" choice under it, and a Wi-Fi network row with a note under it (an
   enterprise network). The space above followed the font while the space below was fixed, so with fonts such as
@@ -160,6 +173,13 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   (for example `~/Pictures/Wallpapers`) and fills it in.
 
 ### Changed
+- **Lighter microphone and recording dots**: they blink in steps 10 times a second, like the charging bolt and dot
+  since R46, instead of redrawing the Island on every screen refresh for as long as a call or a recording lasts. The
+  blink itself (shared by all four indicators) is now one small component, `StepBlink`.
+- **Smaller battery glyph in the pill module**; the number in it keeps its size (it only shrinks for "100" while
+  charging, so it still fits next to the bolt).
+- Code: the eight island popups share one `PopupViewport` (position, clip, close fade) instead of eight copies;
+  `IslandPopupLayer.qml` went from 550 to about 380 lines. Three unused properties removed.
 - Workspaces in the pill module: the circle behind the focused workspace's number is smaller while the number keeps
   its size, and the number sits exactly in the middle of it (its own ink decides the rounding).
 - Control Centre media card: the artwork, the title and the controls share one centre line and the same space on all

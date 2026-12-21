@@ -161,6 +161,18 @@ PanelWindow {
         }
 
         // =================================
+        // WORKSPACE PILL INPUT
+        // =================================
+
+        Region {
+            id: workspaceMaskRegion
+
+            item: island.workspacePillShown ? island.workspacePillItem : null
+
+            intersection: Intersection.Combine
+        }
+
+        // =================================
         // TRAY MENU INPUT
         // =================================
 
@@ -902,6 +914,7 @@ PanelWindow {
             idleHoverMaskRegion.changed()
             moduleHoverMaskRegion.changed()
             systemTrayMaskRegion.changed()
+            workspaceMaskRegion.changed()
             notificationCentreMaskRegion.changed()
         }
 
@@ -910,6 +923,7 @@ PanelWindow {
             idleHoverMaskRegion.changed()
             moduleHoverMaskRegion.changed()
             systemTrayMaskRegion.changed()
+            workspaceMaskRegion.changed()
             notificationCentreMaskRegion.changed()
         }
 
@@ -918,6 +932,7 @@ PanelWindow {
             Qt.callLater(() => {
                 notificationCentreMaskRegion.changed()
                 systemTrayMaskRegion.changed()
+                workspaceMaskRegion.changed()
             })
         }
 
@@ -927,12 +942,21 @@ PanelWindow {
             })
         }
 
+        // The workspace pill appears or goes; the tray moves with it.
+        function onWorkspacePillShownChanged() {
+            Qt.callLater(() => {
+                workspaceMaskRegion.changed()
+                systemTrayMaskRegion.changed()
+            })
+        }
+
         // Interaction ownership changes.
         function onModuleOpenChanged() {
             Qt.callLater(() => {
                 idleHoverMaskRegion.changed()
                 moduleHoverMaskRegion.changed()
                 systemTrayMaskRegion.changed()
+                workspaceMaskRegion.changed()
                 notificationCentreMaskRegion.changed()
                 bannerMaskRegion.changed()
             })
@@ -943,6 +967,7 @@ PanelWindow {
             Qt.callLater(() => {
                 notificationCentreMaskRegion.changed()
                 systemTrayMaskRegion.changed()
+                workspaceMaskRegion.changed()
                 bannerMaskRegion.changed()
             })
         }
@@ -1201,7 +1226,7 @@ PanelWindow {
             }
 
             // The Island and the bubbles beside it, as the desktop copy shows them.
-            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion]
+            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem]
                 .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
                 .map(item => {
                     const corner = item.mapToItem(null, 0, 0)

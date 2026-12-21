@@ -31,6 +31,7 @@ declared in `shell.qml` override matching tokens.
 | `components/island/IslandMorphController.qml` | Animates the shared surface from its current to its target size/radius; reports completion |
 | `components/island/IslandSurface.qml` | Draws the surface, input region and shadow |
 | `components/island/IslandPopupLayer.qml` | One clipped viewport per popup, inside the island's window |
+| `components/island/PopupViewport.qml` | One popup's clipped area below the module row; fades the content out at the start of a close |
 | `components/island/IslandHoverLayer.qml` | Hover/pointer tracking for the compact bar |
 
 ### Popup lifecycle

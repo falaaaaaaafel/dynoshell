@@ -127,6 +127,10 @@ Item {
     property alias notificationCentreInputRegion:
         notificationCentrePill
 
+    // The workspace pill left of the resting island.
+    readonly property alias workspacePillItem: workspacePill
+    readonly property bool workspacePillShown: workspacePill.enabled
+
     readonly property bool notificationCentreHasNotifications:
         notificationCentrePill.hasNotifications
 
@@ -888,9 +892,12 @@ Item {
         contentHidden: root.bannerShown || banner.visible
 
         expanded: root.idleHovered
-                // Keep Idle hover separate from System Tray.
+                // Keep Idle hover separate from the pill on its left (the
+                // workspaces, or else the System Tray).
                 hoverLeftInset:
-                    systemTrayPill.hasItems
+                    workspacePill.enabled
+                    ? Math.max(0, workspacePill.x + workspacePill.width - idle.x)
+                    : systemTrayPill.hasItems
                     && systemTrayPill.enabled
                     ? Math.max(
                         0,
@@ -912,7 +919,9 @@ Item {
                     )
                     : 0
 
-        tapBlocked: systemTrayPill.pointerHovered || notificationCentrePill.pointerHovered
+        tapBlocked: systemTrayPill.pointerHovered
+            || notificationCentrePill.pointerHovered
+            || workspacePill.pointerHovered
 
         // Exact transparent container geometry.
         width: root.idleHitWidth
@@ -940,6 +949,27 @@ Item {
     }
 
     // =================================
+    // WORKSPACE PILL
+    // =================================
+
+    WorkspacePill {
+        id: workspacePill
+
+        settings: root.settings
+        moduleOpen: root.moduleOpen
+        systemTrayReady: root.systemTrayReady
+
+        items: root.workspaceItems
+        shown: root.workspacesShown
+
+        // Directly left of Idle; the System Tray goes left of it.
+        x: surface.x - root.settings.systemTrayGap - width
+        y: surface.y
+
+        onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
+    }
+
+    // =================================
     // SYSTEM TRAY PILL
     // =================================
 
@@ -953,9 +983,10 @@ Item {
 
         systemTrayReady: root.systemTrayReady
 
-        // Follow the actual rendered Idle surface.
+        // Follow the actual rendered Idle surface, left of the workspace
+        // pill when that is shown.
         x:
-            surface.x
+            (workspacePill.enabled ? workspacePill.x : surface.x)
             - root.settings.systemTrayGap
             - width
 

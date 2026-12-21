@@ -1,6 +1,8 @@
 import QtQuick
 import "../popup"
 
+// The island's popups, each in its own PopupViewport: the part of the
+// growing or shrinking island surface below the module row.
 Item {
     id: root
 
@@ -9,11 +11,13 @@ Item {
     required property var controller
     required property var surfaceItem
 
+    readonly property var settings: controller.settings
+
     readonly property bool wifiPasswordDialogOpen:
         controlCentreContent.wifiPasswordDialogOpen
 
     readonly property real controlCentreContentTargetHeight:
-    controlCentreContent.targetHeight
+        controlCentreContent.targetHeight
 
     // The notification centre is as tall as its list (up to a maximum).
     readonly property real notificationsContentHeight:
@@ -21,8 +25,6 @@ Item {
 
     readonly property real notificationsMaximumHeight:
         notificationsContent.maximumHeight
-
-    readonly property alias notificationsPopupItem: notificationsContent
 
     function requestSpotlightFocus() {
         if (
@@ -36,508 +38,339 @@ Item {
     }
 
     // =================================
-    // SYSTEM DASHBOARD VIEWPORT
+    // SYSTEM DASHBOARD
     // =================================
 
-    Item {
+    PopupViewport {
         id: dashboardViewport
 
-        // Clipping boundary follows the actual Island surface.
+        open: controller.dashboardPopupOpen
+        closing: controller.dashboardClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.dashboardPopupGap
+        bottomInset: controller.dashboardPopupSideInset
+
+        // As wide as the surface; the popup is centred in it.
         width: surfaceItem.width
-        x: surfaceItem.x
-
-        y:
-            controller.settings.moduleHeight
-            + controller.settings.dashboardPopupGap
-
-       height: Math.max(
-            0,
-            surfaceItem.height
-            - y
-            - controller.dashboardPopupSideInset
-        )
-
-        clip: true
         z: 8
 
-        visible:
-            controller.moduleOpen
-            && (
-                controller.dashboardPopupOpen
-                || controller.dashboardClosing
-            )
-            && !controller.spotlightPopupOpen
-            && !controller.calendarPopupOpen
-            && !controller.weatherPopupOpen
-            && !controller.powerPopupOpen
-            && !controller.inputPopupOpen
-            && !controller.controlCentrePopupOpen
+        visible: controller.moduleOpen && shown
+            && !(controller.spotlightPopupOpen || controller.calendarPopupOpen
+                || controller.weatherPopupOpen || controller.powerPopupOpen
+                || controller.inputPopupOpen || controller.controlCentrePopupOpen)
 
-        enabled:
-            controller.dashboardPopupOpen
-            && height >= controller.settings.dashboardPopupHeight - 1
+        enabled: open && height >= root.settings.dashboardPopupHeight - 1
 
         SystemDashboardPopup {
             id: dashboardContent
 
-            settings: controller.settings
+            settings: root.settings
 
             systemInfo: controller.systemInfoManager
-
             powerManager: controller.powerManager
             systemActionsManager: controller.systemActionsManager
 
-            sharedSurfaceParentRadius:
-                surfaceItem.radius
+            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceSideInset: controller.dashboardPopupHorizontalInset
 
-            sharedSurfaceSideInset:
-                controller.dashboardPopupHorizontalInset
+            active: controller.dashboardPopupOpen
 
-            active:
-                controller.dashboardPopupOpen
-
-            // Keep natural popup geometry.
             width: controller.dashboardPopupViewportWidth
-            height: controller.settings.dashboardPopupHeight
+            height: root.settings.dashboardPopupHeight
 
-            // Center inside the current surface boundary.
             x: (dashboardViewport.width - width) / 2
-
             y: 0
 
-            onSpotlightRequested:
-                controller.moduleRequested("spotlight")
-            
-            onSettingsRequested:
-                controller.moduleRequested("settings")
+            onSpotlightRequested: controller.moduleRequested("spotlight")
+            onSettingsRequested: controller.moduleRequested("settings")
         }
     }
 
     // =================================
-    // SPOTLIGHT VIEWPORT
+    // SPOTLIGHT
     // =================================
 
-    Item {
+    PopupViewport {
         id: spotlightViewport
 
+        open: controller.spotlightPopupOpen
+        closing: controller.spotlightClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.spotlightPopupGap
+        bottomInset: controller.spotlightPopupSideInset
+
         width: surfaceItem.width
-        x: surfaceItem.x
-
-        y:
-            controller.settings.moduleHeight
-            + controller.settings.spotlightPopupGap
-
-        height: Math.max(
-            0,
-            surfaceItem.height
-            - y
-            - controller.spotlightPopupSideInset
-        )
-
-        clip: true
         z: 9
 
-        visible:
-            controller.moduleOpen
-            && (
-                controller.spotlightPopupOpen
-                || controller.spotlightClosing
-            )
-            && !controller.dashboardPopupOpen
-            && !controller.calendarPopupOpen
-            && !controller.weatherPopupOpen
-            && !controller.powerPopupOpen
-            && !controller.inputPopupOpen
-            && !controller.controlCentrePopupOpen
+        visible: controller.moduleOpen && shown
+            && !(controller.dashboardPopupOpen || controller.calendarPopupOpen
+                || controller.weatherPopupOpen || controller.powerPopupOpen
+                || controller.inputPopupOpen || controller.controlCentrePopupOpen)
 
-        enabled: controller.spotlightPopupOpen
+        enabled: open
 
         SpotlightPopup {
             id: spotlightContent
 
-            settings: controller.settings
+            settings: root.settings
             commandManager: controller.commandManager
             applicationManager: controller.applicationManager
 
-            sharedSurfaceParentRadius:
-                surfaceItem.radius
+            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceSideInset: controller.spotlightPopupHorizontalInset
 
-            sharedSurfaceSideInset:
-                controller.spotlightPopupHorizontalInset
-
-            active:
-                controller.spotlightPopupOpen
+            active: controller.spotlightPopupOpen
 
             width: controller.spotlightPopupViewportWidth
-
-            height:
-                controller.settings.spotlightPopupHeight
+            height: root.settings.spotlightPopupHeight
 
             x: (spotlightViewport.width - width) / 2
-
             y: 0
 
-            onCloseRequested:
-                controller.moduleRequested("spotlight")
+            onCloseRequested: controller.moduleRequested("spotlight")
         }
 
         onEnabledChanged: {
-
             if (!enabled || !controller.spotlightPopupOpen)
                 return
 
             Qt.callLater(() => {
-
-                if (
-                    enabled
-                    && controller.spotlightPopupOpen
-                ) {
+                if (enabled && controller.spotlightPopupOpen)
                     spotlightContent.requestSearchFocus()
-                }
             })
         }
     }
-    
+
     // =================================
-    // CALENDAR VIEWPORT
+    // CALENDAR
     // =================================
 
-    Item {
+    PopupViewport {
         id: calendarViewport
 
-        // Center calendar inside the shared surfaceItem.
+        open: controller.calendarPopupOpen
+        closing: controller.calendarClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.calendarPopupGap
+        bottomInset: controller.calendarPopupSideInset
+
         width: controller.calendarViewportWidth
-               
-        x: surfaceItem.x + (surfaceItem.width - width) / 2
-
-        // Position directly below Pill Module.
-        y: controller.settings.moduleHeight
-           + controller.settings.calendarPopupGap
-
-        // Reveal calendar as the surface expands.
-        height: Math.max(
-            0,
-            surfaceItem.height
-                - y
-                - controller.calendarPopupSideInset
-        )
-
-        clip: true
         z: 3
 
-        visible:
-            controller.moduleOpen
-            && (
-                controller.calendarPopupOpen
-                || controller.calendarClosing
-            )
-            && !controller.weatherPopupOpen
-            && !controller.powerPopupOpen
-            && !controller.inputPopupOpen
+        visible: controller.moduleOpen && shown
+            && !(controller.weatherPopupOpen || controller.powerPopupOpen
+                || controller.inputPopupOpen)
 
-        enabled:
-            controller.calendarPopupOpen
-            && height >= controller.settings.calendarPopupHeight - 1
+        enabled: open && height >= root.settings.calendarPopupHeight - 1
 
         CalendarPopup {
-            id: calendarContent
-
-            settings: controller.settings
+            settings: root.settings
             timeDate: controller.timeDateManager || null
 
-            active: controller.calendarPopupOpen   
+            active: controller.calendarPopupOpen
 
-    sharedSurfaceParentRadius: surfaceItem.radius
-
-    sharedSurfaceSideInset:
-        controller.calendarPopupHorizontalInset
+            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceSideInset: controller.calendarPopupHorizontalInset
 
             width: calendarViewport.width
-            height: controller.settings.calendarPopupHeight
-
-            x: 0
-            y: 0
+            height: root.settings.calendarPopupHeight
         }
     }
 
-
     // =================================
-    // WEATHER VIEWPORT
+    // WEATHER
     // =================================
 
-    Item {
+    PopupViewport {
         id: weatherViewport
 
-        // Weather popup width.
+        open: controller.weatherPopupOpen
+        closing: controller.weatherClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.weatherPopupGap
+        bottomInset: controller.weatherPopupSideInset
+
         width: controller.weatherPopupViewportWidth
-        // Center inside the shared surfaceItem.
-        x: surfaceItem.x + (surfaceItem.width - width) / 2
-
-        // Position directly below Pill Module.
-        y: controller.settings.moduleHeight
-           + controller.settings.weatherPopupGap
-
-        // Reveal according to surface height.
-        height: Math.max(
-            0,
-            surfaceItem.height
-                - y
-                - controller.weatherPopupSideInset
-        )
-
-        clip: true
         z: 4
 
-        visible:
-    controller.moduleOpen
-    && (
-        controller.weatherPopupOpen
-        || controller.weatherClosing
-    )
-    && !controller.calendarPopupOpen
-    && !controller.powerPopupOpen
-    && !controller.inputPopupOpen
+        visible: controller.moduleOpen && shown
+            && !(controller.calendarPopupOpen || controller.powerPopupOpen
+                || controller.inputPopupOpen)
 
-        enabled:
-            controller.weatherPopupOpen
-            && height >= controller.settings.weatherPopupHeight - 1
+        enabled: open && height >= root.settings.weatherPopupHeight - 1
 
-        // Actual weather component.
         WeatherPopup {
-            id: weatherContent
-
-            settings: controller.settings
+            settings: root.settings
             manager: controller.weatherManager
 
-            sharedSurfaceParentRadius: surfaceItem.radius
-
-            sharedSurfaceSideInset:
-                controller.weatherPopupHorizontalInset
+            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceSideInset: controller.weatherPopupHorizontalInset
 
             // Fetch weather only when opened.
             active: controller.weatherPopupOpen
 
             width: weatherViewport.width
-            height: controller.settings.weatherPopupHeight
-
-            x: 0
-            y: 0
+            height: root.settings.weatherPopupHeight
         }
     }
 
     // =================================
-    // POWER MANAGEMENT VIEWPORT
+    // POWER MANAGEMENT
     // =================================
 
-    Item {
+    PopupViewport {
         id: powerViewport
 
+        open: controller.powerPopupOpen
+        closing: controller.powerClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.powerPopupGap
+        bottomInset: controller.powerPopupSideInset
+
         width: controller.powerPopupViewportWidth
-
-        x: surfaceItem.x + (surfaceItem.width - width) / 2
-
-        y: controller.settings.moduleHeight
-        + controller.settings.powerPopupGap
-
-        height: Math.max(
-            0,
-            surfaceItem.height
-                - y
-                - controller.powerPopupSideInset
-        )
-
-        clip: true
         z: 5
 
-        visible:
-            controller.moduleOpen
-            && (
-                controller.powerPopupOpen
-                || controller.powerClosing
-            )
-            && !controller.calendarPopupOpen
-            && !controller.weatherPopupOpen
-            && !controller.inputPopupOpen
+        visible: controller.moduleOpen && shown
+            && !(controller.calendarPopupOpen || controller.weatherPopupOpen
+                || controller.inputPopupOpen)
 
-        enabled:
-            controller.powerPopupOpen
-            && height >= controller.settings.powerPopupHeight - 1
+        enabled: open && height >= root.settings.powerPopupHeight - 1
 
         PowerPopup {
-            id: powerContent
+            settings: root.settings
+            powerManager: controller.powerManager
 
-            settings: controller.settings
-
-            sharedSurfaceParentRadius: surfaceItem.radius
+            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceSideInset: controller.powerPopupHorizontalInset
 
             active: controller.powerPopupOpen
 
-            sharedSurfaceSideInset:
-                controller.powerPopupHorizontalInset
-
-            powerManager: controller.powerManager
-
             width: powerViewport.width
-            height: controller.settings.powerPopupHeight
-
-            x: 0
-            y: 0
+            height: root.settings.powerPopupHeight
         }
     }
 
     // =================================
-    // INPUT & KEYBOARD VIEWPORT
+    // INPUT & KEYBOARD
     // =================================
 
-    Item {
+    PopupViewport {
         id: inputViewport
 
+        open: controller.inputPopupOpen
+        closing: controller.inputClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.inputPopupGap
+        bottomInset: controller.inputPopupSideInset
+
         width: controller.inputPopupViewportWidth
-
-        x: surfaceItem.x + (surfaceItem.width - width) / 2
-
-        y: controller.settings.moduleHeight
-        + controller.settings.inputPopupGap
-
-        height: Math.max(
-            0,
-            surfaceItem.height
-                - y
-                - controller.inputPopupSideInset
-        )
-
-        clip: true
         z: 6
 
-        visible:
-            controller.moduleOpen
-            && (
-                controller.inputPopupOpen
-                || controller.inputClosing
-            )
-            && !controller.calendarPopupOpen
-            && !controller.weatherPopupOpen
-            && !controller.powerPopupOpen
-            && !controller.controlCentrePopupOpen
+        visible: controller.moduleOpen && shown
+            && !(controller.calendarPopupOpen || controller.weatherPopupOpen
+                || controller.powerPopupOpen || controller.controlCentrePopupOpen)
 
-        enabled:
-            controller.inputPopupOpen
-            && height >= controller.settings.inputPopupHeight - 1
+        enabled: open && height >= root.settings.inputPopupHeight - 1
 
         InputPopup {
-            id: inputContent
-
-            settings: controller.settings
-
-            sharedSurfaceParentRadius: surfaceItem.radius
-
+            settings: root.settings
             inputManager: controller.inputManager
 
-            sharedSurfaceSideInset:
-                controller.inputPopupHorizontalInset
+            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceSideInset: controller.inputPopupHorizontalInset
 
             active: controller.inputPopupOpen
 
             width: inputViewport.width
-            height: controller.settings.inputPopupHeight
-
-            x: 0
-            y: 0
+            height: root.settings.inputPopupHeight
         }
     }
 
-
     // =================================
-    // CONTROL CENTRE VIEWPORT
+    // CONTROL CENTRE
     // =================================
 
-    Item {
+    PopupViewport {
         id: controlCentreViewport
 
+        open: controller.controlCentrePopupOpen
+        closing: controller.controlCentreClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.controlCentreGap
+        bottomInset: root.settings.controlCentreOuterInset
+
         width: controller.controlCentreViewportWidth
-
-        x: surfaceItem.x + (surfaceItem.width - width) / 2
-
-        y: controller.settings.moduleHeight
-            + controller.settings.controlCentreGap
-
-        height: Math.max(
-            0,
-            surfaceItem.height
-                - y
-                - controller.settings.controlCentreOuterInset
-        )
-
-        clip: true
         z: 7
 
-        visible:
-            controller.moduleOpen
-            && (
-                controller.controlCentrePopupOpen
-                || controller.controlCentreClosing
-            )
-            && !controller.calendarPopupOpen
-            && !controller.weatherPopupOpen
-            && !controller.powerPopupOpen
-            && !controller.inputPopupOpen
+        visible: controller.moduleOpen && shown
+            && !(controller.calendarPopupOpen || controller.weatherPopupOpen
+                || controller.powerPopupOpen || controller.inputPopupOpen)
 
-        enabled: controller.controlCentrePopupOpen
+        enabled: open
 
         ControlCentrePopup {
             id: controlCentreContent
 
-            settings: controller.settings
-
-            sharedSurfaceRadius: surfaceItem.radius
-
+            settings: root.settings
             manager: controller.controlCentreService
 
-            active: controller.controlCentrePopupOpen
+            sharedSurfaceRadius: root.surfaceItem.radius
 
+            active: controller.controlCentrePopupOpen
         }
     }
 
     // =================================
-    // NOTIFICATION CENTRE VIEWPORT
+    // NOTIFICATION CENTRE
     // =================================
 
-    Item {
+    PopupViewport {
         id: notificationsViewport
 
+        open: controller.notificationsPopupOpen
+        closing: controller.notificationsClosing
+        motion: root.settings.motion.global
+
+        surfaceItem: root.surfaceItem
+        moduleHeight: root.settings.moduleHeight
+        gap: root.settings.notificationsPopupGap
+        bottomInset: root.settings.notificationsPopupOuterInset
+
         width: controller.notificationsViewportWidth
-
-        x: surfaceItem.x + (surfaceItem.width - width) / 2
-
-        y: controller.settings.moduleHeight
-            + controller.settings.notificationsPopupGap
-
-        height: Math.max(
-            0,
-            surfaceItem.height
-                - y
-                - controller.settings.notificationsPopupOuterInset
-        )
-
-        clip: true
         z: 10
 
-        visible:
-            controller.moduleOpen
-            && (
-                controller.notificationsPopupOpen
-                || controller.notificationsClosing
-            )
+        visible: controller.moduleOpen && shown
 
-        enabled: controller.notificationsPopupOpen
+        enabled: open
 
         NotificationsPopup {
             id: notificationsContent
 
-            settings: controller.settings
+            settings: root.settings
             manager: controller.notificationManager
 
-            sharedSurfaceParentRadius: surfaceItem.radius
+            sharedSurfaceParentRadius: root.surfaceItem.radius
             sharedSurfaceSideInset: controller.notificationsPopupHorizontalInset
 
             active: controller.notificationsPopupOpen
