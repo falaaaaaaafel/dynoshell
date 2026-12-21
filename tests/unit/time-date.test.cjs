@@ -91,4 +91,18 @@ check(() => assert.equal(m.differenceLabel(420, 420), 'Same time'));
     check(() => assert.equal(m.dayLabel(now, m.zoneDate(now, local)), 'Today'));
 }
 
+// selected-day title: only the neighbouring days get a word (R55: any later
+// day used to read "Tomorrow")
+{
+    const now = new Date(2026, 11, 18, 10, 30);
+    check(() => assert.equal(m.nearDayLabel(now, new Date(2026, 11, 18, 0, 0)), 'Today'));
+    check(() => assert.equal(m.nearDayLabel(now, new Date(2026, 11, 19, 23, 59)), 'Tomorrow'));
+    check(() => assert.equal(m.nearDayLabel(now, new Date(2026, 11, 17, 1, 0)), 'Yesterday'));
+    check(() => assert.equal(m.nearDayLabel(now, new Date(2026, 11, 21)), ''));
+    check(() => assert.equal(m.nearDayLabel(now, new Date(2026, 11, 15)), ''));
+    check(() => assert.equal(m.nearDayLabel(new Date(2026, 11, 31, 22), new Date(2027, 0, 1)), 'Tomorrow'));
+    check(() => assert.equal(m.dayDifference(now, new Date(2027, 0, 18)), 31));
+    check(() => assert.equal(m.dayDifference(new Date(2026, 2, 28), new Date(2026, 2, 30)), 2));
+}
+
 console.log(`ok   time-date: ${cases} cases`);

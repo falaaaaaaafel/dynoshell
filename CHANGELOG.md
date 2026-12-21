@@ -275,6 +275,8 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **Calendar day title** (R55). Picking a day further ahead read "Tomorrow, 25 December"; only the day after today
+  says Tomorrow now (and only the day before says Yesterday).
 - **Whole-shell bug audit** (R53), each with a test:
   - **Display**: a change that asks "Keep these settings?" is stored only after **Keep**; Revert or the time running
     out no longer leaves it in the saved file. Your own `monitors.lua` lines are read again after a reload.
