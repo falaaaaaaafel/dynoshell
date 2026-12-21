@@ -768,10 +768,13 @@ PREFS_PROPS
         return box
     }
 
+    // Lays out positioners innermost first, as Qt's polish pass ends up doing:
+    // a parent laid out before its children keeps their old sizes (a row whose
+    // description wraps to a second line with some fonts stayed 10 px short).
     function forceLayouts(item) {
         if (!item) return
-        if (item.forceLayout !== undefined) item.forceLayout()
         for (const c of item.children) stage.forceLayouts(c)
+        if (item.forceLayout !== undefined) item.forceLayout()
     }
 
     function rowInsets(row) {
@@ -842,7 +845,7 @@ PREFS_PROPS
     property var workRow: null
 
     readonly property var scenarios: [
-        { name: "R42: on every page, every row in a card has the same air above and below its content", settle: 3000, run: () => {
+        { name: "R42: on every page, every row in a card has the same air above and below its content", run: () => {
             const uneven = []
             let count = 0
             for (const id of stage.pageIdsAll) {
