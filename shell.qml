@@ -662,6 +662,19 @@ PanelWindow {
             || (panel.activePopup === "calendar-clock" && appSettings.calendarWorldClockZones.length > 0)
     }
 
+    // Calendar reminders (R55): <config>/reminders.json, one timer to the
+    // next alert, shown as normal notifications.
+    ReminderManager {
+        id: reminderBackend
+
+        configDirectory: panel.configDirectory
+
+        // Only once the config directory exists (see configPrepare).
+        ready: preferencesFile.path !== ""
+        locked: lockScreenManager.active
+        clockFormat: appSettings.clockFormat
+    }
+
     // Off by default; while off no window, picture or timer exists.
     WallpaperManager {
         id: wallpaperBackend
@@ -812,6 +825,7 @@ PanelWindow {
         inputManager: inputService
         weatherManager: weatherBackend
         timeDateManager: timeDateBackend
+        reminderManager: reminderBackend
         controlCentreService: controlCentreManager
 
         panelWindow: panel
