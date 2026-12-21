@@ -5,6 +5,8 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **README**: many more screenshots (calendar, workspaces, tray menu, lock screen and seven Settings pages, in
+  light and dark), and a refreshed feature list.
 - **Tabs in Settings**: pages with many settings (Sound, Display, Keyboard, Notifications, Appearance, Wi-Fi,
   Mouse & Touchpad, Wallpaper, Date & Time, Power) have tabs under the title. Search opens the right tab, each page
   remembers its tab, and Ctrl+1 to Ctrl+9 switch tabs.
@@ -141,6 +143,10 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **Uneven spacing in two kinds of Settings rows with some fonts** (and the failing CI check since R43): an app's
+  row on Sound > Apps with the "Play ... on" choice under it, and a Wi-Fi network row with a note under it (an
+  enterprise network). The space above followed the font while the space below was fixed, so with fonts such as
+  DejaVu Sans the row had 9 px above and 7 px below. The space below now matches the space above with any font.
 - **About 12 % CPU while the charger is plugged in**: the charging bolt or dot next to the Island's clock blinked
   with a smooth fade that redrew the Island on every screen refresh (60 times a second), for as long as the charger
   was in. It now blinks the same way, drawn in steps 10 times a second, so it costs about a sixth.

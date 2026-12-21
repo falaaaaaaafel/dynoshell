@@ -90,3 +90,25 @@ state machine, not a substitute for running the shell.
     `pkill -f "qs -c dynoshell"`, then
     `hyprctl --instance 0 eval 'hl.exec_cmd("qs -c dynoshell --no-duplicate")'`, go back: the lock screen is
     shown again and the password unlocks.
+
+## Fonts
+
+DynoShell draws its text in the system's default `sans-serif` font, so the same page has slightly different text
+heights on different computers. The Settings test checks that every row in a card has the same air above and below
+its content, and rows must stay even with any font. CI (Ubuntu 24.04) has only `fonts-dejavu-core`; a computer with
+another default font (for example Inter or Noto Sans) can pass where CI fails. To run a test with CI's fonts, write a
+fontconfig file that lists only the DejaVu folder and point `FONTCONFIG_FILE` at it:
+
+```xml
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts/truetype/dejavu</dir>
+  <cachedir>/tmp/fc-dejavu-cache</cachedir>
+</fontconfig>
+```
+
+```sh
+FONTCONFIG_FILE=/path/to/that/fonts.conf python3 -I tests/harness/settings_window_test.py --python <python-with-PySide6>
+```
+

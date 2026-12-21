@@ -44,6 +44,13 @@ been run on a live desktop.</sub>
 - **Workspaces and privacy dots** (after 0.4.0). The open pill shows every workspace that holds a window (the
   focused one as its number, the others as dots), and the island briefly becomes a numbered circle when you switch.
   A slowly blinking red dot means an app is using a microphone; an orange one means DynoShell is recording the screen.
+- **Your wallpaper, drawn by DynoShell** (after 0.4.0, off by default): a picture per display or one for all,
+  a folder of pictures as thumbnails, fill / fit / tile, dimming, a slideshow, and a **parallax** effect: the picture
+  slides a little when you switch workspace. Another wallpaper program running at the same time is detected and can be
+  stopped from Settings.
+- **Rich Date & Time and Power pages** (after 0.4.0): 12/24-hour clock with seconds, nine date styles, week numbers,
+  world clocks under the calendar, time zone and automatic time; battery details and other devices' batteries,
+  automatic Power saver on battery, low and full battery notices, and lock / screens off / sleep when idle.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
 - **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes, motion and shadows, and a reduced-motion mode.
@@ -51,20 +58,26 @@ been run on a live desktop.</sub>
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
   The Settings window uses GNOME-style rounded cards; Ctrl+F searches, Ctrl+Page Down / Ctrl+Page Up change page.
-  Long choices are dropdowns, advanced settings fold away, keyboard layouts are reordered by dragging, and Sound &
-  Display picks the output and input device and sets the microphone and each app's volume.
+  Long choices are dropdowns, advanced settings fold away, keyboard layouts are reordered by dragging, and long
+  pages have tabs. Sound picks the output and input device and sets each app's volume (and fixes the "Dummy Output"
+  problem in one click); Display arranges your monitors and sets resolution, refresh rate, scale and night light.
 - **Light on resources.** No permanent polling: volume follows `pactl subscribe`, brightness is polled slowly and only
-  when a backlight exists, and timers and processes stop when nothing needs them.
+  when a backlight exists, workspace changes and idle times come from Hyprland's own events, and timers and processes
+  stop when nothing needs them. On battery and idle the shell itself used about 0.2 % CPU in the owner's measurement.
 - **A careful installer.** Interactive or `--yes`, with `--dry-run`, backups, and an uninstaller that lists what it
   leaves behind. Nothing outside DynoShell's own directories changes unless you opt in.
 
 ## Gallery
 
+The screenshots follow your light or dark mode on GitHub.
+
 <table>
   <tr>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings-light.png" alt="Settings window"></picture><br><sub>Settings</sub></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png"><img src="docs/images/settings-light.png" alt="Settings window, Appearance page with the accent themes"></picture><br><sub>Settings: over 60 accent themes in eight families</sub></td>
   </tr>
 </table>
+
+### Popups
 
 <table>
   <tr>
@@ -72,12 +85,38 @@ been run on a live desktop.</sub>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/notifications-dark.png"><img src="docs/images/notifications-light.png" alt="Notification centre"></picture><br><sub>Notification centre</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/weather-dark.png"><img src="docs/images/weather-light.png" alt="Weather popup"></picture><br><sub>Weather</sub></td>
   </tr>
+  <tr>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png"><img src="docs/images/calendar-light.png" alt="Calendar with world clocks"></picture><br><sub>Calendar with week numbers and world clocks</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tray-menu-dark.png"><img src="docs/images/tray-menu-light.png" alt="Tray menu in the shell style"></picture><br><sub>Tray menus in the shell style</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/workspaces-dark.png"><img src="docs/images/workspaces-light.png" alt="Workspaces in the pill and the workspace badge"></picture><br><sub>Workspaces and the switch badge</sub></td>
+  </tr>
+</table>
+
+### Lock screen
+
+<p align="center"><img src="docs/images/lock-screen.png" alt="Lock screen: large clock, now playing, picture and password field over a blurred desktop" width="80%"></p>
+
+### Settings
+
+<table>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-wallpaper-dark.png"><img src="docs/images/settings-wallpaper-light.png" alt="Wallpaper page, Parallax tab"></picture><br><sub>Wallpaper, with parallax on workspace switch</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-datetime-dark.png"><img src="docs/images/settings-datetime-light.png" alt="Date and Time page, World clocks tab"></picture><br><sub>Date & Time: world clocks</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-power-dark.png"><img src="docs/images/settings-power-light.png" alt="Power page, Battery tab"></picture><br><sub>Power: battery, power mode, notices, idle</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-sound-dark.png"><img src="docs/images/settings-sound-light.png" alt="Sound page"></picture><br><sub>Sound: devices, ports, balance, apps</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-display-dark.png"><img src="docs/images/settings-display-light.png" alt="Display page with the monitor arrangement"></picture><br><sub>Display: arrangement, resolution, night light</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-keyboard-dark.png"><img src="docs/images/settings-keyboard-light.png" alt="Keyboard page with the layout picture"></picture><br><sub>Keyboard: layouts, input methods, languages</sub></td>
+  </tr>
 </table>
 
 ## Status
 
-`0.4.0` is the first **stable** release. It is verified by 56 automated checks (CI runs them all, with none
-skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
+`0.4.0` is the first **stable** release. The features marked *after 0.4.0* are on `main` and not in a release yet.
+Everything is verified by 81 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
 stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,
 and a sandboxed installer test. The release is tagged only after the owner's run of the
 [live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner) on a real Hyprland session.
@@ -304,6 +343,10 @@ scripts/run-tests.sh
 Runs the static validator, the Node unit tests, a syntax check of every shell script and (when PySide6 is
 available) the headless harness. It does **not** start Quickshell: see [docs/TESTING.md](docs/TESTING.md)
 for what is and is not covered.
+
+CI runs with only the DejaVu fonts installed, while DynoShell uses your system's default sans-serif font. To check
+the layout with CI's fonts on your own computer, point fontconfig at a config that lists only DejaVu (see
+[docs/TESTING.md](docs/TESTING.md#fonts)).
 
 ## Known limitations
 

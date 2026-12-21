@@ -60,6 +60,12 @@ Item {
     readonly property var colors: settings.popupColors.common
 
     width: parent ? parent.width : 360
+    // The air below the content (its tallest part is centred), for a row
+    // that stacks the dropdown under something else.
+    readonly property real bottomAir:
+        (height - Math.max(field.height, textColumn.implicitHeight,
+                           iconTile.visible ? iconTile.height : 0)) / 2
+
     implicitHeight: Math.max(48, textColumn.implicitHeight + 16)
     height: implicitHeight
 

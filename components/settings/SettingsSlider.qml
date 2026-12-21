@@ -26,6 +26,13 @@ Item {
     readonly property real topInset: 6
     readonly property real bottomInset: 3
 
+    // The air above the content as drawn: the title's line box, whose height
+    // depends on the font, or the icon tile if that is higher. A row that puts
+    // something under the slider gives it the same air below.
+    readonly property real topAir:
+        Math.min(controls.y + titleLine.y + titleText.y,
+                 iconTile.visible ? iconTile.y : Infinity)
+
     implicitHeight: Math.max(controls.implicitHeight + topInset + bottomInset,
                              iconTile.visible ? iconTile.height + 16 : 0)
     height: implicitHeight
@@ -94,10 +101,14 @@ Item {
         spacing: 4
 
         Item {
+            id: titleLine
+
             width: parent.width
             height: 20
 
             Text {
+                id: titleText
+
                 textFormat: Text.PlainText
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter

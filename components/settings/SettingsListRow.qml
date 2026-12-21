@@ -41,8 +41,16 @@ Item {
         return count > 0 ? total + extraColumn.spacing * (count - 1) : 0
     }
 
-    // 8 px of air under the content, as above it and in every other row.
-    implicitHeight: head.height + extraHeight + (extraHeight > 0 ? 8 : 0)
+    // The air above the line's content: its parts are centred in the line,
+    // and how tall the text is depends on the font (DynoShell uses the
+    // system's sans-serif font). The content shown under the line gets the
+    // same air below it, so the row stays even with any font.
+    readonly property real headAir:
+        Math.min(textColumn.y,
+                 meter.visible ? meter.y : Infinity,
+                 buttons.implicitHeight > 0 ? buttons.y : Infinity)
+
+    implicitHeight: head.height + extraHeight + (extraHeight > 0 ? Math.max(8, headAir) : 0)
     height: implicitHeight
 
     Item {
