@@ -9,7 +9,7 @@ notification centre and a full Settings app, with light and dark themes and an a
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.4.0-brightgreen)
+![Version](https://img.shields.io/badge/version-1.0.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -43,42 +43,49 @@ been run on a live desktop.</sub>
 - **A macOS-style lock screen** (on by default, can be turned off): a large clock, your picture, a password field and
   now-playing over a blurred copy of the desktop. While locked the island turns into a round pill with a padlock;
   the shackle snaps shut on lock and pops open on unlock. See [Lock screen](#lock-screen).
-- **Workspaces and privacy dots** (after 0.4.0). A small pill left of the island shows every workspace that holds a
+- **Reminders and world clocks in the Calendar** (new in 1.0). Add a reminder with the + button: a title, notes, a
+  time or all day, repeat, an early alert and a colour. At its time a notification appears with **Snooze 10 min** and
+  **Done**; reminders missed while the computer was off are shown once at the next start. Days with reminders get
+  coloured dots. World clocks are small analog faces (light by day, dark by night) whose hands move with a red second
+  hand, using one timer only while the Calendar is open.
+- **Polished popups** (new in 1.0). Every popup was checked in light and dark at two scales: clearer empty and error
+  states, no text below 11 px, compact Wi-Fi and Bluetooth tiles, and popups that fit their content.
+- **Workspaces and privacy dots** (new in 1.0). A small pill left of the island shows every workspace that holds a
   window (the focused one as its number, the others as dots; click one to switch); the open pill shows them too, and
   the island briefly becomes a numbered circle when you switch.
   A slowly blinking red dot means an app is using a microphone; an orange one means DynoShell is recording the screen.
-- **Your wallpaper, drawn by DynoShell** (after 0.4.0, off by default): a picture per display or one for all,
+- **Your wallpaper, drawn by DynoShell** (new in 1.0, off by default): a picture per display or one for all,
   a folder of pictures as thumbnails, fill / fit / tile, dimming, a slideshow, and a **parallax** effect: the picture
   slides a little when you switch workspace. Another wallpaper program running at the same time is detected and can be
   stopped from Settings.
-- **Rich Mouse & Touchpad page** (after 0.4.0): five tabs with pictures that act each change out once. Give each
+- **Rich Mouse & Touchpad page** (new in 1.0): five tabs with pictures that act each change out once. Give each
   mouse or touchpad its own speed and scrolling; touchpad **gestures** (swipe for workspaces, swipe up or down for the
   Control Centre, Spotlight or the dashboard, pinch to zoom; all off until chosen) with fine-tuning; drag lock and
   three-finger drag; **cursor size and theme** with a picture of each installed theme's arrow, hide while typing or
   when still, and **Find my cursor**; and a **test area** that lights the mouse buttons, checks double-clicks and
   measures scrolling.
-- **Rich Connections pages** (after 0.4.0): Wi-Fi, Bluetooth, Network and VPN each open with a status card (the
+- **Rich Connections pages** (new in 1.0): Wi-Fi, Bluetooth, Network and VPN each open with a status card (the
   network in use and its signal, connected devices and battery, online or offline, the active VPN). Sort Wi-Fi A to Z
   and hide weak networks; hide nameless Bluetooth devices, set how long this computer stays visible and whether others
   may ask to pair; switch NetworkManager's internet check; see and remove every saved connection; import a VPN file
   found in Downloads in one click.
-- **Rich Date & Time and Power pages** (after 0.4.0): 12/24-hour clock with seconds, nine date styles, week numbers,
+- **Rich Date & Time and Power pages** (new in 1.0): 12/24-hour clock with seconds, nine date styles, week numbers,
   world clocks under the calendar, time zone and automatic time; battery details and other devices' batteries,
   automatic Power saver on battery, low and full battery notices, and lock / screens off / sleep when idle.
-- **Accessibility and window management** (after 0.4.0): screen zoom with a shortcut, larger and bold text in
+- **Accessibility and window management** (new in 1.0): screen zoom with a shortcut, larger and bold text in
   Settings, colour filters for colour blindness, greyscale and invert, the Island flashing for notifications, key
   repeat and reduced motion on one page. A Windows page sets gaps, borders, corners, blur, dim, the tiling layout,
   window rules in plain words and window animations; only what you change is sent, and "Use my config" hands it back.
-- **Keyboard practice** (after 0.4.0): remap Caps Lock, Alt, Super and Ctrl with built-in options, a key tester, a
+- **Keyboard practice** (new in 1.0): remap Caps Lock, Alt, Super and Ctrl with built-in options, a key tester, a
   typing speed test with your last 20 results as a chart, and a cheat sheet of every shortcut you can filter by
   holding a modifier. Every Settings page opens with a small picture that plays once when you change something.
-- **Updates in one click** (after 0.4.0): Settings > Updates checks once a day (never on a metered connection),
+- **Updates in one click** (new in 1.0): Settings > Updates checks once a day (never on a metered connection),
   downloads and self-tests a new version in the background, shows what is new and waits for **Update now** or **At
   next login**. Only from this GitHub repository over HTTPS; release archives must match their SHA-256; your settings
   are backed up first; if the new version does not start within 30 seconds the old one comes back by itself; **Go
   back** keeps the last 3 versions. Stable releases by default, or follow the main branch. In a terminal:
   `dynoshell-update`.
-- **New icons** (after 0.4.0): one clean, rounded outline set based on [Lucide](https://lucide.dev); toggles show an
+- **New icons** (new in 1.0): one clean, rounded outline set based on [Lucide](https://lucide.dev); toggles show an
   off icon while off.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
@@ -181,7 +188,7 @@ The screenshots follow your light or dark mode on GitHub.
 
 ## Status
 
-`0.4.0` is the first **stable** release. The features marked *after 0.4.0* are on `main` and not in a release yet.
+`1.0.0` is the current **stable** release. Features marked *new in 1.0* were added after the 0.4.0 release candidate.
 Everything is verified by 81 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
 stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,
 and a sandboxed installer test. The release is tagged only after the owner's run of the

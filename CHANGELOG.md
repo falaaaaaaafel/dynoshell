@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-21
 
-New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
+The first 1.0 release. It contains everything made after the 0.4.0 release candidate (0.4.0 was never published):
+reminders, a Calendar with moving world clocks, polished popups, one-click updates, new icons, a regrouped Settings
+app, rich Settings pages, workspaces and privacy dots, the wallpaper and the lock screen.
 
 ### Added
 - **Reminders** (R55). The Calendar popup keeps reminders: a title, notes, a date and time or all day (09:00),

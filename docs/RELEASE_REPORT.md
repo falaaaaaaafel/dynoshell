@@ -1,16 +1,13 @@
-# Release report: DynoShell 0.4.0
+# Release report: DynoShell 1.0.0
 
 Decision: **stable once the owner's live check passes.** Everything that can run without a real Hyprland session
-passes (see Gates). The release is tagged and published only after the owner runs the
-[short live check](#short-live-check-for-040-about-10-minutes) below on their own computer and it passes. Until then
-there is no `v0.4.0` tag.
+passes (see Gates). The `v1.0.0` tag and the GitHub release are made only after the owner runs the
+[short live check](#short-live-check-for-100-about-15-minutes) below on their own computer and says it passed.
 
-**Which commit becomes 0.4.0:** `0f742fe` (R39 Wi-Fi fix), not the newest commit on `main`. The features made after it
-(Bluetooth details, privacy dots, workspaces, tray menu, dashboard, Settings redesign; see *Unreleased* in
-`CHANGELOG.md`) are new and only tested with stand-ins, so they wait for the next release. The publish commands at the
-end tag that commit and build the archive from it.
+**Which commit becomes 1.0.0:** the newest commit on `main` when the live check passes. 0.4.0 was prepared but never
+published; 1.0.0 contains it and everything after it (see `CHANGELOG.md`, section *1.0.0*).
 
-The previous release, 0.3.0-beta.1, was published by the owner on 2026-12-18.
+The previous published release is 0.3.0-beta.1 (2026-12-18).
 
 ## Test levels
 
@@ -23,7 +20,7 @@ The previous release, 0.3.0-beta.1, was published by the owner on 2026-12-18.
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | Locally 84 passed, 0 failed, 1 skipped (shellcheck not installed here) after the R53 changes (R52: 82, R51: 81, R50: 81, R49: 80, R48: 80, R47: 80, R46: 80, R45: 80, R44: 80, R43: 76, R42: 72, R41: 64, R40: 64, R39: 62) (the first R44 run found a new property named `onBattery`, which QML reads as an event handler and which broke the generated test stand-ins; renamed `runningOnBattery`). **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
+| `scripts/run-tests.sh` | Locally 92 passed, 0 failed, 1 skipped (shellcheck not installed here) after the R55 changes (R53: 84, R52: 82, R51: 81, R50: 81, R49: 80, R48: 80, R47: 80, R46: 80, R45: 80, R44: 80, R43: 76, R42: 72, R41: 64, R40: 64, R39: 62) (the first R44 run found a new property named `onBattery`, which QML reads as an event handler and which broke the generated test stand-ins; renamed `runningOnBattery`). **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
 | Static validator | passes |
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
@@ -160,6 +157,8 @@ The previous release, 0.3.0-beta.1, was published by the owner on 2026-12-18.
 | R51 | Settings batch 2: Wi-Fi, Bluetooth, Network, VPN much richer, with visuals | Request | Done, **checked with mocks and renders, not live-tested** | see `git log` (R51) | Status card on each page; Wi-Fi sort and weak filter; Bluetooth tabs, visible time, pairing requests, nameless filter; Network internet-check switch and Saved connections (list, filter, details, remove); VPN files found in Downloads. New logic in `ConnectivityModel.js` / `NetworkSettings.js` (unit-tested), adapter and internet-check properties in `ConnectivityManager` (service test 23/23), 31 new Settings window checks | Settings window harness (581 checks), unit tests, renders |
 | R52 | Mouse & Touchpad very rich: five tabs (Mouse, Touchpad, Gestures, Cursor, Test) with pictures | Request | Done, **checked with mocks and renders, not live-tested** | see `git log` (R52) | Per-device settings (`hl.device`), touchpad gestures (`hl.gesture`, all off by default, a clash reported), gesture fine-tuning, drag lock, tap map, three-finger drag, cursor size and theme (`hyprctl setcursor`, theme pictures read from XCursor files), hide options, Find my cursor (shortcut action and IPC), a test area. Lua names, ranges and behaviour read from the Hyprland 0.55.0 source (`LuaBindingsConfigRules.cpp`, `TrackpadGestures.cpp`, `HyprCtl.cpp`), not run. `InputSettings.js` 275 cases, new `PointerTools.js` 30 cases, `InputOptionsManager` service test 42/42 (12 new), 38 new Settings window checks | Settings window harness (619 checks), unit tests, renders |
 | R53 | Settings clean-up (one home per option, tabs, moved links), Accessibility page, Windows page, Keyboard round 2 (remap, key tester, typing test, cheat sheet), a picture on every page, Island idle fix, whole-shell bug audit | Request | Done, **checked with mocks and renders, not live-tested** | see `git log` (R53) | Zoom (`cursor:zoom_factor`, `zoom_rigid`), colour filters (`decoration:screen_shader` with shaders in `assets/shaders/`), window options, rules (`hl.window_rule`) and animations written as Hyprland 0.55 Lua and only for what was changed; "Use my config" reloads. Remap through `kb_options` groups (`exact` groups keep hand-written `ctrl:`/`altwin:` options). Mono audio deferred (needs a remap sink; risky). New unit tests `ColourFilters` (43), `TypingTest` (98); `InputSettings` 449, `SettingsCatalog` 1461 (every page has a picture), `ConfigStore` 75; Settings window 683 checks; notifications 15/15; InputOptionsManager 47/47 | Settings window harness, unit tests, island harness, renders |
+| R54 | Visual audit, new icons (Lucide), one-click updates, Settings regrouped into six groups | Request | Done, **checked with mocks and renders, not live-tested** | see `git log` (R54) | Icons: one outline set, on/off variants, contact sheet and icon tests. Updates: `UpdateModel.js` (unit tested), `UpdateManager` service test, `dynoshell-update` script test (46 checks: checksums, rollback, install at next login), Settings > Updates page. Regroup: every page kept, links moved, Settings window harness 692 checks | unit tests, harness, renders |
+| R55 | All popups more beautiful, clear and aligned; Calendar with moving iOS-style world clocks and reminders that really work; stay very light on CPU | Request | Done, **checked with mocks and renders, not live-tested** | see `git log` (R55) | Reminders: `ReminderModel.js` (80 unit checks, mutation-checked), `ReminderManager` service test 17/17 (notify-send, Snooze, Done, missed at login, locked, broken file, missing notify-send). Calendar: `AnalogClock`, `ReminderEditor`, Calendar popup test 15/15 (the second timer runs only while the Calendar is open and the form is closed). Popups: type floor 11 px; Spotlight, Control Centre, Input, Power, Dashboard and Weather fixes seen in renders of the real shell at scale 1 and 1.25, dark and light. Found and fixed on the way: the Calendar day title said "Tomorrow" for any later day (unit test added) | unit tests, harness, renders |
 | R38 | Second screen recording: "see the anomalies in the video"; make the system icons less bold | Issue + update | Done in code, **not live-tested** | see `git log` (R38) | Read frame by frame: the recording shows exactly what R36 did (an empty black pill at the end of the unlock, a hard-edged box around the island, the tray bubble left uncovered, a blank pill in the first lock frame) and nothing of R37. Cause: the update steps given after R37 were `git pull` and a restart, but `qs -c dynoshell` runs the copy that `scripts/install.sh` made in `~/.config/quickshell/dynoshell` (read in `install.sh`), so R36 kept running. README now has an Update section and the live check says to run the installer. The volume row shows 87 % in this recording. One R37 weakness the recording still shows: at a faint blur the cover's edges are sharp; it now fades in with a smooth curve up to blur 0.3. Icons: 122 of 136 SVG files thinned (stroke 1.7/1.8 to 1.35/1.4; six filled outline icons and their light variants inset with shapely, before/after sheet rendered); the spinner and solid glyphs (play, music, moon) are unchanged | render + unit |
 | R37 | Screen recording of R36: a shadow still stays as the unlock ends; one flicker when locking; the Control Centre volume slider does not work | Issue | Fixed in code, **not live-tested**; volume: **cause not known yet** (logged now) | see `git log` (R37) | Read frame by frame from the recording. Flicker: the first lock frame was see-through, the next one **fully black** (Hyprland draws black under the lock once every surface has drawn, read in its `SessionLockManager.cpp`), then the copy of the desktop arrived. Now a picture of every screen is taken just before the lock (`LockBackdropCapture`, `grabToImage` of a `ScreencopyView` in the shell's own window; that a picture taken in one window shows in another was tried with PySide6 under Xvfb) and the lock surface draws it from its first frame; without it (refused, over 0.6 s, or not loadable) the surface copies its screen as before. Unlock: for about 250 ms after the pill reached the island's size the lock screen still showed an **empty black pill** and a light band under it (the stretched cover from R36). The cover and the pill's shadow now follow the blur (none on the sharp desktop), the blur/zoom/pill finish earlier and the island's content fades back into the pill; the cover takes in the tray bubble (a dark smudge in the recording) and the notification pill; the content in the shrinking pill is cut round (square corners in the recording). Volume: the recording shows "n/a"; the volume code has not changed since 0.3.0-beta.1 and `wpctl` 0.5.18 and 0.5.19 print the same line (read in its source), so the cause is on the system (no output device, or PipeWire not answering). The reason is now logged once and the volume is retried while the Control Centre is open. 26 new lock-screen checks, 6 new volume steps, 2 unit cases; 11 deliberate breakages are all caught. The shell start test also caught two real mistakes in the new code before commit (a picture size of 0 and a Repeater binding loop), both fixed | mock + render |
 | R36 | Live: the screen flashes when locking; a shadow stays behind during the unlock morph | Issue | Fixed in code, **not live-tested** | see `git log` (R36) | Flash: Hyprland draws the desktop under a lock surface only until every screen has shown a lock frame, then black (read in Hyprland's `Renderer.cpp` and `SessionLockManager.cpp`); Quickshell shows the lock surfaces at once and the screen copy arrives a frame or two later (read in Quickshell's `session_lock.cpp` and `screencopy/view.cpp`), so our opaque dark placeholder showed first, then the sharp copy, then the blur. Also the blur layer was switched on as the blur began. Now: see-through surface, animation waits for the copy (at most 300 ms), layer always on. Shadow: the cover over the island in the copy was 14 px; the shadow reaches 24 px sideways and 32 px below; the cover now follows the shadow settings and the pill casts the island's shadow (before/after renders). 14 new service checks; 7 deliberate breakages (opaque surface, no wait, placeholder while waiting, layer toggled, 14 px cover, no pill shadow, no time limit) are all caught. The real timing on a screen was **not** seen | mock + render |
@@ -195,6 +194,24 @@ unless you pass an option.
 
 Do not test shutdown/reboot/logout from the Power popup on a session you care about, and use a temporary
 `CLIPHIST_DB_PATH` when testing the clipboard.
+
+## Short live check for 1.0.0 (about 15 minutes)
+
+Run this on your own computer after updating to the newest `main`. Stop at the first step that fails and report it.
+
+1. Update with the four commands in the README's "Update" section, then open Settings > About: it says
+   `DynoShell 1.0.0`.
+2. Open and close every popup once: Dashboard, Spotlight, Calendar, Weather, Power, Input, Control Centre and the
+   notification centre. Nothing is cut off, nothing overlaps, no big empty area.
+3. Calendar: the world clocks (if you set any in Settings > Date & Time) tick once a second with a red second hand.
+4. Calendar > **+**: add a reminder called "Test" two minutes from now. A dot appears on today. Close the popup and
+   wait: a notification "Test" appears at that minute. Press **Snooze 10 min** and check it moved 10 minutes later in
+   the Calendar; then mark it done with the round button.
+5. Spotlight: type `xyz`: it says "No apps match". Clear it: it says "Start typing to find an app".
+6. Lock and unlock once with Control Centre > Lock.
+7. Leave the shell idle for a minute and run your CPU script (`bash /tmp/ukur.sh`): about the same as before.
+
+If all seven are fine, tell Claude "release" (or "live check passed").
 
 ## Short live check for 0.4.0 (about 10 minutes)
 
@@ -289,23 +306,21 @@ If all eight are fine, tell Claude "live check passed", or run the publish comma
 
 ## Draft release notes
 
-See `CHANGELOG.md`, section *0.4.0*. Summary: macOS-style lock screen (on by default) with an island padlock pill and
-lock / unlock animations, crash recovery while locked, Control Centre > Lock that reports a missing lock program,
-Wi-Fi details race fixes, and two new test layers (the real `shell.qml` started with stand-ins, and a lint of every
-component against the shell's own types). Needs Quickshell 0.3.x with its default PAM, session-lock and screencopy
-modules. Known limits: single island screen; only the steps above were checked live.
+See `CHANGELOG.md`, section *1.0.0*. Summary: reminders with notifications (Snooze and Done) and missed reminders
+shown at login; a Calendar with moving analog world clocks; every popup polished; one-click updates with rollback;
+a new icon set; a regrouped Settings app with rich pages; workspaces, privacy dots, wallpaper and the macOS-style lock
+screen. Needs Hyprland 0.55+ (Lua config) and Quickshell 0.3.x on Qt 6.12; reminders need `notify-send` (libnotify).
+Known limits: single island screen; only the steps above were checked live.
 
 ## Commands to publish (only after the live check passes)
 
-Run them one by one in your `dynoshell` folder. They tag commit `0f742fe`, build the archive from that commit, and
-return to `main` at the end.
+Claude runs these after you say "release". To do it yourself, run them one by one in your `dynoshell` folder on an
+up-to-date `main`.
 
 ```sh
-git tag -a v0.4.0 0f742fe -m "DynoShell 0.4.0"
-git checkout v0.4.0
-scripts/package.sh dist         # dist/dynoshell-0.4.0.tar.xz + .sha256
-git push origin v0.4.0
-gh release create v0.4.0 dist/dynoshell-0.4.0.tar.xz dist/dynoshell-0.4.0.tar.xz.sha256 \
-  --title "DynoShell 0.4.0" --notes-file docs/RELEASE_REPORT.md
-git checkout main
+git tag -a v1.0.0 -m "DynoShell 1.0.0"
+scripts/package.sh dist         # dist/dynoshell-1.0.0.tar.xz + .sha256
+git push origin v1.0.0
+gh release create v1.0.0 dist/dynoshell-1.0.0.tar.xz dist/dynoshell-1.0.0.tar.xz.sha256 \
+  --title "DynoShell 1.0.0" --notes-file docs/RELEASE_REPORT.md
 ```
