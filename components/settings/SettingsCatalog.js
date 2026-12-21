@@ -12,29 +12,40 @@
 // `tab`, so the page opens on the tab that holds it.
 
 var GROUPS = [
-    { id: "personalise", label: "Personalise" },
+    { id: "look", label: "Look" },
+    { id: "shell", label: "DynoShell" },
     { id: "connections", label: "Connections" },
-    { id: "input", label: "Input" },
-    { id: "system", label: "System" },
-    { id: "advanced", label: "Advanced" }
+    { id: "devices", label: "Devices" },
+    { id: "general", label: "General" },
+    { id: "computer", label: "This computer" }
 ]
 
 var PAGES = [
-    { id: "appearance", group: "personalise", label: "Appearance", icon: "appearance",
+    { id: "appearance", group: "look", label: "Appearance", icon: "appearance",
       component: "AppearancePage",
       subtitle: "Light or dark, over 60 accent themes, custom colour, surfaces, the logo, motion and shadows." },
-    { id: "wallpaper", group: "personalise", label: "Wallpaper", icon: "wallpaper",
+    { id: "wallpaper", group: "look", label: "Wallpaper", icon: "wallpaper",
       component: "WallpaperPage",
       subtitle: "A picture behind every window, per display, with a slideshow." },
-    { id: "island", group: "personalise", label: "Island", icon: "island",
-      component: "IslandPage",
-      subtitle: "Position, spacing and what the idle Island shows." },
-    { id: "popups", group: "personalise", label: "Popups", icon: "popups",
-      component: "PopupPage",
-      subtitle: "How far popups sit from the Island and how wide they are." },
-    { id: "windows", group: "personalise", label: "Windows", icon: "windows",
+    { id: "windows", group: "look", label: "Windows", icon: "windows",
       component: "WindowsPage",
       subtitle: "Gaps, borders, corners, tiling layout, window rules and window animations." },
+
+    { id: "island", group: "shell", label: "Island & Popups", icon: "island",
+      component: "IslandPage",
+      subtitle: "Position, spacing, what the idle Island shows and how its popups sit." },
+    { id: "controlcentre", group: "shell", label: "Control Centre", icon: "controlcentre",
+      component: "ControlCentrePage",
+      subtitle: "Media card, Caffeine and clipboard history." },
+    { id: "notifications", group: "shell", label: "Notifications", icon: "notifications",
+      component: "NotificationsPage",
+      subtitle: "Banners, Mako and the Do Not Disturb schedule." },
+    { id: "lockscreen", group: "shell", label: "Lock Screen", icon: "lock",
+      component: "LockScreenPage",
+      subtitle: "A macOS-style lock screen, its shortcut and what to do if it fails." },
+    { id: "weather", group: "shell", label: "Weather", icon: "weather",
+      component: "WeatherPage",
+      subtitle: "Location and units." },
 
     { id: "wifi", group: "connections", label: "Wi-Fi", icon: "wifi",
       component: "WifiPage",
@@ -49,53 +60,38 @@ var PAGES = [
       component: "VpnPage",
       subtitle: "Connect, add and remove VPN and WireGuard connections; files found in Downloads." },
 
-    { id: "keyboard", group: "input", label: "Keyboard", icon: "keyboard",
-      component: "KeyboardPage", embeds: ["KeybindingsPage"],
-      subtitle: "Input languages, input methods, system language and region, typing helpers and shortcuts." },
-    { id: "pointer", group: "input", label: "Mouse & Touchpad", icon: "mouse",
-      component: "PointerPage",
-      subtitle: "Pointer, touchpad, gestures, cursor and a test area." },
-
-    { id: "sound", group: "system", label: "Sound", icon: "sound",
-      component: "SoundPage",
-      subtitle: "Speakers, microphone, app volumes, sound cards and fixing no sound." },
-    { id: "display", group: "system", label: "Display", icon: "display",
+    { id: "display", group: "devices", label: "Display", icon: "display",
       component: "DisplayPage",
       subtitle: "Monitors, resolution, scale, arrangement and brightness." },
-    { id: "accessibility", group: "system", label: "Accessibility", icon: "accessibility",
-      component: "AccessibilityPage",
-      subtitle: "Zoom, larger text, colour filters, night light, visual alerts, key repeat and reduced motion." },
-    { id: "notifications", group: "system", label: "Notifications", icon: "notifications",
-      component: "NotificationsPage",
-      subtitle: "Banners, Mako and the Do Not Disturb schedule." },
-    { id: "controlcentre", group: "system", label: "Control Centre", icon: "controlcentre",
-      component: "ControlCentrePage",
-      subtitle: "Media card, Caffeine and clipboard history." },
-    { id: "datetime", group: "system", label: "Date & Time", icon: "datetime",
-      component: "DateTimePage",
-      subtitle: "The clock, the calendar, the time zone and world clocks." },
-    { id: "power", group: "system", label: "Power", icon: "power",
+    { id: "sound", group: "devices", label: "Sound", icon: "sound",
+      component: "SoundPage",
+      subtitle: "Speakers, microphone, app volumes, sound cards and fixing no sound." },
+    { id: "keyboard", group: "devices", label: "Keyboard", icon: "keyboard",
+      component: "KeyboardPage", embeds: ["KeybindingsPage"],
+      subtitle: "Input languages, input methods, system language and region, typing helpers and shortcuts." },
+    { id: "pointer", group: "devices", label: "Mouse & Touchpad", icon: "mouse",
+      component: "PointerPage",
+      subtitle: "Pointer, touchpad, gestures, cursor and a test area." },
+    { id: "power", group: "devices", label: "Power", icon: "power",
       component: "PowerPage",
       subtitle: "The battery, the power mode, battery notices and what happens when idle." },
-    { id: "lockscreen", group: "system", label: "Lock Screen", icon: "lock",
-      component: "LockScreenPage",
-      subtitle: "A macOS-style lock screen, its shortcut and what to do if it fails." },
-    { id: "system", group: "system", label: "System Info", icon: "system",
-      component: "SystemPage",
-      subtitle: "What this computer is: system, processor, memory and storage." },
-    { id: "weather", group: "system", label: "Weather", icon: "weather",
-      component: "WeatherPage",
-      subtitle: "Location and units." },
 
-    { id: "config", group: "advanced", label: "Backup & Reset", icon: "backup",
-      component: "ConfigPage",
-      subtitle: "Profiles, export and import, and reset to defaults." },
-    { id: "updates", group: "advanced", label: "Updates", icon: "reset",
+    { id: "datetime", group: "general", label: "Date & Time", icon: "datetime",
+      component: "DateTimePage",
+      subtitle: "The clock, the calendar, the time zone and world clocks." },
+    { id: "accessibility", group: "general", label: "Accessibility", icon: "accessibility",
+      component: "AccessibilityPage",
+      subtitle: "Zoom, larger text, colour filters, night light, visual alerts, key repeat and reduced motion." },
+
+    { id: "updates", group: "computer", label: "Updates", icon: "reset",
       component: "UpdatesPage",
       subtitle: "New versions, what is new in them, and going back." },
-    { id: "about", group: "advanced", label: "About", icon: "about",
+    { id: "config", group: "computer", label: "Backup & Reset", icon: "backup",
+      component: "ConfigPage",
+      subtitle: "Profiles, export and import, and reset to defaults." },
+    { id: "about", group: "computer", label: "About", icon: "about",
       component: "AboutPage",
-      subtitle: "Version, detected programs and where settings are stored." }
+      subtitle: "This computer, the DynoShell version, detected programs and where settings are stored." }
 ]
 
 // Page ids used before the window was reorganised.
@@ -104,13 +100,17 @@ var LEGACY_PAGES = {
     idle: "island",
     keybindings: "keyboard",
     animation: "appearance",
-    shadow: "appearance"
+    shadow: "appearance",
+    popups: "island",
+    system: "about"
 }
 
 // Old pages that became a tab of another page (R53): the tab they open.
 var LEGACY_TABS = {
     animation: "motion",
-    shadow: "shadows"
+    shadow: "shadows",
+    popups: "popups",
+    system: "computer"
 }
 
 function legacyTab(id) {
@@ -183,16 +183,16 @@ var ENTRIES = [
     { page: "island", title: "Charging sign", keywords: "battery charging bolt plugged power indicator" },
 
     // Popups
-    { page: "popups", title: "Dashboard gap", keywords: "distance spacing" },
-    { page: "popups", title: "Spotlight gap", keywords: "distance spacing search launcher" },
-    { page: "popups", title: "Dashboard width", keywords: "size wide" },
-    { page: "popups", title: "Match Pill Module width", keywords: "size pill module same" },
-    { page: "popups", title: "Spotlight width", keywords: "size wide search launcher" },
-    { page: "popups", title: "Other popups gap", keywords: "distance spacing calendar weather notifications control centre" },
-    { page: "popups", title: "Notification centre width", keywords: "size wide notifications" },
-    { page: "popups", title: "Calendar width", keywords: "size wide calendar clock" },
-    { page: "popups", title: "Weather width", keywords: "size wide weather forecast" },
-    { page: "popups", title: "Close delay", keywords: "close collapse timeout leave pointer delay ms" },
+    { page: "island", title: "Dashboard gap", keywords: "distance spacing" },
+    { page: "island", title: "Spotlight gap", keywords: "distance spacing search launcher" },
+    { page: "island", title: "Dashboard width", keywords: "size wide" },
+    { page: "island", title: "Match Pill Module width", keywords: "size pill module same" },
+    { page: "island", title: "Spotlight width", keywords: "size wide search launcher" },
+    { page: "island", title: "Other popups gap", keywords: "distance spacing calendar weather notifications control centre" },
+    { page: "island", title: "Notification centre width", keywords: "size wide notifications" },
+    { page: "island", title: "Calendar width", keywords: "size wide calendar clock" },
+    { page: "island", title: "Weather width", keywords: "size wide weather forecast" },
+    { page: "island", title: "Close delay", keywords: "close collapse timeout leave pointer delay ms" },
 
     // Wi-Fi
     { page: "wifi", title: "Wi-Fi", keywords: "wifi wireless network internet radio on off connection" },
@@ -404,7 +404,7 @@ var ENTRIES = [
     { page: "lockscreen", title: "Lock now", keywords: "lock screen now test try" },
 
     // System Info
-    { page: "system", title: "System information", keywords: "about computer pc laptop os kernel cpu processor gpu graphics memory ram disk storage uptime hostname device name", top: true },
+    { page: "about", tab: "computer", title: "System information", keywords: "this computer about computer pc laptop os kernel cpu processor gpu graphics memory ram disk storage uptime hostname device name", top: true },
 
     // Weather
     { page: "weather", title: "Location", keywords: "city place where" },
@@ -447,7 +447,7 @@ var ENTRIES = [
     { page: "updates", title: "Update channel", keywords: "stable release main branch nightly" },
     { page: "updates", title: "Check once a day", keywords: "automatic update check daily metered" },
     { page: "updates", title: "Go back", keywords: "rollback downgrade earlier previous version undo update" },
-    { page: "about", title: "About DynoShell", keywords: "version license info", top: true }
+    { page: "about", tab: "dynoshell", title: "About DynoShell", keywords: "version license info", top: true }
 ]
 
 // ---------------------------------------------------------------------------

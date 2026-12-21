@@ -86,7 +86,8 @@ been run on a live desktop.</sub>
 - **Keyboard shortcuts for every action**, assigned in Settings and applied to Hyprland through `hyprctl eval`
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
-  The Settings window uses GNOME-style rounded cards; Ctrl+F searches, Ctrl+Page Down / Ctrl+Page Up change page.
+  The Settings window uses GNOME-style rounded cards in six groups (Look, DynoShell, Connections, Devices, General,
+  This computer); Ctrl+F searches, Ctrl+Page Down / Ctrl+Page Up change page.
   Long choices are dropdowns, advanced settings fold away, keyboard layouts are reordered by dragging, and long
   pages have tabs. Sound picks the output and input device and sets each app's volume (and fixes the "Dummy Output"
   problem in one click); Display arranges your monitors and sets resolution, refresh rate, scale and night light.
@@ -383,7 +384,7 @@ the same layout, scaled), and a small **waveform pill** appears right of the Isl
 its bars only move while music plays). The pill module gets the cover and the waveform on its ends.
 The gap between the cover and the surface edge is *Cover padding* in Settings. When *Colours from the artwork* is on,
 the pill-module and dashboard content colours glide to an accent taken from the current artwork. All of this can be
-switched off in *Settings > Island*.
+switched off in *Settings > Island & Popups*.
 
 ## Preferences
 

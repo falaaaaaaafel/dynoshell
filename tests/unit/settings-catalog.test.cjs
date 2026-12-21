@@ -23,14 +23,14 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
 
 // ---- structure ------------------------------------------------------------
 
-check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['personalise', 'connections', 'input', 'system', 'advanced']));
+check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'shell', 'connections', 'devices', 'general', 'computer']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 24));
+check(() => assert.equal(m.pages().length, 22));
 check(() => assert.equal(m.search('rollback')[0].page, 'updates', 'R54: Updates page'));
 check(() => assert.equal(m.search('upgrade')[0].page, 'updates'));
 check(() => assert.equal(m.search('gaps')[0].page, 'windows', 'R53: Windows page'));
 check(() => assert.equal(m.search('window rule')[0].tab, 'rules'));
-check(() => assert.equal(m.page('wallpaper').group, 'personalise'));
+check(() => assert.equal(m.page('wallpaper').group, 'look'));
 check(() => assert.equal(m.search('swww')[0].page, 'wallpaper'));
 check(() => assert.ok(m.search('slideshow').some((r) => r.page === 'wallpaper' && r.title === 'Change the picture')));
 
@@ -87,7 +87,7 @@ check(() => assert.equal(m.canonicalPage(undefined), m.pages()[0].id));
 check(() => assert.equal(m.canonicalPage(null), m.pages()[0].id));
 check(() => assert.equal(m.canonicalPage('toString'), m.pages()[0].id, 'not fooled by object keys'));
 check(() => assert.equal(m.canonicalPage('keybindings'), 'keyboard'));
-for (const old of ['general', 'appearance', 'idle', 'animation', 'popups', 'shadow', 'keybindings', 'config', 'about'])
+for (const old of ['general', 'appearance', 'idle', 'animation', 'popups', 'shadow', 'keybindings', 'config', 'about', 'system'])
     check(() => assert.ok(m.page(m.canonicalPage(old)), `old page ${old} still opens something`));
 
 // ---- the index agrees with the pages ---------------------------------------
@@ -169,12 +169,12 @@ check(() => assert.equal(m.search('volume')[0].page, 'sound'));
 check(() => assert.equal(m.search('volume')[0].pageLabel, 'Sound'));
 // R43: Display is its own page; brightness, night light and monitors are there
 check(() => assert.equal(m.page('display').label, 'Display'));
-check(() => assert.equal(m.page('display').group, 'system'));
+check(() => assert.equal(m.page('display').group, 'devices'));
 check(() => assert.equal(m.search('brightness')[0].page, 'display'));
 check(() => assert.equal(m.search('night light')[0].page, 'accessibility', 'R53: night light moved to Accessibility'));
 check(() => assert.equal(m.search('night light')[0].tab, 'colour'));
 // R53: Accessibility holds the options that were spread over other pages, each once.
-check(() => assert.equal(m.page('accessibility').group, 'system'));
+check(() => assert.equal(m.page('accessibility').group, 'general'));
 for (const [q, title, tab] of [['zoom', 'Screen zoom', 'vision'], ['larger text', 'Larger text', 'vision'], ['colour blind', 'Colour filter', 'colour'],
         ['repeat rate', 'Repeat rate', 'typing'], ['cursor size', 'Cursor size', 'vision'], ['balance', 'Balance', 'hearing'],
         ['reduced motion', 'Reduced motion', 'motion'], ['visual alert', 'Flash the Island for notifications', 'hearing'], ['bold', 'Bold text', 'vision']]) {
@@ -252,4 +252,24 @@ const PICTURES = ['PageStage', 'AccessibilityStage', 'WindowStage', 'PointerStag
 for (const p of m.pages())
     check(() => assert.ok(PICTURES.some((name) => pageSource(p).includes(name)), `${p.id} has no picture`));
 
+// R54: Settings regrouped into six groups; Popups and System Info became tabs.
+check(() => assert.equal(m.canonicalPage('popups'), 'island'));
+check(() => assert.equal(m.legacyTab('popups'), 'popups'));
+check(() => assert.equal(m.canonicalPage('system'), 'about'));
+check(() => assert.equal(m.legacyTab('system'), 'computer'));
+check(() => assert.equal(m.page('popups'), null));
+check(() => assert.equal(m.page('system'), null));
+for (const id of ['island', 'controlcentre', 'notifications', 'lockscreen', 'weather'])
+    check(() => assert.equal(m.page(id).group, 'shell'));
+for (const id of ['display', 'sound', 'keyboard', 'pointer', 'power'])
+    check(() => assert.equal(m.page(id).group, 'devices'));
+for (const id of ['updates', 'config', 'about'])
+    check(() => assert.equal(m.page(id).group, 'computer'));
+// No group is a catch-all: every group has between 2 and 5 pages.
+for (const g of m.groups())
+    check(() => { const n = m.pages().filter((p) => p.group === g.id).length; assert.ok(n >= 2 && n <= 5, g.id + ': ' + n); });
+check(() => assert.equal(m.search('dashboard gap')[0].page, 'island'));
+check(() => assert.equal(m.search('kernel')[0].page, 'about'));
+
 console.log(`ok   settings-catalog: ${cases} cases`);
+

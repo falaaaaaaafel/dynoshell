@@ -957,9 +957,9 @@ PREFS_PROPS
             win.powerManager = power
             return { ok: ok, detail: "" } } },
         { name: "the System Info page reads the snapshot when it opens", wait: 60, run: () => {
-            win.openPage("about")
+            win.openPage("weather")
             const before = systemInfo.refreshCalls
-            win.openPage("system")
+            win.openPage("system")   // R54: now the This computer tab of About
             return { ok: systemInfo.refreshCalls === before + 1, detail: before + "/" + systemInfo.refreshCalls } } },
         { name: "the System Info page shows kernel, memory and the joined session", run: () => {
             const kernel = win.findItem(win.pageItem, "Kernel")
@@ -980,7 +980,7 @@ PREFS_PROPS
             return { ok: systemInfo.refreshCalls === before + 1, detail: "" } } },
         { name: "the System Info page copes with no service", wait: 60, run: () => {
             win.systemInfo = null
-            win.openPage("about"); win.openPage("system")
+            win.openPage("weather"); win.openPage("system")
             const ok = win.pageItem !== null
             win.systemInfo = systemInfo
             return { ok: ok, detail: "" } } },
@@ -1868,7 +1868,7 @@ PREFS_PROPS
             win.tabBar.picked("output")
             return { ok: ok, detail: win.pageTab + " " + win.pageView.contentY } } },
         { name: "R44: a page without tabs shows no tab bar and keeps the page where it was", run: () => {
-            win.openPage("about")
+            win.openPage("weather")
             return { ok: !win.tabBar.visible && win.pageTabs.length === 0 && win.tabBarRoom === 0, detail: win.pageTabs.length } } },
         { name: "R44: a setting hidden for another reason is not found in another tab", run: () => {
             win.openPage("display")
@@ -3074,11 +3074,13 @@ PREFS_PROPS
             prefs.dashboardPopupGap = stage.mark
             return { ok: pic.t === 1 && pic.playing === false, detail: pic.t + "/" + pic.playing } } },
         { name: "R53: every page without its own picture shows one built only for its mode", run: () => {
+            // R54: Popups and System Info are tabs now (their old ids open them); About's own picture is on its DynoShell tab.
             const pages = { popups: "popups", notifications: "notifications", controlcentre: "controlcentre", lockscreen: "lockscreen",
                             sound: "sound", system: "system", weather: "weather", config: "backup", about: "about", updates: "updates" }
             const missing = []
             for (const id in pages) {
                 win.openPage(id)
+                if (id === "about") win.showTab("dynoshell")
                 const pic = stage.collect(win.pageItem, o => o.mode === pages[id] && o.sceneDuration !== undefined && o.visible)[0]
                 const built = pic ? stage.collect(pic, o => o.active !== undefined && o.sourceComponent !== undefined && o.item !== null).length : 0
                 if (!pic || built !== 1) missing.push(id + ":" + built)
