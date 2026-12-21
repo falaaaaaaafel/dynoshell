@@ -51,6 +51,12 @@ been run on a live desktop.</sub>
   a folder of pictures as thumbnails, fill / fit / tile, dimming, a slideshow, and a **parallax** effect: the picture
   slides a little when you switch workspace. Another wallpaper program running at the same time is detected and can be
   stopped from Settings.
+- **Rich Mouse & Touchpad page** (after 0.4.0): five tabs with pictures that act each change out once. Give each
+  mouse or touchpad its own speed and scrolling; touchpad **gestures** (swipe for workspaces, swipe up or down for the
+  Control Centre, Spotlight or the dashboard, pinch to zoom; all off until chosen) with fine-tuning; drag lock and
+  three-finger drag; **cursor size and theme** with a picture of each installed theme's arrow, hide while typing or
+  when still, and **Find my cursor**; and a **test area** that lights the mouse buttons, checks double-clicks and
+  measures scrolling.
 - **Rich Connections pages** (after 0.4.0): Wi-Fi, Bluetooth, Network and VPN each open with a status card (the
   network in use and its signal, connected devices and battery, online or offline, the active VPN). Sort Wi-Fi A to Z
   and hide weak networks; hide nameless Bluetooth devices, set how long this computer stays visible and whether others
@@ -120,6 +126,17 @@ The screenshots follow your light or dark mode on GitHub.
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-network-dark.png"><img src="docs/images/settings-network-light.png" alt="Network page, Saved connections tab"></picture><br><sub>Network: every saved connection, filtered by kind</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-vpn-dark.png"><img src="docs/images/settings-vpn-light.png" alt="VPN page, Add a VPN tab with files found in Downloads"></picture><br><sub>VPN: files found in Downloads, imported in one click</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-pointer-mouse-dark.png"><img src="docs/images/settings-pointer-mouse-light.png" alt="Mouse and Touchpad page, Mouse tab with the mouse picture"></picture><br><sub>Mouse: speed, acceleration, buttons, and each mouse on its own</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-pointer-gestures-dark.png"><img src="docs/images/settings-pointer-gestures-light.png" alt="Mouse and Touchpad page, Gestures tab"></picture><br><sub>Gestures: swipe and pinch, three or four fingers, fine-tuning</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-pointer-cursor-dark.png"><img src="docs/images/settings-pointer-cursor-light.png" alt="Mouse and Touchpad page, Cursor tab with theme cards"></picture><br><sub>Cursor: size, themes with their own arrow, Find my cursor</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-pointer-test-dark.png"><img src="docs/images/settings-pointer-test-light.png" alt="Mouse and Touchpad page, Test tab"></picture><br><sub>Test: buttons light up, double-click check, scroll meter</sub></td>
   </tr>
 </table>
 
@@ -242,6 +259,7 @@ qs -c dynoshell ipc call island toggle control-centre
 qs -c dynoshell ipc call island close
 qs -c dynoshell ipc call toggles caffeine        # also: dnd, screenshot, recording, darkmode
 qs -c dynoshell ipc call lock lock               # lock the screen (hyprlock while the lock screen is off)
+qs -c dynoshell ipc call pointer find            # Find my cursor: the cursor grows for a moment
 ```
 
 In Spotlight, Up and Down select a result (active after the first press); Enter opens the selected one.

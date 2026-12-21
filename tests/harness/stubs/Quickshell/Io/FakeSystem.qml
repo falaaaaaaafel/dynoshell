@@ -93,6 +93,15 @@ QtObject {
     property int hyprReloads: 0           // `hyprctl reload` calls
     property var hyprOptions: ({})        // `hyprctl -j getoption` answers: "input:repeat_rate" -> JSON text
     property var hyprOptionsAfterReload: null  // when set, `hyprctl reload` replaces hyprOptions with this
+    // Mouse & Touchpad (R52): `hyprctl -j devices` mice, `hyprctl setcursor`
+    // calls, a gesture that clashes with the person's own, and the cursor
+    // theme scan (sh scripts) answers.
+    property var hyprMice: []
+    property var setcursorCalls: []
+    property string gestureClash: ""      // a direction whose hl.gesture fails
+    property string themeScanOutput: ""
+    property string themeReadOutput: ""
+    property var themeReadArgs: []
     // Shortcut capture: the person's own binds (`hyprctl -j binds` entries), the
     // current submap and the submaps that exist (each emits Hyprland's `submap` event).
     property var hyprUserBinds: []
@@ -154,6 +163,8 @@ QtObject {
 
     function evalLua(lua) {
         hyprEvals = hyprEvals.concat([lua])
+        if (gestureClash !== "" && lua.indexOf("hl.gesture({") >= 0 && lua.indexOf('direction = "' + gestureClash + '"') >= 0)
+            return "error: hl.gesture: Gesture will be overshadowed by a previous gesture."
         if (lua.indexOf("hl.monitor(") >= 0) {
             lua.split("\n").forEach(line => applyMonitorLua(line))
             return ""
@@ -360,6 +371,7 @@ QtObject {
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
+        hyprMice = []; setcursorCalls = []; gestureClash = ""; themeScanOutput = ""; themeReadOutput = ""; themeReadArgs = []
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
         screencopyReady = true
@@ -482,6 +494,16 @@ QtObject {
             finish(proc, hyprBindsExit, hyprBindsExit === 0 ? bindsJson() : "", hyprBindsExit === 0 ? "" : "hyprctl: no socket")
         } else if (cmd[0] === "hyprctl" && cmd[1] === "submap") {
             finish(proc, 0, (hyprSubmap === "" ? "default" : hyprSubmap) + "\n")
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "-j" && cmd[2] === "devices") {
+            finish(proc, 0, JSON.stringify({ mice: hyprMice, keyboards: [], tablets: [], touch: [], switches: [] }))
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "setcursor") {
+            setcursorCalls = setcursorCalls.concat([cmd.slice(2).join(" ")])
+            finish(proc, 0, "ok\n")
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("manifest.hl") >= 0) {
+            finish(proc, 0, themeScanOutput)
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("shift 4") >= 0) {
+            themeReadArgs = cmd.slice(4)
+            finish(proc, 0, themeReadOutput)
         } else if (cmd[0] === "hyprctl" && cmd[1] === "devices") {
             finish(proc, 0, '{"keyboards":[{"name":"fake-keyboard","main":true,"active_keymap":"English (US)"}]}')
         } else if (cmd[0] === "hyprctl" && cmd[1] === "getoption") {

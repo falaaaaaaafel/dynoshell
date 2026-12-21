@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/InputSettings.js" as InputSettings
+import "../data/PointerTools.js" as PointerTools
 
 // Keyboard, mouse and touchpad options (Settings > Keyboard, Mouse & Touchpad).
 //
@@ -17,6 +18,16 @@ import "../data/InputSettings.js" as InputSettings
 //
 // A Hyprland reload discards what was applied at run time; the
 // `configreloaded` event makes the manager apply it again.
+//
+// Mouse & Touchpad extras (R52):
+//   * touchpad gestures (hl.gesture) and mice/touchpads with their own
+//     settings (hl.device). Hyprland cannot take one of these back at run
+//     time, so removing one reloads Hyprland first;
+//   * the cursor theme and size (`hyprctl setcursor`), and "Find my cursor",
+//     which makes the cursor big for a moment;
+//   * the list of mice and touchpads (`hyprctl -j devices`) and of installed
+//     cursor themes with a picture of each theme's arrow, read only when the
+//     page asks (nothing is polled).
 Item {
     id: root
 
@@ -35,6 +46,17 @@ Item {
 
     // A call that has not answered by then is given up.
     property int commandTimeoutMs: 6000
+
+    // The `qs` command for this shell (gestures that open a popup use it).
+    property var ipcPrefix: ["qs"]
+
+    // The cursor theme and size the session started with (XCURSOR_THEME /
+    // XCURSOR_SIZE); used when the person has not chosen one, and to go back.
+    property string sessionCursorTheme: ""
+    property int sessionCursorSize: 24
+
+    // How long "Find my cursor" keeps the cursor big.
+    property int findCursorMs: 1500
 
     signal optionsEdited(string text)
 
@@ -75,6 +97,10 @@ Item {
         if (InputSettings.serialize(next) === InputSettings.serialize(root.values))
             return false
 
+        // A changed gesture replaces the old one, which only a reload removes.
+        if (InputSettings.needsReload(root.values, next))
+            root.reloadPending = true
+
         root.optionsEdited(InputSettings.serialize(next))
         root.scheduleApply()
 
@@ -106,6 +132,33 @@ Item {
         }
 
         if (!any)
+            return false
+
+        root.optionsEdited(InputSettings.serialize(next))
+        root.reloadPending = true
+        root.scheduleApply()
+
+        return true
+    }
+
+    // Own settings of one mouse or touchpad (by Hyprland's device name).
+    function setDeviceOption(name, key, value) {
+        const next = InputSettings.withDeviceValue(root.values, name, key, value)
+
+        if (InputSettings.serialize(next) === InputSettings.serialize(root.values))
+            return false
+
+        root.optionsEdited(InputSettings.serialize(next))
+        root.scheduleApply()
+
+        return true
+    }
+
+    // The device follows the general settings again.
+    function resetDevice(name) {
+        const next = InputSettings.withoutDevice(root.values, name)
+
+        if (InputSettings.serialize(next) === InputSettings.serialize(root.values))
             return false
 
         root.optionsEdited(InputSettings.serialize(next))
@@ -186,6 +239,7 @@ Item {
 
         const gone = Object.keys(root.appliedValues).some(
             key => !Object.prototype.hasOwnProperty.call(now, key))
+            || InputSettings.needsReload(root.appliedValues, now)
 
         if (gone)
             root.reloadPending = true
@@ -194,21 +248,47 @@ Item {
             root.scheduleApply()
     }
 
-    // Writes the Lua file and sends the same Lua to the running Hyprland.
+    // True once a cursor theme or size was sent: going back to the session's
+    // own cursor then needs one more `setcursor`.
+    property bool cursorWasSet: false
+
+    // Writes the Lua file and sends the same Lua to the running Hyprland:
+    // options, then devices, then each gesture, then the cursor.
     function writeAndEval() {
         root.appliedValues = InputSettings.parse(root.optionsText)
 
         const kb = root.currentKbOptions()
         const lua = InputSettings.configLua(root.values, kb)
+        const devices = InputSettings.deviceLua(root.values)
+        const steps = []
 
-        luaFile.setText(InputSettings.fileText(root.values, kb))
+        luaFile.setText(InputSettings.fileText(root.values, kb, root.ipcPrefix))
 
-        if (lua === "") {
+        if (lua !== "")
+            steps.push({ command: ["hyprctl", "eval", lua], label: "eval" })
+
+        if (devices.length > 0)
+            steps.push({ command: ["hyprctl", "eval", devices.join("\n")], label: "devices" })
+
+        for (const text of InputSettings.gestureEvals(root.values, root.ipcPrefix))
+            steps.push({ command: ["hyprctl", "eval", text], label: "gesture" })
+
+        let cursor = InputSettings.cursorChoice(root.values, root.sessionCursorTheme, root.sessionCursorSize)
+
+        if (cursor === null && root.cursorWasSet)
+            cursor = InputSettings.cursorChoice({ cursorSize: root.sessionCursorSize }, root.sessionCursorTheme, root.sessionCursorSize)
+
+        if (cursor !== null) {
+            steps.push({ command: ["hyprctl", "setcursor", cursor.theme, String(cursor.size)], label: "cursor" })
+            root.cursorWasSet = InputSettings.cursorChoice(root.values, "", 24) !== null
+        }
+
+        if (steps.length === 0) {
             root.report("Saved.", false)
             return
         }
 
-        root.queue = [{ command: ["hyprctl", "eval", lua], label: "eval" }]
+        root.queue = steps
         root.runNext()
     }
 
@@ -243,13 +323,22 @@ Item {
     }
 
     function stepFailed(message) {
+        const label = root.step !== null ? root.step.label : ""
+
         root.queue = []
         root.step = null
         root.busy = false
         root.phase = ""
         watchdog.stop()
-        root.report(message
-            + " The choice is saved. It needs Hyprland 0.55+ with a Lua config. Press the button again once Hyprland answers.", true)
+
+        if (label === "gesture")
+            root.report(message + " A gesture in your hyprland.lua probably uses the same fingers and direction"
+                + " (for example a \"swipe\" gesture). Turn that one off there, then reload Hyprland.", true)
+        else if (label === "cursor")
+            root.report(message + " The cursor theme may not be installed for Hyprland. The choice is saved.", true)
+        else
+            root.report(message
+                + " The choice is saved. It needs Hyprland 0.55+ with a Lua config. Press the button again once Hyprland answers.", true)
     }
 
     function report(text, isError) {
@@ -366,6 +455,164 @@ Item {
                 root.busy = false
                 root.writeAndEval()
             }
+        }
+    }
+
+    // =================================
+    // MICE AND TOUCHPADS
+    // =================================
+
+    // [{ name, touchpad }] from the last read; empty until read.
+    property var devices: []
+    property bool devicesRead: false
+
+    function readDevices() {
+        if (!root.ready || devicesReader.running)
+            return
+
+        devicesReader.running = true
+    }
+
+    Process {
+        id: devicesReader
+
+        command: ["hyprctl", "-j", "devices"]
+
+        stdout: StdioCollector {
+            id: devicesOutput
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            root.devices = exitCode === 0 ? InputSettings.parseDevices(devicesOutput.text) : []
+            root.devicesRead = true
+        }
+    }
+
+    // =================================
+    // CURSOR
+    // =================================
+
+    // The theme and size the cursor has now (chosen, else the session's).
+    readonly property var cursorNow:
+        InputSettings.cursorNow(root.values, root.sessionCursorTheme, root.sessionCursorSize)
+
+    // True while "Find my cursor" shows the big cursor.
+    property bool findingCursor: false
+
+    // Makes the cursor three times bigger for a moment, then puts it back.
+    function findCursor() {
+        if (!root.ready || root.findingCursor || cursorRunner.running)
+            return false
+
+        const now = root.cursorNow
+
+        root.findingCursor = true
+        cursorRunner.command = ["hyprctl", "setcursor", now.theme, String(Math.min(160, now.size * 3))]
+        cursorRunner.running = true
+        findTimer.restart()
+
+        return true
+    }
+
+    Timer {
+        id: findTimer
+
+        interval: root.findCursorMs
+        repeat: false
+
+        onTriggered: {
+            const now = root.cursorNow
+
+            cursorRunner.running = false
+            cursorRunner.command = ["hyprctl", "setcursor", now.theme, String(now.size)]
+            cursorRunner.running = true
+            root.findingCursor = false
+        }
+    }
+
+    Process {
+        id: cursorRunner
+    }
+
+    // Installed cursor themes, read when the Cursor tab asks:
+    // [{ name, folder, kind, file, entries }], and { name: picture } for the
+    // themes whose arrow could be read.
+    property var cursorThemes: []
+    property var cursorPreviews: ({})
+    property bool scanningThemes: false
+    property bool themesScanned: false
+
+    // Looks in the person's icon folders first, then the system's.
+    readonly property string themeScanScript:
+        "set -- \"${XDG_DATA_HOME:-$HOME/.local/share}/icons\" \"$HOME/.icons\"\n"
+        + "IFS=:; for x in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do set -- \"$@\" \"$x/icons\"; done; unset IFS\n"
+        + "for base in \"$@\"; do\n"
+        + "  [ -d \"$base\" ] || continue\n"
+        + "  for d in \"$base\"/*/; do\n"
+        + "    d=${d%/}; n=${d##*/}; x=; h=; f=\n"
+        + "    [ -d \"$d/cursors\" ] && x=1\n"
+        + "    if [ -f \"$d/manifest.hl\" ] || [ -f \"$d/manifest.toml\" ] || [ -d \"$d/hyprcursors\" ]; then h=1; fi\n"
+        + "    [ -n \"$x$h\" ] || continue\n"
+        + "    kind=xcursor; [ -n \"$h\" ] && kind=hyprcursor; [ -n \"$x\" ] && [ -n \"$h\" ] && kind=both\n"
+        + "    if [ -n \"$x\" ]; then for c in left_ptr default arrow top_left_arrow; do if [ -f \"$d/cursors/$c\" ]; then f=\"$d/cursors/$c\"; break; fi; done; fi\n"
+        + "    printf 'T\\t%s\\t%s\\t%s\\t%s\\n' \"$n\" \"$d\" \"$kind\" \"$f\"\n"
+        + "    if [ -n \"$f\" ]; then printf 'H\\t'; od -An -v -tu4 -N 784 \"$f\" | tr -s ' \\n' '  '; echo; fi\n"
+        + "  done\n"
+        + "done\n"
+
+    // Reads one image of each theme: arguments are name, file, position, bytes.
+    readonly property string themeReadScript:
+        "while [ $# -ge 4 ]; do printf 'I\\t%s\\t' \"$1\"; od -An -v -tu4 -j \"$3\" -N \"$4\" \"$2\" | tr -s ' \\n' '  '; echo; shift 4; done\n"
+
+    function scanCursorThemes() {
+        if (!root.ready || root.scanningThemes)
+            return
+
+        root.scanningThemes = true
+        themeScanner.command = ["sh", "-c", root.themeScanScript, "dynoshell"]
+        themeScanner.running = true
+    }
+
+    Process {
+        id: themeScanner
+
+        stdout: StdioCollector {
+            id: themeScanOutput
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const themes = PointerTools.parseThemeScan(themeScanOutput.text)
+            const asks = PointerTools.previewRequests(themes, 32)
+
+            root.cursorThemes = themes
+
+            if (asks.length === 0) {
+                root.scanningThemes = false
+                root.themesScanned = true
+                return
+            }
+
+            let args = []
+
+            for (const a of asks)
+                args = args.concat([a.name, a.file, String(a.position), String(a.bytes)])
+
+            themeReader.command = ["sh", "-c", root.themeReadScript, "dynoshell"].concat(args)
+            themeReader.running = true
+        }
+    }
+
+    Process {
+        id: themeReader
+
+        stdout: StdioCollector {
+            id: themeReadOutput
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            root.cursorPreviews = PointerTools.parsePreviews(themeReadOutput.text)
+            root.scanningThemes = false
+            root.themesScanned = true
         }
     }
 

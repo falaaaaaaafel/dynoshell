@@ -5,6 +5,28 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Mouse & Touchpad, much richer** (R52, round 1 of the input request). The page now has five tabs, and each opens
+  with a picture (a mouse or touchpad beside a small screen) that acts a change out once and then rests; a Play
+  button replays it. Nothing moves while the page is only looked at.
+  - **Mouse**: speed, acceleration, focus, scroll speed, natural scrolling and left-handed, grouped, plus **Each mouse**:
+    every connected mouse (read with `hyprctl -j devices` when the tab opens) can have **its own settings** (speed,
+    acceleration, scroll speed, natural scrolling, left-handed) through Hyprland's `hl.device`.
+  - **Touchpad**: the old options plus **Drag lock**, **Two- and three-finger taps** (which one right-clicks),
+    **Three-finger drag**, and **Each touchpad** with its own settings.
+  - **Gestures** (all off until chosen): **Swipe left or right** switches workspace, **Swipe up** / **Swipe down** open
+    the Control Centre, Spotlight, the dashboard or notifications, or show the scratchpad, fullscreen or float a
+    window; **Pinch** zooms the screen live, fullscreens or floats; three or four fingers. **Fine-tuning**: swipe
+    distance, how far a swipe must go, flick speed, invert, new workspace at the end, swipe past several. A gesture
+    that clashes with one in your own hyprland.lua is reported with what to do.
+  - **Cursor**: **Cursor size** (applied at once with `hyprctl setcursor`), **Theme**: every installed cursor theme as
+    a card showing the theme's own arrow (read from its XCursor file, once, when the tab opens), **Hide the cursor
+    while typing**, **Hide when not moved**, and **Find my cursor**: the cursor grows for a moment. It is a new
+    shortcut action ("Find my cursor") and `qs ipc call pointer find`; there is no shake detection and nothing polls.
+  - **Test**: a mouse picture lights each button while held (left, middle, right, back, forward) and counts presses,
+    a second click says whether it was quick enough for a double-click, the wheel fills a scroll meter, and the pointer
+    leaves a short fading trail in the box.
+  - All new choices are stored in the existing `inputOptionsJson` preference (only what was changed; older values stay
+    valid) and written to `input-options.lua` (gestures wrapped in `pcall`, device and cursor lines included).
 - **Connections pages, richer** (R51, Settings batch 2). Each page opens with a status card that shows the state at
   a glance and only animates when the state changes:
   - **Wi-Fi**: the network in use with its signal bars, security, saved and nearby counts. New **Sort networks**

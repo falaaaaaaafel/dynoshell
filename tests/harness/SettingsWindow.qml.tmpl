@@ -675,6 +675,7 @@ PREFS_PROPS
     function browser() { return stage.collect(win.pageItem, o => o.previewRequested !== undefined && o.entries !== undefined)[0] || null }
 
     function has(text) { return win.findItem(win.pageItem, text) !== null }
+    property int scanMark: 0
 
     // Scrolls `item` into view and clicks (a real mouse click) a few pixels
     // inside its top-left corner.
@@ -2263,6 +2264,106 @@ PREFS_PROPS
             const ok = win.pageItem !== null
             win.inputOptionsManager = inputOptions
             return { ok: ok, detail: "" } } },
+        // ---- R52: Mouse & Touchpad, five tabs ----
+        { name: "R52: Mouse & Touchpad has five tabs and reads the mice when the Mouse tab opens", wait: 300, run: () => {
+            FakeSystem.hyprMice = [{ name: "logitech-g305" }, { name: "bcm5974" }]
+            win.openPage("about"); win.openPage("pointer"); win.showTab("mouse")
+            const ids = win.pageItem.tabs.map(t => t.id).join(",")
+            return { ok: ids === "mouse,touchpad,gestures,cursor,test", detail: ids } } },
+        { name: "R52: each mouse is listed on the Mouse tab, each touchpad on the Touchpad tab", wait: 150, run: () => {
+            const mouseRow = win.findItem(win.pageItem, "Logitech G305")
+            const ok1 = mouseRow !== null && mouseRow.visible && inputOptions.devices.length === 2
+            win.showTab("touchpad")
+            const padRow = win.findItem(win.pageItem, "Bcm5974")
+            return { ok: ok1 && padRow !== null && padRow.visible && padRow.icon === "touchpad", detail: inputOptions.devices.length + "/" + (mouseRow !== null) + "/" + (padRow !== null) } } },
+        { name: "R52: a mouse's own settings are stored for that mouse only", wait: 150, run: () => {
+            win.showTab("mouse")
+            const row = win.findItem(win.pageItem, "Logitech G305")
+            row.expanded = true
+            const own = stage.collect(row, o => o.title === "Own settings for this device")[0]
+            own.valueEdited(true)
+            const speed = stage.collect(row, o => o.title === "Speed")[0]
+            speed.valueEdited(-0.4)
+            const d = JSON.parse(inputOptions.optionsText).devices
+            return { ok: d && d["logitech-g305"] && d["logitech-g305"].speed === -0.4 && d.bcm5974 === undefined && speed.visible,
+                     detail: inputOptions.optionsText } } },
+        { name: "R52: turning own settings off forgets them", wait: 150, run: () => {
+            const row = win.findItem(win.pageItem, "Logitech G305")
+            stage.collect(row, o => o.title === "Own settings for this device")[0].valueEdited(false)
+            const speed = stage.collect(row, o => o.title === "Speed")[0]
+            row.expanded = false
+            return { ok: JSON.parse(inputOptions.optionsText).devices === undefined && !speed.visible, detail: inputOptions.optionsText } } },
+        { name: "R52: the pictures rest while the page is only looked at", wait: 50, run: () => {
+            win.showTab("gestures")
+            const stages = stage.collect(win.pageItem, o => o.replayScene !== undefined && o.playing !== undefined)
+            return { ok: stages.length >= 3 && stages.every(x => x.playing === ""), detail: stages.length + ":" + stages.map(x => x.playing).join(",") } } },
+        { name: "R52: choosing a gesture stores it and acts it out once", wait: 100, run: () => {
+            win.findItem(win.pageItem, "Swipe left or right").valueEdited("workspace")
+            win.findItem(win.pageItem, "Swipe up").valueEdited("spotlight")
+            win.findItem(win.pageItem, "Swipe needed to switch").valueEdited(70)
+            const v = JSON.parse(inputOptions.optionsText)
+            return { ok: v.gestureSwipe === "workspace" && v.gestureUp === "spotlight" && v.swipeCancelRatio === 0.7, detail: inputOptions.optionsText } } },
+        { name: "R52: ... the gesture picture plays and comes back to rest", wait: 3200, run: () => {
+            const g = stage.collect(win.pageItem, o => o.replayScene === "swipe" && o.visible)[0]
+            return { ok: g !== undefined && g.playing !== "", detail: g ? g.playing : "none" } } },
+        { name: "R52: ... and rests afterwards", wait: 50, run: () => {
+            const g = stage.collect(win.pageItem, o => o.replayScene === "swipe" && o.visible)[0]
+            return { ok: g.playing === "" && g.deskShift === 0 && g.fingerShow === 0, detail: g.playing + "/" + g.deskShift } } },
+        { name: "R52: turning off all gestures removes every gesture choice", wait: 100, run: () => {
+            win.findItem(win.pageItem, "Turn off all gestures").clicked()
+            const v = JSON.parse(inputOptions.optionsText)
+            return { ok: v.gestureSwipe === undefined && v.gestureUp === undefined && v.swipeCancelRatio === undefined, detail: inputOptions.optionsText } } },
+        { name: "R52: the Cursor tab looks for themes once", wait: 300, run: () => {
+            FakeSystem.themeScanOutput = "T\tZeta\t/home/u/.icons/Zeta\txcursor\t/home/u/.icons/Zeta/cursors/left_ptr\nH\t1920295768 16 65536 1 4294770690 8 28\nT\tHypr\t/usr/share/icons/Hypr\thyprcursor\t\n"
+            FakeSystem.themeReadOutput = "I\tZeta\t" + [36, 4294770690, 8, 1, 8, 8, 0, 0, 0].concat(new Array(64).fill(4278190080)).join(" ") + "\n"
+            // (The page walk above already opened this tab once, and scanned an empty fake system.)
+            stage.scanMark = FakeSystem.log.filter(l => l.indexOf("manifest.hl") >= 0).length
+            win.showTab("cursor")
+            inputOptions.scanCursorThemes()
+            return { ok: true, detail: "" } } },
+        { name: "R52: ... the themes show as cards, with the theme's arrow where it could be read", wait: 400, run: () => {
+            const grid = stage.collect(win.pageItem, o => o.themes !== undefined && o.previews !== undefined)[0]
+            const scans = FakeSystem.log.filter(l => l.indexOf("manifest.hl") >= 0).length - stage.scanMark
+            win.showTab("test"); win.showTab("cursor")
+            const again = FakeSystem.log.filter(l => l.indexOf("manifest.hl") >= 0).length - stage.scanMark
+            return { ok: grid && grid.themes.length === 2 && grid.previews.Zeta !== undefined && scans === 1 && again === 1,
+                     detail: (grid ? grid.themes.length : -1) + "/" + scans + "/" + again + "/" + JSON.stringify(inputOptions.cursorThemes).slice(0, 200) + "/" + inputOptions.themesScanned + "/" + FakeSystem.log.filter(l => l.indexOf("shift 4") >= 0).length } } },
+        { name: "R52: picking a theme stores it and sets the cursor", wait: 600, run: () => {
+            const grid = stage.collect(win.pageItem, o => o.themes !== undefined && o.previews !== undefined)[0]
+            grid.picked("Zeta")
+            return { ok: JSON.parse(inputOptions.optionsText).cursorTheme === "Zeta" && grid.current === "Zeta", detail: inputOptions.optionsText } } },
+        { name: "R52: ... hyprctl setcursor was called with the theme, and the picture uses its arrow", wait: 50, run: () => {
+            const calls = FakeSystem.setcursorCalls
+            const pic = stage.collect(win.pageItem, o => o.replayScene === "find")[0]
+            return { ok: calls.length > 0 && calls[calls.length - 1].indexOf("Zeta ") === 0 && pic.cursorPicture !== undefined, detail: calls.join("|") + "/" + Object.keys(inputOptions.cursorPreviews) } } },
+        { name: "R52: Find my cursor now makes the cursor big", wait: 50, run: () => {
+            win.findItem(win.pageItem, "Find my cursor now").clicked()
+            const ok = inputOptions.findingCursor
+            win.findItem(win.pageItem, "Reset cursor options").clicked()
+            return { ok: ok && JSON.parse(inputOptions.optionsText).cursorTheme === undefined, detail: FakeSystem.setcursorCalls.join("|") } } },
+        { name: "R52: the Test tab lights a held button and counts it", wait: 50, run: () => {
+            win.showTab("test")
+            const area = stage.collect(win.pageItem, o => o.doubleClickLimit !== undefined)[0]
+            area.press(Qt.RightButton, 1000)
+            const lit = area.held.right === true && area.counts.right === 1
+            const picture = stage.collect(area, o => o.pressed !== undefined && o.mode === "mouse")[0]
+            const shown = picture.pressed.right === true
+            area.release(Qt.RightButton)
+            return { ok: lit && shown && area.held.right === undefined, detail: JSON.stringify(area.counts) } } },
+        { name: "R52: two left clicks close together count as a double-click", wait: 50, run: () => {
+            const area = stage.collect(win.pageItem, o => o.doubleClickLimit !== undefined)[0]
+            area.press(Qt.LeftButton, 5000); area.release(Qt.LeftButton)
+            area.press(Qt.LeftButton, 5100); area.release(Qt.LeftButton)
+            const ok1 = area.clickGap === 100 && area.clickVerdict.indexOf("double-click") >= 0
+            area.press(Qt.LeftButton, 9000); area.release(Qt.LeftButton)
+            area.press(Qt.LeftButton, 9000 + area.doubleClickLimit + 300); area.release(Qt.LeftButton)
+            return { ok: ok1 && area.clickVerdict.indexOf("Two single clicks") === 0, detail: area.clickVerdict } } },
+        { name: "R52: the wheel fills the scroll meter, and Clear empties everything", wait: 50, run: () => {
+            const area = stage.collect(win.pageItem, o => o.doubleClickLimit !== undefined)[0]
+            area.wheel(240); area.wheel(-120)
+            const ok1 = area.scrollTotal === 1 && area.scrollUp === 1 && area.scrollDown === 1
+            win.findItem(win.pageItem, "Clear the test").clicked()
+            return { ok: ok1 && area.scrollTotal === 0 && area.counts.left === 0 && area.trail.length === 0, detail: area.scrollTotal } } },
         { name: "the Keyboard page copes with no services at all", wait: 100, run: () => {
             win.inputManager = null; win.inputOptionsManager = null; win.keybindingsManager = null
             win.openPage("keyboard")

@@ -33,8 +33,50 @@ var OPTIONS = [
     { key: "touchpadDisableWhileTyping", path: ["input", "touchpad", "disable_while_typing"], hypr: "input:touchpad:disable_while_typing", type: "bool", def: true },
     { key: "touchpadScrollSpeed", path: ["input", "touchpad", "scroll_factor"], hypr: "input:touchpad:scroll_factor", type: "real", min: 0.1, max: 5, def: 1 },
     { key: "touchpadMiddleEmulation", path: ["input", "touchpad", "middle_button_emulation"], hypr: "input:touchpad:middle_button_emulation", type: "bool", def: false },
-    { key: "touchpadClickFingers", path: ["input", "touchpad", "clickfinger_behavior"], hypr: "input:touchpad:clickfinger_behavior", type: "bool", def: false }
+    { key: "touchpadClickFingers", path: ["input", "touchpad", "clickfinger_behavior"], hypr: "input:touchpad:clickfinger_behavior", type: "bool", def: false },
+    { key: "touchpadTapButtonMap", path: ["input", "touchpad", "tap_button_map"], hypr: "input:touchpad:tap_button_map", type: "choice", oneOf: ["lrm", "lmr"], def: "lrm" },
+    { key: "touchpadDragLock", path: ["input", "touchpad", "drag_lock"], hypr: "input:touchpad:drag_lock", type: "int", min: 0, max: 2, def: 0 },
+    { key: "touchpadThreeFingerDrag", path: ["input", "touchpad", "drag_3fg"], hypr: "input:touchpad:drag_3fg", type: "int", min: 0, max: 2, def: 0 },
+
+    // Gesture fine-tuning (Hyprland's `gestures:` options)
+    { key: "swipeDistance", path: ["gestures", "workspace_swipe_distance"], hypr: "gestures:workspace_swipe_distance", type: "int", min: 100, max: 1000, def: 300 },
+    { key: "swipeInvert", path: ["gestures", "workspace_swipe_invert"], hypr: "gestures:workspace_swipe_invert", type: "bool", def: true },
+    { key: "swipeCancelRatio", path: ["gestures", "workspace_swipe_cancel_ratio"], hypr: "gestures:workspace_swipe_cancel_ratio", type: "real", min: 0.1, max: 0.9, def: 0.5 },
+    { key: "swipeMinSpeed", path: ["gestures", "workspace_swipe_min_speed_to_force"], hypr: "gestures:workspace_swipe_min_speed_to_force", type: "int", min: 0, max: 200, def: 30 },
+    { key: "swipeCreateNew", path: ["gestures", "workspace_swipe_create_new"], hypr: "gestures:workspace_swipe_create_new", type: "bool", def: true },
+    { key: "swipeForever", path: ["gestures", "workspace_swipe_forever"], hypr: "gestures:workspace_swipe_forever", type: "bool", def: false },
+
+    // Cursor (Hyprland's `cursor:` options)
+    { key: "cursorHideAfter", path: ["cursor", "inactive_timeout"], hypr: "cursor:inactive_timeout", type: "real", min: 0, max: 20, def: 0 },
+    { key: "cursorHideOnKey", path: ["cursor", "hide_on_key_press"], hypr: "cursor:hide_on_key_press", type: "bool", def: false }
 ]
+
+// Choices DynoShell keeps itself (no Hyprland option to read back): touchpad
+// gestures and the cursor theme. Gestures are all off until turned on.
+var GESTURE_UP_DOWN = ["off", "control-centre", "spotlight", "dashboard", "notifications", "scratchpad", "fullscreen", "float"]
+
+var SHELL_OPTIONS = [
+    { key: "gestureFingers", type: "int", min: 3, max: 4, def: 3 },
+    { key: "gestureSwipe", type: "choice", oneOf: ["off", "workspace"], def: "off" },
+    { key: "gestureUp", type: "choice", oneOf: GESTURE_UP_DOWN, def: "off" },
+    { key: "gestureDown", type: "choice", oneOf: GESTURE_UP_DOWN, def: "off" },
+    { key: "gesturePinch", type: "choice", oneOf: ["off", "zoom", "fullscreen", "float"], def: "off" },
+    { key: "cursorTheme", type: "text", def: "" },
+    { key: "cursorSize", type: "int", min: 12, max: 96, def: 24 }
+]
+
+var GESTURE_KEYS = ["gestureFingers", "gestureSwipe", "gestureUp", "gestureDown", "gesturePinch"]
+
+// Settings one mouse or touchpad can have of its own (Hyprland's hl.device).
+var DEVICE_FIELDS = [
+    { key: "speed", lua: "sensitivity", type: "real", min: -1, max: 1, def: 0 },
+    { key: "acceleration", lua: "accel_profile", type: "choice", oneOf: ["adaptive", "flat"], def: "adaptive" },
+    { key: "scrollSpeed", lua: "scroll_factor", type: "real", min: 0.1, max: 5, def: 1 },
+    { key: "naturalScroll", lua: "natural_scroll", type: "bool", def: false },
+    { key: "leftHanded", lua: "left_handed", type: "bool", def: false }
+]
+
+var MAX_DEVICES = 12
 
 // Choices that become XKB options (Hyprland's `kb_options`). Each group owns
 // every option that starts with its prefix; "" means "nothing" (the normal key).
@@ -44,12 +86,22 @@ var KB_GROUPS = [
     { key: "layoutSwitch", prefix: "grp:", choices: { off: "", altshift: "grp:alt_shift_toggle", ctrlshift: "grp:ctrl_shift_toggle", winspace: "grp:win_space_toggle", caps: "grp:caps_toggle" }, def: "off" }
 ]
 
-var MAX_JSON = 4096
+var MAX_JSON = 16384
 
 function optionFor(key) {
-    for (var i = 0; i < OPTIONS.length; i++)
-        if (OPTIONS[i].key === key)
-            return OPTIONS[i]
+    var all = OPTIONS.concat(SHELL_OPTIONS)
+
+    for (var i = 0; i < all.length; i++)
+        if (all[i].key === key)
+            return all[i]
+
+    return null
+}
+
+function deviceField(key) {
+    for (var i = 0; i < DEVICE_FIELDS.length; i++)
+        if (DEVICE_FIELDS[i].key === key)
+            return DEVICE_FIELDS[i]
 
     return null
 }
@@ -63,7 +115,21 @@ function groupFor(key) {
 }
 
 function keys() {
-    return OPTIONS.map(function (o) { return o.key }).concat(KB_GROUPS.map(function (g) { return g.key }))
+    return OPTIONS.map(function (o) { return o.key })
+        .concat(KB_GROUPS.map(function (g) { return g.key }))
+        .concat(SHELL_OPTIONS.map(function (o) { return o.key }))
+        .concat(["devices"])
+}
+
+// A cursor theme name as it can be handed to `hyprctl setcursor`: a folder
+// name, no slashes or control characters.
+function validThemeName(text) {
+    return typeof text === "string" && /^[A-Za-z0-9][A-Za-z0-9 ._+@-]{0,63}$/.test(text) && text.trim() === text
+}
+
+// A device name as Hyprland lists it (spaces already turned into dashes).
+function validDeviceName(text) {
+    return typeof text === "string" && /^[A-Za-z0-9][A-Za-z0-9:._+-]{0,95}$/.test(text)
 }
 
 function has(object, key) {
@@ -77,6 +143,9 @@ function clean(option, value) {
 
     if (option.type === "choice")
         return typeof value === "string" && option.oneOf.indexOf(value) >= 0 ? value : undefined
+
+    if (option.type === "text")
+        return validThemeName(value) ? value : undefined
 
     if (typeof value !== "number" || !isFinite(value))
         return undefined
@@ -128,7 +197,138 @@ function parse(text) {
         }
     })
 
+    SHELL_OPTIONS.forEach(function (o) {
+        if (has(data, o.key)) {
+            var v = clean(o, data[o.key])
+
+            if (v !== undefined)
+                out[o.key] = v
+        }
+    })
+
+    var devices = cleanDevices(data.devices)
+
+    if (Object.keys(devices).length > 0)
+        out.devices = devices
+
     return out
+}
+
+// { name: { field: value } } with only valid names, fields and values; empty
+// devices and anything past MAX_DEVICES are dropped.
+function cleanDevices(raw) {
+    var out = {}
+
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw))
+        return out
+
+    Object.keys(raw).sort().forEach(function (name) {
+        if (!validDeviceName(name) || Object.keys(out).length >= MAX_DEVICES)
+            return
+
+        var entry = raw[name]
+
+        if (entry === null || typeof entry !== "object" || Array.isArray(entry))
+            return
+
+        var clean1 = {}
+
+        DEVICE_FIELDS.forEach(function (f) {
+            if (has(entry, f.key)) {
+                var v = clean(f, entry[f.key])
+
+                if (v !== undefined)
+                    clean1[f.key] = v
+            }
+        })
+
+        if (Object.keys(clean1).length > 0)
+            out[name] = clean1
+    })
+
+    return out
+}
+
+// A copy with one setting of one device set (invalid input changes nothing).
+function withDeviceValue(values, name, key, value) {
+    var field = deviceField(key)
+    var v = field ? clean(field, value) : undefined
+
+    if (v === undefined || !validDeviceName(name))
+        return values || {}
+
+    var devices = {}
+    var old = (values && values.devices) || {}
+
+    Object.keys(old).forEach(function (n) { devices[n] = old[n] })
+
+    if (!has(devices, name) && Object.keys(devices).length >= MAX_DEVICES)
+        return values || {}
+
+    var entry = {}
+
+    Object.keys(devices[name] || {}).forEach(function (k) { entry[k] = devices[name][k] })
+    entry[key] = v
+    devices[name] = entry
+
+    var next = withoutValue(values, "devices")
+
+    next.devices = devices
+    return next
+}
+
+// A copy without the own settings of one device (it follows the general ones again).
+function withoutDevice(values, name) {
+    var old = (values && values.devices) || {}
+
+    if (!has(old, name))
+        return values || {}
+
+    var devices = {}
+
+    Object.keys(old).forEach(function (n) {
+        if (n !== name)
+            devices[n] = old[n]
+    })
+
+    var next = withoutValue(values, "devices")
+
+    if (Object.keys(devices).length > 0)
+        next.devices = devices
+
+    return next
+}
+
+// What a device's controls show: its own value, else the general setting.
+function deviceEffective(values, name, general) {
+    var own = (values && values.devices && has(values.devices, name)) ? values.devices[name] : {}
+    var map = { speed: "mouseSpeed", acceleration: "mouseAcceleration", scrollSpeed: "mouseScrollSpeed",
+                naturalScroll: "mouseNaturalScroll", leftHanded: "mouseLeftHanded" }
+    var out = { custom: Object.keys(own).length > 0 }
+
+    DEVICE_FIELDS.forEach(function (f) {
+        out[f.key] = has(own, f.key) ? own[f.key]
+            : (general && has(general, map[f.key]) ? general[map[f.key]] : f.def)
+    })
+
+    return out
+}
+
+// True when going from `before` to `after` removes something Hyprland cannot
+// forget at run time (a device setting, any gesture): a reload is needed.
+function needsReload(before, after) {
+    var a = before || {}
+    var b = after || {}
+
+    if (GESTURE_KEYS.some(function (k) { return a[k] !== b[k] }))
+        return true
+
+    var da = a.devices || {}
+    var db = b.devices || {}
+
+    return Object.keys(da).some(function (name) {
+        return !has(db, name) || Object.keys(da[name]).some(function (k) { return !has(db[name], k) })
+    })
 }
 
 // Stable text (fixed key order) so that saving the same values twice gives the
@@ -287,16 +487,211 @@ function configLua(values, currentKbOptions) {
     return items.length === 0 ? "" : "hl.config(" + nest(items) + ")"
 }
 
+// ---------------------------------------------------------------------------
+// Gestures, devices and the cursor theme
+
+// What each gesture choice does, as Lua fields (without fingers/direction).
+// "popup" choices open a DynoShell popup through `qs ipc`.
+var GESTURE_ACTIONS = {
+    "workspace": { action: "workspace" },
+    "control-centre": { popup: "control-centre" },
+    "spotlight": { popup: "spotlight" },
+    "dashboard": { popup: "dashboard" },
+    "notifications": { popup: "notifications" },
+    "scratchpad": { action: "special" },
+    "fullscreen": { action: "fullscreen" },
+    "float": { action: "float" },
+    "zoom": { action: "cursor_zoom", zoom_level: "2", mode: "live" }
+}
+
+function shellQuote(text) {
+    text = String(text)
+
+    if (/^[A-Za-z0-9_\/.:=@%+,-]+$/.test(text))
+        return text
+
+    return "'" + text.replace(/'/g, "'\\''") + "'"
+}
+
+// The gestures that are on: [{ fingers, direction, choice }], in a fixed order.
+function gestureList(values) {
+    var v = values || {}
+    var fingers = has(v, "gestureFingers") ? v.gestureFingers : 3
+    var out = []
+
+    if (v.gestureSwipe === "workspace")
+        out.push({ fingers: fingers, direction: "horizontal", choice: "workspace" })
+
+    if (v.gestureUp && v.gestureUp !== "off")
+        out.push({ fingers: fingers, direction: "up", choice: v.gestureUp })
+
+    if (v.gestureDown && v.gestureDown !== "off")
+        out.push({ fingers: fingers, direction: "down", choice: v.gestureDown })
+
+    if (v.gesturePinch && v.gesturePinch !== "off")
+        out.push({ fingers: fingers, direction: "pinch", choice: v.gesturePinch })
+
+    return out
+}
+
+// The Lua table of one gesture. `ipcPrefix` is the `qs` command for this shell
+// (e.g. ["qs", "-c", "dynoshell"]).
+function gestureTable(gesture, ipcPrefix) {
+    var a = GESTURE_ACTIONS[gesture.choice]
+    var parts = ["fingers = " + gesture.fingers, "direction = " + luaString(gesture.direction)]
+
+    if (!a)
+        return ""
+
+    if (a.popup) {
+        var command = (ipcPrefix || ["qs"]).concat(["ipc", "call", "island", "toggle", a.popup]).map(shellQuote).join(" ")
+
+        parts.push("action = hl.dsp.exec_cmd(" + luaString(command) + ")")
+    } else {
+        parts.push("action = " + luaString(a.action))
+
+        if (a.zoom_level) parts.push("zoom_level = " + luaString(a.zoom_level))
+        if (a.mode) parts.push("mode = " + luaString(a.mode))
+    }
+
+    return "{ " + parts.join(", ") + " }"
+}
+
+// For the running Hyprland: one Lua text per gesture. Each first removes a
+// gesture with the same fingers and direction (one from an earlier run, or
+// the person's own one, which comes back with the next reload), so the new
+// one is never "overshadowed".
+function gestureEvals(values, ipcPrefix) {
+    return gestureList(values).map(function (g) {
+        return "pcall(hl.gesture, { fingers = " + g.fingers + ", direction = " + luaString(g.direction)
+            + ", action = \"unset\" })\nhl.gesture(" + gestureTable(g, ipcPrefix) + ")"
+    })
+}
+
+// hl.device(...) lines, one per device with own settings, sorted by name.
+function deviceLua(values) {
+    var devices = (values && values.devices) || {}
+
+    return Object.keys(devices).sort().map(function (name) {
+        var parts = ["name = " + luaString(name)]
+
+        DEVICE_FIELDS.forEach(function (f) {
+            if (has(devices[name], f.key))
+                parts.push(f.lua + " = " + luaValue(f, devices[name][f.key]))
+        })
+
+        return "hl.device({ " + parts.join(", ") + " })"
+    })
+}
+
+// The cursor theme and size to hand to `hyprctl setcursor`, or null when the
+// person never chose either. `fallbackTheme`/`fallbackSize` are what the
+// session uses now (XCURSOR_THEME / XCURSOR_SIZE).
+function cursorChoice(values, fallbackTheme, fallbackSize) {
+    var v = values || {}
+
+    if (!has(v, "cursorTheme") && !has(v, "cursorSize"))
+        return null
+
+    var theme = has(v, "cursorTheme") ? v.cursorTheme
+        : (validThemeName(fallbackTheme) ? fallbackTheme : "default")
+    var size = has(v, "cursorSize") ? v.cursorSize
+        : Math.max(12, Math.min(96, Math.round(Number(fallbackSize) || 24)))
+
+    return { theme: theme, size: size }
+}
+
+// The theme and size the cursor has now: the chosen ones, else the session's.
+function cursorNow(values, sessionTheme, sessionSize) {
+    var v = values || {}
+    var seed = { cursorSize: has(v, "cursorSize") ? v.cursorSize : Math.max(12, Math.min(96, Math.round(Number(sessionSize) || 24))) }
+
+    if (has(v, "cursorTheme"))
+        seed.cursorTheme = v.cursorTheme
+
+    return cursorChoice(seed, sessionTheme, sessionSize)
+}
+
+function cursorLua(values) {
+    var c = cursorChoice(values, "", 24)
+
+    if (c === null)
+        return []
+
+    return [
+        "hl.env(\"XCURSOR_THEME\", " + luaString(c.theme) + ")",
+        "hl.env(\"XCURSOR_SIZE\", \"" + c.size + "\")",
+        "hl.env(\"HYPRCURSOR_THEME\", " + luaString(c.theme) + ")",
+        "hl.env(\"HYPRCURSOR_SIZE\", \"" + c.size + "\")"
+    ]
+}
+
 // The file loaded from hyprland.lua.
-function fileText(values, currentKbOptions) {
+function fileText(values, currentKbOptions, ipcPrefix) {
     var lua = configLua(values, currentKbOptions)
+    var devices = deviceLua(values)
+    var gestures = gestureList(values).map(function (g) { return "pcall(hl.gesture, " + gestureTable(g, ipcPrefix) + ")" })
+    var cursor = cursorLua(values)
+    var body = []
+
+    function section(title, lines) {
+        if (lines.length > 0)
+            body = body.concat([title], lines)
+    }
+
+    if (lua !== "")
+        body.push(lua)
+
+    section("-- Mice and touchpads with their own settings", devices)
+    section("-- Touchpad gestures (pcall: a clash with your own gestures is skipped)", gestures)
+    section("-- Cursor theme and size (used from the next login)", cursor)
 
     return [
         "-- Generated by DynoShell (Settings > Keyboard and Mouse & Touchpad). Do not edit by hand.",
         "-- Only options changed in Settings are listed. Load it from hyprland.lua with:",
-        "--   pcall(dofile, \"<this file>\")",
-        lua === "" ? "-- (nothing changed yet)" : lua
-    ].join("\n") + "\n"
+        "--   pcall(dofile, \"<this file>\")"
+    ].concat(body.length === 0 ? ["-- (nothing changed yet)"] : body).join("\n") + "\n"
+}
+
+// `hyprctl -j devices` -> the mice and touchpads: [{ name, touchpad }],
+// sorted by name. Unreadable text gives [].
+function parseDevices(text) {
+    var data
+
+    try {
+        data = JSON.parse(String(text || ""))
+    } catch (e) {
+        return []
+    }
+
+    if (data === null || typeof data !== "object" || !Array.isArray(data.mice))
+        return []
+
+    var seen = {}
+    var out = []
+
+    data.mice.forEach(function (m) {
+        var name = m && typeof m.name === "string" ? m.name : ""
+
+        if (!validDeviceName(name) || has(seen, name))
+            return
+
+        seen[name] = true
+        out.push({ name: name, touchpad: isTouchpadName(name) })
+    })
+
+    return out.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0 })
+}
+
+// Hyprland does not say which pointer is a touchpad; the name usually does.
+function isTouchpadName(name) {
+    return /touchpad|trackpad|clickpad|synaptics|bcm5974|elan[0-9a-z]*:|alps|glidepoint/i.test(String(name || ""))
+}
+
+// "logitech-usb-receiver-mouse" -> "Logitech Usb Receiver Mouse"
+function deviceLabel(name) {
+    return String(name || "").split(/[-_:]+/).filter(function (w) { return w !== "" })
+        .map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1) }).join(" ")
 }
 
 // ---------------------------------------------------------------------------
@@ -368,6 +763,10 @@ function effective(values, hyprValues) {
         out[g.key] = values && has(values, g.key)
             ? values[g.key]
             : groupChoice(g, has(hypr, "input:kb_options") ? hypr["input:kb_options"] : "")
+    })
+
+    SHELL_OPTIONS.forEach(function (o) {
+        out[o.key] = values && has(values, o.key) ? values[o.key] : o.def
     })
 
     return out
