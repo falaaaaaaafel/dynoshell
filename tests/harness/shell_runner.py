@@ -13,8 +13,16 @@ import tempfile
 # One named screen, like a Wayland output (the offscreen default has no name,
 # and the lock screen matches screens by name).
 _screens = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-json.dump({"screens": [{"name": "eDP-1", "x": 0, "y": 0, "width": 1280, "height": 800,
-                        "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}, _screens)
+# SHELL_TEST_SCALE runs the shell on a screen with that display scale, and a
+# second screen at 1.0 that every window is moved to and back every
+# SHELL_TEST_FLIP_MS ms: a display scale change while the shell is in use.
+_scale = float(os.environ.get("SHELL_TEST_SCALE", "1"))
+_screen_list = [{"name": "eDP-1", "x": 0, "y": 0, "width": 1280, "height": 800,
+                 "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": _scale}]
+if _scale != 1:
+    _screen_list.append({"name": "HDMI-A-1", "x": 1280, "y": 0, "width": 1280, "height": 800,
+                         "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1})
+json.dump({"screens": _screen_list}, _screens)
 _screens.close()
 os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _screens.name
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
@@ -110,6 +118,21 @@ if not engine.rootObjects():
     sys.exit(3)
 
 engine.rootObjects()[0].finished.connect(app.quit)
+
+_flips = {"n": 0}
+
+
+def _flip_scale():
+    _flips["n"] += 1
+    target = app.screens()[_flips["n"] % len(app.screens())]
+    for window in app.topLevelWindows():
+        window.setScreen(target)
+
+
+if _scale != 1:
+    _flipper = QTimer()
+    _flipper.timeout.connect(_flip_scale)
+    _flipper.start(int(os.environ.get("SHELL_TEST_FLIP_MS", "130")))
 QTimer.singleShot(int(float(sys.argv[3]) * 1000), lambda: (print("E|timeout|", flush=True), app.exit(4)))
 code = app.exec()
 os.unlink(_screens.name)

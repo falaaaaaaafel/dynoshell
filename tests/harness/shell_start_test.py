@@ -7,7 +7,8 @@ warning (a wrong id, property or type in shell.qml is caught here, which no othe
 the first run writes the settings file with the defaults (the lock screen on); every popup opens
 and closes through IPC; Settings opens and closes; a changed preference is saved; Control Centre
 > Lock closes the island first and then locks; a wrong password keeps the lock and the right one
-unlocks; the password is never written anywhere.
+unlocks; the password is never written anywhere. A second run does it all at display scale 1.25
+while every window keeps moving between scale 1.25 and 1.0 (R48: a scale change crashed the shell).
 
 It does not prove what Quickshell, Hyprland, PAM or the other programs do on a real system (the
 stand-ins are written from Quickshell's source), how anything looks, or real input focus."""
@@ -42,13 +43,23 @@ def main() -> int:
         print("SKIPPED: PySide6 not available.")
         return 0
 
+    # Once at scale 1, once at a fractional display scale while every window
+    # keeps moving between scales (R48: a scale change crashed Quickshell).
+    failed = 0
+    for scale in ("1", "1.25"):
+        failed += run_once(args.python, scale)
+    return 1 if failed else 0
+
+
+def run_once(python: str, scale: str) -> int:
     work = Path(tempfile.mkdtemp(prefix="shell-start-test-"))
     try:
         (work / "project").symlink_to(PROJECT)
         (work / "Test.qml").write_text((HERE / "ShellStart.qml.tmpl").read_text())
         proc = subprocess.run(
-            [args.python, str(HERE / "shell_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "120"],
-            capture_output=True, text=True, timeout=240)
+            [python, str(HERE / "shell_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "120"],
+            capture_output=True, text=True, timeout=240,
+            env={**os.environ, "SHELL_TEST_SCALE": scale})
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -73,12 +84,12 @@ def main() -> int:
 
     passed = sum(1 for c in checks if c["ok"])
     if problems:
-        print(f"FAIL shell-start: {passed}/{len(checks)} checks")
+        print(f"FAIL shell-start (scale {scale}): {passed}/{len(checks)} checks")
         for problem in problems:
             print("  - " + problem)
         return 1
 
-    print(f"ok   shell-start: {passed}/{len(checks)} checks, no Qt warnings")
+    print(f"ok   shell-start (scale {scale}): {passed}/{len(checks)} checks, no Qt warnings")
     return 0
 
 

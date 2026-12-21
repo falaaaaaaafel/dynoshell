@@ -146,6 +146,12 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **DynoShell crashed when the display scale changed** (Quickshell closed with "Aborted"), and then at every start
+  while the screen kept a fractional scale such as 1.25 or 1.6. Not Hyprland and not a version problem: when the
+  scale changes, Qt reloads every picture at the new sharpness while it goes through the window's items. The
+  icon tint switched itself off while its picture reloaded, which deleted the tint effect in the middle of that
+  walk, and Qt then used the deleted effect. The tint now depends only on whether it is wanted. This was in every
+  version up to now.
 - **Tray menus: a submenu opened empty** (for example an update tool's "All", "Packages" or "Flatpak" entries showed
   only the back row). Quickshell drops an app's menu, submenus included, when nothing holds it any more; opening a
   submenu moved the only holder into the submenu, so its rows were gone. The top menu is now held while the menu is
