@@ -351,7 +351,11 @@ Column {
                 readonly property string title: modelData.label
 
                 width: root.width
-                height: appSlider.height + (playOn.visible ? playOn.height : 0)
+                // With the dropdown under the slider, the row gets as much air
+                // under the dropdown as there is above the slider's title, so
+                // it stays even with any font.
+                height: appSlider.height
+                    + (playOn.visible ? playOn.height + Math.max(0, appSlider.topAir - playOn.bottomAir) : 0)
 
                 SettingsSlider {
                     id: appSlider
