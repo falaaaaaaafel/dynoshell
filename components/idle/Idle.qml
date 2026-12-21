@@ -196,7 +196,7 @@ Item {
     // WORKSPACE BADGE
     // =================================
 
-    // A square over the circle; the number is centred by its glyphs.
+    // Over the circle (or capsule); the number is centred by its glyphs.
     Item {
         id: badge
 
@@ -205,13 +205,16 @@ Item {
         readonly property string text: badge.shownText
         readonly property alias glyph: glyph
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Placed exactly like the surface (centred anchors snap to whole
+        // pixels, which left the number half a pixel off the surface).
+        x: (root.width - width) / 2
         y: root.settings.hoverAreaPaddingY
-        width: root.surfaceHeight
+        // As wide as the surface: a circle for one digit, a capsule for two.
+        width: root.surfaceWidth
         height: root.surfaceHeight
 
         opacity: root.badgeText !== "" ? 1 : 0
-        scale: root.badgeText !== "" ? 1 : 0.6
+        scale: root.badgeText !== "" ? 1 : 0.9
         visible: opacity > 0.01
 
         CentredGlyphText {
@@ -232,7 +235,7 @@ Item {
 
         Behavior on scale {
             enabled: root.settings.motion.global.motionEnabled
-            NumberAnimation { duration: 260; easing.type: Easing.OutBack }
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
         }
     }
 

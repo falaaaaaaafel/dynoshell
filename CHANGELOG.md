@@ -5,6 +5,26 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Waveform pill** (R50): the music waveform now has its own small pill right of the resting Island; the
+  notification pill moves right of it. The bars move only while music plays and the pill is shown, and a click opens
+  the Control Centre. The idle Island keeps the round cover on its left and gets narrower. Settings > Island >
+  **Waveform pill** turns it off (`waveformPillEnabled`, on).
+- **Settings > Island > Around the Island** (R50): a live preview of the Island and its pills, and switches for the
+  **system tray**, the **workspace pill**, the **number on workspace switch**, the **microphone and recording dots**
+  and the **charging sign**. Each part slides in or out of the preview as it is switched.
+- **Settings > Appearance** (R50): **Interface font** (every installed font, with a sample), **Outline around
+  surfaces** and its **width**.
+- **Settings > Popups** (R50): a **gap for the other popups** (calendar, weather, notifications, Control Centre,
+  power, keyboard), the **widths of the notification centre, calendar and weather**, and the **close delay** after
+  the pointer leaves the open Island.
+- **Settings > Wallpaper** (R50): **Shuffle** for the slideshow (never the same picture twice in a row) and **Pause
+  on battery**.
+- New settings, all checked by the config schema, old configs keep working: `waveformPillEnabled` (true),
+  `workspacePillEnabled` (true), `workspaceBadgeEnabled` (true), `systemTrayEnabled` (true), `privacyDotsEnabled`
+  (true), `chargeIndicatorEnabled` (true), `interfaceFont` ("" = system font), `surfaceOutlineEnabled` (false),
+  `surfaceOutlineWidth` (1), `moduleCloseDelay` (450 ms), `popupGap` (12), `notificationsPopupWidth` (400),
+  `calendarPopupWidth` (360), `weatherPopupWidth` (360), `wallpaperShuffle` (false), `wallpaperPauseOnBattery`
+  (false). The defaults keep the old look.
 - **Workspace pill**: the workspaces have their own small pill left of the resting Island (the focused one as its
   number, the others as dots; click one to switch). It shows with two or more workspaces and fades out while the
   pill module is open, which shows the same workspaces. The system tray moves left of it.
@@ -146,6 +166,13 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **Workspace switch number** (R50): the number now sits exactly in the middle of the circle at any display scale
+  (it was rounded to whole pixels, which at 1.25 put it up to half a pixel off), and two digits get a capsule
+  instead of a crowded circle. The pop-in is a short ease-out instead of an overshoot.
+- **Tinted icons showed washed-out colours** (R50): an icon tinted with a colour (the notification bell in the accent,
+  for example) came out much paler, e.g. orange as pale yellow. Qt's `MultiEffect` brightens before it colours and
+  does not clamp, so the old "brightness 1" doubled white icons. Icons now come out in exactly the tint colour; a new
+  OpenGL pixel test checks 20 glyph and tint colours.
 - **DynoShell crashed when the display scale changed** (Quickshell closed with "Aborted"), and then at every start
   while the screen kept a fractional scale such as 1.25 or 1.6. Not Hyprland and not a version problem: when the
   scale changes, Qt reloads every picture at the new sharpness while it goes through the window's items. The

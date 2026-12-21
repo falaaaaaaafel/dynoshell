@@ -3,6 +3,7 @@ import "project"
 import "project/components"
 import "project/components/theme"
 import "mocks"
+import Quickshell.Services.SystemTray
 
 Item {
     id: stage
@@ -144,6 +145,9 @@ PREFS_PROPS
             privacy: privacyState(),
             workspaces: workspaceState(),
             notif: notificationState(),
+            wave: waveformState(),
+            tray: { pref: appSettings.systemTrayEnabled, hasItems: island.systemTrayHasItems,
+                    count: island.systemTrayInputRegion.itemCount, visible: island.systemTrayInputRegion.visible },
             trayMenu: trayMenuState(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
@@ -159,8 +163,8 @@ PREFS_PROPS
                     hoverRadius: appSettings.hoverSurfaceRadius(island.idleTransient ? island.idleTransient.mediaVisible : false,
                                                                 island.targetSurfaceWidth, island.targetSurfaceHeight),
                     expandedH: appSettings.expandedHeight,
-                    mediaExtraW: 2 * Math.max(appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading,
-                                              appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).trailing)
+                    // The cover on the left, mirrored on the right; the waveform has its own pill.
+                    mediaExtraW: 2 * appSettings.mediaDecor(appSettings.pillHeight, appSettings.horizontalPadding).leading
                         - appSettings.horizontalPadding * 2,
                     hoverCoverSize: appSettings.hoverContentBlockHeight * appSettings.effectiveHoverContentScale },
             viewports: vps
@@ -184,6 +188,7 @@ PREFS_PROPS
         const clock = c.clockItem
         const shown = pi.visible
         return { mode: pi.mode, shown: shown, w: r2(pi.width),
+                 source: powerM.chargeMode, pref: appSettings.chargeIndicatorEnabled,
                  x: r2(pi.mapToItem(stage, 0, 0).x),
                  clockRight: r2(clock.mapToItem(stage, clock.width, 0).x),
                  clockText: clock.text, separator: prefs.clockSeparator,
@@ -283,11 +288,14 @@ PREFS_PROPS
         const left = (item) => item ? r2(item.mapToItem(stage, 0, 0).x) : 0
         const right = (item) => item ? r2(item.mapToItem(stage, item.width, 0).x) : 0
         const entries = wi.row.children.filter(i => i.modelData !== undefined)
-        return { items: wsItems.length, active: wsItems.filter(i => i.active).length, badge: wsBadge,
+        return { items: wsItems.length, active: wsItems.filter(i => i.active).length,
+                 // The badge only when it is turned on in Settings > Island.
+                 badge: appSettings.workspaceBadgeEnabled ? wsBadge : "", rawBadge: wsBadge,
+                 pillPref: appSettings.workspacePillEnabled,
                  indicatorShown: wi.visible, indicatorW: r2(wi.width), indicatorLeft: left(wi), indicatorRight: right(wi),
                  beforeRight: right(before), afterLeft: left(after),
                  entryWidths: entries.map(e => r2(e.width)),
-                 badgeSize: island.workspaceBadgeSize, badgeOpacity: r2(island.idleContentItem.parent.badgeItem.opacity),
+                 badgeSize: island.workspaceBadgeSize, badgeWidth: island.workspaceBadgeWidth, badgeOpacity: r2(island.idleContentItem.parent.badgeItem.opacity),
                  badgeText: island.idleContentItem.parent.badgeItem.text,
                  contentOpacity: r2(island.idleContentItem.opacity),
                  pillHeight: island.settings.pillHeight,
@@ -327,6 +335,35 @@ PREFS_PROPS
 
     // The island's shared surface (the shape that morphs).
     function findSurface() { return island.surfaceShapeItem }
+
+    // The waveform pill right of the island, and the notification pill right of it.
+    function waveformState() {
+        const p = island.waveformPillItem
+        const n = island.notificationCentreInputRegion
+        const x = (item) => r2(item.mapToItem(stage, 0, 0).x)
+        const surf = findSurface()
+        const w = p.waveform
+        return { shown: island.waveformPillShown, opacity: r2(p.opacity), visible: p.visible,
+                 left: x(p), right: r2(x(p) + p.width), w: r2(p.width), h: r2(p.height),
+                 surfaceRight: r2(x(surf) + surf.width), gap: appSettings.notificationCentreGap,
+                 trayH: appSettings.systemTrayHeight,
+                 notifShown: n.enabled, notifLeft: x(n),
+                 inkDx: r2(x(w) + w.width / 2 - (x(p) + p.width / 2)),
+                 animating: w.animating, playing: w.playing,
+                 media: island.idleTransient ? island.idleTransient.mediaVisible : false,
+                 enabledPref: appSettings.waveformPillEnabled,
+                 idleWaveforms: countWaveforms(island.idleContentItem) }
+    }
+
+    // Waveforms inside an item tree (the idle content must have none now).
+    function countWaveforms(item) {
+        if (!item)
+            return 0
+        let n = item.barCount !== undefined && item.restHeight !== undefined ? 1 : 0
+        for (let i = 0; i < item.children.length; ++i)
+            n += countWaveforms(item.children[i])
+        return n
+    }
 
     // The banner (the island grown into a card) and the notification centre.
     function notificationState() {
@@ -368,7 +405,9 @@ PREFS_PROPS
         const pillRow = p.microphoneDot.parent
         const pillItems = pillRow.children.filter(i => i.visible && i.width > 0 && i !== p.microphoneDot && i !== p.recordingDot)
         const mic = c.microphoneDot, rec = c.recordingDot
-        return { mic: stage.micOn, rec: stage.recOn,
+        // Turned off in Settings > Island, no dot is expected.
+        const on = appSettings.privacyDotsEnabled
+        return { mic: stage.micOn && on, rec: stage.recOn && on, pref: on,
                  idleMicShown: mic.visible, idleRecShown: rec.visible,
                  idleMicRight: right(mic), idleLogoLeft: left(logo),
                  idleRecLeft: left(rec), idleLastRight: right(lastIdle),
@@ -430,6 +469,15 @@ PREFS_PROPS
             const v = a.substring(3)
             wsItems = v === "" ? [] : v.split(",").map(t => ({ id: parseInt(t), label: String(parseInt(t)), active: t.indexOf("*") >= 0 }))
         }
+        else if (a.indexOf("tray:") === 0) {
+            // "tray:N": N active tray icons.
+            const n = parseInt(a.substring(5))
+            const list = []
+            for (let i = 0; i < n; ++i)
+                list.push({ id: "tray-" + i, status: 1, icon: "", title: "App " + i, hasMenu: false, onlyMenu: false,
+                            activate: () => {}, secondaryActivate: () => {} })
+            SystemTray.items = { values: list }
+        }
         else if (a.indexOf("badge:") === 0) {
             const v = a.substring(6)
             wsBadge = v === "none" ? "" : v
@@ -463,6 +511,10 @@ PREFS_PROPS
             const kind = a.substring(8)
             micOn = kind === "mic" || kind === "both"
             recOn = kind === "rec" || kind === "both"
+        }
+        else if (a.indexOf("media:") === 0) {
+            // "media:playing" or "media:paused".
+            liveMock.mediaPlaying = a.substring(6) === "playing"
         }
         else if (a.indexOf("live:") === 0) {
             const kind = a.substring(5)

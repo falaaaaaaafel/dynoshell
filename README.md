@@ -28,7 +28,9 @@ been run on a live desktop.</sub>
 ## Highlights
 
 - **The island.** A clock and date pill that grows and shrinks smoothly. Hover it and it becomes a rounded box; when a
-  player has a track, a cover and a waveform sit on its ends and the cover becomes a rounded square on hover.
+  player has a track, its cover sits on the left end and becomes a rounded square on hover, and a waveform pill
+  moves to the right of the island. Small pills beside it show the workspaces, the tray and the notifications;
+  each can be turned off in Settings with a live preview.
 - **Colours from your music.** While media plays, every popup and Settings take their accent from the cover art
   (contrast-checked) and glide back to your chosen theme when it stops.
 - **Popups for everything.** System dashboard, Spotlight (apps, calculator, commands, arrow-key selection), calendar,
@@ -95,11 +97,15 @@ The screenshots follow your light or dark mode on GitHub.
   </tr>
 </table>
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/island-pills-dark.png"><img src="docs/images/island-pills-light.png" alt="Workspace pill, the island with a cover, the waveform pill and the notification pill; below, the workspace switch number as a circle and as a capsule for two digits" width="70%"></picture><br><sub>The pills around the island: workspaces, the island with a cover, the new waveform pill and notifications. Below: the number shown on a workspace switch, centred exactly, a capsule for two digits.</sub></p>
+
 ### Lock screen
 
 <p align="center"><img src="docs/images/lock-screen.png" alt="Lock screen: large clock, now playing, picture and password field over a blurred desktop" width="80%"></p>
 
 ### Settings
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-island-dark.png"><img src="docs/images/settings-island-light.png" alt="Island page: Around the Island, with a live preview and a switch for each pill and sign" width="70%"></picture><br><sub>Island: a live preview of the pills; each part slides away when you turn it off</sub></p>
 
 <table>
   <tr>
@@ -302,8 +308,9 @@ second one. Turn the switch off to stop recording; use the Clear button in the I
 ## Idle HUD and mini media
 
 The idle Island shows a level bar when volume or brightness changes. While a media player has a track (playing or
-paused) the idle surface grows to show a round cover on its left end and a waveform on its right end, with the usual
-clock in between (hovering shows the same layout, scaled). The pill module gets the cover and the waveform on its ends.
+paused) the idle surface grows to show a round cover on its left end, with the usual clock beside it (hovering shows
+the same layout, scaled), and a small **waveform pill** appears right of the Island (click it for the Control Centre;
+its bars only move while music plays). The pill module gets the cover and the waveform on its ends.
 The gap between the cover and the surface edge is *Cover padding* in Settings. When *Colours from the artwork* is on,
 the pill-module and dashboard content colours glide to an accent taken from the current artwork. All of this can be
 switched off in *Settings > Island*.

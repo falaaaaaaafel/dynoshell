@@ -243,3 +243,12 @@ taller than the view. Overlays (`EdgeFade`, `ScrollEdgeMask`) must be siblings o
 injected as properties; popups read them but do not own them. Pure logic (`Calculator.js`, `LayoutMath.js`,
 `ColorMath.js`, `ColorExtract.js`, `PaletteCatalog.js`, `OsLogoCatalog.js`, `ClipboardRecording.js`, `MakoConfig.js`,
 `ToggleRequirements.js`, `LockScreen.js`, `LockMotion.js`) is plain JavaScript with Node unit tests.
+
+## Waveform pill (R50)
+
+`components/media/WaveformPill.qml` sits one gap right of the resting island (`Island.qml`), the notification pill
+one gap right of it. It shows while a player is present, `waveformPillEnabled` is on and the pill module is closed;
+its bars run only while it is shown and music plays. `shell.qml` gives it its own input `Region`
+(`waveformMaskRegion`) and includes it in the lock screen's cover area. The idle content keeps only the cover; its
+right side mirrors the cover's width so the clock stays centred.
+

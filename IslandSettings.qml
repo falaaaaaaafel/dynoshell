@@ -222,8 +222,10 @@ QtObject {
     // TYPOGRAPHY TOKENS
     // =================================
 
-    // Qt falls back to an installed sans-serif font if Roboto is unavailable.
-    property string fontFamily: "sans-serif"
+    // The interface font chosen in Settings > Appearance; empty means the
+    // system's sans-serif font.
+    property string fontFamily:
+        root.preferences.interfaceFont !== "" ? root.preferences.interfaceFont : "sans-serif"
     property real letterSpacing: 0
     property int normalFontWeight: Font.Normal
     property int mediumFontWeight: Font.Medium
@@ -409,8 +411,8 @@ QtObject {
 
     property int pillHeight: 30
     property real pillRadiusRatio: 0.5
-    property bool surfaceOutlineEnabled: false
-    property real surfaceOutlineWidth: 0.5
+    property bool surfaceOutlineEnabled: root.preferences.surfaceOutlineEnabled
+    property real surfaceOutlineWidth: root.preferences.surfaceOutlineWidth
     property int horizontalPadding: 10
     property int topOffset: root.preferences.topOffset
     // =================================
@@ -460,6 +462,14 @@ QtObject {
     // Idle transient states (level HUD and mini media display).
     property bool idleHudEnabled: root.preferences.idleHudEnabled
     property bool idleMediaMiniEnabled: root.preferences.idleMediaMiniEnabled
+    property bool waveformPillEnabled: root.preferences.waveformPillEnabled
+
+    // Parts around the Island that can be turned off (Settings > Island).
+    property bool workspacePillEnabled: root.preferences.workspacePillEnabled
+    property bool workspaceBadgeEnabled: root.preferences.workspaceBadgeEnabled
+    property bool systemTrayEnabled: root.preferences.systemTrayEnabled
+    property bool privacyDotsEnabled: root.preferences.privacyDotsEnabled
+    property bool chargeIndicatorEnabled: root.preferences.chargeIndicatorEnabled
     property bool mediaAccentEnabled: root.preferences.mediaAccentEnabled
 
     property int idleHudWidth: 230
@@ -607,8 +617,8 @@ QtObject {
     // NOTIFICATION CENTRE POPUP (opens out of the island)
     // =================================
 
-    property int notificationsPopupWidth: 400
-    property int notificationsPopupGap: 12
+    property int notificationsPopupWidth: root.preferences.notificationsPopupWidth
+    property int notificationsPopupGap: root.preferences.popupGap
     property int notificationsPopupOuterInset: 16
     property int notificationsPopupRadius: 36
     property int notificationsPopupPadding: 16
@@ -650,7 +660,7 @@ QtObject {
     property string moduleDateFormat: "ddd, dd MMM"
 
     // Delayed module collapse.
-    property int moduleCloseDelay: 450
+    property int moduleCloseDelay: root.preferences.moduleCloseDelay
 
     
     // =================================
@@ -725,10 +735,10 @@ QtObject {
     // =================================
 
     // Window geometry
-    property int calendarPopupWidth: 360
+    property int calendarPopupWidth: root.preferences.calendarPopupWidth
     property int calendarPopupHeight: 440
         + (root.calendarWorldClockZones.length > 0 ? 10 + root.calendarWorldClockZones.length * root.calendarWorldClockRowHeight : 0)
-    property int calendarPopupGap: 12
+    property int calendarPopupGap: root.preferences.popupGap
 
     // Calendar layout
     // Equal outer spacing around the calendar.
@@ -791,9 +801,9 @@ QtObject {
     property int weatherCacheMinutes: 30
 
     // Popup geometry
-    property int weatherPopupWidth: 360
+    property int weatherPopupWidth: root.preferences.weatherPopupWidth
     property int weatherPopupHeight: 448
-    property int weatherPopupGap: 12
+    property int weatherPopupGap: root.preferences.popupGap
 
     readonly property real weatherContentPadding:
         concentricPopupPadding(
@@ -906,7 +916,7 @@ QtObject {
     // Popup geometry
     property int powerPopupWidth: 360
     property int powerPopupHeight: 420
-    property int powerPopupGap: 12
+    property int powerPopupGap: root.preferences.popupGap
     
     readonly property real powerContentPadding:
         concentricPopupPadding(
@@ -941,7 +951,7 @@ QtObject {
 
     property int inputPopupWidth: 500
     property int inputPopupHeight: 440
-    property int inputPopupGap: 12
+    property int inputPopupGap: root.preferences.popupGap
     property int inputPopupOuterInset: 20
     property int inputPopupRadius: 30
 
@@ -1012,7 +1022,7 @@ QtObject {
 
     property int controlCentreHeaderHeight: 38
 
-    property int controlCentreGap: 12
+    property int controlCentreGap: root.preferences.popupGap
     property int controlCentreOuterInset: 20
     property int controlCentrePadding: 16
 

@@ -112,6 +112,9 @@ var ENTRIES = [
     { page: "appearance", title: "Dark surfaces", keywords: "black graphite grey gray oled amoled background" },
     { page: "appearance", title: "Operating System Logo", keywords: "logo os distro arch fedora ubuntu apple windows icon" },
     { page: "appearance", title: "Colours from the artwork", keywords: "colors cover album art media accent music" },
+    { page: "appearance", title: "Outline around surfaces", keywords: "border line stroke edge outline island pill" },
+    { page: "appearance", title: "Outline width", keywords: "border thickness stroke outline" },
+    { page: "appearance", title: "Interface font", keywords: "font typeface family text type letters" },
 
     // Island
     { page: "island", title: "Island top offset", keywords: "position top edge distance margin" },
@@ -123,6 +126,12 @@ var ENTRIES = [
     { page: "island", title: "Mini media player", keywords: "music player idle media song" },
     { page: "island", title: "Cover padding", keywords: "artwork album cover round" },
     { page: "island", title: "Date spacing", keywords: "clock date time layout" },
+    { page: "island", title: "Waveform pill", keywords: "music media bars equalizer audio pill right" },
+    { page: "island", title: "System tray", keywords: "tray icons background apps status notifier pill" },
+    { page: "island", title: "Workspace pill", keywords: "workspaces desktops dots switch pill left" },
+    { page: "island", title: "Number on workspace switch", keywords: "workspace badge number switch circle" },
+    { page: "island", title: "Microphone and recording dots", keywords: "privacy mic microphone camera screen recording dot indicator" },
+    { page: "island", title: "Charging sign", keywords: "battery charging bolt plugged power indicator" },
 
     // Popups
     { page: "popups", title: "Dashboard gap", keywords: "distance spacing" },
@@ -130,6 +139,11 @@ var ENTRIES = [
     { page: "popups", title: "Dashboard width", keywords: "size wide" },
     { page: "popups", title: "Match Pill Module width", keywords: "size pill module same" },
     { page: "popups", title: "Spotlight width", keywords: "size wide search launcher" },
+    { page: "popups", title: "Other popups gap", keywords: "distance spacing calendar weather notifications control centre" },
+    { page: "popups", title: "Notification centre width", keywords: "size wide notifications" },
+    { page: "popups", title: "Calendar width", keywords: "size wide calendar clock" },
+    { page: "popups", title: "Weather width", keywords: "size wide weather forecast" },
+    { page: "popups", title: "Close delay", keywords: "close collapse timeout leave pointer delay ms" },
 
     // Wi-Fi
     { page: "wifi", title: "Wi-Fi", keywords: "wifi wireless network internet radio on off connection" },
@@ -184,6 +198,8 @@ var ENTRIES = [
     { page: "wallpaper", title: "Slide distance", keywords: "parallax wallpaper amount strength distance zoom" },
     { page: "wallpaper", title: "Workspaces across the picture", keywords: "parallax wallpaper workspaces count number" },
     { page: "wallpaper", title: "Slide direction", keywords: "parallax wallpaper horizontal vertical direction sideways" },
+    { page: "wallpaper", title: "Shuffle", keywords: "random slideshow order wallpaper" },
+    { page: "wallpaper", title: "Pause on battery", keywords: "slideshow battery power save wallpaper" },
 
     // Sound
     { page: "sound", title: "Volume", keywords: "sound audio speaker loudness mute output" },

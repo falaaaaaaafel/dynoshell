@@ -112,12 +112,103 @@ Column {
 
         title: "Mini media player"
         icon: "media"
-        description: "While a player has a track (playing or paused), the idle Island shows its round cover on the left and a waveform on the right of the clock. The pill module gets them on its ends."
+        description: "While a player has a track (playing or paused), the idle Island shows its round cover left of the clock. The pill module gets the cover and a waveform on its ends."
 
         value: root.preferences.idleMediaMiniEnabled
 
         onValueEdited: value =>
             root.preferences.idleMediaMiniEnabled = value
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Waveform pill"
+        icon: "media"
+        description: "A small pill right of the Island with a waveform that moves while music plays. Click it to open the Control Centre."
+
+        enabled: root.preferences.idleMediaMiniEnabled
+        value: root.preferences.waveformPillEnabled
+
+        onValueEdited: value =>
+            root.preferences.waveformPillEnabled = value
+    }
+
+    SettingsSection {
+        settings: root.settings
+        heading: "Around the Island"
+        icon: "layers"
+        description: "The small pills beside the resting Island and the signs inside it. Turn off what you do not use; the preview follows."
+    }
+
+    IslandPartsPreview {
+        settings: root.settings
+        preferences: root.preferences
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "System tray"
+        icon: "apps"
+        description: "Icons of background apps in a pill left of the Island."
+
+        value: root.preferences.systemTrayEnabled
+
+        onValueEdited: value =>
+            root.preferences.systemTrayEnabled = value
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Workspace pill"
+        icon: "layouts"
+        description: "The workspaces as dots and the current number, left of the Island. Click a dot to switch."
+
+        value: root.preferences.workspacePillEnabled
+
+        onValueEdited: value =>
+            root.preferences.workspacePillEnabled = value
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Number on workspace switch"
+        icon: "swap"
+        description: "For a moment after a switch, the Island turns into the number of the new workspace."
+
+        value: root.preferences.workspaceBadgeEnabled
+
+        onValueEdited: value =>
+            root.preferences.workspaceBadgeEnabled = value
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Microphone and recording dots"
+        icon: "mic"
+        description: "A red dot while an app uses the microphone, an orange one while the screen is recorded."
+
+        value: root.preferences.privacyDotsEnabled
+
+        onValueEdited: value =>
+            root.preferences.privacyDotsEnabled = value
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Charging sign"
+        icon: "bolt"
+        description: "A bolt next to the clock while charging, a dot while plugged in and full."
+
+        value: root.preferences.chargeIndicatorEnabled
+
+        onValueEdited: value =>
+            root.preferences.chargeIndicatorEnabled = value
     }
 
     // Fine-tuning of the idle layout, folded away.
