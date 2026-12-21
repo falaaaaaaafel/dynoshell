@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 
 // The picture at the top of the Windows tabs (R53): a small desktop with
 // tiled windows drawn with the gaps, border, rounding, dimming and layout
@@ -210,13 +211,14 @@ Rectangle {
         y: root.height - height - 12
         color: playArea.containsMouse ? root.colors.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
 
-        Text {
+        AdaptiveIcon {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: 1
-            textFormat: Text.PlainText
-            text: "▶"
-            color: root.colors.textOnAccent
-            font.pixelSize: 11
+            width: 12
+            height: 12
+            settings: root.settings
+            source: root.settings.controlCentreAssetIconSource("play")
+            tintColor: root.colors.textOnAccent
         }
 
         MouseArea {

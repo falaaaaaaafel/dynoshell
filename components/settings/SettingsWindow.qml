@@ -941,16 +941,13 @@ Item {
                 ? root.settings.popupColors.common.hover
                 : "transparent"
 
-            Text {
-                textFormat: Text.PlainText
-                font.family: root.settings.fontFamily
+            AdaptiveIcon {
                 anchors.centerIn: parent
-
-                text: "×"
-
-                color: root.settings.popupColors.common.text
-                font.pixelSize: root.settings.textSize(22)
-                font.weight: root.settings.normalFontWeight
+                width: 16
+                height: 16
+                settings: root.settings
+                source: root.settings.inputIconSource("close")
+                tintColor: root.settings.popupColors.common.text
             }
 
             HoverHandler {

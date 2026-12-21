@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 import QtQuick.Shapes
 
 // The picture at the top of the Settings pages that had none (R53). One
@@ -222,21 +223,15 @@ Rectangle {
             }
 
             // Quiet hours: a moon, and the banner waits in the centre.
-            Shape {
+            AdaptiveIcon {
                 visible: root.on
                 x: bannerIsland.x + bannerIsland.width + 12
                 y: bannerIsland.y + 1
                 width: 20
                 height: 20
-                preferredRendererType: Shape.CurveRenderer
-
-                ShapePath {
-                    fillColor: root.accent
-                    strokeColor: "transparent"
-                    startX: 13; startY: 1
-                    PathArc { x: 13; y: 19; radiusX: 9; radiusY: 9; useLargeArc: true; direction: PathArc.Counterclockwise }
-                    PathArc { x: 13; y: 1; radiusX: 7; radiusY: 9 }
-                }
+                settings: root.settings
+                source: root.settings.settingsIconSource("moon")
+                tintColor: root.accent
             }
 
             Caption {
@@ -855,20 +850,14 @@ Rectangle {
         y: root.height - height - 12
         color: playArea.containsMouse ? root.colors.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
 
-        Shape {
+        AdaptiveIcon {
             anchors.centerIn: parent
-            width: 10
+            anchors.horizontalCenterOffset: 1
+            width: 12
             height: 12
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                fillColor: root.colors.textOnAccent
-                strokeColor: "transparent"
-                startX: 1; startY: 0
-                PathLine { x: 10; y: 6 }
-                PathLine { x: 1; y: 12 }
-                PathLine { x: 1; y: 0 }
-            }
+            settings: root.settings
+            source: root.settings.controlCentreAssetIconSource("play")
+            tintColor: root.colors.textOnAccent
         }
 
         MouseArea {

@@ -109,16 +109,13 @@ Rectangle {
         height: 22
         visible: input.text !== ""
 
-        Text {
-            textFormat: Text.PlainText
+        AdaptiveIcon {
             anchors.centerIn: parent
-
-            text: "×"
-
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(16)
-            font.weight: root.settings.normalFontWeight
+            width: 14
+            height: 14
+            settings: root.settings
+            source: root.settings.inputIconSource("close")
+            tintColor: root.settings.popupColors.common.secondaryText
         }
 
         MouseArea {

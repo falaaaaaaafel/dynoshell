@@ -9,6 +9,8 @@ Item {
     required property var settings
 
     required property string iconName
+    // Drawn while the toggle is off, when the icon has an off variant.
+    property string offIconName: ""
     required property string accessibleName
 
     property bool active: false
@@ -71,7 +73,7 @@ Item {
         // ICON ONLY
         // ---------------------------------
 
-        AdaptiveIcon {
+        SwapIcon {
             anchors.centerIn: parent
 
             settings: root.settings
@@ -81,9 +83,11 @@ Item {
 
             height: width
 
-            source:
+            icon:
                 root.settings.controlCentreAssetIconSource(
-                    root.iconName
+                    root.active || root.offIconName === ""
+                    ? root.iconName
+                    : root.offIconName
                 )
 
             tintColor: root.currentIconColor

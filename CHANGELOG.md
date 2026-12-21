@@ -5,6 +5,12 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **New icons** (R54). Every UI icon except the battery is redrawn in one clean, rounded outline style based on
+  [Lucide](https://lucide.dev) (ISC licence): a 24-point grid, one line width of 1.75 and round ends and corners. The
+  media buttons are filled. Each icon is now one white file that the shell tints for dark and light, so the separate
+  light copies are gone. Control Centre toggles show an **off icon** while they are off (Wi-Fi, Bluetooth, sound, Do
+  Not Disturb, Caffeine) and swap with one short fade when switched; with motion off the swap is instant. Hand-drawn
+  marks (Play buttons in the Settings pictures, the tray menu tick, the close crosses) now use the same icons.
 - **Settings clean-up, Accessibility, Windows and Keyboard round 2** (R53).
   - **One home for every option.** Options that were in two places now live in one; the old place shows a
     "… has moved to … →" link that opens the right page and tab. Lock options are all on **Lock Screen**; key repeat,

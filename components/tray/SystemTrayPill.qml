@@ -1,5 +1,6 @@
 
 import QtQuick
+import "../layout"
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../animations"
@@ -312,7 +313,10 @@ Item {
 
             height: parent.height
 
-            Image {
+            AdaptiveIcon {
+                settings: root.settings
+                tintColor: root.settings.textOnSurfaceColor
+
                 anchors.centerIn: parent
 
                 width: root.settings.systemTrayExpandIconSize

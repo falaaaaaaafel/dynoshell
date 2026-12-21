@@ -262,7 +262,6 @@ QtObject {
     // Custom packs should provide SVGs in this directory and, optionally,
     // a "light" subdirectory for light appearance variants.
     property string iconPackDirectory: "assets/icons"
-    property bool useThemeVariantIcons: true
     property bool useOsLogoForSystemButton: true
 
     // =================================
@@ -276,9 +275,8 @@ QtObject {
     readonly property url resolvedOsLogoSource:
         osLogoSourceFor(root.preferences.osLogoId)
 
-    readonly property string resolvedIconDirectory:
-        iconPackDirectory
-        + (isDarkAppearance || !useThemeVariantIcons ? "" : "/light")
+    // Icons are drawn once in white; AdaptiveIcon tints them for the theme.
+    readonly property string resolvedIconDirectory: iconPackDirectory
 
     function generalIconSource(name) {
         return Qt.resolvedUrl(
@@ -1212,11 +1210,13 @@ QtObject {
         {
             id: "dnd",
             icon: "dnd",
+            offIcon: "dnd-off",
             accessibleName: "Do Not Disturb"
         },
         {
             id: "caffeine",
             icon: "caffeine",
+            offIcon: "caffeine-off",
             accessibleName: "Caffeine"
         },
         {
