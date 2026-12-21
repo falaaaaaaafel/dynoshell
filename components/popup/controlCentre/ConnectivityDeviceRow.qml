@@ -212,7 +212,7 @@ height:
                                         font.family:
                                             controller.settings.fontFamily
 
-                                        font.pixelSize: 9
+                                        font.pixelSize: 11
 
                                         verticalAlignment:
                                             Text.AlignVCenter
@@ -305,7 +305,7 @@ height:
                                                 : controller.settings.popupColors.common.textOnAccentContainer
 
                                             font.family: controller.settings.fontFamily
-                                            font.pixelSize: 9
+                                            font.pixelSize: 11
                                             font.weight: Font.Medium
                                         }
 
@@ -370,7 +370,7 @@ height:
                                                 controller.settings.popupColors.controlCentre.text
 
                                             font.family: controller.settings.fontFamily
-                                            font.pixelSize: 9
+                                            font.pixelSize: 11
                                             font.weight: Font.Medium
                                         }
 

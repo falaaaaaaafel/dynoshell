@@ -32,15 +32,6 @@ Item {
     // POWER MODE
     // =================================
 
-    readonly property string currentModeLabel:
-        powerManager.activeMode === "lite"
-        ? "Lite"
-        : powerManager.activeMode === "eco"
-          ? "Eco"
-          : powerManager.activeMode === "max"
-            ? "Max"
-            : "System default"
-
     function modeTitle(mode) {
         switch (mode) {
         case "lite": return "Lite"
@@ -132,20 +123,6 @@ Item {
 
                 font.family: root.settings.fontFamily
                 font.pixelSize: 17
-                font.weight: Font.Medium
-            }
-
-            Text {
-                textFormat: Text.PlainText
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-
-                text: root.currentModeLabel
-
-                color: root.settings.popupColors.power.accent
-
-                font.family: root.settings.fontFamily
-                font.pixelSize: 11
                 font.weight: Font.Medium
             }
         }
@@ -271,7 +248,7 @@ Item {
                                 : root.settings.popupColors.power.secondaryText
 
                             font.family: root.settings.fontFamily
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                         }
                     }
 
@@ -322,7 +299,7 @@ Item {
 
         Rectangle {
             width: parent.width
-            height: 162
+            height: root.settings.powerBatteryCardHeight
 
             radius: 10
 
@@ -384,7 +361,7 @@ Item {
                             color: root.settings.popupColors.power.secondaryText
 
                             font.family: root.settings.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                     }
                 }
@@ -431,7 +408,7 @@ Item {
                         color: root.settings.popupColors.power.secondaryText
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
 
                     Text {
@@ -444,7 +421,7 @@ Item {
                         color: root.settings.popupColors.power.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -464,7 +441,7 @@ Item {
                         color: root.settings.popupColors.power.secondaryText
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
 
                     Text {
@@ -477,7 +454,7 @@ Item {
                         color: root.settings.popupColors.power.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -506,7 +483,7 @@ Item {
                         color: root.settings.popupColors.power.secondaryText
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
 
                     Text {
@@ -519,7 +496,7 @@ Item {
                         color: root.settings.popupColors.power.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -539,7 +516,7 @@ Item {
                         color: root.settings.popupColors.power.secondaryText
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
 
                     Text {
@@ -552,7 +529,7 @@ Item {
                         color: root.settings.popupColors.power.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
             }

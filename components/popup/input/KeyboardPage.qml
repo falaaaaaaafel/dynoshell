@@ -59,7 +59,7 @@ Item {
                 color: controller.settings.popupColors.input.secondaryText
 
                 font.family: controller.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: 11
             }
         }
 
@@ -114,7 +114,7 @@ Item {
                     color: controller.settings.popupColors.input.secondaryText
 
                     font.family: controller.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                 }
 
                 Text {
@@ -135,7 +135,7 @@ Item {
                     color: controller.settings.popupColors.input.secondaryText
 
                     font.family: controller.settings.fontFamily
-                    font.pixelSize: 9
+                    font.pixelSize: 11
 
                     elide: Text.ElideRight
                     width: pageRoot.width - 110
@@ -209,8 +209,10 @@ Item {
                         verticalAlignment: Text.AlignVCenter
                     }
 
+                    // Fills the row, so the check mark sits at the right edge.
                     Text {
                         textFormat: Text.PlainText
+                        width: Math.max(0, parent.width - 35 - 15 - parent.spacing * 2)
                         height: parent.height
 
                         text:
@@ -221,14 +223,11 @@ Item {
                         color: controller.settings.popupColors.input.text
 
                         font.family: controller.settings.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: 13
+                        font.weight: layoutItem.selected ? Font.Medium : Font.Normal
+                        elide: Text.ElideRight
 
                         verticalAlignment: Text.AlignVCenter
-                    }
-
-                    Item {
-                        width: 1
-                        height: parent.height
                     }
 
                     AdaptiveIcon {
@@ -309,10 +308,11 @@ Item {
 
                     text: "Add keyboard input"
 
-                    color: controller.settings.popupColors.input.text
+                    color: controller.settings.popupColors.input.accent
 
                     font.family: controller.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
 
                     verticalAlignment: Text.AlignVCenter
                 }
@@ -337,14 +337,17 @@ Item {
             height: 1
         }
 
+        // Only a result or a problem of the last change; the button above
+        // already says what it does.
         Text {
             textFormat: Text.PlainText
-            text: controller.inputManager.layoutUpdateMessage || "Add another language to your keyboard."
+            visible: text !== ""
+            text: controller.inputManager.layoutUpdateMessage || ""
 
             color: controller.settings.popupColors.input.secondaryText
 
             font.family: controller.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: 12
 
             wrapMode: Text.WordWrap
             width: parent.width

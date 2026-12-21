@@ -650,7 +650,7 @@ QtObject {
 
     // Typography.
     property int notificationCentreHeaderFontSize: 15
-    property int notificationCentreAppFontSize: 10
+    property int notificationCentreAppFontSize: 11
     property int notificationCentreSummaryFontSize: 12
     property int notificationCentreBodyFontSize: 11
 
@@ -716,7 +716,7 @@ QtObject {
     readonly property real dashboardPopupHeight: dashboardLayout.height
 
     property int dashboardPopupTitleFontSize: 15
-    property int dashboardPopupLabelFontSize: 10
+    property int dashboardPopupLabelFontSize: 11
     property int dashboardPopupValueFontSize: 11
 
     // =================================
@@ -937,7 +937,15 @@ QtObject {
 
     // Popup geometry
     property int powerPopupWidth: 360
-    property int powerPopupHeight: 420
+    // Fits the content: header, mode title, mode tiles, battery title and
+    // battery card, with section spacing and padding.
+    readonly property int powerPopupHeight:
+        Math.round(
+            26 + 18 + powerModeTileHeight + 18 + powerBatteryCardHeight
+            + 4 * powerPopupSectionSpacing
+            + 2 * powerContentPadding
+        )
+    property int powerBatteryCardHeight: 162
     property int powerPopupGap: root.preferences.popupGap
     
     readonly property real powerContentPadding:
@@ -945,7 +953,7 @@ QtObject {
             powerPopupRadius,
             powerPopupOuterInset,
             powerPopupWidth,
-            powerPopupHeight
+            powerPopupWidth
         )
 
     property int powerPopupOuterInset: 20
@@ -1013,7 +1021,7 @@ QtObject {
     property int inputSidebarItemContentInset: 10
     property int inputSidebarItemContentSpacing: 9
     property int inputSidebarIconColumnWidth: 20
-    property int inputSidebarItemFontSize: 10
+    property int inputSidebarItemFontSize: 11
 
     // Concentric nested radius tokens.
 
@@ -1148,7 +1156,7 @@ QtObject {
     property int controlCentrePowerDialogButtonHeight: 28
 
     property int controlCentrePowerDialogTitleFontSize: 14
-    property int controlCentrePowerDialogFontSize: 10
+    property int controlCentrePowerDialogFontSize: 11
 
     property real controlCentrePowerDialogBackdropOpacity: 0.76
 
@@ -1181,7 +1189,7 @@ QtObject {
     // CONTROL CENTRE — COMPONENT SIZES
     // =================================
 
-    property int controlCentreConnectivityHeight: 112
+    property int controlCentreConnectivityHeight: 68
 
     // =================================
     // CONNECTIVITY DEVICE LIST
@@ -1385,8 +1393,8 @@ QtObject {
     property int controlCentreForgetDialogButtonHeight: 28
 
     property int controlCentreForgetDialogTitleFontSize: 14
-    property int controlCentreForgetDialogFontSize: 10
-    property int controlCentreForgetDialogErrorFontSize: 9
+    property int controlCentreForgetDialogFontSize: 11
+    property int controlCentreForgetDialogErrorFontSize: 11
 
     property real controlCentreForgetBackdropOpacity: 0.76
 
@@ -1465,8 +1473,8 @@ QtObject {
 
     // Typography.
     property int controlCentreMediaTitleFontSize: 13
-    property int controlCentreMediaArtistFontSize: 10
-    property int controlCentreMediaAlbumFontSize: 9
+    property int controlCentreMediaArtistFontSize: 11
+    property int controlCentreMediaAlbumFontSize: 11
 
 
 }

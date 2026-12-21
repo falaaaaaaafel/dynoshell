@@ -378,7 +378,7 @@ Item {
 
                                 color: root.colors.secondaryText
                                 font.family: root.settings.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.weight: Font.Medium
                             }
                         }
@@ -423,7 +423,7 @@ Item {
 
                             color: root.colors.text
                             font.family: root.settings.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
 
                         HoverHandler {
@@ -596,7 +596,7 @@ Item {
 
                                     color: actionChip.index === 0 ? root.colors.textOnAccent : root.colors.text
                                     font.family: root.settings.fontFamily
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                     font.weight: Font.Medium
 
                                     horizontalAlignment: Text.AlignHCenter

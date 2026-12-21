@@ -186,38 +186,95 @@ Item {
 
         width: parent.width
             - root.settings.weatherContentPadding * 2
-        spacing: 12
+        spacing: 8
 
         visible: root.status === "error"
+
+        AdaptiveIcon {
+            settings: root.settings
+            tintColor: root.settings.popupColors.weather.secondaryText
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 40
+            height: 40
+            source: root.weatherIcon(3, true)
+        }
 
         Text {
             textFormat: Text.PlainText
             width: parent.width
-            anchors.horizontalCenter: parent.horizontalCenter
 
-            text: root.errorMessage
+            text: "Weather unavailable"
 
             color: root.settings.popupColors.weather.text
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        Text {
+            textFormat: Text.PlainText
+            width: parent.width
+
+            text: root.errorMessage
+
+            color: root.settings.popupColors.weather.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 12
 
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
         }
 
-        Text {
-            textFormat: Text.PlainText
-            font.family: root.settings.fontFamily
+        Item {
+            width: 1
+            height: 4
+        }
+
+        Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
 
-            text: "Retry"
+            width: retryRow.implicitWidth + 28
+            height: 32
+            radius: height / 2
 
-            color: root.settings.popupColors.weather.accent
-            font.pixelSize: 12
-            font.weight: Font.Medium
+            color: retryHover.hovered
+                ? root.settings.popupColors.common.hover
+                : root.settings.popupColors.common.surfaceContainerHigh
+
+            Row {
+                id: retryRow
+                anchors.centerIn: parent
+                spacing: 6
+
+                AdaptiveIcon {
+                    settings: root.settings
+                    tintColor: root.settings.popupColors.weather.accent
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14
+                    height: 14
+                    source: root.settings.inputIconSource("refresh")
+                }
+
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    text: "Try again"
+
+                    color: root.settings.popupColors.weather.accent
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                }
+            }
 
             HoverHandler {
+                id: retryHover
                 cursorShape: Qt.PointingHandCursor
             }
 
@@ -421,7 +478,7 @@ Item {
                     color: "#E6E6E6"
 
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                 }
             }
         }
@@ -467,7 +524,7 @@ Item {
 
                         color: root.settings.popupColors.weather.secondaryText
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 9
+                        font.pixelSize: 11
                     }
 
                     AdaptiveIcon {
@@ -501,7 +558,7 @@ Item {
                         color: root.settings.popupColors.weather.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.weight: Font.Medium
                     }
                 }
@@ -672,7 +729,7 @@ Item {
 
             color: root.settings.popupColors.weather.secondaryText
 
-            font.pixelSize: 8
+            font.pixelSize: 10
         }
     }
 }

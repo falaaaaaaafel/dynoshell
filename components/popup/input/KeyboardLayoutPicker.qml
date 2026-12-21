@@ -132,7 +132,7 @@ MotionReveal {
                         color: controller.settings.popupColors.input.text
 
                         font.family: controller.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
 
                         verticalAlignment: TextInput.AlignVCenter
 
@@ -220,7 +220,7 @@ MotionReveal {
                                     color: controller.settings.popupColors.input.text
 
                                     font.family: controller.settings.fontFamily
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
 
                                     verticalAlignment: Text.AlignVCenter
                                 }
@@ -257,7 +257,7 @@ MotionReveal {
                             color: controller.settings.popupColors.input.secondaryText
 
                             font.family: controller.settings.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                     }                                                  
 
