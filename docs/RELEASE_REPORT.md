@@ -25,7 +25,7 @@ The previous published release is 0.3.0-beta.1 (2026-12-18).
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
 | Install, upgrade, uninstall in a temporary `HOME` | 50 checks pass (`tests/install-test.sh`) |
-| Archive extracted into an empty directory, tests run | `dynoshell-0.4.0.tar.xz`: 56 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test |
+| Archive extracted into an empty directory, tests run | `dynoshell-1.0.0.tar.xz`: 92 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test. The first try failed 2 tests that assumed a git checkout and `docs/images`; both tests were fixed to work from an archive too |
 | Live Hyprland checklist | **not run** |
 
 ## Findings
