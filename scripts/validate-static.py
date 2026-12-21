@@ -116,57 +116,12 @@ for path in qml_files:
         if not target.exists():
             errors.append(f'{path.relative_to(ROOT)}: missing SVG {match.group(1)}')
 
-# 7. Ensure each dark icon has a light-appearance counterpart.
 icon_root = ROOT / 'assets' / 'icons'
-light_root = icon_root / 'light'
 
-if light_root.exists():
-
-    dark_icons = {
-        p.relative_to(icon_root).as_posix()
-        for p in icon_root.rglob('*.svg')
-        if 'light' not in p.relative_to(icon_root).parts
-    }
-
-    light_icons = {
-        p.relative_to(light_root).as_posix()
-        for p in light_root.rglob('*.svg')
-    }
-
-    for missing in sorted(dark_icons - light_icons):
-
-        # Settings and lock screen SVGs are monochrome and tinted by AdaptiveIcon.
-        if missing.startswith(("settings/", "lock/")):
-            continue
-
-        errors.append(
-            f'assets/icons/{missing}: missing light variant'
-        )
-
-    for extra in sorted(light_icons - dark_icons):
-        warnings.append(
-            f'assets/icons/light/{extra}: no matching dark asset'
-        )
-
-# 7b. Dark and light variants must share the same shapes (only colours may
-# differ), otherwise an icon changes form when the appearance mode flips.
-if light_root.exists():
-    import re as _re
-
-    def _shape(path):
-        text = path.read_text(encoding='utf-8')
-        text = _re.sub(r'<title>.*?</title>', '', text, flags=_re.S)
-        text = _re.sub(r'#[0-9A-Fa-f]{3,8}\b', '#', text)
-        return _re.sub(r'\s+', '', text)
-
-    for name in sorted(dark_icons & light_icons):
-        if name.startswith('settings/'):
-            continue
-        if _shape(icon_root / name) != _shape(light_root / name):
-            errors.append(
-                f'assets/icons/light/{name}: shape differs from the dark '
-                f'variant (only colours may differ)'
-            )
+# 7. Icons are drawn once in white and tinted by AdaptiveIcon, so a second
+# light-mode copy would only drift out of step with the first.
+if (icon_root / 'light').exists():
+    errors.append('assets/icons/light/: icons are tinted at runtime; remove the light copies')
 
 # 8. Check popup viewport geometry: width-derived insets must never size height.
 # Each viewport's height comes from PopupViewport (surface height minus its
@@ -205,7 +160,7 @@ for path in qml_files:
     if re.search(r'\bProcess\s*\{|\.startDetached\s*\(|Quickshell\.execDetached\s*\(|\.execute\s*\(\s*\)', text):
         errors.append(f'{path.relative_to(ROOT)}: OS/process execution belongs in a service, not a visual component')
 
-# 10. Validate dynamic icon helper calls against built-in dark/light assets.
+# 10. Validate dynamic icon helper calls against the built-in assets.
 icon_helper_roots = {
     'generalIconSource': ROOT / 'assets' / 'icons',
     'inputIconSource': ROOT / 'assets' / 'icons' / 'input',
@@ -217,12 +172,8 @@ for path in qml_files:
         for match in re.finditer(rf'\b{helper}\(\s*[\"\']([^\"\']+)[\"\']\s*\)', text):
             icon_name = match.group(1)
             dark_asset = icon_root / f'{icon_name}.svg'
-            relative_asset = dark_asset.relative_to(ROOT / 'assets' / 'icons')
-            light_asset = ROOT / 'assets' / 'icons' / 'light' / relative_asset
             if not dark_asset.is_file():
-                errors.append(f'{path.relative_to(ROOT)}: {helper}(\"{icon_name}\") has no dark SVG asset')
-            if not light_asset.is_file():
-                errors.append(f'{path.relative_to(ROOT)}: {helper}(\"{icon_name}\") has no light SVG asset')
+                errors.append(f'{path.relative_to(ROOT)}: {helper}(\"{icon_name}\") has no SVG asset')
 
 # 11. Keep command output bounded while streaming.
 command_service_path = ROOT / 'components' / 'services' / 'CommandManager.qml'
@@ -382,7 +333,7 @@ for icon in sorted(icons_dir.rglob('*.svg')):
         for s in code_strings
     )
     if not used and key not in reserved_icons:
-        warnings.append(f'assets/icons/{key}.svg (and light/): never referenced by code')
+        warnings.append(f'assets/icons/{key}.svg: never referenced by code')
 for key in sorted(reserved_icons):
     if not (icons_dir / f'{key}.svg').is_file():
         warnings.append(f'reserved icon {key}.svg no longer exists; update reserved_icons in validate-static.py')

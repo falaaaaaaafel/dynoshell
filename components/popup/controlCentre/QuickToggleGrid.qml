@@ -108,6 +108,8 @@ Item {
 
                 iconName: modelData.icon
 
+                offIconName: modelData.offIcon || ""
+
                 accessibleName: modelData.accessibleName
 
                 width: Math.max( 0, (root.width - toggleRow.spacing * (root.toggleItems.length - 1)) / root.toggleItems.length)

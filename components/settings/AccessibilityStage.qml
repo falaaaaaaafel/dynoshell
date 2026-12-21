@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 import QtQuick.Shapes
 import "../data/ColourFilters.js" as ColourFilters
 
@@ -496,20 +497,14 @@ Rectangle {
         y: root.height - height - 12
         color: playArea.containsMouse ? root.colors.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
 
-        Shape {
+        AdaptiveIcon {
             anchors.centerIn: parent
-            width: 10
+            anchors.horizontalCenterOffset: 1
+            width: 12
             height: 12
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                fillColor: root.colors.textOnAccent
-                strokeColor: "transparent"
-                startX: 1; startY: 0
-                PathLine { x: 10; y: 6 }
-                PathLine { x: 1; y: 12 }
-                PathLine { x: 1; y: 0 }
-            }
+            settings: root.settings
+            source: root.settings.controlCentreAssetIconSource("play")
+            tintColor: root.colors.textOnAccent
         }
 
         MouseArea {

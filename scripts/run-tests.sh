@@ -63,6 +63,7 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
 
     run "canvas: media accent" python3 -I tests/harness/media_accent_test.py --python "$QTPY"
     run "render: icon tint exact (OpenGL)" python3 -I tests/harness/icon_tint_test.py --python "$QTPY"
+    run "icons: on/off swap fades once" python3 -I tests/harness/swap_icon_test.py --python "$QTPY"
     run "service: popup input grab" python3 -I tests/harness/popup_grab_test.py --python "$QTPY"
     run "popup: notification list and edge mask" python3 -I tests/harness/notification_list_test.py --python "$QTPY"
     run "settings: window and pages" python3 -I tests/harness/settings_window_test.py --python "$QTPY"
@@ -71,9 +72,9 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "shell: starts and runs (real shell.qml)" python3 -I tests/harness/shell_start_test.py --python "$QTPY"
     run "lint: own component members" python3 -I tests/harness/own_types_lint_test.py --python "$QTPY"
 else
-    SKIPPED=$((SKIPPED + 21))
+    SKIPPED=$((SKIPPED + 22))
     SKIPS+=("harness and service tests (PySide6 not available; set QTPY)")
-    echo "SKIPPED: PySide6 not available - 21 harness checks did not run."
+    echo "SKIPPED: PySide6 not available - 22 harness checks did not run."
 fi
 
 for script in scripts/*.sh; do

@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 import QtQuick.Shapes
 
 // The picture at the top of the Mouse & Touchpad tabs: a mouse or a
@@ -448,17 +449,15 @@ Rectangle {
     }
 
     // A small arrow from the device to the screen.
-    Text {
+    AdaptiveIcon {
         visible: root.showScreen
         x: deviceArea.x + deviceArea.width + 2
         y: deviceArea.y + deviceArea.height / 2 - height / 2
         width: 12
-        horizontalAlignment: Text.AlignHCenter
-        textFormat: Text.PlainText
-        text: "›"
-        color: root.colors.secondaryText
-        font.pixelSize: root.settings.textSize(18)
-        font.weight: root.settings.normalFontWeight
+        height: 12
+        settings: root.settings
+        source: root.settings.controlCentreAssetIconSource("chevron-right")
+        tintColor: root.colors.secondaryText
     }
 
     // =================================
@@ -693,20 +692,14 @@ Rectangle {
         color: replayArea.containsMouse ? root.colors.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
 
         // The play triangle.
-        Shape {
+        AdaptiveIcon {
             anchors.centerIn: parent
-            width: 10
+            anchors.horizontalCenterOffset: 1
+            width: 12
             height: 12
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                fillColor: root.colors.textOnAccent
-                strokeColor: "transparent"
-                startX: 1; startY: 0
-                PathLine { x: 10; y: 6 }
-                PathLine { x: 1; y: 12 }
-                PathLine { x: 1; y: 0 }
-            }
+            settings: root.settings
+            source: root.settings.controlCentreAssetIconSource("play")
+            tintColor: root.colors.textOnAccent
         }
 
         MouseArea {

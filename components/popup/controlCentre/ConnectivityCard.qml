@@ -22,6 +22,8 @@ Item {
     property string statusText: ""
 
     property url iconSource: ""
+    // Drawn while the radio is off.
+    property url offIconSource: ""
 
     property bool available: false
     property bool radioEnabled: false
@@ -133,7 +135,7 @@ Item {
                 spacing:
                     root.settings.controlCentreCardSpacing
 
-                AdaptiveIcon {
+                SwapIcon {
                     id: connectivityIcon
 
                     settings: root.settings
@@ -143,7 +145,10 @@ Item {
 
                     height: width
 
-                    source: root.iconSource
+                    icon:
+                        root.radioEnabled || String(root.offIconSource) === ""
+                        ? root.iconSource
+                        : root.offIconSource
 
                     tintColor: root.currentIconColor
 

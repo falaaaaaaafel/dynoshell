@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 
 // One line of the tray menu: an optional check or radio mark, an icon, the
 // label, and a chevron for a submenu (or a back chevron on the Back row).
@@ -49,7 +50,10 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.back || root.mark !== "" || root.iconSource !== ""
 
-            Image {
+            AdaptiveIcon {
+                settings: root.settings
+                tintColor: root.settings.popupColors.common.text
+
                 anchors.fill: parent
                 visible: root.back
                 source: root.settings.controlCentreAssetIconSource("chevron-right")
@@ -68,14 +72,14 @@ Item {
                 border.width: root.checked ? 0 : 1.5
                 border.color: root.settings.popupColors.common.outline
 
-                Text {
+                AdaptiveIcon {
                     anchors.centerIn: parent
                     visible: root.checked
-                    text: "\u2713"
-                    textFormat: Text.PlainText
-                    color: root.settings.popupColors.common.textOnAccent
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
+                    width: 11
+                    height: 11
+                    settings: root.settings
+                    source: root.settings.inputIconSource("check")
+                    tintColor: root.settings.popupColors.common.textOnAccent
                 }
             }
 
@@ -125,7 +129,10 @@ Item {
         }
     }
 
-    Image {
+    AdaptiveIcon {
+        settings: root.settings
+        tintColor: root.settings.popupColors.common.text
+
         id: chevron
 
         anchors.right: parent.right

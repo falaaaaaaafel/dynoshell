@@ -95,7 +95,7 @@ Item {
             width: row.height
             height: row.height
 
-            AdaptiveIcon {
+            SwapIcon {
                 anchors.centerIn: parent
 
                 settings: root.settings
@@ -103,7 +103,7 @@ Item {
                 width: 18
                 height: 18
 
-                source: root.settings.controlCentreAssetIconSource(row.iconName)
+                icon: root.settings.controlCentreAssetIconSource(row.iconName)
 
                 tintColor: root.settings.popupColors.controlCentre.text
             }

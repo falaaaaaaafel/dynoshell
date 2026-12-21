@@ -260,7 +260,10 @@ Item {
                         ? root.settings.popupColors.common.hover
                         : "transparent"
 
-                    Image {
+                    AdaptiveIcon {
+                        settings: root.settings
+                        tintColor: root.settings.popupColors.common.text
+
                         anchors.centerIn: parent
 
                         width: 17

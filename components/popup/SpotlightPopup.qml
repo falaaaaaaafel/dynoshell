@@ -615,7 +615,10 @@ FocusScope {
 
                     spacing: 8
 
-                    Image {
+                    AdaptiveIcon {
+                        settings: root.settings
+                        tintColor: root.settings.popupColors.common.text
+
                             id: searchIcon
                             width: 18
                             height: 18

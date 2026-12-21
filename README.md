@@ -248,7 +248,8 @@ Security issues: see [SECURITY.md](SECURITY.md).
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for bundled third-party material (OS logos from Simple
-Icons and Font Logos; each logo is a trademark of its owner and only identifies the operating system).
+Icons and Font Logos; each logo is a trademark of its owner and only identifies the operating system). UI icons are
+based on [Lucide](https://lucide.dev) (ISC licence).
 
 ---
 
@@ -385,7 +386,7 @@ components/settings/          Settings window
 components/services/          All OS access (processes, D-Bus, Quickshell service APIs)
 components/theme|animations/  Palettes, colour maths, motion tokens and behaviours
 components/data|layout/       Pure JavaScript (calculator, logo catalogue, layout maths, emoji data)
-assets/icons/ (+ light/)      UI icons, dark and light variants
+assets/icons/                 UI icons (one white copy, tinted per theme)
 assets/os-logos/              Selectable distribution logos (see NOTICE.md there)
 scripts/                      install, uninstall, dependency report, static validator, test runner
 tests/unit/                   Node tests for the pure JavaScript modules

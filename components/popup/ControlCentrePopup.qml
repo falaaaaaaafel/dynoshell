@@ -673,6 +673,9 @@ Item {
             iconSource:
                 root.settings.controlCentreAssetIconSource("wifi")
 
+            offIconSource:
+                root.settings.controlCentreAssetIconSource("wifi-off")
+
             available:
                 root.manager.wifiAvailable
 
@@ -726,6 +729,9 @@ Item {
 
             iconSource:
                 root.settings.controlCentreAssetIconSource("bluetooth")
+
+            offIconSource:
+                root.settings.controlCentreAssetIconSource("bluetooth-off")
 
             available:
                 root.manager.bluetoothAvailable
