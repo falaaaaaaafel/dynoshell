@@ -174,7 +174,7 @@ Rectangle {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 9
+        font.pixelSize: 11
 
         elide: Text.ElideRight
     }

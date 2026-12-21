@@ -438,7 +438,7 @@ Item {
                     opacity: 0.7
 
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 9
+                    font.pixelSize: 11
 
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

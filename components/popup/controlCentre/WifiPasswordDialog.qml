@@ -147,7 +147,7 @@ FocusScope {
                     root.settings.popupColors.controlCentre.secondaryText
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: 11
 
                 elide: Text.ElideRight
             }
@@ -222,7 +222,7 @@ FocusScope {
                         root.settings.popupColors.controlCentre.secondaryText
 
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
 
                     verticalAlignment:
                         Text.AlignVCenter
@@ -253,7 +253,7 @@ FocusScope {
                             root.settings.popupColors.controlCentre.accent
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 9
+                        font.pixelSize: 11
                         font.weight: Font.Medium
                     }
 
@@ -287,7 +287,7 @@ FocusScope {
                 color: root.settings.popupColors.common.error
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 9
+                font.pixelSize: 11
 
                 elide: Text.ElideRight
             }
@@ -336,7 +336,7 @@ FocusScope {
                             root.settings.popupColors.controlCentre.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
 
                     TapHandler {
@@ -380,7 +380,7 @@ FocusScope {
                             root.settings.popupColors.common.textOnAccent
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.weight: Font.Medium
                     }
 

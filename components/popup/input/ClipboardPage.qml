@@ -63,7 +63,7 @@ Item {
                     color: controller.settings.popupColors.input.secondaryText
 
                     font.family: controller.settings.fontFamily
-                    font.pixelSize: 9
+                    font.pixelSize: 11
                 }
             }
 
@@ -91,7 +91,7 @@ Item {
                     color: controller.settings.popupColors.input.accent
 
                     font.family: controller.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                 }
 
                 HoverHandler {
@@ -170,7 +170,7 @@ Item {
                         color: controller.settings.popupColors.input.text
 
                         font.family: controller.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
 
                         verticalAlignment: TextInput.AlignVCenter
 
@@ -288,7 +288,7 @@ Item {
                                     color: controller.settings.popupColors.input.text
 
                                     font.family: controller.settings.fontFamily
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
 
                                     elide: Text.ElideRight
                                     wrapMode: Text.NoWrap
@@ -305,7 +305,7 @@ Item {
                                     color: controller.settings.popupColors.input.secondaryText
 
                                     font.family: controller.settings.fontFamily
-                                    font.pixelSize: 8
+                                    font.pixelSize: 10
 
                                     elide: Text.ElideRight
                                 }

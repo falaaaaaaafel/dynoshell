@@ -331,6 +331,19 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   (for example `~/Pictures/Wallpapers`) and fills it in.
 
 ### Changed
+- **Popups polished** (R55). Every popup was checked in dark and light themes at scale 1 and 1.25:
+  - No popup text is smaller than 11 px any more (some labels were 8 to 10 px).
+  - **Spotlight**: the empty state says what to do ("Start typing to find an app", and how to run a command or
+    calculate). The placeholder fits. Categories are a scrolling row of pills sized to their names (long names were
+    cut), with a soft edge while more are hidden.
+  - **Control Centre**: the Wi-Fi and Bluetooth tiles are compact (68 px instead of 112) with a round icon badge and a
+    clear status line, so no tile is half empty.
+  - **Input**: the check mark of the active layout sits at the right edge; the footer only shows a message when there
+    is one.
+  - **Power**: the popup fits its content (no empty strip at the bottom); the header no longer repeats the selected mode.
+  - **Dashboard**: the uptime badge reads "Up 3d 4h" or "Uptime unknown" (was "up Unavailable").
+  - **Weather**: when the forecast cannot load, the popup shows a cloud, "Weather unavailable", the reason and a
+    **Try again** button.
 - **Lighter microphone and recording dots**: they blink in steps 10 times a second, like the charging bolt and dot
   since R46, instead of redrawing the Island on every screen refresh for as long as a call or a recording lasts. The
   blink itself (shared by all four indicators) is now one small component, `StepBlink`.

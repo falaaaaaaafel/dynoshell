@@ -177,7 +177,7 @@ Item {
                 color: root.settings.idleColors.clockColor
                 opacity: 0.6
                 font.family: root.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: 11
 
                 elide: Text.ElideRight
             }

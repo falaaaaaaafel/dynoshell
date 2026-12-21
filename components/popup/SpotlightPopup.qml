@@ -702,7 +702,9 @@ FocusScope {
                                 searchField.text.length === 0
 
                             text:
-                                "Search applications, commands or calculate..."
+                                "Search, run or calculate"
+
+                            elide: Text.ElideRight
 
                             color:
                                 root.settings.popupColors.common.secondaryText
@@ -710,7 +712,7 @@ FocusScope {
                             font.family:
                                 root.settings.fontFamily
 
-                            font.pixelSize: 11
+                            font.pixelSize: 12
 
                             verticalAlignment:
                                 Text.AlignVCenter
@@ -744,7 +746,7 @@ FocusScope {
                             color:
                                 root.settings.popupColors.common.textOnAccentContainer
 
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.weight: Font.Medium
                         }
 
@@ -795,30 +797,34 @@ FocusScope {
             // APPLICATION CATEGORIES
             // =================================
 
-            Grid {
+            // One row of chips sized to their names; scrolls sideways when
+            // they do not fit (R55: a fixed 4-column grid cut long names).
+            ListView {
 
                 id: categoryGrid
 
                 width: parent.width
 
-                columns: 4
+                height: root.settings.spotlightPopupCategoryHeight
+
+                orientation: ListView.Horizontal
 
                 spacing:
                     root.settings.spotlightPopupCategorySpacing
 
-                Repeater {
+                clip: true
 
-                    model: root.categories
+                boundsBehavior: Flickable.StopAtBounds
+
+                interactive: contentWidth > width
+
+                model: root.categories
 
                     delegate: Rectangle {
 
                         required property string modelData
 
-                        width:
-                            (
-                                categoryGrid.width
-                                - categoryGrid.spacing * 3
-                            ) / 4
+                        width: chipLabel.implicitWidth + 24
 
                         height:
                             root.settings.spotlightPopupCategoryHeight
@@ -828,9 +834,13 @@ FocusScope {
                         color:
                             root.selectedCategory === modelData
                             ? root.settings.popupColors.common.selected
+                            : chipHover.hovered
+                            ? root.settings.popupColors.common.hover
                             : root.settings.popupColors.common.surfaceContainerHigh
 
                         Text {
+                            id: chipLabel
+
                             textFormat: Text.PlainText
                             font.family: root.settings.fontFamily
 
@@ -843,18 +853,42 @@ FocusScope {
                                 ? root.settings.popupColors.common.onSelected
                                 : root.settings.popupColors.common.secondaryText
 
-                            font.pixelSize: 9
-
-                            elide: Text.ElideRight
+                            font.pixelSize: 12
+                            font.weight: root.selectedCategory === modelData ? Font.DemiBold : Font.Normal
                         }
 
                         HoverHandler {
+                            id: chipHover
                             cursorShape: Qt.PointingHandCursor
                         }
 
                         TapHandler {
                             onTapped:
                                 root.selectedCategory = modelData
+                        }
+                    }
+
+                // Soft edge that shows more chips are hidden to the right.
+                Rectangle {
+                    id: categoryFade
+                    parent: categoryGrid
+                    anchors.right: parent.right
+                    width: 32
+                    height: parent.height
+                    visible: !categoryGrid.atXEnd
+                    property color edgeColour:
+                        root.settings.popupColors.common.surfaceContainer
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop {
+                            position: 0
+                            color: Qt.rgba(categoryFade.edgeColour.r,
+                                           categoryFade.edgeColour.g,
+                                           categoryFade.edgeColour.b, 0)
+                        }
+                        GradientStop {
+                            position: 1
+                            color: categoryFade.edgeColour
                         }
                     }
                 }
@@ -904,7 +938,7 @@ FocusScope {
                         color:
                             root.settings.popupColors.common.textOnAccentContainer
 
-                        font.pixelSize: 10
+                        font.pixelSize: 11
 
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -981,7 +1015,7 @@ FocusScope {
                         color:
                             root.settings.popupColors.common.secondaryText
 
-                        font.pixelSize: 9
+                        font.pixelSize: 11
                     }
 
                     Text {
@@ -998,7 +1032,7 @@ FocusScope {
                             root.settings.popupColors.common.text
 
                         font.family: "monospace"
-                        font.pixelSize: 9
+                        font.pixelSize: 11
 
                         wrapMode: Text.WordWrap
 
@@ -1114,7 +1148,7 @@ FocusScope {
                                 color:
                                     root.settings.popupColors.common.text
 
-                                font.pixelSize: 11
+                                font.pixelSize: 13
                                 font.weight: Font.Medium
 
                                 maximumLineCount: 1
@@ -1135,7 +1169,7 @@ FocusScope {
                                 color:
                                     root.settings.popupColors.common.secondaryText
 
-                                font.pixelSize: 9
+                                font.pixelSize: 11
 
                                 maximumLineCount: 1
                                 elide: Text.ElideRight
@@ -1159,24 +1193,58 @@ FocusScope {
                 }
             }
 
-            Text {
-                textFormat: Text.PlainText
-                font.family: root.settings.fontFamily
+            // Nothing to list: a calm, centred note in the results' place
+            // that says what to try next.
+            Item {
+                width: parent.width
+                height: resultsList.height
 
                 visible:
                     !root.commandMode
                     && root.filteredApplications.length === 0
                     && !root.calculationResult.valid
 
-                text:
-                    root.query.trim().length > 0
-                    ? "No matching applications"
-                    : "Applications will appear here"
+                Column {
+                    anchors.centerIn: parent
+                    width: parent.width - 32
+                    spacing: 6
 
-                color:
-                    root.settings.popupColors.common.secondaryText
+                    AdaptiveIcon {
+                        settings: root.settings
+                        tintColor: root.settings.popupColors.common.secondaryText
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 28
+                        height: 28
+                        opacity: 0.7
+                        source: root.settings.inputIconSource("search")
+                        fillMode: Image.PreserveAspectFit
+                    }
 
-                font.pixelSize: 10
+                    Text {
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideMiddle
+                        text: root.query.trim().length > 0
+                            ? "No apps match \u201C" + root.query.trim() + "\u201D"
+                            : "Start typing to find an app"
+                        color: root.settings.popupColors.common.text
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 14
+                        font.weight: Font.Medium
+                    }
+
+                    Text {
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: "Type > and a command to run it, or a sum like 12*4 to calculate."
+                        color: root.settings.popupColors.common.secondaryText
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 12
+                    }
+                }
             }
         }
     }

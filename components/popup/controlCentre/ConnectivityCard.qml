@@ -68,11 +68,6 @@ Item {
             ? settings.popupColors.controlCentre.card
             : settings.popupColors.controlCentre.elevated
 
-    readonly property color currentIconColor:
-        radioEnabled
-        ? settings.popupColors.controlCentre.accent
-        : settings.popupColors.controlCentre.secondaryText
-
     readonly property color currentStatusColor:
         connected
         ? settings.popupColors.common.success
@@ -111,163 +106,108 @@ Item {
         // CARD CONTENT
         // =================================
 
-        Column {
+        // Icon badge, name and one status line, centred in the card: the
+        // badge is filled while the radio is on (R55).
+        Row {
             id: content
 
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.settings.controlCentrePadding
+            anchors.rightMargin: root.settings.controlCentrePadding
+            anchors.verticalCenter: parent.verticalCenter
 
-            anchors.margins:
-                root.settings.controlCentrePadding
+            spacing: 10
 
-            spacing:
-                root.settings.controlCentreMediaInfoSpacing
+            Rectangle {
+                id: badge
 
-            // =================================
-            // TITLE AND ICON
-            // =================================
+                width: 36
+                height: 36
+                radius: 18
+                anchors.verticalCenter: parent.verticalCenter
 
-            Row {
-                width: parent.width
+                color: root.radioEnabled && root.available
+                    ? root.settings.popupColors.controlCentre.accent
+                    : root.settings.popupColors.common.hover
 
-                height:
-                    root.settings.controlCentreLargeIconSize
-
-                spacing:
-                    root.settings.controlCentreCardSpacing
+                Behavior on color { ColorAnimation { duration: 150 } }
 
                 SwapIcon {
                     id: connectivityIcon
 
                     settings: root.settings
-
-                    width:
-                        root.settings.controlCentreLargeIconSize
-
-                    height: width
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
 
                     icon:
                         root.radioEnabled || String(root.offIconSource) === ""
                         ? root.iconSource
                         : root.offIconSource
 
-                    tintColor: root.currentIconColor
+                    tintColor: root.radioEnabled && root.available
+                        ? root.settings.popupColors.common.textOnAccent
+                        : root.settings.popupColors.controlCentre.secondaryText
 
                     fillMode: Image.PreserveAspectFit
                 }
+            }
+
+            Column {
+                width: Math.max(0, parent.width - badge.width - parent.spacing)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
 
                 Text {
                     textFormat: Text.PlainText
-                    width: Math.max(
-                        0,
-                        parent.width
-                            - connectivityIcon.width
-                            - parent.spacing
-                    )
-
-                    height: parent.height
-
+                    width: parent.width
                     text: root.title
-
                     color: root.settings.popupColors.controlCentre.text
-
                     font.family: root.settings.fontFamily
-                    font.pixelSize:
-                        root.settings.controlCentreMediaTitleFontSize
-
-                    font.weight: Font.Medium
-
-                    verticalAlignment: Text.AlignVCenter
-
+                    font.pixelSize: root.settings.controlCentreMediaTitleFontSize
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }
-            }
 
-            // =================================
-            // CONNECTION STATUS
-            // =================================
+                Row {
+                    width: parent.width
+                    spacing: 5
 
-            Row {
-                width: parent.width
-                height: 10
-
-                spacing: 6
-
-                Rectangle {
-                    width: 7
-                    height: 7
-
-                    radius: width / 2
-
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    color: root.currentStatusColor
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    width: Math.max(
-                        0,
-                        parent.width - 13
-                    )
-
-                    height: parent.height
-
-                    text: {
-                        if (!root.available)
-                            return "Unavailable"
-
-                        if (!root.radioEnabled)
-                            return "Off"
-
-                        if (root.connected)
-                            return "Connected"
-
-                        return "Not connected"
+                    Rectangle {
+                        width: 6
+                        height: 6
+                        radius: 3
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.connected
+                        color: root.currentStatusColor
                     }
 
-                    color: root.settings.popupColors.controlCentre.secondaryText
+                    Text {
+                        textFormat: Text.PlainText
+                        width: Math.max(0, parent.width - (root.connected ? 11 : 0))
 
-                    font.family: root.settings.fontFamily
-                    font.pixelSize:
-                        root.settings.controlCentreMediaAlbumFontSize
+                        text: {
+                            if (!root.available)
+                                return "Unavailable"
+                            if (!root.radioEnabled)
+                                return "Off"
+                            if (root.connected)
+                                return root.statusText.length > 0 ? root.statusText : "Connected"
+                            return "Not connected"
+                        }
 
-                    verticalAlignment: Text.AlignVCenter
-
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
+                        color: root.settings.popupColors.controlCentre.secondaryText
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
                 }
             }
-
-            // =================================
-            // CONNECTION NAME
-            // =================================
-
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-
-                text:
-                    root.available
-                    && root.radioEnabled
-                    && root.statusText.length > 0
-                    ? root.statusText
-                    : ""
-
-                color:
-                    root.settings.popupColors.controlCentre.text
-
-                font.family: root.settings.fontFamily
-
-                font.pixelSize:
-                    root.settings.controlCentreMediaArtistFontSize
-
-                elide: Text.ElideRight
-
-                maximumLineCount: 1
-            }
         }
-    
+
         TapHandler {
             id: pointerTap
 

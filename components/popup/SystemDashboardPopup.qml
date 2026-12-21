@@ -387,7 +387,7 @@ Item {
                         opacity: 0.72
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
 
                         elide: Text.ElideRight
                     }
@@ -413,12 +413,15 @@ Item {
 
                         anchors.centerIn: parent
 
-                        text: "up " + root.systemInfo.uptimeText
+                        text:
+                            root.systemInfo.uptimeText === "Unavailable"
+                            ? "Uptime unknown"
+                            : "Up " + root.systemInfo.uptimeText
 
                         color: root.settings.popupColors.common.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.weight: Font.Medium
                     }
                 }
@@ -689,7 +692,7 @@ Item {
                 color:
                     root.settings.popupColors.common.secondaryText
 
-                font.pixelSize: 9
+                font.pixelSize: 11
             }
 
             Text {
@@ -704,7 +707,7 @@ Item {
                 color:
                     root.settings.popupColors.common.error
 
-                font.pixelSize: 9
+                font.pixelSize: 11
 
                 wrapMode: Text.WordWrap
             }
