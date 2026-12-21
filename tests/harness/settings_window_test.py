@@ -60,8 +60,13 @@ def main() -> int:
         (work / "project").symlink_to(PROJECT)
         subprocess.run([sys.executable, "-I", str(HERE / "gen_mocks.py"), str(PROJECT), str(work / "mocks")],
                        check=True, stdout=subprocess.DEVNULL)
+        # A Downloads stand-in for Settings > VPN: two VPN files and one that is not.
+        vpn_dir = work / "vpn"
+        vpn_dir.mkdir()
+        for name in ("office.conf", "home.ovpn", "notes.txt"):
+            (vpn_dir / name).write_text("# test\n")
         template = (HERE / "SettingsWindow.qml.tmpl").read_text()
-        qml = template.replace("PICTURES_DIR", str(PROJECT / "docs" / "images")).replace("PREFS_PROPS", preference_lines()).replace("PAGE_IDS", json.dumps(ids)) \
+        qml = template.replace("VPN_DIR", str(vpn_dir)).replace("PICTURES_DIR", str(PROJECT / "docs" / "images")).replace("PREFS_PROPS", preference_lines()).replace("PAGE_IDS", json.dumps(ids)) \
             .replace("ENTRY_TITLES", json.dumps([{"page": e["page"], "title": e["title"], "top": e.get("top", False)} for e in info["entries"]]))
         (work / "Test.qml").write_text(qml)
         proc = subprocess.run(

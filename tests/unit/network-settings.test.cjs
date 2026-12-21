@@ -495,4 +495,43 @@ check(() => assert.equal(m.revertChanges(null, null), null));
 // What is built from an undo must pass the same checks as any other change.
 check(() => assert.ok(m.modifyCommand(UUID, 'wifi', m.revertChanges({ ipv4: {}, dns: {}, mtu: 0, macMode: 'x' }, was))));
 
+const deq = (a, b, msg) => assert.deepEqual(plain(a), plain(b), msg);
+// ---- R51: saved connections ---------------------------------------------------
+const UUID3 = '33333333-3333-3333-3333-333333333333';
+const UUID4 = '44444444-4444-4444-4444-444444444444';
+const UUID5 = '55555555-5555-5555-5555-555555555555';
+const saved = [
+    { name: 'Office', uuid: UUID, type: '802-11-wireless', kind: 'wifi', device: '' },
+    { name: 'Wired connection 1', uuid: UUID2, type: '802-3-ethernet', kind: 'ethernet', device: 'enp1s0' },
+    { name: 'lo', uuid: UUID3, type: 'loopback', kind: 'other', device: 'lo' },
+    { name: 'wg0', uuid: UUID4, type: 'wireguard', kind: 'wireguard', device: '' },
+    { name: 'docker0', uuid: UUID5, type: 'bridge', kind: 'other', device: 'docker0' },
+    { name: 'broken', uuid: 'nope', type: 'vpn', kind: 'vpn', device: '' },
+    null
+];
+check(() => deq(m.savedConnections(saved, [UUID2], 'all').map(c => c.name), ['Wired connection 1', 'docker0', 'Office', 'wg0']));
+check(() => deq(m.savedConnections(saved, [], 'vpn').map(c => c.name), ['wg0']));
+check(() => deq(m.savedConnections(saved, [], 'other').map(c => c.label), ['Bridge']));
+check(() => deq(m.savedConnections(saved, [], 'wifi').map(c => c.label), ['Wi-Fi']));
+check(() => assert.equal(m.savedConnections(saved, [UUID2], 'ethernet')[0].active, true));
+check(() => assert.equal(m.savedConnections(saved, [], undefined).length, 4, 'no filter is all'));
+check(() => deq(plain(m.savedConnections(null, null, 'all')), []));
+eq(m.savedConnectionCounts(saved), { all: 4, wifi: 1, ethernet: 1, vpn: 1, other: 1 });
+eq(m.savedConnectionCounts(undefined), { all: 0, wifi: 0, ethernet: 0, vpn: 0, other: 0 });
+check(() => assert.equal(m.connectionKindLabel('other', 'gsm'), 'Mobile broadband'));
+check(() => assert.equal(m.connectionKindLabel('other', 'whatever'), 'Other'));
+check(() => assert.equal(m.connectionKindLabel('vpn', 'vpn'), 'VPN'));
+check(() => assert.equal(m.connectionGroup('wireguard'), 'vpn'));
+check(() => assert.equal(m.connectionGroup('other'), 'other'));
+
+// ---- R51: VPN files in a folder ------------------------------------------------
+eq(m.vpnFilesIn(['b.ovpn', 'a.conf', 'notes.txt', 'x.CONF', 'dir/c.conf', '', 'bad\nname.conf']),
+    [{ name: 'a.conf', kind: 'wireguard' }, { name: 'b.ovpn', kind: 'openvpn' }, { name: 'x.CONF', kind: 'wireguard' }]);
+check(() => assert.equal(m.vpnFilesIn(Array.from({ length: 30 }, (_, i) => `f${String(i).padStart(2, '0')}.conf`)).length, 20));
+check(() => assert.equal(m.vpnFilesIn(['a.conf', 'b.conf', 'c.conf'], 2).length, 2));
+check(() => deq(plain(m.vpnFilesIn(null)), []));
+check(() => assert.equal(m.joinPath('/home/you/Downloads/', 'a.conf'), '/home/you/Downloads/a.conf'));
+check(() => assert.equal(m.joinPath('/home/you/Downloads', 'a.conf'), '/home/you/Downloads/a.conf'));
+check(() => assert.equal(m.vpnFileProblem(m.joinPath('/home/you/Downloads', 'a.conf')), ''));
+
 console.log(`ok   network-settings: ${cases} cases`);

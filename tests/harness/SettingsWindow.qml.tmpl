@@ -368,6 +368,10 @@ PREFS_PROPS
         property var bluetoothDevices: []
         property string bluetoothAdapterName: "laptop"
         property bool bluetoothDiscoverable: false
+        property string bluetoothAdapterId: "hci0"
+        property int bluetoothDiscoverableTimeout: 180
+        property bool bluetoothPairable: true
+        property bool internetCheckEnabled: true
         property var wiredDevices: []
         property string internetState: "full"
         property bool canCheckInternet: true
@@ -391,6 +395,9 @@ PREFS_PROPS
 
         function setBluetoothEnabled(on) { log("bt:" + on); bluetoothEnabled = on; return true }
         function setBluetoothDiscoverable(on) { log("visible:" + on); bluetoothDiscoverable = on; return true }
+        function setBluetoothDiscoverableTimeout(n) { log("visiblefor:" + n); bluetoothDiscoverableTimeout = n; return true }
+        function setBluetoothPairable(on) { log("pairable:" + on); bluetoothPairable = on; return true }
+        function setInternetCheckEnabled(on) { log("netcheck:" + on); internetCheckEnabled = on; return true }
         function startBluetoothScan() { log("btscan"); bluetoothScanning = true; return true }
         function stopBluetoothScan() { log("btstop"); bluetoothScanning = false }
         function connectBluetooth(d) { log("btconnect:" + d.name); return true }
@@ -431,6 +438,15 @@ PREFS_PROPS
             { name: "Work VPN", uuid: uVpn, kind: "vpn", active: false },
             { name: "wg0", uuid: uWg, kind: "wireguard", active: true }
         ]
+        property var connections: [
+            { name: "Home", uuid: uHome, type: "802-11-wireless", kind: "wifi", device: "wlan0" },
+            { name: "Office", uuid: uOffice, type: "802-11-wireless", kind: "wifi", device: "" },
+            { name: "Wired connection 1", uuid: uWired, type: "802-3-ethernet", kind: "ethernet", device: "enp1s0" },
+            { name: "Work VPN", uuid: uVpn, type: "vpn", kind: "vpn", device: "" },
+            { name: "wg0", uuid: uWg, type: "wireguard", kind: "wireguard", device: "wg0" },
+            { name: "lo", uuid: "66666666-6666-6666-6666-666666666666", type: "loopback", kind: "other", device: "lo" }
+        ]
+        property var activeIds: [uHome, uWired, uWg]
         property var details: ({ uuid: "", loading: false })
         property string passwordUuid: ""
         property string savedPassword: ""
@@ -1059,6 +1075,31 @@ PREFS_PROPS
             const ok = stage.has("No Wi-Fi adapter was found. This is normal on a desktop computer without a Wi-Fi card. Wi-Fi also needs NetworkManager to be running.") && !stage.has("Wi-Fi")
             connectivity.wifiAvailable = true
             return { ok: ok, detail: "" } } },
+        { name: "R51: Wi-Fi: the status card shows the network in use with its signal", run: () => {
+            const hero = stage.collect(win.pageItem, o => o.skippedBySearch === true)[0]
+            const current = win.pageItem.current
+            return { ok: hero !== undefined && current !== null && hero.heading === current.name && hero.bars >= 1 && hero.active && hero.good
+                && hero.facts.some(f => f.text.indexOf("nearby") > 0) && win.findItem(win.pageItem, current.name) !== hero,
+                detail: hero ? hero.heading + "/" + hero.bars + "/" + JSON.stringify(hero.facts) : "no card" } } },
+        { name: "R51: Wi-Fi: A to Z sorts the list by name; strongest first is the default", wait: 40, run: () => {
+            const strongest = win.pageItem.availableNames.slice()
+            win.findItem(win.pageItem, "Sort networks").valueEdited("name")
+            return { ok: prefs.wifiSortOrder === "name" && strongest[0] === "Late", detail: strongest.join(",") } } },
+        { name: "R51: Wi-Fi: the list is now A to Z", run: () => {
+            const names = win.pageItem.availableNames.slice()
+            const sorted = names.slice().sort((a, b) => a.localeCompare(b))
+            prefs.wifiSortOrder = "signal"
+            return { ok: names.length >= 3 && JSON.stringify(names) === JSON.stringify(sorted), detail: names.join(",") } } },
+        { name: "R51: Wi-Fi: Hide weak networks leaves out only new weak ones and says how many", wait: 40, run: () => {
+            connectivity.wifiNetworks = connectivity.wifiNetworks.concat([stage.makeNet("Faint", { signalStrength: 0.1 })])
+            const shown = stage.has("Faint")
+            win.findItem(win.pageItem, "Hide weak networks").valueEdited(true)
+            return { ok: shown && prefs.wifiHideWeak === true, detail: "" + shown } } },
+        { name: "R51: Wi-Fi: the weak network is gone, a note counts it, saved ones stay", run: () => {
+            const ok = !stage.has("Faint") && stage.has("1 network with a weak signal is hidden.") && stage.has("Office")
+            prefs.wifiHideWeak = false
+            return { ok: ok, detail: "" } } },
+        { name: "R51: Wi-Fi: switched off again, the weak network is back", run: () => ({ ok: stage.has("Faint") && !stage.has("1 network with a weak signal is hidden."), detail: "" }) },
         { name: "Wi-Fi: leaving the page stops the scan", run: () => {
             const before = connectivity.count("stopscan")
             win.openPage("about")
@@ -1133,14 +1174,19 @@ PREFS_PROPS
             const h = stage.rowOf("Buds").height
             return { ok: err === "" && Math.abs(h - stage.closedHeight) < 1, detail: err + h + " vs " + stage.closedHeight } } },
         { name: "R39: the rows sit on rounded cards with lines between them", wait: 60, run: () => {
-            const shape = win.boxedLists.shape
+            // R51: the switch is on the Adapter tab: find it first (that
+            // opens the tab), then read the cards of that tab.
             const toggle = win.findItem(win.pageItem, "Visible to other devices")
+            stage.forceLayouts(win.pageItem); win.boxedLists.revision++
+            const shape = win.boxedLists.shape
             const top = toggle.mapToItem(win.pageItem, 0, 0).y
             const card = shape.cards.find(c => top >= c.y - 1 && top + toggle.height <= c.y + c.height + 1)
-            const section = win.findItem(win.pageItem, "Adapter")
+            const section = win.findItem(win.pageItem, "This computer")
             const sTop = section.mapToItem(win.pageItem, 0, 0).y
             const sectionOnCard = shape.cards.some(c => sTop + 4 > c.y && sTop < c.y + c.height)
-            return { ok: shape.cards.length >= 3 && card !== undefined && shape.lines.length >= 1 && !sectionOnCard,
+            // The Adapter tab has two groups: the main switch, and the
+            // five rows about this computer (four lines between them).
+            return { ok: shape.cards.length >= 2 && card !== undefined && card.height > 200 && shape.lines.length >= 4 && !sectionOnCard,
                      detail: JSON.stringify(shape) + " toggle@" + top } } },
         { name: "R39: Ctrl+Page Down opens the next page of the sidebar", wait: 120, run: () => {
             stage.keyRequested(Qt.Key_PageDown, Qt.ControlModifier)
@@ -1160,6 +1206,39 @@ PREFS_PROPS
         { name: "Bluetooth: Visible to other devices is passed on", run: () => {
             win.findItem(win.pageItem, "Visible to other devices").valueEdited(true)
             return { ok: connectivity.count("visible:true") === 1, detail: "" } } },
+        { name: "R51: Bluetooth: the Adapter tab shows the name and id; Visible for and pairing are passed on", run: () => {
+            const id = win.findItem(win.pageItem, "Adapter")
+            const visibleFor = win.findItem(win.pageItem, "Visible for")
+            const first = visibleFor ? visibleFor.value : ""
+            if (visibleFor) visibleFor.valueEdited("300")
+            const pairing = win.findItem(win.pageItem, "Allow pairing requests")
+            if (pairing) pairing.valueEdited(false)
+            const ok = id !== null && id.value === "hci0" && first === "180" && connectivity.count("visiblefor:300") === 1
+                && connectivity.count("pairable:false") === 1 && win.pageTab === "adapter"
+            connectivity.bluetoothPairable = true
+            connectivity.bluetoothDiscoverableTimeout = 180
+            return { ok: ok, detail: [id ? id.value : "none", first, win.pageTab, JSON.stringify(connectivity.calls.slice(-3))].join("/") } } },
+        { name: "R51: Bluetooth: an unusual visible time the adapter already has is shown as it is", run: () => {
+            connectivity.bluetoothDiscoverableTimeout = 120
+            const choice = win.findItem(win.pageItem, "Visible for")
+            const ok = choice.value === "120" && choice.options.some(o => o.value === "120" && o.label === "2 minutes")
+            connectivity.bluetoothDiscoverableTimeout = 180
+            return { ok: ok, detail: choice.value } } },
+        { name: "R51: Bluetooth: the status card names the connected device and its battery", run: () => {
+            win.showTab("devices")
+            const hero = stage.collect(win.pageItem, o => o.skippedBySearch === true)[0]
+            return { ok: hero !== undefined && hero.heading === "1 device connected" && hero.detail.indexOf("Buds is connected") === 0
+                && hero.facts.some(f => f.text === "80%") && hero.good,
+                detail: hero ? hero.heading + "|" + hero.detail + "|" + JSON.stringify(hero.facts) : "no card" } } },
+        { name: "R51: Bluetooth: Hide devices without a name leaves out address-only devices", wait: 40, run: () => {
+            const before = stage.has("11:22:33:44:55:66")
+            win.findItem(win.pageItem, "Hide devices without a name").valueEdited(true)
+            return { ok: before && prefs.bluetoothHideUnnamed === true, detail: "" + before } } },
+        { name: "R51: Bluetooth: the nameless device is hidden and counted; named ones stay", run: () => {
+            const ok = !stage.has("11:22:33:44:55:66") && stage.has("1 nearby device without a name is hidden.") && stage.has("Phone")
+            prefs.bluetoothHideUnnamed = false
+            return { ok: ok, detail: "" } } },
+        { name: "R51: Bluetooth: switched off again, the nameless device is back", run: () => ({ ok: stage.has("11:22:33:44:55:66"), detail: "" }) },
         { name: "Bluetooth: the switch turns the adapter off, rows and options go", wait: 60, run: () => {
             win.findItem(win.pageItem, "Bluetooth").valueEdited(false)
             return { ok: connectivity.count("bt:false") === 1, detail: "" } } },
@@ -1218,6 +1297,19 @@ PREFS_PROPS
             const ok = stage.has("No Ethernet adapter was found.")
             connectivity.wiredDevices = saved
             return { ok: ok, detail: "" } } },
+        { name: "R51: Network: the status card says Online and what carries the connection", run: () => {
+            const hero = stage.collect(win.pageItem, o => o.skippedBySearch === true)[0]
+            const texts = hero ? hero.facts.map(f => f.text) : []
+            return { ok: hero !== undefined && hero.heading === "Online" && hero.good && texts.indexOf("wg0") >= 0,
+                detail: hero ? hero.heading + "|" + texts.join(",") : "no card" } } },
+        { name: "R51: Network: the internet check switch is passed on and hides when the system cannot check", run: () => {
+            const toggle = win.findItem(win.pageItem, "Check the internet connection")
+            if (toggle) toggle.valueEdited(false)
+            connectivity.canCheckInternet = false
+            const hidden = win.findItem(win.pageItem, "Check the internet connection") === null
+            connectivity.canCheckInternet = true
+            connectivity.internetCheckEnabled = true
+            return { ok: toggle !== null && connectivity.count("netcheck:false") === 1 && hidden, detail: "" + hidden } } },
         { name: "Network: the page copes with no service", run: () => {
             win.connectivityManager = null; win.openPage("about"); win.openPage("network")
             const ok = win.pageItem !== null && stage.has("Network information is not available in this window.")
@@ -2417,6 +2509,59 @@ PREFS_PROPS
             win.findItem(win.pageItem, "Configuration file").valueEdited("office.conf")
             const button = win.findItem(win.pageItem, "Import VPN")
             return { ok: button !== null && button.enabled === false, detail: button ? String(button.enabled) : "none" } } },
+        { name: "R51: VPN: the status card names the connected VPN", run: () => {
+            const hero = stage.collect(win.pageItem, o => o.skippedBySearch === true)[0]
+            return { ok: hero !== undefined && hero.heading === "wg0" && hero.detail === "Connected · WireGuard" && hero.good,
+                detail: hero ? hero.heading + "|" + hero.detail : "no card" } } },
+        { name: "R51: VPN: the Add tab looks for VPN files in Downloads", wait: 400, run: () => {
+            win.pageItem.filesFolder = "VPN_DIR"
+            win.showTab("add")
+            return { ok: win.pageTab === "add", detail: win.pageTab } } },
+        { name: "R51: VPN: only .conf and .ovpn files are offered; Use this file fills the form", wait: 60, run: () => {
+            const names = win.pageItem.foundFiles.map(f => f.name)
+            const err = stage.press("home.ovpn", "Use this file")
+            const ok = err === "" && JSON.stringify(names) === JSON.stringify(["home.ovpn", "office.conf"])
+                && win.pageItem.importPath === "VPN_DIR/home.ovpn" && win.pageItem.importKind === "openvpn"
+                && win.findItem(win.pageItem, "Import VPN").enabled === true
+            return { ok: ok, detail: err + JSON.stringify(names) + win.pageItem.importPath } } },
+        { name: "R51: VPN: the Connections tab does not read the folder", wait: 60, run: () => {
+            win.showTab("connections")
+            return { ok: win.pageItem.currentTab === "connections", detail: "" } } },
+        { name: "R51: Network: Saved connections lists every profile but loopback, the ones in use first", wait: 100, run: () => {
+            win.openPage("about"); netDetails.calls = []; win.openPage("network")
+            const choice = win.findItem(win.pageItem, "Saved connections")
+            const ids = win.pageItem.savedIds
+            const names = ids.map(id => win.pageItem.savedRow(id).name)
+            const home = stage.rowOf("Home")
+            return { ok: choice !== null && win.pageTab === "saved" && JSON.stringify(names) === JSON.stringify(["Home", "wg0", "Wired connection 1", "Office", "Work VPN"])
+                && home !== null && home.subtitle === "Wi-Fi · In use on wlan0" && stage.rowOf("Office").subtitle === "Wi-Fi · Not in use",
+                detail: names.join(",") + "|" + (home ? home.subtitle : "none") } } },
+        { name: "R51: Network: the filter shows one kind with counts", wait: 40, run: () => {
+            const choice = win.findItem(win.pageItem, "Saved connections")
+            const label = choice.options.find(o => o.value === "vpn").label
+            choice.valueEdited("vpn")
+            return { ok: label === "VPN (2)", detail: label } } },
+        { name: "R51: Network: only VPNs are listed now", run: () => {
+            const names = win.pageItem.savedIds.map(id => win.pageItem.savedRow(id).name)
+            return { ok: JSON.stringify(names) === JSON.stringify(["wg0", "Work VPN"]), detail: names.join(",") } } },
+        { name: "R51: Network: Remove asks first (and warns when in use), Keep backs out, confirming removes", wait: 40, run: () => {
+            const e1 = stage.press("wg0", "Remove")
+            const warned = stage.rowOf("wg0").subtitle.indexOf("It is in use and disconnects now") >= 0 && netDetails.count("forget:") === 0
+            const e2 = stage.press("wg0", "Keep")
+            const e3 = stage.press("Work VPN", "Remove")
+            const e4 = stage.press("Work VPN", "Remove connection")
+            return { ok: e1 + e2 + e3 + e4 === "" && warned && netDetails.count("forget:") === 1 && netDetails.last("forget:") === "forget:" + netDetails.uVpn,
+                detail: e1 + e2 + e3 + e4 + warned + JSON.stringify(netDetails.calls) } } },
+        { name: "R51: Network: Details on a saved connection opens it, and the cable details close", wait: 60, run: () => {
+            win.findItem(win.pageItem, "Saved connections").valueEdited("all")
+            const err = stage.press("Office", "Details")
+            return { ok: err === "" && netDetails.last("open:") === "open:" + netDetails.uOffice && win.pageItem.openSaved === netDetails.uOffice && win.pageItem.openWired === "",
+                detail: err + JSON.stringify(netDetails.calls) } } },
+        { name: "R51: Network: Hide details closes it", wait: 40, run: () => {
+            const err = stage.press("Office", "Hide details")
+            const ok = err === "" && win.pageItem.openSaved === "" && netDetails.count("close") >= 1
+            win.showTab("overview")
+            return { ok: ok, detail: err } } },
         { name: "Network: an Ethernet cable has a Details button that opens its connection", wait: 100, run: () => {
             win.openPage("about"); netDetails.calls = []; win.openPage("network")
             stage.closedHeight = stage.rowOf("enp1s0").height

@@ -221,4 +221,63 @@ check(() => assert.equal(m.wiredStatusText('connecting', true), 'Connecting...')
 check(() => assert.equal(m.wiredStatusText('disconnected', false), 'Cable unplugged'));
 check(() => assert.equal(m.wiredStatusText('disconnected', true), 'Not connected'));
 
+const deq = (a, b, msg) => assert.deepEqual(plain(a), plain(b), msg);
+// ---- R51: list options ------------------------------------------------------
+check(() => {
+    const g = plain(m.groupWifi([net('b', 90), net('a', 10), net('C', 50)], 'name'));
+    deq(g.available.map(n => n.name), ['a', 'b', 'C']);
+});
+check(() => {
+    const g = plain(m.groupWifi([net('b', 90), net('a', 10), net('C', 50)], 'signal'));
+    deq(g.available.map(n => n.name), ['b', 'C', 'a']);
+});
+check(() => {
+    const g = plain(m.groupWifi([net('b', 90), net('a', 10)], 'bogus'));
+    deq(g.available.map(n => n.name), ['b', 'a'], 'an unknown order is the strongest-first default');
+});
+check(() => deq(m.visibleAvailable([net('a', 10), net('b', 25), net('c', 90)], false).map(n => n.name), ['a', 'b', 'c']));
+check(() => deq(m.visibleAvailable([net('a', 10), net('b', 25), net('c', 90)], true).map(n => n.name), ['b', 'c']));
+check(() => deq(plain(m.visibleAvailable([net('a', 24)], true)), []));
+check(() => deq(plain(m.visibleAvailable(null, true)), []));
+check(() => deq(m.visibleAvailable([null, net('x', 80)], true).map(n => n.name), ['x']));
+check(() => assert.equal(m.hiddenWeakCount([net('a', 10), net('b', 5), net('c', 90)], true), 2));
+check(() => assert.equal(m.hiddenWeakCount([net('a', 10)], false), 0));
+check(() => assert.equal(m.hiddenWeakCount(undefined, true), 0));
+
+check(() => assert.equal(m.hasRealName('Buds', ''), true));
+check(() => assert.equal(m.hasRealName('', 'Model X'), true));
+check(() => assert.equal(m.hasRealName('  ', undefined), false));
+check(() => assert.equal(m.hasRealName(null, null), false));
+const dev = (name, named) => ({ name, named });
+check(() => deq(m.visibleNearby([dev('A', true), dev('11:22', false)], false).map(d => d.name), ['A', '11:22']));
+check(() => deq(m.visibleNearby([dev('A', true), dev('11:22', false)], true).map(d => d.name), ['A']));
+check(() => deq(m.visibleNearby([{ name: 'old' }], true).map(d => d.name), ['old'], 'no flag counts as named'));
+check(() => deq(plain(m.visibleNearby(5, true)), []));
+
+check(() => assert.equal(m.connectedSummary([]), 'No device is connected'));
+check(() => assert.equal(m.connectedSummary(['Buds']), 'Buds is connected'));
+check(() => assert.equal(m.connectedSummary(['Buds', ' ', 'Mouse']), 'Buds and Mouse are connected'));
+check(() => assert.equal(m.connectedSummary(['A', 'B', 'C', 'D']), 'A, B and 2 more are connected'));
+check(() => assert.equal(m.connectedSummary(null), 'No device is connected'));
+
+check(() => deq(m.visibleTimeChoices(180).map(c => c.value), [60, 180, 300, 600, 0]));
+check(() => deq(m.visibleTimeChoices(0).map(c => c.value), [60, 180, 300, 600, 0]));
+check(() => {
+    const list = m.visibleTimeChoices(120);
+    deq(list.map(c => c.value), [60, 180, 300, 600, 120, 0]);
+    assert.equal(list[4].label, '2 minutes');
+});
+check(() => assert.equal(m.visibleTimeChoices(45)[4].label, '45 seconds'));
+check(() => deq(m.visibleTimeChoices('x').map(c => c.value), [60, 180, 300, 600, 0]));
+
+check(() => assert.equal(m.signalSummary(82), 'Excellent signal · 82%'));
+check(() => assert.equal(m.signalSummary(140), 'Excellent signal · 100%'));
+check(() => assert.equal(m.signalSummary(undefined), 'Weak signal · 0%'));
+
+check(() => assert.equal(m.internetHeading('full'), 'Online'));
+check(() => assert.equal(m.internetHeading('none'), 'Offline'));
+check(() => assert.equal(m.internetHeading('portal'), 'Sign-in needed'));
+check(() => assert.equal(m.internetHeading('limited'), 'Limited connection'));
+check(() => assert.equal(m.internetHeading(undefined), 'Status unknown'));
+
 console.log(`ok   connectivity-model: ${cases} cases`);

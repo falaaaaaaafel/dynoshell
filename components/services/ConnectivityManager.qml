@@ -535,6 +535,19 @@ Item {
         return true
     }
 
+    // NetworkManager's own internet check (it asks a web address now and
+    // then). Only offered when the system has an address configured.
+    readonly property bool internetCheckEnabled:
+        Networking.connectivityCheckEnabled === true
+
+    function setInternetCheckEnabled(enabled) {
+        if (!canCheckInternet)
+            return false
+
+        Networking.connectivityCheckEnabled = enabled === true
+        return true
+    }
+
     // Airplane mode means every radio is off. Wi-Fi counts through the
     // system's rfkill switch; Bluetooth through its adapter.
     readonly property bool airplaneMode:
@@ -574,6 +587,37 @@ Item {
             return false
 
         bluetoothAdapter.discoverable = enabled
+        return true
+    }
+
+    // The adapter's short system name, such as "hci0".
+    readonly property string bluetoothAdapterId:
+        bluetoothAdapter ? String(bluetoothAdapter.adapterId || "") : ""
+
+    // Seconds the adapter stays visible after it is made visible; 0 = until
+    // it is switched off by hand.
+    readonly property int bluetoothDiscoverableTimeout:
+        bluetoothAdapter ? Number(bluetoothAdapter.discoverableTimeout || 0) : 0
+
+    function setBluetoothDiscoverableTimeout(seconds) {
+        const value = Math.round(Number(seconds))
+
+        if (!bluetoothAvailable || !isFinite(value) || value < 0 || value > 3600)
+            return false
+
+        bluetoothAdapter.discoverableTimeout = value
+        return true
+    }
+
+    // Other devices may ask to pair with this computer.
+    readonly property bool bluetoothPairable:
+        bluetoothAdapter ? bluetoothAdapter.pairable !== false : false
+
+    function setBluetoothPairable(enabled) {
+        if (!bluetoothAvailable || !bluetoothEnabled)
+            return false
+
+        bluetoothAdapter.pairable = enabled === true
         return true
     }
 

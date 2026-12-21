@@ -5,6 +5,21 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Connections pages, richer** (R51, Settings batch 2). Each page opens with a status card that shows the state at
+  a glance and only animates when the state changes:
+  - **Wi-Fi**: the network in use with its signal bars, security, saved and nearby counts. New **Sort networks**
+    (strongest first or A to Z, `wifiSortOrder`, "signal") and **Hide weak networks** (new networks under 25 %,
+    `wifiHideWeak`, off); saved networks always show, and a note counts what is hidden.
+  - **Bluetooth**: now in two tabs. Devices: connected devices and the first battery in the card, and **Hide devices
+    without a name** (`bluetoothHideUnnamed`, off) for address-only phones, watches and beacons. Adapter: the name and
+    id (such as hci0), **Visible to other devices**, **Visible for** (1, 3, 5, 10 minutes or until switched off) and
+    **Allow pairing requests**, read from and written to BlueZ.
+  - **Network**: an Overview tab (Online / Offline card with what carries the connection, and **Check the internet
+    connection**, NetworkManager's own check) and a **Saved connections** tab: every profile NetworkManager keeps
+    (except loopback), the ones in use first, filtered by kind with counts, with Details and Remove (asks first, and
+    warns when the connection is in use).
+  - **VPN**: Connections and **Add a VPN** tabs; the card names the active VPN. The Add tab lists the `.conf` and
+    `.ovpn` files in your Downloads folder (read only while that tab is open) and **Use this file** fills in the form.
 - **Waveform pill** (R50): the music waveform now has its own small pill right of the resting Island; the
   notification pill moves right of it. The bars move only while music plays and the pill is shown, and a click opens
   the Control Centre. The idle Island keeps the round cover on its left and gets narrower. Settings > Island >

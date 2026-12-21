@@ -34,16 +34,16 @@ var PAGES = [
 
     { id: "wifi", group: "connections", label: "Wi-Fi", icon: "wifi",
       component: "WifiPage",
-      subtitle: "Join networks, see their address and DNS, hidden networks and a hotspot." },
+      subtitle: "Join networks, sort and filter the list, address and DNS, hidden networks and a hotspot." },
     { id: "bluetooth", group: "connections", label: "Bluetooth", icon: "bluetooth",
       component: "BluetoothPage",
-      subtitle: "Pair, connect and forget Bluetooth devices." },
+      subtitle: "Pair, connect and forget devices; how long this computer stays visible." },
     { id: "network", group: "connections", label: "Network", icon: "network",
       component: "NetworkPage",
-      subtitle: "Internet status, airplane mode and the Ethernet cable." },
+      subtitle: "Internet status and check, airplane mode, the cable and every saved connection." },
     { id: "vpn", group: "connections", label: "VPN", icon: "vpn",
       component: "VpnPage",
-      subtitle: "Connect, add and remove VPN and WireGuard connections." },
+      subtitle: "Connect, add and remove VPN and WireGuard connections; files found in Downloads." },
 
     { id: "keyboard", group: "input", label: "Keyboard", icon: "keyboard",
       component: "KeyboardPage", embeds: ["KeybindingsPage"],
@@ -159,6 +159,8 @@ var ENTRIES = [
     { page: "wifi", title: "Wi-Fi password", keywords: "show saved password copy key passphrase psk wifi", top: true },
     { page: "wifi", title: "Hidden network", keywords: "join hidden ssid network name not shown wifi", top: true },
     { page: "wifi", title: "Hotspot", keywords: "personal hotspot share internet tethering access point wifi", top: true },
+    { page: "wifi", title: "Sort networks", keywords: "order sort strongest signal name alphabetical a to z list wifi" },
+    { page: "wifi", title: "Hide weak networks", keywords: "weak signal filter hide far away list wifi" },
 
     // Bluetooth
     { page: "bluetooth", title: "Bluetooth", keywords: "bluetooth radio adapter on off wireless" },
@@ -166,6 +168,9 @@ var ENTRIES = [
     { page: "bluetooth", title: "Scan for devices", keywords: "search refresh find bluetooth nearby" },
     { page: "bluetooth", title: "Pair a device", keywords: "pair connect headphones earbuds speaker mouse keyboard phone controller bluetooth", top: true },
     { page: "bluetooth", title: "Forget a device", keywords: "remove unpair delete bluetooth", top: true },
+    { page: "bluetooth", title: "Hide devices without a name", keywords: "unnamed address beacons phones watches filter hide nearby list bluetooth" },
+    { page: "bluetooth", title: "Visible for", keywords: "discoverable timeout minutes how long visible bluetooth" },
+    { page: "bluetooth", title: "Allow pairing requests", keywords: "pairable pair incoming request accept bluetooth" },
 
     // Network
     { page: "network", title: "Airplane mode", keywords: "flight mode radios off wifi bluetooth wireless" },
@@ -173,6 +178,8 @@ var ENTRIES = [
     { page: "network", title: "Ethernet cable", keywords: "ethernet lan wired cable network adapter", top: true },
     { page: "network", title: "Ethernet details", keywords: "ethernet ip address router dns mtu hardware address manual static", top: true },
     { page: "network", title: "DNS servers", keywords: "dns cloudflare google quad9 custom search domains resolver ethernet", top: true },
+    { page: "network", title: "Check the internet connection", keywords: "connectivity check captive portal hotel sign in login online probe" },
+    { page: "network", title: "Saved connections", keywords: "saved profiles connections list remove delete forget old networks manage" },
 
     // VPN
     { page: "vpn", title: "VPN", keywords: "vpn private tunnel connect disconnect wireguard openvpn", top: true },
@@ -182,6 +189,7 @@ var ENTRIES = [
     { page: "vpn", title: "WireGuard", keywords: "wireguard wg vpn tunnel conf", top: true },
     { page: "vpn", title: "OpenVPN", keywords: "openvpn ovpn vpn tunnel", top: true },
     { page: "vpn", title: "Remove VPN", keywords: "delete forget vpn connection", top: true },
+    { page: "vpn", title: "VPN files in Downloads", keywords: "downloads folder file conf ovpn find import vpn", top: true },
 
     // Wallpaper
     { page: "wallpaper", title: "Draw the wallpaper", keywords: "background desktop picture image swww hyprpaper swaybg" },

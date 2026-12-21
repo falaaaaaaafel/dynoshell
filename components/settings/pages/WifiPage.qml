@@ -10,6 +10,10 @@ Column {
 
     required property var settings
 
+    // The saved preferences (sort order, weak networks), or null: the
+    // defaults are used then.
+    property var preferences: null
+
     // ConnectivityManager, or null when the window runs without it.
     property var connectivityManager: null
 
@@ -43,7 +47,23 @@ Column {
         }))
     }
 
-    readonly property var groups: Model.groupWifi(root.items)
+    readonly property string sortOrder: root.preferences ? root.preferences.wifiSortOrder : "signal"
+    readonly property bool hideWeak: root.preferences ? root.preferences.wifiHideWeak === true : false
+
+    readonly property var allGroups: Model.groupWifi(root.items, root.sortOrder)
+
+    // Weak new networks are left out when asked; saved and connected ones
+    // always show.
+    readonly property var groups: ({
+        connected: root.allGroups.connected,
+        saved: root.allGroups.saved,
+        available: Model.visibleAvailable(root.allGroups.available, root.hideWeak)
+    })
+
+    readonly property int hiddenWeak: Model.hiddenWeakCount(root.allGroups.available, root.hideWeak)
+
+    // The network in use, for the status card.
+    readonly property var current: root.allGroups.connected.length > 0 ? root.allGroups.connected[0] : null
 
     // The rows of each list are only rebuilt when nothing is being typed:
     // a scan moves signal strengths all the time, and a reshuffle must not
@@ -155,6 +175,42 @@ Column {
 
         if (root.hasDetails)
             root.detailsManager.closeDetails()
+    }
+
+    // The state at a glance, on every tab.
+    ConnectionHero {
+        settings: root.settings
+        visible: root.adapterPresent
+
+        icon: "wifi"
+        active: root.radioOn
+        good: root.current !== null
+        heading: !root.hardwareOn ? "Wi-Fi is switched off"
+            : !root.radioOn ? "Wi-Fi is off"
+            : root.current !== null ? root.current.name
+            : "Not connected"
+        detail: !root.radioOn ? "Turn it on to see networks nearby."
+            : root.current !== null ? Model.signalSummary(root.current.signal)
+            : root.scanning ? "Looking for networks..."
+            : "Pick a network below to join it."
+        bars: root.current !== null ? Model.signalBars(root.current.signal) : -1
+        facts: {
+            if (!root.radioOn)
+                return []
+
+            const list = []
+
+            if (root.current !== null)
+                list.push({ icon: "lock", text: Model.securityLabel(root.connectivityManager.wifiSecurity(root.current.network)) })
+
+            list.push({ icon: "shield", text: root.savedNames.length + root.connectedNames.length + " saved" })
+            list.push({ icon: "search", text: root.availableNames.length + " nearby" })
+
+            if (root.adapterDevice !== "")
+                list.push({ icon: "system", text: root.adapterDevice })
+
+            return list
+        }
     }
 
     SettingsTabPane {
@@ -354,6 +410,60 @@ Column {
                     onCollapseRequested: root.expandedName = ""
                 }
             }
+        }
+
+        Text {
+            visible: root.radioOn && root.hiddenWeak > 0
+
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.hiddenWeak === 1
+                ? "1 network with a weak signal is hidden."
+                : root.hiddenWeak + " networks with a weak signal are hidden."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: 10
+        }
+
+        // ---- list options ------------------------------------------------------
+
+        SettingsSection {
+            settings: root.settings
+            visible: root.adapterPresent && root.preferences !== null
+            heading: "Network list"
+            icon: "layers"
+            description: "How the networks above are shown."
+        }
+
+        SettingsChoice {
+            settings: root.settings
+            visible: root.adapterPresent && root.preferences !== null
+
+            title: "Sort networks"
+            icon: "speed"
+            options: [
+                { value: "signal", label: "Strongest first", icon: "wifi" },
+                { value: "name", label: "A to Z", icon: "text" }
+            ]
+            value: root.sortOrder
+
+            onValueEdited: next => root.preferences.wifiSortOrder = next
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            visible: root.adapterPresent && root.preferences !== null
+
+            title: "Hide weak networks"
+            icon: "eye"
+            description: "Leave out new networks with a weak signal (under 25%); joining them rarely works well. Saved networks always show."
+
+            value: root.hideWeak
+
+            onValueEdited: next => root.preferences.wifiHideWeak = next
         }
 
         Text {
