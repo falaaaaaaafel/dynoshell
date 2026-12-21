@@ -194,7 +194,8 @@ SettingsListRow {
 
         color: row.settings.popupColors.common.secondaryText
         font.family: row.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: row.settings.textSize(10)
+        font.weight: row.settings.normalFontWeight
     }
 
     Column {

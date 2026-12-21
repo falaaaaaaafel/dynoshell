@@ -17,5 +17,6 @@ Text {
 
     color: root.settings.popupColors.common.secondaryText
     font.family: root.settings.fontFamily
-    font.pixelSize: 11
+    font.pixelSize: root.settings.textSize(11)
+    font.weight: root.settings.normalFontWeight
 }

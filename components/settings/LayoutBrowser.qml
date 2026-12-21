@@ -101,7 +101,7 @@ Column {
                     text: hitRow.modelData.layout.slice(0, 3).toUpperCase()
                     color: root.colors.accent
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: root.settings.textSize(10)
                     font.weight: Font.DemiBold
                 }
             }
@@ -121,7 +121,8 @@ Column {
                     text: hitRow.modelData.label
                     color: hitRow.previewing ? root.colors.textOnAccentContainer : root.colors.text
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 12
+                    font.pixelSize: root.settings.textSize(12)
+                    font.weight: root.settings.normalFontWeight
                 }
 
                 Text {
@@ -132,7 +133,8 @@ Column {
                            hitRow.modelData.variant === "" ? "" : "variant"].filter(t => t !== "").join(" · ")
                     color: root.colors.secondaryText
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: root.settings.textSize(10)
+                    font.weight: root.settings.normalFontWeight
                 }
             }
 
@@ -162,7 +164,8 @@ Column {
         text: "No layout matches “" + searchField.text + "”. Try the language in English (for example “Japanese”) or a country."
         color: root.colors.secondaryText
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 
     SettingsPill {

@@ -179,7 +179,8 @@ Column {
                 text: "Move, click and scroll here"
                 color: root.colors.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
+                font.weight: root.settings.normalFontWeight
             }
 
             MouseArea {
@@ -232,7 +233,8 @@ Column {
                     text: modelData.label + "  " + root.counts[modelData.id]
                     color: parent.on ? root.colors.textOnAccent : root.colors.text
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.settings.textSize(11)
+                    font.weight: root.settings.normalFontWeight
                     font.features: { "tnum": 1 }
                 }
             }
@@ -263,7 +265,7 @@ Column {
                     text: "Double-click"
                     color: root.colors.text
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 12
+                    font.pixelSize: root.settings.textSize(12)
                     font.weight: Font.DemiBold
                 }
 
@@ -279,7 +281,8 @@ Column {
                     color: root.clickVerdict.indexOf("Two single") === 0 ? root.colors.warning
                         : root.clickVerdict !== "" ? root.colors.success : root.colors.secondaryText
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.settings.textSize(11)
+                    font.weight: root.settings.normalFontWeight
                 }
             }
         }
@@ -303,7 +306,7 @@ Column {
                     text: "Scroll  ↑ " + root.scrollUp + "   ↓ " + root.scrollDown
                     color: root.colors.text
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 12
+                    font.pixelSize: root.settings.textSize(12)
                     font.weight: Font.DemiBold
                     font.features: { "tnum": 1 }
                 }
@@ -335,7 +338,8 @@ Column {
                         : (root.scrollTotal > 0 ? "Up " : "Down ") + Math.abs(Math.round(root.scrollTotal * 10) / 10) + " notches"
                     color: root.colors.secondaryText
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: root.settings.textSize(10)
+                    font.weight: root.settings.normalFontWeight
                     font.features: { "tnum": 1 }
                 }
             }

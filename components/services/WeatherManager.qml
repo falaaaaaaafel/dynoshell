@@ -176,6 +176,7 @@ QtObject {
                 return
 
             root.activeRequest = null
+            requestTimeout.stop()
 
             if (request.status < 200 || request.status >= 300) {
                 root.fail(
@@ -201,6 +202,24 @@ QtObject {
 
         request.open("GET", url, true)
         request.send()
+        requestTimeout.restart()
+    }
+
+    // A request that never answers (a stalled connection) gives up instead
+    // of showing "loading" forever (R53).
+    property int requestTimeoutMs: 20000
+
+    property Timer requestTimeout: Timer {
+        interval: root.requestTimeoutMs
+        repeat: false
+
+        onTriggered: {
+            if (!root.activeRequest)
+                return
+            root.abortActiveRequest()
+            root.generation++
+            root.fail("The weather service did not answer in time.")
+        }
     }
 
     function fail(message) {

@@ -14,7 +14,8 @@ check(() => assert.equal(new Set(m.keys()).size, m.keys().length, 'keys are uniq
 check(() => assert.equal(new Set(m.OPTIONS.map(o => o.path.join('.'))).size, m.OPTIONS.length, 'Lua paths are unique'));
 for (const o of m.OPTIONS) {
     // R52: gesture fine-tuning and cursor options live in their own Hyprland sections.
-    check(() => assert.ok(['input', 'gestures', 'cursor'].includes(o.path[0]), `${o.key}: section`));
+    // R53: window options (Settings > Windows) in general, decoration, dwindle, master and misc.
+    check(() => assert.ok(['input', 'gestures', 'cursor', 'general', 'decoration', 'dwindle', 'master', 'misc'].includes(o.path[0]), `${o.key}: section`));
     // Hyprland writes a dash where the Lua name has an underscore (`tap-to-click` / `tap_to_click`).
     check(() => assert.equal(o.hypr.replace(/-/g, '_'), o.path.join(':'), `${o.key}: hypr name matches the Lua path`));
     check(() => assert.ok(['bool', 'int', 'real', 'choice'].includes(o.type)));
@@ -78,6 +79,10 @@ check(() => assert.equal(m.count(undefined), 0));
 
 // ---- XKB options ----------------------------------------------------------
 check(() => assert.equal(m.kbOptions('', {}), null));
+// R53: while Hyprland's own kb_options are unknown (not read yet), a Caps
+// Lock choice must not overwrite them: kb_options is left alone.
+check(() => assert.equal(m.kbOptions(null, { capsLock: 'escape' }), null));
+check(() => assert.equal(m.configLua({ capsLock: 'escape', repeatRate: 30 }, null), 'hl.config({ input = { repeat_rate = 30 } })'));
 check(() => assert.equal(m.kbOptions('ctrl:nocaps', { repeatRate: 30 }), null));
 check(() => assert.equal(m.kbOptions('', { capsLock: 'escape' }), 'caps:escape'));
 check(() => assert.equal(m.kbOptions('ctrl:swap_lalt_lctl', { capsLock: 'escape' }), 'ctrl:swap_lalt_lctl,caps:escape'));
@@ -88,6 +93,22 @@ check(() => assert.equal(m.kbOptions('caps:escape,compose:ralt', { capsLock: 'no
 // ...and a group never chosen is left alone.
 check(() => assert.equal(m.kbOptions('caps:escape,grp:alt_shift_toggle', { composeKey: 'menu' }), 'caps:escape,grp:alt_shift_toggle,compose:menu'));
 check(() => assert.equal(m.kbOptions('caps:escape', { capsLock: 'normal' }), ''));
+// R53: more remapping choices.
+check(() => assert.equal(m.kbOptions('', { capsLock: 'swapescape' }), 'caps:swapescape'));
+check(() => assert.equal(m.kbOptions('caps:escape', { capsLock: 'backspace' }), 'caps:backspace'));
+check(() => assert.equal(m.kbOptions('grp:alt_shift_toggle', { altWinKeys: 'swap' }), 'grp:alt_shift_toggle,altwin:swap_alt_win'));
+check(() => assert.equal(m.kbOptions('altwin:swap_alt_win', { altWinKeys: 'ctrlwin' }), 'altwin:ctrl_win'));
+check(() => assert.equal(m.kbOptions('altwin:swap_alt_win', { altWinKeys: 'normal' }), ''));
+check(() => assert.equal(m.kbOptions('altwin:menu', { altWinKeys: 'swap' }), 'altwin:menu,altwin:swap_alt_win'));
+check(() => assert.equal(m.kbOptions('ctrl:nocaps', { ctrlKeys: 'swapalt' }), 'ctrl:nocaps,ctrl:swap_lalt_lctl'));
+check(() => assert.equal(m.kbOptions('ctrl:swapcaps,caps:escape', { ctrlKeys: 'normal' }), 'caps:escape'));
+check(() => assert.equal(m.kbOptions('ctrl:swap_lalt_lctl', { capsLock: 'escape' }), 'ctrl:swap_lalt_lctl,caps:escape'));
+check(() => assert.equal(m.groupChoice(m.groupFor('ctrlKeys'), 'ctrl:nocaps,ctrl:swapcaps'), 'swapcaps'));
+check(() => assert.equal(m.groupChoice(m.groupFor('altWinKeys'), 'caps:escape'), 'normal'));
+check(() => assert.equal(m.groupChoice(m.groupFor('capsLock'), 'caps:swapescape'), 'swapescape'));
+check(() => assert.equal(m.cleanGroup(m.groupFor('ctrlKeys'), 'swapcaps'), 'swapcaps'));
+check(() => assert.equal(m.cleanGroup(m.groupFor('ctrlKeys'), 'nocaps'), undefined));
+check(() => assert.ok(m.keys().indexOf('altWinKeys') >= 0 && m.keys().indexOf('ctrlKeys') >= 0));
 check(() => assert.equal(m.kbOptions(' caps:escape , x:y ', { capsLock: 'ctrl' }), 'x:y,caps:ctrl_modifier'));
 // Idempotent: applying the result again changes nothing.
 check(() => { const v = { capsLock: 'ctrl', layoutSwitch: 'altshift' }; const once = m.kbOptions('a:b', v); assert.equal(m.kbOptions(once, v), once); });
@@ -289,5 +310,112 @@ check(() => {
 // New hl.config options use the right sections.
 check(() => assert.equal(m.configLua({ swipeDistance: 450, cursorHideAfter: 3, touchpadThreeFingerDrag: 1 }, ''),
     'hl.config({ cursor = { inactive_timeout = 3 }, gestures = { workspace_swipe_distance = 450 }, input = { touchpad = { drag_3fg = 1 } } })'));
+
+// ---- R53: windows, window rules, animations, colour filter -----------------
+check(() => assert.equal(m.configLua({ gapsIn: 8, rounding: 12, windowLayout: 'master', snapFloating: true, zoomFactor: 2 }, ''),
+    'hl.config({ cursor = { zoom_factor = 2 }, decoration = { rounding = 12 }, general = { gaps_in = 8, layout = "master", snap = { enabled = true } } })'));
+check(() => assert.equal(m.withValue({}, 'rounding', 99).rounding, 20, 'rounding is capped at Hyprland\'s 20'));
+check(() => assert.equal(m.withValue({}, 'windowLayout', 'scrolling').windowLayout, undefined, 'unknown layout refused'));
+check(() => assert.equal(m.withValue({}, 'zoomFactor', 0.5).zoomFactor, 1));
+// Gaps are read back from Hyprland's "css" answer.
+check(() => assert.equal(m.parseGetOption('{"option":"general:gaps_in","css":"8 8 8 8","set":true}'), 8));
+check(() => assert.equal(m.parseGetOption('{"option":"general:gaps_in","css":"","set":true}'), undefined));
+check(() => assert.equal(m.effective({}, { 'general:gaps_out': 12 }).gapsOut, 12));
+check(() => assert.equal(m.effective({}, {}).windowAnimation, 'hyprland'));
+
+// Rules: only known apps and actions, values in range, no repeats, at most 20.
+check(() => assert.deepEqual(plain(m.cleanRules([
+    { app: 'kitty', action: 'float' },
+    { app: 'kitty', action: 'workspace', value: 42 },
+    { app: 'org.gnome.Nautilus', action: 'opacity', value: 0.1 },
+    { app: 'bad app', action: 'float' },
+    { app: 'kitty', action: 'explode' },
+    { app: 'kitty', action: 'workspace' },
+    { app: 'kitty', action: 'float' },
+    'junk', null])), [
+    { app: 'kitty', action: 'workspace', value: 10 },
+    { app: 'org.gnome.Nautilus', action: 'opacity', value: 0.3 },
+    { app: 'kitty', action: 'float', value: true }]));
+check(() => assert.equal(m.cleanRules('nope').length, 0));
+check(() => assert.equal(m.cleanRules(Array.from({ length: 30 }, (_, i) => ({ app: 'app' + i, action: 'float' }))).length, 20));
+check(() => assert.deepEqual(plain(m.parse(JSON.stringify({ windowRules: [{ app: 'kitty', action: 'pin' }] }))), { windowRules: [{ app: 'kitty', action: 'pin', value: true }] }));
+check(() => assert.equal(m.withRules({ windowRules: [{ app: 'a', action: 'float', value: true }] }, []).windowRules, undefined));
+check(() => assert.equal(m.classPattern('org.gnome.Nautilus'), '^(org\\.gnome\\.Nautilus)$'));
+check(() => assert.deepEqual(plain(m.rulesLua({ windowRules: [
+    { app: 'kitty', action: 'workspace', value: 3 }, { app: 'mpv', action: 'no-blur', value: true }, { app: 'feh', action: 'opacity', value: 0.85 }] })), [
+    'hl.window_rule({ name = "dynoshell-rule-1", match = { class = "^(kitty)$" }, workspace = "3" })',
+    'hl.window_rule({ name = "dynoshell-rule-2", match = { class = "^(mpv)$" }, no_blur = true })',
+    'hl.window_rule({ name = "dynoshell-rule-3", match = { class = "^(feh)$" }, opacity = "0.85" })']));
+check(() => assert.deepEqual(plain(m.rulesLua({})), []));
+
+// Animations: "hyprland" writes nothing; a style adds one curve and one animation.
+check(() => assert.deepEqual(plain(m.animationLua({})), []));
+check(() => {
+    const lines = m.animationLua({ windowAnimation: 'popin', workspaceAnimation: 'slidevert', animationSpeed: 4 });
+    assert.equal(lines.length, 3);
+    assert.ok(lines[0].startsWith('hl.curve("dynoshell"'));
+    assert.equal(lines[1], 'hl.animation({ leaf = "windows", enabled = true, speed = 4, bezier = "dynoshell", style = "popin 80%" })');
+    assert.equal(lines[2], 'hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "dynoshell", style = "slidevert" })');
+});
+check(() => assert.deepEqual(plain(m.animationLua({ windowAnimation: 'fade' })), ['hl.animation({ leaf = "windows", enabled = false })']));
+check(() => assert.deepEqual(plain(m.animationLua({ windowAnimation: 'off', workspaceAnimation: 'off' })), [
+    'hl.animation({ leaf = "windows", enabled = false })', 'hl.animation({ leaf = "fade", enabled = false })',
+    'hl.animation({ leaf = "workspaces", enabled = false })']));
+
+// Border colour: only when turned on and the accent is readable.
+check(() => assert.equal(m.hyprColour('#3D7BFF'), 'rgba(3d7bffee)'));
+check(() => assert.equal(m.hyprColour('red'), ''));
+check(() => assert.deepEqual(plain(m.borderLua({ borderAccent: true }, '3d7bff')), ['hl.config({ general = { col = { active_border = "rgba(3d7bffee)" } } })']));
+check(() => assert.deepEqual(plain(m.borderLua({ borderAccent: true }, 'nope')), []));
+check(() => assert.deepEqual(plain(m.borderLua({}, '#3d7bff')), []));
+
+// Colour filter: a shipped shader, never a path from the settings file.
+check(() => assert.equal(m.filterShader({ colourFilter: 'deutan' }, '/opt/ds/assets/shaders/'), '/opt/ds/assets/shaders/deutan.frag'));
+check(() => assert.equal(m.filterShader({ colourFilter: 'off' }, '/x'), ''));
+check(() => assert.equal(m.filterShader({ colourFilter: 'deutan' }, ''), ''));
+check(() => assert.equal(m.withValue({}, 'colourFilter', '/etc/passwd').colourFilter, undefined));
+check(() => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    for (const file of Object.values(m.COLOUR_FILTERS))
+        assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'assets', 'shaders', file)), `${file} is shipped`);
+});
+
+// Reload: animations, rules, the filter and the border can only be undone by a reload.
+check(() => assert.equal(m.needsReload({ windowAnimation: 'slide' }, {}), true));
+check(() => assert.equal(m.needsReload({}, { windowRules: [{ app: 'a', action: 'float', value: true }] }), true));
+check(() => assert.equal(m.needsReload({ gapsIn: 3 }, { gapsIn: 9 }), false));
+
+// The whole file: every new section, in order.
+check(() => {
+    const file = m.fileText({ borderAccent: true, windowAnimation: 'slide', colourFilter: 'greyscale',
+        windowRules: [{ app: 'kitty', action: 'float', value: true }] }, '', ['qs'], { accent: '#112233', shaderDir: '/s' });
+    const order = ['-- Focused window border', '-- Window and workspace animations', '-- Window rules', '-- Colour filter'];
+    let at = -1;
+    for (const title of order) {
+        const i = file.indexOf(title);
+        assert.ok(i > at, `${title} in order`);
+        at = i;
+    }
+    assert.ok(file.includes('screen_shader = "/s/greyscale.frag"'));
+});
+
+// R53: the zoom shortcut switches between no zoom and the chosen level.
+check(() => assert.equal(m.zoomToggleTarget({}, {}), 2));
+check(() => assert.equal(m.zoomToggleTarget({}, { zoomFactor: 1 }), 2));
+check(() => assert.equal(m.zoomToggleTarget({ zoomLevel: 3.5 }, { zoomFactor: 1 }), 3.5));
+check(() => assert.equal(m.zoomToggleTarget({ zoomLevel: 3.5 }, { zoomFactor: 2.2 }), 1));
+check(() => assert.equal(m.zoomToggleTarget(null, null), 2));
+check(() => assert.equal(m.zoomToggleTarget({ zoomLevel: 99 }, {}), 5));
+check(() => assert.equal(m.parse('{"zoomLevel": 9}').zoomLevel, 5, 'zoom level is capped'));
+check(() => assert.equal(m.parse('{"zoomLevel": "x"}').zoomLevel, undefined));
+
+// R53: rule words for the Windows page.
+check(() => assert.equal(m.ruleLabel({ app: 'firefox', action: 'workspace', value: 3 }), 'Opens on workspace 3'));
+check(() => assert.equal(m.ruleLabel({ app: 'mpv', action: 'opacity', value: 0.8 }), 'Opacity 80 %'));
+check(() => assert.equal(m.ruleLabel({ app: 'pavucontrol', action: 'float' }), 'Opens floating'));
+check(() => assert.equal(m.ruleLabel({ app: 'x', action: 'no-blur' }), 'No blur behind it'));
+check(() => assert.equal(m.ruleLabel({ app: 'bad class!', action: 'float' }), ''));
+check(() => assert.equal(m.ruleLabel(null), ''));
 
 console.log(`ok   input-settings: ${cases} cases`);

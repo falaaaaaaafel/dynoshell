@@ -160,6 +160,23 @@ QtObject {
     // TRACKED PROCESS
     // =================================
 
+    // Called after the process stopped: still busy means no `exited` came,
+    // so the program never started.
+    function checkStartFailed() {
+        if (!root.busy || root.trackedProcess.running)
+            return
+
+        const action = root.activeAction
+        const program = (root.trackedProcess.command || [])[0] || action
+        const message = action + " failed: " + program + " could not be started (is it installed?)"
+
+        root.busy = false
+        root.activeAction = ""
+        root.lastError = message
+        console.warn("[SystemActions]", message)
+        root.actionFinished(action, false, message)
+    }
+
     // Explicit object property.
     // QtObject has no default child property.
 
@@ -168,6 +185,14 @@ QtObject {
 
         stderr: StdioCollector {
             id: errorOutput
+        }
+
+        // A program that cannot be started (not installed) only reports that
+        // it is not running: Quickshell sends no `exited` then. Without this
+        // the action stayed busy and every later power action was refused.
+        onRunningChanged: {
+            if (!running)
+                Qt.callLater(root.checkStartFailed)
         }
 
         onExited: (exitCode, exitStatus) => {

@@ -341,6 +341,11 @@ PanelWindow {
         function find(): void {
             inputOptionsBackend.findCursor()
         }
+
+        //   qs ipc call pointer zoom   (zoom in around the cursor, or back out)
+        function zoom(): void {
+            inputOptionsBackend.toggleZoom()
+        }
     }
 
     // =================================
@@ -556,6 +561,10 @@ PanelWindow {
             property bool privacyDotsEnabled: true
             property bool chargeIndicatorEnabled: true
             property string interfaceFont: ""
+            property real textScale: 1
+            property bool boldText: false
+            property bool visualAlert: false
+            property string typingResultsJson: "[]"
             property bool surfaceOutlineEnabled: false
             property real surfaceOutlineWidth: 1
             property int moduleCloseDelay: 450
@@ -607,6 +616,11 @@ PanelWindow {
 
         sessionCursorTheme: Quickshell.env("XCURSOR_THEME") || ""
         sessionCursorSize: Number(Quickshell.env("XCURSOR_SIZE")) || 24
+
+        // Settings > Windows: the focused window's border in the accent colour.
+        // Settings > Accessibility: the colour-filter shaders shipped here.
+        accentColour: String(appSettings.popupColors.common.accent).slice(-6)
+        shaderDirectory: Quickshell.shellPath("assets/shaders")
 
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
@@ -878,6 +892,12 @@ PanelWindow {
                 || targetId === "input-keyboard"
                 || targetId === "control-centre"
             ) {
+
+                // These can also be asked for while the module is closed (the
+                // waveform pill, a shortcut, IPC). Without the module open the
+                // popup cannot show, yet it would still grab the pointer.
+                if (!island.moduleOpen && panel.activePopup !== targetId)
+                    island.openModules()
 
                 panel.activePopup =
                     panel.activePopup === targetId

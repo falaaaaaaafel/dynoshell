@@ -16,9 +16,11 @@ Item {
     property real maxHeight: 18
     property real restHeight: 3
 
-    // Animate only while something can be seen and motion is allowed.
+    // Animate only while something can be seen and motion is allowed; the
+    // low-resource mode keeps the bars still (they redraw every frame, R53).
     readonly property bool animating:
         playing && visible && settings.motion.global.motionEnabled
+        && !settings.motion.global.lowResourceMode
 
     implicitWidth: barCount * barWidth + (barCount - 1) * barSpacing
     implicitHeight: maxHeight

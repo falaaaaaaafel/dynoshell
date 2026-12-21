@@ -57,7 +57,8 @@ Column {
             wrapMode: Text.WordWrap
             color: root.colors.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
     }
 
@@ -116,7 +117,7 @@ Column {
                         text: root.percentage + "%"
                         color: root.colors.text
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 30
+                        font.pixelSize: root.settings.textSize(30)
                         font.weight: Font.DemiBold
                     }
 
@@ -127,7 +128,8 @@ Column {
                             : ""
                         color: root.colors.secondaryText
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: root.settings.textSize(12)
+                        font.weight: root.settings.normalFontWeight
                     }
                 }
             }
@@ -423,18 +425,12 @@ Column {
             onValueEdited: on => root.preferences.idleSleepOnBatteryOnly = on
         }
 
-        SettingsToggle {
+        // Lock options have one home: Settings > Lock Screen (R53).
+        SettingsMovedLink {
             settings: root.settings
-            enabled: root.hasPrefs && root.preferences.lockScreenEnabled
-
-            title: "Lock before sleep"
-            icon: "lock"
-            description: root.hasPrefs && root.preferences.lockScreenEnabled
-                ? "Whenever DynoShell puts the computer to sleep: when idle, or from the Control Centre."
-                : "Needs DynoShell's lock screen (Settings > Lock Screen)."
-            value: root.hasPrefs && root.preferences.lockBeforeSleep
-
-            onValueEdited: on => root.preferences.lockBeforeSleep = on
+            name: "Lock before sleep"
+            page: "lockscreen"
+            target: "Lock before sleep"
         }
 
         Note {

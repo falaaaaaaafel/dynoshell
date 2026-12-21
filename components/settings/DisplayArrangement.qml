@@ -77,7 +77,7 @@ Rectangle {
                     text: Displays.label(tile.modelData)
                     color: tile.isSelected ? root.colors.textOnAccentContainer : root.colors.text
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.settings.textSize(11)
                     font.weight: Font.DemiBold
                 }
 
@@ -90,7 +90,8 @@ Rectangle {
                     text: tile.modelData.name + " · " + tile.modelData.width + "×" + tile.modelData.height
                     color: root.colors.secondaryText
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 9
+                    font.pixelSize: root.settings.textSize(9)
+                    font.weight: root.settings.normalFontWeight
                 }
             }
 
@@ -128,6 +129,7 @@ Rectangle {
         text: "No display is on."
         color: root.colors.secondaryText
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 }

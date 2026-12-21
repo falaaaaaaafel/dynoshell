@@ -64,6 +64,8 @@ Item {
             stage.backups = 0; mgr.saveBlocked = false
             prefs.schemaVersion = 99; prefs.topOffset = 9999
             mgr.normalizeLoaded() } },
+        { name: "reset-refused-while-blocked", run: () => mgr.resetToDefaults() },
+        { name: "import-refused-while-blocked", run: () => mgr.importText(JSON.stringify({ format: "dynoshell-settings", schemaVersion: 2, values: { topOffset: 30 } })) },
         { name: "first-run-is-current", run: () => {
             mgr.saveBlocked = false; prefs.schemaVersion = 0
             mgr.firstRun() } }

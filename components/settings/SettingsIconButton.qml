@@ -117,7 +117,8 @@ Item {
 
             color: root.colors.text
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
     }
 

@@ -81,7 +81,7 @@ Rectangle {
             color: root.selected ? root.colors.textOnAccentContainer : root.colors.text
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
             font.weight: root.selected ? Font.DemiBold : Font.Normal
         }
     }

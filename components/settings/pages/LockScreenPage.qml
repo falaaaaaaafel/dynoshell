@@ -40,6 +40,12 @@ Column {
     // typed shortcut that would turn one off is asked about first.
     Component.onCompleted: root.keybindingsManager.readForeign()
 
+    PageStage {
+        settings: root.settings
+        mode: "lockscreen"
+        on: root.preferences.lockScreenEnabled
+    }
+
     SettingsSection {
         settings: root.settings
         heading: "What it looks like"
@@ -59,6 +65,30 @@ Column {
         // binds itself, and a second bind on the same key (often SUPER+L for
         // hyprlock) would start two lock programs at once.
         onValueEdited: nextValue => root.preferences.lockScreenEnabled = nextValue
+    }
+
+    // Moved here from Power (R53): every lock option on this page.
+    SettingsToggle {
+        settings: root.settings
+        enabled: root.preferences.lockScreenEnabled === true
+
+        title: "Lock before sleep"
+        icon: "lock"
+        description: root.preferences.lockScreenEnabled === true
+            ? "Whenever DynoShell puts the computer to sleep: when idle, or from the Control Centre."
+            : "Needs DynoShell's lock screen (above)."
+        value: root.preferences.lockBeforeSleep === true
+
+        onValueEdited: on => root.preferences.lockBeforeSleep = on
+    }
+
+    SettingsMovedLink {
+        settings: root.settings
+        name: "Locking after a few idle minutes"
+        verb: "is set in"
+        page: "power"
+        tab: "idle"
+        target: "Lock the screen"
     }
 
     SettingsTextField {
@@ -90,7 +120,8 @@ Column {
             color: root.settings.popupColors.common.text
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
             wrapMode: Text.WordWrap
         }
 
@@ -134,7 +165,8 @@ Column {
         color: root.settings.popupColors.common.error
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 

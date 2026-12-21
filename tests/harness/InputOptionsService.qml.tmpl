@@ -20,6 +20,18 @@ Item {
         onOptionsEdited: text => mgr.optionsText = text
     }
 
+    // R53: a second manager that starts with a stored Caps Lock choice while
+    // Hyprland's own kb_options are still being read.
+    InputOptionsManager {
+        id: startMgr
+
+        optionsText: '{"capsLock":"escape"}'
+        configDirectory: "/cfg2"
+        commandTimeoutMs: 2000
+
+        onOptionsEdited: text => startMgr.optionsText = text
+    }
+
     readonly property string luaPath: "/cfg/input-options.lua"
 
     function file() { return FakeSystem.files[luaPath] || "" }
@@ -38,6 +50,24 @@ Item {
 
     // Each step: run() does something, then after `wait` ms check() judges.
     readonly property var steps: [
+        { label: "startup: nothing is applied while Hyprland's kb_options are still being read", wait: 700,
+          run: () => {
+              FakeSystem.hyprOptions = { "input:kb_options": '{"str":"grp:alt_shift_toggle"}' }
+              FakeSystem.holdReads = true
+              startMgr.ready = true },
+          check: () => ({ ok: stage.evals().length === 0 && !FakeSystem.files["/cfg2/input-options.lua"] && FakeSystem.heldReads.length === 1,
+              detail: stage.evals().join("|") + "/" + FakeSystem.heldReads.length }) },
+
+        { label: "startup: when the read ends, the person's own kb_options are kept", wait: 600,
+          run: () => { FakeSystem.holdReads = false; FakeSystem.releaseReads() },
+          check: () => ({ ok: stage.evals().length === 1 && stage.lastEval().indexOf('kb_options = "grp:alt_shift_toggle,caps:escape"') > 0
+                  && String(FakeSystem.files["/cfg2/input-options.lua"] || "").indexOf('kb_options = "grp:alt_shift_toggle,caps:escape"') > 0,
+              detail: stage.evals().join("|") }) },
+
+        { label: "startup reset", wait: 50,
+          run: () => { startMgr.ready = false; FakeSystem.reset() },
+          check: () => ({ ok: stage.evals().length === 0, detail: "" }) },
+
         { label: "not ready: an edit is kept but nothing is sent or written", wait: 400,
           run: () => { mgr.setOption("numlock", true) },
           check: () => ({ ok: mgr.values.numlock === true && stage.evals().length === 0 && FakeSystem.fileWrites === 0 && mgr.optionsText.indexOf("numlock") > 0,
@@ -240,6 +270,15 @@ Item {
         { label: "after a moment the cursor is its normal size again", wait: 500,
           run: () => {},
           check: () => ({ ok: stage.lastCursor() === "Adwaita 24" && !mgr.findingCursor, detail: FakeSystem.setcursorCalls.join("|") }) },
+
+        { label: "Zoom the screen zooms in to the chosen level, then back out", wait: 700,
+          run: () => { mgr.setOption("zoomLevel", 3); stage.res = [mgr.toggleZoom()] },
+          check: () => ({ ok: stage.res[0] === true && mgr.values.zoomFactor === 3 && stage.file().indexOf("zoom_factor = 3") > 0,
+              detail: JSON.stringify(mgr.values) + " " + stage.file() }) },
+
+        { label: "a second Zoom the screen goes back to no zoom", wait: 700,
+          run: () => { stage.res = [mgr.toggleZoom()] },
+          check: () => ({ ok: stage.res[0] === true && mgr.values.zoomFactor === 1, detail: JSON.stringify(mgr.values) }) },
 
         { label: "the mice and touchpads are read when asked, touchpads recognised by name", wait: 300,
           run: () => { FakeSystem.hyprMice = [{ name: "logitech-mouse" }, { name: "bcm5974" }]; mgr.readDevices() },

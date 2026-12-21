@@ -71,7 +71,7 @@ Column {
                         text: Qt.formatDateTime(now.date, root.settings.idleClockFormat)
                         color: "white"
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 16
+                        font.pixelSize: root.settings.textSize(16)
                         font.weight: Font.Medium
                     }
 
@@ -81,7 +81,8 @@ Column {
                         text: Qt.formatDateTime(now.date, root.settings.dateFormat).toUpperCase()
                         color: "#B8FFFFFF"
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.settings.textSize(11)
+                        font.weight: root.settings.normalFontWeight
                     }
                 }
             }
@@ -197,7 +198,8 @@ Column {
             text: "The system time is not available in this window."
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         SettingsBanner {
@@ -334,7 +336,8 @@ Column {
             text: root.hasService ? root.timeDate.message : ""
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
     }
 

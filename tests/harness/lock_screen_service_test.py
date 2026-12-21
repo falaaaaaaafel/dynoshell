@@ -33,7 +33,7 @@ PROJECT = HERE.parents[1]
 
 # Every check in LockScreenService.qml.tmpl; a check that silently stops
 # reporting fails the test.
-EXPECTED_CHECKS = 142
+EXPECTED_CHECKS = 143
 
 
 def preference_lines() -> str:
@@ -89,6 +89,8 @@ def main() -> int:
         "the slow picture": "copy of the screens took too long",
         "the broken picture": "picture of the screen could not be shown",
         "Qt, for the broken picture": "missing-picture.png",
+        # R53: a power program that is not installed says so, once.
+        "the missing power program": "could not be started (is it installed?)",
     }
     said = {name: [w for w in warnings if text in w] for name, text in expected_once.items()}
     expected = [w for lines in said.values() for w in lines]

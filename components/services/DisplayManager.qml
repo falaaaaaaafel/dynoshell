@@ -56,7 +56,7 @@ Item {
     property bool statusIsError: false
     readonly property bool busy: runner.running || root.queue.length > 0
 
-    // "Keep these settings?": { output, previousText, revertLua } and the seconds left.
+    // "Keep these settings?": { output, previousText, next, revertLua } and the seconds left.
     property var confirm: null
     property int secondsLeft: 0
 
@@ -150,13 +150,17 @@ Item {
         const next = Displays.withChange(root.rules, output, changes)
         const lua = Displays.monitorLua(Displays.fullRule(before, next[output] || {}))
 
+        // A risky change is only tried until it is kept: it is saved (settings
+        // and monitors.lua) by keep(), so a crash or a hard reset during the
+        // countdown comes back with the last settings that were confirmed.
         if (risky) {
-            root.confirm = { output: output, previousText: previousText, revertLua: Displays.monitorLua(Displays.revertRule(before)) }
+            root.confirm = { output: output, previousText: previousText, next: next, revertLua: Displays.monitorLua(Displays.revertRule(before)) }
             root.secondsLeft = root.confirmSeconds
             countdown.restart()
+        } else {
+            root.store(next)
         }
 
-        root.store(next)
         root.run([{ command: ["hyprctl", "eval", lua], label: "eval" }], risky ? "" : "Applied.")
         return true
     }
@@ -164,8 +168,10 @@ Item {
     function keep() {
         if (root.confirm === null)
             return
+        const next = root.confirm.next
         root.confirm = null
         countdown.stop()
+        root.store(next)
         root.report("Kept.", false)
     }
 
@@ -177,7 +183,7 @@ Item {
 
         root.confirm = null
         countdown.stop()
-        root.store(Displays.parseRules(c.previousText))
+        // Nothing was saved while it waited; only Hyprland needs the old mode back.
         root.queue = []
         root.run([{ command: ["hyprctl", "eval", c.revertLua], label: "eval" }], "The previous settings are back.")
     }
@@ -192,8 +198,15 @@ Item {
         root.run([{ command: ["hyprctl", "eval", lua], label: "eval" }], "")
     }
 
+    // The rules text this manager last stored (or found at start). A
+    // different text arriving through `rulesText` came from outside: a
+    // settings reset, an import or a profile.
+    property string ownText: ""
+
     function store(next) {
         const text = Displays.serializeRules(next)
+
+        root.ownText = text
 
         if (text !== Displays.serializeRules(root.rules))
             root.rulesEdited(text)
@@ -355,7 +368,36 @@ Item {
     // The stored choices are applied once at start (they hold while DynoShell
     // runs; monitors.lua keeps them without it). Read the displays first so
     // the rules are complete.
+    // A reset or import changed the stored displays: monitors.lua is written
+    // again and Hyprland reloads its own config, after which (configreloaded)
+    // the displays still stored are applied again. Without this the old
+    // modes stayed in monitors.lua and came back at every start (R53).
+    onRulesTextChanged: {
+        if (!root.ready)
+            return
+
+        // Parsed here: the `rules` binding may not be updated yet.
+        const next = Displays.parseRules(root.rulesText)
+        const text = Displays.serializeRules(next)
+
+        if (text === root.ownText)
+            return
+
+        root.ownText = text
+
+        if (root.confirm !== null) {
+            root.confirm = null
+            countdown.stop()
+        }
+
+        luaFile.setText(Displays.fileText(next, root.monitors, root.luaFilePath))
+        root.run([{ command: ["hyprctl", "reload"], label: "reload" }], "")
+    }
+
     onReadyChanged: {
+        if (root.ready)
+            root.ownText = Displays.serializeRules(root.rules)
+
         if (root.ready && root.changedCount > 0) {
             startRead.running = true
         }

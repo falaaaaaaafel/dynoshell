@@ -37,6 +37,13 @@ Column {
     SettingsTabPane {
         tab: "banners"
 
+        PageStage {
+            settings: root.settings
+            mode: "notifications"
+            on: false
+            count: root.knownApps.filter(a => a.muted).length
+        }
+
         SettingsTabIntro {
             settings: root.settings
             text: "Notifications appear as banners from the Island."
@@ -95,7 +102,8 @@ Column {
                     : root.settings.popupColors.common.secondaryText
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
+                font.weight: root.settings.normalFontWeight
             }
 
             SettingsButton {
@@ -121,13 +129,21 @@ Column {
 
                 color: root.settings.popupColors.common.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: root.settings.textSize(10)
+                font.weight: root.settings.normalFontWeight
             }
         }
     }
 
     SettingsTabPane {
         tab: "quiet"
+
+        PageStage {
+            settings: root.settings
+            mode: "notifications"
+            on: root.preferences.dndScheduleEnabled
+            count: root.knownApps.filter(a => a.muted).length
+        }
 
         SettingsTabIntro {
             settings: root.settings
@@ -195,6 +211,13 @@ Column {
     SettingsTabPane {
         tab: "muted"
 
+        PageStage {
+            settings: root.settings
+            mode: "notifications"
+            on: false
+            count: root.knownApps.filter(a => a.muted).length
+        }
+
         SettingsTabIntro {
             settings: root.settings
             text: "A muted app raises no banner. Its notifications are still kept in the list."
@@ -211,7 +234,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Repeater {

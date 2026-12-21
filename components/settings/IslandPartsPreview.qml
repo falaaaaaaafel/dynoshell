@@ -128,7 +128,7 @@ Rectangle {
                             text: "3"
                             color: root.colors.textOnAccent
                             font.family: root.settings.fontFamily
-                            font.pixelSize: 9
+                            font.pixelSize: root.settings.textSize(9)
                             font.weight: Font.DemiBold
                         }
                     }
@@ -190,7 +190,7 @@ Rectangle {
                         text: "12.59"
                         color: root.ink
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.settings.textSize(11)
                         font.weight: Font.DemiBold
                         font.features: { "tnum": 1 }
                     }

@@ -88,6 +88,11 @@ Item {
         selectDate(systemClock.date)
     }
 
+    // Each opening starts on today: a month browsed earlier (or the day the
+    // popup was first opened, once the bindings above were broken) stayed
+    // shown before (R53).
+    onActiveChanged: if (root.active) root.goToday()
+
     function isSameDate(first, second) {
         return first.getFullYear() === second.getFullYear()
             && first.getMonth() === second.getMonth()

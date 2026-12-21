@@ -89,7 +89,7 @@ Item {
 
                 color: root.colors.text
                 font.family: root.settings.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
                 font.weight: Font.Medium
 
                 elide: Text.ElideRight
@@ -104,7 +104,8 @@ Item {
 
                 color: root.colors.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: root.settings.textSize(10)
+                font.weight: root.settings.normalFontWeight
 
                 wrapMode: Text.WordWrap
             }

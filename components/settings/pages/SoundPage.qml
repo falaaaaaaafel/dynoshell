@@ -92,6 +92,13 @@ Column {
     SettingsTabPane {
         tab: "output"
 
+        PageStage {
+            settings: root.settings
+            mode: "sound"
+            level: root.volumeUsable ? root.levelsService.volume / 100 : 0.6
+            label: root.volumeUsable ? "Volume " + Math.round(root.levelsService.volume) + " %" : ""
+        }
+
         SettingsDropdown {
             settings: root.settings
             visible: root.audioUsable && root.audioService.outputs.length > 0
@@ -145,22 +152,13 @@ Column {
             }
         }
 
-        SettingsSlider {
+        SettingsMovedLink {
             settings: root.settings
             visible: root.currentOutput !== null && root.currentOutput.stereo && !root.currentOutput.dummy
-
-            title: "Balance"
-            icon: "balance"
-            description: "Left or right. 0 plays both sides equally."
-
-            value: root.currentOutput ? Math.round(root.currentOutput.balance * 100) : 0
-
-            minimum: -100
-            maximum: 100
-            stepSize: 5
-            unit: ""
-
-            onValueEdited: value => root.audioService.setOutputBalance(Math.round(value) / 100)
+            name: "Balance"
+            page: "accessibility"
+            tab: "hearing"
+            target: "Balance"
         }
 
         SettingsToggle {
@@ -196,7 +194,8 @@ Column {
                 text: root.hasAudio && root.audioService.testingOutput !== "" ? "Left, then right…" : "A tone on the left, then on the right."
                 color: root.settings.popupColors.common.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
+                font.weight: root.settings.normalFontWeight
             }
         }
 
@@ -213,7 +212,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -223,6 +223,13 @@ Column {
 
     SettingsTabPane {
         tab: "input"
+
+        PageStage {
+            settings: root.settings
+            mode: "sound"
+            level: root.currentInput ? Math.max(0, root.currentInput.volume) / 100 : 0.6
+            label: root.currentInput ? "Microphone " + Math.round(Math.max(0, root.currentInput.volume)) + " %" : ""
+        }
 
         SettingsDropdown {
             settings: root.settings
@@ -308,7 +315,8 @@ Column {
                     : "Records 3 seconds, plays them back, then deletes them."
                 color: root.audioService && root.audioService.micTest !== "" ? root.settings.popupColors.common.accent : root.settings.popupColors.common.secondaryText
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
+                font.weight: root.settings.normalFontWeight
             }
         }
 
@@ -323,7 +331,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -429,7 +438,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         Text {
@@ -445,7 +455,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -519,7 +530,8 @@ Column {
             color: root.settings.popupColors.common.secondaryText
 
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
         }
     }
 }

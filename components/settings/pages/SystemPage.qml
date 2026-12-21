@@ -35,6 +35,11 @@ Column {
     // Read the snapshot once when the page opens.
     Component.onCompleted: if (root.hasService) root.systemInfo.refresh()
 
+    PageStage {
+        settings: root.settings
+        mode: "system"
+    }
+
     SettingsSection {
         settings: root.settings
         heading: "This computer"
@@ -52,7 +57,8 @@ Column {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 
     Text {
@@ -66,7 +72,8 @@ Column {
         color: root.settings.popupColors.common.error
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 
     SettingsInfoRow {

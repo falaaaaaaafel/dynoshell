@@ -45,6 +45,8 @@ Item {
             pactlRunning: FakeSystem.pactlProcs().length,
             pactlLive: mgr.pactlLive,
             pactlAbandoned: mgr.pactlAbandoned,
+            backlightLive: mgr.backlightLive,
+            udevRunning: FakeSystem.udevProcs().length,
             volumeAvailable: mgr.volumeAvailable,
             volumeProblem: mgr.volumeProblem
         }))
@@ -105,7 +107,21 @@ Item {
             makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },
         { name: "pactl-missing-polls-volume", run: () => {} },
 
+        // ---- R53: backlight events instead of a brightness poll -----------
+        { name: "backlight-events-start", run: () => {
+            FakeSystem.pactlBroken = false
+            FakeSystem.hasInternalPanel = true
+            FakeSystem.udevAvailable = true
+            makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },
+        { name: "backlight-events-quiet", run: () => {} },
+        { name: "backlight-change-reads-once", run: () => {
+            FakeSystem.internalPercent = 42
+            for (let i = 0; i < 3; ++i)
+                FakeSystem.emitBacklight("KERNEL[100.5] change   /devices/x/intel_backlight (backlight)") } },
+        { name: "backlight-events-off", run: () => { mgr.monitoring = false } },
+
         { name: "no-backlight-start", run: () => {
+            FakeSystem.udevAvailable = false
             FakeSystem.pactlBroken = false
             FakeSystem.hasInternalPanel = false
             makeManager({ monitoring: true, pollInterval: 40, backoffScale: 0.01 }) } },

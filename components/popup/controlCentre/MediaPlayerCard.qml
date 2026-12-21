@@ -420,8 +420,8 @@ Item {
                         source:
                             root.settings.controlCentreAssetIconSource("previous")
 
-                        tintColor:
-                            root.settings.popupColors.controlCentre.mediaControl
+                        // The same colour as the other media buttons (R53).
+                        tintColor: root.controlColor
 
                         fillMode: Image.PreserveAspectFit
                     }

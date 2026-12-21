@@ -46,7 +46,7 @@ Item {
         color: root.settings.popupColors.common.text
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 13
+        font.pixelSize: root.settings.textSize(13)
         font.weight: Font.Bold
         elide: Text.ElideRight
     }
@@ -65,6 +65,7 @@ Item {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
     }
 }

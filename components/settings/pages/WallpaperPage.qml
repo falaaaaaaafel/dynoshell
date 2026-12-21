@@ -64,7 +64,8 @@ Column {
         text: "The wallpaper is not available in this window."
         color: root.settings.popupColors.common.secondaryText
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 
     SettingsToggle {
@@ -143,7 +144,8 @@ Column {
                 text: "No picture chosen"
                 color: "#B0FFFFFF"
                 font.family: root.settings.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.settings.textSize(11)
+                font.weight: root.settings.normalFontWeight
             }
         }
 
@@ -330,7 +332,8 @@ Column {
             text: "The picture is decoded once, at the size of the screen, and then costs nothing: no timer runs unless the slideshow is on."
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
         }
     }
 

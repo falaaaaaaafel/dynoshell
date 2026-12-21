@@ -60,7 +60,7 @@ Column {
 
             color: root.settings.popupColors.common.text
             font.family: root.settings.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: root.settings.textSize(12)
 
             onAccepted: root.submitted(text)
 
@@ -87,7 +87,7 @@ Column {
 
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: root.settings.textSize(11)
             font.weight: Font.Medium
 
             TapHandler {
@@ -114,6 +114,7 @@ Column {
 
         color: root.settings.popupColors.common.error
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
     }
 }

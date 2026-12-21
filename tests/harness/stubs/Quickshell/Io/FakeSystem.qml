@@ -284,6 +284,14 @@ QtObject {
 
     function pactlProcs() { return longRunning.filter(p => p.command[0] === "pactl") }
 
+    // `udevadm monitor` model (SystemLevelsManager backlight events, R53):
+    // off = exits at once, as an unknown program does.
+    property bool udevAvailable: false
+    function udevProcs() { return longRunning.filter(p => p.command[0] === "udevadm") }
+    function emitBacklight(line) {
+        udevProcs().forEach(p => p.stdout.read(line))
+    }
+
     // Feeds one output line to the running `pactl subscribe`.
     function emitPactl(line) {
         pactlProcs().forEach(p => p.stdout.read(line))
@@ -367,7 +375,7 @@ QtObject {
         hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; findDirs = []; timeState = { Timezone: "Asia/Jakarta", LocalRTC: "no", CanNTP: "yes", NTP: "yes", NTPSynchronized: "yes" }; timeChangeExit = 0; timedatectlInstalled = true; wallpaperTools = []; notifyInstalled = true; hypridleRunning = false
         audio = null; audioExit = 0; audioError = ""; audioCardsExit = 0; audioServices = "active\nactive\nactive\n"
         audioRestarts = 0; audioAfterRestart = null; paplayExit = 0; parecordExit = 124
-        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []
+        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
@@ -411,9 +419,18 @@ QtObject {
             finish(proc, 0, undefined, undefined, apply)
     }
 
+    // Programs that are "not installed": like Quickshell, the process only
+    // stops running and sends no `exited` (R53).
+    property var missingPrograms: []
+
     function start(proc) {
         const cmd = proc.command || []
         log.push(cmd.join(" "))
+
+        if (missingPrograms.indexOf(cmd[0]) >= 0) {
+            Qt.callLater(() => { proc.running = false })
+            return
+        }
 
         if (cmd[0] === "localectl" || cmd[0] === "busctl" || (cmd[0] === "cat" && cmd[1] === "--")
             || (cmd[0] === "sh" && String(cmd[2]).indexOf("hunspell") >= 0)) {
@@ -596,6 +613,8 @@ QtObject {
             }))
         } else if (cmd[0] === "getent" && cmd[1] === "passwd") {
             finish(proc, passwdLine !== "" ? 0 : 2, passwdLine)
+        } else if (cmd[0] === "udevadm" && cmd[1] === "monitor" && udevAvailable) {
+            longRunning.push(proc)       // stays "running" until stopped
         } else if (cmd[0] === "systemd-inhibit") {
             longRunning.push(proc)       // stays "running" until stopped
         } else {

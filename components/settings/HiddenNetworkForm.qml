@@ -74,7 +74,8 @@ Column {
         color: root.settings.popupColors.common.error
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
     }
 
     SettingsChoice {
@@ -126,6 +127,7 @@ Column {
             : root.settings.popupColors.common.accent
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
     }
 }

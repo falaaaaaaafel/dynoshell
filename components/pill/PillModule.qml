@@ -15,8 +15,9 @@ Item {
     property string activeModuleId: ""
 
     // Mini media player (IdleTransientManager): the cover sits on the left end
-    // and the waveform on the right end of the module, like on the idle surface.
-    // Both take no room without a track.
+    // of the module, like on the idle surface, and takes no room without a
+    // track. The waveform has its own pill (WaveformPill) and is not shown
+    // here (R53).
     property bool mediaPresent: false
     property bool mediaPlaying: false
     property url mediaArtUrl: ""
@@ -26,13 +27,6 @@ Item {
     property bool microphoneInUse: false
     property bool screenRecording: false
 
-    // Workspaces that hold a window (WorkspaceManager.items / shown).
-    property var workspaceItems: []
-    property bool workspacesShown: false
-
-    signal workspaceRequested(int workspaceId)
-
-    readonly property alias workspaceIndicator: workspaceIndicator
     readonly property alias microphoneDot: microphoneDot
     readonly property alias recordingDot: recordingDot
 
@@ -58,7 +52,9 @@ Item {
     readonly property var battery: {
         const display = UPower.displayDevice
 
-        if (display && display.ready)
+        // A desktop's display device is "ready" but holds no battery (it
+        // showed a red 0 %); only a present battery counts (R53).
+        if (display && display.ready && display.isPresent)
             return display
 
         return physicalBattery
@@ -99,7 +95,7 @@ Item {
     // MODULE DIMENSIONS
     // =================================
 
-    // Same cover and waveform size as the idle surface; the taller module
+    // Same cover size as the idle surface; the taller module
     // keeps the cover concentric with the rounded end.
     readonly property var decor:
         settings.mediaDecor(settings.pillHeight, 0)
@@ -113,9 +109,7 @@ Item {
         : settings.moduleHorizontalPadding
 
     readonly property real trailingWidth:
-        mediaPresent
-        ? settings.itemSpacing + settings.mediaWaveWidth + mediaEdge
-        : settings.moduleHorizontalPadding
+        settings.moduleHorizontalPadding
 
     implicitWidth:
         leadingWidth
@@ -134,8 +128,8 @@ Item {
         width: implicitWidth
         height: parent.height
 
-        // Always center the same-width module group (cover and waveform
-        // included) and keep it beside the cover.
+        // Always center the same-width module group (cover included) and
+        // keep it beside the cover.
         x: (parent.width - root.implicitWidth) / 2 + root.leadingWidth
         y: 0
 
@@ -169,17 +163,6 @@ Item {
 
             onActivated: (requestedId) =>
                 root.moduleRequested(requestedId)
-        }
-
-        // Workspaces with windows, between the logo and the clock.
-        WorkspaceIndicator {
-            id: workspaceIndicator
-
-            settings: root.settings
-            items: root.workspaceItems
-            shown: root.workspacesShown
-
-            onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
         }
 
         // Clock and date open Calendar & Clock.
@@ -290,18 +273,11 @@ Item {
     }
 
     // =================================
-    // MEDIA: COVER (LEFT) AND WAVEFORM (RIGHT)
+    // MEDIA: COVER (LEFT)
     // =================================
 
     readonly property real contentLeft:
         (width - implicitWidth) / 2
-
-    readonly property bool mediaHighlighted:
-        coverHover.hovered
-        || waveHover.hovered
-        || coverTap.pressed
-        || waveTap.pressed
-        || root.activeModuleId === "control-centre"
 
     CoverArtwork {
         settings: root.settings
@@ -318,27 +294,7 @@ Item {
         opacity: root.mediaPlaying ? 1.0 : 0.7
     }
 
-    Waveform {
-        settings: root.settings
-
-        x: root.contentLeft + root.implicitWidth - root.mediaEdge - width
-        anchors.verticalCenter: parent.verticalCenter
-
-        barCount: root.settings.mediaWaveBars
-        barWidth: root.settings.mediaWaveBarWidth
-        barSpacing: root.settings.mediaWaveBarSpacing
-        maxHeight: root.decor.waveHeight
-        restHeight: 2.5
-
-        visible: root.mediaPresent
-        playing: root.mediaPlaying
-
-        color: root.mediaHighlighted
-            ? root.settings.pillColors.activeColor
-            : root.settings.mediaTinted(root.settings.pillColors.moduleIconColor, 1.0)
-    }
-
-    // Clicking the cover or the waveform opens the Control Centre.
+    // Clicking the cover opens the Control Centre.
     Item {
         x: root.contentLeft
         width: root.leadingWidth
@@ -356,28 +312,6 @@ Item {
 
         HoverHandler {
             id: coverHover
-
-            cursorShape: Qt.PointingHandCursor
-        }
-    }
-
-    Item {
-        x: root.contentLeft + root.implicitWidth - root.trailingWidth
-        width: root.trailingWidth
-        height: parent.height
-
-        visible: root.mediaPresent
-
-        TapHandler {
-            id: waveTap
-
-            acceptedButtons: Qt.LeftButton
-
-            onTapped: root.moduleRequested("control-centre")
-        }
-
-        HoverHandler {
-            id: waveHover
 
             cursorShape: Qt.PointingHandCursor
         }

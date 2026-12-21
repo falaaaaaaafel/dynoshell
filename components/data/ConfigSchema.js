@@ -83,6 +83,12 @@ var SCHEMA = [
     { k: "privacyDotsEnabled", t: "bool", d: true },
     { k: "chargeIndicatorEnabled", t: "bool", d: true },
     { k: "interfaceFont", t: "string", d: "", maxLength: 128 },
+    // R53 Settings > Accessibility
+    { k: "textScale", t: "real", d: 1, min: 1, max: 1.3 },
+    { k: "boldText", t: "bool", d: false },
+    { k: "visualAlert", t: "bool", d: false },
+    // R53: the last typing speed test results (TypingTest.parseResults reads it).
+    { k: "typingResultsJson", t: "string", d: "[]", maxLength: 4096 },
     { k: "surfaceOutlineEnabled", t: "bool", d: false },
     { k: "surfaceOutlineWidth", t: "real", d: 1, min: 0.5, max: 2 },
     { k: "moduleCloseDelay", t: "int", d: 450, min: 150, max: 2000 },
@@ -101,7 +107,7 @@ var SCHEMA = [
     { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },
     { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
-    { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 4096 },
+    { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 16384 },
     { k: "displaySettingsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "nightLightEnabled", t: "bool", d: false },
     { k: "nightLightMode", t: "string", d: "always", oneOf: ["always", "schedule"] },

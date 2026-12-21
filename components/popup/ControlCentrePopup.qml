@@ -225,6 +225,14 @@ Item {
                 recordingOptionsOpen = false
                 recordingOptionsClosing = true
             }
+
+            // Closing the Control Centre (Escape, a click outside) cancels a
+            // power confirmation, so reopening it never shows an armed
+            // Shut Down button. An action already running is left alone.
+            if ((powerActionDialogOpen || powerActionDialogClosing) && !manager.systemActionBusy) {
+                powerActionDialogOpen = false
+                finishPowerActionDialog()
+            }
         }
     }
 

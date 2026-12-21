@@ -66,7 +66,7 @@ Rectangle {
 
         color: root.settings.popupColors.common.text
         font.family: root.settings.fontFamily
-        font.pixelSize: 12
+        font.pixelSize: root.settings.textSize(12)
 
         // Escape clears the text first; with nothing typed it reaches the
         // window-wide Escape shortcut, which closes Settings.
@@ -117,7 +117,8 @@ Rectangle {
 
             color: root.settings.popupColors.common.secondaryText
             font.family: root.settings.fontFamily
-            font.pixelSize: 16
+            font.pixelSize: root.settings.textSize(16)
+            font.weight: root.settings.normalFontWeight
         }
 
         MouseArea {

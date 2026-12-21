@@ -15,8 +15,18 @@ Column {
     spacing: 18
 
     // Tabs (SettingsTabPane below).
-    readonly property var tabs: [{ id: "colours", label: "Colours" }, { id: "surfaces", label: "Surfaces & media" }, { id: "identity", label: "Island identity" }]
+    readonly property var tabs: [{ id: "colours", label: "Colours" }, { id: "surfaces", label: "Surfaces & media" }, { id: "identity", label: "Island identity" }, { id: "motion", label: "Motion" }, { id: "shadows", label: "Shadows" }]
     property string currentTab: "colours"
+
+    // Speed and preset only matter while animations play (Motion tab).
+    readonly property bool motionOn:
+        root.preferences.animationsEnabled && !root.preferences.reducedMotion
+
+    readonly property var motionPresets: [
+        { id: "snappy", label: "Snappy", icon: "speed" },
+        { id: "smooth", label: "Smooth", icon: "wind" },
+        { id: "gentle-spring", label: "Gentle spring", icon: "leaf" }
+    ]
 
     // The theme under the pointer (its name is shown while hovering).
     property string hoveredTheme: ""
@@ -57,7 +67,7 @@ Column {
                 font.family: root.settings.fontFamily
                 text: "Accent theme"
                 color: root.settings.popupColors.common.text
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
                 font.weight: Font.Medium
             }
 
@@ -71,7 +81,8 @@ Column {
                     PaletteCatalog.themeLabel(root.hoveredTheme !== "" ? root.hoveredTheme : root.chosenTheme)
 
                 color: root.settings.popupColors.common.secondaryText
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
+                font.weight: root.settings.normalFontWeight
             }
         }
 
@@ -176,7 +187,8 @@ Column {
                         font.family: root.settings.fontFamily
                         text: familyBlock.modelData.label
                         color: root.settings.popupColors.common.secondaryText
-                        font.pixelSize: 10
+                        font.pixelSize: root.settings.textSize(10)
+                        font.weight: root.settings.normalFontWeight
                     }
 
                     Flow {
@@ -207,7 +219,8 @@ Column {
                     font.family: root.settings.fontFamily
                     text: "Your colour"
                     color: root.settings.popupColors.common.secondaryText
-                    font.pixelSize: 10
+                    font.pixelSize: root.settings.textSize(10)
+                    font.weight: root.settings.normalFontWeight
                 }
 
                 ThemeSwatch {
@@ -316,20 +329,12 @@ Column {
             onValueEdited: next => root.preferences.surfaceTint = next
         }
 
-        SettingsChoice {
+        SettingsMovedLink {
             settings: root.settings
-
-            title: "Text contrast"
-            icon: "eye"
-            description: "High makes text, secondary text and outlines stronger."
-
-            options: [
-                { value: "standard", label: "Standard" },
-                { value: "high", label: "High" }
-            ]
-            value: root.preferences.contrastLevel
-
-            onValueEdited: next => root.preferences.contrastLevel = next
+            name: "Text contrast"
+            page: "accessibility"
+            tab: "vision"
+            target: "Text contrast"
         }
 
         SettingsChoice {
@@ -424,80 +429,242 @@ Column {
             onValueEdited: next => root.preferences.osLogoId = next
         }
 
-        SettingsSection {
+        SettingsMovedLink {
             settings: root.settings
-            heading: "Text"
-            icon: "text"
+            name: "Interface font"
+            page: "accessibility"
+            tab: "vision"
+            target: "Interface font"
+        }
+    }
+
+    SettingsTabPane {
+        tab: "motion"
+
+        PageStage {
+            settings: root.settings
+            mode: "motion"
+            speed: root.preferences.motionSpeed
+            reduced: root.preferences.reducedMotion
         }
 
-        // Every installed family once, without hidden (dot) names; the list
-        // is read when the page is built, not kept up to date.
-        SettingsDropdown {
-            id: fontDropdown
+        SettingsToggle {
+            settings: root.settings
+            title: "Enable animations"
+            icon: "animation"
+            description: "Enable animated transitions throughout the shell."
 
+            value: root.preferences.animationsEnabled
+
+            onValueEdited: value =>
+                root.preferences.animationsEnabled = value
+        }
+
+        SettingsMovedLink {
+            settings: root.settings
+            name: "Reduced motion"
+            page: "accessibility"
+            tab: "motion"
+            target: "Reduced motion"
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            title: "Low resource mode"
+            icon: "leaf"
+            description: "Reduce visual effects and animation workload."
+
+            value: root.preferences.lowResourceMode
+
+            onValueEdited: value =>
+                root.preferences.lowResourceMode = value
+        }
+
+        SettingsSlider {
             settings: root.settings
 
-            title: "Interface font"
-            description: "The font of the Island, its popups and this window. Type a few letters to jump in the list."
-            icon: "text"
+            title: "Animation speed"
+            icon: "speed"
+            enabled: root.motionOn
 
-            maxListHeight: 340
+            value: root.preferences.motionSpeed
 
-            readonly property var families: {
-                const seen = {}
-                return Qt.fontFamilies().filter(name => {
-                    if (name === "" || name[0] === "." || seen[name])
-                        return false
-                    seen[name] = true
-                    return true
-                })
+            minimum: 0.5
+            maximum: 2.0
+            stepSize: 0.05
+            decimals: 2
+            unit: "×"
+
+            onValueEdited: value =>
+                root.preferences.motionSpeed = value
+        }
+
+        SettingsChoice {
+            settings: root.settings
+
+            title: "Motion preset"
+            description: "How movements start and settle."
+            icon: "animation"
+
+            enabled: root.motionOn
+            opacity: enabled ? 1 : 0.45
+
+            options: root.motionPresets.map(preset => ({
+                value: preset.id,
+                label: preset.label,
+                icon: preset.icon
+            }))
+            value: root.preferences.motionPreset
+
+            onValueEdited: next => root.preferences.motionPreset = next
+        }
+
+        // Older settings files can hold a preset that has no button here.
+        Text {
+            textFormat: Text.PlainText
+            width: parent.width
+            wrapMode: Text.WordWrap
+
+            visible: !root.motionPresets.some(preset => preset.id === root.preferences.motionPreset)
+
+            text: root.preferences.motionPreset === "reduced-motion"
+                ? "The current preset turns animations off. Pick a preset above to turn them back on."
+                : "The current preset is \"" + root.preferences.motionPreset + "\". Pick a preset above to change it."
+
+            color: root.settings.popupColors.common.secondaryText
+
+            font.family: root.settings.fontFamily
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
+        }
+    }
+
+    SettingsTabPane {
+        tab: "shadows"
+
+        PageStage {
+            settings: root.settings
+            mode: "shadows"
+            on: root.preferences.shadowEnabled
+            shadowOpacity: root.preferences.shadowOpacity
+            shadowBlur: root.preferences.shadowBlur / 48
+            shadowOffsetY: root.preferences.shadowOffsetY / 2
+        }
+
+        SettingsToggle {
+            settings: root.settings
+
+            title: "Enable shadows"
+            icon: "shadow"
+            description:
+                "Control shadows across all shared surfaces."
+
+            value:
+                root.preferences.shadowEnabled
+
+            onValueEdited: value =>
+                root.preferences.shadowEnabled = value
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            enabled: root.preferences.shadowEnabled
+
+            title: "Opacity"
+            icon: "opacity"
+            value:
+                root.preferences.shadowOpacity
+
+            minimum: 0
+            maximum: 1
+            stepSize: 0.01
+            decimals: 2
+
+            onValueEdited: value =>
+                root.preferences.shadowOpacity = value
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            enabled: root.preferences.shadowEnabled
+
+            title: "Blur"
+            icon: "shadow"
+            value:
+                root.preferences.shadowBlur
+
+            minimum: 0
+            maximum: 48
+            stepSize: 1
+            unit: " px"
+
+            onValueEdited: value =>
+                root.preferences.shadowBlur = value
+        }
+
+        // Fine shape and position, folded away: most people only change the
+        // strength and blur.
+        SettingsExpander {
+            settings: root.settings
+
+            title: "Shape and position"
+            description: "Spread and offset of the shadow."
+            icon: "layers"
+
+            enabled: root.preferences.shadowEnabled
+
+            SettingsSlider {
+                settings: root.settings
+                enabled: root.preferences.shadowEnabled
+
+                title: "Spread"
+                icon: "size"
+                value:
+                    root.preferences.shadowSpread
+
+                minimum: 0
+                maximum: 16
+                stepSize: 1
+                unit: " px"
+
+                onValueEdited: value =>
+                    root.preferences.shadowSpread = value
             }
 
-            options: [{ value: "", label: "System default" }]
-                .concat(fontDropdown.families.map(name => ({ value: name, label: name })))
-            value: root.preferences.interfaceFont
+            SettingsSlider {
+                settings: root.settings
+                enabled: root.preferences.shadowEnabled
 
-            onValueEdited: next => root.preferences.interfaceFont = next
-        }
+                title: "Horizontal offset"
+                icon: "swap"
+                value:
+                    root.preferences.shadowOffsetX
 
-        // A sample in the chosen font, as the Island would show it.
-        Rectangle {
-            readonly property bool boxedByItself: true
+                minimum: -24
+                maximum: 24
+                stepSize: 1
+                unit: " px"
 
-            width: parent ? parent.width : 400
-            height: sample.implicitHeight + 28
-            radius: 16
-            color: root.settings.popupColors.common.surfaceContainer
-            border.width: 1
-            border.color: root.settings.popupColors.common.outlineVariant
+                onValueEdited: value =>
+                    root.preferences.shadowOffsetX = value
+            }
 
-            Column {
-                id: sample
+            SettingsSlider {
+                settings: root.settings
+                enabled: root.preferences.shadowEnabled
 
-                x: 18
-                y: 14
-                width: parent.width - 36
-                spacing: 4
+                title: "Vertical offset"
+                icon: "spacing"
+                value:
+                    root.preferences.shadowOffsetY
 
-                Text {
-                    textFormat: Text.PlainText
-                    text: "12.59  Sun 21 Dec"
-                    color: root.settings.popupColors.common.text
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 22
-                    font.weight: Font.DemiBold
-                    font.features: { "tnum": 1 }
-                }
+                minimum: -24
+                maximum: 24
+                stepSize: 1
+                unit: " px"
 
-                Text {
-                    width: parent.width
-                    textFormat: Text.PlainText
-                    text: "The quick brown fox jumps over the lazy dog. 0123456789"
-                    elide: Text.ElideRight
-                    color: root.settings.popupColors.common.secondaryText
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 13
-                }
+                onValueEdited: value =>
+                    root.preferences.shadowOffsetY = value
             }
         }
     }

@@ -12,6 +12,12 @@ Column {
     width: parent ? parent.width : 400
     spacing: 12
 
+    PageStage {
+        settings: root.settings
+        mode: "about"
+        label: root.appVersion !== "" ? "Version " + root.appVersion : ""
+    }
+
     Text {
         textFormat: Text.PlainText
         font.family: root.settings.fontFamily
@@ -19,7 +25,8 @@ Column {
             ? "DynoShell " + root.appVersion
             : "DynoShell"
         color: root.settings.popupColors.common.text
-        font.pixelSize: 13
+        font.pixelSize: root.settings.textSize(13)
+        font.weight: root.settings.normalFontWeight
     }
 
     Text {
@@ -30,7 +37,8 @@ Column {
         text: "A modular Quickshell desktop shell for Hyprland, built around a centralized geometry, appearance and motion system."
 
         color: root.settings.popupColors.common.secondaryText
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -42,7 +50,8 @@ Column {
             + "/settings.json."
 
         color: root.settings.popupColors.common.secondaryText
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
     }
 
     Text {
@@ -55,7 +64,8 @@ Column {
             : "Optional tools not found:"
 
         color: root.settings.popupColors.common.text
-        font.pixelSize: 12
+        font.pixelSize: root.settings.textSize(12)
+        font.weight: root.settings.normalFontWeight
         topPadding: 6
     }
 
@@ -71,7 +81,8 @@ Column {
             text: modelData.name + " — " + modelData.feature
 
             color: root.settings.popupColors.common.secondaryText
-            font.pixelSize: 10
+            font.pixelSize: root.settings.textSize(10)
+            font.weight: root.settings.normalFontWeight
             elide: Text.ElideRight
         }
     }

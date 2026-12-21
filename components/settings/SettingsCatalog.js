@@ -8,7 +8,8 @@
 // the text or label) of the item on that page, because the window scrolls to
 // the item with that name; an entry with `top: true` opens the page at its
 // top instead (use it for things that have no single item, such as the rows
-// of the shortcuts list).
+// of the shortcuts list). On a page with tabs, a `top` entry also names its
+// `tab`, so the page opens on the tab that holds it.
 
 var GROUPS = [
     { id: "personalise", label: "Personalise" },
@@ -21,7 +22,7 @@ var GROUPS = [
 var PAGES = [
     { id: "appearance", group: "personalise", label: "Appearance", icon: "appearance",
       component: "AppearancePage",
-      subtitle: "Light or dark, over 60 accent themes, custom colour, surfaces and the logo." },
+      subtitle: "Light or dark, over 60 accent themes, custom colour, surfaces, the logo, motion and shadows." },
     { id: "wallpaper", group: "personalise", label: "Wallpaper", icon: "wallpaper",
       component: "WallpaperPage",
       subtitle: "A picture behind every window, per display, with a slideshow." },
@@ -31,6 +32,9 @@ var PAGES = [
     { id: "popups", group: "personalise", label: "Popups", icon: "popups",
       component: "PopupPage",
       subtitle: "How far popups sit from the Island and how wide they are." },
+    { id: "windows", group: "personalise", label: "Windows", icon: "windows",
+      component: "WindowsPage",
+      subtitle: "Gaps, borders, corners, tiling layout, window rules and window animations." },
 
     { id: "wifi", group: "connections", label: "Wi-Fi", icon: "wifi",
       component: "WifiPage",
@@ -57,7 +61,10 @@ var PAGES = [
       subtitle: "Speakers, microphone, app volumes, sound cards and fixing no sound." },
     { id: "display", group: "system", label: "Display", icon: "display",
       component: "DisplayPage",
-      subtitle: "Monitors, resolution, scale, arrangement, brightness and night light." },
+      subtitle: "Monitors, resolution, scale, arrangement and brightness." },
+    { id: "accessibility", group: "system", label: "Accessibility", icon: "accessibility",
+      component: "AccessibilityPage",
+      subtitle: "Zoom, larger text, colour filters, night light, visual alerts, key repeat and reduced motion." },
     { id: "notifications", group: "system", label: "Notifications", icon: "notifications",
       component: "NotificationsPage",
       subtitle: "Banners, Mako and the Do Not Disturb schedule." },
@@ -80,12 +87,6 @@ var PAGES = [
       component: "WeatherPage",
       subtitle: "Location and units." },
 
-    { id: "animation", group: "advanced", label: "Animation", icon: "animation",
-      component: "AnimationPage",
-      subtitle: "Motion, speed and low-resource mode." },
-    { id: "shadow", group: "advanced", label: "Shadows", icon: "shadow",
-      component: "ShadowPage",
-      subtitle: "The soft shadow under the Island and popups." },
     { id: "config", group: "advanced", label: "Backup & Reset", icon: "backup",
       component: "ConfigPage",
       subtitle: "Profiles, export and import, and reset to defaults." },
@@ -98,7 +99,21 @@ var PAGES = [
 var LEGACY_PAGES = {
     general: "island",
     idle: "island",
-    keybindings: "keyboard"
+    keybindings: "keyboard",
+    animation: "appearance",
+    shadow: "appearance"
+}
+
+// Old pages that became a tab of another page (R53): the tab they open.
+var LEGACY_TABS = {
+    animation: "motion",
+    shadow: "shadows"
+}
+
+function legacyTab(id) {
+    var key = String(id === undefined || id === null ? "" : id)
+
+    return Object.prototype.hasOwnProperty.call(LEGACY_TABS, key) ? LEGACY_TABS[key] : ""
 }
 
 var ENTRIES = [
@@ -108,13 +123,44 @@ var ENTRIES = [
     { page: "appearance", title: "Custom colour", keywords: "color hex rgb own accent pick picker" },
     { page: "appearance", title: "Custom colour hue", keywords: "color hue wheel rainbow slider accent" },
     { page: "appearance", title: "Surface tint", keywords: "background tinted colour color surfaces" },
-    { page: "appearance", title: "Text contrast", keywords: "accessibility readable high contrast outlines" },
+    { page: "accessibility", title: "Text contrast", keywords: "accessibility readable high contrast outlines", tab: "vision" },
     { page: "appearance", title: "Dark surfaces", keywords: "black graphite grey gray oled amoled background" },
     { page: "appearance", title: "Operating System Logo", keywords: "logo os distro arch fedora ubuntu apple windows icon" },
     { page: "appearance", title: "Colours from the artwork", keywords: "colors cover album art media accent music" },
     { page: "appearance", title: "Outline around surfaces", keywords: "border line stroke edge outline island pill" },
     { page: "appearance", title: "Outline width", keywords: "border thickness stroke outline" },
-    { page: "appearance", title: "Interface font", keywords: "font typeface family text type letters" },
+    { page: "accessibility", title: "Interface font", keywords: "font typeface family text type letters", tab: "vision" },
+
+    // Windows (R53)
+    { page: "windows", title: "Gaps between windows", keywords: "gaps_in inner gap spacing tiling space", tab: "look" },
+    { page: "windows", title: "Gaps at the screen edge", keywords: "gaps_out outer gap margin edge spacing", tab: "look" },
+    { page: "windows", title: "Border width", keywords: "border_size window border thickness frame", tab: "look" },
+    { page: "windows", title: "Rounded corners", keywords: "rounding radius corner round window", tab: "look" },
+    { page: "windows", title: "Accent colour border", keywords: "active border color colour accent focused window", tab: "look" },
+    { page: "windows", title: "Blur behind windows", keywords: "blur transparent glass frosted window", tab: "look" },
+    { page: "windows", title: "Window shadows", keywords: "shadow drop shadow window", tab: "look" },
+    { page: "windows", title: "Dim windows without focus", keywords: "dim inactive unfocused darker", tab: "look" },
+    { page: "windows", title: "Dimming", keywords: "dim strength amount inactive", tab: "look" },
+    { page: "windows", title: "Opacity of windows without focus", keywords: "inactive opacity transparent unfocused see-through", tab: "look" },
+    { page: "windows", title: "Layout", keywords: "tiling dwindle master layout", tab: "layout" },
+    { page: "windows", title: "Keep the split direction", keywords: "preserve split dwindle", tab: "layout" },
+    { page: "windows", title: "Split where the mouse is", keywords: "smart split dwindle pointer", tab: "layout" },
+    { page: "windows", title: "New windows open", keywords: "force split dwindle new window side", tab: "layout" },
+    { page: "windows", title: "Big window side", keywords: "master orientation left right top bottom centre center", tab: "layout" },
+    { page: "windows", title: "Big window size", keywords: "master mfact size ratio", tab: "layout" },
+    { page: "windows", title: "A new window becomes", keywords: "master new status stack slave", tab: "layout" },
+    { page: "windows", title: "Focus a window that asks for it", keywords: "focus on activate urgent raise", tab: "layout" },
+    { page: "windows", title: "Resize by dragging the border", keywords: "resize on border drag mouse", tab: "layout" },
+    { page: "windows", title: "Snap floating windows", keywords: "snap floating magnet edge", tab: "layout" },
+    { page: "windows", title: "App (window class)", keywords: "window rule app class match", tab: "rules" },
+    { page: "windows", title: "What happens", keywords: "window rule float centre center workspace opacity pin blur", tab: "rules" },
+    { page: "windows", title: "Workspace", keywords: "window rule open on workspace number", tab: "rules" },
+    { page: "windows", title: "Opacity", keywords: "window rule see-through transparent", tab: "rules" },
+    { page: "windows", title: "Windows open and close", keywords: "window animation popin slide fade open close", tab: "animations" },
+    { page: "windows", title: "Workspace switch", keywords: "workspace animation slide fade switch", tab: "animations" },
+    { page: "windows", title: "Window animation speed", keywords: "animation speed slow fast hyprland window", tab: "animations" },
+    { page: "windows", title: "Window rules", keywords: "window rule rules float workspace app class", top: true, tab: "rules" },
+    { page: "windows", title: "Window animations", keywords: "window animation open close workspace switch", top: true, tab: "animations" },
 
     // Island
     { page: "island", title: "Island top offset", keywords: "position top edge distance margin" },
@@ -149,16 +195,16 @@ var ENTRIES = [
     { page: "wifi", title: "Wi-Fi", keywords: "wifi wireless network internet radio on off connection" },
     { page: "wifi", title: "Connect automatically", keywords: "autoconnect join saved network automatic wifi" },
     { page: "wifi", title: "Scan for networks", keywords: "search refresh find look wireless wifi" },
-    { page: "wifi", title: "Join a network", keywords: "connect password wpa wifi passphrase ssid", top: true },
-    { page: "wifi", title: "Forget a network", keywords: "remove delete saved password wifi", top: true },
-    { page: "wifi", title: "Network details", keywords: "ip address router gateway subnet mask hardware mac channel speed band security details wifi", top: true },
-    { page: "wifi", title: "IP address", keywords: "manual static dhcp automatic ipv4 router subnet mask address wifi", top: true },
-    { page: "wifi", title: "DNS servers", keywords: "dns cloudflare google quad9 custom search domains resolver wifi", top: true },
-    { page: "wifi", title: "Private Wi-Fi address", keywords: "mac address random privacy cloned hardware address wifi", top: true },
-    { page: "wifi", title: "Low data mode", keywords: "metered data limit save data wifi", top: true },
-    { page: "wifi", title: "Wi-Fi password", keywords: "show saved password copy key passphrase psk wifi", top: true },
-    { page: "wifi", title: "Hidden network", keywords: "join hidden ssid network name not shown wifi", top: true },
-    { page: "wifi", title: "Hotspot", keywords: "personal hotspot share internet tethering access point wifi", top: true },
+    { page: "wifi", title: "Join a network", keywords: "connect password wpa wifi passphrase ssid", top: true, tab: "networks" },
+    { page: "wifi", title: "Forget a network", keywords: "remove delete saved password wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "Network details", keywords: "ip address router gateway subnet mask hardware mac channel speed band security details wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "IP address", keywords: "manual static dhcp automatic ipv4 router subnet mask address wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "DNS servers", keywords: "dns cloudflare google quad9 custom search domains resolver wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "Private Wi-Fi address", keywords: "mac address random privacy cloned hardware address wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "Low data mode", keywords: "metered data limit save data wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "Wi-Fi password", keywords: "show saved password copy key passphrase psk wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "Hidden network", keywords: "join hidden ssid network name not shown wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "Hotspot", keywords: "personal hotspot share internet tethering access point wifi", top: true, tab: "more" },
     { page: "wifi", title: "Sort networks", keywords: "order sort strongest signal name alphabetical a to z list wifi" },
     { page: "wifi", title: "Hide weak networks", keywords: "weak signal filter hide far away list wifi" },
 
@@ -166,8 +212,8 @@ var ENTRIES = [
     { page: "bluetooth", title: "Bluetooth", keywords: "bluetooth radio adapter on off wireless" },
     { page: "bluetooth", title: "Visible to other devices", keywords: "discoverable visible bluetooth find me" },
     { page: "bluetooth", title: "Scan for devices", keywords: "search refresh find bluetooth nearby" },
-    { page: "bluetooth", title: "Pair a device", keywords: "pair connect headphones earbuds speaker mouse keyboard phone controller bluetooth", top: true },
-    { page: "bluetooth", title: "Forget a device", keywords: "remove unpair delete bluetooth", top: true },
+    { page: "bluetooth", title: "Pair a device", keywords: "pair connect headphones earbuds speaker mouse keyboard phone controller bluetooth", top: true, tab: "devices" },
+    { page: "bluetooth", title: "Forget a device", keywords: "remove unpair delete bluetooth", top: true, tab: "devices" },
     { page: "bluetooth", title: "Hide devices without a name", keywords: "unnamed address beacons phones watches filter hide nearby list bluetooth" },
     { page: "bluetooth", title: "Visible for", keywords: "discoverable timeout minutes how long visible bluetooth" },
     { page: "bluetooth", title: "Allow pairing requests", keywords: "pairable pair incoming request accept bluetooth" },
@@ -175,21 +221,21 @@ var ENTRIES = [
     // Network
     { page: "network", title: "Airplane mode", keywords: "flight mode radios off wifi bluetooth wireless" },
     { page: "network", title: "Internet status", keywords: "online offline connected connection captive portal reachable" },
-    { page: "network", title: "Ethernet cable", keywords: "ethernet lan wired cable network adapter", top: true },
-    { page: "network", title: "Ethernet details", keywords: "ethernet ip address router dns mtu hardware address manual static", top: true },
-    { page: "network", title: "DNS servers", keywords: "dns cloudflare google quad9 custom search domains resolver ethernet", top: true },
+    { page: "network", title: "Ethernet cable", keywords: "ethernet lan wired cable network adapter", top: true, tab: "overview" },
+    { page: "network", title: "Ethernet details", keywords: "ethernet ip address router dns mtu hardware address manual static", top: true, tab: "overview" },
+    { page: "network", title: "DNS servers", keywords: "dns cloudflare google quad9 custom search domains resolver ethernet", top: true, tab: "overview" },
     { page: "network", title: "Check the internet connection", keywords: "connectivity check captive portal hotel sign in login online probe" },
     { page: "network", title: "Saved connections", keywords: "saved profiles connections list remove delete forget old networks manage" },
 
     // VPN
-    { page: "vpn", title: "VPN", keywords: "vpn private tunnel connect disconnect wireguard openvpn", top: true },
+    { page: "vpn", title: "VPN", keywords: "vpn private tunnel connect disconnect wireguard openvpn", top: true, tab: "connections" },
     { page: "vpn", title: "Configuration file", keywords: "import vpn file conf ovpn path wireguard openvpn" },
     { page: "vpn", title: "VPN type", keywords: "wireguard openvpn kind import" },
     { page: "vpn", title: "Import VPN", keywords: "add new vpn wireguard openvpn file conf ovpn" },
-    { page: "vpn", title: "WireGuard", keywords: "wireguard wg vpn tunnel conf", top: true },
-    { page: "vpn", title: "OpenVPN", keywords: "openvpn ovpn vpn tunnel", top: true },
-    { page: "vpn", title: "Remove VPN", keywords: "delete forget vpn connection", top: true },
-    { page: "vpn", title: "VPN files in Downloads", keywords: "downloads folder file conf ovpn find import vpn", top: true },
+    { page: "vpn", title: "WireGuard", keywords: "wireguard wg vpn tunnel conf", top: true, tab: "add" },
+    { page: "vpn", title: "OpenVPN", keywords: "openvpn ovpn vpn tunnel", top: true, tab: "add" },
+    { page: "vpn", title: "Remove VPN", keywords: "delete forget vpn connection", top: true, tab: "connections" },
+    { page: "vpn", title: "VPN files in Downloads", keywords: "downloads folder file conf ovpn find import vpn", top: true, tab: "add" },
 
     // Wallpaper
     { page: "wallpaper", title: "Draw the wallpaper", keywords: "background desktop picture image swww hyprpaper swaybg" },
@@ -214,7 +260,7 @@ var ENTRIES = [
     { page: "sound", title: "Mute", keywords: "silence quiet sound off audio" },
     { page: "sound", title: "Output device", keywords: "speakers headphones hdmi bluetooth audio output default sink" },
     { page: "sound", title: "Output port", keywords: "speakers headphones jack line out connector port analog" },
-    { page: "sound", title: "Balance", keywords: "left right channel stereo pan" },
+    { page: "accessibility", title: "Balance", keywords: "left right channel stereo pan speaker hearing", tab: "hearing" },
     { page: "sound", title: "Play a test sound", keywords: "test speakers left right check sound working" },
     { page: "sound", title: "Input device", keywords: "microphone mic headset recording audio input default source" },
     { page: "sound", title: "Input port", keywords: "microphone headset jack line in connector port" },
@@ -235,18 +281,18 @@ var ENTRIES = [
     { page: "display", title: "10-bit colour", keywords: "bit depth color hdr gradient banding" },
     { page: "display", title: "Mirror", keywords: "duplicate same picture projector clone" },
     { page: "display", title: "Brightness", keywords: "screen display monitor backlight dim ddc" },
-    { page: "display", title: "Turn on night light", keywords: "warm blue light filter hyprsunset evening eye strain redshift temperature" },
-    { page: "display", title: "Night light schedule", keywords: "night light time evening automatic from to" },
-    { page: "display", title: "Night light turns on at", keywords: "night light start time evening" },
-    { page: "display", title: "Night light turns off at", keywords: "night light end time morning" },
-    { page: "display", title: "Warmth", keywords: "night light color temperature kelvin orange" },
+    { page: "accessibility", tab: "colour", title: "Turn on night light", keywords: "warm blue light filter hyprsunset evening eye strain redshift temperature" },
+    { page: "accessibility", tab: "colour", title: "Night light schedule", keywords: "night light time evening automatic from to" },
+    { page: "accessibility", tab: "colour", title: "Night light turns on at", keywords: "night light start time evening" },
+    { page: "accessibility", tab: "colour", title: "Night light turns off at", keywords: "night light end time morning" },
+    { page: "accessibility", tab: "colour", title: "Warmth", keywords: "night light color temperature kelvin orange" },
 
     // Notifications
     { page: "notifications", title: "Hide Mako's own banners", keywords: "mako duplicate twice banner popup" },
     { page: "notifications", title: "Do Not Disturb schedule", keywords: "dnd quiet night silent mute schedule" },
     { page: "notifications", title: "Schedule starts at", keywords: "dnd quiet time start night" },
     { page: "notifications", title: "Schedule ends at", keywords: "dnd quiet time end morning midnight" },
-    { page: "notifications", title: "Mute an app", keywords: "muted apps mute silence block application app notifications banner", top: true },
+    { page: "notifications", title: "Mute an app", keywords: "muted apps mute silence block application app notifications banner", top: true, tab: "muted" },
 
     // Control Centre
     { page: "controlcentre", title: "Large media card", keywords: "music artwork blur cover player" },
@@ -264,14 +310,19 @@ var ENTRIES = [
     { page: "keyboard", title: "Try your keyboard", keywords: "test typing field try keys accents" },
     { page: "keyboard", title: "Special characters", keywords: "symbols emoji accents copy euro degree arrow greek maths character map" },
     { page: "keyboard", title: "Spell checking", keywords: "dictionary hunspell spelling spellcheck" },
-    { page: "keyboard", title: "Repeat rate", keywords: "key repeat speed typing hold characters per second" },
-    { page: "keyboard", title: "Repeat delay", keywords: "key repeat wait typing hold delay" },
+    { page: "accessibility", tab: "typing", title: "Repeat rate", keywords: "key repeat speed typing hold characters per second" },
+    { page: "accessibility", tab: "typing", title: "Repeat delay", keywords: "key repeat wait typing hold delay" },
     { page: "keyboard", title: "Num Lock at start", keywords: "numlock numpad number keys boot start" },
     { page: "keyboard", title: "Caps Lock key", keywords: "capslock escape ctrl control remap swap" },
+    { page: "keyboard", title: "Alt and Super keys", keywords: "swap alt super windows command mac remap xkb altwin" },
+    { page: "keyboard", title: "Ctrl keys", keywords: "swap ctrl control caps alt remap xkb emacs" },
     { page: "keyboard", title: "Compose key", keywords: "accents special characters compose multi key alt menu" },
     { page: "keyboard", title: "Switch layout with", keywords: "language switch shortcut alt shift super space toggle layout" },
     { page: "keyboard", title: "Reset typing options", keywords: "default restore clear keyboard typing" },
-    { page: "keyboard", title: "Keyboard shortcuts", keywords: "keybindings hotkeys bind super key spotlight dashboard control centre", top: true },
+    { page: "keyboard", title: "Key tester", keywords: "test keys pressed broken stuck key code keyboard check", top: true, tab: "practice" },
+    { page: "keyboard", title: "Typing speed test", keywords: "wpm words per minute typing practice speed accuracy test chart", top: true, tab: "practice" },
+    { page: "keyboard", title: "Cheat sheet", keywords: "shortcut list all shortcuts keybindings overview hyprland binds modifier super", top: true, tab: "shortcuts" },
+    { page: "keyboard", title: "Keyboard shortcuts", keywords: "keybindings hotkeys bind super key spotlight dashboard control centre", top: true, tab: "shortcuts" },
     { page: "keyboard", title: "Use suggested", keywords: "default shortcuts suggested" },
 
     // Mouse & Touchpad
@@ -306,15 +357,15 @@ var ENTRIES = [
     { page: "pointer", title: "Turn off all gestures", keywords: "gesture reset disable" },
     { page: "pointer", title: "New workspace at the end", keywords: "gesture swipe create new workspace last" },
     { page: "pointer", title: "Swipe past several workspaces", keywords: "gesture swipe forever long several workspaces" },
-    { page: "pointer", title: "Cursor size", keywords: "pointer cursor big small large size accessibility" },
-    { page: "pointer", title: "Hide the cursor while typing", keywords: "cursor pointer hide keyboard typing" },
-    { page: "pointer", title: "Hide when not moved", keywords: "cursor pointer hide inactive timeout idle" },
-    { page: "pointer", title: "Find my cursor now", keywords: "find locate cursor pointer big shake where" },
-    { page: "pointer", title: "Reset cursor options", keywords: "cursor theme size default restore" },
+    { page: "accessibility", tab: "vision", title: "Cursor size", keywords: "pointer cursor big small large size accessibility" },
+    { page: "accessibility", tab: "vision", title: "Hide the cursor while typing", keywords: "cursor pointer hide keyboard typing" },
+    { page: "accessibility", tab: "vision", title: "Hide when not moved", keywords: "cursor pointer hide inactive timeout idle" },
+    { page: "accessibility", tab: "vision", title: "Find my cursor now", keywords: "find locate cursor pointer big shake where" },
+    { page: "pointer", title: "Reset cursor theme", keywords: "cursor theme default restore" },
     { page: "pointer", title: "Clear the test", keywords: "test mouse buttons double click scroll trail try" },
 
     // Date & Time
-    { page: "datetime", title: "Clock preview", keywords: "clock island look example", top: true },
+    { page: "datetime", title: "Clock preview", keywords: "clock island look example", top: true, tab: "clock" },
     { page: "datetime", title: "Time format", keywords: "12 hour 24 hour am pm clock military" },
     { page: "datetime", title: "Clock separator", keywords: "time format dot colon 12.15 12:15 hour minute clock" },
     { page: "datetime", title: "Show seconds", keywords: "seconds clock island tick" },
@@ -331,7 +382,7 @@ var ENTRIES = [
 
     // Power
     { page: "power", title: "Power mode", keywords: "profile performance balanced saver eco battery speed" },
-    { page: "power", title: "Battery status", keywords: "battery charge percent health energy time remaining status", top: true },
+    { page: "power", title: "Battery status", keywords: "battery charge percent health energy time remaining status", top: true, tab: "battery" },
     { page: "power", title: "Power saver on battery", keywords: "automatic power saver eco unplugged charger battery save" },
     { page: "power", title: "Power saver below", keywords: "automatic power saver eco low battery percent level" },
     { page: "power", title: "Low battery notice", keywords: "warning alert notification low battery empty critical" },
@@ -342,7 +393,7 @@ var ENTRIES = [
     { page: "power", title: "Turn the screens off", keywords: "idle dpms screen off display blank timeout minutes" },
     { page: "power", title: "Go to sleep", keywords: "idle suspend sleep automatic timeout minutes" },
     { page: "power", title: "Sleep only on battery", keywords: "idle suspend sleep battery charger plugged desktop" },
-    { page: "power", title: "Lock before sleep", keywords: "lock suspend sleep resume secure" },
+    { page: "lockscreen", title: "Lock before sleep", keywords: "lock suspend sleep resume secure" },
 
     // Lock Screen
     { page: "lockscreen", title: "Use DynoShell lock screen", keywords: "lock screen lockscreen password login hyprlock macos secure away" },
@@ -359,20 +410,28 @@ var ENTRIES = [
     { page: "weather", title: "Wind speed", keywords: "kmh mph knots unit" },
 
     // Animation
-    { page: "animation", title: "Enable animations", keywords: "motion transitions on off" },
-    { page: "animation", title: "Reduced motion", keywords: "accessibility less movement" },
-    { page: "animation", title: "Low resource mode", keywords: "battery performance slow computer light effects" },
-    { page: "animation", title: "Animation speed", keywords: "faster slower duration" },
-    { page: "animation", title: "Motion preset", keywords: "spring bounce smooth snappy style" },
+    { page: "appearance", title: "Enable animations", keywords: "motion transitions on off", tab: "motion" },
+    { page: "accessibility", title: "Reduced motion", keywords: "accessibility less movement animation", tab: "motion" },
+    { page: "accessibility", title: "Accessibility", keywords: "a11y vision hearing low vision blind deaf motor zoom magnifier", top: true, tab: "vision" },
+    { page: "accessibility", title: "Screen zoom", keywords: "magnifier magnify zoom bigger enlarge low vision accessibility", tab: "vision" },
+    { page: "accessibility", title: "Shortcut zoom level", keywords: "magnifier zoom shortcut key level", tab: "vision" },
+    { page: "accessibility", title: "Keep the cursor centred", keywords: "zoom rigid follow cursor centre center magnifier", tab: "vision" },
+    { page: "accessibility", title: "Larger text", keywords: "text size font size bigger large scale readable accessibility", tab: "vision" },
+    { page: "accessibility", title: "Bold text", keywords: "bold heavier weight text font readable", tab: "vision" },
+    { page: "accessibility", title: "Colour filter", keywords: "color colour blind blindness filter greyscale grayscale invert protanopia deuteranopia tritanopia daltonize shader", tab: "colour" },
+    { page: "accessibility", title: "Flash the Island for notifications", keywords: "visual alert flash blink deaf hearing notification sound", tab: "hearing" },
+    { page: "appearance", title: "Low resource mode", keywords: "battery performance slow computer light effects", tab: "motion" },
+    { page: "appearance", title: "Animation speed", keywords: "faster slower duration", tab: "motion" },
+    { page: "appearance", title: "Motion preset", keywords: "spring bounce smooth snappy style", tab: "motion" },
 
     // Shadows
-    { page: "shadow", title: "Enable shadows", keywords: "drop shadow on off" },
-    { page: "shadow", title: "Opacity", keywords: "shadow strength transparent" },
-    { page: "shadow", title: "Blur", keywords: "shadow soft radius" },
-    { page: "shadow", title: "Shape and position", keywords: "advanced shadow spread offset horizontal vertical" },
-    { page: "shadow", title: "Spread", keywords: "shadow size grow" },
-    { page: "shadow", title: "Horizontal offset", keywords: "shadow x move" },
-    { page: "shadow", title: "Vertical offset", keywords: "shadow y move" },
+    { page: "appearance", title: "Enable shadows", keywords: "drop shadow on off", tab: "shadows" },
+    { page: "appearance", title: "Opacity", keywords: "shadow strength transparent", tab: "shadows" },
+    { page: "appearance", title: "Blur", keywords: "shadow soft radius", tab: "shadows" },
+    { page: "appearance", title: "Shape and position", keywords: "advanced shadow spread offset horizontal vertical", tab: "shadows" },
+    { page: "appearance", title: "Spread", keywords: "shadow size grow", tab: "shadows" },
+    { page: "appearance", title: "Horizontal offset", keywords: "shadow x move", tab: "shadows" },
+    { page: "appearance", title: "Vertical offset", keywords: "shadow y move", tab: "shadows" },
 
     // Backup & Reset
     { page: "config", title: "Profiles", keywords: "preset save apply load configuration" },
@@ -533,11 +592,17 @@ function search(query, limit) {
     })
 
     return found.slice(0, max).map(function (f) {
-        return {
+        var result = {
             page: f.entry.page,
             pageLabel: f.owner.label,
             title: f.entry.title,
             top: f.entry.top === true
         }
+
+        // The tab that holds a `top` entry, only where one is named.
+        if (f.entry.tab)
+            result.tab = f.entry.tab
+
+        return result
     })
 }

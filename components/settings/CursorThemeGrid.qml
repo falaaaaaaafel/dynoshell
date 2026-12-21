@@ -136,7 +136,7 @@ Column {
                         : PointerTools.themeLabel(card.modelData.name)
                     color: root.colors.text
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.settings.textSize(11)
                     font.weight: card.selected ? Font.DemiBold : Font.Normal
                 }
 
@@ -153,7 +153,8 @@ Column {
                         : card.modelData.kind === "both" ? "Hyprcursor + XCursor" : "XCursor"
                     color: root.colors.secondaryText
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 9
+                    font.pixelSize: root.settings.textSize(9)
+                    font.weight: root.settings.normalFontWeight
                 }
 
                 MouseArea {

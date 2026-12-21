@@ -92,6 +92,31 @@ check(() => {
     assert.equal(store.parseProfiles(store.deleteProfile(text, 'Work')).Work, undefined);
 });
 check(() => assert.equal(store.saveProfile('{}', '', {}, SCHEMA).ok, false));
+// R53: profiles never carry the safety settings (lock, idle, power), also
+// from a profile saved before they were excluded.
+check(() => {
+    const saved = store.saveProfile('{}', 'Look', { topOffset: 20, lockScreenEnabled: false, idleLockMinutes: 0, idleSleepMinutes: 5, powerSaverBelow: 20, lockBeforeSleep: true }, SCHEMA);
+    assert.deepEqual(JSON.parse(saved.text).Look.values, { topOffset: 20 });
+});
+check(() => {
+    const old = '{"Old":{"schemaVersion":1,"values":{"topOffset":20,"lockScreenEnabled":false,"idleSleepOnBatteryOnly":false}}}';
+    assert.deepEqual(plain(store.profileForApply(old, 'Old', SCHEMA).values), { topOffset: 20 });
+});
+// R53: a profile that would make the stored text too long is refused and the
+// existing profiles are kept (over the limit they would all be dropped on load).
+check(() => {
+    const limit = SCHEMA.find((e) => e.k === 'profilesJson').maxLength;
+    let text = '{}';
+    let refused = null;
+    for (let i = 0; i < 400 && !refused; i++) {
+        const r = store.saveProfile(text, 'p' + i, { worldClocksJson: 'x'.repeat(1000), topOffset: 20 }, SCHEMA);
+        if (r.ok) { assert.ok(r.text.length <= limit); text = r.text; } else refused = r;
+    }
+    assert.ok(refused, 'a save was refused before the limit');
+    assert.equal(refused.text, text);
+    assert.match(refused.error, /Delete one/);
+    assert.ok(store.validate(SCHEMA, { profilesJson: text }).problems.length === 0);
+});
 check(() => assert.equal(store.saveProfile('{}', 'x'.repeat(33), {}, SCHEMA).ok, false));
 check(() => assert.deepEqual(plain(store.parseProfiles('garbage')), {}));
 check(() => assert.deepEqual(plain(store.parseProfiles('[1]')), {}));
@@ -137,14 +162,34 @@ check(() => assert.equal(store.defaults(SCHEMA).inputOptionsJson, '{}'));
 check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.inputOptionsJson, undefined));
 check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: '{"repeatRate":30}' }).values.inputOptionsJson, '{"repeatRate":30}'));
 check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 5 }).values.inputOptionsJson, '{}'));
-check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 'x'.repeat(5000) }).values.inputOptionsJson, '{}'));
+check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 'x'.repeat(20000) }).values.inputOptionsJson, '{}'));
 check(() => assert.equal(store.profileValues({ inputOptionsJson: '{"repeatRate":30}', topOffset: 9 }, SCHEMA).inputOptionsJson, undefined));
 check(() => assert.equal(store.profileValues({ clockSeparator: ':', topOffset: 9 }, SCHEMA).clockSeparator, ':'));
+// R53: the stored limit holds the largest text InputSettings accepts, so a full
+// set of window rules is never thrown away on the next load.
+check(() => assert.ok(SCHEMA.find((e) => e.k === 'inputOptionsJson').maxLength >= load('components/data/InputSettings.js').MAX_JSON));
 
 // Lock screen (R33): on by default; a file that stored a choice keeps it, a bad value gets the default.
 check(() => assert.equal(store.defaults(SCHEMA).lockScreenEnabled, true));
 check(() => assert.equal(store.validate(SCHEMA, { lockScreenEnabled: false }).values.lockScreenEnabled, false));
 check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.lockScreenEnabled, undefined));   // absent: shell default
 check(() => assert.equal(store.validate(SCHEMA, { lockScreenEnabled: 'yes' }).values.lockScreenEnabled, true));
+
+// R53: Accessibility text and alert options, typing test results.
+check(() => assert.equal(store.validate(SCHEMA, { textScale: 2 }).values.textScale, 1.3));
+check(() => assert.equal(store.validate(SCHEMA, { textScale: 0.5 }).values.textScale, 1));
+check(() => assert.equal(store.validate(SCHEMA, { boldText: true }).values.boldText, true));
+check(() => assert.equal(store.validate(SCHEMA, { visualAlert: true }).values.visualAlert, true));
+check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.typingResultsJson, undefined));
+check(() => assert.equal(store.validate(SCHEMA, { typingResultsJson: '[{"wpm":40,"accuracy":97}]' }).values.typingResultsJson, '[{"wpm":40,"accuracy":97}]'));
+check(() => assert.equal(store.validate(SCHEMA, { typingResultsJson: 'x'.repeat(5000) }).values.typingResultsJson, '[]'));
+check(() => {
+    // Twenty results with the largest numbers still fit the limit.
+    const t = load('components/data/TypingTest.js');
+    let text = '[]';
+    for (let i = 0; i < 25; i++) text = t.withResult(text, { wpm: 400, accuracy: 100, seconds: 60 }, 99999999999999);
+    assert.equal(t.parseResults(text).length, 20);
+    assert.ok(text.length <= SCHEMA.find((e) => e.k === 'typingResultsJson').maxLength);
+});
 
 console.log(`ConfigStore tests passed (${cases} cases).`);

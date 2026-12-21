@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 30
+TOTAL = 34
 
 
 def main() -> int:
@@ -101,6 +101,17 @@ def main() -> int:
     if missing and polled and polled["volumeReads"] <= missing["volumeReads"]:
         problems.append("volume was not polled after pactl was abandoned")
     expect("pactl-missing-polls-volume", pactlStarts=4)
+    # R53: with backlight events the brightness is not polled; a burst of
+    # change events reads it once; monitoring off stops udevadm.
+    bs, bq = steps.get("backlight-events-start", {}), steps.get("backlight-events-quiet", {})
+    bc = steps.get("backlight-change-reads-once", {})
+    expect("backlight-events-start", backlightLive=True, udevRunning=1, internal=True)
+    if bs and bq and bq["brightnessReads"] != bs["brightnessReads"]:
+        problems.append(f"brightness was polled while backlight events were live ({bs['brightnessReads']} -> {bq['brightnessReads']})")
+    if bq and bc and bc["brightnessReads"] != bq["brightnessReads"] + 1:
+        problems.append(f"3 backlight events caused {bc['brightnessReads'] - bq['brightnessReads']} reads, expected 1")
+    expect("backlight-change-reads-once", brightness=42)
+    expect("backlight-events-off", udevRunning=0, backlightLive=False)
     # No backlight: nothing to poll for brightness.
     nb, nbq = steps.get("no-backlight-start", {}), steps.get("no-backlight-not-polled", {})
     expect("no-backlight-start", internal=False)

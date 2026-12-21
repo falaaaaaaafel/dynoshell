@@ -5,6 +5,42 @@
 New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
 
 ### Added
+- **Settings clean-up, Accessibility, Windows and Keyboard round 2** (R53).
+  - **One home for every option.** Options that were in two places now live in one; the old place shows a
+    "… has moved to … →" link that opens the right page and tab. Lock options are all on **Lock Screen**; key repeat,
+    cursor size, cursor hiding, Find my cursor, night light and sound balance moved to **Accessibility**. Long pages
+    are split into tabs: **Island** (Layout, Idle, Around the Island), **Popups** (Distance, Width, Closing) and
+    **Appearance** gains **Motion** and **Shadows** (the separate Animation and Shadow pages are gone; old links and
+    search results open the new tabs).
+  - **Accessibility page** (new, five tabs, each with a picture that acts a change out once): **Vision** (screen
+    zoom with `cursor:zoom_factor`, a shortcut zoom level, keep the cursor centred, **Larger text** 100–130 % and
+    **Bold text** for the Settings window, text contrast, interface font, cursor size and hiding, Find my cursor),
+    **Colour & light** (colour filters: greyscale, invert, red-weak, green-weak and blue-weak correction through a
+    Hyprland screen shader, and night light), **Hearing** (**Flash the Island for notifications**, balance),
+    **Typing** (key repeat rate and delay) and **Motion** (reduced motion). New shortcut action and IPC call
+    "Zoom the screen" (`qs ipc call pointer zoom`) toggles the zoom.
+  - **Windows page** (new): **Look** (gaps, border, accent border, rounding, blur, shadow, dim, inactive opacity),
+    **Layout & behaviour** (dwindle or master and their options, focus and floating behaviour), **Window rules**
+    (pick an app and what happens: float, centre, a workspace, an opacity, pin, no blur; listed in words) and
+    **Window animations** (style and speed). A mini desktop shows each change once. Only what you change is sent to
+    Hyprland; **Use my config** removes it again and reloads Hyprland so your hyprland.lua decides.
+  - **Keyboard round 2**: **Remap keys** with built-in XKB options: Caps Lock can also **swap with Escape** or act as
+    **Backspace**; new **Alt and Super keys** (swap them, or Super acts as Ctrl) and **Ctrl keys** (swap Ctrl and Caps
+    Lock, or left Alt and left Ctrl). A hand-written `ctrl:` or `altwin:` option in your config is kept. New tab
+    **Test & practice**: a **key tester** picture (a held key lights up, a tested key keeps an outline, the last key's
+    name, code and modifiers) and a **typing speed test** (English words, 30 or 60 seconds, words per minute and
+    accuracy, the last 20 results kept and shown as a bar chart). The **Shortcuts** tab opens with a **cheat sheet**
+    of every shortcut, DynoShell's and your Hyprland config's, colour-coded and named by source; hold Super, Shift,
+    Ctrl or Alt (or tap the chips) to see only the shortcuts that use them.
+  - **A picture on every Settings page.** Popups, Notifications, Control Centre, Lock Screen, Sound, System,
+    Weather, Backup, About and the Appearance Motion and Shadows tabs now open with a small picture of what they set.
+    Like the others it plays once when a setting changes (or on Play) and then rests; each picture is built only
+    for its own page.
+  - **Island**: no empty gap next to the media cover in the idle Island, and the waveform and workspace pills stay
+    out of the opened module (they still hide while it is open).
+  - New settings, all checked by the config schema, old configs keep working: `textScale` (1, 1–1.3), `boldText`
+    (false), `visualAlert` (false), `typingResultsJson` ("[]", at most 4096 characters). Accessibility, window and
+    remap choices are stored in the existing `inputOptionsJson` (only what was changed).
 - **Mouse & Touchpad, much richer** (R52, round 1 of the input request). The page now has five tabs, and each opens
   with a picture (a mouse or touchpad beside a small screen) that acts a change out once and then rests; a Play
   button replays it. Nothing moves while the page is only looked at.
@@ -203,6 +239,20 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   back to the default.
 
 ### Fixed
+- **Whole-shell bug audit** (R53), each with a test:
+  - **Display**: a change that asks "Keep these settings?" is stored only after **Keep**; Revert or the time running
+    out no longer leaves it in the saved file. Your own `monitors.lua` lines are read again after a reload.
+  - **Keyboard options**: reading Hyprland's `kb_options` copes with an empty answer and gives up after a timeout
+    instead of waiting forever.
+  - **Settings profiles and backups** no longer copy the profile list into themselves and refuse a file that is too
+    large; settings are not written while a blocking error is shown.
+  - **Brightness** follows changes made outside DynoShell through udev events instead of reading only on open.
+  - **System actions and night light**: a program that cannot start (for example a missing `hyprsunset`) is now
+    reported instead of leaving the button waiting.
+  - **Power**: the battery pill and its module wait for UPower to be ready and for a battery to exist.
+  - **Weather** gives up after a timeout; the **waveform** follows low-resource mode; the **media card** tint, the
+    **workspace** labels with emoji, the **level sliders'** mouse wheel, **Calendar > Today** and the **cover art**
+    size were corrected.
 - **CI icon tint test** (R50): the GitHub runner now installs the X11 libraries (`libxcb-cursor0` and related)
   that Qt needs to open a window under Xvfb, so the icon tint pixel test runs there instead of failing to start.
 - **Workspace switch number** (R50): the number now sits exactly in the middle of the circle at any display scale

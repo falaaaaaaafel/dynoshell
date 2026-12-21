@@ -82,6 +82,17 @@ Item {
     // True when an option was removed and Hyprland must reload to forget it.
     property bool reloadPending: false
 
+    // The accent colour ("#RRGGBB") for the focused window's border, and the
+    // folder with the colour-filter shaders (Settings > Windows, Accessibility).
+    property string accentColour: ""
+    property string shaderDirectory: ""
+
+    // A new accent colour repaints the border when the accent border is on.
+    onAccentColourChanged: {
+        if (root.values.borderAccent === true)
+            root.scheduleApply()
+    }
+
     // "" normally; "reloading" while Hyprland reloads and "reading" while the
     // values are read again afterwards. After a reload what Hyprland holds is
     // the person's own config again, so the Lua is built only from that.
@@ -136,6 +147,21 @@ Item {
 
         root.optionsEdited(InputSettings.serialize(next))
         root.reloadPending = true
+        root.scheduleApply()
+
+        return true
+    }
+
+    // Settings > Windows: the whole list of window rules at once. A rule
+    // that changed or went away only leaves Hyprland after a reload.
+    function setWindowRules(rules) {
+        const next = InputSettings.withRules(root.values, rules)
+
+        if (InputSettings.serialize(next) === InputSettings.serialize(root.values))
+            return false
+
+        root.reloadPending = true
+        root.optionsEdited(InputSettings.serialize(next))
         root.scheduleApply()
 
         return true
@@ -198,18 +224,22 @@ Item {
         onTriggered: root.applyNow()
     }
 
+    // Hyprland's own `kb_options`, or null while they have not been read: a
+    // Caps Lock or layout-switch choice is then left out, never written over
+    // options from the person's own config (R53).
     function currentKbOptions() {
         const value = root.hyprValues["input:kb_options"]
 
-        return typeof value === "string" ? value : ""
+        return typeof value === "string" ? value : null
     }
 
     function applyNow() {
         if (!root.ready || root.configDirectory === "")
             return
 
-        if (root.step !== null) {
-            // Something is running: try again when it is done.
+        if (root.step !== null || (reader.running && root.currentKbOptions() === null)) {
+            // Something is running, or Hyprland's own kb_options are still
+            // being read for the first time: try again when it is done.
             applyTimer.restart()
             return
         }
@@ -262,7 +292,13 @@ Item {
         const devices = InputSettings.deviceLua(root.values)
         const steps = []
 
-        luaFile.setText(InputSettings.fileText(root.values, kb, root.ipcPrefix))
+        const extras = { accent: root.accentColour, shaderDir: root.shaderDirectory }
+        const windowLines = InputSettings.borderLua(root.values, root.accentColour)
+            .concat(InputSettings.animationLua(root.values))
+            .concat(InputSettings.rulesLua(root.values))
+            .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
+
+        luaFile.setText(InputSettings.fileText(root.values, kb, root.ipcPrefix, extras))
 
         if (lua !== "")
             steps.push({ command: ["hyprctl", "eval", lua], label: "eval" })
@@ -272,6 +308,10 @@ Item {
 
         for (const text of InputSettings.gestureEvals(root.values, root.ipcPrefix))
             steps.push({ command: ["hyprctl", "eval", text], label: "gesture" })
+
+        // Border colour, animations, window rules and the colour filter.
+        if (windowLines.length > 0)
+            steps.push({ command: ["hyprctl", "eval", windowLines.join("\n")], label: "windows" })
 
         let cursor = InputSettings.cursorChoice(root.values, root.sessionCursorTheme, root.sessionCursorSize)
 
@@ -431,6 +471,21 @@ Item {
         ].concat(root.optionNames)
 
         reader.running = true
+        readerTimeout.restart()
+    }
+
+    // A read that never answers is stopped, so an apply waiting for it
+    // (applyNow) goes on; its output is then ignored (non-zero exit).
+    Timer {
+        id: readerTimeout
+
+        interval: root.commandTimeoutMs
+        repeat: false
+
+        onTriggered: {
+            if (reader.running && root.phase !== "reading")
+                reader.running = false
+        }
     }
 
     Process {
@@ -446,7 +501,10 @@ Item {
                 return
             }
 
-            root.hyprValues = InputSettings.parseSnapshot(readerOutput.text, root.optionNames)
+            // A read that was stopped (the watchdog) or failed leaves the
+            // values as they were rather than storing a partial snapshot.
+            if (exitCode === 0)
+                root.hyprValues = InputSettings.parseSnapshot(readerOutput.text, root.optionNames)
 
             if (root.phase === "reading") {
                 watchdog.stop()
@@ -495,6 +553,15 @@ Item {
     // The theme and size the cursor has now (chosen, else the session's).
     readonly property var cursorNow:
         InputSettings.cursorNow(root.values, root.sessionCursorTheme, root.sessionCursorSize)
+
+    // "Zoom the screen" (Settings > Accessibility, R53): zooms in around the
+    // cursor to the chosen level, or back out.
+    function toggleZoom() {
+        if (!root.ready)
+            return false
+
+        return root.setOption("zoomFactor", InputSettings.zoomToggleTarget(root.values, root.effective))
+    }
 
     // True while "Find my cursor" shows the big cursor.
     property bool findingCursor: false

@@ -285,8 +285,11 @@ function profileNames(text) {
     })
 }
 
-// Profiles hold appearance and layout, not machine-specific or personal values.
-var PROFILE_EXCLUDED = ["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "inputOptionsJson", "displaySettingsJson", "wallpaperPerMonitorJson"]
+// Profiles hold appearance and layout, not machine-specific or personal values,
+// and never the safety settings (screen lock, idle and power): applying a
+// "look" profile must not turn the lock screen off (R53).
+var PROFILE_EXCLUDED = ["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "inputOptionsJson", "displaySettingsJson", "wallpaperPerMonitorJson",
+    "lockScreenEnabled", "lockBeforeSleep", "idleLockMinutes", "idleScreensOffMinutes", "idleSleepMinutes", "idleSleepOnBatteryOnly", "powerSaverOnBattery", "powerSaverBelow"]
 
 function profileValues(values, schema) {
     var out = {}
@@ -312,7 +315,23 @@ function saveProfile(text, name, values, schema) {
 
     profiles[trimmed] = { schemaVersion: SCHEMA_VERSION, values: profileValues(values, schema) }
 
-    return { ok: true, error: "", text: JSON.stringify(profiles) }
+    var out = JSON.stringify(profiles)
+    var limit = profilesLimit(schema)
+
+    // Over the stored limit the whole profiles text would be thrown away as
+    // invalid on the next load: refuse instead and keep the existing ones.
+    if (limit > 0 && out.length > limit)
+        return { ok: false, error: "There is no room for another profile. Delete one first.", text: String(text || "{}") }
+
+    return { ok: true, error: "", text: out }
+}
+
+function profilesLimit(schema) {
+    for (var i = 0; i < schema.length; ++i)
+        if (schema[i].k === "profilesJson" && schema[i].maxLength !== undefined)
+            return schema[i].maxLength
+
+    return 0
 }
 
 function deleteProfile(text, name) {
@@ -338,6 +357,9 @@ function profileForApply(text, name, schema, migrations) {
 
     var migrated = migrate(entry.values, entry.version, migrations)
     var checked = validate(schema, migrated.values)
+
+    // A profile saved before a key was excluded still never applies it.
+    PROFILE_EXCLUDED.forEach(function (key) { delete checked.values[key] })
 
     return { ok: true, error: "", values: checked.values, problems: checked.problems }
 }

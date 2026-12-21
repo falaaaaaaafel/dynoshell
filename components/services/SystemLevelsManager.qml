@@ -11,8 +11,9 @@ import "../data/SystemLevels.js" as SystemLevels
 // While `monitoring` is true, changes made elsewhere are noticed without
 // polling the volume: `pactl subscribe` reports sink events and the volume is
 // re-read once per burst of events. If pactl is missing or keeps failing, the
-// volume falls back to the slow timer. Brightness has no event source that
-// works for every driver, so it is re-read on a slow timer (only while
+// volume falls back to the slow timer. The panel brightness is re-read when
+// the kernel reports a backlight change (`udevadm monitor`, R53); only when
+// that is not available is it re-read on the slow timer (only while
 // monitoring and only if a backlight answered). Slider drags are coalesced: at
 // most one set command runs at a time and only the newest requested value is
 // applied after it finishes. Each feature is "available" only after its tool
@@ -97,10 +98,11 @@ QtObject {
         }
     }
 
-    // What the slow timer re-reads: brightness if a backlight answered, and
-    // volume only while no event source is delivering changes.
+    // What the slow timer re-reads: brightness if a backlight answered and no
+    // backlight events arrive, and volume only while no event source is
+    // delivering changes.
     function pollTick() {
-        if (root.internalBrightnessAvailable)
+        if (root.internalBrightnessAvailable && !root.backlightLive)
             root.refreshBrightness()
 
         if (!root.volumeAvailable || !root.pactlLive)
@@ -238,6 +240,9 @@ QtObject {
     // =================================
 
     readonly property var volumeQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
 
         stderr: StdioCollector {
@@ -269,6 +274,9 @@ QtObject {
     }
 
     readonly property var volumeSet: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         onExited: Qt.callLater(() => {
             root.flushVolume()
             root.refresh()
@@ -276,12 +284,18 @@ QtObject {
     }
 
     readonly property var muteToggle: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
 
         onExited: Qt.callLater(root.refresh)
     }
 
     readonly property var brightnessQuery: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: SystemLevels.BRIGHTNESS_QUERY_COMMAND
 
         stdout: StdioCollector {
@@ -297,6 +311,9 @@ QtObject {
     }
 
     readonly property var brightnessSet: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         onExited: Qt.callLater(() => {
             root.flushBrightness()
             root.refresh()
@@ -304,6 +321,9 @@ QtObject {
     }
 
     readonly property var ddcDetect: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: SystemLevels.DDC_DETECT_COMMAND
 
         stdout: StdioCollector {
@@ -319,6 +339,9 @@ QtObject {
     }
 
     readonly property var ddcGet: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         property var display: null
 
         stdout: StdioCollector {
@@ -341,12 +364,18 @@ QtObject {
 
     // Writing to a monitor takes a while; later drags are coalesced.
     readonly property var ddcSet: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         onExited: Qt.callLater(root.flushBrightness)
     }
 
     // Volume events. One read follows a burst of events (a slider drag in
     // another app emits dozens).
     readonly property var volumeEvents: Process {
+        // pactl translates its output; the parsers read the English text.
+        environment: ({ LC_ALL: "C" })
+
         command: SystemLevels.PACTL_SUBSCRIBE_COMMAND
         running: root.monitoring && root.volumeAvailable && !root.pactlAbandoned && !pactlRestart.running
 
@@ -385,11 +414,58 @@ QtObject {
         repeat: false
     }
 
+    // Backlight events: one read per burst of changes (a held brightness key
+    // sends many). If udevadm is missing or stops, the slow timer reads the
+    // brightness instead until monitoring starts again.
+    property bool backlightLive: false
+    property bool backlightAbandoned: false
+
+    function backlightStopped() {
+        root.backlightLive = false
+
+        if (root.monitoring)
+            root.backlightAbandoned = true
+    }
+
+    readonly property var backlightEvents: Process {
+        // The event lines are read as English text (as for every tool here).
+        environment: ({ LC_ALL: "C" })
+
+        command: SystemLevels.BACKLIGHT_EVENTS_COMMAND
+        running: root.monitoring && root.internalBrightnessAvailable && !root.backlightAbandoned
+
+        stdout: SplitParser {
+            onRead: data => {
+                if (SystemLevels.isBacklightEvent(data))
+                    backlightEventDebounce.restart()
+            }
+        }
+
+        onRunningChanged: {
+            if (running)
+                root.backlightLive = true
+            else if (root.backlightLive)
+                root.backlightStopped()
+        }
+
+        onExited: {
+            if (root.backlightLive)
+                root.backlightStopped()
+        }
+    }
+
+    readonly property var backlightEventDebounce: Timer {
+        interval: 120
+        repeat: false
+
+        onTriggered: root.refreshBrightness()
+    }
+
     readonly property var pollTimer: Timer {
         interval: root.pollInterval
         repeat: true
         running: root.monitoring
-            && (root.internalBrightnessAvailable || !root.volumeAvailable || !root.pactlLive)
+            && ((root.internalBrightnessAvailable && !root.backlightLive) || !root.volumeAvailable || !root.pactlLive)
 
         onTriggered: root.pollTick()
     }
@@ -400,8 +476,9 @@ QtObject {
             return
         }
 
-        // A new monitoring session gives pactl a fresh chance.
+        // A new monitoring session gives pactl and udevadm a fresh chance.
         root.pactlFailures = 0
+        root.backlightAbandoned = false
         root.refresh()
         root.detectExternalDisplays(Date.now() - root.lastDdcDetect > 60000)
     }

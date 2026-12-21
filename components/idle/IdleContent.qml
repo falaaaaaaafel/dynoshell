@@ -12,7 +12,7 @@ Item {
     // Mini media player: the cover sits on the left end of the surface, part
     // of this scaled content, so the hovered surface shows the idle layout,
     // scaled. The waveform has its own pill right of the Island
-    // (WaveformPill).
+    // (WaveformPill); no space is kept for it here.
     property bool mediaVisible: false
     property bool mediaPlaying: false
     property url mediaArtUrl: ""
@@ -30,6 +30,7 @@ Item {
     // Exposed for layout tests (where do the header and the date really sit).
     readonly property alias headerItem: contentRow
     readonly property alias dateItem: dateContent
+    readonly property alias coverItem: idleCover
     readonly property alias clockItem: clockItem
     readonly property alias powerIndicator: powerIndicator
     readonly property alias microphoneDot: microphoneDot
@@ -50,9 +51,7 @@ Item {
     readonly property var cover:
         root.settings.mediaCover(progress, decor.art, decor.padding)
 
-    // Space reserved on EACH side for the cover (0 without media). The right
-    // side mirrors the left, so the clock and the date stay centred on the
-    // surface instead of drifting away from the cover.
+    // Space reserved on the left for the cover (0 without media).
     function sideAt(p) {
         if (!mediaVisible)
             return 0
@@ -60,6 +59,22 @@ Item {
         const c = root.settings.mediaCover(p, decor.art, decor.padding)
 
         return c.edge + c.art + root.settings.itemSpacing
+    }
+
+    // Right of the clock with media: the surface's normal side padding
+    // (the surface adds none of its own while the cover is shown). Divided by
+    // the content scale so it ends up the same size as without media. There
+    // is no mirrored space for a waveform here any more: the waveform has its
+    // own pill (R53).
+    function trailAt(p) {
+        if (!mediaVisible)
+            return 0
+
+        const pad = root.settings.horizontalPadding
+            + (root.settings.hoverHorizontalPadding - root.settings.horizontalPadding) * p
+        const s = 1.0 + (root.settings.effectiveHoverContentScale - 1.0) * p
+
+        return pad / Math.max(s, 0.001)
     }
 
     readonly property real sideWidth: sideAt(progress)
@@ -76,10 +91,10 @@ Item {
     // Includes the cover and the padding around them when media
     // is shown; the surface adds its own side padding only without media.
     readonly property real compactContentWidth:
-        sideAt(0) * 2 + compactTextWidth
+        sideAt(0) + compactTextWidth + trailAt(0)
 
     readonly property real expandedContentWidth:
-        sideAt(1) * 2 + expandedTextWidth
+        sideAt(1) + expandedTextWidth + trailAt(1)
 
     // Text width and content left edge follow the morph progress.
     readonly property real currentTextWidth:
@@ -87,7 +102,7 @@ Item {
         + (expandedTextWidth - compactTextWidth) * progress
 
     readonly property real currentContentWidth:
-        sideWidth * 2 + currentTextWidth
+        sideWidth + currentTextWidth + trailAt(progress)
 
     readonly property real contentLeft:
         (width - currentContentWidth) / 2
@@ -223,16 +238,20 @@ Item {
     // =================================
 
     // ---------------------------------
-    // MEDIA: COVER (LEFT) AND WAVEFORM (RIGHT)
+    // MEDIA: COVER (LEFT)
     // ---------------------------------
 
     CoverArtwork {
+        id: idleCover
+
         settings: root.settings
 
         x: root.contentLeft + root.cover.edge
         anchors.verticalCenter: parent.verticalCenter
 
         diameter: root.cover.art
+        decodeDiameter: Math.max(root.settings.mediaCover(0, root.decor.art, root.decor.padding).art,
+                                 root.settings.mediaCover(1, root.decor.art, root.decor.padding).art)
         source: root.mediaArtUrl
 
         // A circle while idle, a rounded square once the surface is hovered;
@@ -303,8 +322,12 @@ Item {
 
                 settings: root.settings
 
-                onActivated:
-                    root.logoActivated()
+                // Hidden content (a level HUD, a badge) takes no click: the
+                // logo opened the dashboard while it could not be seen (R53).
+                onActivated: {
+                    if (root.opacity > 0.5)
+                        root.logoActivated()
+                }
             }
 
             Clock {

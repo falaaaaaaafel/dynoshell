@@ -39,7 +39,8 @@ Column {
         color: root.settings.popupColors.common.secondaryText
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 10
+        font.pixelSize: root.settings.textSize(10)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -57,7 +58,8 @@ Column {
             : root.settings.popupColors.common.accent
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -113,7 +115,8 @@ Column {
             : root.settings.popupColors.common.accent
 
         font.family: root.settings.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: root.settings.textSize(11)
+        font.weight: root.settings.normalFontWeight
         wrapMode: Text.WordWrap
     }
 
@@ -185,7 +188,8 @@ Column {
                 color: root.settings.popupColors.common.text
 
                 font.family: root.settings.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: root.settings.textSize(12)
+                font.weight: root.settings.normalFontWeight
 
                 elide: Text.ElideRight
             }
@@ -229,7 +233,8 @@ Column {
                     selectionColor: root.settings.popupColors.common.accent
 
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: root.settings.textSize(11)
+                    font.weight: root.settings.normalFontWeight
 
                     // The field shows the stored shortcut unless the user is
                     // typing in it (a focused field that was not typed in still
@@ -333,7 +338,8 @@ Column {
                         color: root.settings.popupColors.common.secondaryText
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.settings.textSize(11)
+                        font.weight: root.settings.normalFontWeight
                     }
 
                     Text {
@@ -349,7 +355,8 @@ Column {
                         color: root.settings.popupColors.common.secondaryText
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: root.settings.textSize(11)
+                        font.weight: root.settings.normalFontWeight
                     }
                 }
             }
