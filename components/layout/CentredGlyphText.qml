@@ -27,8 +27,12 @@ Item {
 
         textFormat: Text.PlainText
 
-        // Baseline origin of the text is (x, y + baselineOffset).
-        x: Math.round(root.width / 2 - (root.inkRect.x + root.inkRect.width / 2))
-        y: Math.round(root.height / 2 - (label.baselineOffset + root.inkRect.y + root.inkRect.height / 2))
+        // Baseline origin of the text is (x, y + baselineOffset). Placed
+        // exactly, not rounded: rounding to whole logical pixels left the
+        // digits up to half a pixel off (more on a 1.25 display scale, where
+        // a logical pixel is not a screen pixel); Qt Quick's own text
+        // renderer draws glyphs cleanly at any position.
+        x: root.width / 2 - (root.inkRect.x + root.inkRect.width / 2)
+        y: root.height / 2 - (label.baselineOffset + root.inkRect.y + root.inkRect.height / 2)
     }
 }

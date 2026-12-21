@@ -71,6 +71,29 @@ check(() => assert.equal(m.nextPath(['/a', '/b', '/c'], '/b'), '/c'));
 check(() => assert.equal(m.nextPath(['/a', '/b', '/c'], '/c'), '/a'));
 check(() => assert.equal(m.nextPath(['/a', '/b'], '/zzz'), '/a'));
 check(() => assert.equal(m.nextPath([], '/a'), ''));
+check(() => assert.equal(m.shufflePath([], '/a', 0.5), ''));
+check(() => assert.equal(m.shufflePath(['/a'], '/a', 0.7), '/a', 'one picture: that one'));
+check(() => assert.equal(m.shufflePath(['/a', '/b', '/c'], '/zzz', 0), '/a', 'unknown current: any'));
+check(() => assert.equal(m.shufflePath(['/a', '/b', '/c'], '/zzz', 0.99), '/c'));
+check(() => assert.equal(m.shufflePath(['/a', '/b', '/c'], '/a', 0), '/b', 'never the current one'));
+check(() => assert.equal(m.shufflePath(['/a', '/b', '/c'], '/a', 0.99), '/c'));
+check(() => assert.equal(m.shufflePath(['/a', '/b', '/c'], '/b', 0), '/a'));
+check(() => assert.equal(m.shufflePath(['/a', '/b', '/c'], '/b', 0.6), '/c'));
+check(() => assert.equal(m.shufflePath(['/a', '/b', '/c'], '/c', 0.99), '/b'));
+check(() => assert.equal(m.shufflePath(['/a', '/b'], '/a', 1), '/b', 'random is clamped below 1'));
+check(() => assert.equal(m.shufflePath(['/a', '/b'], '/b', 'x'), '/a', 'a bad random counts as 0'));
+check(() => {
+    // Every other picture is reachable, the current one never is.
+    const list = ['/a', '/b', '/c', '/d', '/e'];
+    const seen = new Set();
+    for (let k = 0; k < 100; ++k) seen.add(m.shufflePath(list, '/c', k / 100));
+    assert.deepEqual([...seen].sort(), ['/a', '/b', '/d', '/e']);
+});
+check(() => assert.equal(m.slideshowRuns(true, 3, false, true), true));
+check(() => assert.equal(m.slideshowRuns(true, 3, true, true), false, 'paused on battery'));
+check(() => assert.equal(m.slideshowRuns(true, 3, true, false), true, 'on mains power it runs'));
+check(() => assert.equal(m.slideshowRuns(true, 1, false, false), false, 'one picture: nothing to change'));
+check(() => assert.equal(m.slideshowRuns(false, 5, false, false), false));
 
 // per screen
 check(() => assert.deepEqual(plain(m.parsePerScreen('{"DP-1":"/w/a.png","bad name":"/w/b.png","HDMI-A-1":"rel.png","eDP-1":"/w/c.jpg"}')), { 'DP-1': '/w/a.png', 'eDP-1': '/w/c.jpg' }));

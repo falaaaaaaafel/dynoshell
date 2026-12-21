@@ -30,8 +30,9 @@ Item {
     readonly property int itemCount:
         trayItems.length
 
+    // Turned off in Settings > Island counts as having nothing to show.
     readonly property bool hasItems:
-        itemCount > 0
+        itemCount > 0 && settings.systemTrayEnabled
 
     readonly property bool expandable:
         itemCount > settings.systemTrayMaxVisibleItems

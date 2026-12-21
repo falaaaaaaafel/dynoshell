@@ -93,6 +93,34 @@ Item {
                 && !mgr.slideshow.running && mgr.pathFor("eDP-1").endsWith("a-blue.png"),
                 [own, common, timerOn, slide].join(",")) } },
 
+        { label: "... shuffle and pause on battery", check: () => {
+            mgr.slideshowMinutes = 5
+            mgr.shuffle = true
+            const seen = {}
+            mgr.slideshowPath = stage.dir + "/a-blue.png"
+            for (let k = 0; k < 40; ++k) {
+                const before = mgr.slideshowPath
+                mgr.nextPicture()
+                if (mgr.slideshowPath === before)
+                    seen.repeat = true
+                seen[mgr.slideshowPath.split("/").pop()] = true
+            }
+            mgr.shuffle = false
+            const runsOnMains = mgr.slideshow.running
+            mgr.runningOnBattery = true
+            const runsOnBatteryNotPaused = mgr.slideshow.running
+            mgr.pauseOnBattery = true
+            const pausedOnBattery = !mgr.slideshow.running
+            mgr.runningOnBattery = false
+            const backOnMains = mgr.slideshow.running
+            mgr.pauseOnBattery = false
+            mgr.slideshowMinutes = 0
+            stage.check("shuffle never shows the same picture twice in a row and reaches every picture; "
+                + "'pause on battery' stops the timer only while on battery",
+                !seen.repeat && seen["a-blue.png"] && seen["b-red.png"] && seen["c-green.png"]
+                && runsOnMains && runsOnBatteryNotPaused && pausedOnBattery && backOnMains,
+                JSON.stringify(seen) + "," + [runsOnMains, runsOnBatteryNotPaused, pausedOnBattery, backOnMains].join(",")) } },
+
         { label: "no folder set: the usual one is found by itself", run: () => {
             stage.mark = FakeSystem.log.length
             mgr.home = "/home/me"

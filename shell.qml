@@ -173,6 +173,18 @@ PanelWindow {
         }
 
         // =================================
+        // WAVEFORM PILL INPUT
+        // =================================
+
+        Region {
+            id: waveformMaskRegion
+
+            item: island.waveformPillShown ? island.waveformPillItem : null
+
+            intersection: Intersection.Combine
+        }
+
+        // =================================
         // TRAY MENU INPUT
         // =================================
 
@@ -527,6 +539,22 @@ PanelWindow {
             property bool keyboardLayoutPerWindow: false
             property string keyboardIndicatorStyle: "both"
             property bool idleMediaMiniEnabled: true
+            property bool waveformPillEnabled: true
+            property bool workspacePillEnabled: true
+            property bool workspaceBadgeEnabled: true
+            property bool systemTrayEnabled: true
+            property bool privacyDotsEnabled: true
+            property bool chargeIndicatorEnabled: true
+            property string interfaceFont: ""
+            property bool surfaceOutlineEnabled: false
+            property real surfaceOutlineWidth: 1
+            property int moduleCloseDelay: 450
+            property int popupGap: 12
+            property int notificationsPopupWidth: 400
+            property int calendarPopupWidth: 360
+            property int weatherPopupWidth: 360
+            property bool wallpaperShuffle: false
+            property bool wallpaperPauseOnBattery: false
             property int idleMediaArtPadding: 3
             property bool mediaAccentEnabled: true
         }
@@ -607,6 +635,9 @@ PanelWindow {
         path: userPreferences.wallpaperPath
         folder: userPreferences.wallpaperFolder
         slideshowMinutes: userPreferences.wallpaperSlideshowMinutes
+        shuffle: userPreferences.wallpaperShuffle
+        pauseOnBattery: userPreferences.wallpaperPauseOnBattery
+        runningOnBattery: powerBackend.runningOnBattery
         perScreenText: userPreferences.wallpaperPerMonitorJson
         browsing: panel.settingsWindowOpen && settingsWindow.wallpaperWanted
     }
@@ -915,6 +946,7 @@ PanelWindow {
             moduleHoverMaskRegion.changed()
             systemTrayMaskRegion.changed()
             workspaceMaskRegion.changed()
+            waveformMaskRegion.changed()
             notificationCentreMaskRegion.changed()
         }
 
@@ -924,6 +956,7 @@ PanelWindow {
             moduleHoverMaskRegion.changed()
             systemTrayMaskRegion.changed()
             workspaceMaskRegion.changed()
+            waveformMaskRegion.changed()
             notificationCentreMaskRegion.changed()
         }
 
@@ -933,6 +966,7 @@ PanelWindow {
                 notificationCentreMaskRegion.changed()
                 systemTrayMaskRegion.changed()
                 workspaceMaskRegion.changed()
+                waveformMaskRegion.changed()
             })
         }
 
@@ -950,6 +984,14 @@ PanelWindow {
             })
         }
 
+        // The waveform pill appears or goes; the notification pill moves with it.
+        function onWaveformPillShownChanged() {
+            Qt.callLater(() => {
+                waveformMaskRegion.changed()
+                notificationCentreMaskRegion.changed()
+            })
+        }
+
         // Interaction ownership changes.
         function onModuleOpenChanged() {
             Qt.callLater(() => {
@@ -957,6 +999,7 @@ PanelWindow {
                 moduleHoverMaskRegion.changed()
                 systemTrayMaskRegion.changed()
                 workspaceMaskRegion.changed()
+                waveformMaskRegion.changed()
                 notificationCentreMaskRegion.changed()
                 bannerMaskRegion.changed()
             })
@@ -968,6 +1011,7 @@ PanelWindow {
                 notificationCentreMaskRegion.changed()
                 systemTrayMaskRegion.changed()
                 workspaceMaskRegion.changed()
+                waveformMaskRegion.changed()
                 bannerMaskRegion.changed()
             })
         }
@@ -1226,7 +1270,8 @@ PanelWindow {
             }
 
             // The Island and the bubbles beside it, as the desktop copy shows them.
-            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem]
+            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem,
+                           island.waveformPillItem]
                 .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
                 .map(item => {
                     const corner = item.mapToItem(null, 0, 0)

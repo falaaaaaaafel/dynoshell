@@ -6,6 +6,7 @@ import "animations"
 import "island"
 import "tray"
 import "notifications"
+import "media"
 import "theme"
 import "data/TrayMenu.js" as TrayMenuLogic
 
@@ -47,11 +48,27 @@ Item {
     signal workspaceRequested(int workspaceId)
 
     readonly property bool workspaceBadgeShown:
-        workspaceBadge !== "" && !moduleOpen && !bannerShown
+        settings.workspaceBadgeEnabled && workspaceBadge !== "" && !moduleOpen && !bannerShown
 
     // The circle is as tall as the resting island (not the hovered one).
     readonly property real workspaceBadgeSize:
         Math.round(settings.pillHeight)
+
+    // One digit sits in a circle; two or more in a capsule as tall as the
+    // circle, with the same air left and right as a single digit has.
+    TextMetrics {
+        id: badgeMetrics
+        font.family: root.settings.fontFamily
+        font.pixelSize: Math.round(root.settings.pillHeight * 0.5)
+        font.weight: Font.DemiBold
+        text: root.workspaceBadge
+    }
+
+    readonly property real workspaceBadgeWidth:
+        workspaceBadge.length <= 1
+        ? workspaceBadgeSize
+        : Math.max(workspaceBadgeSize,
+            Math.round(badgeMetrics.tightBoundingRect.width + workspaceBadgeSize * 0.7))
 
     // "hud" while a level change is shown, otherwise "".
     readonly property string idleTransientMode:
@@ -130,6 +147,10 @@ Item {
     // The workspace pill left of the resting island.
     readonly property alias workspacePillItem: workspacePill
     readonly property bool workspacePillShown: workspacePill.enabled
+
+    // The waveform pill right of the resting island.
+    readonly property alias waveformPillItem: waveformPill
+    readonly property bool waveformPillShown: waveformPill.enabled
 
     readonly property bool notificationCentreHasNotifications:
         notificationCentrePill.hasNotifications
@@ -261,7 +282,7 @@ Item {
         bannerShown
         ? settings.notificationBannerWidth
         : workspaceBadgeShown
-        ? workspaceBadgeSize
+        ? workspaceBadgeWidth
         : idleTransientMode === "hud"
         ? Math.max(settings.idleHudWidth, idle.compactWidth)
         : idleHovered
@@ -885,9 +906,9 @@ Item {
         surfaceHeight: morphController.surfaceHeight
         surfaceWidth: morphController.surfaceWidth
         liveState: root.idleTransient
-        chargeMode: root.powerManager ? root.powerManager.chargeMode : ""
-        microphoneInUse: root.microphoneInUse
-        screenRecording: root.screenRecording
+        chargeMode: root.powerManager && root.settings.chargeIndicatorEnabled ? root.powerManager.chargeMode : ""
+        microphoneInUse: root.settings.privacyDotsEnabled && root.microphoneInUse
+        screenRecording: root.settings.privacyDotsEnabled && root.screenRecording
         badgeText: root.workspaceBadgeShown ? root.workspaceBadge : ""
         contentHidden: root.bannerShown || banner.visible
 
@@ -907,9 +928,12 @@ Item {
                     )
                     : 0
 
-                // Keep Idle hover separate from Notification Pill.
+                // Keep Idle hover separate from the pill on its right (the
+                // waveform, or else the notifications).
                 hoverRightInset:
-                    notificationCentrePill.hasNotifications
+                    waveformPill.enabled
+                    ? Math.max(0, idle.x + idle.width - waveformPill.x)
+                    : notificationCentrePill.hasNotifications
                     && notificationCentrePill.enabled
                     ? Math.max(
                         0,
@@ -922,6 +946,7 @@ Item {
         tapBlocked: systemTrayPill.pointerHovered
             || notificationCentrePill.pointerHovered
             || workspacePill.pointerHovered
+            || waveformPill.pointerHovered
 
         // Exact transparent container geometry.
         width: root.idleHitWidth
@@ -960,7 +985,7 @@ Item {
         systemTrayReady: root.systemTrayReady
 
         items: root.workspaceItems
-        shown: root.workspacesShown
+        shown: root.settings.workspacePillEnabled && root.workspacesShown
 
         // Directly left of Idle; the System Tray goes left of it.
         x: surface.x - root.settings.systemTrayGap - width
@@ -1017,6 +1042,28 @@ Item {
     }
 
     // =================================
+    // WAVEFORM PILL
+    // =================================
+
+    WaveformPill {
+        id: waveformPill
+
+        settings: root.settings
+        moduleOpen: root.moduleOpen
+        systemTrayReady: root.systemTrayReady
+
+        mediaVisible: root.settings.waveformPillEnabled
+            && !!root.idleTransient && root.idleTransient.mediaVisible
+        mediaPlaying: !!root.idleTransient && root.idleTransient.mediaPlaying
+
+        // Directly right of Idle; the notification pill goes right of it.
+        x: surface.x + surface.width + root.settings.notificationCentreGap
+        y: surface.y
+
+        onActivated: root.moduleRequested("control-centre")
+    }
+
+    // =================================
     // NOTIFICATION CENTRE PILL
     // =================================
 
@@ -1029,10 +1076,12 @@ Item {
         moduleOpen: root.moduleOpen
         systemTrayReady: root.systemTrayReady
 
-        // Separate pill on the right of Idle.
+        // Separate pill on the right of Idle, right of the waveform pill
+        // when that is shown.
         x:
-            surface.x
-            + surface.width
+            (waveformPill.enabled
+                ? waveformPill.x + waveformPill.width
+                : surface.x + surface.width)
             + root.settings.notificationCentreGap
 
         // Align with the top edge of Idle.
@@ -1100,8 +1149,8 @@ Item {
             mediaPlaying: root.idleTransient ? root.idleTransient.mediaPlaying : false
             mediaArtUrl: root.idleTransient ? root.idleTransient.mediaArtUrl : ""
 
-            microphoneInUse: root.microphoneInUse
-            screenRecording: root.screenRecording
+            microphoneInUse: root.settings.privacyDotsEnabled && root.microphoneInUse
+            screenRecording: root.settings.privacyDotsEnabled && root.screenRecording
 
             workspaceItems: root.workspaceItems
             workspacesShown: root.workspacesShown

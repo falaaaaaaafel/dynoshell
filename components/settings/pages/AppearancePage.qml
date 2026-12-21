@@ -348,6 +348,37 @@ Column {
             onValueEdited: next => root.preferences.darkSurfaceStyle = next
         }
 
+        SettingsToggle {
+            settings: root.settings
+
+            title: "Outline around surfaces"
+            icon: "shadow"
+            description: "A thin line around the Island and its pills. It keeps them apart from a dark wallpaper or a black screen edge."
+
+            value: root.preferences.surfaceOutlineEnabled
+
+            onValueEdited: value =>
+                root.preferences.surfaceOutlineEnabled = value
+        }
+
+        SettingsSlider {
+            settings: root.settings
+
+            enabled: root.preferences.surfaceOutlineEnabled
+
+            title: "Outline width"
+            icon: "size"
+            value: root.preferences.surfaceOutlineWidth
+            minimum: 0.5
+            maximum: 2
+            stepSize: 0.5
+            decimals: 1
+            unit: " px"
+
+            onValueEdited: value =>
+                root.preferences.surfaceOutlineWidth = value
+        }
+
         SettingsSection {
             settings: root.settings
             heading: "Media colours"
@@ -391,6 +422,83 @@ Column {
             value: OsLogoCatalog.canonicalId(root.preferences.osLogoId)
 
             onValueEdited: next => root.preferences.osLogoId = next
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "Text"
+            icon: "text"
+        }
+
+        // Every installed family once, without hidden (dot) names; the list
+        // is read when the page is built, not kept up to date.
+        SettingsDropdown {
+            id: fontDropdown
+
+            settings: root.settings
+
+            title: "Interface font"
+            description: "The font of the Island, its popups and this window. Type a few letters to jump in the list."
+            icon: "text"
+
+            maxListHeight: 340
+
+            readonly property var families: {
+                const seen = {}
+                return Qt.fontFamilies().filter(name => {
+                    if (name === "" || name[0] === "." || seen[name])
+                        return false
+                    seen[name] = true
+                    return true
+                })
+            }
+
+            options: [{ value: "", label: "System default" }]
+                .concat(fontDropdown.families.map(name => ({ value: name, label: name })))
+            value: root.preferences.interfaceFont
+
+            onValueEdited: next => root.preferences.interfaceFont = next
+        }
+
+        // A sample in the chosen font, as the Island would show it.
+        Rectangle {
+            readonly property bool boxedByItself: true
+
+            width: parent ? parent.width : 400
+            height: sample.implicitHeight + 28
+            radius: 16
+            color: root.settings.popupColors.common.surfaceContainer
+            border.width: 1
+            border.color: root.settings.popupColors.common.outlineVariant
+
+            Column {
+                id: sample
+
+                x: 18
+                y: 14
+                width: parent.width - 36
+                spacing: 4
+
+                Text {
+                    textFormat: Text.PlainText
+                    text: "12.59  Sun 21 Dec"
+                    color: root.settings.popupColors.common.text
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 22
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: "The quick brown fox jumps over the lazy dog. 0123456789"
+                    elide: Text.ElideRight
+                    color: root.settings.popupColors.common.secondaryText
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 13
+                }
+            }
         }
     }
 }

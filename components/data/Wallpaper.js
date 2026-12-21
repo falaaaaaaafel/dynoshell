@@ -207,6 +207,29 @@ function nextPath(list, current) {
     return list[(i + 1) % list.length]
 }
 
+// A random picture for the shuffled slideshow, never the current one when
+// there is another. `random` is a number in [0, 1) (Math.random() in the
+// shell; fixed in tests).
+function shufflePath(list, current, random) {
+    if (!list || list.length === 0)
+        return ""
+
+    var r = Math.max(0, Math.min(0.999999, Number(random) || 0))
+    var i = list.indexOf(current)
+    if (i < 0 || list.length === 1)
+        return list[Math.floor(r * list.length)]
+
+    // Pick among the others: skip over the current one.
+    var j = Math.floor(r * (list.length - 1))
+    return list[j >= i ? j + 1 : j]
+}
+
+// Whether the slideshow timer may run: on, more than one picture, and not
+// paused for running on battery.
+function slideshowRuns(on, count, pauseOnBattery, onBattery) {
+    return !!on && count > 1 && !(pauseOnBattery && onBattery)
+}
+
 function safeScreen(name) {
     return typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$/.test(name)
 }

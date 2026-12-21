@@ -19,6 +19,9 @@ QtObject {
     property string path: ""
     property string folder: ""
     property int slideshowMinutes: 0
+    property bool shuffle: false
+    property bool pauseOnBattery: false
+    property bool runningOnBattery: false
     property string perScreenText: "{}"
 
     // True while Settings > Wallpaper is open.
@@ -98,7 +101,10 @@ QtObject {
     function nextPicture() {
         if (root.images.length === 0)
             return
-        root.slideshowPath = Wallpaper.nextPath(root.images, root.slideshowPath || root.path)
+        const current = root.slideshowPath || root.path
+        root.slideshowPath = root.shuffle
+            ? Wallpaper.shufflePath(root.images, current, Math.random())
+            : Wallpaper.nextPath(root.images, current)
     }
 
     onBrowsingChanged: if (root.browsing) { root.list(); root.lookForOthers(); if (root.folder === "" && !root.guessed) root.guessFolder() }
@@ -162,11 +168,11 @@ QtObject {
         onExited: (exitCode, exitStatus) => root.lookForOthers()
     }
 
-    // Runs only while the slideshow is on.
+    // Runs only while the slideshow is on (and, if asked, not on battery).
     readonly property var slideshow: Timer {
         interval: Math.max(1, root.slideshowMinutes) * 60000
         repeat: true
-        running: root.slideshowOn && root.images.length > 1
+        running: Wallpaper.slideshowRuns(root.slideshowOn, root.images.length, root.pauseOnBattery, root.runningOnBattery)
         onTriggered: root.nextPicture()
     }
 }

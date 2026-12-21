@@ -284,12 +284,42 @@ Column {
 
             title: "Change the picture"
             icon: "timer"
-            description: "A slideshow of the folder's pictures, in name order."
+            description: "A slideshow of the folder's pictures, in name order or shuffled."
 
             options: Wallpaper.SLIDESHOW_OPTIONS
             value: root.usable ? String(root.preferences.wallpaperSlideshowMinutes) : "0"
 
             onValueEdited: next => root.preferences.wallpaperSlideshowMinutes = Number(next)
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            visible: root.usable
+            enabled: root.preferences.wallpaperSlideshowMinutes > 0
+
+            title: "Shuffle"
+            icon: "repeat"
+            description: "Pick the next picture at random instead of in name order, never the same one twice in a row."
+
+            value: root.preferences.wallpaperShuffle
+
+            onValueEdited: value =>
+                root.preferences.wallpaperShuffle = value
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            visible: root.usable
+            enabled: root.preferences.wallpaperSlideshowMinutes > 0
+
+            title: "Pause on battery"
+            icon: "battery"
+            description: "Keep the current picture while running on battery; the slideshow goes on when the charger is plugged in."
+
+            value: root.preferences.wallpaperPauseOnBattery
+
+            onValueEdited: value =>
+                root.preferences.wallpaperPauseOnBattery = value
         }
 
         Text {

@@ -9,9 +9,10 @@ Item {
     required property var timeSource
     required property real surfaceProgress
 
-    // Mini media player: the cover sits on the left end and the waveform on
-    // the right end of the same surface. Both are part of this scaled content,
-    // so the hovered surface shows the idle layout, scaled.
+    // Mini media player: the cover sits on the left end of the surface, part
+    // of this scaled content, so the hovered surface shows the idle layout,
+    // scaled. The waveform has its own pill right of the Island
+    // (WaveformPill).
     property bool mediaVisible: false
     property bool mediaPlaying: false
     property url mediaArtUrl: ""
@@ -49,19 +50,16 @@ Item {
     readonly property var cover:
         root.settings.mediaCover(progress, decor.art, decor.padding)
 
-    // Space reserved on EACH side for the cover and the waveform (0 without
-    // media). Both sides get the larger of the two, so the clock and the date
-    // stay centred on the surface instead of drifting toward the lighter side.
+    // Space reserved on EACH side for the cover (0 without media). The right
+    // side mirrors the left, so the clock and the date stay centred on the
+    // surface instead of drifting away from the cover.
     function sideAt(p) {
         if (!mediaVisible)
             return 0
 
         const c = root.settings.mediaCover(p, decor.art, decor.padding)
 
-        return Math.max(
-            c.edge + c.art + root.settings.itemSpacing,
-            decor.trailing
-        )
+        return c.edge + c.art + root.settings.itemSpacing
     }
 
     readonly property real sideWidth: sideAt(progress)
@@ -75,7 +73,7 @@ Item {
             dateContent.naturalWidth
         )
 
-    // Includes the cover and waveform and the padding around them when media
+    // Includes the cover and the padding around them when media
     // is shown; the surface adds its own side padding only without media.
     readonly property real compactContentWidth:
         sideAt(0) * 2 + compactTextWidth
@@ -246,36 +244,6 @@ Item {
         glyphColor: root.settings.idleColors.clockColor
 
         opacity: root.mediaVisible ? (root.mediaPlaying ? 1.0 : 0.72) : 0.0
-        visible: opacity > 0.01
-
-        Behavior on opacity {
-            enabled: root.settings.motion.global.motionEnabled
-
-            NumberAnimation {
-                duration: 220
-                easing.type: Easing.OutCubic
-            }
-        }
-    }
-
-    Waveform {
-        settings: root.settings
-
-        x: root.contentLeft + root.currentContentWidth
-           - root.settings.horizontalPadding
-           - width
-        anchors.verticalCenter: parent.verticalCenter
-
-        barCount: root.settings.mediaWaveBars
-        barWidth: root.settings.mediaWaveBarWidth
-        barSpacing: root.settings.mediaWaveBarSpacing
-        maxHeight: root.decor.waveHeight
-        restHeight: 2.5
-
-        playing: root.mediaPlaying
-        color: root.settings.mediaTinted(root.settings.idleColors.clockColor, 1.0)
-
-        opacity: root.mediaVisible ? 1.0 : 0.0
         visible: opacity > 0.01
 
         Behavior on opacity {

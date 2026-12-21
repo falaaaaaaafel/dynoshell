@@ -250,6 +250,11 @@ def power_problems(steps: list[dict]) -> list[str]:
         if not re.fullmatch(r"\d\d" + re.escape(sep) + r"\d\d", power["clockText"]):
             found.append(f"step '{label}': clock reads {power['clockText']!r}, expected hours{sep}minutes")
 
+        # R50: Settings > Island can turn the indicator off; on, it follows the power state.
+        want_mode = power["source"] if power["pref"] else ""
+        if power["mode"] != want_mode:
+            found.append(f"step '{label}': indicator mode {power['mode']!r}, expected {want_mode!r} "
+                         f"(power {power['source']!r}, turned on {power['pref']})")
         if power["mode"] in ("charging", "plugged"):
             if not power["shown"]:
                 found.append(f"step '{label}': mode {power['mode']} but no indicator is shown")
@@ -339,6 +344,83 @@ def notification_problems(steps: list[dict], scenario: str) -> list[str]:
     return found
 
 
+def popup_size_problems(steps: list[dict], scenario: str) -> list[str]:
+    """R50: Settings > Popups sets the calendar, weather and notification centre widths and the gap
+    of the other popups. Each popup, opened again after the change, is exactly as much wider (or
+    narrower) as its width setting changed, and sits as much lower as the gap grew."""
+    if scenario != "popup-sizes":
+        return []
+    want_dw = {"calendar-clock": 100, "weather": -20, "notifications": 120}
+    want_dgap = 30 - 12
+    by = {s["label"]: s for s in steps}
+    found = []
+    for name, dw in want_dw.items():
+        a, b = by.get("default:" + name), by.get("sized:" + name)
+        if not a or not b:
+            found.append(f"{name}: step missing")
+            continue
+        got = b["surface"]["w"] - a["surface"]["w"]
+        if abs(got - dw) > 1:
+            found.append(f"{name}: the surface grew by {got:.1f} px, expected {dw} (width setting)")
+        va = next((v for v in a["viewports"].values() if v["visible"]), None)
+        vb = next((v for v in b["viewports"].values() if v["visible"]), None)
+        if not va or not vb:
+            found.append(f"{name}: no visible popup viewport")
+            continue
+        if abs((vb["y"] - va["y"]) - want_dgap) > 1:
+            found.append(f"{name}: the popup moved down {vb['y'] - va['y']:.1f} px, expected {want_dgap} (gap setting)")
+    return found
+
+
+def tray_problems(steps: list[dict]) -> list[str]:
+    """R50: the System Tray pill can be turned off in Settings > Island; then it counts as empty
+    (no pill, no input region) even with tray icons."""
+    found = []
+    for step in steps:
+        t = step.get("tray")
+        if t is None:
+            continue
+        want = t["pref"] and t["count"] > 0
+        if t["hasItems"] != want or t["visible"] != want:
+            found.append(f"step '{step['label']}': tray shown={t['visible']} hasItems={t['hasItems']}, expected {want} "
+                         f"({t['count']} icons, turned on {t['pref']})")
+    return found
+
+
+def waveform_problems(steps: list[dict]) -> list[str]:
+    """R50: the waveform has its own pill right of the resting island. It shows while a player is
+    present (and the pill is not turned off), never while the pill module is open; it sits one gap
+    right of the island, as tall as the other side pills, with the waveform centred; the
+    notification pill goes one gap right of it. The bars move only while it is shown, and the idle
+    content has no waveform of its own any more."""
+    found = []
+    for step in steps:
+        w = step.get("wave")
+        if w is None:
+            continue
+        label = step["label"]
+        want = w["media"] and w["enabledPref"] and not step["moduleOpen"]
+        if w["shown"] != want:
+            found.append(f"step '{label}': waveform pill shown={w['shown']}, expected {want}")
+        if w["idleWaveforms"] != 0:
+            found.append(f"step '{label}': the idle content still has {w['idleWaveforms']} waveform(s)")
+        if w["animating"] and not w["shown"]:
+            found.append(f"step '{label}': waveform bars animate while the pill is hidden")
+        if not w["shown"]:
+            continue
+        if abs(w["left"] - w["gap"] - w["surfaceRight"]) > 1:
+            found.append(f"step '{label}': waveform pill starts at {w['left']}, expected {w['gap']} px right of "
+                         f"the island ({w['surfaceRight']})")
+        if abs(w["h"] - w["trayH"]) > 0.5:
+            found.append(f"step '{label}': waveform pill is {w['h']} tall, expected {w['trayH']}")
+        if abs(w["inkDx"]) > 0.25:
+            found.append(f"step '{label}': waveform is {w['inkDx']} px off the pill centre")
+        if w["notifShown"] and abs(w["notifLeft"] - w["gap"] - w["right"]) > 1:
+            found.append(f"step '{label}': notification pill starts at {w['notifLeft']}, expected {w['gap']} px "
+                         f"right of the waveform pill ({w['right']})")
+    return found
+
+
 def workspace_problems(steps: list[dict]) -> list[str]:
     """The workspace indicator shows only with two or more workspaces, between the OS logo and the
     clock in the open pill module, and in its own pill left of the resting island; the focused one is a number capsule wider than the dots. While a
@@ -377,21 +459,27 @@ def workspace_problems(steps: list[dict]) -> list[str]:
             size = w["badgeSize"]
             if size != w["pillHeight"]:
                 found.append(f"step '{label}': badge circle is {size} px, expected the resting island height {w['pillHeight']}")
+            # R50: the number is placed exactly (no rounding to whole pixels).
             off = w["badgeInkOff"]
-            if abs(off[0]) > 1 or abs(off[1]) > 1:
+            if abs(off[0]) > 0.25 or abs(off[1]) > 0.25:
                 found.append(f"step '{label}': the badge number is {off} px off the centre of the circle")
             off = w.get("badgeSurfaceOff", [0, 0])
-            if abs(off[0]) > 1 or abs(off[1]) > 1:
+            if abs(off[0]) > 0.25 or abs(off[1]) > 0.25:
                 found.append(f"step '{label}': the badge number is {off} px off the centre of the island surface")
-            if abs(surf["w"] - size) > 1 or abs(surf["h"] - size) > 1 or abs(surf["r"] - size / 2) > 1:
-                found.append(f"step '{label}': badge surface {surf['w']}x{surf['h']} r{surf['r']}, expected a circle of {size}")
+            # One digit: a circle. Two or more: a capsule as tall, wide enough for the digits.
+            want_w = size if len(w["badge"]) <= 1 else w["badgeWidth"]
+            if len(w["badge"]) > 1 and want_w <= size:
+                found.append(f"step '{label}': badge '{w['badge']}' is a circle of {size}, expected a wider capsule")
+            if abs(surf["w"] - want_w) > 1 or abs(surf["h"] - size) > 1 or abs(surf["r"] - size / 2) > 1:
+                found.append(f"step '{label}': badge surface {surf['w']}x{surf['h']} r{surf['r']}, "
+                             f"expected {want_w}x{size} r{size / 2}")
             if w["badgeOpacity"] < 0.99 or w["badgeText"] != w["badge"] or w["contentOpacity"] > 0.01:
                 found.append(f"step '{label}': badge text {w['badgeText']!r} at opacity {w['badgeOpacity']}, "
                              f"clock at {w['contentOpacity']}")
         elif settled and w["badgeOpacity"] > 0.01:
             found.append(f"step '{label}': badge still visible ({w['badgeOpacity']}) with no switch")
         # R48: the workspaces also have their own pill left of the resting island.
-        want_pill = want_shown and not step["moduleOpen"]
+        want_pill = want_shown and w.get("pillPref", True) and not step["moduleOpen"]
         if w["pillShown"] != want_pill:
             found.append(f"step '{label}': workspace pill shown={w['pillShown']}, expected {want_pill}")
         if settled and want_pill:
@@ -562,6 +650,9 @@ def main() -> int:
         problems.extend(power_problems(run["results"]))
         problems.extend(privacy_problems(run["results"]))
         problems.extend(workspace_problems(run["results"]))
+        problems.extend(waveform_problems(run["results"]))
+        problems.extend(tray_problems(run["results"]))
+        problems.extend(popup_size_problems(run["results"], run["scenario"]))
         problems.extend(tray_menu_problems(run["results"], run["scenario"]))
         problems.extend(notification_problems(run["results"], run["scenario"]))
         if run["scenario"] == "accent":
