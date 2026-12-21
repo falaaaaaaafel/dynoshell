@@ -10,6 +10,13 @@ New features made after the 0.4.0 release candidate. They are not part of 0.4.0.
   normal notification appears with **Snooze 10 min** and **Done**. Reminders that fell due while the computer was off
   or asleep are shown once, together, at the next start or unlock. Kept in `~/.config/dynoshell/reminders.json`
   (profiles, imports and Reset never touch it). One timer waits for the next alert only; nothing polls.
+- **Calendar popup redesigned** (R55). A larger time, a round **+** button for a new reminder, up to three coloured
+  dots under each day that has reminders, the chosen day's reminders in a card (a ring to tick off one-off
+  reminders, the time, repeat and first line of the notes; press a reminder to edit or delete it), and the world
+  clocks as analog faces with a red second hand (light by day, dark by night there, with the city and the time
+  difference). The clocks' one timer runs only while the popup is open. The add/edit form sits over the calendar:
+  title, notes, date, all day, time (Up/Down change it by 5 minutes), repeat, alert and colour; Escape closes the
+  form first. The popup's height now fits its content exactly, so the air above and below is the same.
 - **Updates** (R54). New page **Settings > Updates** and the terminal command `dynoshell-update` (linked into
   `~/.local/bin` by the installer). It checks once a day a few seconds after login (skipped on a metered connection;
   can be turned off) or when you press **Check now**, downloads and verifies the new version in the background, runs

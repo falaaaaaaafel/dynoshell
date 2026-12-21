@@ -16,6 +16,13 @@ Item {
     readonly property bool wifiPasswordDialogOpen:
         controlCentreContent.wifiPasswordDialogOpen
 
+    // The Calendar popup's reminder form is open (it takes the keyboard).
+    readonly property bool calendarEditorOpen: calendarContent.editing
+
+    function closeCalendarEditor() {
+        calendarContent.closeEditor()
+    }
+
     readonly property real controlCentreContentTargetHeight:
         controlCentreContent.targetHeight
 
@@ -174,6 +181,8 @@ Item {
         enabled: open && height >= root.settings.calendarPopupHeight - 1
 
         CalendarPopup {
+            id: calendarContent
+
             settings: root.settings
             timeDate: controller.timeDateManager || null
             reminders: controller.reminderManager || null

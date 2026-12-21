@@ -47,18 +47,24 @@ PanelWindow {
             activePopup === "input-keyboard"
             || activePopup === "spotlight"
             || island.wifiPasswordDialogOpen
+            || island.calendarEditorOpen
         )
         ? WlrKeyboardFocus.Exclusive
         : activePopup !== ""
           ? WlrKeyboardFocus.OnDemand
           : WlrKeyboardFocus.None
 
-    // Escape closes whichever popup is open.
+    // Escape closes whichever popup is open; in the Calendar's reminder form
+    // it closes only the form.
     Shortcut {
         sequence: "Escape"
         enabled: panel.activePopup !== ""
 
         onActivated: {
+            if (island.calendarEditorOpen) {
+                island.closeCalendarEditor()
+                return
+            }
             panel.activePopup = ""
             island.closeModules()
         }

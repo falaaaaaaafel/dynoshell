@@ -172,4 +172,9 @@ eq(m.occurrenceFrom(allDay, 0), t(2026, 3, 27, 9), 'an all-day reminder alerts a
     ok(!due.some((a) => /[;&|`$]/.test(a) && a.startsWith('sh')), 'never a shell string');
 }
 
+// ---- colours -----------------------------------------------------------------
+eq(m.COLOURS.filter((c) => c !== 'accent').every((c) => /^#[0-9a-f]{6}$/.test(m.colourValue(c, true)) && /^#[0-9a-f]{6}$/.test(m.colourValue(c, false))), true, 'every colour has a light and a dark value');
+eq([m.colourValue('accent', true), m.colourValue('pink', false)], ['', ''], 'accent and unknown names use the theme accent');
+ok(m.colourValue('yellow', false) !== m.colourValue('yellow', true), 'light surfaces get a darker step');
+
 console.log(`ReminderModel tests passed (${count} checks).`);

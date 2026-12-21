@@ -367,6 +367,23 @@ function missedCommand(missed, clockFormat) {
 }
 
 // A form for a new reminder on a day: the next whole hour today, else 09:00.
+// The colour of a reminder's mark: "" for "accent" (the theme's accent).
+// System-like hues, a darker step on light surfaces; the title always goes
+// with the mark, so colour is never the only cue.
+var HUES = {
+    red:    { light: "#e0342b", dark: "#ff453a" },
+    orange: { light: "#c26400", dark: "#ff9f0a" },
+    yellow: { light: "#9c7500", dark: "#ffd60a" },
+    green:  { light: "#1e8f3e", dark: "#30d158" },
+    blue:   { light: "#1a6fe0", dark: "#0a84ff" },
+    purple: { light: "#9a3fd0", dark: "#bf5af2" }
+}
+
+function colourValue(name, dark) {
+    var hue = HUES[name]
+    return hue ? (dark ? hue.dark : hue.light) : ""
+}
+
 function newForm(day, now) {
     var d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), ALL_DAY_HOUR, 0)
     var n = new Date(now)

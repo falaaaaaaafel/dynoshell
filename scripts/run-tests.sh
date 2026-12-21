@@ -71,12 +71,13 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "settings: window and pages" python3 -I tests/harness/settings_window_test.py --python "$QTPY"
     run "settings: keybindings page" python3 -I tests/harness/keybindings_page_test.py --python "$QTPY"
     run "control centre: media card" python3 -I tests/harness/media_card_test.py --python "$QTPY"
+    run "calendar: reminders and world clocks" python3 -I tests/harness/calendar_popup_test.py --python "$QTPY"
     run "shell: starts and runs (real shell.qml)" python3 -I tests/harness/shell_start_test.py --python "$QTPY"
     run "lint: own component members" python3 -I tests/harness/own_types_lint_test.py --python "$QTPY"
 else
-    SKIPPED=$((SKIPPED + 24))
+    SKIPPED=$((SKIPPED + 25))
     SKIPS+=("harness and service tests (PySide6 not available; set QTPY)")
-    echo "SKIPPED: PySide6 not available - 24 harness checks did not run."
+    echo "SKIPPED: PySide6 not available - 25 harness checks did not run."
 fi
 
 for script in scripts/*.sh; do
