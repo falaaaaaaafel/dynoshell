@@ -40,9 +40,12 @@ Item {
         cache: root.cache
         smooth: true
 
-        layer.enabled:
-            root.tintEnabled
-            && status === Image.Ready
+        // Only on tintEnabled, never on the image's status: a display
+        // scale change makes Qt reload every image at the new sharpness
+        // while it walks the window's items, and an effect switched off by
+        // that reload was deleted in the middle of the walk and crashed
+        // Quickshell (R48 crash report).
+        layer.enabled: root.tintEnabled
 
         layer.effect: MultiEffect {
             // MultiEffect colorization keeps the source luminance, so a dark
