@@ -20,7 +20,9 @@ function levelChange(prev, next) {
     if (!prev || !next)
         return ""
 
+    // A new output device (R57) is a new baseline, not a change.
     if (prev.volumeAvailable && next.volumeAvailable
+        && (prev.output || 0) === (next.output || 0)
         && (prev.volume !== next.volume || prev.muted !== next.muted))
         return "volume"
 

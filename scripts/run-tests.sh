@@ -66,6 +66,7 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "canvas: media accent" python3 -I tests/harness/media_accent_test.py --python "$QTPY"
     run "render: icon tint exact (OpenGL)" python3 -I tests/harness/icon_tint_test.py --python "$QTPY"
     run "icons: on/off swap fades once" python3 -I tests/harness/swap_icon_test.py --python "$QTPY"
+    run "service: volume and brightness HUD" python3 -I tests/harness/idle_hud_test.py --python "$QTPY"
     run "service: popup input grab" python3 -I tests/harness/popup_grab_test.py --python "$QTPY"
     run "popup: notification list and edge mask" python3 -I tests/harness/notification_list_test.py --python "$QTPY"
     run "settings: window and pages" python3 -I tests/harness/settings_window_test.py --python "$QTPY"

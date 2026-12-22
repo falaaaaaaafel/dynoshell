@@ -90,6 +90,21 @@ function isVolumeEvent(line) {
     return /^Event '(change|new|remove)' on (sink|server)(\s|$)/.test(String(line || "").trim())
 }
 
+// The output device changed (R57): a sink appeared or went away, or the
+// server's default moved. The next readings belong to a new device, so a
+// level that differs from the old device's is not a change the user made.
+function isOutputSwitchEvent(line) {
+    return /^Event '(new|remove)' on sink(\s|$)|^Event 'change' on server(\s|$)/.test(String(line || "").trim())
+}
+
+// Readings this soon after a switch still belong to it: WirePlumber restores
+// the new device's saved volume a moment after the device appears.
+var OUTPUT_SETTLE_MS = 1500
+
+function withinSettle(now, switchedAt) {
+    return switchedAt > 0 && now >= switchedAt && now - switchedAt < OUTPUT_SETTLE_MS
+}
+
 // Backlight changes (R53): the kernel sends a "change" uevent each time a
 // backlight's brightness is written (also by brightnessctl or a hotkey), so
 // the brightness is read again only then instead of on a timer.

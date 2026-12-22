@@ -24,6 +24,12 @@ check(() => assert.equal(m.levelChange(r({}), r({ brightness: 5, brightnessAvail
 check(() => assert.equal(m.levelChange(r({ volumeAvailable: false, volume: 0 }), r({ volume: 42 })), ''));   // tool answered late
 check(() => assert.equal(m.levelChange(r({ brightnessAvailable: false }), r({ brightness: 10 })), ''));
 
+// R57: a new output device is a new baseline, not a change.
+check(() => assert.equal(m.levelChange(r({ output: 1, volume: 30 }), r({ output: 2, volume: 80 })), ''));
+check(() => assert.equal(m.levelChange(r({ output: 2, volume: 80 }), r({ output: 2, volume: 81 })), 'volume'));
+check(() => assert.equal(m.levelChange(r({ output: 1, volume: 30, brightness: 10 }), r({ output: 2, volume: 80, brightness: 20 })), 'brightness'));
+check(() => assert.equal(m.levelChange(r({ volume: 30 }), r({ output: 0, volume: 31 })), 'volume'));   // old readings carry no output
+
 // Description
 check(() => assert.deepEqual(plain(m.describeLevel('volume', r({ volume: 42 }))), { kind: 'volume', percent: 42, icon: 'volume', label: '42%' }));
 check(() => assert.deepEqual(plain(m.describeLevel('volume', r({ volume: 42, muted: true }))), { kind: 'volume', percent: 0, icon: 'volume-muted', label: 'Muted' }));

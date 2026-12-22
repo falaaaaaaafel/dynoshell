@@ -29,6 +29,12 @@ QtObject {
     property bool muted: false
     property bool volumeAvailable: false
 
+    // Output device generation (R57): goes up for each reading that belongs
+    // to a device switch or to the volume coming online, so the HUD treats
+    // that reading as a new baseline instead of a change.
+    property int volumeOutput: 0
+    property double outputSwitchedAt: 0
+
     // Why the volume cannot be read ("" while it can). Logged when it changes.
     property string volumeProblem: ""
 
@@ -261,14 +267,21 @@ QtObject {
 
             onStreamFinished: {
                 const parsed = SystemLevels.parseVolume(this.text)
+                const now = Date.now()
 
-                root.volumeAvailable = parsed !== null
+                if (parsed && !root.volumeAvailable)
+                    root.outputSwitchedAt = now
 
                 // Do not fight a drag that is still being applied.
                 if (parsed && root.pendingVolume < 0 && !volumeSet.running) {
+                    if (SystemLevels.withinSettle(now, root.outputSwitchedAt))
+                        root.volumeOutput += 1
+
                     root.volume = parsed.percent
                     root.muted = parsed.muted
                 }
+
+                root.volumeAvailable = parsed !== null
             }
         }
     }
@@ -383,6 +396,9 @@ QtObject {
             onRead: data => {
                 if (!SystemLevels.isVolumeEvent(data))
                     return
+
+                if (SystemLevels.isOutputSwitchEvent(data))
+                    root.outputSwitchedAt = Date.now()
 
                 root.pactlFailures = 0
                 volumeEventDebounce.restart()
