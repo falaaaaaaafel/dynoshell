@@ -1,8 +1,8 @@
 # Release report: DynoShell 1.2.0
 
 Decision: **needs the owner's short live check** (below), then publish. Everything that can run without a real
-Hyprland session passes: the full local run for 1.2.0 was 106 passed, 0 failed, 1 skipped (shellcheck not installed
-here; CI runs it). The archive builds (`dynoshell-1.2.0.tar.xz`, 9.9 MB, 594 sounds). Every new sound was checked
+Hyprland session passes: the full local run for 1.2.0, after the R67 audit, was 109 passed, 0 failed, 1 skipped
+(shellcheck not installed here; CI runs it). The archive builds (`dynoshell-1.2.0.tar.xz`, about 10 MB, 594 sounds). Every new sound was checked
 by a script: no clipping (peak at most 0.89), no click at the start or end, the same loudness (-18.5 dB RMS short,
 -19.5 dB ringtones), stereo that also plays on one speaker, and no harsh treble. How they sound is for your ears.
 
@@ -10,6 +10,12 @@ by a script: no clipping (peak at most 0.89), no click at the start or end, the 
 original and made by `scripts/make-sounds.py`, and phone-style lists on Settings > Ringtones (see `CHANGELOG.md`,
 section *1.2.0*, and the user-facing notes in `docs/release-notes/1.2.0.md`, which become the GitHub release text).
 One behaviour changes: alarms and the timer with no tone of their own now ring First Light.
+
+**R67 audit (in 1.2.0):** a whole-shell audit found and fixed 34 bugs, each with a test that fails on the old code
+(one, the Calendar's "today" at midnight, has no test of its own). The list is in `CHANGELOG.md`, *1.2.0 > Fixed*,
+and in plain words in the release notes. Not changed on purpose, left for the owner to decide: the battery-low
+sound plays only with the low-battery notice on (off by default); the daily update check runs the new version's
+own tests before you agree; `package.sh` packs uncommitted edits of tracked files.
 
 The previous published release is 1.1.0 (2026-12-22). The 1.1.0 report follows.
 
@@ -24,8 +30,13 @@ Run this on your own computer after updating to the newest `main`. Stop at the f
 3. Click **Ember**: it plays and gets the tick. Search "harp": only harp ringtones stay.
 4. **Alerts** tab: play two sounds. **Sounds** tab: click two packs from different families; each plays once.
 5. Calendar > **Timer** > 1 min: at zero it rings your chosen ringtone (Ember if you did step 3) until you stop it.
+6. Play a song with a colourful cover, with dark mode and colours from the artwork on: the battery fill in the
+   island stays white. Change songs: no orange flash.
+7. Open Spotlight, type `>ping localhost` and press Enter; press Escape: it says
+   "Stopped." Escape again closes Spotlight.
+8. Plug in headphones (or switch output in the Control Centre): no volume tick plays.
 
-If all five are fine, publish with the commands at the end of this file.
+If all eight are fine, publish with the commands at the end of this file.
 
 # Release report: DynoShell 1.1.0
 
@@ -54,7 +65,7 @@ The previous published release is 1.0.0 (2026-12-22). The 1.0.0 report follows b
 | Static validator | passes |
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
-| Install, upgrade, uninstall in a temporary `HOME` | 50 checks pass (`tests/install-test.sh`) |
+| Install, upgrade, uninstall in a temporary `HOME` | 58 checks pass (`tests/install-test.sh`) |
 | Archive extracted into an empty directory, tests run | `dynoshell-1.0.0.tar.xz`: 92 passed, 0 failed, 1 skipped (shellcheck); the same run includes the installer test. The first try failed 2 tests that assumed a git checkout and `docs/images`; both tests were fixed to work from an archive too |
 | Live Hyprland checklist | **not run** |
 
