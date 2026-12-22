@@ -13,6 +13,8 @@ Rectangle {
 
     readonly property var colors: settings.popupColors.common
     readonly property real unit: 26
+    readonly property real wsAir: Math.round(root.unit / 6)
+    readonly property real wsDot: root.wsAir
 
     readonly property bool trayOn: root.preferences.systemTrayEnabled
     readonly property bool workspacesOn: root.preferences.workspacePillEnabled
@@ -115,19 +117,23 @@ Rectangle {
 
         Part {
             on: root.workspacesOn
-            naturalWidth: 56
+            naturalWidth: wsRow.width + root.wsAir + (root.unit - root.wsDot) / 2
 
+            // The same rule as the real pill (R59), at this picture's height:
+            // one unit of air (a sixth of the height) around the circle and
+            // between items, both end items centred on the round ends.
             Capsule {
-                width: 56
+                width: wsRow.width + root.wsAir + (root.unit - root.wsDot) / 2
 
                 Row {
-                    anchors.centerIn: parent
-                    spacing: 5
+                    id: wsRow
 
-                    Rectangle { width: 5; height: 5; radius: 2.5; color: root.ink; opacity: 0.5; anchors.verticalCenter: parent.verticalCenter }
+                    x: root.wsAir
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: root.wsAir
 
                     Rectangle {
-                        width: 20; height: 14; radius: 7
+                        width: root.unit - root.wsAir * 2; height: width; radius: width / 2
                         color: root.accent
 
                         Text {
@@ -136,12 +142,19 @@ Rectangle {
                             text: "3"
                             color: root.colors.textOnAccent
                             font.family: root.settings.fontFamily
-                            font.pixelSize: root.settings.textSize(9)
+                            font.pixelSize: root.settings.textSize(10)
                             font.weight: Font.DemiBold
                         }
                     }
 
-                    Rectangle { width: 5; height: 5; radius: 2.5; color: root.ink; opacity: 0.5; anchors.verticalCenter: parent.verticalCenter }
+                    Repeater {
+                        model: 2
+                        delegate: Rectangle {
+                            width: root.wsDot; height: width; radius: width / 2
+                            color: root.ink; opacity: 0.5
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
                 }
             }
         }

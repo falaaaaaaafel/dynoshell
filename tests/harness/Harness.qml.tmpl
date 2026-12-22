@@ -147,7 +147,16 @@ PREFS_PROPS
             notif: notificationState(),
             wave: waveformState(),
             tray: { pref: appSettings.systemTrayEnabled, hasItems: island.systemTrayHasItems,
-                    count: island.systemTrayInputRegion.itemCount, visible: island.systemTrayInputRegion.visible },
+                    count: island.systemTrayInputRegion.itemCount, visible: island.systemTrayInputRegion.visible,
+                    // R59: centres of the first and last item from the pill's ends.
+                    ends: (() => {
+                        const p = island.systemTrayInputRegion
+                        const kids = p.row.children.filter(c => c.visible && c.width > 0)
+                        if (kids.length === 0) return []
+                        const cx = (c) => c.mapToItem(p, c.width / 2, 0).x
+                        return [r2(cx(kids[0])), r2(p.width - cx(kids[kids.length - 1]))]
+                    })(),
+                    h: r2(island.systemTrayInputRegion.height) },
             trayMenu: trayMenuState(),
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
@@ -306,6 +315,26 @@ PREFS_PROPS
                  pillShown: island.workspacePillShown, pillOpacity: r2(island.workspacePillItem.opacity),
                  pillRight: right(island.workspacePillItem), pillH: r2(island.workspacePillItem.height),
                  surfaceLeft: r2(findSurface().mapToItem(stage, 0, 0).x), gap: island.settings.systemTrayGap,
+                 // R59: where the first and last item's centres sit from the pill's
+                 // ends, the visible gaps between neighbours and the air unit.
+                 pillEnds: (() => {
+                     const p = island.workspacePillItem
+                     const vis = wi.row.children.filter(e => e.modelData !== undefined)
+                     if (vis.length === 0) return []
+                     // The centre of each end item's round end (a capsule's
+                     // end arc, not its middle).
+                     const first = vis[0], last = vis[vis.length - 1]
+                     return [r2(first.mapToItem(p, first.visibleHeight / 2, 0).x),
+                             r2(p.width - last.mapToItem(p, last.width - last.visibleHeight / 2, 0).x)]
+                 })(),
+                 pillGaps: (() => {
+                     const vis = wi.row.children.filter(e => e.modelData !== undefined)
+                     const out = []
+                     for (let i = 1; i < vis.length; ++i)
+                         out.push(r2(vis[i].mapToItem(stage, 0, 0).x - vis[i - 1].mapToItem(stage, vis[i - 1].width, 0).x))
+                     return out
+                 })(),
+                 air: wi.air,
                  pillInkOff: island.workspacePillItem.indicator.row.children
                      .filter(e => e.modelData !== undefined && e.active)
                      .map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))) }
@@ -348,6 +377,8 @@ PREFS_PROPS
                  trayH: appSettings.systemTrayHeight,
                  notifShown: n.enabled, notifLeft: x(n),
                  inkDx: r2(x(w) + w.width / 2 - (x(p) + p.width / 2)),
+                 // R59: side air of the waveform block vs its air above and below.
+                 sideAir: r2((p.width - w.width) / 2), barAir: r2((p.height - w.maxHeight) / 2),
                  animating: w.animating, playing: w.playing,
                  media: island.idleTransient ? island.idleTransient.mediaVisible : false,
                  enabledPref: appSettings.waveformPillEnabled,

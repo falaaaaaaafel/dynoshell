@@ -409,6 +409,12 @@ def tray_problems(steps: list[dict]) -> list[str]:
         if t["hasItems"] != want or t["visible"] != want:
             found.append(f"step '{step['label']}': tray shown={t['visible']} hasItems={t['hasItems']}, expected {want} "
                          f"({t['count']} icons, turned on {t['pref']})")
+        # R59: the first and last tray item are centred on the pill's round ends.
+        if t["visible"]:
+            for side, d in zip(("first", "last"), t.get("ends", [])):
+                if abs(d - t["h"] / 2) > 0.5:
+                    found.append(f"step '{step['label']}': the {side} tray item's centre is {d} px from the pill's "
+                                 f"end, expected {t['h'] / 2}")
     return found
 
 
@@ -443,6 +449,10 @@ def waveform_problems(steps: list[dict]) -> list[str]:
             found.append(f"step '{label}': waveform pill is {w['h']} tall, expected {w['trayH']}")
         if abs(w["inkDx"]) > 0.25:
             found.append(f"step '{label}': waveform is {w['inkDx']} px off the pill centre")
+        # R59: as much air at the ends as above and below the tallest bars.
+        if abs(w["sideAir"] - w["barAir"]) > 0.25:
+            found.append(f"step '{label}': waveform pill has {w['sideAir']} px air at its ends, expected "
+                         f"{w['barAir']} (the same as above and below the bars)")
         if w["notifShown"] and abs(w["notifLeft"] - w["gap"] - w["right"]) > 1:
             found.append(f"step '{label}': notification pill starts at {w['notifLeft']}, expected {w['gap']} px "
                          f"right of the waveform pill ({w['right']})")
@@ -478,8 +488,13 @@ def workspace_problems(steps: list[dict]) -> list[str]:
             mh = w["moduleHeight"]
             if w["numberSize"] != round(mh * 0.62 * 0.5):
                 found.append(f"step '{label}': the workspace number is {w['numberSize']} px, expected it unchanged ({round(mh * 0.62 * 0.5)})")
-            if not (mh * 0.5 <= w["capsuleHeight"] <= mh * 0.5 + 1.5):
-                found.append(f"step '{label}': the capsule is {w['capsuleHeight']} px high, expected about half the module ({mh * 0.5})")
+            # R59: the circle fills the pill less one unit of air (a sixth of
+            # its height) above and below; one pixel more keeps the digits centred.
+            ph, air = w["pillHeight"], w["air"]
+            want_c = ph - 2 * air
+            if air != round(ph / 6) or not (want_c <= w["capsuleHeight"] <= want_c + 1):
+                found.append(f"step '{label}': the circle is {w['capsuleHeight']} px with {air} px air in a {ph} px pill, "
+                             f"expected {want_c} px with {round(ph / 6)} px air")
         if w["badge"] and settled:
             size = w["badgeSize"]
             if size != w["pillHeight"]:
@@ -518,6 +533,16 @@ def workspace_problems(steps: list[dict]) -> list[str]:
             for off in w["pillInkOff"]:
                 if abs(off[0]) >= 0.5 or abs(off[1]) >= 0.5:
                     found.append(f"step '{label}': the pill's number is {off} px off the centre of its capsule")
+            # R59: concentric ends - the first and last item are centred on the
+            # pill's round ends (half the pill height from each edge) - and
+            # every neighbour is one unit of air away.
+            for side, d in zip(("first", "last"), w["pillEnds"]):
+                if abs(d - w["pillH"] / 2) > 0.5:
+                    found.append(f"step '{label}': the {side} workspace item's centre is {d} px from the pill's end, "
+                                 f"expected {w['pillH'] / 2} (concentric with the round end)")
+            for g in w["pillGaps"]:
+                if abs(g - w["air"]) > 0.5:
+                    found.append(f"step '{label}': workspace items are {g} px apart, expected {w['air']}")
         if settled and not want_pill and w["pillOpacity"] > 0.01:
             found.append(f"step '{label}': workspace pill still visible ({w['pillOpacity']})")
     return found

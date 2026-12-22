@@ -1,9 +1,15 @@
 import QtQuick
 import "../layout"
+import "../layout/LayoutMath.js" as LayoutMath
 
-// Workspaces that hold a window, between the OS logo and the clock: the
-// focused one as its number in a small capsule, the others as dots. A click
-// switches to that workspace. Hidden (and no space) with fewer than two.
+// Workspaces that hold a window, in the workspace pill: the focused one as its
+// number in a small circle (a capsule for two digits), the others as dots. A
+// click switches to that workspace. Hidden (and no space) with fewer than two.
+//
+// Spacing (R59): one unit of air, a sixth of the row height (5 px in a 30 px
+// pill), above and below the circle and between neighbours. The first and
+// last item are concentric with the pill's round ends: an item's centre sits
+// half the row height from the edge (LayoutMath.concentricRow).
 Item {
     id: root
 
@@ -17,13 +23,15 @@ Item {
 
     readonly property real dotSize: 6
 
-    // Height of the row it sits in: the open module, or the workspace pill.
-    property real rowHeight: root.settings.moduleHeight
+    // Height of the pill it sits in.
+    property real rowHeight: root.settings.pillHeight
 
-    // The number keeps its size (it used to be half of a 62 % capsule); the
-    // capsule around it is smaller and fits the digits more closely.
+    // The air unit: around the circle and between neighbours.
+    readonly property real air: Math.round(root.rowHeight / 6)
+
+    // The number keeps its size; the circle fills the row less its air.
     readonly property int numberPixelSize: Math.round(root.settings.moduleHeight * 0.62 * 0.5)
-    readonly property real capsuleBase: Math.round(root.settings.moduleHeight * 0.5)
+    readonly property real capsuleBase: Math.max(root.dotSize, root.rowHeight - root.air * 2)
 
     // Ink height of the digits at that size.
     FontMetrics {
@@ -47,7 +55,31 @@ Item {
 
     visible: root.shown
 
-    implicitWidth: root.shown ? row.implicitWidth + root.settings.moduleItemPadding * 2 : 0
+    // Visible size of each entry, left to right, and where the row starts.
+    readonly property var entrySizes: {
+        const sizes = []
+        for (let i = 0; i < row.children.length; ++i) {
+            const e = row.children[i]
+            if (e.modelData !== undefined)
+                sizes.push({ width: e.width, height: e.visibleHeight })
+        }
+        return sizes
+    }
+    readonly property var layout: LayoutMath.concentricRow(root.rowHeight, root.entrySizes, root.air)
+
+    property real leadInset: root.layout.lead
+    Behavior on leadInset {
+        enabled: root.settings.motion.global.motionEnabled
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+    }
+
+    property real trailInset: root.layout.trail
+    Behavior on trailInset {
+        enabled: root.settings.motion.global.motionEnabled
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+    }
+
+    implicitWidth: root.shown ? root.leadInset + row.implicitWidth + root.trailInset : 0
     implicitHeight: root.rowHeight
 
     width: implicitWidth
@@ -58,8 +90,9 @@ Item {
     Row {
         id: row
 
-        anchors.centerIn: parent
-        spacing: 5
+        x: root.leadInset
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: root.air
 
         Repeater {
             model: root.items
@@ -74,8 +107,11 @@ Item {
 
                 width: entry.active
                     ? root.evenFit(Math.max(entry.capsuleHeight, label.inkRect.width + 12), Math.round(label.inkRect.width))
-                    : root.dotSize + 6
+                    : root.dotSize
                 height: root.rowHeight
+
+                // What can be seen of it: the circle or the dot.
+                readonly property real visibleHeight: entry.active ? entry.capsuleHeight : root.dotSize
 
                 Behavior on width {
                     enabled: root.settings.motion.global.motionEnabled
@@ -126,14 +162,22 @@ Item {
                     font.weight: Font.DemiBold
                 }
 
-                HoverHandler {
-                    id: hover
-                    cursorShape: Qt.PointingHandCursor
-                }
+                // Hits reach half the gap on each side, so a 6 px dot is an
+                // 11 px wide, full-height target.
+                Item {
+                    anchors.centerIn: parent
+                    width: parent.width + root.air
+                    height: parent.height
 
-                TapHandler {
-                    acceptedButtons: Qt.LeftButton
-                    onTapped: if (!entry.active) root.workspaceRequested(entry.modelData.id)
+                    HoverHandler {
+                        id: hover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.LeftButton
+                        onTapped: if (!entry.active) root.workspaceRequested(entry.modelData.id)
+                    }
                 }
             }
         }

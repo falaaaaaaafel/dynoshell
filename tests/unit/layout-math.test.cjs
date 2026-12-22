@@ -154,4 +154,44 @@ check(() => {
 });
 check(() => { assert.equal(m.insideCorner(0, 0, 10), false); assert.equal(m.insideCorner(10, 10, 10), true); assert.equal(m.insideCorner(2.93, 2.93, 10), true); assert.equal(m.insideCorner(2.9, 2.9, 10), false); });
 
+// R59: concentric pill rows. Workspace pill: 30 px, a 20 px circle, 6 px dots, 5 px gaps.
+check(() => {
+    const r = m.concentricRow(30, [{ width: 20, height: 20 }, { width: 6, height: 6 }, { width: 6, height: 6 }, { width: 6, height: 6 }], 5);
+    assert.equal(r.lead, 5);                       // circle: same air as above and below
+    assert.equal(r.trail, 12);                     // end dot centred on the end arc
+    assert.equal(JSON.stringify(r.x), '[5,30,41,52]');
+    assert.equal(r.width, 70);
+    // The end dot's centre is exactly height / 2 from the right edge.
+    near(r.width - (r.x[3] + 3), 15, 'end dot centre');
+});
+check(() => {
+    const r = m.concentricRow(30, [{ width: 6, height: 6 }, { width: 20, height: 20 }], 5);
+    assert.equal(r.lead, 12); assert.equal(r.trail, 5); assert.equal(r.width, 12 + 6 + 5 + 20 + 5);
+});
+check(() => {
+    // A wide capsule (two digits) keeps the same end air as a circle of its height.
+    const r = m.concentricRow(30, [{ width: 28, height: 20 }], 5);
+    assert.equal(r.lead, 5); assert.equal(r.trail, 5); assert.equal(r.width, 38);
+});
+check(() => {
+    // Every first and last item, any size: its centre sits height/2 from the edge.
+    for (let h = 10; h <= 60; h += 5)
+        for (let a = 0; a <= h; a += 3)
+            for (let b = 0; b <= h; b += 4) {
+                const r = m.concentricRow(h, [{ width: a, height: a }, { width: 4, height: 4 }, { width: b, height: b }], 3);
+                near(r.x[0] + a / 2, h / 2, `first centre h=${h} a=${a}`);
+                near(r.width - (r.x[2] + b / 2), h / 2, `last centre h=${h} b=${b}`);
+                near(r.x[2] - (r.x[1] + 4), 3, 'gap');
+            }
+});
+check(() => assert.equal(JSON.stringify(m.concentricRow(30, [], 5)), '{"lead":0,"trail":0,"width":0,"x":[]}'));
+check(() => assert.equal(JSON.stringify(m.concentricRow(30, null, 5)), '{"lead":0,"trail":0,"width":0,"x":[]}'));
+check(() => {
+    // Garbage and items taller than the row are clamped; nothing is negative or NaN.
+    const r = m.concentricRow('x', [{ width: 'a', height: 99 }], -4);
+    for (const v of [r.lead, r.trail, r.width, ...r.x]) assert.ok(Number.isFinite(v) && v >= 0);
+    const t = m.concentricRow(20, [{ width: 30, height: 30 }], 2);
+    assert.equal(t.lead, 0); assert.equal(t.width, 30);
+});
+
 console.log(`LayoutMath tests passed (${cases} cases).`);

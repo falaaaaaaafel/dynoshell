@@ -1,6 +1,7 @@
 
 import QtQuick
 import "../layout"
+import "../layout/LayoutMath.js" as LayoutMath
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../animations"
@@ -50,19 +51,26 @@ Item {
     // DIMENSIONS
     // =================================
 
-    readonly property real targetWidth:
-        settings.systemTrayHorizontalPadding * 2
-        + displayedItems.length * settings.systemTrayIconHitSize
-        + Math.max(
-            0,
-            displayedItems.length - 1
-        ) * settings.systemTrayIconSpacing
-        + (
-            expandable
-            ? settings.systemTrayExpandControlWidth
-                + settings.systemTrayIconSpacing
-            : 0
-        )
+    // R59: concentric ends. An icon's air to the pill's end equals its air
+    // above and below ((height - icon) / 2, 7 px for a 16 px icon in a 30 px
+    // pill), so the first and last item are centred on the round ends; the
+    // icons are that same air apart. Each item's click area reaches half the
+    // gap on each side.
+    readonly property real iconAir:
+        Math.max(0, (settings.systemTrayHeight - settings.systemTrayIconSize) / 2)
+
+    readonly property var rowLayout: {
+        const items = []
+        for (let i = 0; i < displayedItems.length; ++i)
+            items.push({ width: settings.systemTrayIconSize, height: settings.systemTrayIconSize })
+        if (expandable)
+            items.push({ width: settings.systemTrayExpandIconSize, height: settings.systemTrayExpandIconSize })
+        return LayoutMath.concentricRow(settings.systemTrayHeight, items, iconAir)
+    }
+
+    readonly property real targetWidth: rowLayout.width
+
+    readonly property alias row: trayRow
 
     implicitWidth: targetWidth
     implicitHeight: settings.systemTrayHeight
@@ -198,10 +206,10 @@ Item {
     Row {
         id: trayRow
 
-        anchors.centerIn: parent
+        x: root.rowLayout.lead - root.iconAir / 2
+        anchors.verticalCenter: parent.verticalCenter
 
-        spacing:
-            root.settings.systemTrayIconSpacing
+        spacing: 0
 
         height: parent.height
 
@@ -218,11 +226,9 @@ Item {
                 required property var modelData
 
                 width:
-                    root.settings.systemTrayIconHitSize
+                    root.settings.systemTrayIconSize + root.iconAir
 
-                height: width
-
-                anchors.verticalCenter: parent.verticalCenter
+                height: parent.height
 
                 Image {
                     width: root.settings.systemTrayIconSize
@@ -308,7 +314,7 @@ Item {
 
             width:
                 visible
-                ? root.settings.systemTrayExpandControlWidth
+                ? root.settings.systemTrayExpandIconSize + root.iconAir
                 : 0
 
             height: parent.height

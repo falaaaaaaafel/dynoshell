@@ -472,7 +472,8 @@ closes.
 #### The workspace pill (left of the Island)
 
 - Shows every workspace that has at least one window.
-- The workspace you are on shows as its **number** in a coloured capsule. The others show as **dots**.
+- The workspace you are on shows as its **number** in a coloured circle (a capsule for two digits). The others
+  show as **dots**. The circle and dots are evenly spaced, with the same air at the ends as above and below.
 - A named workspace shows its first two letters instead of a number.
 - Click a dot to go to that workspace.
 - It only appears when two or more workspaces have windows.
