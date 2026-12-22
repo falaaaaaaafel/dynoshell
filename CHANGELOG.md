@@ -80,6 +80,8 @@ made keeps its sound.
   second. Faded-out idle content now takes no clicks and its blink stops.
 - **The Calendar kept marking yesterday as today after midnight** (R67). With the popup left open past midnight,
   the ring stayed on the old day; it now follows the clock.
+- **Week numbers were one too low when weeks start on Sunday** (R67). The Calendar's week column now shows the ISO
+  week of the Monday in each row, so it matches the week shown in the header.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
