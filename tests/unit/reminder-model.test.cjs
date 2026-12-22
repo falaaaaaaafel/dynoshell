@@ -136,7 +136,14 @@ eq(m.occurrenceFrom(allDay, 0), t(2026, 3, 27, 9), 'an all-day reminder alerts a
     eq(m.removed(res.list, id), []);
     eq(m.newForm(new Date(2026, 4, 1), now).at, '2026-05-01T11:00', 'a new reminder today starts at the next hour');
     eq(m.newForm(new Date(2026, 4, 9), now).at, '2026-05-09T09:00', 'another day at 09:00');
-    eq(m.newForm(new Date(2026, 4, 1), t(2026, 5, 1, 23, 30)).at, '2026-05-01T23:00', 'never past the end of the day');
+    eq(m.newForm(new Date(2026, 4, 1), t(2026, 5, 1, 10, 0)).at, '2026-05-01T11:00', 'on the hour: the next hour, never now');
+    eq(m.newForm(new Date(2026, 4, 1), t(2026, 5, 1, 23, 30)).at, '2026-05-01T23:35', 'after 23:00: the next five minutes, still in the future');
+    eq(m.newForm(new Date(2026, 4, 1), t(2026, 5, 1, 23, 56)).at, '2026-05-02T00:00', 'from 23:55: midnight tomorrow');
+    eq(m.newForm(new Date(2026, 3, 20), now).at, '2026-05-01T11:00', 'a day in the past starts today');
+    for (const [h, mi] of [[0, 0], [9, 59], [12, 30], [22, 59], [23, 0], [23, 54], [23, 55], [23, 59]]) {
+        const at = m.newForm(new Date(2026, 4, 1), t(2026, 5, 1, h, mi)).at;
+        eq(m.saved([], { title: 'x', at: at }, t(2026, 5, 1, h, mi)).error, '', 'the default at ' + h + ':' + mi + ' can be saved');
+    }
 }
 
 // ---- the calendar ---------------------------------------------------------

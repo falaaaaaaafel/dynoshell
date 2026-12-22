@@ -42,13 +42,14 @@ PanelWindow {
     // Popups with a text field take the keyboard exclusively. Every other open
     // popup takes it on demand (after a click) so Escape can close it; with no
     // popup open the shell never holds the keyboard.
+    readonly property bool keyboardExclusive:
+        activePopup === "input-keyboard"
+        || activePopup === "spotlight"
+        || island.wifiPasswordDialogOpen
+        || island.calendarEditorOpen
+
     WlrLayershell.keyboardFocus:
-        (
-            activePopup === "input-keyboard"
-            || activePopup === "spotlight"
-            || island.wifiPasswordDialogOpen
-            || island.calendarEditorOpen
-        )
+        keyboardExclusive
         ? WlrKeyboardFocus.Exclusive
         : activePopup !== ""
           ? WlrKeyboardFocus.OnDemand
@@ -79,6 +80,7 @@ PanelWindow {
         id: popupInputGrab
 
         windows: [panel]
+        exclusiveKeyboard: panel.keyboardExclusive
 
         wanted:
             !panel.settingsWindowOpen

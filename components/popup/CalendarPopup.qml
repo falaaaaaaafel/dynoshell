@@ -112,7 +112,7 @@ Item {
     function addReminder() {
         if (!root.reminders)
             return
-        root.openEditor(Reminders.newForm(root.selectedDate, Date.now()))
+        root.openEditor(Reminders.newForm(root.selectedDate, root.reminders.now()))
     }
 
     function openEditor(form) {
@@ -270,6 +270,7 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
 
+                    objectName: "calendarAddReminder"
                     visible: root.reminders !== null
                     width: 34
                     height: 34
@@ -819,6 +820,7 @@ Item {
             active: false
 
             sourceComponent: ReminderEditor {
+                objectName: "reminderEditor"
                 settings: root.settings
                 reminders: root.reminders
                 locale: root.calendarLocale

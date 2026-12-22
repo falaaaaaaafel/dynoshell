@@ -27,8 +27,9 @@ _screens.close()
 os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _screens.name
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
-from PySide6.QtCore import QObject, Property, QTimer, QUrl, QtMsgType, Signal, qInstallMessageHandler
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QEvent, QObject, Property, QPoint, QTimer, QUrl, Qt, QtMsgType, Signal, Slot, qInstallMessageHandler
+from PySide6.QtGui import QGuiApplication, QKeyEvent, QWindow
+from PySide6.QtTest import QTest
 from PySide6.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
 from PySide6.QtQml import QQmlApplicationEngine, QmlAnonymous, QmlAttached, QmlElement, QmlUncreatable
 
@@ -48,6 +49,38 @@ def handler(mode, context, message):
 
 QML_IMPORT_NAME = "Quickshell.Wayland"
 QML_IMPORT_MAJOR_VERSION = 1
+
+
+EXCLUSIVE = 1  # WlrKeyboardFocus.Exclusive
+
+
+class Compositor(QObject):
+    """What the stand-ins need from Hyprland and from a real pointer. Visible
+    to every QML file as `HarnessCompositor` (a context property)."""
+    exclusiveKeyboardTaken = Signal()
+
+    # A real left click: press and release through the window, so handlers,
+    # grabs and focus see what a person's click would give them.
+    @Slot(QObject, float, float)
+    def click(self, window, x, y):
+        if not isinstance(window, QWindow):
+            print("E|click|not a window: " + str(window), flush=True)
+            return
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(round(x), round(y)))
+
+    # Real key presses into the window's focused item.
+    @Slot(QObject, str)
+    def type(self, window, text):
+        if not isinstance(window, QWindow):
+            print("E|type|not a window: " + str(window), flush=True)
+            return
+        for char in text:
+            key = Qt.Key(ord(char.upper())) if char.isalnum() else Qt.Key_Space if char == " " else Qt.Key_unknown
+            for kind in (QEvent.KeyPress, QEvent.KeyRelease):
+                QGuiApplication.sendEvent(window, QKeyEvent(kind, key, Qt.NoModifier, char))
+
+
+compositor = Compositor()
 
 
 @QmlAnonymous
@@ -71,8 +104,14 @@ class LayershellAttached(QObject):
         return self._focus
 
     def _set_focus(self, value):
+        # Hyprland ends every focus grab when a layer surface turns exclusive
+        # keyboard on (LayerSurface.cpp, onCommit: setGrab(nullptr)). The real
+        # change reaches the compositor with the window's next commit.
+        turns_exclusive = value == EXCLUSIVE and self._focus != EXCLUSIVE
         self._focus = value
         self.changed.emit()
+        if turns_exclusive:
+            QTimer.singleShot(0, compositor.exclusiveKeyboardTaken.emit)
 
     def _get_namespace(self):
         return self._namespace
@@ -109,6 +148,7 @@ _proxy_factory = OfflineProxyFactory()
 QNetworkProxyFactory.setApplicationProxyFactory(_proxy_factory)
 
 engine = QQmlApplicationEngine()
+engine.rootContext().setContextProperty("HarnessCompositor", compositor)
 engine.addImportPath(sys.argv[1])
 engine.warnings.connect(lambda errors: [print("W|engine|" + e.toString(), flush=True) for e in errors])
 engine.load(QUrl.fromLocalFile(sys.argv[2]))
