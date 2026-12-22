@@ -219,68 +219,31 @@ Item {
                         height: 1
                     }
 
-                    Rectangle {
+                    CapsuleButton {
                         id: cancelButton
-
                         width: root.settings.controlCentrePowerDialogButtonWidth
-
                         height: parent.height
-
-                        radius: root.settings.capsuleRadius(width, height)
-
                         color: root.settings.popupColors.controlCentre.card
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.centerIn: parent
-
-                            text: "Cancel"
-
-                            color: root.settings.popupColors.controlCentre.text
-
-                            font.family: root.settings.fontFamily
-
-                            font.pixelSize: root.settings.controlCentrePowerDialogFontSize
-                        }
-
-                        TapHandler {
-                            enabled: !root.busy
-
-                            onTapped: root.cancelRequested()
-                        }
+                        settings: root.settings
+                        text: "Cancel"
+                        textColor: root.settings.popupColors.controlCentre.text
+                        fontSize: root.settings.controlCentrePowerDialogFontSize
+                        tapEnabled: !root.busy
+                        onTapped: root.cancelRequested()
                     }
 
-                    Rectangle {
+                    CapsuleButton {
                         id: confirmButton
-
                         width: root.settings.controlCentrePowerDialogButtonWidth
-
                         height: parent.height
-
-                        radius: root.settings.capsuleRadius(width, height)
-
                         color: root.busy ? root.settings.popupColors.controlCentre.card : root.confirmColor
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.centerIn: parent
-
-                            text: root.busy ? "Working..." : root.confirmLabel
-
-                            color: root.busy ? root.settings.popupColors.controlCentre.text : root.confirmForeground
-
-                            font.family: root.settings.fontFamily
-
-                            font.pixelSize: root.settings.controlCentrePowerDialogFontSize
-
-                            font.weight: Font.Medium
-                        }
-
-                        TapHandler {
-                            enabled: !root.busy
-
-                            onTapped: root.confirmRequested()
-                        }
+                        settings: root.settings
+                        text: root.busy ? "Working..." : root.confirmLabel
+                        textColor: root.busy ? root.settings.popupColors.controlCentre.text : root.confirmForeground
+                        fontSize: root.settings.controlCentrePowerDialogFontSize
+                        weight: Font.Medium
+                        tapEnabled: !root.busy
+                        onTapped: root.confirmRequested()
                     }
                 }
             }

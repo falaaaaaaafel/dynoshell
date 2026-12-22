@@ -1,4 +1,5 @@
 import "../../layout"
+import ".."
 import QtQuick
 import Quickshell.Networking
 
@@ -243,103 +244,71 @@ height: controller.settings.controlCentreDeviceRowHeight
                                     anchors.verticalCenter: parent.verticalCenter
 
                                     // CONNECT / DISCONNECT
-                                    Rectangle {
+                                    CapsuleButton {
                                         width: 76
                                         height: 26
-
-                                        radius: controller.settings.capsuleRadius(width, height)
-
                                         color:
                                             entry.connected
                                             ? controller.settings.popupColors.common.hover
                                             : controller.settings.popupColors.common.accentContainer
-
                                         opacity: entry.changing ? 0.5 : 1
+                                        settings: controller.settings
+                                        text: entry.actionLabel
+                                        textColor:
+                                            entry.connected
+                                            ? controller.settings.popupColors.controlCentre.text
+                                            : controller.settings.popupColors.common.textOnAccentContainer
+                                        fontSize: 11
+                                        weight: Font.Medium
+                                        tapEnabled: !entry.changing
+                                            && (
+                                                controller.isWifi
+                                                ? controller.manager.wifiEnabled
+                                                : controller.manager.bluetoothEnabled
+                                            )
+                                        onTapped: {
+                                            const device = entry.modelData
 
-                                        Text {
-                                            textFormat: Text.PlainText
-                                            anchors.centerIn: parent
-
-                                            text: entry.actionLabel
-
-                                            color:
-                                                entry.connected
-                                                ? controller.settings.popupColors.controlCentre.text
-                                                : controller.settings.popupColors.common.textOnAccentContainer
-
-                                            font.family: controller.settings.fontFamily
-                                            font.pixelSize: 11
-                                            font.weight: Font.Medium
-                                        }
-
-                                        TapHandler {
-                                            enabled: !entry.changing
-                                                && (
-                                                    controller.isWifi
-                                                    ? controller.manager.wifiEnabled
-                                                    : controller.manager.bluetoothEnabled
-                                                )
-
-                                            onTapped: {
-                                                const device = entry.modelData
-
-                                                if (controller.isWifi) {
-                                                    if (device.connected) {
-                                                        controller.manager.disconnectWifi(device)
-                                                    } else {
-
-                                                        controller.failedWifiNetwork = null
-                                                        controller.wifiFailureText = ""
-                                                        controller.pendingWifiNetwork = device
-                                                        controller.wifiPasswordDialogVisible = false
-                                                        controller.wifiPasswordSubmitting = false
-                                                        controller.wifiPasswordError = ""
-
-                                                        controller.manager.connectWifi(device, "")
-                                                    }
+                                            if (controller.isWifi) {
+                                                if (device.connected) {
+                                                    controller.manager.disconnectWifi(device)
                                                 } else {
-                                                    if (device.connected) {
-                                                        controller.manager.disconnectBluetooth(device)
-                                                    } else if (device.paired) {
-                                                        controller.manager.connectBluetooth(device)
-                                                    } else {
-                                                        controller.manager.pairBluetooth(device)
-                                                    }
+
+                                                    controller.failedWifiNetwork = null
+                                                    controller.wifiFailureText = ""
+                                                    controller.pendingWifiNetwork = device
+                                                    controller.wifiPasswordDialogVisible = false
+                                                    controller.wifiPasswordSubmitting = false
+                                                    controller.wifiPasswordError = ""
+
+                                                    controller.manager.connectWifi(device, "")
+                                                }
+                                            } else {
+                                                if (device.connected) {
+                                                    controller.manager.disconnectBluetooth(device)
+                                                } else if (device.paired) {
+                                                    controller.manager.connectBluetooth(device)
+                                                } else {
+                                                    controller.manager.pairBluetooth(device)
                                                 }
                                             }
                                         }
                                     }
 
                                     // FORGET
-                                    Rectangle {
+                                    CapsuleButton {
                                         visible: entry.canForget
-
                                         width: 58
                                         height: 26
-
-                                        radius: controller.settings.capsuleRadius(width, height)
-
                                         color: controller.settings.popupColors.controlCentre.elevated
-
-                                        Text {
-                                            textFormat: Text.PlainText
-                                            anchors.centerIn: parent
-
-                                            text: "Forget"
-
-                                            color: controller.settings.popupColors.controlCentre.text
-
-                                            font.family: controller.settings.fontFamily
-                                            font.pixelSize: 11
-                                            font.weight: Font.Medium
-                                        }
-
-                                        TapHandler {
-                                            enabled: !entry.changing
-
-                                            onTapped: {
-                                                controller.openForgetDialog(entry.modelData)
-                                            }
+                                        settings: controller.settings
+                                        text: "Forget"
+                                        textColor: controller.settings.popupColors.controlCentre.text
+                                        fontSize: 11
+                                        weight: Font.Medium
+                                        tapEnabled: !entry.changing
+                                        onTapped: {
+                                            controller.openForgetDialog(entry.modelData)
                                         }
                                     }
                                 }

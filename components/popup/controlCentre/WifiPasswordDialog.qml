@@ -208,38 +208,22 @@ FocusScope {
                     verticalAlignment: Text.AlignVCenter
                 }
 
-                Rectangle {
+                CapsuleButton {
                     width: 42
                     height: 24
-
                     anchors.right: parent.right
                     anchors.rightMargin: 5
                     anchors.verticalCenter: parent.verticalCenter
-
-                    radius: root.settings.capsuleRadius(width, height)
-
                     color: "transparent"
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.centerIn: parent
-
-                        text: root.passwordVisible ? "Hide" : "Show"
-
-                        color: root.settings.popupColors.controlCentre.accent
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                    }
-
-                    TapHandler {
-                        enabled: root.active && !root.submitting
-
-                        onTapped: {
-                            root.passwordVisible = !root.passwordVisible
-                            passwordInput.forceActiveFocus()
-                        }
+                    settings: root.settings
+                    text: root.passwordVisible ? "Hide" : "Show"
+                    textColor: root.settings.popupColors.controlCentre.accent
+                    fontSize: 11
+                    weight: Font.Medium
+                    tapEnabled: root.active && !root.submitting
+                    onTapped: {
+                        root.passwordVisible = !root.passwordVisible
+                        passwordInput.forceActiveFocus()
                     }
                 }
             }
@@ -279,67 +263,33 @@ FocusScope {
                 }
 
                 // Cancel.
-                Rectangle {
+                CapsuleButton {
                     id: cancelButton
-
                     width: 70
                     height: 28
-
-                    radius: root.settings.capsuleRadius(width, height)
-
                     color: root.settings.popupColors.controlCentre.card
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.centerIn: parent
-
-                        text: "Cancel"
-
-                        color: root.settings.popupColors.controlCentre.text
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    TapHandler {
-                        enabled: root.active && !root.submitting
-
-                        onTapped: root.cancelled()
-                    }
+                    settings: root.settings
+                    text: "Cancel"
+                    textColor: root.settings.popupColors.controlCentre.text
+                    fontSize: 11
+                    tapEnabled: root.active && !root.submitting
+                    onTapped: root.cancelled()
                 }
 
                 // Connect.
-                Rectangle {
+                CapsuleButton {
                     id: connectButton
-
                     width: 82
                     height: 28
-
-                    radius: root.settings.capsuleRadius(width, height)
-
                     color: root.settings.popupColors.controlCentre.accent
-
                     opacity: passwordInput.text.length > 0 && !root.submitting ? 1 : 0.45
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.centerIn: parent
-
-                        text: root.submitting ? "Connecting..." : "Connect"
-
-                        color: root.settings.popupColors.common.textOnAccent
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                    }
-
-                    TapHandler {
-
-                        enabled: root.active && passwordInput.text.trim().length > 0 && !root.submitting
-
-                        onTapped: root.submit()
-                    }
+                    settings: root.settings
+                    text: root.submitting ? "Connecting..." : "Connect"
+                    textColor: root.settings.popupColors.common.textOnAccent
+                    fontSize: 11
+                    weight: Font.Medium
+                    tapEnabled: root.active && passwordInput.text.trim().length > 0 && !root.submitting
+                    onTapped: root.submit()
                 }
             }
         }
