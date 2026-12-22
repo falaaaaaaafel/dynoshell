@@ -2,8 +2,6 @@
 import QtQuick
 
 QtObject {
-    property string preset: "snappy"
-
     // Native Qt SpringAnimation physics.
     property real spring: 4.9
     property real damping: 0.23
@@ -18,25 +16,6 @@ QtObject {
     // Pixel tolerance for surface geometry matching.
     property real geometryEpsilon: 0.25
 
-    // Timed-animation overshoot compatibility.
+    // How far the gentle-spring preset overshoots.
     property real bounceIntensity: 0.12
-    property real customOvershoot: 0.25
-
-    readonly property real resolvedOvershoot: {
-        if (preset === "gentle-spring") {
-            return Math.max(
-                0,
-                Math.min(0.8, bounceIntensity)
-            )
-        }
-
-        if (preset === "custom") {
-            return Math.max(
-                0,
-                Math.min(1.0, customOvershoot)
-            )
-        }
-
-        return 0
-    }
 }

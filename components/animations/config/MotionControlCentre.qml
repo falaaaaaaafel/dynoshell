@@ -18,5 +18,4 @@ QtObject {
     property real revealScale: 0.98
     property real revealOffsetY: 7
 
-    property int easing: Easing.OutCubic
 }

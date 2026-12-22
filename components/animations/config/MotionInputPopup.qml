@@ -8,7 +8,4 @@ QtObject {
 
     property real startScale: 0.975
     property real offsetY: 8
-
-    property int easing: Easing.OutBack
-    property real overshoot: 1.05
 }

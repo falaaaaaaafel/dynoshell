@@ -6,6 +6,4 @@ QtObject {
 
     property real startScale: 0.985
     property real offsetY: 7
-
-    property int easing: Easing.OutCubic
 }
