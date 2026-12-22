@@ -78,6 +78,8 @@ made keeps its sound.
 - **The charging dot kept the screen redrawing while hidden** (R67). Under an open module, popup, banner or level
   HUD the idle content is only faded out, and the charging blink went on redrawing the window about ten times a
   second. Faded-out idle content now takes no clicks and its blink stops.
+- **The Calendar kept marking yesterday as today after midnight** (R67). With the popup left open past midnight,
+  the ring stayed on the old day; it now follows the clock.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

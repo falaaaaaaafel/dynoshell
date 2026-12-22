@@ -509,6 +509,10 @@ Item {
 
                     required property var model
 
+                    // From the live clock: MonthGrid works out its own "today" only when the month changes, so
+                    // after midnight the old day kept the mark (R67).
+                    readonly property bool isToday: root.isSameDate(dayDelegate.model.date, systemClock.date)
+
                     // The chosen day wears the header's gradient; today,
                     // when not chosen, an accent ring.
                     Rectangle {
@@ -523,7 +527,7 @@ Item {
 
                         color: "transparent"
                         gradient: chosen ? chosenGradient : null
-                        border.width: !chosen && dayDelegate.model.today ? 1.5 : 0
+                        border.width: !chosen && dayDelegate.isToday ? 1.5 : 0
                         border.color: root.settings.popupColors.calendar.accent
                     }
 
@@ -540,7 +544,7 @@ Item {
                             root.selectedDate
                         )
                         ? hero.ink
-                        : dayDelegate.model.today
+                        : dayDelegate.isToday
                         ? root.todayInk
                         : root.settings.popupColors.calendar.text
 
@@ -552,7 +556,7 @@ Item {
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 13
-                        font.weight: dayDelegate.model.today ? Font.DemiBold : Font.Normal
+                        font.weight: dayDelegate.isToday ? Font.DemiBold : Font.Normal
                         font.features: { "tnum": 1 }
 
                         horizontalAlignment: Text.AlignHCenter
