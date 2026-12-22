@@ -185,4 +185,9 @@ check(() => assert.deepEqual(plain(m.startCommand(3999)), ['hyprsunset', '-t', '
 check(() => assert.deepEqual(plain(m.temperatureCommand(5000)), ['hyprctl', 'hyprsunset', 'temperature', '5000']));
 check(() => assert.deepEqual(plain(m.IDENTITY_COMMAND), ['hyprctl', 'hyprsunset', 'identity']));
 
+// R67: a typed time is tidied to HH:MM, or refused.
+for (const [typed, want] of [['7:30', '07:30'], [' 07:30 ', '07:30'], ['23:59', '23:59'], ['00:00', '00:00'],
+                             ['24:00', ''], ['7:5', ''], ['19:60', ''], ['', ''], ['seven', ''], [null, '']])
+    check(() => assert.equal(m.normalTime(typed), want, JSON.stringify(typed)));
+
 console.log(`ok   displays: ${cases} cases`);

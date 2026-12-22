@@ -574,6 +574,14 @@ var TEMPERATURE_MIN = 1500
 var TEMPERATURE_MAX = 6500
 var HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/
 
+// "7:30" or " 07:30 " as "07:30"; "" when it is not a time of day (R67).
+function normalTime(text) {
+    var m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(str(text))
+    if (!m) return ""
+    var t = (m[1].length === 1 ? "0" : "") + m[1] + ":" + m[2]
+    return HHMM.test(t) ? t : ""
+}
+
 function minutes(hhmm) {
     var m = HHMM.exec(str(hhmm))
     return m ? Number(m[1]) * 60 + Number(m[2]) : -1

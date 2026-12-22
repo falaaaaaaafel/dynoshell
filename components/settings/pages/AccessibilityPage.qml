@@ -445,9 +445,15 @@ Column {
                 maximumLength: 5
 
                 value: root.hasPrefs ? root.preferences.nightLightFrom : ""
-                problem: Displays.minutes(value) < 0 && value !== "" ? "Use HH:MM, e.g. 20:00." : ""
+                // What was typed, not what is stored, decides the message (R67: a bad time vanished unexplained).
+                property string typedProblem: ""
+                problem: typedProblem
 
-                onValueEdited: next => { if (Displays.minutes(next) >= 0) root.preferences.nightLightFrom = next }
+                onValueEdited: next => {
+                    const t = Displays.normalTime(next)
+                    typedProblem = t === "" ? "Use HH:MM, e.g. 20:00." : ""
+                    if (t !== "") root.preferences.nightLightFrom = t
+                }
             }
 
             SettingsTextField {
@@ -461,9 +467,14 @@ Column {
                 maximumLength: 5
 
                 value: root.hasPrefs ? root.preferences.nightLightTo : ""
-                problem: Displays.minutes(value) < 0 && value !== "" ? "Use HH:MM, e.g. 07:00." : ""
+                property string typedProblem: ""
+                problem: typedProblem
 
-                onValueEdited: next => { if (Displays.minutes(next) >= 0) root.preferences.nightLightTo = next }
+                onValueEdited: next => {
+                    const t = Displays.normalTime(next)
+                    typedProblem = t === "" ? "Use HH:MM, e.g. 07:00." : ""
+                    if (t !== "") root.preferences.nightLightTo = t
+                }
             }
 
             SettingsSlider {
