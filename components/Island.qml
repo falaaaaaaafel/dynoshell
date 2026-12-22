@@ -25,10 +25,8 @@ Item {
     property var timeDateManager: null
     property var reminderManager: null
     required property var controlCentreService
-    required property var panelWindow
     required property var notificationManager
     required property var systemInfoManager
-    required property var systemActionsManager
     // R54: an update is ready; the dashboard's Settings button shows a dot.
     property bool updateAttention: false
     required property var commandManager
@@ -1064,7 +1062,6 @@ Item {
         id: systemTrayPill
 
         settings: root.settings
-        panelWindow: root.panelWindow
 
         moduleOpen: root.moduleOpen
 
@@ -1294,10 +1291,9 @@ Item {
         notification: root.bannerNotification
         shown: root.bannerShown
 
-        surfaceWidth: surface.width
         surfaceHeight: surface.height
 
-        onOpenRequested: root.openBannerNotification()
+        onOpenRequested: root.toggleNotificationCentrePopup()
         onCloseRequested: root.notificationManager.closeBanner()
         onActionRequested: (notificationId, actionKey) =>
             root.notificationManager.invokeAction(notificationId, actionKey)
@@ -1331,10 +1327,6 @@ Item {
     function clearAllNotifications() {
         closeNotificationCentrePopup()
         notificationManager.clearAll()
-    }
-
-    function openBannerNotification() {
-        toggleNotificationCentrePopup()
     }
 
     // =================================

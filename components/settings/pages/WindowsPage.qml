@@ -93,7 +93,6 @@ Column {
         borderSize: root.number("borderSize", 1)
         rounding: root.number("rounding", 0)
         accentBorder: root.values.borderAccent === true
-        shadow: root.effective.windowShadow !== false
         dim: root.effective.dimInactive === true
         dimStrength: root.number("dimStrength", 0.5)
         inactiveOpacity: root.number("inactiveOpacity", 1)

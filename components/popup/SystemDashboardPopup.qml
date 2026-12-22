@@ -12,7 +12,6 @@ Item {
     required property var settings
     required property var systemInfo
     required property var powerManager
-    required property var systemActionsManager
     // R54: an update is ready (or the updater has a problem): a quiet dot on Settings.
     property bool updateAttention: false
 

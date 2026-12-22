@@ -13,7 +13,6 @@ Column {
     property string problem: ""
 
     readonly property alias text: input.text
-    readonly property alias revealed: reveal.checked
 
     signal submitted(string password)
 

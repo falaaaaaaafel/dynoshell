@@ -870,7 +870,6 @@ PanelWindow {
         systemInfoManager: systemInfoBackend
         idleTransient: idleTransientBackend
         alarmManager: alarmBackend
-        systemActionsManager: systemActionsBackend
         updateAttention: updateBackend.attention
         commandManager: commandBackend
         applicationManager: applicationBackend
@@ -883,7 +882,6 @@ PanelWindow {
         reminderManager: reminderBackend
         controlCentreService: controlCentreManager
 
-        panelWindow: panel
 
         notificationManager: notificationBackend
 

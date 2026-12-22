@@ -29,7 +29,6 @@ Column {
     property string lastMods: ""
 
     readonly property int keyCount: TypingTest.testerKeyCount()
-    readonly property bool listening: pad.activeFocus
 
     function press(key, text, modifiers, autoRepeat) {
         const id = TypingTest.keyId(key)

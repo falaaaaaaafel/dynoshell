@@ -30,7 +30,6 @@ Item {
     property string error: ""
 
     readonly property bool editing: root.reminderId !== ""
-    readonly property bool canSave: root.title.trim() !== ""
 
     readonly property var colours: root.settings.popupColors.common
     readonly property bool dark: root.settings.isDarkAppearance
