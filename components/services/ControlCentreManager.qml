@@ -35,6 +35,7 @@ QtObject {
     readonly property int volumeLevel: levelsService.volume
     readonly property bool volumeMuted: levelsService.muted
     readonly property bool volumeAvailable: levelsService.volumeAvailable
+    readonly property int volumeOutput: levelsService.volumeOutput
     readonly property int brightnessLevel: levelsService.brightness
     readonly property bool brightnessAvailable: levelsService.brightnessAvailable
 

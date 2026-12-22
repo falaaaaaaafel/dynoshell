@@ -101,4 +101,18 @@ check(() => assert.deepEqual(plain(m.DDC_DETECT_COMMAND), ['ddcutil', 'detect', 
     assert.ok(!m.ddcSetCommand([{ bus: 6, max: 100 }], 50)[2].includes('6:50')); cases++;             // values never inside the script
 }
 
+// R57: output switches and the settle window
+check(() => assert.equal(m.isOutputSwitchEvent("Event 'new' on sink #61"), true));
+check(() => assert.equal(m.isOutputSwitchEvent("Event 'remove' on sink #61\n"), true));
+check(() => assert.equal(m.isOutputSwitchEvent("Event 'change' on server #-1"), true));
+check(() => assert.equal(m.isOutputSwitchEvent("Event 'change' on sink #52"), false));      // a volume change
+check(() => assert.equal(m.isOutputSwitchEvent("Event 'new' on sink-input #90"), false));   // a stream
+check(() => assert.equal(m.isOutputSwitchEvent("Event 'new' on source #4"), false));
+check(() => assert.equal(m.isOutputSwitchEvent(undefined), false));
+check(() => assert.equal(m.withinSettle(1000, 0), false));                 // never switched
+check(() => assert.equal(m.withinSettle(1000, 1000), true));
+check(() => assert.equal(m.withinSettle(1000 + m.OUTPUT_SETTLE_MS - 1, 1000), true));
+check(() => assert.equal(m.withinSettle(1000 + m.OUTPUT_SETTLE_MS, 1000), false));
+check(() => assert.equal(m.withinSettle(999, 1000), false));               // clock went back
+
 console.log(`SystemLevels tests passed (${cases} cases).`);

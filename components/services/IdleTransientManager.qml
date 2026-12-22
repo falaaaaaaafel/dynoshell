@@ -57,12 +57,18 @@ QtObject {
         muted: source.volumeMuted,
         brightness: source.brightnessLevel,
         volumeAvailable: source.volumeAvailable,
+        output: source.volumeOutput || 0,
         brightnessAvailable: source.brightnessAvailable
     })
 
     property var lastLevels: null
 
-    onLevelReadingChanged: {
+    // One look per event-loop turn (R57): a service sets a reading in steps
+    // (value, availability, device), and each step alone looked like a change
+    // (the volume HUD at every login). Qt.callLater runs this once per turn.
+    onLevelReadingChanged: Qt.callLater(root.checkLevels)
+
+    function checkLevels() {
         const kind = root.armed
             ? IdleTransient.levelChange(root.lastLevels, root.levelReading)
             : ""
@@ -87,8 +93,11 @@ QtObject {
         onTriggered: root.hudActive = false
     }
 
+    // How long the first readings settle before changes count (tests lower it).
+    property int armDelay: 3000
+
     property var armTimer: Timer {
-        interval: 3000
+        interval: root.armDelay
         running: true
 
         onTriggered: {
