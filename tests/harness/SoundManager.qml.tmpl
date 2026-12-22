@@ -16,12 +16,17 @@ Item {
     property bool fullscreenAtStart: false
     property var plays: []
 
+    // holdPlays: players keep playing until stopped, like a long ringtone.
+    property bool holdPlays: false
+
     function handle(cmd) {
         if (cmd[0] === "hyprctl")
             return { code: 0, out: JSON.stringify({ fullscreen: stage.fullscreenAtStart ? 1 : 0 }) }
         if (cmd[0] !== "pw-play" && cmd[0] !== "paplay")
             return null
         stage.plays = stage.plays.concat([cmd.join(" ")])
+        if (stage.holdPlays)
+            return { hold: true }
         return stage.playerCode === 0 ? { code: 0 } : { code: stage.playerCode, err: "Host is down" }
     }
 
@@ -102,8 +107,8 @@ Item {
             Hyprland.rawEvent({ name: "fullscreen", data: "1" })
             m.play("screenshot")
             m.play("timer") }, wait: 100, check: () => {
-            stage.check("while an app is full screen ordinary sounds stay quiet but a timer still rings",
-                m.fullscreen && stage.plays.length === 1 && stage.plays[0].endsWith("/timer.ogg") && m.lastReason === "",
+            stage.check("while an app is full screen ordinary sounds stay quiet but a timer still rings (its default ringtone)",
+                m.fullscreen && stage.plays.length === 1 && stage.plays[0].endsWith("/ringtones/first-light.ogg") && m.lastReason === "",
                 stage.plays.join(" / "))
             Hyprland.rawEvent({ name: "fullscreen", data: "0" }) } },
 
@@ -111,6 +116,35 @@ Item {
             stage.check("a preview in Settings plays even in Do Not Disturb; a silent tone plays nothing",
                 stage.plays.length === 1 && stage.plays[0].endsWith("/aurora/alarm.ogg"), stage.plays.join(" / "))
             m.dnd = false } },
+
+        // R66: previews play one at a time and a long ringtone can be stopped.
+        { label: "ringtone preview", run: () => { stage.plays = []; stage.holdPlays = true; m.preview("ring:ember", "alarm") }, wait: 100, check: () => {
+            stage.check("a ringtone preview plays its long file and the page knows it plays",
+                stage.plays.length === 1 && stage.plays[0].endsWith("/ringtones/ember.ogg") && m.previewTone === "ring:ember"
+                && m.previewPlayers.filter(p => p.running).length === 1, stage.plays.join(" / ") + " " + m.previewTone) } },
+
+        { label: "second preview", run: () => { m.preview("alert:glint", "notification") }, wait: 150, check: () => {
+            stage.check("a new preview stops the one playing: only the new one plays",
+                stage.plays.length === 2 && stage.plays[1].endsWith("/alerts/glint.ogg") && m.previewTone === "alert:glint"
+                && m.previewPlayers.filter(p => p.running).length === 1, stage.plays.join(" / ") + " running " + m.previewPlayers.filter(p => p.running).length) } },
+
+        { label: "stop preview", run: () => { m.stopPreview() }, wait: 150, check: () => {
+            stage.check("stopping a preview ends it, and nothing is marked as playing",
+                m.previewTone === "" && m.previewPlayers.every(p => !p.running), m.previewTone)
+            stage.holdPlays = false } },
+
+        { label: "default ringtone", run: () => { stage.plays = []; m.ring("alarm:a9", "alarm", "") }, wait: 300, check: () => {
+            stage.check("an alarm with no tone of its own rings the default ringtone, First Light",
+                stage.plays.length >= 1 && stage.plays[0].endsWith("/ringtones/first-light.ogg"), stage.plays.join(" / "))
+            m.stopRing("alarm:a9") } },
+
+        { label: "no ringtone for chats", run: () => {
+            stage.plays = []
+            stage.set({ soundEventsJson: JSON.stringify({ notification: { tone: "ring:ember" } }) })
+            m.play("notification", "Mail") }, wait: 150, check: () => {
+            stage.check("a long ringtone saved for notifications is not used: the pack's short sound plays",
+                stage.plays.length === 1 && /\/(glass|wood)\/notification\.ogg$/.test(stage.plays[0]), stage.plays.join(" / "))
+            stage.set({ soundEventsJson: "{}" }) } },
 
         { label: "ring", run: () => { stage.plays = []; m.dnd = true; m.ring("alarm:a1", "alarm", "pack:bells/alarm") }, wait: 1600, check: () => {
             stage.ringPlays = stage.plays.slice()

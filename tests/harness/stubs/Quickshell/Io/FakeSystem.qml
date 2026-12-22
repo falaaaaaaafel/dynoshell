@@ -380,7 +380,7 @@ QtObject {
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
         hyprMice = []; setcursorCalls = []; gestureClash = ""; themeScanOutput = ""; themeReadOutput = ""; themeReadArgs = []
-        hasInternalPanel = true; internalPercent = 50; ddcDisplays = []
+        hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; holding = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
         screencopyReady = true
         nmHandler = null; nmMissing = false; nmCalls = []; nmRunning = 0; nmMaxRunning = 0; nmHung = []
@@ -426,6 +426,9 @@ QtObject {
     // A test's own answers: a function(cmd) that returns null (not mine) or
     // { code, out, err }. Asked before every built-in answer (R54).
     property var handler: null
+    // Processes a handler answered with { hold: true }: they keep "playing"
+    // until signalled, then end as a killed process would (exit code 15).
+    property var holding: []
 
     function start(proc) {
         const cmd = proc.command || []
@@ -437,6 +440,10 @@ QtObject {
         }
 
         const own = handler ? handler(cmd) : null
+        if (own && own.hold) {
+            holding.push(proc)
+            return
+        }
         if (own) {
             finish(proc, own.code || 0, own.out || "", own.err || "")
             return
@@ -633,6 +640,12 @@ QtObject {
     }
 
     function stop(proc) {
+        const held = holding.indexOf(proc)
+        if (held >= 0) {
+            holding.splice(held, 1)
+            Qt.callLater(() => { proc.running = false; proc.exited(15, 0) })
+            return
+        }
         const hung = nmHung.indexOf(proc)
         if (hung >= 0) {
             nmHung.splice(hung, 1)

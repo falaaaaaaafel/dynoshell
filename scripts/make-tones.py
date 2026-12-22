@@ -216,7 +216,13 @@ def main():
     if not shutil.which("ffmpeg"):
         sys.exit("ffmpeg is needed to encode the tones")
     OUT.mkdir(parents=True, exist_ok=True)
-    index = {"packs": []}
+    # index.json also lists what make-sounds.py makes (ringtones, alerts and
+    # the newer packs): keep those, replace only the classic six.
+    path = OUT / "index.json"
+    index = json.loads(path.read_text()) if path.exists() else {}
+    ours = {p[0] for p in PACKS}
+    others = [p for p in index.get("packs", []) if p["id"] not in ours]
+    index["packs"] = []
     with tempfile.TemporaryDirectory() as tmp:
         for pid, name, inst, shift in PACKS:
             (OUT / pid).mkdir(exist_ok=True)
@@ -232,6 +238,7 @@ def main():
                                 "-flags:a", "+bitexact", str(ogg)], check=True)
                 sounds.append({"id": event, "seconds": round(len(x) / RATE, 2)})
             index["packs"].append({"id": pid, "name": name, "sounds": sounds})
+    index["packs"] += others
     (OUT / "index.json").write_text(json.dumps(index, indent=1) + "\n")
     print(OUT)
 

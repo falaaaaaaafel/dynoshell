@@ -25,10 +25,47 @@ for (const p of index.packs) {
         ok(fs.readFileSync(file).subarray(0, 4).toString() === 'OggS', `${p.id}/${s}.ogg is Ogg`);
     }
 }
+// R66: 24 long ringtones and 60 single alert sounds, all listed and present.
+eq(index.ringtones.map((r) => r.id), m.ringtoneIds(), 'index.json ringtones');
+eq(index.alerts.map((a) => a.id), m.alertIds(), 'index.json alerts');
+for (const r of index.ringtones) {
+    const file = path.join(root, 'assets/sounds/ringtones', r.id + '.ogg');
+    const size = fs.statSync(file).size;
+    ok(r.seconds >= 18 && r.seconds <= 40, `${r.id}: ${r.seconds} s long`);
+    ok(size > 50000 && size < 400000, `ringtones/${r.id}.ogg is ${size} bytes`);
+    ok(fs.readFileSync(file).subarray(0, 4).toString() === 'OggS', `ringtones/${r.id}.ogg is Ogg`);
+    eq(r.name, m.ringtone(r.id).name, `${r.id}: same name in index.json and Ringtones.js`);
+}
+for (const a of index.alerts) {
+    const file = path.join(root, 'assets/sounds/alerts', a.id + '.ogg');
+    const size = fs.statSync(file).size;
+    ok(size > 500 && size < 40000, `alerts/${a.id}.ogg is ${size} bytes`);
+    ok(fs.readFileSync(file).subarray(0, 4).toString() === 'OggS', `alerts/${a.id}.ogg is Ogg`);
+}
+eq(fs.readdirSync(path.join(root, 'assets/sounds/ringtones')).sort(), m.ringtoneIds().map((id) => id + '.ogg').sort(), 'no stray ringtones');
+eq(fs.readdirSync(path.join(root, 'assets/sounds/alerts')).sort(), m.alertIds().map((id) => id + '.ogg').sort(), 'no stray alerts');
 // speaker-test.wav is the Sound page's speaker test (AudioDevices.js).
 const extra = fs.readdirSync(path.join(root, 'assets/sounds'))
-    .filter((f) => !['index.json', 'speaker-test.wav'].includes(f) && !m.packIds().includes(f));
+    .filter((f) => !['index.json', 'speaker-test.wav', 'ringtones', 'alerts'].includes(f) && !m.packIds().includes(f));
 eq(extra, [], 'no stray files in assets/sounds');
+
+// The catalogue: 30 packs in 7 families, 24 ringtones in 6 moods, 60 alerts in 6 groups,
+// unique ids, every item in a known group.
+eq(m.PACKS.length, 30, '30 packs'); eq(m.RINGTONES.length, 24, '24 ringtones'); eq(m.ALERTS.length, 60, '60 alerts');
+for (const [list, groups, field] of [[m.PACKS, m.FAMILIES, 'family'], [m.RINGTONES, m.MOODS, 'mood'], [m.ALERTS, m.ALERT_GROUPS, 'group']]) {
+    eq(new Set(list.map((x) => x.id)).size, list.length, `unique ids (${field})`);
+    for (const x of list) ok(groups.some((g) => g.id === x[field]), `${x.id}: ${field} ${x[field]}`);
+}
+for (const mood of m.MOODS) eq(m.RINGTONES.filter((r) => r.mood === mood.id).length, 4, `${mood.id}: 4 ringtones`);
+for (const g of m.ALERT_GROUPS) eq(m.ALERTS.filter((a) => a.group === g.id).length, 10, `${g.id}: 10 alerts`);
+ok(m.ringtone(m.DEFAULT_RINGTONE), 'the default ringtone exists');
+
+// Grouped lists for the Settings page, with search.
+eq(m.ringtonesByMood('').map((g) => g.items.length), [4, 4, 4, 4, 4, 4]);
+eq(m.ringtonesByMood('PAPER').map((g) => [g.id, g.items.map((r) => r.id)]), [['playful', ['paper-boat']]], 'search ignores case');
+eq(m.ringtonesByMood('dreamy').map((g) => g.items.length), [4], 'search finds a mood by its name');
+eq(m.alertsByGroup('zzz'), [], 'nothing found: no groups');
+eq(m.packsByFamily('classic')[0].items.map((p) => p.id), ['glass', 'wood', 'bubbles', 'bells', 'kalimba', 'aurora']);
 // Every event's default sound exists.
 for (const e of m.EVENTS) ok(m.sound(e.sound), `${e.id}: sound ${e.sound}`);
 for (const e of m.EVENTS) ok(m.GROUPS.some((g) => g.id === e.group), `${e.id}: group`);
@@ -53,6 +90,30 @@ eq(m.tonePath('', 'nope', 'wrong-password', '/s'), '/s/glass/error.ogg', 'unknow
 eq(m.tonePath('pack:aurora/alarm', 'wood', 'reminder', '/s'), '/s/aurora/alarm.ogg');
 eq(m.tonePath('file:/m/a.wav', 'wood', 'reminder', '/s'), '/m/a.wav');
 eq(m.tonePath('none', 'wood', 'reminder', '/s'), '');
+// R66: ringtones and single alert sounds; alarms and the timer ring First Light by default.
+eq(m.cleanTone('ring:paper-boat'), 'ring:paper-boat');
+eq(m.cleanTone('ring:nope'), '');
+eq(m.cleanTone('ring:../x'), '');
+eq(m.cleanTone('alert:windup'), 'alert:windup');
+eq(m.cleanTone('alert:Glint'), '');
+eq(m.tonePath('ring:ember', 'wood', 'alarm', '/s'), '/s/ringtones/ember.ogg');
+eq(m.tonePath('alert:glint', 'wood', 'lock', '/s/'), '/s/alerts/glint.ogg');
+eq(m.tonePath('', 'wood', 'alarm', '/s'), '/s/ringtones/first-light.ogg', 'alarm default');
+eq(m.tonePath('', 'wood', 'timer', '/s'), '/s/ringtones/first-light.ogg', 'timer default');
+eq(m.tonePath('', 'wood', 'reminder', '/s'), '/s/wood/reminder.ogg', 'a reminder keeps its short pack sound');
+eq(m.tonePath('pack:bells/alarm', 'wood', 'alarm', '/s'), '/s/bells/alarm.ogg', 'a chosen pack sound still wins for alarms');
+eq(m.toneLabel('ring:comet-tail'), 'Comet Tail');
+eq(m.toneLabel('alert:windup'), 'Wind-up');
+eq(m.toneLabel('', 'glass', 'alarm'), 'Default (First Light)');
+// A ringtone only where it belongs: alarms, timer and reminders.
+ok(m.allowsRingtone('alarm') && m.allowsRingtone('timer') && m.allowsRingtone('reminder'), 'alerts allow ringtones');
+ok(!m.allowsRingtone('notification') && !m.allowsRingtone('lock'), 'others do not');
+eq(m.setEvent('{}', 'notification', { tone: 'ring:ember' }), '{}', 'no ringtone for notifications');
+eq(m.setEvent('{}', 'notification', { tone: 'alert:glint' }), '{"notification":{"tone":"alert:glint"}}');
+eq(m.setEvent('{}', 'reminder', { tone: 'ring:ember' }), '{"reminder":{"tone":"ring:ember"}}');
+eq(m.events('{"lock":{"tone":"ring:ember"}}').lock.tone, '', 'a ringtone saved by hand for lock is ignored');
+eq(m.setAppTone('{}', 'Mail', 'ring:ember'), '{}', 'no ringtone for an app');
+eq(m.appTones('{"Mail":"ring:ember","Chat":"alert:beam"}'), [{ app: 'Chat', tone: 'alert:beam' }]);
 eq(m.toneLabel('pack:bells/reminder'), 'Bells · Reminder');
 eq(m.toneLabel('file:/m/My song.ogg'), 'My song.ogg');
 eq(m.toneLabel('none'), 'Silent');
@@ -102,6 +163,9 @@ eq(m.decide('notification', ctx({ dnd: true })).reason, 'Do Not Disturb');
 eq(m.decide('alarm', ctx({ dnd: true })).play, true, 'alarms ring through Do Not Disturb');
 eq(m.decide('lock', ctx({ nowMinutes: 23 * 60 })).reason, 'quiet hours');
 eq(m.decide('timer', ctx({ nowMinutes: 23 * 60, fullscreen: true })).play, true, 'timers ring through quiet hours');
+eq(m.decide('timer', ctx()).path, '/s/ringtones/first-light.ogg', 'the timer rings the default ringtone');
+eq(m.decide('notification', ctx({ app: 'Mail', prefs: Object.assign({}, prefs, { soundAppTonesJson: '{"Mail":"ring:ember"}' }) })).path,
+    '/s/wood/notification.ogg', 'a ringtone saved by hand for an app is ignored');
 eq(m.decide('screenshot', ctx({ fullscreen: true })).reason, 'an app is full screen');
 eq(m.decide('screenshot', ctx({ fullscreen: true, prefs: Object.assign({}, prefs, { soundQuietFullscreen: false }) })).play, true);
 eq(m.decide('ui-click', ctx()).reason, 'interface taps are off');

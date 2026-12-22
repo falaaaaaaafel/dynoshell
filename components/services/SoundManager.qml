@@ -85,13 +85,45 @@ QtObject {
         return root.start(eventId, d.path, d.volume)
     }
 
-    // Settings: hear a tone now, at the chosen volume, whatever the quiet rules.
+    // Settings: hear a tone now, at the chosen volume, whatever the quiet
+    // rules. One preview at a time: a new one stops the last, and a long
+    // ringtone can be stopped (stopPreview). previewTone names the tone that
+    // is playing, "" when none.
+    property string previewTone: ""
+    property string previewPath: ""
+
     function preview(tone, eventId) {
         const prefs = root.preferences || {}
         const path = Ringtones.tonePath(tone, prefs.soundPack, eventId || "notification", root.soundsDir)
-        if (path === "")
+        root.stopPreview()
+        if (path === "" || root.player === "")
             return false
-        return root.start("preview", path, Ringtones.volume(prefs.soundVolume === undefined ? 70 : prefs.soundVolume))
+        let proc = null
+        for (let i = 0; i < root.previewPlayers.length; i++) {
+            if (!root.previewPlayers[i].running) {
+                proc = root.previewPlayers[i]
+                break
+            }
+        }
+        if (!proc)
+            return false
+        const volume = Ringtones.volume(prefs.soundVolume === undefined ? 70 : prefs.soundVolume)
+        proc.path = path
+        proc.command = root.commandFor(path, volume)
+        proc.running = true
+        root.previewTone = String(tone || "")
+        root.previewPath = path
+        root.played("preview", path, volume)
+        return true
+    }
+
+    function stopPreview() {
+        for (let i = 0; i < root.previewPlayers.length; i++) {
+            if (root.previewPlayers[i].running)
+                root.previewPlayers[i].signal(15)
+        }
+        root.previewTone = ""
+        root.previewPath = ""
     }
 
     function start(eventId, path, volume) {
@@ -135,6 +167,27 @@ QtObject {
 
     // Four sounds may overlap (a tap over a notification); more are dropped.
     readonly property var pool: [0, 1, 2, 3].map(() => root.playerProcess.createObject(root))
+
+    // Previews have players of their own (a stopped one may take a moment to
+    // end, so there are three). When the playing one ends by itself, the
+    // page is told nothing plays any more.
+    readonly property Component previewProcess: Component {
+        Process {
+            property string path: ""
+            stderr: StdioCollector { id: previewErrors }
+            onExited: exitCode => {
+                if (path === root.previewPath) {
+                    root.previewTone = ""
+                    root.previewPath = ""
+                }
+                if (exitCode !== 0 && exitCode !== 15) {
+                    const line = String(previewErrors.text || "").trim().split("\n").pop()
+                    root.lastFailure = "A sound did not play: " + (line || "exit code " + exitCode)
+                }
+            }
+        }
+    }
+    readonly property var previewPlayers: [0, 1, 2].map(() => root.previewProcess.createObject(root))
 
     // ---------------------------------------------------------------- ringing
 
