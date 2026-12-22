@@ -33,6 +33,9 @@ Item {
         input.text = root.value
     }
 
+    // Dimmed while it takes no typing, like the other Settings controls (R67: it looked usable).
+    opacity: enabled ? 1 : 0.45
+
     // The same 8 px of air above and below as every other settings row.
     readonly property real inset: 8
 

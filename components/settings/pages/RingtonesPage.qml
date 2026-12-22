@@ -156,6 +156,7 @@ Column {
             return
         }
         root.fileFor = ""
+        root.fileProblem = ""
         if (value === "off") {
             root.preferences.soundEventsJson = Ringtones.setEvent(root.preferences.soundEventsJson, eventId, { on: false })
             return
@@ -171,6 +172,8 @@ Column {
             return
         }
         root.chooseTone(root.fileFor, Ringtones.fileTone(path))
+        // Done: no old message, and the field is empty for the next file (R67: both stayed).
+        ownSoundFile.clear()
     }
 
     PageStage {
@@ -444,6 +447,7 @@ Column {
         }
 
         SettingsTextField {
+            id: ownSoundFile
             objectName: "ownSoundFile"
             settings: root.settings
             enabled: root.fileFor !== ""
