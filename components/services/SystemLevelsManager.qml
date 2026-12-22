@@ -33,6 +33,9 @@ QtObject {
     // to a device switch or to the volume coming online, so the HUD treats
     // that reading as a new baseline instead of a change.
     property int volumeOutput: 0
+    // True while the volume just read belongs to an output switch (the new device's own volume), not to a change
+    // the user made: the shell plays no volume tick for it (R67).
+    property bool volumeFromSwitch: false
     property double outputSwitchedAt: 0
 
     // Why the volume cannot be read ("" while it can). Logged when it changes.
@@ -274,7 +277,8 @@ QtObject {
 
                 // Do not fight a drag that is still being applied.
                 if (parsed && root.pendingVolume < 0 && !volumeSet.running) {
-                    if (SystemLevels.withinSettle(now, root.outputSwitchedAt))
+                    root.volumeFromSwitch = SystemLevels.withinSettle(now, root.outputSwitchedAt)
+                    if (root.volumeFromSwitch)
                         root.volumeOutput += 1
 
                     root.volume = parsed.percent

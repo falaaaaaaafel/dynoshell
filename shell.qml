@@ -1528,7 +1528,9 @@ PanelWindow {
     Connections {
         target: levelsBackend
         function onVolumeChanged() {
-            if (soundBackend.armed && soundBackend.heardVolume >= 0 && levelsBackend.volume !== soundBackend.heardVolume)
+            // A new output device's own volume is no change of the user's: no tick (R67).
+            if (soundBackend.armed && soundBackend.heardVolume >= 0 && levelsBackend.volume !== soundBackend.heardVolume
+                    && !levelsBackend.volumeFromSwitch)
                 soundBackend.play("volume")
             soundBackend.heardVolume = levelsBackend.monitoring ? levelsBackend.volume : -1
         }
