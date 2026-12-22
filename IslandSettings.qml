@@ -205,9 +205,6 @@ QtObject {
     // SEMANTIC COLOR TOKENS
     // =================================
 
-    readonly property color surfaceColor:
-        colorManager.surface
-
     readonly property color surfaceContainerHighColor:
         colorManager.surfaceContainerHigh
 

@@ -22,7 +22,6 @@ Item {
     property bool shown: false
 
     // Live size of the island surface.
-    property real surfaceWidth: 0
     property real surfaceHeight: 0
 
     signal openRequested()

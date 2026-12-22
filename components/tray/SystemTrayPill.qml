@@ -15,7 +15,6 @@ Item {
     // =================================
 
     required property var settings
-    required property var panelWindow
     required property bool moduleOpen
     required property bool systemTrayReady
 

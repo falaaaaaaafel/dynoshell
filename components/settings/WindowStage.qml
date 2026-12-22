@@ -16,7 +16,6 @@ Rectangle {
     property int borderSize: 1
     property int rounding: 0
     property bool accentBorder: false
-    property bool shadow: true
     property bool dim: false
     property real dimStrength: 0.5
     property real inactiveOpacity: 1

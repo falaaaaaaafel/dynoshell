@@ -56,7 +56,6 @@ PREFS_PROPS
     ControlCentreManagerMock { id: ccM }
     NotificationManagerMock { id: notifM }
     SystemInfoManagerMock { id: sysInfoM }
-    SystemActionsManagerMock { id: sysActM }
     CommandManagerMock { id: cmdM }
     ApplicationManagerMock { id: appM }
 
@@ -65,7 +64,6 @@ PREFS_PROPS
 
         settings: appSettings
         systemInfoManager: sysInfoM
-        systemActionsManager: sysActM
         commandManager: cmdM
         applicationManager: appM
         powerManager: powerM
@@ -73,7 +71,6 @@ PREFS_PROPS
         weatherManager: weatherM
         controlCentreService: ccM
         notificationManager: notifM
-        panelWindow: stage
 
         dashboardPopupOpen: stage.activePopup === "dashboard"
         spotlightPopupOpen: stage.activePopup === "spotlight"
