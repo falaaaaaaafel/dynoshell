@@ -481,6 +481,9 @@ QtObject {
     // SCREENSHOT PROCESS
     // =================================
 
+    // A screenshot was saved (the ringtone service plays the shutter).
+    signal screenshotTaken()
+
     property var screenshotProcess: Process {
 
         id: screenshotProcessObject
@@ -491,6 +494,8 @@ QtObject {
 
         onExited: (exitCode, exitStatus) => {
 
+            if (exitCode === 0)
+                root.screenshotTaken()
             if (exitCode !== 0) {
                 root.reportError(
                     "Screenshot",

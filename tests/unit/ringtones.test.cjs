@@ -117,6 +117,14 @@ eq(m.decide('nope', ctx()).reason, 'unknown event');
 eq(m.volume('x'), 0.7);
 eq(m.volume(250), 1);
 
+// USB devices.
+eq(m.usbEvent('UDEV  [8214.552904] add      /devices/pci0000:00/0000:00:14.0/usb1/1-2 (usb)'), 'device-added');
+eq(m.usbEvent('UDEV  [8220.1] remove   /devices/pci0000:00/0000:00:14.0/usb1/1-2 (usb)'), 'device-removed');
+eq(m.usbEvent('UDEV  [8220.1] bind     /devices/pci0000:00/0000:00:14.0/usb1/1-2 (usb)'), '', 'bind is not a plug');
+eq(m.usbEvent('KERNEL[8220.1] add      /devices/x (usb)'), '', 'kernel lines are ignored (udev follows)');
+eq(m.usbEvent('monitor will print the received events for:'), '');
+eq(m.USB_EVENTS_COMMAND[0], 'udevadm');
+
 // Rising alarm volume.
 eq(m.riseVolume(0, 30, 1), 0.2);
 eq(m.riseVolume(30000, 30, 1), 1);

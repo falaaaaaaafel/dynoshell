@@ -126,7 +126,11 @@ Item {
         root.plan()
     }
 
+    // An alert is about to show (the ringtone service plays its tone).
+    signal alerted()
+
     function notify(command, id) {
+        root.alerted()
         const process = notifierTemplate.createObject(root, { command: command, reminderId: id })
         process.running = true
     }

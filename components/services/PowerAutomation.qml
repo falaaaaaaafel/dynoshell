@@ -97,12 +97,17 @@ Item {
     function noticeStep() {
         const step = PowerRules.noticeStep(root.noticeState, root.noticeInput)
         root.noticeState = step.state
+        if (step.notify === "low")
+            root.batteryLow()
         if (step.notify !== "")
             root.notify(PowerRules.noticeCommand(step.notify, root.noticeInput.percent,
                 root.powerManager ? root.powerManager.batteryTimeText : ""))
     }
 
     onNoticeInputChanged: root.noticeStep()
+
+    // The low battery notice was just given (the ringtone service plays its tone).
+    signal batteryLow()
 
     function notify(command) {
         if (command.length === 0)

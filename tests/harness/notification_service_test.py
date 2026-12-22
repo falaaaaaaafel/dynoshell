@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 16
+TOTAL = 17
 
 
 def main() -> int:
@@ -56,22 +56,24 @@ def main() -> int:
             if record[key] != want:
                 problems.append(f"{step}: {key} = {record[key]!r}, expected {want!r}")
 
-    expect("startup-snapshot-is-silent", banner=False, history=0)
-    expect("normal-banner-without-dnd", banner=True, bannerId=1, history=1)
+    expect("startup-snapshot-is-silent", banner=False, history=0, arrived="")
+    expect("normal-banner-without-dnd", banner=True, bannerId=1, history=1, arrived="Mail")
+    # Ringtones (R63): a muted app makes no sound cue; Do Not Disturb is the sound service's call.
+    expect("muted-app-is-not-heard", arrived="Mail", history=2)
     expect("close-banner", banner=False)
     expect("manual-dnd-on", dnd=True)
     # Do Not Disturb: no banner, but the history still collects it.
-    expect("dnd-holds-banner-keeps-history", banner=False, history=2)
+    expect("dnd-holds-banner-keeps-history", banner=False, history=3, arrived="Mail,Chat")
     # Critical notifications break through.
-    expect("critical-breaks-through-dnd", banner=True, bannerId=4, history=3)
+    expect("critical-breaks-through-dnd", banner=True, bannerId=4, history=4)
     expect("dnd-off", dnd=False, banner=False)
-    expect("banner-before-dnd", banner=True, bannerId=5, history=4)
+    expect("banner-before-dnd", banner=True, bannerId=5, history=5)
     # Turning Do Not Disturb on closes a banner that is already showing.
     expect("dnd-on-closes-visible-banner", dnd=True, banner=False)
     expect("dnd-off-again", dnd=False)
     # Scheduled Do Not Disturb behaves like manual.
     expect("schedule-window-opens", dnd=True)
-    expect("scheduled-dnd-holds-banner", banner=False, history=5)
+    expect("scheduled-dnd-holds-banner", banner=False, history=6)
     # (The one earlier removal is the start-up clean-up while suppression was off.)
     expect("suppression-reasserted", modeAdds=2, modeRemoves=1)
     expect("suppression-off", modeAdds=2, modeRemoves=2)
