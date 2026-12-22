@@ -186,6 +186,7 @@ Item {
             settings: root.settings
             timeDate: controller.timeDateManager || null
             reminders: controller.reminderManager || null
+            alarms: controller.alarmManager || null
 
             active: controller.calendarPopupOpen
 

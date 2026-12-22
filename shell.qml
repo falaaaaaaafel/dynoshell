@@ -185,6 +185,14 @@ PanelWindow {
         // =================================
 
         Region {
+            id: clockPillMaskRegion
+
+            item: island.clockPillShown ? island.clockPillItem : null
+
+            intersection: Intersection.Combine
+        }
+
+        Region {
             id: waveformMaskRegion
 
             item: island.waveformPillShown ? island.waveformPillItem : null
@@ -862,6 +870,7 @@ PanelWindow {
         settings: appSettings
         systemInfoManager: systemInfoBackend
         idleTransient: idleTransientBackend
+        alarmManager: alarmBackend
         systemActionsManager: systemActionsBackend
         updateAttention: updateBackend.attention
         commandManager: commandBackend
@@ -1057,6 +1066,7 @@ PanelWindow {
             systemTrayMaskRegion.changed()
             workspaceMaskRegion.changed()
             waveformMaskRegion.changed()
+            clockPillMaskRegion.changed()
             notificationCentreMaskRegion.changed()
         }
 
@@ -1067,6 +1077,7 @@ PanelWindow {
             systemTrayMaskRegion.changed()
             workspaceMaskRegion.changed()
             waveformMaskRegion.changed()
+            clockPillMaskRegion.changed()
             notificationCentreMaskRegion.changed()
         }
 
@@ -1077,6 +1088,7 @@ PanelWindow {
                 systemTrayMaskRegion.changed()
                 workspaceMaskRegion.changed()
                 waveformMaskRegion.changed()
+                clockPillMaskRegion.changed()
             })
         }
 
@@ -1094,10 +1106,26 @@ PanelWindow {
             })
         }
 
+        // The clock pill appears, goes or widens (ringing); the pills right of it move.
+        function onClockPillShownChanged() {
+            Qt.callLater(() => {
+                clockPillMaskRegion.changed()
+                waveformMaskRegion.changed()
+                notificationCentreMaskRegion.changed()
+            })
+        }
+
+        function onClockPillWidthChanged() {
+            clockPillMaskRegion.changed()
+            waveformMaskRegion.changed()
+            notificationCentreMaskRegion.changed()
+        }
+
         // The waveform pill appears or goes; the notification pill moves with it.
         function onWaveformPillShownChanged() {
             Qt.callLater(() => {
                 waveformMaskRegion.changed()
+                clockPillMaskRegion.changed()
                 notificationCentreMaskRegion.changed()
             })
         }
@@ -1110,6 +1138,7 @@ PanelWindow {
                 systemTrayMaskRegion.changed()
                 workspaceMaskRegion.changed()
                 waveformMaskRegion.changed()
+                clockPillMaskRegion.changed()
                 notificationCentreMaskRegion.changed()
                 bannerMaskRegion.changed()
             })
@@ -1122,6 +1151,7 @@ PanelWindow {
                 systemTrayMaskRegion.changed()
                 workspaceMaskRegion.changed()
                 waveformMaskRegion.changed()
+                clockPillMaskRegion.changed()
                 bannerMaskRegion.changed()
             })
         }
@@ -1382,7 +1412,7 @@ PanelWindow {
 
             // The Island and the bubbles beside it, as the desktop copy shows them.
             const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem,
-                           island.waveformPillItem]
+                           island.waveformPillItem, island.clockPillItem]
                 .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
                 .map(item => {
                     const corner = item.mapToItem(null, 0, 0)
