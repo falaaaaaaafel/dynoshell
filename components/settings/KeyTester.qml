@@ -147,7 +147,7 @@ Column {
                             width: keyRow.unit * cap.modelData[2]
                             height: 30
                             // Concentric with the pad (keys sit 14 px in); every cap matches.
-                            radius: root.settings.nestedRadius(pad.radius, keys.x)
+                            radius: root.settings.rowRadius(pad.radius, keys.x)
 
                             color: cap.down ? root.colors.accent
                                 : cap.done ? root.colors.accentContainer

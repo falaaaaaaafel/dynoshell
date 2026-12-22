@@ -701,7 +701,7 @@ Item {
                             anchors.fill: parent
                             anchors.leftMargin: 4
                             anchors.rightMargin: 4
-                            radius: root.settings.nestedRadius(reminderCard.radius, 4)
+                            radius: root.settings.rowRadius(reminderCard.radius, 4)
                             color: rowHover.hovered ? root.colours.hover : "transparent"
                         }
 

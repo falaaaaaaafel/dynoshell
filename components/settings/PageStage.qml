@@ -364,7 +364,7 @@ Rectangle {
                             width: 50
                             height: 36
                             // Concentric with the panel (10 px in).
-                            radius: root.settings.nestedRadius(ccPanel.radius, 10)
+                            radius: root.settings.rowRadius(ccPanel.radius, 10)
                             color: index % 3 === 0 ? root.hues[(index / 3) % root.hues.length] : root.faint
                             opacity: root.part(0.1 + index * 0.06, 0.4 + index * 0.06)
                             scale: 0.85 + 0.15 * opacity
@@ -380,12 +380,12 @@ Rectangle {
                     height: root.on ? 38 : 0
                     visible: root.on
                     // Concentric with the panel (10 px in).
-                    radius: root.settings.nestedRadius(ccPanel.radius, 10)
+                    radius: root.settings.rowRadius(ccPanel.radius, 10)
                     color: root.faint
                     opacity: root.part(0.5, 1)
 
                     // Art 6 px in from the media card.
-                    Rectangle { x: 6; y: 6; width: 26; height: 26; radius: root.settings.nestedRadius(parent.radius, 6); gradient: heroFill }
+                    Rectangle { x: 6; y: 6; width: 26; height: 26; radius: root.settings.rowRadius(parent.radius, 6); gradient: heroFill }
                     Rectangle { x: 40; y: 10; width: 110; height: 6; radius: 3; color: root.colors.text; opacity: 0.6 }
                     Rectangle { x: 40; y: 22; width: 70; height: 5; radius: 2.5; color: root.colors.secondaryText; opacity: 0.6 }
                 }

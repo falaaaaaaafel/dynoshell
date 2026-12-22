@@ -241,7 +241,7 @@ Item {
                                 height: 34
 
                                 // Concentric with its row (10 px in from the row edge).
-                                radius: controller.settings.nestedRadius(
+                                radius: controller.settings.rowRadius(
                                     clipboardItem.radius,
                                     10
                                 )

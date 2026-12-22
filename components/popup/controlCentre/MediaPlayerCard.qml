@@ -195,11 +195,9 @@ Item {
             width: root.artworkSize
             height: root.artworkSize
 
-            radius: root.settings.concentricRadius(
+            radius: root.settings.rowRadius(
                 cardSurface.radius,
-                root.contentInset,
-                width,
-                height
+                root.contentInset
             )
 
             color: root.overArtwork

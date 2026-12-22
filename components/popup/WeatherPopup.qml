@@ -192,7 +192,7 @@ Item {
             height: 188
 
             accent: root.settings.popupColors.weather.accent
-            radius: Math.max(4, root.sharedSurfaceRadius - root.settings.weatherContentPadding)
+            radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.weatherContentPadding)
 
             Column {
                 anchors.centerIn: parent
@@ -380,7 +380,7 @@ Item {
             height: 104
 
             // Concentric with the popup's corner (R59): its radius less the inset.
-            radius: Math.max(4, root.sharedSurfaceRadius - root.settings.weatherContentPadding)
+            radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.weatherContentPadding)
 
             color: "transparent"
 

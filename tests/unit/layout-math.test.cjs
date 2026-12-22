@@ -30,17 +30,27 @@ check(() => assert.equal(m.concentricRadius(20, 0, 10, 100), 5));
 check(() => assert.equal(m.concentricRadius('x', 'y'), 0));
 
 // Nested card radius = outer - inset, floored at 4 (or a given floor); garbage -> floor.
-check(() => assert.equal(m.nestedRadius(20, 14), 6));
-check(() => assert.equal(m.nestedRadius(12, 16), 4));
-check(() => assert.equal(m.nestedRadius(16, 12), 4));
-check(() => assert.equal(m.nestedRadius(10, -3), 10));          // negative inset ignored
+check(() => assert.equal(m.nestedRadius(20, 14), 14));          // 6 would look square
+// R62: a card never looks square (14 px), a row inside it keeps 10 px.
+check(() => assert.equal(m.nestedRadius(12, 16), 14));
+check(() => assert.equal(m.nestedRadius(16, 12), 14));
+check(() => assert.equal(m.nestedRadius(36, 16), 20));            // the sum wins when rounder
+check(() => assert.equal(m.nestedRadius('x', 4), 14));
+check(() => assert.equal(m.rowRadius(14, 6), 10));
+check(() => assert.equal(m.rowRadius(28, 6), 22));
+check(() => assert.equal(m.floorRadius(4, 14), 14));
+check(() => assert.equal(m.floorRadius(20, 14), 20));
+check(() => assert.equal(m.floorRadius(4, 14, 200, 20), 10));     // a short row becomes a capsule
+check(() => assert.equal(m.floorRadius(0, 10, 'x', 40), 0));
+check(() => assert.equal(m.floorRadius(-3, 'x'), 0));
+check(() => assert.equal(m.nestedRadius(20, -3), 20));          // negative inset ignored
 check(() => assert.equal(m.nestedRadius(12, 16, 2), 2));
 check(() => assert.equal(m.nestedRadius(12, 4, 0), 8));
-check(() => assert.equal(m.nestedRadius(NaN, 4), 4));
-check(() => assert.equal(m.nestedRadius('x', 'y'), 4));
+check(() => assert.equal(m.nestedRadius(NaN, 4), 14));
+check(() => assert.equal(m.nestedRadius('x', 'y'), 14));
 check(() => assert.equal(m.nestedRadius(20, 'y'), 20));
 check(() => assert.equal(m.nestedRadius(20, 6, 'z'), 14));
-check(() => assert.equal(m.nestedRadius(undefined), 4));
+check(() => assert.equal(m.nestedRadius(undefined), 14));
 
 // Capsule / pill radii.
 check(() => assert.equal(m.capsuleRadius(100, 30), 15));
