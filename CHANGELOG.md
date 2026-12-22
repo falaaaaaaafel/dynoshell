@@ -35,6 +35,12 @@ made keeps its sound.
 - The size check of the source tree allows 24 MiB (was 11): the new sounds are about 11 MiB. The release archive
   grows by about as much.
 - `scripts/make-tones.py` keeps the new entries of `assets/sounds/index.json` when it remakes the classic six.
+- **Slimmer code, same shell** (R68). About 3,900 lines of QML and JavaScript (4 %) are gone, with no change in
+  what you see or how it behaves: unused ids, properties and service fields; settings that repeated a default;
+  motion and colour options nothing used (`MotionIdle` and `MotionInteraction` are removed); and copies replaced by
+  small shared parts (`SettingsHint` for notes on Settings pages, `CapsuleButton` for dialog buttons, `IconButton`
+  for round icon buttons, `ControlCentreColorBehavior` for the Control Centre's colour fades). Five reviewers
+  compared every changed file with the code before; the full test run passes.
 
 ### Fixed
 - **Battery fill turned black on the dark pill** when the shell took its colours from the album artwork (R67). The
