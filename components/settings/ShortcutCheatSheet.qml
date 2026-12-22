@@ -203,23 +203,14 @@ Column {
                 }
             }
 
-            Text {
+            SettingsHint {
+                settings: root.settings
                 objectName: "cheatSummary"
-
-                width: parent.width
-                wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
                 text: root.sheet.length === 0 ? "No shortcuts known yet."
                     : root.activeMods.length === 0
                       ? root.sheet.length + " shortcuts. Click the sheet and hold a modifier key, or tap one above, to see only the shortcuts that use it."
                       : root.shown.length + " of " + root.sheet.length + " shortcuts use "
                         + root.activeMods.map(m => root.modName(m)).join(" + ") + "."
-
-                color: root.colors.secondaryText
-
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(11)
-                font.weight: root.settings.normalFontWeight
             }
 
             Repeater {

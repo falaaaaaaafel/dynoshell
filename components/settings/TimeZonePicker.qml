@@ -134,16 +134,10 @@ Column {
         }
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: searchField.text.trim() !== "" && root.hits.length === 0
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.zones.length === 0 ? "Reading the list of time zones…"
             : "No time zone matches “" + searchField.text + "”. Try a big city nearby, in English."
-        color: root.colors.secondaryText
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 }

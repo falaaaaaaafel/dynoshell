@@ -154,16 +154,10 @@ Column {
         }
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: root.hits.length === 0
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: "No layout matches “" + searchField.text + "”. Try the language in English (for example “Japanese”) or a country."
-        color: root.colors.secondaryText
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 
     SettingsPill {

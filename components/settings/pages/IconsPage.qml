@@ -73,16 +73,10 @@ Column {
         root.iconStyles.setOverride(root.selectedKey, o)
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: !root.usable
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: "Icon styles are not available in this window."
-        color: root.colors.secondaryText
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 
     // =================================

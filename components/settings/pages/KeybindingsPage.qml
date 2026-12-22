@@ -30,18 +30,10 @@ Column {
     // shortcut (a capture reads them again).
     Component.onCompleted: root.keybindingsManager.readForeign()
 
-    Text {
-        textFormat: Text.PlainText
-        width: parent.width
-
+    SettingsHint {
+        settings: root.settings
+        size: 10
         text: "Shortcuts are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and re-applied after a reload while DynoShell runs. To have them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/keybinds.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config).\n\nClick a field and press the keys. While a field listens, Hyprland's own shortcuts are paused, so keys like SUPER+Q or SUPER+L reach the field instead of closing a window or locking the screen; Escape cancels. You can also type a shortcut, for example SUPER+SHIFT+space, and press Enter.\n\nA shortcut needs SUPER, CTRL or ALT. If another action or your own Hyprland config already uses the keys, DynoShell asks before it takes them."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
-        wrapMode: Text.WordWrap
     }
 
     Text {

@@ -77,16 +77,10 @@ Rectangle {
             font.weight: Font.DemiBold
         }
 
-        Text {
-            width: parent.width
+        SettingsHint {
+            settings: root.settings
             visible: root.detail !== ""
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.detail
-            color: root.colors.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
             lineHeight: 1.15
         }
 

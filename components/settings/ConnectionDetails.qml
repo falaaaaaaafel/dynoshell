@@ -160,21 +160,12 @@ Column {
         font.weight: root.settings.normalFontWeight
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: root.details.loading !== true && !root.ready
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.manager.available
             ? "The details of this connection could not be read."
             : "Details need NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 
     // ---- what it uses now --------------------------------------------------
@@ -183,21 +174,12 @@ Column {
         width: parent.width
         visible: root.ready && root.addressable
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.live === null
-
-            width: parent.width
             topPadding: 6
             bottomPadding: 6
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Not connected. Connect to see the address and the router."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsInfoRow {
@@ -337,19 +319,11 @@ Column {
         onValueEdited: nextValue => root.manager.applyChanges({ macMode: nextValue })
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: root.ready && root.isWifi
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: "A private address stops networks from following this computer by its hardware address. Random uses a new one each time, Fixed keeps one per network, Off uses the real one. The connection restarts when you change it."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     // ---- IP address ---------------------------------------------------------
@@ -372,19 +346,11 @@ Column {
         onValueEdited: nextValue => root.ipMode = nextValue
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: root.ready && root.addressable && ["auto", "manual"].indexOf(root.profile.ipv4Method) < 0
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: "This connection shares or limits its IPv4 address in a way this page does not change."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     Column {

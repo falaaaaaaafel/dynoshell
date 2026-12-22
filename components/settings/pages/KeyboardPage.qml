@@ -153,19 +153,10 @@ Column {
             icon: "language"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasLayouts
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Keyboard layouts are not available in this window."
-
-            color: root.colors.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // Drag a layout by its grip, or use the arrows, to change the order.
@@ -305,19 +296,11 @@ Column {
             font.weight: Font.DemiBold
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasCatalogue
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Every language has several layouts (QWERTY or AZERTY, phonetic, Dvorak, without accent keys…). Search all "
                 + root.xkbEntries.length + " layouts by language, country or name; click one to try it in the picture above, then add it."
-
-            color: root.colors.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         LayoutBrowser {
@@ -396,18 +379,10 @@ Column {
             text: "For languages typed through a converter, such as Chinese (Pinyin), Japanese (Mozc), Korean (Hangul) or Vietnamese (Unikey). fcitx5 does the converting; DynoShell manages its list here."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasLanguage
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Input methods are not available in this window."
-
-            color: root.colors.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsInfoRow {
@@ -425,18 +400,10 @@ Column {
                      : "")
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasLanguage && root.languageManager.fcitxChecked && !root.languageManager.fcitxRunning
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "To use input methods, install fcitx5 and the engines you need (for example fcitx5-chinese-addons, fcitx5-mozc, fcitx5-hangul or fcitx5-unikey) with your package manager, then start it here. To start it with Hyprland, add fcitx5 -d to your autostart."
-
-            color: root.colors.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsButton {
@@ -553,19 +520,11 @@ Column {
             icon: "globe"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasLanguage || (root.languageManager.localeLoaded && !root.languageManager.localeAvailable)
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: !root.hasLanguage ? "The system language is not available in this window."
                 : root.languageManager.localeMessage
-
-            color: root.colors.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsDropdown {
@@ -892,18 +851,11 @@ Column {
             width: parent.width
             spacing: 8
 
-            Text {
-                width: parent.width
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
+            SettingsHint {
+                settings: root.settings
                 text: (root.effective.composeKey || "off") === "off"
                     ? "With a Compose key, press it, let go, then type two keys to make a character. For example:"
                     : "Press Compose, let go, then type the keys:"
-
-                color: root.colors.secondaryText
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(11)
-                font.weight: root.settings.normalFontWeight
             }
 
             Flow {
@@ -995,21 +947,13 @@ Column {
                 : root.languageManager.dictionaries.map(d => d.label).join(", ")
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             readonly property var missing: root.hasLanguage && root.languageManager.dictionariesLoaded
                 ? Locales.languagesWithoutDictionary(root.layoutLanguages, root.languageManager.dictionaries) : []
-
             visible: missing.length > 0
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Apps such as browsers and office suites check spelling with hunspell dictionaries. None is installed for "
                 + missing.join(", ") + "; install the hunspell package for it (for example hunspell-de for German) with your package manager."
-
-            color: root.colors.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Text {
@@ -1041,18 +985,10 @@ Column {
             onClicked: root.inputOptionsManager.resetOptions(root.ownedOptions)
         }
 
-        Text {
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-
+        SettingsHint {
+            settings: root.settings
+            size: 10
             text: "Layouts and typing options are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add these two lines to hyprland.lua (pcall keeps a missing file from breaking the config):\n\npcall(dofile, \"" + root.configDirectory + "/input.lua\")\npcall(dofile, \"" + root.configDirectory + "/input-options.lua\")"
-
-            color: root.colors.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -1105,19 +1041,10 @@ Column {
             keybindingsManager: root.keybindingsManager
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.keybindingsManager === null
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Shortcuts are not available in this window."
-
-            color: root.colors.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Loader {

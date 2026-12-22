@@ -114,19 +114,10 @@ Column {
         readonly property bool boxedByItself: true
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: !root.hasOptions
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: "Mouse and touchpad options are not available in this window."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 
     // =================================
@@ -528,18 +519,10 @@ Column {
             onClicked: root.inputOptionsManager.resetOptions(root.touchpadOptions)
         }
 
-        Text {
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-
+        SettingsHint {
+            settings: root.settings
+            size: 10
             text: "Options are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/input-options.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config)."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
     }
 
