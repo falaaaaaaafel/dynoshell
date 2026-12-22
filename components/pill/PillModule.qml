@@ -223,6 +223,7 @@ Item {
                     percent: root.batteryPercentage
                     charging: root.batteryCharging
                     tintColor: batteryButton.iconColor
+                    surfaceColor: root.settings.idleColors.surfaceColor
                 }
             }
 
