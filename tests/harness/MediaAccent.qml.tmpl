@@ -9,6 +9,7 @@ Item {
 
     MediaAccentExtractor {
         id: extractor
+        settleMs: 300
     }
 
     PillColorSettings {
@@ -37,6 +38,9 @@ Item {
         { name: "light-surface-darkens", run: () => { extractor.surfaceColor = "#F4F5F7" } },
         { name: "inactive-clears", run: () => { extractor.active = false } },
         { name: "reactivated", run: () => { extractor.surfaceColor = "#101114"; extractor.active = true } },
+        // R67: a new cover keeps the last colour until its own is read (no dip back to the theme).
+        { name: "switch-keeps-colour", run: () => { extractor.source = "file://@DIR@/blue.png"; stage.snap("switch-keeps-colour-now") } },
+        { name: "back-to-orange-again", run: () => { extractor.source = "file://@DIR@/orange.png" } },
         { name: "missing-file-has-no-accent", run: () => { extractor.source = "file://@DIR@/does-not-exist.png" } },
         { name: "empty-source-clears", run: () => { extractor.source = "" } },
         // Pill content colours: theme colours at strength 0, the artwork colour at 1,

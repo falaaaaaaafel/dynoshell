@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 12
+TOTAL = 15
 
 
 def luminance(hex_color: str) -> float:
@@ -92,6 +92,11 @@ for name, color in (('orange', '#e65a14'), ('blue', '#1c50dc'), ('grey', '#80808
     for step in ("grey-cover-has-no-accent", "inactive-clears", "missing-file-has-no-accent", "empty-source-clears"):
         if accent(step) != "":
             problems.append(f"{step}: expected no accent, got {accent(step)!r}")
+    if accent("switch-keeps-colour-now") != accent("reactivated") or not accent("reactivated"):
+        problems.append(f"a new cover dropped the last colour before its own was read: "
+                        f"{accent('switch-keeps-colour-now')!r} (was {accent('reactivated')!r})")
+    if accent("switch-keeps-colour") and hue_dominant(accent("switch-keeps-colour")) != "blue":
+        problems.append("after the switch the blue cover's colour did not arrive")
     light = accent("light-surface-darkens")
     if light and contrast(light, "#F4F5F7") < 4.5:
         problems.append(f"light surface: {light} is not readable")

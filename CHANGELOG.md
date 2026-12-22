@@ -68,6 +68,10 @@ made keeps its sound.
 - **Dashboard header text hard to read with a pale album cover** (R67). Its card colours were moved towards the
   cover a second time on top of colours that already follow it and are checked for contrast, which undid the check
   (down to 2.9:1). It now uses the checked pair.
+- **Album colours dipped back to the theme on every track change, and a light/dark switch made the pill text
+  nearly invisible for a moment** (R67). A new cover cleared the colour before its own was read, so the tint faded
+  out and in again; it now keeps the last colour until the new one is read (3 seconds at most). After a light/dark
+  switch the colour, made readable for the new background, is set at once instead of gliding from the old one.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

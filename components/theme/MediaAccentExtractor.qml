@@ -27,6 +27,15 @@ Item {
 
     property string loadedUrl: ""
 
+    // How long a new cover may take to load before the old colour is let go.
+    property int settleMs: 3000
+
+    Timer {
+        id: settle
+        interval: root.settleMs
+        onTriggered: root.accent = ""
+    }
+
     function hexOf(color) {
         const part = value => Math.round(value * 255).toString(16).padStart(2, "0")
 
@@ -40,10 +49,17 @@ Item {
             canvas.unloadImage(root.loadedUrl)
 
         root.loadedUrl = url
-        root.accent = ""
 
-        if (url === "")
+        // A new cover keeps the last colour until its own is read, so the tint glides from one cover to the next
+        // instead of dipping back to the theme on every track change (R67). Without a cover it clears at once; a
+        // cover that never loads clears after settleMs.
+        if (url === "") {
+            root.accent = ""
+            settle.stop()
             return
+        }
+
+        settle.restart()
 
         // A cached image may report loaded at once without a signal.
         if (!canvas.isImageLoaded(url))
@@ -82,6 +98,7 @@ Item {
 
             const pixels = context.getImageData(0, 0, width, height).data
 
+            settle.stop()
             root.accent = ColorExtract.accentFor(pixels, root.surface, root.minimumContrast)
         }
     }
