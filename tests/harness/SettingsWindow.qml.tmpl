@@ -1924,7 +1924,11 @@ PREFS_PROPS
             const vrr = win.findItem(win.pageItem, "No such setting anywhere")
             return { ok: vrr === null && win.pageTab === before, detail: win.pageTab } } },
         // R44: Date & Time
-        { name: "R44: Date & Time reads the system time once; its tabs are Clock, Date & calendar, System time, World clocks", wait: 400, run: () => {
+        // The Sound steps before may leave a refresh running on a slow machine: let it finish before counting.
+        { name: "R44: Date & Time reads the system time once; its tabs are Clock, Date & calendar, System time, World clocks", wait: 400, settle: 3000, run: () => {
+            const q = [audio.infoQuery, audio.sinksQuery, audio.sourcesQuery, audio.streamsQuery, audio.cardsQuery]
+            if (q.some(p => p.running) || audio.debounce.running)
+                return { ok: false, detail: "the sound refresh never finished" }
             stage.mark = FakeSystem.log.length
             win.openPage("datetime")
             return { ok: true, detail: "" } } },
