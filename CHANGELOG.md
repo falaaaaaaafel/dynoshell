@@ -114,6 +114,8 @@ made keeps its sound.
   option (it printed its version and showed nothing). Titles and notes are now always read as text.
 - **A Spotlight command that never ends could not be stopped** (R67). A command like `ping` kept running, and
   every later command was refused. Escape now stops a running command (a second Escape closes Spotlight).
+- **Sounds could stay quiet after leaving a full-screen app** (R67). Moving focus to another window or monitor,
+  or closing the full-screen window, now ends the full-screen quiet.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

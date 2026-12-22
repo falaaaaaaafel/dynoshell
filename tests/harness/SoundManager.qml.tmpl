@@ -14,6 +14,7 @@ Item {
 
     property int playerCode: 0
     property bool fullscreenAtStart: false
+    property var afterClose: null
     property var plays: []
 
     // holdPlays: players keep playing until stopped, like a long ringtone.
@@ -115,6 +116,21 @@ Item {
                 m.fullscreen && stage.plays.length === 1 && stage.plays[0].endsWith("/ringtones/first-light.ogg") && m.lastReason === "",
                 stage.plays.join(" / "))
             Hyprland.rawEvent({ name: "fullscreen", data: "0" }) } },
+
+        // R67: focus moving to a window that is not full screen (or the full-screen one closing) clears the flag.
+        { label: "fullscreen focus", run: () => {
+            stage.fullscreenAtStart = false
+            Hyprland.rawEvent({ name: "fullscreen", data: "1" })
+            Hyprland.rawEvent({ name: "activewindowv2", data: "5a1b2c" }) }, wait: 100, check: () => {
+            const afterFocus = m.fullscreen
+            Hyprland.rawEvent({ name: "fullscreen", data: "1" })
+            Hyprland.rawEvent({ name: "closewindow", data: "5a1b2c" })
+            stage.afterClose = null
+            Qt.callLater(() => Qt.callLater(() => { stage.afterClose = m.fullscreen }))
+            stage.check("focus moving to a normal window ends the full-screen quiet", afterFocus === false, "still full screen") } },
+        { label: "fullscreen close", run: () => {}, wait: 100, check: () => {
+            stage.check("the full-screen window closing ends the full-screen quiet", stage.afterClose === false,
+                "after close: " + stage.afterClose) } },
 
         { label: "preview", run: () => { stage.plays = []; m.dnd = true; m.preview("pack:aurora/alarm", "alarm"); m.preview("none", "alarm") }, wait: 100, check: () => {
             stage.check("a preview in Settings plays even in Do Not Disturb; a silent tone plays nothing",
