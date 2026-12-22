@@ -70,10 +70,8 @@ Column {
             color: hitRow.previewing ? root.colors.accentContainer
                 : hitArea.containsMouse ? root.colors.hover : "transparent"
 
-            Behavior on color {
-                enabled: root.settings.motion.global.motionEnabled
-                ColorAnimation { duration: 120 }
-            }
+            // No fade (R57): a list swept by the pointer left a trail of
+            // half-lit rows; the highlight follows the pointer at once.
 
             MouseArea {
                 id: hitArea
