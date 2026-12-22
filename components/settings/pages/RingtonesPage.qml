@@ -136,6 +136,11 @@ Column {
         })
         if (String(current).indexOf("file:") === 0)
             list.push({ value: current, label: Ringtones.toneLabel(current) })
+        // A saved choice the list above leaves out (another pack's other sound, say, after the pack was changed)
+        // is still listed, so the menu names it instead of reading "Choose" (R67).
+        const cur = String(current || "")
+        if (cur !== "" && cur !== "off" && cur !== "file" && !list.some(o => o.value === cur))
+            list.splice(list.length, 0, { value: cur, label: Ringtones.toneLabel(cur) })
         list.push({ value: "file", label: "A file of your own (below)…" })
         return list
     }

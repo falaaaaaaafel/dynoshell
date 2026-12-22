@@ -97,6 +97,8 @@ made keeps its sound.
   hour. They now read the other city's time directly.
 - **Stopwatch laps went wrong after lap 99** (R67). Only the last 99 laps are kept; lap 100 then counted lap 1's
   time again and the numbers stopped at 99. Each lap is now the time since the one before, and the numbers go on.
+- **An event's sound could show as "Choose" in Settings > Ringtones** (R67). A sound from another pack, chosen
+  before the main pack was changed, was missing from the event's menu. It is now listed and named.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

@@ -3145,6 +3145,19 @@ PREFS_PROPS
                 && sounds.previews.join() === "notification=pack:lilac/notification,notification=pack:lilac/notification"
             prefs.soundPack = before
             return { ok: !!ok, detail: prefs.soundPack + " " + sounds.previews.join() } } },
+        { name: "R67: an event's sound from another pack and sound is still named in its menu", run: () => {
+            win.showTab("ringtones")
+            const page = win.pageItem
+            const base = page.toneOptions("notification", true, "").map(o => o.value)
+            const mine = "pack:" + page.pack + "/"
+            const other = base.find(v => v.indexOf("pack:") === 0 && v.indexOf(mine) !== 0)
+            const sound = base.find(v => v.indexOf(mine) === 0)
+            if (!other || !sound) return { ok: false, detail: "no pack tones listed" }
+            const saved = other.slice(0, other.indexOf("/") + 1) + sound.slice(sound.indexOf("/") + 1)
+            const listed = page.toneOptions("notification", true, saved).filter(o => o.value === saved)
+            const once = page.toneOptions("notification", true, base[2]).filter(o => o.value === base[2]).length === 1
+            return { ok: base.indexOf(saved) < 0 && listed.length === 1 && listed[0].label.indexOf(" · ") > 0 && once,
+                     detail: saved + " " + JSON.stringify(listed) } } },
         { name: "R66: the Ringtones tab lists 24 in six moods, ticks First Light for alarms and saves a pick", run: () => {
             win.showTab("ringtones")
             const before = prefs.soundEventsJson
