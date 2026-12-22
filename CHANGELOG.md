@@ -7,6 +7,10 @@ reminders, a Calendar with moving world clocks, polished popups, one-click updat
 app, rich Settings pages, workspaces and privacy dots, the wallpaper and the lock screen.
 
 ### Added
+- **A user manual** (R58). [docs/MANUAL.md](docs/MANUAL.md) explains every part of DynoShell for people new to Linux:
+  installing and updating, the Island, each popup, the lock screen, every Settings page with each option and its
+  default, the command line, where files are kept, troubleshooting and a glossary, with pictures. The README gains a
+  feature index that links into it, and its pictures were taken again from the current version.
 - **Reminders** (R55). The Calendar popup keeps reminders: a title, notes, a date and time or all day (09:00),
   repeat (daily, weekly, monthly, yearly), an early alert (5, 15 or 60 minutes before) and a colour. At its time a
   normal notification appears with **Snooze 10 min** and **Done**. Reminders that fell due while the computer was off
