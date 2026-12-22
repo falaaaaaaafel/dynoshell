@@ -90,10 +90,18 @@ function parseGeocoding(data) {
 }
 
 // "2026-12-18T14:00" -> "14:00"
-function formatHour(value) {
+// "14:00" on the 24-hour clock, "2 PM" on the 12-hour one (R67: the hourly row ignored the clock setting).
+function formatHour(value, hour12) {
     var parts = String(value).split("T")
+    var hhmm = parts.length > 1 ? parts[1].slice(0, 5) : ""
 
-    return parts.length > 1 ? parts[1].slice(0, 5) : ""
+    if (hour12 !== true || !/^\d\d:\d\d$/.test(hhmm))
+        return hhmm
+
+    var h = Number(hhmm.slice(0, 2))
+    var m = hhmm.slice(3, 5)
+    var label = String(h % 12 === 0 ? 12 : h % 12) + (m === "00" ? "" : ":" + m)
+    return label + (h < 12 ? " AM" : " PM")
 }
 
 // Daylight at an hour, from the daily sunrise/sunset tables (ISO strings
@@ -108,8 +116,8 @@ function isDayAt(hourTime, daily) {
 }
 
 // Returns { current, hourly, daily } or null when the response is incomplete.
-// `formatDay(isoDate)` supplies the localised weekday label.
-function parseForecast(data, hourlyItems, forecastDays, formatDay) {
+// `formatDay(isoDate)` supplies the localised weekday label; `hour12` picks the 12-hour clock for the hourly row.
+function parseForecast(data, hourlyItems, forecastDays, formatDay, hour12) {
     if (!data || !data.current || !data.hourly || !data.daily)
         return null
 
@@ -139,7 +147,7 @@ function parseForecast(data, hourlyItems, forecastDays, formatDay) {
         var time = String(hourly.time[h])
 
         hours.push({
-            time: formatHour(time),
+            time: formatHour(time, hour12),
             temperature: hourly.temperature_2m[h],
             precipitation: hourly.precipitation_probability[h],
             code: hourly.weather_code[h],

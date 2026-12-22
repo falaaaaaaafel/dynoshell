@@ -85,6 +85,8 @@ made keeps its sound.
 - **A notification with line breaks spilled out of the banner** (R67). The app name, title and message are now one
   line each, cut short with "…".
 - **Enter in the Wi-Fi password box did nothing** (R67). It now connects, like the Connect button.
+- **The weather's hourly row ignored the 12-hour clock** (R67). With the clock set to 12 hours it now reads
+  "2 PM" instead of "14:00".
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

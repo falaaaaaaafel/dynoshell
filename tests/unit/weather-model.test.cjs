@@ -82,5 +82,14 @@ check(() => assert.equal(m.parseForecast(null, 6, 5), null));
 check(() => assert.equal(m.parseForecast({ current: { time: 'x' }, hourly: {}, daily: {} }, 6, 5), null));
 check(() => assert.equal(m.isDayAt('2030-01-01T12:00', sample.daily), true));        // unknown date -> daytime
 check(() => assert.equal(m.isDayAt('2026-12-18T18:00', sample.daily), false));       // sunset boundary is night
+// R67: the hourly row follows the 12-hour clock setting.
+check(() => assert.equal(m.formatHour('2026-12-18T14:00'), '14:00'));
+check(() => assert.equal(m.formatHour('2026-12-18T14:00', false), '14:00'));
+check(() => assert.equal(m.formatHour('2026-12-18T00:00', true), '12 AM'));
+check(() => assert.equal(m.formatHour('2026-12-18T12:00', true), '12 PM'));
+check(() => assert.equal(m.formatHour('2026-12-18T14:00', true), '2 PM'));
+check(() => assert.equal(m.formatHour('2026-12-18T09:30', true), '9:30 AM'));
+check(() => assert.equal(m.formatHour('nonsense', true), ''));
+check(() => assert.deepEqual(plain(m.parseForecast(sample, 2, 1, null, true)).hourly.map(x => x.time), ['5 AM', '6 AM']));
 
 console.log(`WeatherModel tests passed (${cases} cases).`);
