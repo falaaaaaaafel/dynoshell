@@ -347,12 +347,14 @@ function whenLabel(r, time, clockFormat) {
 
 // notify-send for an alert. The Snooze and Done buttons print their name
 // when clicked (--wait keeps the process until the notification closes).
+// "--" ends the options: a title or note starting with "-" is text, not an option (R67: such a reminder never
+// showed).
 function notifyCommand(alert) {
     var head = ["notify-send", "--app-name=DynoShell", "--icon=appointment-soon", "--wait"]
     if (alert.kind === "early")
-        return head.concat(["--urgency=normal", "--action=done=Done",
+        return head.concat(["--urgency=normal", "--action=done=Done", "--",
             "In " + alert.early + " min: " + alert.title, alert.notes || "Coming up soon."])
-    return head.concat(["--urgency=critical", "--action=snooze=Snooze " + SNOOZE_MINUTES + " min", "--action=done=Done",
+    return head.concat(["--urgency=critical", "--action=snooze=Snooze " + SNOOZE_MINUTES + " min", "--action=done=Done", "--",
         alert.title, alert.notes || "Reminder"])
 }
 
@@ -362,7 +364,7 @@ function missedCommand(missed, clockFormat) {
     })
     if (missed.length > 5)
         lines.push("and " + (missed.length - 5) + " more")
-    return ["notify-send", "--app-name=DynoShell", "--icon=appointment-missed", "--urgency=normal",
+    return ["notify-send", "--app-name=DynoShell", "--icon=appointment-missed", "--urgency=normal", "--",
             missed.length === 1 ? "Missed reminder" : missed.length + " missed reminders", lines.join("\n")]
 }
 
