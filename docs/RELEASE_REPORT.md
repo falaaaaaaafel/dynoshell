@@ -1,13 +1,14 @@
-# Release report: DynoShell 1.0.0
+# Release report: DynoShell 1.1.0
 
-Decision: **stable, released on 2026-12-22** after the owner's live check on their own computer. Everything that can
-run without a real Hyprland session passes (see Gates); the last full local run (after R61) was 101 passed, 0 failed,
-1 skipped (shellcheck not installed here), and CI on GitHub Actions (`--strict`) passed for the released commit.
+Decision: **stable, ready to publish** once the owner has done the short live check below. Everything that can run
+without a real Hyprland session passes (see Gates); the full local run for 1.1.0 was FULLRUN, and CI on GitHub
+Actions (`--strict`) passed for the commit that becomes 1.1.0.
 
-**Which commit becomes 1.0.0:** the newest commit on `main` when the live check passes. 0.4.0 was prepared but never
-published; 1.0.0 contains it and everything after it (see `CHANGELOG.md`, section *1.0.0*).
+**What 1.1.0 is:** 1.0.0 plus ringtones, alarms, a timer and stopwatch, rounder cards, centred workspace numbers and
+the developer section in Settings > About (see `CHANGELOG.md`, section *1.1.0*, and the user-facing notes in
+`docs/release-notes/1.1.0.md`, which become the GitHub release text).
 
-The previous published release is 0.3.0-beta.1 (2026-12-18).
+The previous published release is 1.0.0 (2026-12-22). The 1.0.0 report follows below the 1.1.0 parts.
 
 ## Test levels
 
@@ -195,6 +196,21 @@ unless you pass an option.
 Do not test shutdown/reboot/logout from the Power popup on a session you care about, and use a temporary
 `CLIPHIST_DB_PATH` when testing the clipboard.
 
+## Short live check for 1.1.0 (about 10 minutes)
+
+Run this on your own computer after updating to the newest `main`. Stop at the first step that fails and report it.
+
+1. Update (README, "Update"), then open **Settings > About > DynoShell**: it says `DynoShell 1.1.0`, shows
+   **falaaaaaaafel**, the seven badges and *What's new in 1.1.0*. **Open profile** opens your GitHub page.
+2. **Settings > Ringtones**: click two pack cards; you hear each one. If you hear nothing, the page says what to
+   install.
+3. Add an alarm two minutes from now. It rings on the Island; press **Snooze**, then **Stop** when it rings again.
+4. Calendar > **Timer** > 1 min. The clock pill counts down beside the Island and rings at zero.
+5. Turn on Do Not Disturb and send a test notification (`notify-send Test`): no sound.
+6. The workspace pill's number sits in the middle of its circle on workspace 1 and 4.
+
+If all six are fine, publish with the commands at the end of this file.
+
 ## Short live check for 1.0.0 (about 15 minutes)
 
 Run this on your own computer after updating to the newest `main`. Stop at the first step that fails and report it.
@@ -306,22 +322,24 @@ If all eight are fine, tell Claude "live check passed", or run the publish comma
 
 ## Draft release notes
 
-See `CHANGELOG.md`, section *1.0.0*. Summary: reminders with notifications (Snooze and Done) and missed reminders
+1.1.0: `docs/release-notes/1.1.0.md` (plain English, everything since 1.0.0). The developer section shows the GitHub
+name only.
+
+1.0.0: see `CHANGELOG.md`, section *1.0.0*. Summary: reminders with notifications (Snooze and Done) and missed reminders
 shown at login; a Calendar with moving analog world clocks; every popup polished; one-click updates with rollback;
 16 icon styles with single-icon swaps and app icon themes (Settings > Look > Icons); a calm sky in the Weather
 popup; evenly spaced side pills and matching corners; a regrouped Settings app with rich pages; workspaces, privacy dots, wallpaper and the macOS-style lock
-screen. Needs Hyprland 0.55+ (Lua config) and Quickshell 0.3.x on Qt 6.12; reminders need `notify-send` (libnotify).
-Known limits: single island screen; only the steps above were checked live.
+screen.
 
-## Commands to publish (only after the live check passes)
+## Commands to publish 1.1.0 (only after the live check passes)
 
-Claude runs these after you say "release". To do it yourself, run them one by one in your `dynoshell` folder on an
-up-to-date `main`.
+Run them one by one in your `dynoshell` folder, on an up-to-date `main` (`git pull` first). They need `gh` signed in
+to GitHub (`gh auth status`).
 
 ```sh
-git tag -a v1.0.0 -m "DynoShell 1.0.0"
-scripts/package.sh dist         # dist/dynoshell-1.0.0.tar.xz + .sha256
-git push origin v1.0.0
-gh release create v1.0.0 dist/dynoshell-1.0.0.tar.xz dist/dynoshell-1.0.0.tar.xz.sha256 \
-  --title "DynoShell 1.0.0" --notes-file docs/RELEASE_REPORT.md
+git tag -a v1.1.0 -m "DynoShell 1.1.0"
+scripts/package.sh dist         # dist/dynoshell-1.1.0.tar.xz + .sha256
+git push origin v1.1.0
+gh release create v1.1.0 dist/dynoshell-1.1.0.tar.xz dist/dynoshell-1.1.0.tar.xz.sha256 \
+  --title "DynoShell 1.1.0" --notes-file docs/release-notes/1.1.0.md
 ```

@@ -9,7 +9,7 @@ notification centre and a full Settings app, with light and dark themes and an a
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.0.0-brightgreen)
+![Version](https://img.shields.io/badge/version-1.1.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -238,7 +238,9 @@ The screenshots follow your light or dark mode on GitHub.
 
 ## Status
 
-`1.0.0` is the current **stable** release. Features marked *new in 1.0* were added after the 0.4.0 release candidate.
+`1.1.0` is the current **stable** release. It adds ringtones, alarms, a timer and stopwatch, rounder cards and a
+developer section in Settings > About to 1.0.0; see [the changelog](CHANGELOG.md#110---2026-12-22). Features marked
+*new in 1.0* were added after the 0.4.0 release candidate.
 Everything is verified by 81 automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
 stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,
 and a sandboxed installer test. The release is tagged only after the owner's run of the

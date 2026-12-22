@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-22
+
+Sound comes to DynoShell: original ringtones, alarms, a timer and a stopwatch. Cards keep their round corners
+everywhere, the workspace numbers sit in the middle again, and Settings > About now shows who makes DynoShell and
+the project's badges. Old settings keep working; every new setting has a default.
 
 ### Added
+- **About: the developer, the badges and what's new** (R65). **Settings > About > DynoShell** shows who makes
+  DynoShell (**falaaaaaaafel**, with **Open profile**) and **DynoShell on GitHub** (**Open project**), the project's
+  seven badges as on its front page (CI, License, Version, Status, Hyprland, Quickshell, Qt; drawn by DynoShell, so
+  no internet is needed, and CI, License and Version open their GitHub page), and **What's new in 1.1.0** with
+  **All releases**. Only the project's own GitHub pages can open (`AboutInfo.js`, unit tested). The developer is
+  shown by GitHub name only.
 - **Ringtones** (R63). New page **Settings > General > Ringtones** with four tabs. **Sounds:** six sound packs made
   for DynoShell by `scripts/make-tones.py` from maths (Glass, Wood, Bubbles, Bells, Kalimba, Aurora; 17 sounds each,
   in `assets/sounds/`, GPL like the rest), the ringtone volume, and every sound to hear. **Events:** a tone (or Off,
