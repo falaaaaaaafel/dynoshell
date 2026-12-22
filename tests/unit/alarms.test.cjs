@@ -66,6 +66,15 @@ eq(m.daysLabel([0, 1, 2, 3, 4, 5, 6]), 'Every day');
 eq(m.daysLabel([5, 4, 3, 2, 1]), 'Weekdays');
 eq(m.daysLabel([6, 0]), 'Weekends');
 eq(m.daysLabel([0, 3, 1]), 'Mon, Wed, Sun');
+// A list that went through QML arrives array-like, not as an Array.
+eq(m.daysLabel({ length: 5, 0: 1, 1: 2, 2: 3, 3: 4, 4: 5 }), 'Weekdays', 'array-like days are read');
+eq(m.cleanDays({ length: 2, 0: 6, 1: 0 }), [0, 6]);
+eq(m.cleanDays('12'), [], 'a string is not a list of days');
+{
+    // Wednesday 2026-12-23 08:00; the alarm rings on Fridays only.
+    const wed = new Date(2026, 11, 23, 8, 0).getTime();
+    eq(new Date(m.nextFire({ time: '07:00', on: true, days: { length: 1, 0: 5 } }, wed)).getDay(), 5, 'array-like days in nextFire');
+}
 eq(m.untilLabel(30 * 1000), 'in less than a minute');
 eq(m.untilLabel((7 * 60 + 20) * 60000), 'in 7 h 20 min');
 eq(m.untilLabel(5 * 60000), 'in 5 min');

@@ -19,7 +19,11 @@ function cleanTime(value) {
 function cleanDays(days) {
     var seen = {}
     var out = []
-    ;(Array.isArray(days) ? days : []).forEach(function (d) {
+    // A list that went through QML (a Repeater's modelData) is array-like,
+    // not an Array: read it by its length.
+    var list = Array.isArray(days) ? days
+        : days && typeof days === "object" && typeof days.length === "number" ? Array.prototype.slice.call(days) : []
+    list.forEach(function (d) {
         var n = Number(d)
         if (n >= 0 && n <= 6 && Math.floor(n) === n && !seen[n]) {
             seen[n] = true
@@ -111,13 +115,14 @@ function nextFire(alarm, nowMs) {
     if (!alarm || !alarm.on)
         return -1
     var parts = String(alarm.time).split(":")
+    var days = cleanDays(alarm.days)
     var now = new Date(Number(nowMs))
     for (var add = 0; add <= 7; add++) {
         var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add,
                          Number(parts[0]), Number(parts[1]), 0, 0)
         if (d.getTime() <= now.getTime())
             continue
-        if (alarm.days.length === 0 || alarm.days.indexOf(d.getDay()) >= 0)
+        if (days.length === 0 || days.indexOf(d.getDay()) >= 0)
             return d.getTime()
     }
     return -1
