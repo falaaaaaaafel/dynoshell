@@ -124,6 +124,12 @@ check "hyprland.lua gets one dofile line" count_of "$H/.config/hypr/hyprland.lua
 check "hyprland.lua backup exists" test -n "$(find "$H/.local/state/dynoshell/backups" -name 'hyprland.lua.*' -print -quit)"
 run_script hypr install.sh --yes --autostart --add-to-hyprland --no-mako --no-color >/dev/null 2>&1
 check "hyprland.lua not edited twice" count_of "$H/.config/hypr/hyprland.lua" 'autostart.lua' 1
+check "an unchanged autostart.lua makes no backup" test -z "$(find "$H/.local/state/dynoshell/backups" -name 'autostart.lua.*' -print -quit)"
+# R67: an autostart.lua edited by hand is kept as a backup before it is written again.
+printf -- '-- my own line\n' >> "$H/.config/dynoshell/autostart.lua"
+run_script hypr install.sh --yes --autostart --no-mako --no-color >/dev/null 2>&1
+check "an edited autostart.lua is backed up" contains "$(find "$H/.local/state/dynoshell/backups" -name 'autostart.lua.*' | head -1)" '-- my own line'
+check "autostart.lua is written again" lacks "$H/.config/dynoshell/autostart.lua" '-- my own line'
 
 # ---- XDG_CONFIG_HOME is honoured -------------------------------------------
 H=$(new_home xdg)

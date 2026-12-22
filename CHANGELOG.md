@@ -118,6 +118,8 @@ made keeps its sound.
   or closing the full-screen window, now ends the full-screen quiet.
 - **Switching the output device played a volume tick** (R67). The new device's own volume is no longer taken
   for a change you made.
+- **Installing again replaced an autostart.lua you had edited, with no copy** (R67). An edited one is now kept
+  in `~/.local/state/dynoshell/backups/` first; an unchanged one makes no copy.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
