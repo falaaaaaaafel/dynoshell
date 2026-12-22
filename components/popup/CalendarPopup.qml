@@ -343,61 +343,31 @@ Item {
 
                     spacing: 4
 
-                    Rectangle {
+                    IconButton {
                         width: 34
                         height: 34
                         radius: width / 2
-
-                        color: previousHover.hovered
-                            ? root.settings.popupColors.common.hover
-                            : "transparent"
-
-                        AdaptiveIcon {
-                            settings: root.settings
-                            tintColor: root.settings.popupColors.common.text
-                            anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: root.settings.controlCentreAssetIconSource("chevron-right")
-                            rotation: 180
-                        }
-
-                        HoverHandler {
-                            id: previousHover
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: root.changeMonth(-1)
-                        }
+                        settings: root.settings
+                        hoverColor: root.settings.popupColors.common.hover
+                        icon.tintColor: root.settings.popupColors.common.text
+                        icon.width: 14
+                        icon.height: 14
+                        icon.source: root.settings.controlCentreAssetIconSource("chevron-right")
+                        icon.rotation: 180
+                        onTapped: root.changeMonth(-1)
                     }
 
-                    Rectangle {
+                    IconButton {
                         width: 34
                         height: 34
                         radius: width / 2
-
-                        color: nextHover.hovered
-                            ? root.settings.popupColors.common.hover
-                            : "transparent"
-
-                        AdaptiveIcon {
-                            settings: root.settings
-                            tintColor: root.settings.popupColors.common.text
-                            anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: root.settings.controlCentreAssetIconSource("chevron-right")
-                        }
-
-                        HoverHandler {
-                            id: nextHover
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: root.changeMonth(1)
-                        }
+                        settings: root.settings
+                        hoverColor: root.settings.popupColors.common.hover
+                        icon.tintColor: root.settings.popupColors.common.text
+                        icon.width: 14
+                        icon.height: 14
+                        icon.source: root.settings.controlCentreAssetIconSource("chevron-right")
+                        onTapped: root.changeMonth(1)
                     }
                 }
             }

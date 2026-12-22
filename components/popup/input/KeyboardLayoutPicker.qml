@@ -60,41 +60,19 @@ MotionReveal {
                         font.weight: Font.Medium
                     }
 
-                    Rectangle {
+                    IconButton {
                         width: 30
                         height: 30
-
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-
                         radius: pickerRoot.cardRadius
-
-                        color: closeHover.hovered
-                            ? controller.settings.popupColors.input.hover
-                            : "transparent"
-
-                        AdaptiveIcon {
-                            settings: controller.settings
-
-                            anchors.centerIn: parent
-
-                            width: 16
-                            height: 16
-
-                            source: controller.settings.inputIconSource("close")
-
-                            tintColor: controller.settings.popupColors.input.text
-
-                        }
-
-                        HoverHandler {
-                            id: closeHover
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: controller.layoutPickerOpen = false
-                        }
+                        settings: controller.settings
+                        hoverColor: controller.settings.popupColors.input.hover
+                        icon.width: 16
+                        icon.height: 16
+                        icon.source: controller.settings.inputIconSource("close")
+                        icon.tintColor: controller.settings.popupColors.input.text
+                        onTapped: controller.layoutPickerOpen = false
                     }
                 }
 
