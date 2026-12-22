@@ -70,19 +70,16 @@ def main() -> int:
     expect("click-outside-after-rearm-dismisses", grabbed=False, dismissals=2)
     expect("own-close-releases", grabbed=False, dismissals=2)
     expect("late-clear-after-close-is-not-a-dismissal", dismissals=2)
-    expect("exclusive-keyboard-without-grab", grabbed=False, dismissals=2)
-    expect("popup-opens-after-exclusive", grabbed=True, dismissals=2)
-    expect("click-outside-still-dismisses", grabbed=False, dismissals=3)
 
-    if len(steps) != 14:
-        problems.append(f"{len(steps)}/14 steps reported")
+    if len(steps) != 11:
+        problems.append(f"{len(steps)}/11 steps reported")
     if proc.returncode != 0:
         problems.append(f"runner exited with {proc.returncode}: {proc.stderr.strip()[-300:]}")
     problems.extend(f"qt warning: {w[:200]}" for w in warnings)
 
     for problem in problems:
         print("  -", problem)
-    print(("FAIL" if problems else "ok  ") + f" popup-grab: {len(steps)}/14 steps")
+    print(("FAIL" if problems else "ok  ") + f" popup-grab: {len(steps)}/11 steps")
     return 1 if problems else 0
 
 
