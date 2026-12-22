@@ -401,6 +401,11 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
   (for example `~/Pictures/Wallpapers`) and fills it in.
 
 ### Changed
+- **A calm sky in the Weather popup** (R60). The cartoon pictures in the Weather popup's top card are gone. In their
+  place is a soft sky gradient for the weather and time of day (a low sun glow, haze bands, fine rain or snow that
+  fades out before the text), drawn in OKLCH so white text keeps its contrast (checked by a unit test for every
+  weather, by day and by night). It settles in once when the popup opens, then stays still. The temperature is
+  larger and lighter.
 - **Evenly spaced side pills** (R59). The workspace, waveform and tray pills now follow one rule: the first and
   last item sit centred on the pill's round ends, and the air between items equals the air above and below them.
   The workspace pill shows a 20 px circle with 5 px of air all round, its dots 5 px apart (each dot is still easy
