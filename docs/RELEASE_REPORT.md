@@ -1,6 +1,6 @@
 # Release report: DynoShell 1.1.0
 
-Decision: **stable, ready to publish** once the owner has done the short live check below. Everything that can run
+Decision: **stable, ready to publish**: the owner's short live check below passed on 2026-12-22. Everything that can run
 without a real Hyprland session passes (see Gates); the full local run for 1.1.0 was 106 passed, 0 failed, 1 skipped (shellcheck not installed here; CI runs it), and CI on GitHub
 Actions (`--strict`) passed for the commit that becomes 1.1.0.
 
