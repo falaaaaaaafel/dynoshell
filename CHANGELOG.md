@@ -122,6 +122,8 @@ made keeps its sound.
   in `~/.local/state/dynoshell/backups/` first; an unchanged one makes no copy.
 - **A copy unpacked inside another git folder recorded that folder's commit, and packaging it gave an empty
   archive** (R67). The installer and `package.sh` now ask git only when the folder is its own checkout.
+- **A Go back that failed half-way could leave no shell installed** (R67). The earlier version is now copied
+  first and swapped in only once the copy is complete; a failed copy changes nothing and says why.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
