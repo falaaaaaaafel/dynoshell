@@ -347,6 +347,19 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
   (for example `~/Pictures/Wallpapers`) and fills it in.
 
 ### Changed
+- **Colourful popup headers** (R56). The popups get a coloured header card in your accent: a gradient lit from the
+  top left, a second hue glowing in the far corner and a thin light rim. The colours are worked out in OKLCH, so
+  every one of the 138 accents gives a header where white text keeps at least 4.6:1 contrast, the light end leans
+  warm and the shaded end cool, and a grey accent stays a calm slate (checked by a unit test over every palette).
+  Drawn once; nothing animates in the background.
+  - **Calendar**: the time, the date, and the ISO week and day of the year ("Week 51 · Day 352 of 365") on the card,
+    with a white **+** button. The chosen day wears the card's gradient; today has an accent ring and an accent
+    number that stays readable on every palette.
+  - **Weather**: each day's range bar runs from the colour of its low to the colour of its high (blue when it
+    freezes, green when mild, orange when warm, red when hot, all equally bright). Loading and errors show a
+    coloured card with **Try again** and a hint.
+  - **Power**: a battery gauge (a 270° ring) with the level, the state and the time left on the card; the chosen
+    mode wears the card's gradient; rate, health and energy in one tidy card below.
 - **Popups polished** (R55). Every popup was checked in dark and light themes at scale 1 and 1.25:
   - No popup text is smaller than 11 px any more (some labels were 8 to 10 px).
   - **Spotlight**: the empty state says what to do ("Start typing to find an app", and how to run a command or

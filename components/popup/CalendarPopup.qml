@@ -6,6 +6,7 @@ import "../animations/containers"
 import "../layout"
 import "../data/TimeDate.js" as TimeDate
 import "../data/ReminderModel.js" as Reminders
+import "../theme/Oklch.js" as Oklch
 import "calendar"
 
 Item {
@@ -94,6 +95,10 @@ Item {
     readonly property var colours: root.settings.popupColors.common
     readonly property bool dark: root.settings.isDarkAppearance
 
+    // Today's number in the accent, made readable on the popup (4.5:1).
+    readonly property color todayInk:
+        Oklch.readable(root.settings.popupColors.calendar.accent, root.settings.popupColors.calendar.surface, 4.5)
+
     // Read only while the popup is open.
     readonly property var dayDots:
         root.active && root.reminders ? root.reminders.dots(root.displayedYear, root.displayedMonth) : ({})
@@ -166,6 +171,12 @@ Item {
             root.closeEditor()
     }
 
+    Gradient {
+        id: chosenGradient
+        GradientStop { position: 0; color: hero.tones.top }
+        GradientStop { position: 1; color: hero.tones.bottom }
+    }
+
     function isSameDate(first, second) {
         return first.getFullYear() === second.getFullYear()
             && first.getMonth() === second.getMonth()
@@ -222,15 +233,24 @@ Item {
             Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
             // ---------------------------------
-            // HEADER: TIME, DATE, ADD
+            // HEADER: TIME, DATE, WEEK, ADD
             // ---------------------------------
 
-            Item {
+            PopupHero {
+                id: hero
+
                 width: parent.width
-                height: 54
+                height: root.settings.calendarHeroHeight
+
+                accent: root.settings.popupColors.calendar.accent
+                // Concentric with the popup: its corner minus the gap to it.
+                radius: Math.max(10, root.sharedSurfaceRadius - root.settings.calendarContentPadding)
+
+                readonly property real pad: 16
 
                 Column {
                     anchors.left: parent.left
+                    anchors.leftMargin: hero.pad
                     anchors.right: addButton.left
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
@@ -241,12 +261,12 @@ Item {
                         textFormat: Text.PlainText
                         text: Qt.formatDateTime(systemClock.date, root.settings.clockFormat)
 
-                        color: root.settings.popupColors.calendar.text
+                        color: hero.ink
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 32
+                        font.pixelSize: 34
                         font.weight: Font.DemiBold
-                        font.letterSpacing: -0.6
+                        font.letterSpacing: -0.7
                         font.features: { "tnum": 1 }
                     }
 
@@ -256,10 +276,27 @@ Item {
                         elide: Text.ElideRight
                         text: root.calendarLocale.toString(systemClock.date, "dddd, d MMMM yyyy")
 
-                        color: root.settings.popupColors.calendar.secondaryText
+                        color: hero.ink
+                        opacity: 0.94
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                    }
+
+                    Text {
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        text: "Week " + TimeDate.isoWeek(systemClock.date)
+                            + " · Day " + TimeDate.dayOfYear(systemClock.date)
+                            + " of " + TimeDate.daysInYear(systemClock.date.getFullYear())
+
+                        color: hero.inkSoft
+
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 11
+                        font.features: { "tnum": 1 }
                     }
                 }
 
@@ -268,21 +305,23 @@ Item {
                     id: addButton
 
                     anchors.right: parent.right
+                    anchors.rightMargin: hero.pad
                     anchors.verticalCenter: parent.verticalCenter
 
                     objectName: "calendarAddReminder"
                     visible: root.reminders !== null
-                    width: 34
-                    height: 34
-                    radius: 17
+                    width: 38
+                    height: 38
+                    radius: 19
 
-                    color: root.settings.popupColors.calendar.accent
-                    opacity: addHover.hovered ? 0.85 : 1
+                    color: hero.chip
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, addHover.hovered ? 0.5 : 0.28)
                     scale: addTap.pressed ? 0.96 : 1
                     Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-                    Rectangle { anchors.centerIn: parent; width: 14; height: 2; radius: 1; color: root.colours.textOnAccent }
-                    Rectangle { anchors.centerIn: parent; width: 2; height: 14; radius: 1; color: root.colours.textOnAccent }
+                    Rectangle { anchors.centerIn: parent; width: 15; height: 2; radius: 1; color: hero.ink }
+                    Rectangle { anchors.centerIn: parent; width: 2; height: 15; radius: 1; color: hero.ink }
 
                     HoverHandler { id: addHover; cursorShape: Qt.PointingHandCursor }
                     TapHandler { id: addTap; onTapped: root.addReminder() }
@@ -464,7 +503,11 @@ Item {
 
                     required property var model
 
+                    // The chosen day wears the header's gradient; today,
+                    // when not chosen, an accent ring.
                     Rectangle {
+                        readonly property bool chosen: root.isSameDate(dayDelegate.model.date, root.selectedDate)
+
                         width: root.settings.calendarCellSize - 2
                         height: width
 
@@ -472,14 +515,10 @@ Item {
 
                         anchors.centerIn: parent
 
-                        color: root.isSameDate(
-                            dayDelegate.model.date,
-                            root.selectedDate
-                        )
-                        ? root.settings.popupColors.calendar.selection
-                        : dayDelegate.model.today
-                        ? root.settings.popupColors.calendar.today
-                        : "transparent"
+                        color: "transparent"
+                        gradient: chosen ? chosenGradient : null
+                        border.width: !chosen && dayDelegate.model.today ? 1.5 : 0
+                        border.color: root.settings.popupColors.calendar.accent
                     }
 
                     Text {
@@ -494,7 +533,9 @@ Item {
                             dayDelegate.model.date,
                             root.selectedDate
                         )
-                        ? root.settings.popupColors.calendar.selectedText
+                        ? hero.ink
+                        : dayDelegate.model.today
+                        ? root.todayInk
                         : root.settings.popupColors.calendar.text
 
                         opacity:
@@ -535,7 +576,7 @@ Item {
                                 height: 4
                                 radius: 2
                                 color: root.isSameDate(dayDelegate.model.date, root.selectedDate)
-                                    ? root.settings.popupColors.calendar.selectedText
+                                    ? hero.ink
                                     : root.reminderColour(modelData)
                             }
                         }
