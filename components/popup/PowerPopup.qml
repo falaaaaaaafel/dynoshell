@@ -55,6 +55,12 @@ Item {
             console.warn("[Power] Unable to activate:", mode)
     }
 
+    Gradient {
+        id: chosenGradient
+        GradientStop { position: 0; color: hero.tones.top }
+        GradientStop { position: 1; color: hero.tones.bottom }
+    }
+
     readonly property real batteryProgress:
         Math.max(
             0,
@@ -105,25 +111,98 @@ Item {
         spacing: root.settings.powerPopupSectionSpacing
 
         // ---------------------------------
-        // HEADER
+        // HEADER: BATTERY GAUGE, LEVEL, STATE, TIME
         // ---------------------------------
 
-        Item {
-            width: parent.width
-            height: 26
+        PopupHero {
+            id: hero
 
-            Text {
-                textFormat: Text.PlainText
+            width: parent.width
+            height: root.settings.powerHeroHeight
+
+            accent: root.settings.popupColors.power.accent
+            radius: Math.max(10, root.sharedSurfaceRadius - root.settings.powerContentPadding)
+
+            readonly property bool hasBattery: root.powerManager.batteryPercentage >= 0
+            readonly property bool charging: root.powerManager.batteryStatus === "Charging"
+
+            HeroGauge {
+                id: gauge
+
                 anchors.left: parent.left
+                anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
 
-                text: "Power management"
+                width: 74
+                height: 74
 
-                color: root.settings.popupColors.power.text
+                ink: hero.ink
+                fraction: root.batteryProgress
 
-                font.family: root.settings.fontFamily
-                font.pixelSize: 17
-                font.weight: Font.Medium
+                BatteryIcon {
+                    settings: root.settings
+
+                    anchors.centerIn: parent
+                    height: 20
+
+                    percent: root.powerManager.batteryPercentage
+                    charging: hero.charging
+                    lowPower: root.powerManager.activeMode === "eco"
+                    showPercent: false
+
+                    tintColor: hero.ink
+                }
+            }
+
+            Column {
+                anchors.left: gauge.right
+                anchors.leftMargin: 14
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+
+                spacing: 1
+
+                Text {
+                    textFormat: Text.PlainText
+                    text: hero.hasBattery ? root.powerManager.batteryPercentage + "%" : "No battery"
+
+                    color: hero.ink
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: hero.hasBattery ? 32 : 22
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: -0.6
+                    font.features: { "tnum": 1 }
+                }
+
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    text: root.powerManager.batteryStatus || "Unknown"
+
+                    color: hero.ink
+                    opacity: 0.94
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                }
+
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    visible: text !== ""
+                    text: root.powerManager.batteryTimeText
+
+                    color: hero.inkSoft
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 11
+                    font.features: { "tnum": 1 }
+                }
             }
         }
 
@@ -184,13 +263,13 @@ Item {
 
                     height: modeRow.height
 
-                    radius: 10
-        
-                    color: selected
-                        ? root.settings.popupColors.power.selectedCard
-                        : cardHover.hovered
-                            ? root.settings.popupColors.power.cardHover
-                            : root.settings.popupColors.power.card
+                    radius: Math.max(8, hero.radius - 4)
+
+                    // The chosen mode wears the header's gradient.
+                    color: cardHover.hovered
+                        ? root.settings.popupColors.power.cardHover
+                        : root.settings.popupColors.power.card
+                    gradient: selected ? chosenGradient : null
 
                     opacity: available ? 1 : 0.42
 
@@ -213,7 +292,7 @@ Item {
                                 )
 
                             tintColor: modeCard.selected
-                                ? root.settings.popupColors.power.selectedContent
+                                ? hero.ink
                                 : root.settings.popupColors.power.text
 
                             fillMode: Image.PreserveAspectFit
@@ -227,7 +306,7 @@ Item {
                                 root.modeTitle(modeCard.modelData)
 
                             color: modeCard.selected
-                                ? root.settings.popupColors.power.selectedContent
+                                ? hero.ink
                                 : root.settings.popupColors.power.text
 
                             font.family: root.settings.fontFamily
@@ -244,7 +323,7 @@ Item {
                                 : "Unavailable"
 
                             color: modeCard.selected
-                                ? root.settings.popupColors.power.selectedContent
+                                ? hero.ink
                                 : root.settings.popupColors.power.secondaryText
 
                             font.family: root.settings.fontFamily
@@ -271,265 +350,79 @@ Item {
         }
 
         // ---------------------------------
-        // BATTERY TITLE
-        // ---------------------------------
-
-        Item {
-            width: parent.width
-            height: 18
-
-            Text {
-                textFormat: Text.PlainText
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-
-                text: "Battery"
-
-                color: root.settings.popupColors.power.text
-
-                font.family: root.settings.fontFamily
-                font.pixelSize: 12
-                font.weight: Font.Medium
-            }
-        }
-
-        // ---------------------------------
-        // BATTERY INFORMATION CARD
+        // BATTERY DETAILS
         // ---------------------------------
 
         Rectangle {
+            id: detailsCard
+
             width: parent.width
             height: root.settings.powerBatteryCardHeight
 
-            radius: 10
+            radius: Math.max(8, hero.radius - 4)
 
             color: root.settings.popupColors.power.card
 
+            readonly property var rows: [
+                { label: "Power rate", value: root.powerManager.batteryRateText },
+                { label: "Battery health", value: root.powerManager.batteryHealthText },
+                { label: "Energy", value: root.powerManager.batteryEnergyText }
+            ]
+
             Column {
                 anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                anchors.topMargin: 6
+                anchors.bottomMargin: 6
 
-                anchors.margins: 11
+                Repeater {
+                    model: detailsCard.rows
 
-                spacing: 5
+                    Item {
+                        id: detailRow
 
-                // BATTERY PERCENTAGE
+                        required property var modelData
+                        required property int index
 
-                Row {
-                    width: parent.width
-                    height: 42
-
-                    spacing: 9
-
-                    BatteryIcon {
-                        settings: root.settings
-
-                        height: 22
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        percent: root.powerManager.batteryPercentage
-                        charging: root.powerManager.batteryStatus === "Charging"
-                        lowPower: root.powerManager.activeMode === "eco"
-                        showPercent: false
-
-                        tintColor: root.settings.popupColors.power.text
-                    }
-
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        spacing: 1
+                        width: parent.width
+                        height: (detailsCard.height - 12) / detailsCard.rows.length
 
                         Text {
                             textFormat: Text.PlainText
-                            text:
-                                root.powerManager.batteryPercentage >= 0
-                                ? root.powerManager.batteryPercentage + "%"
-                                : "--"
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
 
-                            color: root.settings.popupColors.power.text
-
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: 25
-                            font.weight: Font.Medium
-                        }
-
-                        Text {
-                            textFormat: Text.PlainText
-                            text: root.powerManager.batteryStatus
+                            text: detailRow.modelData.label
 
                             color: root.settings.popupColors.power.secondaryText
 
                             font.family: root.settings.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
-                    }
-                }
 
-                // BATTERY PROGRESS
+                        Text {
+                            textFormat: Text.PlainText
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
 
-                Rectangle {
-                    id: batteryTrack
+                            text: detailRow.modelData.value || "--"
 
-                    width: parent.width
-                    height: 6
+                            color: root.settings.popupColors.power.text
 
-                    radius: root.settings.capsuleRadius(width, height)
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            font.features: { "tnum": 1 }
+                        }
 
-                    color:
-                        root.settings.popupColors.power.progressTrack
-
-                    Rectangle {
-                        width:
-                            batteryTrack.width
-                            * root.batteryProgress
-
-                        height: parent.height
-
-                        radius: root.settings.capsuleRadius(width, height)
-
-                        color: root.settings.popupColors.power.accent
-                    }
-                }
-
-                // ESTIMATED TIME
-
-                Item {
-                    width: parent.width
-                    height: 15
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: "Time"
-
-                        color: root.settings.popupColors.power.secondaryText
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: root.powerManager.batteryTimeText
-
-                        color: root.settings.popupColors.power.text
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-                }
-
-                // POWER RATE
-
-                Item {
-                    width: parent.width
-                    height: 15
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: "Power rate"
-
-                        color: root.settings.popupColors.power.secondaryText
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: root.powerManager.batteryRateText
-
-                        color: root.settings.popupColors.power.text
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-                }
-
-                // DIVIDER
-
-                Rectangle {
-                    width: parent.width
-                    height: 1
-
-                    color: root.settings.popupColors.power.progressTrack
-                }
-
-                // BATTERY HEALTH
-
-                Item {
-                    width: parent.width
-                    height: 15
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: "Battery health"
-
-                        color: root.settings.popupColors.power.secondaryText
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: root.powerManager.batteryHealthText
-
-                        color: root.settings.popupColors.power.text
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-                }
-
-                // ENERGY
-
-                Item {
-                    width: parent.width
-                    height: 15
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: "Energy"
-
-                        color: root.settings.popupColors.power.secondaryText
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: root.powerManager.batteryEnergyText
-
-                        color: root.settings.popupColors.power.text
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
+                        Rectangle {
+                            visible: detailRow.index > 0
+                            anchors.top: parent.top
+                            width: parent.width
+                            height: 1
+                            color: root.settings.popupColors.power.progressTrack
+                        }
                     }
                 }
             }
