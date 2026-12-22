@@ -46,9 +46,17 @@ Rectangle {
     radius: 18
     clip: true
 
-    color: root.colors.surfaceContainer
+    // The shared backdrop (R56) paints the face; the border stays on top.
+    color: "transparent"
     border.width: 1
     border.color: root.colors.outlineVariant
+
+    StageBackdrop {
+        z: -1
+        anchors.fill: parent
+        settings: root.settings
+        radius: root.radius
+    }
 
     // Animated values; all at rest are 0 (or 1).
     property real lens: 0

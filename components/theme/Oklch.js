@@ -343,3 +343,19 @@ function heatHue(celsius) {
 function heat(celsius, dark) {
     return fromOklch(dark ? FAMILY_L.dark : FAMILY_L.light + 0.06, 0.15, heatHue(celsius))
 }
+
+// ---- backdrops ---------------------------------------------------------------
+
+// Glow colours for a backdrop: analogous hues (the accent and its neighbours
+// GLOW_TURNS degrees away) at a mid lightness, so overlapping glows blend
+// into one colour family instead of greying each other out.
+var GLOW_TURNS = [0, 40, -40, 80, -80]
+
+function glows(accent, dark, count) {
+    var o = toOklch(accent) || { l: 0.6, c: 0.12, h: 250 }
+    var c = o.c < NEUTRAL_C ? NEUTRAL_HERO_C : Math.max(0.1, Math.min(0.2, o.c))
+    var out = []
+    for (var i = 0; i < count; i++)
+        out.push(fromOklch(dark ? 0.62 : 0.8, c, hueTurn(o.h, GLOW_TURNS[i % GLOW_TURNS.length])))
+    return out
+}

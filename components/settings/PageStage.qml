@@ -1,6 +1,8 @@
 import QtQuick
 import "../layout"
 import QtQuick.Shapes
+import "../theme/Oklch.js" as Oklch
+import "../animations/Spring.js" as Spring
 
 // The picture at the top of the Settings pages that had none (R53). One
 // value, `t`, runs from 0 to 1 once when a setting changes (or on Play) and
@@ -51,14 +53,43 @@ Rectangle {
     readonly property color accent: root.colors.accent
     readonly property color faint: root.settings.isDarkAppearance ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
 
+    // R56: the parts wear the popup headers' gradient (Oklch.hero) or a hue
+    // from the accent's family (Oklch.family: equal lightness, golden-angle
+    // hue steps), so each picture is colourful and still the palette's own.
+    readonly property var tones: Oklch.hero(root.accent)
+    readonly property var hues: Oklch.family(root.accent, root.settings.isDarkAppearance, 5)
+
+    Gradient {
+        id: heroFill
+        GradientStop { position: 0; color: root.tones.top }
+        GradientStop { position: 1; color: root.tones.bottom }
+    }
+
+    Gradient {
+        id: heroSweep
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0; color: root.tones.top }
+        GradientStop { position: 1; color: root.tones.bottom }
+    }
+
     width: parent ? parent.width : 400
     height: 150
     radius: 18
     clip: true
 
-    color: root.colors.surfaceContainer
+    // The backdrop paints the face; the border stays on top of it.
+    color: "transparent"
     border.width: 1
     border.color: root.colors.outlineVariant
+
+    StageBackdrop {
+        z: -1
+        anchors.fill: parent
+        settings: root.settings
+        accent: root.accent
+        radius: root.radius
+        drift: root.ease
+    }
 
     // 0 -> 1 once; 1 at rest.
     property real t: 1
@@ -89,7 +120,10 @@ Rectangle {
         NumberAnimation {
             target: root; property: "t"; to: 1
             duration: root.sceneDuration
-            easing.type: root.mode === "about" ? Easing.InOutSine : Easing.OutCubic
+            // A critically damped spring (Spring.js: no overshoot, settles
+            // within 0.1 %); "about" breathes in and out instead.
+            easing.type: root.mode === "about" ? Easing.InOutSine : Easing.BezierSpline
+            easing.bezierCurve: Spring.CURVE
         }
     }
 
@@ -158,7 +192,8 @@ Rectangle {
                             width: (popupCard.width - 28) * modelData
                             height: 7
                             radius: 3.5
-                            color: index === 0 ? root.accent : root.faint
+                            color: index === 0 ? "transparent" : root.faint
+                            gradient: index === 0 ? heroSweep : null
                             required property int index
                         }
                     }
@@ -214,7 +249,7 @@ Rectangle {
                     spacing: 8
                     opacity: root.part(0.5, 1)
 
-                    Rectangle { width: 22; height: 22; radius: 7; color: root.accent }
+                    Rectangle { width: 22; height: 22; radius: 7; gradient: heroFill }
 
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
@@ -329,7 +364,7 @@ Rectangle {
                             width: 50
                             height: 36
                             radius: 10
-                            color: index % 3 === 0 ? root.accent : root.faint
+                            color: index % 3 === 0 ? root.hues[(index / 3) % root.hues.length] : root.faint
                             opacity: root.part(0.1 + index * 0.06, 0.4 + index * 0.06)
                             scale: 0.85 + 0.15 * opacity
                         }
@@ -347,7 +382,7 @@ Rectangle {
                     color: root.faint
                     opacity: root.part(0.5, 1)
 
-                    Rectangle { x: 6; y: 6; width: 26; height: 26; radius: 7; color: root.accent }
+                    Rectangle { x: 6; y: 6; width: 26; height: 26; radius: 7; gradient: heroFill }
                     Rectangle { x: 40; y: 10; width: 110; height: 6; radius: 3; color: root.colors.text; opacity: 0.6 }
                     Rectangle { x: 40; y: 22; width: 70; height: 5; radius: 2.5; color: root.colors.secondaryText; opacity: 0.6 }
                 }
@@ -376,7 +411,7 @@ Rectangle {
                 clip: true
 
                 gradient: Gradient {
-                    GradientStop { position: 0; color: Qt.darker(root.accent, 2.2) }
+                    GradientStop { position: 0; color: Qt.darker(root.tones.bottom, 1.5) }
                     GradientStop { position: 1; color: "#101014" }
                 }
 
@@ -483,7 +518,7 @@ Rectangle {
 
                     ShapePath {
                         fillColor: "transparent"
-                        strokeColor: root.accent
+                        strokeColor: root.hues[wave.index % root.hues.length]
                         strokeWidth: 3
                         capStyle: ShapePath.RoundCap
                         startX: 0; startY: 2
@@ -506,7 +541,7 @@ Rectangle {
                     width: parent.width
                     height: parent.height * Math.max(0, Math.min(1, root.level)) * root.ease
                     radius: 5
-                    color: root.accent
+                    gradient: heroFill
                 }
             }
 
@@ -579,7 +614,7 @@ Rectangle {
                                     width: parent.width * meter.modelData.v * root.part(meter.index * 0.15, 0.6 + meter.index * 0.15)
                                     height: parent.height
                                     radius: 3.5
-                                    color: root.accent
+                                    color: root.hues[meter.index % root.hues.length]
                                 }
                             }
                         }
@@ -700,7 +735,7 @@ Rectangle {
                 width: 26
                 height: 32
                 radius: 4
-                color: root.accent
+                gradient: heroFill
 
                 Column {
                     x: 5
@@ -792,13 +827,13 @@ Rectangle {
                 x: (parent.width - width) / 2 + 74 + 60 * (1 - parent.slide)
                 y: 46
                 opacity: parent.slide
-                color: root.accent
+                gradient: heroSweep
 
                 Text {
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
                     text: root.nextLabel
-                    color: root.colors.textOnAccent
+                    color: root.tones.ink
                     font.family: root.settings.fontFamily
                     font.pixelSize: root.settings.textSize(11)
                     font.weight: root.settings.mediumFontWeight
@@ -855,7 +890,7 @@ Rectangle {
                 x: root.reduced ? parent.width - 110 : 40 + (parent.width - 150) * root.ease
                 y: 40
                 opacity: root.reduced ? root.ease : 1
-                color: root.accent
+                gradient: heroFill
             }
 
             // The path it takes.
@@ -915,7 +950,7 @@ Rectangle {
                 border.width: 1
                 border.color: root.colors.outlineVariant
 
-                Rectangle { x: 14; y: 16; width: 80; height: 8; radius: 4; color: root.accent }
+                Rectangle { x: 14; y: 16; width: 80; height: 8; radius: 4; gradient: heroSweep }
                 Rectangle { x: 14; y: 32; width: 110; height: 6; radius: 3; color: root.faint }
                 Rectangle { x: 14; y: 44; width: 90; height: 6; radius: 3; color: root.faint }
             }
@@ -936,7 +971,11 @@ Rectangle {
         radius: 14
         x: root.width - width - 12
         y: root.height - height - 12
-        color: playArea.containsMouse ? root.colors.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.85)
+        gradient: heroFill
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, playArea.containsMouse ? 0.55 : 0.2)
+        scale: playArea.pressed ? 0.96 : 1
+        Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
         AdaptiveIcon {
             anchors.centerIn: parent
@@ -945,7 +984,7 @@ Rectangle {
             height: 12
             settings: root.settings
             source: root.settings.controlCentreAssetIconSource("play")
-            tintColor: root.colors.textOnAccent
+            tintColor: root.tones.ink
         }
 
         MouseArea {
@@ -955,6 +994,12 @@ Rectangle {
             cursorShape: Qt.PointingHandCursor
             onClicked: root.play()
         }
+    }
+
+    // Opening the page acts it out once too, then it rests.
+    onVisibleChanged: {
+        if (root.visible)
+            changed.restart()
     }
 
     // A change acts itself out once (several changes at once play once).

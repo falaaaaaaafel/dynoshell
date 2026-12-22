@@ -1,12 +1,13 @@
 import QtQuick
 import QtQuick.Shapes
 import "../layout/Plot.js" as Plot
+import "../animations/Spring.js" as Spring
 
 // A 270-degree gauge for a coloured header card (R56): a faint white track
 // and a white arc from seven-thirty, clockwise, filling `fraction` of it.
 // The geometry is Plot.js's (tests/unit/plot.test.cjs). Put the reading in
-// the middle as children. The arc moves to a new value with an ease-out of
-// Spring-like length and then rests; it never loops.
+// the middle as children. The arc moves to a new value on a spring and then
+// rests; it never loops.
 Item {
     id: root
 
@@ -20,7 +21,14 @@ Item {
     readonly property real r: (Math.min(width, height) - stroke) / 2
 
     property real shown: Plot.clamp(root.fraction, 0, 1)
-    Behavior on shown { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+    // A critically damped spring, timed by how far the arc's end travels.
+    Behavior on shown {
+        NumberAnimation {
+            duration: Spring.duration(Plot.arcLength(root.r, Plot.sweep(Math.abs(root.fraction - root.shown), root.span)))
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Spring.CURVE
+        }
+    }
 
     default property alias content: middle.data
 

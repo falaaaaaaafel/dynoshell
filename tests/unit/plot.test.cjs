@@ -60,4 +60,20 @@ for (const a of [0, 45, 135, 225, 300]) {
     near(pt.x, 10 * Math.cos(q), 1e-9, 'x at ' + a);
     near(pt.y, 10 * Math.sin(q), 1e-9, 'y at ' + a);
 }
+// goldenSpots: inside the square, one per row, and never two close together.
+for (const n of [1, 2, 3, 4, 5, 8, 13]) {
+    const spots = p.goldenSpots(n);
+    eq(spots.length, n, 'count ' + n);
+    let closest = Infinity;
+    for (let i = 0; i < n; i++) {
+        near(spots[i].x, 0.5, 0.5, 'x inside');
+        near(spots[i].y, (i + 0.5) / n, 1e-12, 'equal rows');
+        for (let j = 0; j < i; j++)
+            closest = Math.min(closest, Math.hypot(spots[i].x - spots[j].x, spots[i].y - spots[j].y));
+    }
+    // A Fibonacci lattice keeps neighbours at least about 1/sqrt(n) apart.
+    if (n > 1) near(Math.max(closest, 0.5 / Math.sqrt(n)), closest, 0, 'spread for ' + n + ' (closest ' + closest.toFixed(3) + ')');
+}
+eq(p.goldenSpots(0).length, 0, 'none');
+eq(p.goldenSpots(-3).length, 0, 'negative');
 console.log(`Plot tests passed (${checks} checks).`);
