@@ -175,6 +175,19 @@ exit 0
     state, _ = update("--rollback", "1", "--no-restart")
     check("forward again to B", (target / "BUILD").read_text().strip() == commit_b)
 
+    # R67: a Go back whose copy fails leaves the installed version in place (a fifo cannot be copied).
+    history = json.loads((home / ".local/state/dynoshell/update/history.json").read_text())
+    blocker = Path(history[0]["backup"]) / "blocker.fifo"
+    os.mkfifo(blocker)
+    state, proc = update("--rollback", "1", "--no-restart")
+    blocker.unlink()
+    check("a failed Go back keeps the installed version",
+          (target / "shell.qml").is_file() and (target / "BUILD").read_text().strip() == commit_b,
+          f"{state.get('problem')} {proc.stderr[-200:]}")
+    check("a failed Go back says why", "Could not copy" in str(state.get("problem")), str(state.get("problem")))
+    if not (target / "shell.qml").is_file():
+        return      # nothing installed is left to test
+
     # A version that fails its self-test is not offered.
     def break_validation():
         (work / "docs/ARCHITECTURE.md").write_text("emptied\n")
