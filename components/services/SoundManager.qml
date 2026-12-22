@@ -207,6 +207,10 @@ QtObject {
     property string ringEvent: ""
     property string ringPath: ""
     property real ringStartedAt: 0
+    // Failed plays in a row. A tone that cannot play (a deleted file, a drive not mounted) falls back to the
+    // event's default ringtone; after three failures the ring stops trying instead of starting the player about
+    // a thousand times in silence (R67).
+    property int ringFailures: 0
     readonly property bool ringing: root.ringKey !== ""
 
     // Starts (or takes over) the ring. tone "" uses the event's own choice.
@@ -226,6 +230,7 @@ QtObject {
         root.ringKey = String(key)
         root.ringEvent = eventId
         root.ringPath = path
+        root.ringFailures = 0
         root.ringStartedAt = root.clock()
         root.ringOnce()
         return true
@@ -268,8 +273,25 @@ QtObject {
     signal ringTimedOut(string key)
 
     readonly property var ringProcess: Process {
-        onExited: {
-            if (root.ringing)
+        stderr: StdioCollector { id: ringErrors }
+        onExited: exitCode => {
+            if (!root.ringing)
+                return
+            if (exitCode === 0 || exitCode === 15) {
+                root.ringFailures = 0
+                root.ringGap.restart()
+                return
+            }
+            root.ringFailures += 1
+            const line = String(ringErrors.text || "").trim().split("\n").pop()
+            root.lastFailure = "A sound did not play: " + (line || "exit code " + exitCode)
+            const prefs = root.preferences || {}
+            const fallback = Ringtones.tonePath("", prefs.soundPack, root.ringEvent, root.soundsDir)
+            if (fallback !== "" && fallback !== root.ringPath) {
+                root.ringPath = fallback
+                root.ringFailures = 0
+            }
+            if (root.ringFailures < 3)
                 root.ringGap.restart()
         }
     }
