@@ -139,6 +139,23 @@ check "install goes to XDG_CONFIG_HOME" test -f "$WORK/xdg/cfg/quickshell/dynosh
 check "autostart goes to XDG_CONFIG_HOME" test -f "$WORK/xdg/cfg/dynoshell/autostart.lua"
 check "nothing in ~/.config when XDG is set" absent "$H/.config"
 
+# ---- R67: a copy inside another git folder ---------------------------------
+# The parent's commit is not DynoShell's, and git lists nothing of the copy there.
+PARENT="$WORK/parent"
+mkdir -p "$PARENT"
+git -C "$PARENT" init -q && git -C "$PARENT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m parent
+mkdir -p "$PARENT/dynoshell"
+(cd "$ROOT" && tar --exclude=./.git --exclude=./dist -cf - .) | tar -xf - -C "$PARENT/dynoshell"
+H=$(new_home parent)
+env -i HOME="$H" PATH="$WORK/parent/bin:/usr/bin:/bin" LANG=C bash "$PARENT/dynoshell/scripts/install.sh" --yes --no-color </dev/null >/dev/null 2>&1
+check "install from a copy inside another git folder succeeds" test -f "$H/.config/quickshell/dynoshell/shell.qml"
+check "the other folder's commit is not recorded as the build" lacks "$H/.config/quickshell/dynoshell/BUILD" "$(git -C "$PARENT" rev-parse HEAD)"
+MINI="$PARENT/mini"
+mkdir -p "$MINI/scripts"
+cp "$ROOT/scripts/package.sh" "$MINI/scripts/" && echo 9.9.9 > "$MINI/VERSION" && echo 'mini' > "$MINI/shell.qml"
+bash "$MINI/scripts/package.sh" "$WORK/pkg" >/dev/null 2>&1
+check "package from a copy inside another git folder packs its files" grep -qx 'dynoshell-9.9.9/shell.qml' <<<"$(tar -tJf "$WORK/pkg/dynoshell-9.9.9.tar.xz" 2>/dev/null)"
+
 # ---- uninstall -------------------------------------------------------------
 H=$(new_home fresh)       # installed above, settings dir exists
 mkdir -p "$H/.config/dynoshell"
