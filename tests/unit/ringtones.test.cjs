@@ -195,4 +195,15 @@ eq(m.riseVolume(30000, 30, 1), 1);
 ok(m.riseVolume(15000, 30, 1) > 0.5 && m.riseVolume(15000, 30, 1) < 0.7, 'smooth middle');
 eq(m.riseVolume(5000, 0, 0.6), 0.6, 'no rise: full volume');
 
+// R67: the settings schema accepts every pack, so a chosen pack survives a restart, an import and a profile.
+const schema = load('components/data/ConfigSchema.js').SCHEMA;
+const store = load('components/data/ConfigStore.js');
+const packEntry = schema.find((e) => e.k === 'soundPack');
+eq(plain(packEntry.oneOf).sort(), plain(m.PACKS.map((p) => p.id)).sort(), 'schema lists exactly the packs');
+for (const p of m.PACKS) {
+    const checked = store.validate(schema, { soundPack: p.id });
+    eq(checked.values.soundPack, p.id, `pack ${p.id} survives validation`);
+    eq(checked.problems.length, 0, `pack ${p.id} is not reported as invalid`);
+}
+
 console.log(`Ringtones tests passed (${count} cases).`);

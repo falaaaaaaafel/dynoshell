@@ -41,6 +41,9 @@ made keeps its sound.
   glyph guessed its background from its own tinted colour with a rough brightness line, and a bright pink, red or
   blue cover pushed the tint under it (about 1 cover in 13). The pill now tells the glyph its surface from the
   appearance mode, and the guess left for other places uses real contrast.
+- **A new sound pack went back to Glass after a restart** (R67). The settings check still knew only the six classic
+  packs, so any of the 24 new ones was reset at the next start, import or profile, with "Corrected 1 invalid
+  setting". The check now knows all 30, and a test fails if the two lists ever differ.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
