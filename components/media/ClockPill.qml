@@ -72,7 +72,12 @@ Item {
         running: root.shownNow && root.mode !== "ring"
             && (root.mode !== "timer" || (root.alarms && root.alarms.timerRunning))
         triggeredOnStart: true
-        onTriggered: root.now = Date.now()
+        onTriggered: {
+            root.now = Date.now()
+            // A timer or snooze that ran out while the computer slept rings now, not a whole sleep late (R67).
+            if (root.alarms && root.alarms.catchUp)
+                root.alarms.catchUp()
+        }
     }
 
     GlobalShadow {

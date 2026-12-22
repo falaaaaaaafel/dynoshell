@@ -52,6 +52,10 @@ made keeps its sound.
   again; when the first player ended, the page showed it as stopped while the 25-second ringtone played on, and the
   play button started another copy. Only the current player now marks the end. A preview that plays also clears an
   old "A sound did not play" message.
+- **Alarms and the timer at the edges** (R67). Turning on or setting a one-off alarm for a time that had just passed
+  (07:00 at 07:05, meaning tomorrow) could ring at once and switch it off. A snooze due at the same moment as an
+  alarm swallowed the alarm. A timer that ran out while the computer slept rang a whole sleep late, because Qt's
+  timers do not count sleep: the timer pill now catches it on its next tick, and unlocking re-plans it.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
