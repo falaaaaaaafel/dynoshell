@@ -135,8 +135,9 @@ QtObject {
 
         const values = ConfigStore.defaults(ConfigSchema.SCHEMA)
 
-        // Saved profiles are the user's own data; keep them.
-        delete values.profilesJson
+        // Saved profiles, alarms and typing results are the user's own data; keep them.
+        for (const key of ConfigStore.USER_DATA)
+            delete values[key]
 
         const count = root.apply(values)
 

@@ -44,6 +44,10 @@ made keeps its sound.
 - **A new sound pack went back to Glass after a restart** (R67). The settings check still knew only the six classic
   packs, so any of the 24 new ones was reset at the next start, import or profile, with "Corrected 1 invalid
   setting". The check now knows all 30, and a test fails if the two lists ever differ.
+- **Applying a profile emptied the profile list and rolled back alarms** (R67). A profile saved the profile list
+  and the alarms as they were at the time, and applying it wrote them back: saving "Work" and "Home" and applying
+  "Work" left no profiles at all. Profiles now never save or apply your own data (profiles, alarms, typing results),
+  and "Reset to defaults" keeps your alarms as well as your profiles.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
