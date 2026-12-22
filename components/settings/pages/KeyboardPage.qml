@@ -345,19 +345,11 @@ Column {
             onValueEdited: code => root.inputManager.addKeyboardLayout(code)
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasLayouts && root.inputManager.layoutUpdateMessage.length > 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasLayouts ? root.inputManager.layoutUpdateMessage : ""
-
             color: root.colors.accent
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -485,18 +477,11 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasLanguage && root.languageManager.fcitxMessage.length > 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasLanguage ? root.languageManager.fcitxMessage : ""
-
             color: root.colors.accent
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -608,18 +593,11 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasLanguage && root.languageManager.localeAvailable && root.languageManager.localeMessage.length > 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasLanguage ? root.languageManager.localeMessage : ""
-
             color: root.colors.accent
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -950,19 +928,11 @@ Column {
                 + missing.join(", ") + "; install the hunspell package for it (for example hunspell-de for German) with your package manager."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasOptions && root.inputOptionsManager.status.length > 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasOptions ? root.inputOptionsManager.status : ""
-
             color: root.hasOptions && root.inputOptionsManager.statusIsError ? root.colors.error : root.colors.accent
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsButton {

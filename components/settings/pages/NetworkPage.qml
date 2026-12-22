@@ -446,21 +446,13 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.detailsUsable && root.openSaved === "" && root.detailsManager.status !== ""
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasDetails ? root.detailsManager.status : ""
-
             color: root.hasDetails && root.detailsManager.statusIsError
                 ? root.settings.popupColors.common.error
                 : root.settings.popupColors.common.accent
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
     }
 }

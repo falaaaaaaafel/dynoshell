@@ -245,21 +245,13 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasService && !root.unavailable && root.openUuid === "" && root.detailsManager.status !== ""
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasService ? root.detailsManager.status : ""
-
             color: root.hasService && root.detailsManager.statusIsError
                 ? root.settings.popupColors.common.error
                 : root.settings.popupColors.common.accent
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
     }
 
@@ -367,21 +359,13 @@ Column {
             text: "WireGuard works with NetworkManager as it is. OpenVPN needs the NetworkManager OpenVPN plugin (often called networkmanager-openvpn). A VPN that needs a password asks for it in nm-connection-editor."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasService && !root.unavailable && root.detailsManager.status !== ""
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasService ? root.detailsManager.status : ""
-
             color: root.hasService && root.detailsManager.statusIsError
                 ? root.settings.popupColors.common.error
                 : root.settings.popupColors.common.accent
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
     }
 }

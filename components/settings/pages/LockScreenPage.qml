@@ -112,17 +112,10 @@ Column {
 
         visible: root.asking
 
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-
+        SettingsHint {
+            settings: root.settings
             text: root.asking ? root.keybindingsManager.pending.question : ""
             color: root.settings.popupColors.common.text
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
-            wrapMode: Text.WordWrap
         }
 
         Row {
@@ -156,18 +149,11 @@ Column {
         onClicked: root.lockScreenManager.lock()
     }
 
-    Text {
-        textFormat: Text.PlainText
-        width: parent.width
-
+    SettingsHint {
+        settings: root.settings
         visible: root.lockScreenManager.lastError !== ""
         text: root.lockScreenManager.lastError
         color: root.settings.popupColors.common.error
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
-        wrapMode: Text.WordWrap
     }
 
     SettingsSection {

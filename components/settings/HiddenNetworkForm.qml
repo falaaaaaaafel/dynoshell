@@ -63,19 +63,12 @@ Column {
         onValueEdited: nextValue => root.networkName = nextValue
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: root.nameProblem !== ""
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.nameProblem
-
         color: root.settings.popupColors.common.error
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     SettingsChoice {
@@ -114,20 +107,12 @@ Column {
         onClicked: root.join()
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: root.manager.status !== "" && !root.manager.applying
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.manager.status
-
         color: root.manager.statusIsError
             ? root.settings.popupColors.common.error
             : root.settings.popupColors.common.accent
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 }

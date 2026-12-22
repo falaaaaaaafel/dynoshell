@@ -268,10 +268,8 @@ Column {
                     font.weight: Font.DemiBold
                 }
 
-                Text {
-                    width: parent.width
-                    textFormat: Text.PlainText
-                    wrapMode: Text.WordWrap
+                SettingsHint {
+                    settings: root.settings
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     text: root.clickVerdict === ""
@@ -279,9 +277,6 @@ Column {
                         : root.clickVerdict + " · " + root.clickGap + " ms"
                     color: root.clickVerdict.indexOf("Two single") === 0 ? root.colors.warning
                         : root.clickVerdict !== "" ? root.colors.success : root.colors.secondaryText
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: root.settings.textSize(11)
-                    font.weight: root.settings.normalFontWeight
                 }
             }
         }

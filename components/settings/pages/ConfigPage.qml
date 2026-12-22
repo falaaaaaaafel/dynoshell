@@ -47,23 +47,14 @@ Column {
     }
 
     // Result of the last action.
-    Text {
-        textFormat: Text.PlainText
-        width: parent.width
-
+    SettingsHint {
+        settings: root.settings
         visible: root.configManager.status.length > 0
-
         text: root.configManager.status
-
         color:
             root.configManager.statusIsError
             ? root.settings.popupColors.common.error
             : root.settings.popupColors.common.accent
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
-        wrapMode: Text.WordWrap
     }
 
     // =================================

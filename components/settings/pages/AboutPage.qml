@@ -153,19 +153,11 @@ Column {
             text: "System information is not available in this window."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasService && root.systemInfo.errorMessage !== ""
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasService ? root.systemInfo.errorMessage : ""
-
             color: root.settings.popupColors.common.error
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsInfoRow {

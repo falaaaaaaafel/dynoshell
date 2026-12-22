@@ -77,15 +77,11 @@ Column {
             Component.onCompleted: makoConfigBox.check()
             onVisibleChanged: makoConfigBox.check()
 
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                wrapMode: Text.WordWrap
-
+            SettingsHint {
+                settings: root.settings
                 // Not called `state`: every Item already has a `state` property.
                 readonly property string makoState:
                     root.notificationManager ? root.notificationManager.makoConfigState : "unknown"
-
                 text: makoState === "ok"
                     ? "Mako config: ready (dynoshell and do-not-disturb modes found)."
                     : makoState === "missing"
@@ -93,14 +89,9 @@ Column {
                       : makoState === "nofile"
                         ? "Mako config: no file found, so Mako still draws a second banner."
                         : "Mako config: checking..."
-
                 color: makoState === "missing" || makoState === "nofile"
                     ? root.settings.popupColors.common.error
                     : root.settings.popupColors.common.secondaryText
-
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(11)
-                font.weight: root.settings.normalFontWeight
             }
 
             SettingsButton {
