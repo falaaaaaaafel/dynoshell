@@ -11,5 +11,8 @@
   {"name": "open-again", "actions": ["traymenu:open"]},
   {"name": "outside", "actions": ["traymenu:outside"]},
   {"name": "open-then-popup", "actions": ["traymenu:open", "req:control-centre"]},
-  {"name": "popup-closed", "actions": ["none", "close"]}
+  {"name": "popup-closed", "actions": ["none", "close"]},
+  {"name": "long", "actions": ["traymenu:long"]},
+  {"name": "long-end", "actions": ["traymenu:scrollend"]},
+  {"name": "long-click", "actions": ["traymenu:click:Update 40"]}
 ]

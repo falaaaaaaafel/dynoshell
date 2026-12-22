@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../theme"
+import "../popup"
 import "../data/TrayMenu.js" as TrayMenu
 
 // The menu of a tray icon, drawn by DynoShell in the shell's own colours,
@@ -26,6 +27,15 @@ Item {
     readonly property real menuWidth: 248
     readonly property real rowHeight: 32
     readonly property real padding: 6
+
+    // A long menu (an update list, many windows) stops at about this many
+    // rows and scrolls, fading at the edge with more entries (R58).
+    readonly property int maxRows: 12
+    readonly property real maxListHeight: root.maxRows * root.rowHeight
+
+    // For tests.
+    readonly property alias list: list
+    readonly property alias edgeMask: listEdgeMask
 
     // For tests.
     readonly property alias column: column
@@ -58,6 +68,9 @@ Item {
     function back() {
         root.stack = root.stack.slice(0, -1)
     }
+
+    // Each menu or submenu starts at its top.
+    onCurrentChanged: list.contentY = 0
 
     // Holds the app's menu for as long as the menu is open. Quickshell drops
     // a DBus menu, with every submenu in it, when its last opener lets go:
@@ -150,42 +163,72 @@ Item {
             }
         }
 
-        Repeater {
-            model: root.entries
+        Flickable {
+            id: list
 
-            Item {
-                id: entryItem
+            width: parent.width
+            height: Math.min(listColumn.implicitHeight, root.maxListHeight)
 
-                required property var modelData
+            contentWidth: width
+            contentHeight: listColumn.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
 
-                width: column.width
-                height: entryItem.modelData.isSeparator ? 9 : root.rowHeight
+            layer.enabled: listEdgeMask.active
+            layer.effect: listEdgeMask.effect
 
-                Rectangle {
-                    visible: entryItem.modelData.isSeparator
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: 8
-                    width: parent.width - 16
-                    height: 1
-                    color: root.settings.popupColors.common.outlineVariant
-                }
+            Column {
+                id: listColumn
 
-                TrayMenuRow {
-                    visible: !entryItem.modelData.isSeparator
-                    anchors.fill: parent
+                width: parent.width
 
-                    settings: root.settings
+                Repeater {
+                    model: root.entries
 
-                    text: TrayMenu.cleanLabel(entryItem.modelData.text)
-                    iconSource: String(entryItem.modelData.icon || "")
-                    mark: TrayMenu.markKind(entryItem.modelData.buttonType)
-                    checked: entryItem.modelData.checkState === Qt.Checked
-                    submenu: entryItem.modelData.hasChildren === true
-                    enabled: entryItem.modelData.enabled !== false
+                    Item {
+                        id: entryItem
 
-                    onClicked: root.activate(entryItem.modelData)
+                        required property var modelData
+
+                        width: listColumn.width
+                        height: entryItem.modelData.isSeparator ? 9 : root.rowHeight
+
+                        Rectangle {
+                            visible: entryItem.modelData.isSeparator
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: 8
+                            width: parent.width - 16
+                            height: 1
+                            color: root.settings.popupColors.common.outlineVariant
+                        }
+
+                        TrayMenuRow {
+                            visible: !entryItem.modelData.isSeparator
+                            anchors.fill: parent
+
+                            settings: root.settings
+
+                            text: TrayMenu.cleanLabel(entryItem.modelData.text)
+                            iconSource: String(entryItem.modelData.icon || "")
+                            mark: TrayMenu.markKind(entryItem.modelData.buttonType)
+                            checked: entryItem.modelData.checkState === Qt.Checked
+                            submenu: entryItem.modelData.hasChildren === true
+                            enabled: entryItem.modelData.enabled !== false
+
+                            onClicked: root.activate(entryItem.modelData)
+                        }
+                    }
                 }
             }
         }
+    }
+
+    ScrollEdgeMask {
+        id: listEdgeMask
+
+        view: list
+        fadeSize: 28
+        strength: root.settings.inputPopupEdgeFadeStrength
     }
 }
