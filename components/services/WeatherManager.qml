@@ -34,7 +34,8 @@ QtObject {
         root.settings.weatherTemperatureUnit,
         root.settings.weatherWindSpeedUnit,
         root.settings.weatherForecastDays,
-        root.settings.weatherHourlyItems
+        root.settings.weatherHourlyItems,
+        root.settings.clockHour12
     ].join("|")
 
     property string cachedKey: ""
@@ -143,7 +144,8 @@ QtObject {
                 data,
                 root.settings.weatherHourlyItems,
                 root.settings.weatherForecastDays,
-                root.formatDay
+                root.formatDay,
+                root.settings.clockHour12 === true
             )
 
             if (!forecast) {
