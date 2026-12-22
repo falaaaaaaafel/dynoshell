@@ -52,7 +52,11 @@ Item {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
 
-            width: parent.width * root.hud.percent / 100
+            // Never narrower than it is tall (R57): a 1-3 % fill stays a
+            // round dot instead of a squashed sliver; 0 % shows no fill.
+            width: root.hud.percent > 0
+                ? Math.max(parent.height, parent.width * root.hud.percent / 100)
+                : 0
             radius: parent.radius
 
             color: root.foreground
@@ -75,7 +79,8 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
 
-        width: 38
+        // Room for "100%"; a wider label ("Muted") pushes the track over.
+        width: Math.max(38, implicitWidth)
 
         horizontalAlignment: Text.AlignRight
 
@@ -87,5 +92,7 @@ Item {
         font.pixelSize: root.settings.clockFontSize - 2
         font.weight: root.settings.mediumFontWeight
         font.letterSpacing: root.settings.letterSpacing
+        // Same-width digits: the value does not wobble while it changes.
+        font.features: { "tnum": 1 }
     }
 }
