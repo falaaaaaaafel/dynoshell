@@ -146,9 +146,13 @@ mkdir -p "$PARENT"
 git -C "$PARENT" init -q && git -C "$PARENT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m parent
 mkdir -p "$PARENT/dynoshell"
 (cd "$ROOT" && tar --exclude=./.git --exclude=./dist -cf - .) | tar -xf - -C "$PARENT/dynoshell"
+mkdir -p "$PARENT/dynoshell/dist" "$PARENT/dynoshell/.afk"
+echo archive > "$PARENT/dynoshell/dist/old.txt" && echo notes > "$PARENT/dynoshell/.afk/notes.md"
 H=$(new_home parent)
 env -i HOME="$H" PATH="$WORK/parent/bin:/usr/bin:/bin" LANG=C bash "$PARENT/dynoshell/scripts/install.sh" --yes --no-color </dev/null >/dev/null 2>&1
 check "install from a copy inside another git folder succeeds" test -f "$H/.config/quickshell/dynoshell/shell.qml"
+check "release archives in a clone are not installed" absent "$H/.config/quickshell/dynoshell/dist"
+check "working notes in a clone are not installed" absent "$H/.config/quickshell/dynoshell/.afk"
 check "the other folder's commit is not recorded as the build" lacks "$H/.config/quickshell/dynoshell/BUILD" "$(git -C "$PARENT" rev-parse HEAD)"
 MINI="$PARENT/mini"
 mkdir -p "$MINI/scripts"
