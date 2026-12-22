@@ -11,6 +11,11 @@ original and made by `scripts/make-sounds.py`, and phone-style lists on Settings
 section *1.2.0*, and the user-facing notes in `docs/release-notes/1.2.0.md`, which become the GitHub release text).
 One behaviour changes: alarms and the timer with no tone of their own now ring First Light.
 
+**R68 slimming (in 1.2.0):** QML and JavaScript went from 99,829 to 95,906 lines (-3,923, -3.9 %): Settings -937,
+popups -1,498, services -522, motion -214, island/pills/lock/idle -450, theme -201, data -30, `shell.qml` -71. Only
+dead, repeated or long-winded code went; five reviewers compared every changed file with 7a72848 and found no change
+in behaviour (three loose ends they raised are fixed). The full run passes.
+
 **R67 audit (in 1.2.0):** a whole-shell audit found and fixed 34 bugs, each with a test that fails on the old code
 (one, the Calendar's "today" at midnight, has no test of its own). The list is in `CHANGELOG.md`, *1.2.0 > Fixed*,
 and in plain words in the release notes. Not changed on purpose, left for the owner to decide: the battery-low
