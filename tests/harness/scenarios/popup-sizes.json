@@ -92,5 +92,18 @@
 "actions": [
 "notif:toggle"
 ]
+},
+  {
+"name": "weather-long-place",
+"actions": [
+"weather:long-place",
+"req:weather"
+]
+},
+  {
+"name": "weather-long-place-off",
+"actions": [
+"req:weather"
+]
 }
 ]

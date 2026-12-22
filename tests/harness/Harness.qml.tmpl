@@ -158,6 +158,7 @@ PREFS_PROPS
             notif: notificationState(),
             wave: waveformState(),
             weatherSky: weatherSkyState(),
+            weatherHeader: weatherHeaderState(),
             icons: iconState(),
             tray: { pref: appSettings.systemTrayEnabled, hasItems: island.systemTrayHasItems,
                     count: island.systemTrayInputRegion.itemCount, visible: island.systemTrayInputRegion.visible,
@@ -459,6 +460,17 @@ PREFS_PROPS
                  kind: s.sky.kind, top: String(s.sky.top), radius: r2(s.radius), h: r2(s.height) }
     }
 
+    // R67: where the place name ends against the refresh button; null while no forecast is shown.
+    function weatherHeaderState() {
+        const place = findNamed(island, "weatherPlace")
+        const button = findNamed(island, "weatherRefresh")
+        if (!place || !button || !place.visible || place.width <= 0)
+            return null
+        return { placeRight: r2(place.mapToItem(stage, place.width, 0).x),
+                 drawnRight: r2(place.mapToItem(stage, Math.min(place.width, place.contentWidth), 0).x),
+                 buttonLeft: r2(button.mapToItem(stage, 0, 0).x), truncated: place.truncated }
+    }
+
     // R61: the icons on screen that show a given URL, with their load status.
     function iconsShowing(item, url, out) {
         if (!item)
@@ -643,6 +655,13 @@ PREFS_PROPS
                 notifM.notificationCount = notifM.notifications.length
                 notifM.hasNotifications = notifM.notifications.length > 0
             }
+        }
+        else if (a === "weather:long-place") {
+            // R67: a loaded forecast for a place with a very long name.
+            weatherM.locationLabel = "Kecamatan Tanjung Priok, Daerah Khusus Ibukota Jakarta, Indonesia"
+            weatherM.currentWeather = { temperature_2m: 27, apparent_temperature: 30, relative_humidity_2m: 80,
+                wind_speed_10m: 9, weather_code: 2, is_day: 1 }
+            weatherM.status = "ready"
         }
         else if (a.indexOf("banner:") === 0) {
             // "on", "actions" (with two actions), "multiline" (line breaks in every text) or "off".
