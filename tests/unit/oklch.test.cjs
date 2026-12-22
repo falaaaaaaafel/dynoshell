@@ -165,3 +165,17 @@ console.log(`Oklch hero tests passed (${checks} checks).`);
     }
 }
 console.log(`Oklch heat tests passed (${checks} checks).`);
+
+// glows(): neighbours of the accent's hue, never more than 80 degrees away.
+{
+    const diff = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180);
+    for (const accent of ['#0A84FF', '#FF9F0A', '#30D158', '#BF5AF2']) {
+        const a = k.toOklch(accent).h;
+        const g = k.glows(accent, true, 5);
+        ok(g.length === 5, 'five glows');
+        g.forEach((c, i) => ok(diff(k.toOklch(c).h, a) <= 80 + 3, accent + ' glow ' + i + ' stays near the hue'));
+        ok(diff(k.toOklch(g[0]).h, a) <= 3, 'the first glow is the accent hue');
+    }
+    ok(k.toOklch(k.glows('#8E8E93', true, 1)[0]).c <= 0.045, 'grey accent: grey glow');
+}
+console.log(`Oklch glow tests passed (${checks} checks).`);

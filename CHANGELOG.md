@@ -367,6 +367,12 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
   - **Spotlight**: with no results, a coloured card says what to type and shows `> ls` (run) and `12*4`
     (calculate) as chips.
   - **Notifications**: the header is the card, with **Clear all** as a white chip; "No notifications" gets a tick.
+- **Settings pictures** (R56). Every picture at the top of a Settings page (and the Wi-Fi, Pointer, Windows,
+  Accessibility and Island pictures) sits on a backdrop washed with your accent and lit by soft glows in its
+  neighbouring hues, placed on a golden-ratio lattice so they spread evenly at any size. The parts are coloured too:
+  gradients from the popup headers and a hue from your accent's family for each tile, meter and sound wave. A
+  picture acts itself out once when its page opens or a setting changes, on a critically damped spring (no
+  overshoot), and then rests: nothing moves or redraws in the background.
 - **Popups polished** (R55). Every popup was checked in dark and light themes at scale 1 and 1.25:
   - No popup text is smaller than 11 px any more (some labels were 8 to 10 px).
   - **Spotlight**: the empty state says what to do ("Start typing to find an app", and how to run a command or

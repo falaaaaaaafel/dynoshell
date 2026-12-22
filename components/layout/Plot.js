@@ -86,3 +86,18 @@ function scaleY(value, min, max, height) {
         return height / 2
     return height - (clamp(value, min, max) - min) / (max - min) * height
 }
+
+// `count` points in the unit square spread evenly without a grid: x steps by
+// the golden ratio's fractional part (the most irrational step, so no two
+// points line up), y by equal rows (a Kronecker / Fibonacci lattice).
+var PHI_FRACTION = (Math.sqrt(5) - 1) / 2
+
+function goldenSpots(count) {
+    var spots = []
+    var n = Math.max(0, Math.floor(count))
+    for (var i = 0; i < n; i++) {
+        var x = (0.5 + (i + 1) * PHI_FRACTION) % 1
+        spots.push({ x: x, y: (i + 0.5) / n })
+    }
+    return spots
+}

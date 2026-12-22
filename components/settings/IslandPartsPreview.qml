@@ -32,9 +32,17 @@ Rectangle {
     height: 92
     radius: 18
 
-    color: root.colors.surfaceContainer
+    // The shared backdrop (R56) paints the face; the border stays on top.
+    color: "transparent"
     border.width: 1
     border.color: root.colors.outlineVariant
+
+    StageBackdrop {
+        z: -1
+        anchors.fill: parent
+        settings: root.settings
+        radius: root.radius
+    }
 
     // One part: as wide as its content plus the gap while on, 0 while off.
     component Part: Item {

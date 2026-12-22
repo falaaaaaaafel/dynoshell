@@ -44,9 +44,17 @@ Rectangle {
     height: Math.max(92, body.implicitHeight + 32)
     radius: 18
 
-    color: root.colors.surfaceContainer
+    // The shared backdrop (R56) paints the face; the border stays on top.
+    color: "transparent"
     border.width: 1
     border.color: root.colors.outlineVariant
+
+    StageBackdrop {
+        z: -1
+        anchors.fill: parent
+        settings: root.settings
+        radius: root.radius
+    }
 
     // A soft wash of the tone behind the tile, so the card carries the state
     // at a glance.
