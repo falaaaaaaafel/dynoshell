@@ -561,6 +561,21 @@ def tray_menu_problems(steps: list[dict], scenario: str) -> list[str]:
                 found.append(f"step '{label}': the menu at {menu['x']} (width {menu['w']}) leaves the window")
         if menu["log"] != log:
             found.append(f"step '{label}': clicks sent {menu['log']}, expected {log}")
+    # R58: a long menu stops at 12 rows and scrolls; only the edge with more
+    # entries fades, and a scrolled-to entry can still be clicked.
+    for step in steps:
+        menu, label = step.get("trayMenu"), step["label"]
+        if menu is None or label not in ("long", "long-end", "long-click"):
+            continue
+        if label == "long-click":
+            if menu["open"] or menu["log"][-1:] != ["Update 40"]:
+                found.append(f"step '{label}': open={menu['open']} last click {menu['log'][-1:]}, expected a closed menu after 'Update 40'")
+            continue
+        if len(menu["rows"]) != 40 or menu["listH"] > menu["maxListH"] + 0.5 or menu["contentH"] <= menu["listH"]:
+            found.append(f"step '{label}': {len(menu['rows'])} rows, list {menu['listH']} of max {menu['maxListH']}, content {menu['contentH']}")
+        top, bottom = (0, 1) if label == "long" else (1, 0)
+        if (menu["fadeTop"] > 0) != bool(top) or (menu["fadeBottom"] > 0) != bool(bottom):
+            found.append(f"step '{label}': fades top {menu['fadeTop']} bottom {menu['fadeBottom']}, expected top={bool(top)} bottom={bool(bottom)}")
     return found
 
 

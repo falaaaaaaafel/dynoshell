@@ -274,6 +274,8 @@ PREFS_PROPS
         return { open: m.open, visible: m.visible, opacity: r2(m.opacity),
                  x: r2(m.mapToItem(stage, 0, 0).x), y: r2(m.mapToItem(stage, 0, 0).y), w: r2(m.width), h: r2(m.height),
                  rows: menuRows().map(r => r.text), depth: m.stack.length, log: menuLog.slice(),
+                 listH: r2(m.list.height), contentH: r2(m.list.contentHeight), contentY: r2(m.list.contentY),
+                 maxListH: r2(m.maxListHeight), fadeTop: r2(m.edgeMask.topFade), fadeBottom: r2(m.edgeMask.bottomFade),
                  windowW: r2(stage.width) }
     }
 
@@ -464,6 +466,22 @@ PREFS_PROPS
             island.trayMenuItem.x = 100
             island.trayMenuItem.y = 46
             island.trayMenuItem.openMenu(fakeMenu)
+        }
+        else if (a === "traymenu:long") {
+            // An update list: 40 plain entries (R58: caps at 12 rows, scrolls).
+            const e = (o) => menuEntryFactory.createObject(stage, o)
+            const long = e({ text: "long" })
+            const entries = []
+            for (let i = 1; i <= 40; ++i) entries.push(e({ text: "Update " + i }))
+            long.entries = entries
+            long.tree = [long]
+            island.trayMenuItem.x = 100
+            island.trayMenuItem.y = 46
+            island.trayMenuItem.openMenu(long)
+        }
+        else if (a === "traymenu:scrollend") {
+            const l = island.trayMenuItem.list
+            l.contentY = l.contentHeight - l.height
         }
         else if (a.indexOf("traymenu:click:") === 0) {
             const label = a.substring(15)
