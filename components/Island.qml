@@ -1333,18 +1333,13 @@ Item {
     // RESET POPUP CLOSING STATES
     // =================================
 
+    // The popups, by the prefix of their <id>PopupOpen and <id>Closing properties.
+    readonly property var popupIds: ["dashboard", "spotlight", "calendar", "weather", "power", "input", "controlCentre", "notifications"]
+
     // Ends every popup exit transition at once.
     function resetPopupClosingStates() {
-
-        calendarClosing = false
-        weatherClosing = false
-        powerClosing = false
-        inputClosing = false
-        controlCentreClosing = false
-        notificationsClosing = false
-
-        dashboardClosing = false
-        spotlightClosing = false
+        for (const id of popupIds)
+            root[id + "Closing"] = false
     }
     
     function openModules() {
@@ -1458,60 +1453,16 @@ Item {
     }
 
     function markPopupClosing(popupId) {
-        switch (popupId) {
-        case "dashboard":
-            dashboardClosing = true
-            break
-        case "spotlight":
-            spotlightClosing = true
-            break
-        case "calendar":
-            calendarClosing = true
-            break
-        case "weather":
-            weatherClosing = true
-            break
-        case "power":
-            powerClosing = true
-            break
-        case "input":
-            inputClosing = true
-            break
-        case "controlCentre":
-            controlCentreClosing = true
-            break
-        case "notifications":
-            notificationsClosing = true
-            break
-        }
+        if (popupIds.indexOf(popupId) >= 0)
+            root[popupId + "Closing"] = true
     }
 
     // Called when a morph settles: popups that are no longer open have
     // finished leaving, so their "closing" state ends.
     function clearSettledPopupClosingStates() {
-        if (!dashboardPopupOpen)
-            dashboardClosing = false
-
-        if (!spotlightPopupOpen)
-            spotlightClosing = false
-
-        if (!calendarPopupOpen)
-            calendarClosing = false
-
-        if (!weatherPopupOpen)
-            weatherClosing = false
-
-        if (!powerPopupOpen)
-            powerClosing = false
-
-        if (!inputPopupOpen)
-            inputClosing = false
-
-        if (!controlCentrePopupOpen)
-            controlCentreClosing = false
-
-        if (!notificationsPopupOpen)
-            notificationsClosing = false
+        for (const id of popupIds)
+            if (!root[id + "PopupOpen"])
+                root[id + "Closing"] = false
     }
 
     onDashboardPopupOpenChanged:
