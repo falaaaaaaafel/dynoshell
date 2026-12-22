@@ -29,6 +29,19 @@ check(() => assert.equal(m.concentricRadius(20, -5), 20));      // negative inse
 check(() => assert.equal(m.concentricRadius(20, 0, 10, 100), 5));
 check(() => assert.equal(m.concentricRadius('x', 'y'), 0));
 
+// Nested card radius = outer - inset, floored at 4 (or a given floor); garbage -> floor.
+check(() => assert.equal(m.nestedRadius(20, 14), 6));
+check(() => assert.equal(m.nestedRadius(12, 16), 4));
+check(() => assert.equal(m.nestedRadius(16, 12), 4));
+check(() => assert.equal(m.nestedRadius(10, -3), 10));          // negative inset ignored
+check(() => assert.equal(m.nestedRadius(12, 16, 2), 2));
+check(() => assert.equal(m.nestedRadius(12, 4, 0), 8));
+check(() => assert.equal(m.nestedRadius(NaN, 4), 4));
+check(() => assert.equal(m.nestedRadius('x', 'y'), 4));
+check(() => assert.equal(m.nestedRadius(20, 'y'), 20));
+check(() => assert.equal(m.nestedRadius(20, 6, 'z'), 14));
+check(() => assert.equal(m.nestedRadius(undefined), 4));
+
 // Capsule / pill radii.
 check(() => assert.equal(m.capsuleRadius(100, 30), 15));
 check(() => assert.equal(m.capsuleRadius(-1, 30), 0));

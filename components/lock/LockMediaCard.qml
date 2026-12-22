@@ -21,6 +21,8 @@ Item {
     implicitHeight: 76
 
     Rectangle {
+        id: card
+
         anchors.fill: parent
 
         radius: 22
@@ -38,7 +40,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         diameter: 52
-        radiusRatio: 0.22
+        // Concentric with the card: its radius less the 12 px inset.
+        radiusRatio: root.settings.nestedRadius(card.radius, cover.x) / cover.diameter
         source: root.hasTrack ? root.mediaManager.trackArtUrl : ""
         glyphColor: "white"
     }

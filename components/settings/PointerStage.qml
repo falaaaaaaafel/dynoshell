@@ -481,7 +481,8 @@ Rectangle {
         y: 14
         width: root.width - x - 16
         height: 122
-        radius: 12
+        // Concentric with the stage (14 px in from its top).
+        radius: root.settings.nestedRadius(root.radius, screen.y)
         clip: true
 
         color: root.settings.isDarkAppearance ? "#151820" : "#e9edf5"
@@ -511,7 +512,8 @@ Rectangle {
                         y: 14
                         width: parent.width - 28
                         height: parent.height - 28
-                        radius: 8
+                        // Concentric with the screen (14 px in).
+                        radius: root.settings.nestedRadius(screen.radius, 14)
                         clip: true
                         color: root.settings.isDarkAppearance ? "#232836" : "#ffffff"
                         border.width: 1

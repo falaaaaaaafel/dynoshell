@@ -73,6 +73,24 @@ function concentricRadius(
     return radius
 }
 
+// =========================================
+// 2 (cont.). NESTED CARD RADIUS
+// =========================================
+//
+// A rounded card inside a rounded surface keeps its corners concentric:
+// radius = outer radius - inset. Cards never go below a small floor
+// (default 4) so they still read as rounded. Capsules do not use this.
+
+function nestedRadius(outer, inset, floor) {
+    var minimum = Math.max(0, numberOr(floor, 4))
+    var radius = numberOr(outer, NaN)
+        - Math.max(0, numberOr(inset, 0))
+
+    return isFinite(radius)
+        ? Math.max(minimum, radius)
+        : minimum
+}
+
 
 // =========================================
 // 2A. CONCENTRIC POPUP CONTENT PADDING

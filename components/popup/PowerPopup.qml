@@ -121,7 +121,9 @@ Item {
             height: root.settings.powerHeroHeight
 
             accent: root.settings.popupColors.power.accent
-            radius: Math.max(10, root.sharedSurfaceRadius - root.settings.powerContentPadding)
+            // Concentric with the popup surface; the mode tiles and battery card
+            // sit at the same inset, so they share this radius.
+            radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.powerContentPadding)
 
             readonly property bool hasBattery: root.powerManager.batteryPercentage >= 0
             readonly property bool charging: root.powerManager.batteryStatus === "Charging"
@@ -263,7 +265,7 @@ Item {
 
                     height: modeRow.height
 
-                    radius: Math.max(8, hero.radius - 4)
+                    radius: hero.radius
 
                     // The chosen mode wears the header's gradient.
                     color: cardHover.hovered
@@ -359,7 +361,7 @@ Item {
             width: parent.width
             height: root.settings.powerBatteryCardHeight
 
-            radius: Math.max(8, hero.radius - 4)
+            radius: hero.radius
 
             color: root.settings.popupColors.power.card
 

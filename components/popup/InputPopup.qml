@@ -23,6 +23,14 @@ Item {
             height
         )
 
+    // Full-width cards in the content area are concentric with the popup
+    // surface: its radius less the content padding (floored at 4).
+    readonly property real cardRadius:
+        settings.nestedRadius(
+            sharedSurfaceRadius,
+            settings.inputPopupContentPadding
+        )
+
     property bool active: false
 
     property string selectedTab: "keyboard"

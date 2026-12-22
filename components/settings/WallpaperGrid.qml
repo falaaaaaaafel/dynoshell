@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "../layout"
 import "../data/Wallpaper.js" as Wallpaper
 
@@ -52,25 +53,58 @@ Rectangle {
 
                 readonly property bool isCurrent: modelData === root.current
 
+                // The picture's inset inside the cell (room for the accent ring).
+                readonly property real pictureInset: cell.isCurrent ? 3 : 0
+
                 width: root.cellWidth
                 height: root.cellHeight
-                radius: 10
+                // Concentric with the box: its radius less the grid's 8 px inset.
+                radius: root.settings.nestedRadius(root.radius, grid.x)
                 color: root.colors.surfaceContainerHigh
                 border.width: cell.isCurrent ? 2 : 0
                 border.color: root.colors.accent
-                clip: true
 
                 Accessible.role: Accessible.Button
                 Accessible.name: Wallpaper.fileName(cell.modelData)
 
                 Image {
+                    id: picture
+
                     anchors.fill: parent
-                    anchors.margins: cell.isCurrent ? 3 : 0
+                    anchors.margins: cell.pictureInset
+                    visible: false
                     asynchronous: true
                     cache: false
                     fillMode: Image.PreserveAspectCrop
                     sourceSize: Qt.size(Math.round(root.cellWidth * 1.5), Math.round(root.cellHeight * 1.5))
                     source: Wallpaper.fileUrl(cell.modelData)
+                }
+
+                // Rounded mask, so the picture's square corners do not poke
+                // out of the cell (same technique as CoverArtwork).
+                Item {
+                    id: pictureMask
+
+                    anchors.fill: picture
+                    visible: false
+                    layer.enabled: true
+                    layer.smooth: true
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: root.settings.nestedRadius(cell.radius, cell.pictureInset)
+                    }
+                }
+
+                MultiEffect {
+                    anchors.fill: picture
+                    visible: picture.status === Image.Ready
+                    source: picture
+                    maskEnabled: true
+                    // Soft edge: the mask's anti-aliased alpha becomes coverage, not a hard cut.
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
+                    maskSource: pictureMask
                 }
 
                 Rectangle {

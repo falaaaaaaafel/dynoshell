@@ -76,7 +76,7 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
 
-                radius: 10
+                radius: controller.cardRadius
 
                 color: clearHover.hovered
                     ? controller.settings.popupColors.input.hover
@@ -111,7 +111,7 @@ Item {
             width: parent.width
             height: 34
 
-            radius: 10
+            radius: controller.cardRadius
 
             color: controller.settings.popupColors.input.card
 
@@ -222,7 +222,7 @@ Item {
                         width: clipboardListView.width
                         height: 55
 
-                        radius: 10
+                        radius: controller.cardRadius
 
                         color: clipboardHover.hovered
                             ? controller.settings.popupColors.input.hover
@@ -240,12 +240,10 @@ Item {
                                 width: 34
                                 height: 34
 
-                                radius: controller.settings.popupContentRadius(
-                                    controller.sharedSurfaceRadius,
-                                    controller.settings.inputPopupContentPadding,
-                                    2,
-                                    width,
-                                    height
+                                // Concentric with its row (10 px in from the row edge).
+                                radius: controller.settings.nestedRadius(
+                                    clipboardItem.radius,
+                                    10
                                 )
 
                                 color: controller.settings.popupColors.input.hover

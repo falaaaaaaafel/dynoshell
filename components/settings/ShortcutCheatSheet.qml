@@ -134,7 +134,8 @@ Column {
 
                             width: chipText.implicitWidth + 22
                             height: 28
-                            radius: 8
+                            // Concentric with the sheet (chips sit 14 px in).
+                            radius: root.settings.nestedRadius(sheetBox.radius, content.x)
 
                             color: chip.on ? root.colors.accent : root.colors.surfaceContainerHigh
                             border.width: 1

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import ".."
 import "../../wallpaper"
 import "../../data/Wallpaper.js" as Wallpaper
@@ -126,14 +127,45 @@ Column {
                 clip: true
 
                 WallpaperView {
+                    id: previewView
+
                     anchors.fill: parent
                     anchors.margins: 3
+
+                    // Drawn through the rounded mask below.
+                    visible: false
+                    layer.enabled: true
 
                     path: root.on || root.currentPath !== "" ? root.currentPath : ""
                     fillName: root.usable ? root.preferences.wallpaperFill : "fill"
                     backgroundColor: root.usable ? root.preferences.wallpaperColor : "#101014"
                     dim: root.usable ? root.preferences.wallpaperDim : 0
                     animate: false
+                }
+
+                // The picture's corners follow the frame's: its radius less the 3 px bezel.
+                Item {
+                    id: previewMask
+
+                    anchors.fill: previewView
+                    visible: false
+                    layer.enabled: true
+                    layer.smooth: true
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: root.settings.nestedRadius(screenFrame.radius, previewView.anchors.margins)
+                    }
+                }
+
+                MultiEffect {
+                    anchors.fill: previewView
+                    source: previewView
+                    maskEnabled: true
+                    // Soft edge: the mask's anti-aliased alpha becomes coverage, not a hard cut.
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
+                    maskSource: previewMask
                 }
             }
 

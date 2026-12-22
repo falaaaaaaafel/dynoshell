@@ -34,6 +34,10 @@ MotionReveal {
         layoutSearchInput.forceActiveFocus()
     }
 
+    // The picker's cards sit 12 px in from the popup edge.
+    readonly property real cardRadius:
+        controller.settings.nestedRadius(controller.sharedSurfaceRadius, 12)
+
     Column {
                 anchors.fill: parent
                 anchors.margins: 12
@@ -66,7 +70,7 @@ MotionReveal {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
 
-                        radius: 10
+                        radius: pickerRoot.cardRadius
 
                         color: closeHover.hovered
                             ? controller.settings.popupColors.input.hover
@@ -104,7 +108,7 @@ MotionReveal {
                     width: parent.width
                     height: 34
 
-                    radius: 10
+                    radius: pickerRoot.cardRadius
 
                     color: controller.settings.popupColors.input.card
 
@@ -184,7 +188,7 @@ MotionReveal {
                             width: layoutOptionList.width
                             height: 42
 
-                            radius: 10
+                            radius: pickerRoot.cardRadius
 
                             color: optionHover.hovered
                                 ? controller.settings.popupColors.input.hover

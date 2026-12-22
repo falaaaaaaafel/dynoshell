@@ -678,7 +678,8 @@ Item {
                                 width: parent.width
                                 height: 34
 
-                                radius: 10
+                                // Concentric with the sidebar surface (12 px in).
+                                radius: root.settings.nestedRadius(sidebarSurface.radius, sidebarFlick.x - sidebarSurface.x)
 
                                 color:
                                     root.currentPage === modelData.id
@@ -766,7 +767,8 @@ Item {
                         width: parent.width
                         height: 44
 
-                        radius: 10
+                        // Concentric with the sidebar surface (12 px in).
+                        radius: root.settings.nestedRadius(sidebarSurface.radius, sidebarFlick.x - sidebarSurface.x)
 
                         color:
                             root.resultIndex === index

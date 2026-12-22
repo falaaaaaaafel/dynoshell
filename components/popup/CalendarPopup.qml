@@ -244,7 +244,7 @@ Item {
 
                 accent: root.settings.popupColors.calendar.accent
                 // Concentric with the popup: its corner minus the gap to it.
-                radius: Math.max(10, root.sharedSurfaceRadius - root.settings.calendarContentPadding)
+                radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.calendarContentPadding)
 
                 readonly property real pad: 16
 
@@ -641,9 +641,12 @@ Item {
             }
 
             Rectangle {
+                id: reminderCard
+
                 width: parent.width
                 height: root.settings.calendarReminderListHeight
-                radius: 14
+                // Same inset from the popup edge as the hero, so the same radius.
+                radius: hero.radius
                 color: root.colours.surfaceContainerHigh
                 clip: true
 
@@ -698,7 +701,7 @@ Item {
                             anchors.fill: parent
                             anchors.leftMargin: 4
                             anchors.rightMargin: 4
-                            radius: 10
+                            radius: root.settings.nestedRadius(reminderCard.radius, 4)
                             color: rowHover.hovered ? root.colours.hover : "transparent"
                         }
 

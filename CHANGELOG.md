@@ -392,6 +392,9 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
   The workspace pill shows a 20 px circle with 5 px of air all round, its dots 5 px apart (each dot is still easy
   to click); the tray icons are 7 px apart with 7 px of end air; the waveform has 7.5 px at its ends. A new
   `LayoutMath.concentricRow` does the sums, and the test harness measures the ends and gaps of all three pills.
+- **Matching corners** (R59). Cards and rows inside a rounded popup or panel now have corners that follow the
+  outer corner (its radius less the gap, at least 4 px), in the popups, Settings and the lock screen. Wallpaper
+  thumbnails and the preview have rounded corners, and the switch knob has the same air at its ends as above it.
 - **Colourful popup headers** (R56). The popups get a coloured header card in your accent: a gradient lit from the
   top left, a second hue glowing in the far corner and a thin light rim. The colours are worked out in OKLCH, so
   every one of the 138 accents gives a header where white text keeps at least 4.6:1 contrast, the light end leans
