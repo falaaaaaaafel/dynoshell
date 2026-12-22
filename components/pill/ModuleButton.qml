@@ -23,10 +23,7 @@ Item {
 
     signal activated(string moduleId)
 
-    readonly property bool highlighted:
-        active
-        || pointerHover.hovered
-        || pointerTap.pressed
+    readonly property bool highlighted: active || pointerHover.hovered || pointerTap.pressed
 
     implicitWidth: buttonContent.implicitWidth
     implicitHeight: settings.moduleHeight
@@ -51,48 +48,36 @@ Item {
 
         tintEnabled: root.tintIcon
 
-        iconContainerColor:
-            root.settings.pillColors.clearSurfaceColor
+        iconContainerColor: root.settings.pillColors.clearSurfaceColor
 
         iconTintColor:
             root.highlighted
             ? root.settings.pillColors.activeColor
             : root.settings.pillColors.moduleIconColor
 
-        textColor:
-            root.highlighted
-            ? root.settings.pillColors.activeColor
-            : root.settings.pillColors.moduleLabelColor
+        textColor: root.highlighted ? root.settings.pillColors.activeColor : root.settings.pillColors.moduleLabelColor
 
         label: root.label
         iconSource: root.imageSource
 
         iconContent: root.iconContent
 
-        iconSlotWidth:
-            root.iconSlotWidth >= 0
-            ? root.iconSlotWidth
-            : geometry.iconSize
+        iconSlotWidth: root.iconSlotWidth >= 0 ? root.iconSlotWidth : geometry.iconSize
 
         iconPlacement: "start"
 
-        fontPixelSize:
-            root.settings.moduleTextFontSize
+        fontPixelSize: root.settings.moduleTextFontSize
 
-        fontWeight:
-            root.settings.mediumFontWeight
+        fontWeight: root.settings.mediumFontWeight
 
-        maximumWidth:
-            root.settings.adaptivePillMaximumWidth
+        maximumWidth: root.settings.adaptivePillMaximumWidth
 
         // ---------------------------------
         // COLOR MOTION
         // ---------------------------------
 
         Behavior on iconTintColor {
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.colors.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.colors.enabled
 
             IslandColorAnimation {
                 settings: root.settings
@@ -101,9 +86,7 @@ Item {
         }
 
         Behavior on textColor {
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.colors.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.colors.enabled
 
             IslandColorAnimation {
                 settings: root.settings
@@ -125,16 +108,12 @@ Item {
         transformOrigin: Item.Center
 
         Behavior on scale {
-            enabled:
-                root.settings.motion.global.motionEnabled
+            enabled: root.settings.motion.global.motionEnabled
 
             IslandTransitionAnimation {
                 settings: root.settings
 
-                channel:
-                    pointerTap.pressed
-                    ? "pill-pressed"
-                    : "pill"
+                channel: pointerTap.pressed ? "pill-pressed" : "pill"
             }
         }
     }
@@ -159,7 +138,6 @@ Item {
         enabled: root.enabled
 
 
-        onTapped:
-            root.activated(root.moduleId)
+        onTapped: root.activated(root.moduleId)
     }
 }

@@ -54,8 +54,7 @@ Item {
         settings.workspaceBadgeEnabled && workspaceBadge !== "" && !moduleOpen && !bannerShown
 
     // The circle is as tall as the resting island (not the hovered one).
-    readonly property real workspaceBadgeSize:
-        Math.round(settings.pillHeight)
+    readonly property real workspaceBadgeSize: Math.round(settings.pillHeight)
 
     // One digit sits in a circle; two or more in a capsule as tall as the
     // circle, with the same air left and right as a single digit has.
@@ -74,8 +73,7 @@ Item {
             Math.round(badgeMetrics.tightBoundingRect.width + workspaceBadgeSize * 0.7))
 
     // "hud" while a level change is shown, otherwise "".
-    readonly property string idleTransientMode:
-        idleTransient ? idleTransient.mode : ""
+    readonly property string idleTransientMode: idleTransient ? idleTransient.mode : ""
 
     signal moduleRequested(string moduleId)
     signal surfaceMorphFinished()
@@ -93,8 +91,7 @@ Item {
     property bool notificationsClosing: false
 
     // A new notification: the resting island grows into a banner card.
-    readonly property var bannerNotification:
-        notificationManager ? notificationManager.bannerNotification : null
+    readonly property var bannerNotification: notificationManager ? notificationManager.bannerNotification : null
 
     readonly property bool bannerShown:
         !moduleOpen
@@ -132,8 +129,7 @@ Item {
     property alias surfaceInputRegion: surface
 
     // Only expose the actual interactive Idle hover area.
-    property alias idleHoverInputRegion:
-        idle.hoverInputRegion
+    property alias idleHoverInputRegion: idle.hoverInputRegion
 
     property alias systemTrayInputRegion:
     systemTrayPill
@@ -147,11 +143,9 @@ Item {
         trayMenu.close()
     }
 
-    readonly property bool systemTrayHasItems:
-        systemTrayPill.hasItems
+    readonly property bool systemTrayHasItems: systemTrayPill.hasItems
 
-    property alias notificationCentreInputRegion:
-        notificationCentrePill
+    property alias notificationCentreInputRegion: notificationCentrePill
 
     // The workspace pill left of the resting island.
     readonly property alias workspacePillItem: workspacePill
@@ -166,11 +160,9 @@ Item {
     readonly property alias waveformPillItem: waveformPill
     readonly property bool waveformPillShown: waveformPill.enabled
 
-    readonly property bool notificationCentreHasNotifications:
-        notificationCentrePill.hasNotifications
+    readonly property bool notificationCentreHasNotifications: notificationCentrePill.hasNotifications
 
-    property alias moduleHoverInputRegion:
-        hoverLayer.moduleInputRegion
+    property alias moduleHoverInputRegion: hoverLayer.moduleInputRegion
 
     // Weather state
     property bool weatherPopupOpen: false
@@ -228,8 +220,7 @@ Item {
 
     // The expanded Surface is needed for pointer input
     // only while a popup is opening, active or closing.
-    readonly property bool popupSurfaceInputActive:
-        anyPopupOpen || anyPopupClosing
+    readonly property bool popupSurfaceInputActive: anyPopupOpen || anyPopupClosing
 
     readonly property string activeModuleId: {
 
@@ -280,10 +271,7 @@ Item {
 
     readonly property bool pointerWithinInteractiveArea:
         hoverLayer.hovered
-        || (
-            moduleOpen
-            && moduleViewportHover.hovered
-        )
+        || (moduleOpen && moduleViewportHover.hovered)
 
     // Dedicated, stable Idle hover detection.
     readonly property bool idleHovered: idle.hovered
@@ -402,19 +390,13 @@ Item {
         return null
     }
 
-    readonly property real activePopupContentWidth:
-        activePopupSpec ? activePopupSpec.contentWidth : 0
+    readonly property real activePopupContentWidth: activePopupSpec ? activePopupSpec.contentWidth : 0
 
-    readonly property real activePopupOuterInset:
-        activePopupSpec ? activePopupSpec.outerInset : 0
+    readonly property real activePopupOuterInset: activePopupSpec ? activePopupSpec.outerInset : 0
 
     // Natural content width or popup width,
     // whichever is larger.
-    readonly property real moduleContentWidth:
-        Math.max(
-            pillModule.implicitWidth,
-            activePopupContentWidth
-        )
+    readonly property real moduleContentWidth: Math.max(pillModule.implicitWidth, activePopupContentWidth)
 
     // Shared surface always includes equal
     // horizontal margins around its content.
@@ -428,25 +410,13 @@ Item {
     // SYSTEM DASHBOARD GEOMETRY
     // =================================
 
-    readonly property real dashboardPopupViewportWidth:
-        Math.max(
-            settings.dashboardPopupWidth,
-            pillModule.implicitWidth
-        )
+    readonly property real dashboardPopupViewportWidth: Math.max(settings.dashboardPopupWidth, pillModule.implicitWidth)
 
     // Stable vertical/bottom inset.
-    readonly property real dashboardPopupSideInset:
-        settings.dashboardPopupOuterInset
+    readonly property real dashboardPopupSideInset: settings.dashboardPopupOuterInset
 
     // Horizontal inset follows the actual rendered surface.
-    readonly property real dashboardPopupHorizontalInset:
-        Math.max(
-            0,
-            (
-                surface.width
-                - dashboardPopupViewportWidth
-            ) / 2
-        )
+    readonly property real dashboardPopupHorizontalInset: Math.max(0, (surface.width - dashboardPopupViewportWidth) / 2)
 
     readonly property real dashboardExpandedHeight:
         settings.moduleHeight
@@ -461,22 +431,11 @@ Item {
    readonly property real spotlightPopupViewportWidth:
         settings.spotlightPopupMatchModuleWidth
         ? pillModule.implicitWidth
-        : Math.max(
-            settings.spotlightPopupWidth,
-            pillModule.implicitWidth
-        )
+        : Math.max(settings.spotlightPopupWidth, pillModule.implicitWidth)
 
-    readonly property real spotlightPopupSideInset:
-        settings.spotlightPopupOuterInset
+    readonly property real spotlightPopupSideInset: settings.spotlightPopupOuterInset
 
-    readonly property real spotlightPopupHorizontalInset:
-        Math.max(
-            0,
-            (
-                surface.width
-                - spotlightPopupViewportWidth
-            ) / 2
-        )
+    readonly property real spotlightPopupHorizontalInset: Math.max(0, (surface.width - spotlightPopupViewportWidth) / 2)
 
     readonly property real spotlightExpandedHeight:
         settings.moduleHeight
@@ -488,22 +447,13 @@ Item {
     // CALENDAR GEOMETRY
     // =================================
 
-    readonly property real calendarViewportWidth:
-        Math.max(
-            settings.calendarPopupWidth,
-            pillModule.implicitWidth
-        )
+    readonly property real calendarViewportWidth: Math.max(settings.calendarPopupWidth, pillModule.implicitWidth)
 
     // Stable bottom inset for the entire popup lifecycle.
-    readonly property real calendarPopupSideInset:
-        settings.calendarPopupOuterInset
+    readonly property real calendarPopupSideInset: settings.calendarPopupOuterInset
 
     // Actual horizontal inset follows the animated surface.
-    readonly property real calendarPopupHorizontalInset:
-        Math.max(
-            0,
-            (surface.width - calendarViewportWidth) / 2
-        )
+    readonly property real calendarPopupHorizontalInset: Math.max(0, (surface.width - calendarViewportWidth) / 2)
 
     readonly property real calendarExpandedHeight:
         settings.moduleHeight
@@ -516,22 +466,11 @@ Item {
     // =================================
 
     readonly property real weatherPopupViewportWidth:
-    Math.max(
-        settings.weatherPopupWidth,
-        pillModule.implicitWidth
-    )
+    Math.max(settings.weatherPopupWidth, pillModule.implicitWidth)
 
-    readonly property real weatherPopupSideInset:
-        settings.weatherPopupOuterInset
+    readonly property real weatherPopupSideInset: settings.weatherPopupOuterInset
 
-    readonly property real weatherPopupHorizontalInset:
-        Math.max(
-            0,
-            (
-                surface.width
-                - weatherPopupViewportWidth
-            ) / 2
-        )
+    readonly property real weatherPopupHorizontalInset: Math.max(0, (surface.width - weatherPopupViewportWidth) / 2)
 
     readonly property real weatherExpandedHeight:
         settings.moduleHeight
@@ -542,23 +481,12 @@ Item {
     // =================================
     // POWER GEOMETRY
     // =================================
-    readonly property real powerPopupViewportWidth:
-        Math.max(
-            settings.powerPopupWidth,
-            pillModule.implicitWidth
-        )
+    readonly property real powerPopupViewportWidth: Math.max(settings.powerPopupWidth, pillModule.implicitWidth)
 
     readonly property real powerPopupSideInset:
     settings.powerPopupOuterInset
 
-    readonly property real powerPopupHorizontalInset:
-        Math.max(
-            0,
-            (
-                surface.width
-                - powerPopupViewportWidth
-            ) / 2
-        )
+    readonly property real powerPopupHorizontalInset: Math.max(0, (surface.width - powerPopupViewportWidth) / 2)
 
     readonly property real powerExpandedHeight:
         settings.moduleHeight
@@ -569,23 +497,12 @@ Item {
     // =================================
     // INPUT POPUP GEOMETRY
     // =================================
-    readonly property real inputPopupViewportWidth:
-        Math.max(
-            settings.inputPopupWidth,
-            pillModule.implicitWidth
-        )
+    readonly property real inputPopupViewportWidth: Math.max(settings.inputPopupWidth, pillModule.implicitWidth)
 
     readonly property real inputPopupSideInset:
     settings.inputPopupOuterInset
 
-    readonly property real inputPopupHorizontalInset:
-        Math.max(
-            0,
-            (
-                surface.width
-                - inputPopupViewportWidth
-            ) / 2
-        )
+    readonly property real inputPopupHorizontalInset: Math.max(0, (surface.width - inputPopupViewportWidth) / 2)
 
     readonly property real inputExpandedHeight:
         settings.moduleHeight
@@ -597,11 +514,7 @@ Item {
     // CONTROL CENTRE GEOMETRY
     // =================================
 
-    readonly property real controlCentreViewportWidth:
-        Math.max(
-            settings.controlCentreWidth,
-            pillModule.implicitWidth
-        )
+    readonly property real controlCentreViewportWidth: Math.max(settings.controlCentreWidth, pillModule.implicitWidth)
 
     readonly property real controlCentreExpandedHeight:
         settings.moduleHeight
@@ -621,10 +534,7 @@ Item {
     // =================================
 
     readonly property real notificationsViewportWidth:
-        Math.max(
-            settings.notificationsPopupWidth,
-            pillModule.implicitWidth
-        )
+        Math.max(settings.notificationsPopupWidth, pillModule.implicitWidth)
 
     readonly property real notificationsPopupHorizontalInset:
         Math.max(0, (surface.width - notificationsViewportWidth) / 2)
@@ -638,11 +548,7 @@ Item {
     // Surface height
     readonly property real targetSurfaceHeight:
         moduleOpen
-        ? (
-            activePopupSpec
-            ? activePopupSpec.height
-            : settings.moduleHeight
-        )
+        ? (activePopupSpec ? activePopupSpec.height : settings.moduleHeight)
         : idleTargetHeight
 
     // =================================
@@ -664,12 +570,7 @@ Item {
 
         // Popup surface radius.
         if (popupRadius > 0) {
-            return root.settings.concentricRadius(
-                popupRadius,
-                0,
-                targetWidth,
-                targetHeight
-            )
+            return root.settings.concentricRadius(popupRadius, 0, targetWidth, targetHeight)
         }
 
         // Banner: a rounded card, concentric with the application icon.
@@ -695,39 +596,23 @@ Item {
         }
 
         // Compact / module surface radius.
-        return Math.max(
-            0,
-            Math.min(
-                targetHeight * root.settings.pillRadiusRatio,
-                targetHeight / 2,
-                targetWidth / 2
-            )
-        )
+        return Math.max(0, Math.min(targetHeight * root.settings.pillRadiusRatio, targetHeight / 2, targetWidth / 2))
     }
 
     // Expose the radius currently rendered by the morph controller.
-    readonly property real surfaceCornerRadius:
-        morphController.surfaceRadius    
+    readonly property real surfaceCornerRadius: morphController.surfaceRadius
         
     // =================================
     // INTERACTION GEOMETRY
     // =================================
 
-    readonly property real idleHitWidth:
-        idle.expandedWidth
-        + settings.hoverAreaPaddingX * 2
+    readonly property real idleHitWidth: idle.expandedWidth + settings.hoverAreaPaddingX * 2
 
-   readonly property real idleHitHeight:
-    settings.expandedHeight
-    + settings.hoverAreaPaddingY * 2
+   readonly property real idleHitHeight: settings.expandedHeight + settings.hoverAreaPaddingY * 2
 
-    readonly property real moduleHitWidth:
-        pillModule.implicitWidth
-        + settings.hoverAreaPaddingX * 2
+    readonly property real moduleHitWidth: pillModule.implicitWidth + settings.hoverAreaPaddingX * 2
 
-    readonly property real moduleHitHeight:
-        settings.moduleHeight
-        + settings.hoverAreaPaddingY
+    readonly property real moduleHitHeight: settings.moduleHeight + settings.hoverAreaPaddingY
 
     
     // =================================
@@ -735,10 +620,7 @@ Item {
     // =================================
 
     function expandedSurfaceWidth(contentWidth, outerInset) {
-        return Math.max(
-            pillModule.implicitWidth,
-            contentWidth
-        ) + Math.max(0, outerInset) * 2
+        return Math.max(pillModule.implicitWidth, contentWidth) + Math.max(0, outerInset) * 2
     }
 
     // Static sizing of every popup. The window reserves the largest of
@@ -796,19 +678,11 @@ Item {
 
     readonly property real reservedSurfaceWidth:
         popupReservations.reduce(
-            (widest, popup) => Math.max(
-                widest,
-                expandedSurfaceWidth(popup.width, popup.outerInset)
-            ),
+            (widest, popup) => Math.max(widest, expandedSurfaceWidth(popup.width, popup.outerInset)),
             Math.max(pillModule.implicitWidth, settings.notificationBannerWidth)
         )
 
-    implicitWidth: Math.max(
-        idleHitWidth,
-        moduleHitWidth,
-        reservedSurfaceWidth
-            + settings.hoverAreaPaddingX * 2
-    )
+    implicitWidth: Math.max(idleHitWidth, moduleHitWidth, reservedSurfaceWidth + settings.hoverAreaPaddingX * 2)
 
     // =================================
     // POPUP HEIGHT RESERVATION
@@ -827,14 +701,7 @@ Item {
 
     readonly property real reservedIslandHeight:
         popupReservations.reduce(
-            (tallest, popup) => Math.max(
-                tallest,
-                popupReservationHeight(
-                    popup.height,
-                    popup.gap,
-                    popup.outerInset
-                )
-            ),
+            (tallest, popup) => Math.max(tallest, popupReservationHeight(popup.height, popup.gap, popup.outerInset)),
             Math.max(idleHitHeight, moduleHitHeight, banner.maximumHeight)
         ) + settings.hoverAreaPaddingY
 
@@ -880,11 +747,9 @@ Item {
 
         z: 0
 
-        shadowSettings:
-            root.settings.shadowSettings
+        shadowSettings: root.settings.shadowSettings
 
-        cornerRadius:
-            surface.radius
+        cornerRadius: surface.radius
     }
 
     // =================================
@@ -977,12 +842,7 @@ Item {
                     ? Math.max(0, workspacePill.x + workspacePill.width - idle.x)
                     : systemTrayPill.hasItems
                     && systemTrayPill.enabled
-                    ? Math.max(
-                        0,
-                        systemTrayPill.x
-                        + systemTrayPill.width
-                        - idle.x
-                    )
+                    ? Math.max(0, systemTrayPill.x + systemTrayPill.width - idle.x)
                     : 0
 
                 // Keep Idle hover separate from the pill on its right (the
@@ -994,12 +854,7 @@ Item {
                     ? Math.max(0, idle.x + idle.width - waveformPill.x)
                     : notificationCentrePill.hasNotifications
                     && notificationCentrePill.enabled
-                    ? Math.max(
-                        0,
-                        idle.x
-                        + idle.width
-                        - notificationCentrePill.x
-                    )
+                    ? Math.max(0, idle.x + idle.width - notificationCentrePill.x)
                     : 0
 
         tapBlocked: systemTrayPill.pointerHovered
@@ -1069,10 +924,7 @@ Item {
 
         // Follow the actual rendered Idle surface, left of the workspace
         // pill when that is shown.
-        x:
-            (workspacePill.enabled ? workspacePill.x : surface.x)
-            - root.settings.systemTrayGap
-            - width
+        x: (workspacePill.enabled ? workspacePill.x : surface.x) - root.settings.systemTrayGap - width
 
         // Keep the top edge aligned with Idle.
         y: surface.y
@@ -1164,11 +1016,9 @@ Item {
         // Align with the top edge of Idle.
         y: surface.y
 
-        onActivated:
-            root.toggleNotificationCentrePopup()
+        onActivated: root.toggleNotificationCentrePopup()
 
-        onClearAllRequested:
-            root.clearAllNotifications()
+        onClearAllRequested: root.clearAllNotifications()
     }
 
     // =================================
@@ -1219,9 +1069,7 @@ Item {
             inputManager: root.inputManager
             activeModuleId: root.activeModuleId
 
-            mediaPresent:
-                !!root.idleTransient
-                && root.idleTransient.mediaVisible
+            mediaPresent: !!root.idleTransient && root.idleTransient.mediaVisible
 
             mediaPlaying: root.idleTransient ? root.idleTransient.mediaPlaying : false
             mediaArtUrl: root.idleTransient ? root.idleTransient.mediaArtUrl : ""
@@ -1243,18 +1091,13 @@ Item {
             // Subtle scale reveal.
             scale:
                 root.settings.motion.pill.resolvedRevealStartScale
-                + (
-                    1.0
-                    - root.settings.motion.pill.resolvedRevealStartScale
-                ) * morphController.moduleRevealProgress
+                + (1.0 - root.settings.motion.pill.resolvedRevealStartScale) * morphController.moduleRevealProgress
 
             transformOrigin: Item.Center
 
             // Small vertical movement synchronized with morph.
             transform: Translate {
-                y:
-                    root.settings.motion.pill.resolvedRevealDistance
-                    * (1.0 - morphController.moduleRevealProgress)
+                y: root.settings.motion.pill.resolvedRevealDistance * (1.0 - morphController.moduleRevealProgress)
             }
 
             onModuleRequested: (requestedId) =>
@@ -1399,8 +1242,7 @@ Item {
         morphController.scheduleSurfaceSync()
     }
 
-    onIdleHoveredChanged:
-        morphController.scheduleSurfaceSync()
+    onIdleHoveredChanged: morphController.scheduleSurfaceSync()
 
     // =================================
     // UNIFIED POINTER TIMER
@@ -1465,29 +1307,21 @@ Item {
                 root[id + "Closing"] = false
     }
 
-    onDashboardPopupOpenChanged:
-        popupOpenStateChanged("dashboard", dashboardPopupOpen)
+    onDashboardPopupOpenChanged: popupOpenStateChanged("dashboard", dashboardPopupOpen)
 
-    onSpotlightPopupOpenChanged:
-        popupOpenStateChanged("spotlight", spotlightPopupOpen)
+    onSpotlightPopupOpenChanged: popupOpenStateChanged("spotlight", spotlightPopupOpen)
 
-    onCalendarPopupOpenChanged:
-        popupOpenStateChanged("calendar", calendarPopupOpen)
+    onCalendarPopupOpenChanged: popupOpenStateChanged("calendar", calendarPopupOpen)
 
-    onWeatherPopupOpenChanged:
-        popupOpenStateChanged("weather", weatherPopupOpen)
+    onWeatherPopupOpenChanged: popupOpenStateChanged("weather", weatherPopupOpen)
 
-    onPowerPopupOpenChanged:
-        popupOpenStateChanged("power", powerPopupOpen)
+    onPowerPopupOpenChanged: popupOpenStateChanged("power", powerPopupOpen)
 
-    onInputPopupOpenChanged:
-        popupOpenStateChanged("input", inputPopupOpen)
+    onInputPopupOpenChanged: popupOpenStateChanged("input", inputPopupOpen)
 
-    onControlCentrePopupOpenChanged:
-        popupOpenStateChanged("controlCentre", controlCentrePopupOpen)
+    onControlCentrePopupOpenChanged: popupOpenStateChanged("controlCentre", controlCentrePopupOpen)
 
-    onNotificationsPopupOpenChanged:
-        popupOpenStateChanged("notifications", notificationsPopupOpen)
+    onNotificationsPopupOpenChanged: popupOpenStateChanged("notifications", notificationsPopupOpen)
 
     onBannerShownChanged: morphController.scheduleSurfaceSync()
     onBannerTargetHeightChanged: morphController.scheduleSurfaceSync()

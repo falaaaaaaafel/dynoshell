@@ -9,8 +9,7 @@ Item {
 
     property url source: ""
 
-    property color tintColor:
-        settings.textOnSurfaceColor
+    property color tintColor: settings.textOnSurfaceColor
 
     // A picture of your own (Settings > Look > Icons) keeps its colours
     // unless its tint is turned on.
@@ -21,10 +20,7 @@ Item {
 
     property int fillMode: Image.PreserveAspectFit
 
-    property size sourceSize: Qt.size(
-        Math.max(1, Math.ceil(width * 2)),
-        Math.max(1, Math.ceil(height * 2))
-    )
+    property size sourceSize: Qt.size(Math.max(1, Math.ceil(width * 2)), Math.max(1, Math.ceil(height * 2)))
 
     readonly property alias status: iconImage.status
 

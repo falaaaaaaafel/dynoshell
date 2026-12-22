@@ -18,18 +18,13 @@ Item {
     signal activated()
 
     // Combined interaction state.
-    readonly property bool highlighted:
-        root.active
-        || pointerHover.hovered
-        || pointerTap.pressed
+    readonly property bool highlighted: root.active || pointerHover.hovered || pointerTap.pressed
 
     // =================================
     // DIMENSIONS
     // =================================
 
-    implicitWidth:
-        clockDateRow.implicitWidth
-        + settings.moduleItemPadding * 2
+    implicitWidth: clockDateRow.implicitWidth + settings.moduleItemPadding * 2
 
     implicitHeight: settings.moduleHeight
 
@@ -63,16 +58,12 @@ Item {
         transformOrigin: Item.Center
 
         Behavior on scale {
-            enabled:
-                root.settings.motion.global.motionEnabled
+            enabled: root.settings.motion.global.motionEnabled
 
             IslandTransitionAnimation {
                 settings: root.settings
 
-                channel:
-                    pointerTap.pressed
-                    ? "pill-pressed"
-                    : "pill"
+                channel: pointerTap.pressed ? "pill-pressed" : "pill"
             }
         }
 
@@ -82,15 +73,9 @@ Item {
 
         Text {
             textFormat: Text.PlainText
-            text: Qt.formatDateTime(
-                root.timeSource.date,
-                root.settings.moduleClockFormat
-            )
+            text: Qt.formatDateTime(root.timeSource.date, root.settings.moduleClockFormat)
 
-            color:
-                root.highlighted
-                ? root.settings.pillColors.activeColor
-                : root.settings.pillColors.moduleClockColor
+            color: root.highlighted ? root.settings.pillColors.activeColor : root.settings.pillColors.moduleClockColor
 
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.moduleClockFontSize
@@ -100,9 +85,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color {
-                enabled:
-                    root.settings.motion.global.motionEnabled
-                    && root.settings.motion.colors.enabled
+                enabled: root.settings.motion.global.motionEnabled && root.settings.motion.colors.enabled
 
                 IslandColorAnimation {
                     settings: root.settings
@@ -117,10 +100,7 @@ Item {
 
         Text {
             textFormat: Text.PlainText
-            text: Qt.formatDateTime(
-                root.timeSource.date,
-                root.settings.moduleDateFormat
-            )
+            text: Qt.formatDateTime(root.timeSource.date, root.settings.moduleDateFormat)
 
             color:
                 root.highlighted
@@ -135,9 +115,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color {
-                enabled:
-                    root.settings.motion.global.motionEnabled
-                    && root.settings.motion.colors.enabled
+                enabled: root.settings.motion.global.motionEnabled && root.settings.motion.colors.enabled
 
                 IslandColorAnimation {
                     settings: root.settings
@@ -165,7 +143,6 @@ Item {
         enabled: root.enabled
 
 
-        onTapped:
-            root.activated()
+        onTapped: root.activated()
     }
 }

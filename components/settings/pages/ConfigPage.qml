@@ -112,10 +112,7 @@ Column {
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
 
-                text:
-                    profileRow.confirmingDelete
-                    ? "Delete \"" + profileRow.modelData + "\"?"
-                    : profileRow.modelData
+                text: profileRow.confirmingDelete ? "Delete \"" + profileRow.modelData + "\"?" : profileRow.modelData
 
                 color:
                     profileRow.confirmingDelete

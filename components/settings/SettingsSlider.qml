@@ -42,14 +42,7 @@ Item {
 
     readonly property real progress:
         maximum > minimum
-        ? Math.max(
-            0,
-            Math.min(
-                1,
-                (value - minimum)
-                / (maximum - minimum)
-            )
-        )
+        ? Math.max(0, Math.min(1, (value - minimum) / (maximum - minimum)))
         : 0
 
     function updateFromPosition(position) {
@@ -57,30 +50,16 @@ Item {
         if (maximum <= minimum)
             return
 
-        const ratio = Math.max(
-            0,
-            Math.min(1, position / sliderTrack.width)
-        )
+        const ratio = Math.max(0, Math.min(1, position / sliderTrack.width))
 
         const rawValue =
             minimum + (maximum - minimum) * ratio
 
-        const steps = Math.round(
-            (rawValue - minimum)
-            / Math.max(stepSize, 0.0001)
-        )
+        const steps = Math.round((rawValue - minimum) / Math.max(stepSize, 0.0001))
 
-        const nextValue = Math.max(
-            minimum,
-            Math.min(
-                maximum,
-                minimum + steps * stepSize
-            )
-        )
+        const nextValue = Math.max(minimum, Math.min(maximum, minimum + steps * stepSize))
 
-        root.valueEdited(
-            Number(nextValue.toFixed(3))
-        )
+        root.valueEdited(Number(nextValue.toFixed(3)))
     }
 
     SettingsRowIcon {
@@ -127,9 +106,7 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
 
-                text:
-                    Number(root.value).toFixed(root.decimals)
-                    + root.unit
+                text: Number(root.value).toFixed(root.decimals) + root.unit
 
                 color: root.settings.popupColors.common.secondaryText
 
@@ -164,8 +141,7 @@ Item {
 
                 radius: 2
 
-                color:
-                    root.settings.popupColors.common.surfaceContainerHigh
+                color: root.settings.popupColors.common.surfaceContainerHigh
             }
 
             Rectangle {
@@ -185,13 +161,7 @@ Item {
                 height: 14
                 radius: 7
 
-                x: Math.max(
-                    0,
-                    Math.min(
-                        parent.width - width,
-                        parent.width * root.progress - width / 2
-                    )
-                )
+                x: Math.max(0, Math.min(parent.width - width, parent.width * root.progress - width / 2))
 
                 y: 5
 

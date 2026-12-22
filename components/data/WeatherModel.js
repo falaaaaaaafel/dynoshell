@@ -137,10 +137,7 @@ function parseForecast(data, hourlyItems, forecastDays, formatDay, hour12) {
         }
     }
 
-    var hourCount = Math.max(0, Math.min(
-        clampInt(hourlyItems, 0, 48, 6),
-        hourly.time.length - start
-    ))
+    var hourCount = Math.max(0, Math.min(clampInt(hourlyItems, 0, 48, 6), hourly.time.length - start))
 
     var hours = []
     for (var h = start; h < start + hourCount; ++h) {

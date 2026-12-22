@@ -110,7 +110,6 @@ Item {
 
         cursorShape: Qt.PointingHandCursor
 
-        onClicked:
-            root.valueEdited(!root.value)
+        onClicked: root.valueEdited(!root.value)
     }
 }

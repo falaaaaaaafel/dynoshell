@@ -16,11 +16,9 @@ Row {
         && connectivityManager.wifiAvailable
         && connectivityManager.wifiEnabled
 
-    readonly property bool wifiConnected:
-        wifiShown && connectivityManager.connectedWifiNetwork !== null
+    readonly property bool wifiConnected: wifiShown && connectivityManager.connectedWifiNetwork !== null
 
-    readonly property bool batteryShown:
-        powerManager !== null && powerManager.batteryAvailable
+    readonly property bool batteryShown: powerManager !== null && powerManager.batteryAvailable
 
     spacing: 12
 

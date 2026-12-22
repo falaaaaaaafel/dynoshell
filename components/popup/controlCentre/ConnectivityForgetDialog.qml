@@ -24,9 +24,7 @@ Item {
 
     // Wi-Fi networks and Bluetooth devices share this dialog. Only
     // Bluetooth devices expose "paired".
-    readonly property bool bluetoothTarget:
-        root.network !== null
-        && root.network.paired !== undefined
+    readonly property bool bluetoothTarget: root.network !== null && root.network.paired !== undefined
 
     z: 20
 
@@ -36,17 +34,12 @@ Item {
 
     SurfaceScrim {
 
-        color:
-            root.settings.popupColors.common.scrim
+        color: root.settings.popupColors.common.scrim
 
-        opacity:
-            root.closing
-            ? 0
-            : root.settings.controlCentreForgetBackdropOpacity
+        opacity: root.closing ? 0 : root.settings.controlCentreForgetBackdropOpacity
 
         Behavior on opacity {
-            enabled:
-                root.settings.motion.global.motionEnabled
+            enabled: root.settings.motion.global.motionEnabled
 
             IslandTransitionAnimation {
                 id: forgetBackdropFadeAnimation
@@ -75,14 +68,11 @@ Item {
 
         settings: root.settings
 
-        active:
-            root.network !== null
-            && !root.closing
+        active: root.network !== null && !root.closing
 
         profile: "dialog"
 
-        externalTransitionRunning:
-            forgetBackdropFadeAnimation.running
+        externalTransitionRunning: forgetBackdropFadeAnimation.running
 
         onTransitionFinished: function(isActive) {
             if (!isActive && root.closing)
@@ -93,15 +83,10 @@ Item {
 
             width: Math.min(
                 root.settings.controlCentreForgetDialogMaxWidth,
-                Math.max(
-                    0,
-                    parent.width
-                    - root.settings.controlCentreForgetDialogHorizontalInset * 2
-                )
+                Math.max(0, parent.width - root.settings.controlCentreForgetDialogHorizontalInset * 2)
             )
 
-            height:
-                root.settings.controlCentreForgetDialogHeight
+            height: root.settings.controlCentreForgetDialogHeight
 
             anchors.centerIn: parent
 
@@ -114,16 +99,11 @@ Item {
                     height
                 )
 
-            color:
-                root.settings.popupColors.controlCentre.elevated
+            color: root.settings.popupColors.controlCentre.elevated
 
-            border.width:
-                root.settings.surfaceOutlineEnabled
-                ? root.settings.surfaceOutlineWidth
-                : 0
+            border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color:
-                root.settings.popupColors.controlCentre.outline
+            border.color: root.settings.popupColors.controlCentre.outline
 
             // =================================
             // CONTENT
@@ -132,29 +112,23 @@ Item {
             Column {
                 anchors.fill: parent
 
-                anchors.margins:
-                    root.settings.controlCentreForgetDialogContentInset
+                anchors.margins: root.settings.controlCentreForgetDialogContentInset
 
-                spacing:
-                    root.settings.controlCentreForgetDialogSpacing
+                spacing: root.settings.controlCentreForgetDialogSpacing
 
                 Text {
                     textFormat: Text.PlainText
                     width: parent.width
 
-                    height:
-                        root.settings.controlCentreForgetDialogTitleHeight
+                    height: root.settings.controlCentreForgetDialogTitleHeight
 
                     text: root.bluetoothTarget ? "Forget device?" : "Forget network?"
 
-                    color:
-                        root.settings.popupColors.controlCentre.text
+                    color: root.settings.popupColors.controlCentre.text
 
-                    font.family:
-                        root.settings.fontFamily
+                    font.family: root.settings.fontFamily
 
-                    font.pixelSize:
-                        root.settings.controlCentreForgetDialogTitleFontSize
+                    font.pixelSize: root.settings.controlCentreForgetDialogTitleFontSize
 
                     font.weight: Font.Medium
                 }
@@ -163,8 +137,7 @@ Item {
                     textFormat: Text.PlainText
                     width: parent.width
 
-                    height:
-                        root.settings.controlCentreForgetDialogMessageHeight
+                    height: root.settings.controlCentreForgetDialogMessageHeight
 
                     text:
                         root.network
@@ -173,14 +146,11 @@ Item {
                             : `Remove "${root.network.name}" from saved networks?`)
                         : ""
 
-                    color:
-                        root.settings.popupColors.controlCentre.secondaryText
+                    color: root.settings.popupColors.controlCentre.secondaryText
 
-                    font.family:
-                        root.settings.fontFamily
+                    font.family: root.settings.fontFamily
 
-                    font.pixelSize:
-                        root.settings.controlCentreForgetDialogFontSize
+                    font.pixelSize: root.settings.controlCentreForgetDialogFontSize
 
                     wrapMode: Text.WordWrap
                 }
@@ -189,24 +159,17 @@ Item {
                     textFormat: Text.PlainText
                     width: parent.width
 
-                    height:
-                        root.errorText.length > 0
-                        ? root.settings.controlCentreForgetDialogErrorHeight
-                        : 0
+                    height: root.errorText.length > 0 ? root.settings.controlCentreForgetDialogErrorHeight : 0
 
-                    visible:
-                        root.errorText.length > 0
+                    visible: root.errorText.length > 0
 
                     text: root.errorText
 
-                    color:
-                        root.settings.popupColors.common.error
+                    color: root.settings.popupColors.common.error
 
-                    font.family:
-                        root.settings.fontFamily
+                    font.family: root.settings.fontFamily
 
-                    font.pixelSize:
-                        root.settings.controlCentreForgetDialogErrorFontSize
+                    font.pixelSize: root.settings.controlCentreForgetDialogErrorFontSize
                 }
 
                 // =================================
@@ -218,11 +181,9 @@ Item {
 
                     width: parent.width
 
-                    height:
-                        root.settings.controlCentreForgetDialogButtonHeight
+                    height: root.settings.controlCentreForgetDialogButtonHeight
 
-                    spacing:
-                        root.settings.controlCentreDetailsContentSpacing
+                    spacing: root.settings.controlCentreDetailsContentSpacing
 
                     Item {
                         width: Math.max(
@@ -239,17 +200,13 @@ Item {
                     Rectangle {
                         id: cancelButton
 
-                        width:
-                            root.settings.controlCentreForgetDialogButtonWidth
+                        width: root.settings.controlCentreForgetDialogButtonWidth
 
-                        height:
-                            root.settings.controlCentreForgetDialogButtonHeight
+                        height: root.settings.controlCentreForgetDialogButtonHeight
 
-                        radius:
-                            root.settings.capsuleRadius(width, height)
+                        radius: root.settings.capsuleRadius(width, height)
 
-                        color:
-                            root.settings.popupColors.controlCentre.elevated
+                        color: root.settings.popupColors.controlCentre.elevated
 
                         Text {
                             textFormat: Text.PlainText
@@ -257,39 +214,31 @@ Item {
 
                             text: "Cancel"
 
-                            color:
-                                root.settings.popupColors.controlCentre.text
+                            color: root.settings.popupColors.controlCentre.text
 
-                            font.family:
-                                root.settings.fontFamily
+                            font.family: root.settings.fontFamily
 
-                            font.pixelSize:
-                                root.settings.controlCentreForgetDialogFontSize
+                            font.pixelSize: root.settings.controlCentreForgetDialogFontSize
                         }
 
                         TapHandler {
 
                             enabled: !root.closing
 
-                            onTapped:
-                                root.closeRequested()
+                            onTapped: root.closeRequested()
                         }
                     }
 
                     Rectangle {
                         id: confirmButton
 
-                        width:
-                            root.settings.controlCentreForgetDialogButtonWidth
+                        width: root.settings.controlCentreForgetDialogButtonWidth
 
-                        height:
-                            root.settings.controlCentreForgetDialogButtonHeight
+                        height: root.settings.controlCentreForgetDialogButtonHeight
 
-                        radius:
-                            root.settings.capsuleRadius(width, height)
+                        radius: root.settings.capsuleRadius(width, height)
 
-                        color:
-                            root.settings.popupColors.controlCentre.accent
+                        color: root.settings.popupColors.controlCentre.accent
 
                         Text {
                             textFormat: Text.PlainText
@@ -297,23 +246,18 @@ Item {
 
                             text: "Forget"
 
-                            color:
-                                root.settings.popupColors.common.textOnAccent
+                            color: root.settings.popupColors.common.textOnAccent
 
-                            font.family:
-                                root.settings.fontFamily
+                            font.family: root.settings.fontFamily
 
-                            font.pixelSize:
-                                root.settings.controlCentreForgetDialogFontSize
+                            font.pixelSize: root.settings.controlCentreForgetDialogFontSize
 
                             font.weight: Font.Medium
                         }
 
                         TapHandler {
 
-                            enabled:
-                                !root.closing
-                                && root.network !== null
+                            enabled: !root.closing && root.network !== null
 
                             onTapped: {
                                 const targetNetwork = root.network

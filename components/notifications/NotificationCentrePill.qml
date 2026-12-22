@@ -23,11 +23,9 @@ Item {
     // STATE
     // =================================
 
-    readonly property bool hasNotifications:
-        manager.hasNotifications
+    readonly property bool hasNotifications: manager.hasNotifications
 
-    readonly property bool pointerHovered:
-        pillHover.hovered
+    readonly property bool pointerHovered: pillHover.hovered
 
     // =================================
     // GEOMETRY
@@ -40,22 +38,12 @@ Item {
     // VISIBILITY
     // =================================
 
-    opacity:
-        hasNotifications
-        && systemTrayReady
-        && !moduleOpen
-        ? 1
-        : 0
+    opacity: hasNotifications && systemTrayReady && !moduleOpen ? 1 : 0
 
     // Retain the item while its fade-out is running.
-    visible:
-        hasNotifications
-        || opacity > 0.001
+    visible: hasNotifications || opacity > 0.001
 
-    enabled:
-        hasNotifications
-        && systemTrayReady
-        && !moduleOpen
+    enabled: hasNotifications && systemTrayReady && !moduleOpen
 
     z: 4
 
@@ -68,11 +56,9 @@ Item {
 
         z: -1
 
-        shadowSettings:
-            root.settings.shadowSettings
+        shadowSettings: root.settings.shadowSettings
 
-        cornerRadius:
-            notificationPillSurface.radius
+        cornerRadius: notificationPillSurface.radius
     }
 
     // =================================
@@ -84,22 +70,13 @@ Item {
 
         anchors.fill: parent
 
-        radius:
-            root.settings.capsuleRadius(
-                width,
-                height
-            )
+        radius: root.settings.capsuleRadius(width, height)
 
-        color:
-            root.settings.idleColors.surfaceColor
+        color: root.settings.idleColors.surfaceColor
 
-        border.width:
-            root.settings.surfaceOutlineEnabled
-            ? root.settings.surfaceOutlineWidth
-            : 0
+        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-        border.color:
-            root.settings.idleColors.outlineColor
+        border.color: root.settings.idleColors.outlineColor
     }
 
     // =================================
@@ -109,18 +86,15 @@ Item {
     AdaptiveIcon {
         anchors.centerIn: parent
 
-        width:
-            root.settings.notificationCentreIconSize
+        width: root.settings.notificationCentreIconSize
 
         height: width
 
         settings: root.settings
 
-        source:
-            root.settings.iconUrl("control-centre/notifications")
+        source: root.settings.iconUrl("control-centre/notifications")
 
-        tintColor:
-            root.settings.popupColors.common.accent
+        tintColor: root.settings.popupColors.common.accent
     }
 
     // =================================
@@ -142,8 +116,7 @@ Item {
 
         enabled: root.enabled
 
-        acceptedButtons:
-            Qt.LeftButton
+        acceptedButtons: Qt.LeftButton
             | Qt.RightButton
 
         preventStealing: true
@@ -168,15 +141,13 @@ Item {
     // =================================
 
     Behavior on opacity {
-        enabled:
-            root.settings.motion.global.motionEnabled
+        enabled: root.settings.motion.global.motionEnabled
 
         IslandTransitionAnimation {
             settings: root.settings
             channel: "pill"
 
-            durationOverride:
-                root.settings.systemTrayFadeDuration
+            durationOverride: root.settings.systemTrayFadeDuration
         }
     }
 }

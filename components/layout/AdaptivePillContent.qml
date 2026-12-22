@@ -15,33 +15,26 @@ Item {
     property int fontPixelSize: 11
     property int fontWeight: Font.Medium
 
-    property color textColor:
-        settings.pillColors.moduleLabelColor
+    property color textColor: settings.pillColors.moduleLabelColor
 
-    property color iconContainerColor:
-        settings.pillColors.clearSurfaceColor
+    property color iconContainerColor: settings.pillColors.clearSurfaceColor
 
     property bool tintEnabled: true
 
-    property color iconTintColor:
-        settings.pillColors.moduleIconColor
+    property color iconTintColor: settings.pillColors.moduleIconColor
 
-    property real maximumWidth:
-        settings.adaptivePillMaximumWidth
+    property real maximumWidth: settings.adaptivePillMaximumWidth
 
     // Optional custom glyph (e.g. the battery) instead of an SVG source.
     // It is created inside the icon slot and may be wider than it is tall;
     // set `iconSlotWidth` accordingly.
     property Component iconContent: null
 
-    readonly property bool hasIcon:
-        String(iconSource).length > 0
-        || iconContent !== null
+    readonly property bool hasIcon: String(iconSource).length > 0 || iconContent !== null
 
     property real iconSlotWidth: geometry.iconSize
 
-    readonly property bool hasLabel:
-        label.length > 0
+    readonly property bool hasLabel: label.length > 0
 
     FontMetrics {
         id: metrics
@@ -54,22 +47,13 @@ Item {
 
     // Single source of truth for all pill geometry.
     readonly property var geometry:
-        root.settings.pillGeometry(
-            root.fontPixelSize,
-            metrics.lineSpacing,
-            metrics.capitalHeight
-        )
+        root.settings.pillGeometry(root.fontPixelSize, metrics.lineSpacing, metrics.capitalHeight)
 
-    readonly property real parentRadius:
-        geometry.pillRadius
+    readonly property real parentRadius: geometry.pillRadius
 
-    readonly property real childRadius:
-        geometry.iconRadius
+    readonly property real childRadius: geometry.iconRadius
 
-    readonly property real naturalLabelWidth:
-        hasLabel
-        ? metrics.advanceWidth(root.label)
-        : 0
+    readonly property real naturalLabelWidth: hasLabel ? metrics.advanceWidth(root.label) : 0
 
     readonly property real preferredWidth: {
         if (hasIcon && hasLabel) {
@@ -139,30 +123,14 @@ Item {
             return 0
 
         if (hasIcon && iconPlacement === "end") {
-            return Math.max(
-                0,
-                width
-                    - labelX
-                    - geometry.contentGap
-                    - root.iconSlotWidth
-                    - geometry.iconInset
-            )
+            return Math.max(0, width - labelX - geometry.contentGap - root.iconSlotWidth - geometry.iconInset)
         }
 
         if (hasIcon) {
-            return Math.max(
-                0,
-                width
-                    - labelX
-                    - geometry.horizontalPadding
-                    - geometry.endEdgeCompensation
-            )
+            return Math.max(0, width - labelX - geometry.horizontalPadding - geometry.endEdgeCompensation)
         }
 
-        return Math.max(
-            0,
-            width - geometry.horizontalPadding * 2
-        )
+        return Math.max(0, width - geometry.horizontalPadding * 2)
     }
 
     // =================================

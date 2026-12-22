@@ -17,8 +17,7 @@ QtObject {
     // Emitted with the text to be written to the export file.
     signal exportReady(string text)
 
-    readonly property var profileNames:
-        ConfigStore.profileNames(root.preferences.profilesJson)
+    readonly property var profileNames: ConfigStore.profileNames(root.preferences.profilesJson)
 
     function report(message, isError) {
         root.status = message
@@ -101,16 +100,11 @@ QtObject {
 
         const version = stored >= 1 ? stored : 1
 
-        const migrated = ConfigStore.migrate(
-            root.currentValues(),
-            version
-        )
+        const migrated = ConfigStore.migrate(root.currentValues(), version)
 
         const checked = ConfigStore.validate(ConfigSchema.SCHEMA, migrated.values)
 
-        const pending = Object.keys(
-            ConfigStore.changedValues(root.currentValues(), checked.values)
-        ).length
+        const pending = Object.keys(ConfigStore.changedValues(root.currentValues(), checked.values)).length
 
         if (version < ConfigStore.SCHEMA_VERSION || pending > 0)
             root.backupRequested()
@@ -150,9 +144,7 @@ QtObject {
         const values = root.currentValues()
         delete values.profilesJson
 
-        root.exportReady(
-            ConfigStore.exportText(values, ConfigSchema.SCHEMA)
-        )
+        root.exportReady(ConfigStore.exportText(values, ConfigSchema.SCHEMA))
     }
 
     function importText(text) {
@@ -208,11 +200,7 @@ QtObject {
         if (root.refuseWhileBlocked())
             return false
 
-        const result = ConfigStore.profileForApply(
-            root.preferences.profilesJson,
-            name,
-            ConfigSchema.SCHEMA
-        )
+        const result = ConfigStore.profileForApply(root.preferences.profilesJson, name, ConfigSchema.SCHEMA)
 
         if (!result.ok) {
             root.report(result.error, true)

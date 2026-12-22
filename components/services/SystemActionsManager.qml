@@ -24,11 +24,7 @@ QtObject {
     property string activeAction: ""
     property string lastError: ""
 
-    signal actionFinished(
-        string action,
-        bool success,
-        string message
-    )
+    signal actionFinished(string action, bool success, string message)
 
     signal actionDispatched(string action)
 
@@ -61,13 +57,7 @@ QtObject {
 
     function runAction(action) {
 
-        const supportedActions = [
-            "shutdown",
-            "reboot",
-            "logout",
-            "lock",
-            "suspend"
-        ]
+        const supportedActions = ["shutdown", "reboot", "logout", "lock", "suspend"]
 
         if (supportedActions.indexOf(action) === -1) {
             root.lastError = "Unsupported system action."
@@ -205,11 +195,7 @@ QtObject {
 
                 root.lastError = ""
 
-                root.actionFinished(
-                    completedAction,
-                    true,
-                    ""
-                )
+                root.actionFinished(completedAction, true, "")
 
             } else {
 
@@ -225,16 +211,9 @@ QtObject {
 
                 root.lastError = message
 
-                console.warn(
-                    "[SystemActions]",
-                    message
-                )
+                console.warn("[SystemActions]", message)
 
-                root.actionFinished(
-                    completedAction,
-                    false,
-                    message
-                )
+                root.actionFinished(completedAction, false, message)
             }
         }
     }

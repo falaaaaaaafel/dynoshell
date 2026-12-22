@@ -27,20 +27,15 @@ QtObject {
     property MotionController motion: MotionController {
         global: MotionGlobal {
 
-            animationsEnabled:
-                root.preferences.animationsEnabled
+            animationsEnabled: root.preferences.animationsEnabled
 
-            reducedMotion:
-                root.preferences.reducedMotion
+            reducedMotion: root.preferences.reducedMotion
 
-            lowResourceMode:
-                root.preferences.lowResourceMode
+            lowResourceMode: root.preferences.lowResourceMode
 
-            speed:
-                root.preferences.motionSpeed
+            speed: root.preferences.motionSpeed
 
-            preset:
-                root.preferences.motionPreset
+            preset: root.preferences.motionPreset
         }
     }
 
@@ -78,12 +73,7 @@ QtObject {
 
     readonly property real shadowBottomExtent:
         shadowSettings.enabled
-        ? Math.max(
-            0,
-            shadowSettings.blur
-            + shadowSettings.spread
-            + Math.max(0, shadowSettings.offsetY)
-        ) + 2
+        ? Math.max(0, shadowSettings.blur + shadowSettings.spread + Math.max(0, shadowSettings.offsetY)) + 2
         : 0
 
     // =================================
@@ -105,8 +95,7 @@ QtObject {
     // tint in and out, so a new track never flashes.
     property string mediaAccentSource: ""
 
-    readonly property bool mediaAccentOn:
-        mediaAccentEnabled && mediaAccentSource !== ""
+    readonly property bool mediaAccentOn: mediaAccentEnabled && mediaAccentSource !== ""
 
     // The last colour is kept while the tint fades out, so nothing jumps.
     property color mediaAccent: "#808080"
@@ -133,10 +122,7 @@ QtObject {
 
     // While no tint is visible the colour is set at once; afterwards it glides.
     Behavior on mediaAccent {
-        enabled:
-            root.mediaAccentStrength > 0.02
-            && !root.mediaAccentJump
-            && root.motion.global.motionEnabled
+        enabled: root.mediaAccentStrength > 0.02 && !root.mediaAccentJump && root.motion.global.motionEnabled
 
         ColorAnimation {
             duration: 900
@@ -161,16 +147,13 @@ QtObject {
     }
 
     // Dashboard accents (ring arcs, chart lines, header chip).
-    readonly property color dashboardAccent:
-        mediaTinted(popupColors.common.accent, 1.0)
+    readonly property color dashboardAccent: mediaTinted(popupColors.common.accent, 1.0)
 
     // The container pair already follows the cover and is contrast-checked (AccentDerive); tinting it again
     // undid that check (header text down to 2.9:1; R67).
-    readonly property color dashboardAccentContainer:
-        popupColors.common.accentContainer
+    readonly property color dashboardAccentContainer: popupColors.common.accentContainer
 
-    readonly property color dashboardTextOnAccentContainer:
-        popupColors.common.textOnAccentContainer
+    readonly property color dashboardTextOnAccentContainer: popupColors.common.textOnAccentContainer
 
     // =================================
     // PILL COLOR SYSTEM
@@ -184,8 +167,7 @@ QtObject {
         mediaStrength: root.mediaAccentStrength
     }
 
-    readonly property bool isDarkAppearance:
-        appearanceMode !== "light"
+    readonly property bool isDarkAppearance: appearanceMode !== "light"
 
     // =================================
     // POPUP COLOR SYSTEM
@@ -205,25 +187,21 @@ QtObject {
     // SEMANTIC COLOR TOKENS
     // =================================
 
-    readonly property color surfaceContainerHighColor:
-        colorManager.surfaceContainerHigh
+    readonly property color surfaceContainerHighColor: colorManager.surfaceContainerHigh
 
-    readonly property color surfaceOutlineColor:
-        colorManager.surfaceOutline
+    readonly property color surfaceOutlineColor: colorManager.surfaceOutline
 
     // Keep neutral text foreground tied to the active appearance mode.
     // This avoids falling back to Qt Quick's default black text if a
     // downstream palette binding is unavailable during component creation.
-    readonly property color textOnSurfaceColor:
-        isDarkAppearance ? "#FFFFFF" : "#1A202A"
+    readonly property color textOnSurfaceColor: isDarkAppearance ? "#FFFFFF" : "#1A202A"
 
     // =================================
     // ACCENT
     // =================================
 
     // Follows the artwork accent, like every other accent token.
-    readonly property color textOnAccentColor:
-        popupColors.common.textOnAccent
+    readonly property color textOnAccentColor: popupColors.common.textOnAccent
 
     // =================================
     // INTERACTION STATES
@@ -239,8 +217,7 @@ QtObject {
 
     // The interface font chosen in Settings > Appearance; empty means the
     // system's sans-serif font.
-    property string fontFamily:
-        root.preferences.interfaceFont !== "" ? root.preferences.interfaceFont : "sans-serif"
+    property string fontFamily: root.preferences.interfaceFont !== "" ? root.preferences.interfaceFont : "sans-serif"
     property real letterSpacing: 0
 
     // Settings > Accessibility (R53): bold text and larger text. Both apply
@@ -287,8 +264,7 @@ QtObject {
         return Qt.resolvedUrl(OsLogoCatalog.sourceFor(id))
     }
 
-    readonly property url resolvedOsLogoSource:
-        osLogoSourceFor(root.preferences.osLogoId)
+    readonly property url resolvedOsLogoSource: osLogoSourceFor(root.preferences.osLogoId)
 
     // Icons are drawn once in white; AdaptiveIcon tints them for the theme.
     // Icon styles (R61): IconStyleManager, set by the shell. Every UI icon
@@ -384,12 +360,7 @@ QtObject {
         childWidth,
         childHeight
     ) {
-        return LayoutMath.concentricRadius(
-            parentRadius,
-            inset,
-            childWidth,
-            childHeight
-        )
+        return LayoutMath.concentricRadius(parentRadius, inset, childWidth, childHeight)
     }
 
 
@@ -409,11 +380,9 @@ QtObject {
 
     property real popupContentPaddingRatio: 0.75
 
-    readonly property real popupContentPaddingMinimum:
-        spacingUnit * 2
+    readonly property real popupContentPaddingMinimum: spacingUnit * 2
 
-    readonly property real popupContentPaddingMaximum:
-        spacingUnit * 6
+    readonly property real popupContentPaddingMaximum: spacingUnit * 6
 
     function concentricPopupPadding(
         parentRadius,
@@ -509,15 +478,7 @@ QtObject {
     property int idleWorkspaceTopGapCompensation: 25
 
     readonly property int idleReservedTopHeight:
-        Math.max(
-            1,
-            Math.ceil(
-                topOffset
-                + expandedHeight
-                + idleWindowGap
-                - idleWorkspaceTopGapCompensation
-            )
-        )
+        Math.max(1, Math.ceil(topOffset + expandedHeight + idleWindowGap - idleWorkspaceTopGapCompensation))
 
     // =================================
     // SETTINGS WINDOW GEOMETRY
@@ -558,8 +519,7 @@ QtObject {
     readonly property int mediaWaveBars: 5
     readonly property real mediaWaveBarWidth: 2.5
     readonly property real mediaWaveBarSpacing: 2.5
-    readonly property real mediaWaveWidth:
-        mediaWaveBars * mediaWaveBarWidth + (mediaWaveBars - 1) * mediaWaveBarSpacing
+    readonly property real mediaWaveWidth: mediaWaveBars * mediaWaveBarWidth + (mediaWaveBars - 1) * mediaWaveBarSpacing
 
     // Corner ratio of the cover when the idle surface is hovered: a rounded
     // square (0.5 would be a circle, which is the compact shape).
@@ -581,23 +541,11 @@ QtObject {
 
     // Cover size and edge margin between rest (0) and hovered (1).
     function mediaCover(progress, restArt, restEdge) {
-        return LayoutMath.mediaCover(
-            progress,
-            restArt,
-            restEdge,
-            hoverContentBlockHeight,
-            hoverContentVerticalInset
-        )
+        return LayoutMath.mediaCover(progress, restArt, restEdge, hoverContentBlockHeight, hoverContentVerticalInset)
     }
 
     function mediaDecor(surfaceHeight, trailingPad) {
-        return LayoutMath.mediaDecor(
-            surfaceHeight,
-            idleMediaArtPadding,
-            itemSpacing,
-            trailingPad,
-            mediaWaveWidth
-        )
+        return LayoutMath.mediaDecor(surfaceHeight, idleMediaArtPadding, itemSpacing, trailingPad, mediaWaveWidth)
     }
 
     // Idle hover geometry.
@@ -646,12 +594,7 @@ QtObject {
     : hoverContentScale
 
    readonly property real expandedHeight:
-    Math.ceil(
-        (
-            hoverContentBlockHeight
-            + hoverContentVerticalInset * 2
-        ) * effectiveHoverContentScale
-    )
+    Math.ceil((hoverContentBlockHeight + hoverContentVerticalInset * 2) * effectiveHoverContentScale)
 
     // Pill Module geometry.
     property int moduleHeight: 44
@@ -828,12 +771,7 @@ QtObject {
     property int calendarPopupRadius: 36
 
     readonly property real calendarContentPadding:
-        concentricPopupPadding(
-            calendarPopupRadius,
-            calendarPopupOuterInset,
-            calendarPopupWidth,
-            calendarPopupHeight
-        )
+        concentricPopupPadding(calendarPopupRadius, calendarPopupOuterInset, calendarPopupWidth, calendarPopupHeight)
 
     property int calendarCellSize: 36
     // The coloured header card: the time, the date and the week (R56).
@@ -865,21 +803,17 @@ QtObject {
 
     // Location, units (persisted preferences, edited in Settings > Weather).
     // An empty country code searches worldwide.
-    property string weatherLocationName:
-        root.preferences.weatherLocationName
+    property string weatherLocationName: root.preferences.weatherLocationName
 
-    property string weatherCountryCode:
-        root.preferences.weatherCountryCode
+    property string weatherCountryCode: root.preferences.weatherCountryCode
 
     // Forecast options
     property int weatherForecastDays: 5
     property int weatherHourlyItems: 6
 
-    property string weatherTemperatureUnit:
-        root.preferences.weatherTemperatureUnit
+    property string weatherTemperatureUnit: root.preferences.weatherTemperatureUnit
 
-    property string weatherWindSpeedUnit:
-        root.preferences.weatherWindSpeedUnit
+    property string weatherWindSpeedUnit: root.preferences.weatherWindSpeedUnit
 
     // Refresh policy
     property int weatherCacheMinutes: 30
@@ -890,12 +824,7 @@ QtObject {
     property int weatherPopupGap: root.preferences.popupGap
 
     readonly property real weatherContentPadding:
-        concentricPopupPadding(
-            weatherPopupRadius,
-            weatherPopupOuterInset,
-            weatherPopupWidth,
-            weatherPopupHeight
-        )
+        concentricPopupPadding(weatherPopupRadius, weatherPopupOuterInset, weatherPopupWidth, weatherPopupHeight)
     
     property int weatherPopupOuterInset: 20
     property int weatherPopupRadius: 36
@@ -906,8 +835,7 @@ QtObject {
     // Condition icon directory
 
     // Weather API attribution
-    readonly property string weatherAttribution:
-        "Weather data by Open-Meteo"
+    readonly property string weatherAttribution: "Weather data by Open-Meteo"
 
     // Convert WMO weather codes into descriptions.
     function weatherDescription(code) {
@@ -996,12 +924,7 @@ QtObject {
     property int powerPopupGap: root.preferences.popupGap
     
     readonly property real powerContentPadding:
-        concentricPopupPadding(
-            powerPopupRadius,
-            powerPopupOuterInset,
-            powerPopupWidth,
-            powerPopupWidth
-        )
+        concentricPopupPadding(powerPopupRadius, powerPopupOuterInset, powerPopupWidth, powerPopupWidth)
 
     property int powerPopupOuterInset: 20
     property int powerPopupRadius: 36
@@ -1032,12 +955,7 @@ QtObject {
     // =================================
 
     readonly property real inputPopupContentPadding:
-        concentricPopupPadding(
-            inputPopupRadius,
-            inputPopupOuterInset,
-            inputPopupWidth,
-            inputPopupHeight
-        )
+        concentricPopupPadding(inputPopupRadius, inputPopupOuterInset, inputPopupWidth, inputPopupHeight)
 
     property int inputPopupSidebarWidth: 126
 
@@ -1246,8 +1164,7 @@ QtObject {
     property int controlCentreQuickToggleSpacing: 8
     property int controlCentreQuickToggleIconSize: 30
 
-    property string controlCentreDndMode:
-        "do-not-disturb"
+    property string controlCentreDndMode: "do-not-disturb"
 
     // Accessible names are not rendered as labels.
     // They remain available to accessibility tools.
@@ -1291,17 +1208,9 @@ QtObject {
     // QUICK TOGGLE COMMANDS
     // =================================
 
-    readonly property var controlCentreDndQueryCommand: [
-        "makoctl",
-        "mode"
-    ]
+    readonly property var controlCentreDndQueryCommand: ["makoctl", "mode"]
 
-    readonly property var controlCentreDndToggleCommand: [
-        "makoctl",
-        "mode",
-        "-t",
-        controlCentreDndMode
-    ]
+    readonly property var controlCentreDndToggleCommand: ["makoctl", "mode", "-t", controlCentreDndMode]
 
     readonly property var controlCentreCaffeineCommand: [
         "systemd-inhibit",
@@ -1313,9 +1222,7 @@ QtObject {
         "infinity"
     ]
 
-    readonly property var controlCentreLocalSendCommand: [
-        "localsend"
-    ]
+    readonly property var controlCentreLocalSendCommand: ["localsend"]
 
     // =================================
     // QUICK TOGGLE OUTPUT DIRECTORIES
@@ -1327,22 +1234,14 @@ QtObject {
         if (configured && configured.length > 0)
             return configured
 
-        return (
-            Quickshell.env("HOME") || "."
-        ) + "/" + fallback
+        return (Quickshell.env("HOME") || ".") + "/" + fallback
     }
 
     readonly property string controlCentreScreenshotDirectory:
-        controlCentreUserDirectory(
-            "XDG_PICTURES_DIR",
-            "Pictures"
-        ) + "/Screenshots"
+        controlCentreUserDirectory("XDG_PICTURES_DIR", "Pictures") + "/Screenshots"
 
     readonly property string controlCentreRecordingDirectory:
-        controlCentreUserDirectory(
-            "XDG_VIDEOS_DIR",
-            "Videos"
-        ) + "/ScreenRecordings"
+        controlCentreUserDirectory("XDG_VIDEOS_DIR", "Videos") + "/ScreenRecordings"
 
     // =================================
     // SCREENSHOT SCRIPT
@@ -1355,11 +1254,7 @@ QtObject {
         + "grim \"$output\"\n"
         + "wl-copy --type image/png < \"$output\""
 
-    readonly property var controlCentreScreenshotCommand: [
-        "bash",
-        "-c",
-        controlCentreScreenshotScript
-    ]
+    readonly property var controlCentreScreenshotCommand: ["bash", "-c", controlCentreScreenshotScript]
 
     // =================================
     // SCREEN RECORDING SCRIPT
@@ -1376,22 +1271,16 @@ QtObject {
         + "fi\n"
         + "exec wf-recorder \"${args[@]}\""
 
-    readonly property var controlCentreRecordingCommand: [
-        "bash",
-        "-c",
-        controlCentreRecordingScript
-    ]
+    readonly property var controlCentreRecordingCommand: ["bash", "-c", controlCentreRecordingScript]
 
     // Linux SIGINT. Used to finalize WF-recorder.
     property int controlCentreRecordingStopSignal: 2
 
 
     // Compact card (thumbnail) or large card (blurred artwork background).
-    property bool controlCentreMediaLarge:
-        root.preferences.controlCentreMediaLarge
+    property bool controlCentreMediaLarge: root.preferences.controlCentreMediaLarge
 
-    readonly property int controlCentreMediaHeight:
-        controlCentreMediaLarge ? 172 : 112
+    readonly property int controlCentreMediaHeight: controlCentreMediaLarge ? 172 : 112
 
     // Volume + brightness card: two 34 px rows, 6 px gap, 10 px padding.
     property int controlCentreLevelsHeight: 94
@@ -1460,10 +1349,7 @@ QtObject {
         + controlCentreDetailsActionsHeight
         + controlCentreDetailsContentSpacing * 2
         + controlCentreDeviceVisibleCount * controlCentreDeviceRowHeight
-        + Math.max(
-            0,
-            controlCentreDeviceVisibleCount - 1
-        ) * controlCentreDeviceRowSpacing
+        + Math.max(0, controlCentreDeviceVisibleCount - 1) * controlCentreDeviceRowSpacing
 
 
     // =================================

@@ -34,11 +34,9 @@ Item {
     property bool screenRecording: false
 
     // "hud" replaces the idle content; the media player decorates it.
-    readonly property string transientMode:
-        liveState ? liveState.mode : ""
+    readonly property string transientMode: liveState ? liveState.mode : ""
 
-    readonly property bool mediaVisible:
-        liveState ? liveState.mediaVisible : false
+    readonly property bool mediaVisible: liveState ? liveState.mediaVisible : false
 
     readonly property real transientInset: 20
 
@@ -55,24 +53,14 @@ Item {
         if (range <= 0.001)
             return 0.0
 
-        return Math.max(
-            0.0,
-            Math.min(
-                1.0,
-                (
-                    root.surfaceHeight
-                    - compactHeight
-                ) / range
-            )
-        )
+        return Math.max(0.0, Math.min(1.0, (root.surfaceHeight - compactHeight) / range))
     }
 
     property bool tapBlocked: false
 
     signal dashboardRequested()
 
-    readonly property bool logoHovered:
-        content.logoHovered
+    readonly property bool logoHovered: content.logoHovered
 
     signal activated()
 
@@ -87,8 +75,7 @@ Item {
     // SINGLE SOURCE OF HOVER STATE
     // =================================
 
-    readonly property bool hovered:
-        idleHover.hovered
+    readonly property bool hovered: idleHover.hovered
 
     // =================================
     // CONTENT GEOMETRY
@@ -112,9 +99,7 @@ Item {
 
     implicitWidth: compactWidth
 
-    implicitHeight:
-        settings.expandedHeight
-        + settings.hoverAreaPaddingY * 2
+    implicitHeight: settings.expandedHeight + settings.hoverAreaPaddingY * 2
 
     // =================================
     // IDLE CONTENT
@@ -157,9 +142,7 @@ Item {
 
         // Align content to the active surface height.
         // Center content against the currently rendered surface.
-        y:
-            root.settings.hoverAreaPaddingY
-            + (root.surfaceHeight - height) / 2
+        y: root.settings.hoverAreaPaddingY + (root.surfaceHeight - height) / 2
     }
 
     // =================================
@@ -252,12 +235,7 @@ Item {
         x: root.hoverLeftInset
         y: 0
 
-        width: Math.max(
-            0,
-            root.width
-            - root.hoverLeftInset
-            - root.hoverRightInset
-        )
+        width: Math.max(0, root.width - root.hoverLeftInset - root.hoverRightInset)
 
         height: root.height
 
@@ -275,13 +253,9 @@ Item {
     // =================================
 
     TapHandler {
-        enabled:
-            root.enabled
-            && !root.tapBlocked
-            && !root.logoHovered
+        enabled: root.enabled && !root.tapBlocked && !root.logoHovered
 
 
-        onTapped:
-            root.activated()
+        onTapped: root.activated()
     }
 }

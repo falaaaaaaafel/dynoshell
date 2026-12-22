@@ -37,19 +37,13 @@ Item {
     readonly property alias recordingDot: recordingDot
     readonly property alias logoItem: osLogo
 
-    readonly property bool logoHovered:
-        osLogo.pointerHovered
+    readonly property bool logoHovered: osLogo.pointerHovered
 
-    readonly property var decor:
-        root.settings.mediaDecor(
-            root.settings.pillHeight,
-            root.settings.horizontalPadding
-        )
+    readonly property var decor: root.settings.mediaDecor(root.settings.pillHeight, root.settings.horizontalPadding)
 
     // Cover size and margin to the surface edge: a circle on the compact
     // surface, as tall as the clock + date block when hovered.
-    readonly property var cover:
-        root.settings.mediaCover(progress, decor.art, decor.padding)
+    readonly property var cover: root.settings.mediaCover(progress, decor.art, decor.padding)
 
     // Space reserved on the left for the cover (0 without media).
     function sideAt(p) {
@@ -79,90 +73,53 @@ Item {
 
     readonly property real sideWidth: sideAt(progress)
 
-    readonly property real compactTextWidth:
-        contentRow.implicitWidth
+    readonly property real compactTextWidth: contentRow.implicitWidth
 
-    readonly property real expandedTextWidth:
-        Math.max(
-            contentRow.implicitWidth,
-            dateContent.naturalWidth
-        )
+    readonly property real expandedTextWidth: Math.max(contentRow.implicitWidth, dateContent.naturalWidth)
 
     // Includes the cover and the padding around them when media
     // is shown; the surface adds its own side padding only without media.
-    readonly property real compactContentWidth:
-        sideAt(0) + compactTextWidth + trailAt(0)
+    readonly property real compactContentWidth: sideAt(0) + compactTextWidth + trailAt(0)
 
-    readonly property real expandedContentWidth:
-        sideAt(1) + expandedTextWidth + trailAt(1)
+    readonly property real expandedContentWidth: sideAt(1) + expandedTextWidth + trailAt(1)
 
     // Text width and content left edge follow the morph progress.
-    readonly property real currentTextWidth:
-        compactTextWidth
-        + (expandedTextWidth - compactTextWidth) * progress
+    readonly property real currentTextWidth: compactTextWidth + (expandedTextWidth - compactTextWidth) * progress
 
-    readonly property real currentContentWidth:
-        sideWidth + currentTextWidth + trailAt(progress)
+    readonly property real currentContentWidth: sideWidth + currentTextWidth + trailAt(progress)
 
-    readonly property real contentLeft:
-        (width - currentContentWidth) / 2
+    readonly property real contentLeft: (width - currentContentWidth) / 2
 
     // =================================
     // UNIFIED MORPH PROGRESS
     // =================================
 
-    readonly property real progress:
-        Math.max(
-            0.0,
-            Math.min(1.0, root.surfaceProgress)
-        )
+    readonly property real progress: Math.max(0.0, Math.min(1.0, root.surfaceProgress))
 
     // Content magnification follows the
     // actual rendered Island progress.
-    readonly property real contentScale:
-        1.0
-        + (
-            root.settings.effectiveHoverContentScale
-            - 1.0
-        ) * root.progress
+    readonly property real contentScale: 1.0 + (root.settings.effectiveHoverContentScale - 1.0) * root.progress
 
     // Reconstruct the current surface height.
     readonly property real visualSurfaceHeight:
         root.settings.pillHeight
-        + (
-            root.settings.expandedHeight
-            - root.settings.pillHeight
-        ) * root.progress
+        + (root.settings.expandedHeight - root.settings.pillHeight) * root.progress
 
     // Scale is applied around the content centre.
     // Divide to obtain its unscaled layout height.
-    readonly property real layoutHeight:
-        visualSurfaceHeight
-        / Math.max(contentScale, 0.001)
+    readonly property real layoutHeight: visualSurfaceHeight / Math.max(contentScale, 0.001)
 
     // Date reveal follows the same progress.
-    readonly property real currentDateSpacing:
-        root.settings.dateSpacing * root.progress
+    readonly property real currentDateSpacing: root.settings.dateSpacing * root.progress
 
     readonly property real currentHeaderHeight:
         root.settings.pillHeight
-        + (
-            root.settings.hoverContentHeaderHeight
-            - root.settings.pillHeight
-        ) * root.progress
+        + (root.settings.hoverContentHeaderHeight - root.settings.pillHeight) * root.progress
 
-    readonly property real currentContentVerticalInset:
-        root.settings.hoverContentVerticalInset
-        * root.progress
+    readonly property real currentContentVerticalInset: root.settings.hoverContentVerticalInset * root.progress
 
     readonly property real currentDateHeight:
-        Math.max(
-            0,
-            layoutHeight
-            - currentHeaderHeight
-            - currentDateSpacing
-            - currentContentVerticalInset * 2
-        )
+        Math.max(0, layoutHeight - currentHeaderHeight - currentDateSpacing - currentContentVerticalInset * 2)
 
     // =================================
     // OPTICAL VERTICAL BALANCE
@@ -190,8 +147,7 @@ Item {
         font.weight: root.settings.mediumFontWeight
     }
 
-    readonly property real headerBoxHeight:
-        root.settings.hoverContentHeaderHeight
+    readonly property real headerBoxHeight: root.settings.hoverContentHeaderHeight
 
     // Top-most visible pixel of the header: the logo or the clock digits.
     readonly property real visibleTopGap:
@@ -214,10 +170,7 @@ Item {
 
     readonly property real opticalOffset:
         root.settings.hoverContentOpticalOffset
-        + root.settings.opticalBalanceOffset(
-            visibleTopGap,
-            visibleBottomGap
-        )
+        + root.settings.opticalBalanceOffset(visibleTopGap, visibleBottomGap)
 
     // =================================
     // CONTENT GEOMETRY
@@ -256,9 +209,7 @@ Item {
 
         // A circle while idle, a rounded square once the surface is hovered;
         // follows the same progress as the surface growth.
-        radiusRatio:
-            0.5
-            + (root.settings.mediaCoverHoverRatio - 0.5) * root.progress
+        radiusRatio: 0.5 + (root.settings.mediaCoverHoverRatio - 0.5) * root.progress
 
         glyphColor: root.settings.idleColors.clockColor
 
@@ -281,14 +232,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         // Optical vertical alignment.
-        anchors.verticalCenterOffset:
-            -root.opticalOffset
-            * root.progress
+        anchors.verticalCenterOffset: -root.opticalOffset * root.progress
 
         width: root.currentTextWidth
 
-        spacing:
-            root.currentDateSpacing
+        spacing: root.currentDateSpacing
 
         // ---------------------------------
         // LOGO + CLOCK

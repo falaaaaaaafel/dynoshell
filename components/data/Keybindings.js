@@ -494,10 +494,7 @@ var CAPTURE_SAFETY_MS = 30000
 // bind fails). A token in a Lua global lets the safety timer leave the submap
 // only when no later capture started and none was ended.
 function captureBeginLua(define) {
-    var parts = [
-        "DYNOSHELL_CAPTURE = (DYNOSHELL_CAPTURE or 0) + 1",
-        "local token = DYNOSHELL_CAPTURE"
-    ]
+    var parts = ["DYNOSHELL_CAPTURE = (DYNOSHELL_CAPTURE or 0) + 1", "local token = DYNOSHELL_CAPTURE"]
 
     if (define)
         parts.push(
@@ -518,10 +515,7 @@ function captureBeginLua(define) {
 
 // Leaves the capture submap (and disarms the safety timer of the last begin).
 function captureEndLua() {
-    return [
-        "DYNOSHELL_CAPTURE = (DYNOSHELL_CAPTURE or 0) + 1",
-        "hl.dispatch(hl.dsp.submap(\"reset\"))"
-    ].join("\n")
+    return ["DYNOSHELL_CAPTURE = (DYNOSHELL_CAPTURE or 0) + 1", "hl.dispatch(hl.dsp.submap(\"reset\"))"].join("\n")
 }
 
 // Hyprland modifier mask bits (src/input/Keys.hpp, HL_MODIFIER_*).

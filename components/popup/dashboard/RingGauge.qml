@@ -42,8 +42,7 @@ Rectangle {
     readonly property color tint: Qt.rgba(root.seriesColor.r, root.seriesColor.g, root.seriesColor.b, 1)
 
     // Grows with the card, between 58 and 76 px.
-    readonly property real ringSize:
-        Math.max(58, Math.min(76, height - 62))
+    readonly property real ringSize: Math.max(58, Math.min(76, height - 62))
 
     readonly property real ringWidth: 8
 
@@ -93,10 +92,7 @@ Rectangle {
                     radiusX: (root.ringSize - root.ringWidth) / 2
                     radiusY: radiusX
                     startAngle: -90
-                    sweepAngle:
-                        root.available
-                        ? Math.max(0.1, 3.6 * root.clamped)
-                        : 0
+                    sweepAngle: root.available ? Math.max(0.1, 3.6 * root.clamped) : 0
 
                     Behavior on sweepAngle {
                         NumberAnimation {
@@ -112,10 +108,7 @@ Rectangle {
             textFormat: Text.PlainText
             anchors.centerIn: parent
 
-            text:
-                root.available
-                ? Math.round(root.clamped) + "%"
-                : "--"
+            text: root.available ? Math.round(root.clamped) + "%" : "--"
 
             color: root.settings.popupColors.common.text
 

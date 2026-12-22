@@ -431,17 +431,14 @@ Item {
         onTriggered: root.scrollToPending()
     }
 
-    readonly property real innerInset:
-        root.settings.settingsWindowInset
+    readonly property real innerInset: root.settings.settingsWindowInset
 
     readonly property real mainSurfaceX:
         innerInset
         + root.settings.settingsSidebarWidth
         + root.settings.settingsWindowGap
 
-    readonly property real mainContentX:
-        mainSurfaceX
-        + root.settings.settingsPageInset
+    readonly property real mainContentX: mainSurfaceX + root.settings.settingsPageInset
 
     // =================================
     // BACKDROP
@@ -455,18 +452,15 @@ Item {
     MouseArea {
         anchors.fill: parent
 
-        onClicked:
-            root.closeRequested()
+        onClicked: root.closeRequested()
     }
 
     GlobalShadow {
         anchors.fill: card
 
-        shadowSettings:
-            root.settings.shadowSettings
+        shadowSettings: root.settings.shadowSettings
 
-        cornerRadius:
-            card.radius
+        cornerRadius: card.radius
     }
 
     // =================================
@@ -476,25 +470,15 @@ Item {
     Rectangle {
         id: card
 
-        width:
-            Math.min(
-                920,
-                Math.max(320, root.width - 48)
-            )
+        width: Math.min(920, Math.max(320, root.width - 48))
 
-        height:
-            Math.min(
-                660,
-                Math.max(420, root.height - 48)
-            )
+        height: Math.min(660, Math.max(420, root.height - 48))
 
         anchors.centerIn: parent
 
-        radius:
-            root.settings.settingsWindowRadius
+        radius: root.settings.settingsWindowRadius
 
-        color:
-            root.settings.popupColors.common.surfaceContainer
+        color: root.settings.popupColors.common.surfaceContainer
 
         Rectangle {
             id: mainSurface
@@ -502,24 +486,13 @@ Item {
             x: root.mainSurfaceX
             y: root.innerInset
 
-            width:
-                card.width
-                - root.mainSurfaceX
-                - root.innerInset
+            width: card.width - root.mainSurfaceX - root.innerInset
 
-            height:
-                card.height
-                - root.innerInset * 2
+            height: card.height - root.innerInset * 2
 
-            radius: root.settings.concentricRadius(
-                card.radius,
-                root.innerInset,
-                width,
-                height
-            )
+            radius: root.settings.concentricRadius(card.radius, root.innerInset, width, height)
 
-            color:
-                root.settings.popupColors.common.surface
+            color: root.settings.popupColors.common.surface
         }
 
         MouseArea {
@@ -540,15 +513,9 @@ Item {
             width: root.settings.settingsSidebarWidth
             height: card.height - root.innerInset * 2
 
-            radius: root.settings.concentricRadius(
-                card.radius,
-                root.innerInset,
-                width,
-                height
-            )
+            radius: root.settings.concentricRadius(card.radius, root.innerInset, width, height)
 
-            color:
-                root.settings.popupColors.common.surfaceContainerHigh
+            color: root.settings.popupColors.common.surfaceContainerHigh
         }
 
         // =================================
@@ -704,11 +671,9 @@ Item {
 
                                         settings: root.settings
 
-                                        source:
-                                            root.settings.settingsIconSource(navItem.modelData.icon)
+                                        source: root.settings.settingsIconSource(navItem.modelData.icon)
 
-                                        tintColor:
-                                            root.settings.popupColors.common.text
+                                        tintColor: root.settings.popupColors.common.text
 
                                         tintEnabled: true
                                     }
@@ -739,8 +704,7 @@ Item {
 
                                     cursorShape: Qt.PointingHandCursor
 
-                                    onClicked:
-                                        root.openPage(navItem.modelData.id)
+                                    onClicked: root.openPage(navItem.modelData.id)
                                 }
                             }
                         }
@@ -827,8 +791,7 @@ Item {
 
                             cursorShape: Qt.PointingHandCursor
 
-                            onClicked:
-                                root.openResult(resultRow.modelData)
+                            onClicked: root.openResult(resultRow.modelData)
                         }
                     }
                 }
@@ -950,18 +913,11 @@ Item {
 
             radius: 17
 
-            x:
-                mainSurface.x
-                + mainSurface.width
-                - root.settings.settingsPageInset
-                - width
+            x: mainSurface.x + mainSurface.width - root.settings.settingsPageInset - width
 
             y: root.innerInset + 8
 
-            color:
-                closeHover.hovered
-                ? root.settings.popupColors.common.hover
-                : "transparent"
+            color: closeHover.hovered ? root.settings.popupColors.common.hover : "transparent"
 
             AdaptiveIcon {
                 anchors.centerIn: parent
@@ -981,8 +937,7 @@ Item {
 
                 cursorShape: Qt.PointingHandCursor
 
-                onClicked:
-                    root.closeRequested()
+                onClicked: root.closeRequested()
             }
         }
 
@@ -999,14 +954,9 @@ Item {
             x: root.mainContentX
             y: root.innerInset + 71 + root.tabBarRoom
 
-            width:
-                mainSurface.width
-                - root.settings.settingsPageInset * 2
+            width: mainSurface.width - root.settings.settingsPageInset * 2
 
-            height:
-                mainSurface.height
-                - (y - mainSurface.y)
-                - root.settings.settingsPageInset
+            height: mainSurface.height - (y - mainSurface.y) - root.settings.settingsPageInset
 
             clip: true
 
@@ -1048,15 +998,11 @@ Item {
                 x: root.boxedPadding
                 width: pageFlick.width - root.boxedPadding * 2
 
-                height:
-                    item
-                    ? item.implicitHeight
-                    : 0
+                height: item ? item.implicitHeight : 0
 
                 active: root.pageLive
 
-                sourceComponent:
-                    root.pageComponents[root.currentPage] || appearancePage
+                sourceComponent: root.pageComponents[root.currentPage] || appearancePage
 
                 // A "moved" link on a page (SettingsMovedLink) opens the
                 // option in its new home through this.

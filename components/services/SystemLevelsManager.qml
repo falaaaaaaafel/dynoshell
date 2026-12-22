@@ -47,8 +47,7 @@ QtObject {
     property bool internalBrightnessAvailable: false
     property var externalDisplays: []          // [{ bus, name, max }]
 
-    readonly property bool brightnessAvailable:
-        internalBrightnessAvailable || externalDisplays.length > 0
+    readonly property bool brightnessAvailable: internalBrightnessAvailable || externalDisplays.length > 0
 
     property double lastDdcDetect: 0
 
@@ -208,17 +207,13 @@ QtObject {
     // BRIGHTNESS
     // =================================
 
-    readonly property bool brightnessBusy:
-        brightnessSet.running || ddcSet.running
+    readonly property bool brightnessBusy: brightnessSet.running || ddcSet.running
 
     function setBrightness(percent) {
         if (!root.brightnessAvailable)
             return false
 
-        root.brightness = Math.max(
-            SystemLevels.MINIMUM_BRIGHTNESS,
-            Math.min(100, Math.round(Number(percent) || 0))
-        )
+        root.brightness = Math.max(SystemLevels.MINIMUM_BRIGHTNESS, Math.min(100, Math.round(Number(percent) || 0)))
 
         root.pendingBrightness = root.brightness
         root.flushBrightness()

@@ -18,8 +18,7 @@ Item {
 
     // Corner radius as a share of the side: 0.5 is a circle.
     property real radiusRatio: 0.5
-    readonly property real cornerRadius:
-        diameter * Math.max(0, Math.min(0.5, radiusRatio))
+    readonly property real cornerRadius: diameter * Math.max(0, Math.min(0.5, radiusRatio))
 
     // Fallback colours; the parent passes the colours of its own surface.
     property color glyphColor: settings.idleColors.clockColor

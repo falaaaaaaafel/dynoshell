@@ -34,13 +34,7 @@ Item {
 
     readonly property real renderedMorphProgress:
         morphReturningToCompact
-        ? Math.max(
-            0,
-            Math.min(
-                1 + island.settings.motion.morph.compactOvershootLimit,
-                morphProgress
-            )
-        )
+        ? Math.max(0, Math.min(1 + island.settings.motion.morph.compactOvershootLimit, morphProgress))
         : morphProgress
 
     // =================================
@@ -50,17 +44,9 @@ Item {
     // Radius follows the existing morph timeline.
     // Clamp overshoot to avoid corner distortion.
 
-    readonly property real renderedRadiusProgress:
-        Math.max(
-            0,
-            Math.min(1, morphProgress)
-        )
+    readonly property real renderedRadiusProgress: Math.max(0, Math.min(1, morphProgress))
 
-    readonly property real surfaceRadius:
-        morphFromRadius
-        + (
-            morphToRadius - morphFromRadius
-        ) * renderedRadiusProgress
+    readonly property real surfaceRadius: morphFromRadius + (morphToRadius - morphFromRadius) * renderedRadiusProgress
 
     // =================================
     // MODULE CONTENT REVEAL
@@ -85,25 +71,16 @@ Item {
 
         // Content appears as the surface grows around it (the viewport is
         // clipped to the surface), and is complete when the morph arrives.
-        return LayoutMath.revealWindow(
-            morphProgress,
-            island.settings.motion.pill.revealStartProgress
-        )
+        return LayoutMath.revealWindow(morphProgress, island.settings.motion.pill.revealStartProgress)
     }
 
     // =================================
     // SURFACE GEOMETRY
     // =================================
 
-    readonly property real surfaceWidth:
-        morphFromWidth
-        + (morphToWidth - morphFromWidth)
-        * renderedMorphProgress
+    readonly property real surfaceWidth: morphFromWidth + (morphToWidth - morphFromWidth) * renderedMorphProgress
 
-    readonly property real surfaceHeight:
-        morphFromHeight
-        + (morphToHeight - morphFromHeight)
-        * renderedMorphProgress
+    readonly property real surfaceHeight: morphFromHeight + (morphToHeight - morphFromHeight) * renderedMorphProgress
 
     // =================================
     // SYNCHRONIZATION
@@ -118,17 +95,11 @@ Item {
 
     function surfaceMatchesTarget() {
         return (
-            Math.abs(
-                morphToWidth - island.targetSurfaceWidth
-            ) <= 0.1
+            Math.abs(morphToWidth - island.targetSurfaceWidth) <= 0.1
             &&
-            Math.abs(
-                morphToHeight - island.targetSurfaceHeight
-            ) <= 0.1
+            Math.abs(morphToHeight - island.targetSurfaceHeight) <= 0.1
             &&
-            Math.abs(
-                morphToRadius - island.targetSurfaceRadius
-            ) <= 0.1
+            Math.abs(morphToRadius - island.targetSurfaceRadius) <= 0.1
         )
     }
 
@@ -248,17 +219,9 @@ Item {
         morphReturningToCompact =
             nextHeight < currentHeight
             && (
-                (
-                    island.moduleOpen
-                    && nextHeight <= island.settings.moduleHeight + 0.5
-                    && island.anyPopupClosing
-                )
+                (island.moduleOpen && nextHeight <= island.settings.moduleHeight + 0.5 && island.anyPopupClosing)
                 ||
-                (
-                    !island.moduleOpen
-                    && !island.idleHovered
-                    && nextHeight <= island.settings.pillHeight + 0.5
-                )
+                (!island.moduleOpen && !island.idleHovered && nextHeight <= island.settings.pillHeight + 0.5)
             )
 
         // Avoid restarting an identical active transition.

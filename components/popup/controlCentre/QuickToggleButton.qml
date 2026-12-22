@@ -23,8 +23,7 @@ Item {
     signal activated()
     signal contextRequested()
 
-    implicitHeight:
-        settings.controlCentreQuickToggleHeight
+    implicitHeight: settings.controlCentreQuickToggleHeight
 
     implicitWidth: 64
 
@@ -61,12 +60,7 @@ Item {
 
         antialiasing: true
 
-        opacity:
-            root.note !== ""
-            ? 0.35
-            : root.busy
-              ? 0.65
-              : 1
+        opacity: root.note !== "" ? 0.35 : root.busy ? 0.65 : 1
 
         // ---------------------------------
         // ICON ONLY
@@ -77,8 +71,7 @@ Item {
 
             settings: root.settings
 
-            width:
-                root.settings.controlCentreQuickToggleIconSize
+            width: root.settings.controlCentreQuickToggleIconSize
 
             height: width
 
@@ -105,8 +98,7 @@ Item {
             color: root.currentIconColor
 
             font.family: root.settings.fontFamily
-            font.pixelSize:
-                root.settings.controlCentreQuickToggleIconSize
+            font.pixelSize: root.settings.controlCentreQuickToggleIconSize
 
             font.weight: Font.Bold
         }
@@ -127,25 +119,19 @@ Item {
 
         TapHandler {
 
-            enabled:
-                root.enabled
-                && !root.busy
+            enabled: root.enabled && !root.busy
 
 
-            onTapped:
-                root.activated()
+            onTapped: root.activated()
         }
 
         TapHandler {
 
-            enabled:
-                root.enabled
-                && !root.busy
+            enabled: root.enabled && !root.busy
 
             acceptedButtons: Qt.RightButton
 
-            onTapped:
-                root.contextRequested()
+            onTapped: root.contextRequested()
         }
 
         // ---------------------------------
@@ -153,9 +139,7 @@ Item {
         // ---------------------------------
 
         Behavior on color {
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.controlCentre.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
             IslandColorAnimation {
                 settings: root.settings

@@ -60,10 +60,7 @@ Item {
         return physicalBattery
     }
 
-    readonly property bool batteryAvailable:
-        battery !== null
-        && battery !== undefined
-        && battery.ready
+    readonly property bool batteryAvailable: battery !== null && battery !== undefined && battery.ready
 
     // Normalize battery percentage.
     function normalizeBatteryPercentage(value) {
@@ -76,20 +73,12 @@ Item {
             ? raw * 100
             : raw
 
-        return Math.max(
-            0,
-            Math.min(100, Math.round(percentage))
-        )
+        return Math.max(0, Math.min(100, Math.round(percentage)))
     }
 
-    readonly property int batteryPercentage:
-        batteryAvailable
-        ? normalizeBatteryPercentage(battery.percentage)
-        : -1
+    readonly property int batteryPercentage: batteryAvailable ? normalizeBatteryPercentage(battery.percentage) : -1
 
-    readonly property bool batteryCharging:
-        batteryAvailable
-        && battery.state === UPowerDeviceState.Charging
+    readonly property bool batteryCharging: batteryAvailable && battery.state === UPowerDeviceState.Charging
 
     // =================================
     // MODULE DIMENSIONS
@@ -97,24 +86,18 @@ Item {
 
     // Same cover size as the idle surface; the taller module
     // keeps the cover concentric with the rounded end.
-    readonly property var decor:
-        settings.mediaDecor(settings.pillHeight, 0)
+    readonly property var decor: settings.mediaDecor(settings.pillHeight, 0)
 
-    readonly property real mediaEdge:
-        (settings.moduleHeight - decor.art) / 2
+    readonly property real mediaEdge: (settings.moduleHeight - decor.art) / 2
 
     readonly property real leadingWidth:
         mediaPresent
         ? mediaEdge + decor.art + settings.itemSpacing
         : settings.moduleHorizontalPadding
 
-    readonly property real trailingWidth:
-        settings.moduleHorizontalPadding
+    readonly property real trailingWidth: settings.moduleHorizontalPadding
 
-    implicitWidth:
-        leadingWidth
-        + moduleRow.implicitWidth
-        + trailingWidth
+    implicitWidth: leadingWidth + moduleRow.implicitWidth + trailingWidth
 
     implicitHeight: settings.moduleHeight
 
@@ -173,8 +156,7 @@ Item {
 
             active: root.activeModuleId === "calendar-clock"
 
-            onActivated:
-                root.moduleRequested("calendar-clock")
+            onActivated: root.moduleRequested("calendar-clock")
         }
 
         //weather    
@@ -273,8 +255,7 @@ Item {
     // MEDIA: COVER (LEFT)
     // =================================
 
-    readonly property real contentLeft:
-        (width - implicitWidth) / 2
+    readonly property real contentLeft: (width - implicitWidth) / 2
 
     CoverArtwork {
         settings: root.settings

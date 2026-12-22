@@ -36,8 +36,7 @@ Column {
     property var result: null
     readonly property bool clockRunning: clock.running
 
-    readonly property string resultsText:
-        root.preferences !== null ? root.preferences.typingResultsJson : "[]"
+    readonly property string resultsText: root.preferences !== null ? root.preferences.typingResultsJson : "[]"
     readonly property var results: TypingTest.parseResults(root.resultsText)
     readonly property int bestWpm: TypingTest.best(root.resultsText)
 

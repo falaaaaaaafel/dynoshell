@@ -45,15 +45,7 @@ function getPopupPalette(
         ? "light"
         : "dark"
 
-    var base = AccentDerive.apply(
-        PaletteCatalog.getPalette(
-            themeId,
-            mode
-        ),
-        mode,
-        mediaHex,
-        mediaStrength
-    )
+    var base = AccentDerive.apply(PaletteCatalog.getPalette(themeId, mode), mode, mediaHex, mediaStrength)
 
     var tones = toneConfig[mode]
 
@@ -61,35 +53,15 @@ function getPopupPalette(
     // ADAPTIVE POPUP SURFACES
     // =================================
 
-    var popupSurface = ColorMath.blend(
-        base.surface,
-        base.primary,
-        tones.surface
-    )
+    var popupSurface = ColorMath.blend(base.surface, base.primary, tones.surface)
 
-    var popupContainer = ColorMath.blend(
-        base.surfaceContainer,
-        base.primary,
-        tones.container
-    )
+    var popupContainer = ColorMath.blend(base.surfaceContainer, base.primary, tones.container)
 
-    var popupContainerHigh = ColorMath.blend(
-        base.surfaceContainerHigh,
-        base.primary,
-        tones.elevated
-    )
+    var popupContainerHigh = ColorMath.blend(base.surfaceContainerHigh, base.primary, tones.elevated)
 
-    var popupHover = ColorMath.blend(
-        base.hoverContainer,
-        base.primary,
-        tones.hover
-    )
+    var popupHover = ColorMath.blend(base.hoverContainer, base.primary, tones.hover)
 
-    var popupPressed = ColorMath.blend(
-        base.pressedContainer,
-        base.primary,
-        tones.pressed
-    )
+    var popupPressed = ColorMath.blend(base.pressedContainer, base.primary, tones.pressed)
 
     // =================================
     // SHARED SEMANTIC COLORS

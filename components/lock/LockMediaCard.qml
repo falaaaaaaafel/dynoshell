@@ -12,10 +12,7 @@ Item {
 
     property string fontFamily: "sans-serif"
 
-    readonly property bool hasTrack:
-        mediaManager !== null
-        && mediaManager.available
-        && mediaManager.trackTitle !== ""
+    readonly property bool hasTrack: mediaManager !== null && mediaManager.available && mediaManager.trackTitle !== ""
 
     implicitWidth: 340
     implicitHeight: 76

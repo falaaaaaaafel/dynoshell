@@ -19,8 +19,7 @@ Item {
 
     signal activated()
 
-    readonly property bool shownNow:
-        root.mediaVisible && root.systemTrayReady && !root.moduleOpen
+    readonly property bool shownNow: root.mediaVisible && root.systemTrayReady && !root.moduleOpen
     readonly property bool pointerHovered: hover.hovered
     readonly property alias waveform: waveform
 

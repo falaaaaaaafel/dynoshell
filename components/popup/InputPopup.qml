@@ -10,26 +10,16 @@ Item {
     required property var inputManager
 
     // Shared surface geometry.
-    property real sharedSurfaceParentRadius:
-        settings.inputPopupRadius
+    property real sharedSurfaceParentRadius: settings.inputPopupRadius
 
     property real sharedSurfaceSideInset: 0
 
     readonly property real sharedSurfaceRadius:
-        settings.concentricRadius(
-            sharedSurfaceParentRadius,
-            sharedSurfaceSideInset,
-            width,
-            height
-        )
+        settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
     // Full-width cards in the content area are concentric with the popup
     // surface: its radius less the content padding (floored at 4).
-    readonly property real cardRadius:
-        settings.nestedRadius(
-            sharedSurfaceRadius,
-            settings.inputPopupContentPadding
-        )
+    readonly property real cardRadius: settings.nestedRadius(sharedSurfaceRadius, settings.inputPopupContentPadding)
 
     property bool active: false
 
@@ -61,11 +51,9 @@ Item {
         })
     }
 
-    readonly property var groups:
-        ["All"].concat(EmojiData.groups)
+    readonly property var groups: ["All"].concat(EmojiData.groups)
 
-    readonly property int emojiCount:
-        EmojiData.emojis.length
+    readonly property int emojiCount: EmojiData.emojis.length
 
     readonly property var filteredClipboardItems: {
         const items = inputManager.clipboardItems || []
@@ -132,9 +120,7 @@ Item {
 
         inputManager.copyText(value)
 
-        let updated = [value].concat(
-            recentEmojis.filter(item => item !== value)
-        )
+        let updated = [value].concat(recentEmojis.filter(item => item !== value))
 
         recentEmojis = updated.slice(0, 12)
     }
@@ -196,18 +182,15 @@ Item {
         InputNavigation {
             id: sidebar
 
-            width:
-                root.settings.inputPopupSidebarWidth
+            width: root.settings.inputPopupSidebarWidth
 
             height: root.height
 
             settings: root.settings
 
-            sharedSurfaceRadius:
-                root.sharedSurfaceRadius
+            sharedSurfaceRadius: root.sharedSurfaceRadius
 
-            selectedTab:
-                root.selectedTab
+            selectedTab: root.selectedTab
 
             onTabSelected: function(tab) {
                 root.selectTab(tab)
@@ -226,18 +209,9 @@ Item {
 
             y: root.settings.inputPopupContentPadding
 
-            width: Math.max(
-                0,
-                parent.width
-                    - x
-                    - root.settings.inputPopupContentPadding
-            )
+            width: Math.max(0, parent.width - x - root.settings.inputPopupContentPadding)
 
-            height: Math.max(
-                0,
-                parent.height
-                    - root.settings.inputPopupContentPadding * 2
-            )
+            height: Math.max(0, parent.height - root.settings.inputPopupContentPadding * 2)
 
             clip: true
 

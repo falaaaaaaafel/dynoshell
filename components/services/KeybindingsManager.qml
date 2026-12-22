@@ -45,19 +45,16 @@ QtObject {
     property string shellQmlPath: ""
     property string configHome: ""
 
-    readonly property var ipcPrefix:
-        Keybindings.ipcPrefix(root.shellQmlPath, root.configHome)
+    readonly property var ipcPrefix: Keybindings.ipcPrefix(root.shellQmlPath, root.configHome)
 
-    readonly property string luaFilePath:
-        root.configDirectory + "/keybinds.lua"
+    readonly property string luaFilePath: root.configDirectory + "/keybinds.lua"
 
     property string status: ""
     property bool statusIsError: false
 
     signal bindingsEdited(string text)
 
-    readonly property var bindings:
-        Keybindings.parseBindings(root.bindingsText)
+    readonly property var bindings: Keybindings.parseBindings(root.bindingsText)
 
     readonly property var actions: Keybindings.ACTIONS
 
@@ -351,8 +348,7 @@ QtObject {
             return
 
         root.readForeign()
-        root.helper("begin", Keybindings.evalCommand(
-            Keybindings.captureBeginLua(!root.captureDefined)))
+        root.helper("begin", Keybindings.evalCommand(Keybindings.captureBeginLua(!root.captureDefined)))
     }
 
     // The field stopped listening (a shortcut was taken, Escape, focus lost).

@@ -26,17 +26,12 @@ QtObject {
     property bool hudActive: false
 
     // A track exists (playing or paused): the player stays on the surface.
-    readonly property bool mediaActive:
-        IdleTransient.mediaPresent(root.mediaTitle)
+    readonly property bool mediaActive: IdleTransient.mediaPresent(root.mediaTitle)
 
     // Cover and waveform on the idle surface and the pill module.
-    readonly property bool mediaVisible:
-        root.mediaActive && root.mediaEnabled
+    readonly property bool mediaVisible: root.mediaActive && root.mediaEnabled
 
-    readonly property string mode:
-        root.idleActive
-        ? IdleTransient.pickMode(root.hudActive && root.hudEnabled)
-        : ""
+    readonly property string mode: root.idleActive ? IdleTransient.pickMode(root.hudActive && root.hudEnabled) : ""
 
     property var hud: ({ kind: "volume", percent: 0, icon: "volume", label: "" })
 

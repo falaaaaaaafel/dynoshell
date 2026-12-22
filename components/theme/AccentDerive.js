@@ -62,11 +62,7 @@ function bestInk(hex) {
 }
 
 function readableText(tone, backgroundRgb, mode) {
-    return ColorExtract.readableOn(
-        tone,
-        ColorExtract.rgbToHex(backgroundRgb),
-        MINIMUM_CONTRAST
-    ).toUpperCase()
+    return ColorExtract.readableOn(tone, ColorExtract.rgbToHex(backgroundRgb), MINIMUM_CONTRAST).toUpperCase()
 }
 
 // The accent tokens for a cover colour, or null for an unusable colour.

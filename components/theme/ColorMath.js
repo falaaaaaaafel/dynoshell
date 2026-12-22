@@ -24,11 +24,7 @@ function parseHex(value) {
     if (!/^[0-9a-fA-F]{6}$/.test(hex))
         return null
 
-    return [
-        parseInt(hex.substring(0, 2), 16),
-        parseInt(hex.substring(2, 4), 16),
-        parseInt(hex.substring(4, 6), 16)
-    ]
+    return [parseInt(hex.substring(0, 2), 16), parseInt(hex.substring(2, 4), 16), parseInt(hex.substring(4, 6), 16)]
 }
 
 function toHex(value) {

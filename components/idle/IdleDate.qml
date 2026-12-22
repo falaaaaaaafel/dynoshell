@@ -7,16 +7,11 @@ Item {
     required property var timeSource
     required property real revealProgress
 
-    readonly property real naturalWidth:
-        dateText.implicitWidth
+    readonly property real naturalWidth: dateText.implicitWidth
 
     implicitWidth: naturalWidth
 
-    implicitHeight:
-        Math.max(
-            root.settings.dateFontSize + 2,
-            12
-        )
+    implicitHeight: Math.max(root.settings.dateFontSize + 2, 12)
 
     width: implicitWidth
     height: implicitHeight
@@ -25,11 +20,7 @@ Item {
 
     // No independent animation.
     // Opacity follows the Island morph progress.
-    opacity:
-        Math.max(
-            0.0,
-            Math.min(1.0, root.revealProgress)
-        )
+    opacity: Math.max(0.0, Math.min(1.0, root.revealProgress))
 
     Text {
         textFormat: Text.PlainText
@@ -37,34 +28,23 @@ Item {
 
         anchors.fill: parent
 
-        text: Qt.formatDateTime(
-            root.timeSource.date,
-            root.settings.dateFormat
-        )
+        text: Qt.formatDateTime(root.timeSource.date, root.settings.dateFormat)
 
-        horizontalAlignment:
-            Text.AlignHCenter
+        horizontalAlignment: Text.AlignHCenter
 
-        verticalAlignment:
-            Text.AlignVCenter
+        verticalAlignment: Text.AlignVCenter
 
-        color:
-            root.settings.idleColors.dateColor
+        color: root.settings.idleColors.dateColor
 
-        font.family:
-            root.settings.fontFamily
+        font.family: root.settings.fontFamily
 
-        font.pixelSize:
-            root.settings.dateFontSize
+        font.pixelSize: root.settings.dateFontSize
 
-        font.weight:
-            root.settings.normalFontWeight
+        font.weight: root.settings.normalFontWeight
 
-        font.letterSpacing:
-            root.settings.letterSpacing
+        font.letterSpacing: root.settings.letterSpacing
 
-        font.capitalization:
-            Font.AllUppercase
+        font.capitalization: Font.AllUppercase
 
         wrapMode: Text.NoWrap
         elide: Text.ElideRight

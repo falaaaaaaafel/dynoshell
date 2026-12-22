@@ -146,8 +146,7 @@ Item {
     property real numberPixelSize: height * 29 / 46
 
     readonly property real boltGap: 1.5 * unit
-    readonly property real boltRoom:
-        root.charging && root.available ? root.boltGap + bolt.width : 0
+    readonly property real boltRoom: root.charging && root.available ? root.boltGap + bolt.width : 0
 
     TextMetrics {
         id: metrics
@@ -164,8 +163,7 @@ Item {
             / Math.max(1, metrics.advanceWidth))
     )
 
-    readonly property int shownPixelSize:
-        Math.max(1, Math.floor(root.numberPixelSize * root.numberFit))
+    readonly property int shownPixelSize: Math.max(1, Math.floor(root.numberPixelSize * root.numberFit))
 
     readonly property real groupWidth: number.width + root.boltRoom
 

@@ -208,9 +208,7 @@ function ddcSetCommand(displays, percent) {
     for (var i = 0; i < displays.length; ++i) {
         var max = Math.max(1, Math.round(Number(displays[i].max) || 100))
 
-        command.push(
-            Math.round(Number(displays[i].bus)) + ":" + Math.round(level * max / 100)
-        )
+        command.push(Math.round(Number(displays[i].bus)) + ":" + Math.round(level * max / 100))
     }
 
     return command

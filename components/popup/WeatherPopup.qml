@@ -11,18 +11,12 @@ Item {
 
     required property var settings
 
-    property real sharedSurfaceParentRadius:
-        settings.weatherPopupRadius
+    property real sharedSurfaceParentRadius: settings.weatherPopupRadius
 
     property real sharedSurfaceSideInset: 0
 
     readonly property real sharedSurfaceRadius:
-        settings.concentricRadius(
-            sharedSurfaceParentRadius,
-            sharedSurfaceSideInset,
-            width,
-            height
-        )
+        settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
     // Controlled by Island.qml later.
     property bool active: false
@@ -57,9 +51,7 @@ Item {
     // UNITS
     // =================================
 
-    readonly property string temperatureUnit:
-        settings.weatherTemperatureUnit === "fahrenheit"
-        ? "°F" : "°C"
+    readonly property string temperatureUnit: settings.weatherTemperatureUnit === "fahrenheit" ? "°F" : "°C"
 
     // A reading in Celsius, whichever unit the forecast is in.
     function celsius(value) {
@@ -82,24 +74,14 @@ Item {
     // =================================
 
     function weatherIcon(code, isDay) {
-        return settings.weatherIconForCode(
-            Number(code),
-            Boolean(isDay)
-        )
+        return settings.weatherIconForCode(Number(code), Boolean(isDay))
     }
 
     // Shared scale for the daily range bars.
-    readonly property real weekMinimum:
-        dailyForecast.reduce(
-            (low, day) => Math.min(low, Number(day.minimum)),
-            Infinity
-        )
+    readonly property real weekMinimum: dailyForecast.reduce((low, day) => Math.min(low, Number(day.minimum)), Infinity)
 
     readonly property real weekMaximum:
-        dailyForecast.reduce(
-            (high, day) => Math.max(high, Number(day.maximum)),
-            -Infinity
-        )
+        dailyForecast.reduce((high, day) => Math.max(high, Number(day.maximum)), -Infinity)
 
     function formatTemperature(value) {
         return Math.round(Number(value)) + temperatureUnit
@@ -150,10 +132,7 @@ Item {
 
         color: root.settings.popupColors.weather.surface 
 
-        border.width:
-            root.settings.surfaceOutlineEnabled
-            ? root.settings.surfaceOutlineWidth
-            : 0
+        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
         border.color: root.settings.popupColors.common.outline
     }
@@ -414,9 +393,7 @@ Item {
 
                 Text {
                     textFormat: Text.PlainText
-                    text: root.formatTemperature(
-                        root.currentWeather.temperature_2m
-                    )
+                    text: root.formatTemperature(root.currentWeather.temperature_2m)
 
                     color: "#FFFFFF"
 
@@ -429,9 +406,7 @@ Item {
 
                 Text {
                     textFormat: Text.PlainText
-                    text: root.settings.weatherDescription(
-                        root.currentWeather.weather_code
-                    )
+                    text: root.settings.weatherDescription(root.currentWeather.weather_code)
 
                     color: "#F2F2F2"
 
@@ -443,13 +418,9 @@ Item {
                 Text {
                     textFormat: Text.PlainText
                     text:
-                        "Feels " + root.formatTemperature(
-                            root.currentWeather.apparent_temperature
-                        )
+                        "Feels " + root.formatTemperature(root.currentWeather.apparent_temperature)
                         + "  ·  " + root.currentWeather.relative_humidity_2m + "%"
-                        + "  ·  " + Math.round(
-                            root.currentWeather.wind_speed_10m
-                        ) + " " + root.windUnit
+                        + "  ·  " + Math.round(root.currentWeather.wind_speed_10m) + " " + root.windUnit
 
                     color: "#E6E6E6"
 
@@ -511,13 +482,9 @@ Item {
                         width: 26
                         height: 26
 
-                        tintColor:
-                            root.settings.popupColors.weather.icon
+                        tintColor: root.settings.popupColors.weather.icon
 
-                        source: root.weatherIcon(
-                            modelData.code,
-                            modelData.isDay
-                        )
+                        source: root.weatherIcon(modelData.code, modelData.isDay)
 
                         asynchronous: true
                     }
@@ -526,9 +493,7 @@ Item {
                         textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
 
-                        text: root.formatTemperature(
-                            modelData.temperature
-                        )
+                        text: root.formatTemperature(modelData.temperature)
 
                         color: root.settings.popupColors.weather.text
 
@@ -574,14 +539,11 @@ Item {
                     width: dailyList.width
                     height: 26
 
-                    readonly property real span:
-                        Math.max(1, root.weekMaximum - root.weekMinimum)
+                    readonly property real span: Math.max(1, root.weekMaximum - root.weekMinimum)
 
-                    readonly property real startRatio:
-                        (Number(modelData.minimum) - root.weekMinimum) / span
+                    readonly property real startRatio: (Number(modelData.minimum) - root.weekMinimum) / span
 
-                    readonly property real endRatio:
-                        (Number(modelData.maximum) - root.weekMinimum) / span
+                    readonly property real endRatio: (Number(modelData.maximum) - root.weekMinimum) / span
 
                     Text {
                         textFormat: Text.PlainText
@@ -609,8 +571,7 @@ Item {
                         width: 20
                         height: 20
 
-                        tintColor:
-                            root.settings.popupColors.weather.icon
+                        tintColor: root.settings.popupColors.weather.icon
 
                         source: root.weatherIcon(modelData.code, true)
 
@@ -667,19 +628,13 @@ Item {
 
                             radius: height / 2
 
-                            color:
-                                root.settings.popupColors.common.surfaceContainerHigh
+                            color: root.settings.popupColors.common.surfaceContainerHigh
                         }
 
                         Rectangle {
                             x: parent.width * dayRow.startRatio
 
-                            width:
-                                Math.max(
-                                    parent.height,
-                                    parent.width
-                                    * (dayRow.endRatio - dayRow.startRatio)
-                                )
+                            width: Math.max(parent.height, parent.width * (dayRow.endRatio - dayRow.startRatio))
 
                             height: parent.height
                             radius: height / 2

@@ -88,14 +88,9 @@ QtObject {
             if (separator <= 0)
                 continue
 
-            const key = line.substring(
-                0,
-                separator
-            )
+            const key = line.substring(0, separator)
 
-            const value = line.substring(
-                separator + 1
-            ).trim()
+            const value = line.substring(separator + 1).trim()
 
             result[key] = value
         }
@@ -177,14 +172,11 @@ QtObject {
         return minutes + "m"
     }
 
-    readonly property string memoryText:
-        formatMemory(info.memory)
+    readonly property string memoryText: formatMemory(info.memory)
 
-    readonly property string diskText:
-        formatDisk(info.disk)
+    readonly property string diskText: formatDisk(info.disk)
 
-    readonly property string uptimeText:
-        formatUptime(info.uptime)
+    readonly property string uptimeText: formatUptime(info.uptime)
 
     // =================================
     // PROCESS
@@ -193,16 +185,11 @@ QtObject {
     property var snapshotProcess: Process {
 
 
-        command: [
-            "/bin/sh",
-            "-c",
-            root.snapshotCommand
-        ]
+        command: ["/bin/sh", "-c", root.snapshotCommand]
 
         stdout: StdioCollector {
 
-            onStreamFinished:
-                root.parseSnapshot(this.text)
+            onStreamFinished: root.parseSnapshot(this.text)
         }
 
         stderr: StdioCollector {
@@ -219,10 +206,7 @@ QtObject {
                     String(snapshotErrorOutput.text || "")
                     || "Unable to retrieve system information."
 
-                console.warn(
-                    "[SystemInfo]",
-                    root.errorMessage
-                )
+                console.warn("[SystemInfo]", root.errorMessage)
             }
         }
     }

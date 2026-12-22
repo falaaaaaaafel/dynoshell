@@ -127,8 +127,7 @@ Item {
                 }
 
                 // This number's own ink decides the parity (digits differ).
-                readonly property real capsuleHeight:
-                    root.evenFit(root.capsuleBase, Math.round(label.inkRect.height))
+                readonly property real capsuleHeight: root.evenFit(root.capsuleBase, Math.round(label.inkRect.height))
 
                 Rectangle {
                     id: capsule

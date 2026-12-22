@@ -10,20 +10,15 @@ Text {
 
     text: root.title
 
-    color:
-        root.settings.popupColors.controlCentre.text
+    color: root.settings.popupColors.controlCentre.text
 
-    font.family:
-        root.settings.fontFamily
+    font.family: root.settings.fontFamily
 
-    font.pixelSize:
-        root.settings.controlCentreDetailsHeaderFontSize
+    font.pixelSize: root.settings.controlCentreDetailsHeaderFontSize
 
-    font.weight:
-        Font.Medium
+    font.weight: Font.Medium
 
-    verticalAlignment:
-        Text.AlignVCenter
+    verticalAlignment: Text.AlignVCenter
 
     elide: Text.ElideRight
 }

@@ -10,8 +10,7 @@ Item {
 
     width: parent.width
 
-height:
-    controller.settings.controlCentreDeviceRowHeight
+height: controller.settings.controlCentreDeviceRowHeight
 
                             // Saved Wi-Fi network or paired Bluetooth device
                             // that is not currently connected.
@@ -21,8 +20,7 @@ height:
                                     ? entry.modelData.known === true
                                     : entry.modelData.paired === true)
 
-                            readonly property bool connected:
-                                modelData.connected
+                            readonly property bool connected: modelData.connected
 
                             readonly property bool changing:
                                 controller.isWifi
@@ -100,13 +98,9 @@ height:
                             Rectangle {
                                 anchors.fill: parent
 
-                                radius:
-                                    controller.settings.popupNestedInset
+                                radius: controller.settings.popupNestedInset
 
-                                color:
-                                    entry.connected
-                                    ? controller.settings.popupColors.common.selected
-                                    : "transparent"
+                                color: entry.connected ? controller.settings.popupColors.common.selected : "transparent"
                             }
 
                             Row {
@@ -123,8 +117,7 @@ height:
                                     width: 18
                                     height: 18
 
-                                    anchors.verticalCenter:
-                                        parent.verticalCenter
+                                    anchors.verticalCenter: parent.verticalCenter
 
                                     source:
                                         controller.settings.controlCentreAssetIconSource(
@@ -133,8 +126,7 @@ height:
                                             : "device"
                                         )
 
-                                    tintColor:
-                                        controller.settings.popupColors.controlCentre.secondaryText
+                                    tintColor: controller.settings.popupColors.controlCentre.secondaryText
                                 }
 
                                 Column {
@@ -144,14 +136,7 @@ height:
                                             ? 138
                                             : 76
 
-                                        return Math.max(
-                                            0,
-                                            parent.width
-                                                - 18
-                                                - 18
-                                                - actionWidth
-                                                - parent.spacing * 3
-                                        )
+                                        return Math.max(0, parent.width - 18 - 18 - actionWidth - parent.spacing * 3)
                                     }
 
                                     height: parent.height
@@ -163,21 +148,16 @@ height:
                                         width: parent.width
                                         height: 20
 
-                                        text:
-                                            entry.modelData.name
-                                            || "Unknown device"
+                                        text: entry.modelData.name || "Unknown device"
 
-                                        color:
-                                            controller.settings.popupColors.controlCentre.text
+                                        color: controller.settings.popupColors.controlCentre.text
 
-                                        font.family:
-                                            controller.settings.fontFamily
+                                        font.family: controller.settings.fontFamily
 
                                         font.pixelSize: 11
                                         font.weight: Font.Medium
 
-                                        verticalAlignment:
-                                            Text.AlignVCenter
+                                        verticalAlignment: Text.AlignVCenter
 
                                         elide: Text.ElideRight
                                     }
@@ -209,13 +189,11 @@ height:
                                             ? controller.settings.popupColors.common.error
                                             : controller.settings.popupColors.controlCentre.secondaryText
 
-                                        font.family:
-                                            controller.settings.fontFamily
+                                        font.family: controller.settings.fontFamily
 
                                         font.pixelSize: 11
 
-                                        verticalAlignment:
-                                            Text.AlignVCenter
+                                        verticalAlignment: Text.AlignVCenter
 
                                         elide: Text.ElideRight
                                     }
@@ -230,8 +208,7 @@ height:
 
                                     spacing: 2
 
-                                    anchors.verticalCenter:
-                                        parent.verticalCenter
+                                    anchors.verticalCenter: parent.verticalCenter
 
                                     Repeater {
                                         model: 4
@@ -242,20 +219,13 @@ height:
                                             width: 3
                                             height: 4 + index * 3
 
-                                            anchors.verticalCenter:
-                                                parent.verticalCenter
+                                            anchors.verticalCenter: parent.verticalCenter
 
                                             radius: 1.5
 
                                             color:
                                                 index < Math.ceil(
-                                                    Math.max(
-                                                        0,
-                                                        Math.min(
-                                                            1,
-                                                            entry.modelData.signalStrength
-                                                        )
-                                                    ) * 4
+                                                    Math.max(0, Math.min(1, entry.modelData.signalStrength)) * 4
                                                 )
                                                 ? controller.settings.popupColors.controlCentre.accent
                                                 : controller.settings.popupColors.controlCentre.outline
@@ -265,24 +235,19 @@ height:
 
                                 Row {
 
-                                    width:
-                                        entry.canForget
-                                        ? 138
-                                        : 76
+                                    width: entry.canForget ? 138 : 76
 
                                     height: 26
                                     spacing: 4
 
-                                    anchors.verticalCenter:
-                                        parent.verticalCenter
+                                    anchors.verticalCenter: parent.verticalCenter
 
                                     // CONNECT / DISCONNECT
                                     Rectangle {
                                         width: 76
                                         height: 26
 
-                                        radius:
-                                            controller.settings.capsuleRadius(width, height)
+                                        radius: controller.settings.capsuleRadius(width, height)
 
                                         color:
                                             entry.connected
@@ -352,11 +317,9 @@ height:
                                         width: 58
                                         height: 26
 
-                                        radius:
-                                            controller.settings.capsuleRadius(width, height)
+                                        radius: controller.settings.capsuleRadius(width, height)
 
-                                        color:
-                                            controller.settings.popupColors.controlCentre.elevated
+                                        color: controller.settings.popupColors.controlCentre.elevated
 
                                         Text {
                                             textFormat: Text.PlainText
@@ -364,8 +327,7 @@ height:
 
                                             text: "Forget"
 
-                                            color:
-                                                controller.settings.popupColors.controlCentre.text
+                                            color: controller.settings.popupColors.controlCentre.text
 
                                             font.family: controller.settings.fontFamily
                                             font.pixelSize: 11

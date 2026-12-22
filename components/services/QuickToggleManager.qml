@@ -34,10 +34,7 @@ QtObject {
                 !root.recordingStopRequested
                 && exitCode !== 0
             ) {
-                root.reportError(
-                    "Screen Recording",
-                    String(recordingError.text)
-                )
+                root.reportError("Screen Recording", String(recordingError.text))
             }
 
             root.recordingStopRequested = false
@@ -106,15 +103,11 @@ QtObject {
     
     readonly property bool recordingPending: recordingCountdown > 0 || recordingSourceProcess.running
 
-    readonly property bool recordingBusy:
-        recordingPending
-        || recordingProcess.running
+    readonly property bool recordingBusy: recordingPending || recordingProcess.running
 
-    readonly property bool caffeineEnabled:
-        caffeineProcess.running
+    readonly property bool caffeineEnabled: caffeineProcess.running
 
-    readonly property bool screenshotBusy:
-        screenshotProcess.running
+    readonly property bool screenshotBusy: screenshotProcess.running
 
     readonly property bool recordingActive: recordingProcess.running
 
@@ -125,11 +118,7 @@ QtObject {
     // =================================
 
     function reportError(action, message) {
-        console.warn(
-            "[QuickToggle]",
-            action,
-            message
-        )
+        console.warn("[QuickToggle]", action, message)
     }
 
     // =================================
@@ -142,9 +131,7 @@ QtObject {
             .split(/[\s,]+/)
 
         root.dndEnabled =
-            activeModes.indexOf(
-                root.settings.controlCentreDndMode
-            ) >= 0
+            activeModes.indexOf(root.settings.controlCentreDndMode) >= 0
 
         root.dndStateChecked = true
     }
@@ -274,8 +261,7 @@ QtObject {
             return
 
         screenshotProcess.environment = ({
-            OUTPUT_DIR:
-                root.settings.controlCentreScreenshotDirectory
+            OUTPUT_DIR: root.settings.controlCentreScreenshotDirectory
         })
 
         screenshotProcess.command =
@@ -308,9 +294,7 @@ QtObject {
         if (recordingProcess.running) {
             recordingStopRequested = true
 
-            recordingProcess.signal(
-                root.settings.controlCentreRecordingStopSignal
-            )
+            recordingProcess.signal(root.settings.controlCentreRecordingStopSignal)
 
             return
         }
@@ -327,10 +311,7 @@ QtObject {
 
             root.recordingSourceStopRequested = false
 
-            root.recordingSourceProcess.command = [
-                "pactl",
-                "get-default-source"
-            ]
+            root.recordingSourceProcess.command = ["pactl", "get-default-source"]
 
             root.recordingSourceProcess.running = true
 
@@ -396,14 +377,9 @@ QtObject {
         onExited: (exitCode, exitStatus) => {
 
             if (exitCode === 0) {
-                root.updateDndState(
-                    dndModeOutput.text
-                )
+                root.updateDndState(dndModeOutput.text)
             } else {
-                root.reportError(
-                    "DND",
-                    "Unable to read Mako modes."
-                )
+                root.reportError("DND", "Unable to read Mako modes.")
             }
         }
     }
@@ -424,10 +400,7 @@ QtObject {
             if (exitCode === 0) {
                 root.refreshDndState()
             } else {
-                root.reportError(
-                    "DND",
-                    String(dndToggleError.text)
-                )
+                root.reportError("DND", String(dndToggleError.text))
             }
         }
     }
@@ -445,10 +418,7 @@ QtObject {
                 !root.caffeineStopRequested
                 && exitCode !== 0
             ) {
-                root.reportError(
-                    "Caffeine",
-                    "Unable to acquire idle inhibition."
-                )
+                root.reportError("Caffeine", "Unable to acquire idle inhibition.")
             }
 
             root.caffeineStopRequested = false
@@ -475,10 +445,7 @@ QtObject {
             if (exitCode === 0)
                 root.screenshotTaken()
             if (exitCode !== 0) {
-                root.reportError(
-                    "Screenshot",
-                    String(screenshotError.text)
-                )
+                root.reportError("Screenshot", String(screenshotError.text))
             }
         }
     }
@@ -500,9 +467,7 @@ QtObject {
     Component.onDestruction: {
 
         if (recordingProcess.running) {
-            recordingProcess.signal(
-                settings.controlCentreRecordingStopSignal
-            )
+            recordingProcess.signal(settings.controlCentreRecordingStopSignal)
         }
 
         if (caffeineProcess.running) {

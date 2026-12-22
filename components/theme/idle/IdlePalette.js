@@ -30,24 +30,13 @@ function getIdlePalette(themeId, appearanceMode) {
         ? "light"
         : "dark"
 
-    var base = PaletteCatalog.getPalette(
-        themeId,
-        mode
-    )
+    var base = PaletteCatalog.getPalette(themeId, mode)
 
     var tones = toneConfig[mode]
 
-    var surface = ColorMath.blend(
-        base.surface,
-        base.primary,
-        tones.surfaceAccent
-    )
+    var surface = ColorMath.blend(base.surface, base.primary, tones.surfaceAccent)
 
-    var outline = ColorMath.blend(
-        surface,
-        base.primary,
-        tones.outlineAccent
-    )
+    var outline = ColorMath.blend(surface, base.primary, tones.outlineAccent)
 
     return {
         surface: surface,

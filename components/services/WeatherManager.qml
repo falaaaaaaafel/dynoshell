@@ -188,11 +188,7 @@ QtObject {
             requestTimeout.stop()
 
             if (request.status < 200 || request.status >= 300) {
-                root.fail(
-                    request.status === 0
-                    ? "Network connection failed."
-                    : httpErrorText
-                )
+                root.fail(request.status === 0 ? "Network connection failed." : httpErrorText)
                 return
             }
 

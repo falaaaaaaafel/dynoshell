@@ -16,27 +16,18 @@ FocusScope {
 
     property bool active: false
 
-    property real sharedSurfaceParentRadius:
-        settings.spotlightPopupRadius
+    property real sharedSurfaceParentRadius: settings.spotlightPopupRadius
 
-    property real sharedSurfaceSideInset:
-        settings.spotlightPopupOuterInset
+    property real sharedSurfaceSideInset: settings.spotlightPopupOuterInset
 
     signal closeRequested()
 
     readonly property real sharedSurfaceRadius:
-        settings.concentricRadius(
-            sharedSurfaceParentRadius,
-            sharedSurfaceSideInset,
-            width,
-            height
-        )
+        settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
-    implicitWidth:
-        settings.spotlightPopupWidth
+    implicitWidth: settings.spotlightPopupWidth
 
-    implicitHeight:
-        settings.spotlightPopupHeight
+    implicitHeight: settings.spotlightPopupHeight
 
     width: implicitWidth
     height: implicitHeight
@@ -61,21 +52,14 @@ FocusScope {
 
     onFilteredApplicationsChanged:
         root.selectedIndex =
-            SpotlightSelection.clamp(
-                root.selectedIndex,
-                root.filteredApplications.length
-            )
+            SpotlightSelection.clamp(root.selectedIndex, root.filteredApplications.length)
 
     function moveSelection(key) {
         if (root.commandMode || root.filteredApplications.length === 0)
             return
 
         root.selectedIndex =
-            SpotlightSelection.move(
-                root.selectedIndex,
-                key,
-                root.filteredApplications.length
-            )
+            SpotlightSelection.move(root.selectedIndex, key, root.filteredApplications.length)
 
         // Clear of the edge fades (R57), not parked under one.
         const rowStart = root.selectedIndex * (root.settings.spotlightPopupResultHeight + resultsList.spacing)
@@ -93,16 +77,11 @@ FocusScope {
         "Utilities"
     ]
 
-    readonly property bool commandMode:
-        query.trim().startsWith(">")
+    readonly property bool commandMode: query.trim().startsWith(">")
 
-    readonly property string commandText:
-        commandMode
-        ? query.trim().slice(1).trim()
-        : ""
+    readonly property string commandText: commandMode ? query.trim().slice(1).trim() : ""
 
-    readonly property var calculationResult:
-        Calculator.evaluate(query)
+    readonly property var calculationResult: Calculator.evaluate(query)
 
     // =================================
     // SEARCH NORMALIZATION
@@ -137,48 +116,19 @@ FocusScope {
 
         const categoryMap = {
 
-            "Internet": [
-                "Network",
-                "WebBrowser"
-            ],
+            "Internet": ["Network", "WebBrowser"],
 
-            "Development": [
-                "Development",
-                "IDE",
-                "Debugger"
-            ],
+            "Development": ["Development", "IDE", "Debugger"],
 
-            "Graphics": [
-                "Graphics",
-                "2DGraphics",
-                "3DGraphics"
-            ],
+            "Graphics": ["Graphics", "2DGraphics", "3DGraphics"],
 
-            "Multimedia": [
-                "AudioVideo",
-                "Audio",
-                "Video"
-            ],
+            "Multimedia": ["AudioVideo", "Audio", "Video"],
 
-            "Office": [
-                "Office",
-                "WordProcessor",
-                "Spreadsheet",
-                "Presentation"
-            ],
+            "Office": ["Office", "WordProcessor", "Spreadsheet", "Presentation"],
 
-            "System": [
-                "System",
-                "Settings",
-                "PackageManager",
-                "TerminalEmulator"
-            ],
+            "System": ["System", "Settings", "PackageManager", "TerminalEmulator"],
 
-            "Utilities": [
-                "Utility",
-                "Accessories",
-                "FileManager"
-            ]
+            "Utilities": ["Utility", "Accessories", "FileManager"]
         }
 
         const accepted =
@@ -252,10 +202,7 @@ FocusScope {
 
             wordScore +=
                 foundIndex * 5
-                + (
-                    words[foundIndex].length
-                    - term.length
-                ) * 0.1
+                + (words[foundIndex].length - term.length) * 0.1
 
             wordIndex = foundIndex + 1
         }
@@ -288,10 +235,7 @@ FocusScope {
 
         return 80
             + gaps * 2
-            + (
-                candidate.length
-                - fuzzyQuery.length
-            ) * 0.01
+            + (candidate.length - fuzzyQuery.length) * 0.01
     }
 
     // =================================
@@ -308,40 +252,22 @@ FocusScope {
         const scores = [
 
             // Application name.
-            root.fuzzyFieldScore(
-                entry.name,
-                query
-            ),
+            root.fuzzyFieldScore(entry.name, query),
 
             // Desktop entry ID.
-            root.fuzzyFieldScore(
-                entry.id,
-                query
-            ) + 4,
+            root.fuzzyFieldScore(entry.id, query) + 4,
 
             // Startup class.
-            root.fuzzyFieldScore(
-                entry.startupClass,
-                query
-            ) + 8,
+            root.fuzzyFieldScore(entry.startupClass, query) + 8,
 
             // Generic name.
-            root.fuzzyFieldScore(
-                entry.genericName,
-                query
-            ) + 15,
+            root.fuzzyFieldScore(entry.genericName, query) + 15,
 
             // Keywords.
-            root.fuzzyFieldScore(
-                keywordText,
-                query
-            ) + 20,
+            root.fuzzyFieldScore(keywordText, query) + 20,
 
             // Description.
-            root.fuzzyFieldScore(
-                entry.comment,
-                query
-            ) + 30
+            root.fuzzyFieldScore(entry.comment, query) + 30
         ]
 
         return Math.min(...scores)
@@ -357,9 +283,7 @@ FocusScope {
         // React to changes in the desktop application index.
         const revision = root.applicationRevision
 
-        const entries = [
-            ...DesktopEntries.applications.values
-        ]
+        const entries = [...DesktopEntries.applications.values]
 
         const search = normalizeSearchText(root.query)
 
@@ -386,10 +310,7 @@ FocusScope {
             }
 
             const score =
-                root.applicationSearchScore(
-                    entry,
-                    search
-                )
+                root.applicationSearchScore(entry, search)
 
             if (Number.isFinite(score)) {
 
@@ -410,16 +331,11 @@ FocusScope {
                 return scoreDifference
 
             return String(a.entry.name || "")
-                .localeCompare(
-                    String(b.entry.name || "")
-                )
+                .localeCompare(String(b.entry.name || ""))
         })
 
         return rankedResults
-            .slice(
-                0,
-                root.settings.spotlightPopupMaxResults
-            )
+            .slice(0, root.settings.spotlightPopupMaxResults)
             .map(result => result.entry)
     }
 
@@ -430,8 +346,7 @@ FocusScope {
     ScriptModel {
         id: applicationModel
 
-        values:
-            root.filteredApplications
+        values: root.filteredApplications
     }
 
     Connections {
@@ -457,14 +372,11 @@ FocusScope {
     // Delegated to the shared CommandManager.
     // =================================
 
-    readonly property bool commandBusy:
-        root.commandManager.running
+    readonly property bool commandBusy: root.commandManager.running
 
-    readonly property string commandOutput:
-        root.commandManager.output
+    readonly property string commandOutput: root.commandManager.output
 
-    readonly property string commandError:
-        root.commandManager.error
+    readonly property string commandError: root.commandManager.error
 
     function runCommand() {
         root.commandManager.execute(root.commandText)
@@ -483,10 +395,7 @@ FocusScope {
         const entries = root.filteredApplications
 
         const index =
-            SpotlightSelection.target(
-                root.selectedIndex,
-                entries.length
-            )
+            SpotlightSelection.target(root.selectedIndex, entries.length)
 
         if (index >= 0)
             root.launchApplication(entries[index])
@@ -558,16 +467,11 @@ FocusScope {
 
             radius: root.sharedSurfaceRadius
 
-            color:
-                root.settings.popupColors.common.surfaceContainer
+            color: root.settings.popupColors.common.surfaceContainer
 
-            border.width:
-                root.settings.surfaceOutlineEnabled
-                ? root.settings.surfaceOutlineWidth
-                : 0
+            border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color:
-                root.settings.popupColors.common.outline
+            border.color: root.settings.popupColors.common.outline
         }
 
         anchors.fill: parent
@@ -584,11 +488,9 @@ FocusScope {
 
             anchors.fill: parent
 
-            anchors.margins:
-                root.settings.spotlightPopupPadding
+            anchors.margins: root.settings.spotlightPopupPadding
 
-            spacing:
-                root.settings.spotlightPopupSectionSpacing
+            spacing: root.settings.spotlightPopupSectionSpacing
 
             // =================================
             // SEARCH FIELD
@@ -600,13 +502,11 @@ FocusScope {
 
                 width: parent.width
 
-                height:
-                    root.settings.spotlightPopupSearchHeight
+                height: root.settings.spotlightPopupSearchHeight
 
                 radius: height / 2
 
-                color:
-                    root.settings.popupColors.common.surfaceContainerHigh
+                color: root.settings.popupColors.common.surfaceContainerHigh
 
                 Row {
 
@@ -628,11 +528,9 @@ FocusScope {
 
                         anchors.verticalCenter: parent.verticalCenter
 
-                        source:
-                            root.settings.inputIconSource("search")
+                        source: root.settings.inputIconSource("search")
 
-                        fillMode:
-                            Image.PreserveAspectFit
+                        fillMode: Image.PreserveAspectFit
                     }
 
                     TextInput {
@@ -650,20 +548,15 @@ FocusScope {
 
                         height: parent.height
 
-                        verticalAlignment:
-                            TextInput.AlignVCenter
+                        verticalAlignment: TextInput.AlignVCenter
 
-                        color:
-                            root.settings.popupColors.common.text
+                        color: root.settings.popupColors.common.text
 
-                        selectionColor:
-                            root.settings.popupColors.common.accent
+                        selectionColor: root.settings.popupColors.common.accent
 
-                        selectedTextColor:
-                            root.settings.popupColors.common.textOnAccent
+                        selectedTextColor: root.settings.popupColors.common.textOnAccent
 
-                        font.family:
-                            root.settings.fontFamily
+                        font.family: root.settings.fontFamily
 
                         font.pixelSize: root.settings.spotlightPopupFontSize
 
@@ -683,14 +576,11 @@ FocusScope {
                         }
                         activeFocusOnTab: true
 
-                        Keys.onReturnPressed:
-                            root.submitQuery()
+                        Keys.onReturnPressed: root.submitQuery()
 
-                        Keys.onDownPressed:
-                            root.moveSelection("down")
+                        Keys.onDownPressed: root.moveSelection("down")
 
-                        Keys.onUpPressed:
-                            root.moveSelection("up")
+                        Keys.onUpPressed: root.moveSelection("up")
 
                         // Escape stops a running command first, then closes (R67).
                         Keys.onEscapePressed: {
@@ -703,24 +593,19 @@ FocusScope {
 
                             anchors.fill: parent
 
-                            visible:
-                                searchField.text.length === 0
+                            visible: searchField.text.length === 0
 
-                            text:
-                                "Search, run or calculate"
+                            text: "Search, run or calculate"
 
                             elide: Text.ElideRight
 
-                            color:
-                                root.settings.popupColors.common.secondaryText
+                            color: root.settings.popupColors.common.secondaryText
 
-                            font.family:
-                                root.settings.fontFamily
+                            font.family: root.settings.fontFamily
 
                             font.pixelSize: 12
 
-                            verticalAlignment:
-                                Text.AlignVCenter
+                            verticalAlignment: Text.AlignVCenter
                         }
                     }
 
@@ -737,8 +622,7 @@ FocusScope {
 
                         anchors.verticalCenter: parent.verticalCenter
 
-                        color:
-                            root.settings.popupColors.common.accentContainer
+                        color: root.settings.popupColors.common.accentContainer
 
                         Text {
                             textFormat: Text.PlainText
@@ -748,16 +632,14 @@ FocusScope {
 
                             text: "Run"
 
-                            color:
-                                root.settings.popupColors.common.textOnAccentContainer
+                            color: root.settings.popupColors.common.textOnAccentContainer
 
                             font.pixelSize: 11
                             font.weight: Font.Medium
                         }
 
                         TapHandler {
-                            onTapped:
-                                root.runCommand()
+                            onTapped: root.runCommand()
                         }
                     }
 
@@ -770,10 +652,7 @@ FocusScope {
 
                         anchors.verticalCenter: parent.verticalCenter
 
-                        color:
-                            closeHover.hovered
-                            ? root.settings.popupColors.common.hover
-                            : "transparent"
+                        color: closeHover.hovered ? root.settings.popupColors.common.hover : "transparent"
 
                         AdaptiveIcon {
                             settings: root.settings
@@ -791,8 +670,7 @@ FocusScope {
                         }
 
                         TapHandler {
-                            onTapped:
-                                root.closeRequested()
+                            onTapped: root.closeRequested()
                         }
                     }
                 }
@@ -814,8 +692,7 @@ FocusScope {
 
                 orientation: ListView.Horizontal
 
-                spacing:
-                    root.settings.spotlightPopupCategorySpacing
+                spacing: root.settings.spotlightPopupCategorySpacing
 
                 clip: true
 
@@ -836,8 +713,7 @@ FocusScope {
 
                         width: chipLabel.implicitWidth + 24
 
-                        height:
-                            root.settings.spotlightPopupCategoryHeight
+                        height: root.settings.spotlightPopupCategoryHeight
 
                         radius: height / 2
 
@@ -873,8 +749,7 @@ FocusScope {
                         }
 
                         TapHandler {
-                            onTapped:
-                                root.selectedCategory = modelData
+                            onTapped: root.selectedCategory = modelData
                         }
                     }
 
@@ -890,18 +765,11 @@ FocusScope {
 
                 height: 42
 
-                radius: root.settings.nestedRadius(
-    root.sharedSurfaceRadius,
-    root.settings.spotlightPopupPadding
-)
+                radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
 
-                visible:
-                    !root.commandMode
-                    && root.query.trim().length > 0
-                    && root.calculationResult.valid
+                visible: !root.commandMode && root.query.trim().length > 0 && root.calculationResult.valid
 
-                color:
-                    root.settings.popupColors.common.accentContainer
+                color: root.settings.popupColors.common.accentContainer
 
                 Row {
 
@@ -918,8 +786,7 @@ FocusScope {
 
                         text: "Calculator"
 
-                        color:
-                            root.settings.popupColors.common.textOnAccentContainer
+                        color: root.settings.popupColors.common.textOnAccentContainer
 
                         font.pixelSize: 11
 
@@ -935,11 +802,9 @@ FocusScope {
                         textFormat: Text.PlainText
                         font.family: root.settings.fontFamily
 
-                        text:
-                            String(root.calculationResult.value)
+                        text: String(root.calculationResult.value)
 
-                        color:
-                            root.settings.popupColors.common.textOnAccentContainer
+                        color: root.settings.popupColors.common.textOnAccentContainer
 
                         font.pixelSize: 15
                         font.weight: Font.Medium
@@ -963,13 +828,9 @@ FocusScope {
 
                 visible: root.commandMode
 
-                radius: root.settings.nestedRadius(
-    root.sharedSurfaceRadius,
-    root.settings.spotlightPopupPadding
-)
+                radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
 
-                color:
-                    root.settings.popupColors.common.surfaceContainerHigh
+                color: root.settings.popupColors.common.surfaceContainerHigh
 
                 Column {
 
@@ -992,8 +853,7 @@ FocusScope {
                                     ? "Command output"
                                     : "Press Enter or Run to execute"
 
-                        color:
-                            root.settings.popupColors.common.secondaryText
+                        color: root.settings.popupColors.common.secondaryText
 
                         font.pixelSize: 11
                     }
@@ -1003,13 +863,9 @@ FocusScope {
 
                         width: parent.width
 
-                        text:
-                            root.commandError.length > 0
-                            ? root.commandError
-                            : root.commandOutput
+                        text: root.commandError.length > 0 ? root.commandError : root.commandOutput
 
-                        color:
-                            root.settings.popupColors.common.text
+                        color: root.settings.popupColors.common.text
 
                         font.family: "monospace"
                         font.pixelSize: 11
@@ -1043,9 +899,7 @@ FocusScope {
                     - root.settings.spotlightPopupSectionSpacing * 4
                 )
 
-                visible:
-                    !root.commandMode
-                    && root.filteredApplications.length > 0
+                visible: !root.commandMode && root.filteredApplications.length > 0
 
                 clip: true
 
@@ -1062,18 +916,13 @@ FocusScope {
                     required property var modelData
                     required property int index
 
-                    readonly property bool selected:
-                        index === root.selectedIndex
+                    readonly property bool selected: index === root.selectedIndex
 
                     width: resultsList.width
 
-                    height:
-                        root.settings.spotlightPopupResultHeight
+                    height: root.settings.spotlightPopupResultHeight
 
-                    radius: root.settings.nestedRadius(
-    root.sharedSurfaceRadius,
-    root.settings.spotlightPopupPadding
-)
+                    radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
 
                     color:
                         resultMouse.containsMouse || selected
@@ -1096,22 +945,16 @@ FocusScope {
 
                             anchors.verticalCenter: parent.verticalCenter
 
-                            source:
-                                root.settings.appIconUrl(
-                                    modelData.icon,
-                                    "application-x-executable"
-                                )
+                            source: root.settings.appIconUrl(modelData.icon, "application-x-executable")
 
-                            fillMode:
-                                Image.PreserveAspectFit
+                            fillMode: Image.PreserveAspectFit
 
                             asynchronous: true
                         }
 
                         Column {
 
-                            width:
-                                parent.width - 48
+                            width: parent.width - 48
 
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -1123,11 +966,9 @@ FocusScope {
 
                                 width: parent.width
 
-                                text:
-                                    modelData.name
+                                text: modelData.name
 
-                                color:
-                                    root.settings.popupColors.common.text
+                                color: root.settings.popupColors.common.text
 
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
@@ -1142,13 +983,9 @@ FocusScope {
 
                                 width: parent.width
 
-                                text:
-                                    modelData.genericName
-                                    || modelData.comment
-                                    || ""
+                                text: modelData.genericName || modelData.comment || ""
 
-                                color:
-                                    root.settings.popupColors.common.secondaryText
+                                color: root.settings.popupColors.common.secondaryText
 
                                 font.pixelSize: 11
 
@@ -1167,8 +1004,7 @@ FocusScope {
                         hoverEnabled: true
 
 
-                        onClicked:
-                            root.launchApplication(modelData)
+                        onClicked: root.launchApplication(modelData)
                     }
                 }
             }
@@ -1179,10 +1015,7 @@ FocusScope {
                 width: parent.width
                 height: resultsList.height
 
-                visible:
-                    !root.commandMode
-                    && root.filteredApplications.length === 0
-                    && !root.calculationResult.valid
+                visible: !root.commandMode && root.filteredApplications.length === 0 && !root.calculationResult.valid
 
                 // A coloured card (R56) with the three ways to use Spotlight.
                 PopupHero {

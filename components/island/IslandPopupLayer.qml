@@ -13,8 +13,7 @@ Item {
 
     readonly property var settings: controller.settings
 
-    readonly property bool wifiPasswordDialogOpen:
-        controlCentreContent.wifiPasswordDialogOpen
+    readonly property bool wifiPasswordDialogOpen: controlCentreContent.wifiPasswordDialogOpen
 
     // The Calendar popup's reminder form is open (it takes the keyboard).
     readonly property bool calendarEditorOpen: calendarContent.editing
@@ -23,15 +22,12 @@ Item {
         calendarContent.closeEditor()
     }
 
-    readonly property real controlCentreContentTargetHeight:
-        controlCentreContent.targetHeight
+    readonly property real controlCentreContentTargetHeight: controlCentreContent.targetHeight
 
     // The notification centre is as tall as its list (up to a maximum).
-    readonly property real notificationsContentHeight:
-        notificationsContent.implicitHeight
+    readonly property real notificationsContentHeight: notificationsContent.implicitHeight
 
-    readonly property real notificationsMaximumHeight:
-        notificationsContent.maximumHeight
+    readonly property real notificationsMaximumHeight: notificationsContent.maximumHeight
 
     function requestSpotlightFocus() {
         if (

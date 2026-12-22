@@ -9,8 +9,7 @@ Item {
 
     anchors.fill: parent
 
-    visible:
-        controller.selectedTab === "clipboard"
+    visible: controller.selectedTab === "clipboard"
 
     // =================================
     // PUBLIC SEARCH FOCUS
@@ -98,8 +97,7 @@ Item {
                 }
 
                 TapHandler {
-                    onTapped:
-                        controller.inputManager.clearClipboardHistory()
+                    onTapped: controller.inputManager.clearClipboardHistory()
                 }
             }
         }
@@ -186,8 +184,7 @@ Item {
 
                             verticalAlignment: Text.AlignVCenter
 
-                            visible:
-                                clipboardSearchInput.text.length === 0
+                            visible: clipboardSearchInput.text.length === 0
                         }
                     }
                 }
@@ -238,10 +235,7 @@ Item {
                                 height: 34
 
                                 // Concentric with its row (10 px in from the row edge).
-                                radius: controller.settings.rowRadius(
-                                    clipboardItem.radius,
-                                    10
-                                )
+                                radius: controller.settings.rowRadius(clipboardItem.radius, 10)
 
                                 color: controller.settings.popupColors.input.hover
 
@@ -363,15 +357,11 @@ Item {
                                             clipboardItem,
                                             eventPoint.position.x,
                                             eventPoint.position.y))) {
-                                    controller.inputManager.deleteClipboardItem(
-                                        clipboardItem.modelData.id
-                                    )
+                                    controller.inputManager.deleteClipboardItem(clipboardItem.modelData.id)
                                     return
                                 }
 
-                                controller.inputManager.restoreClipboardItem(
-                                    clipboardItem.modelData
-                                )
+                                controller.inputManager.restoreClipboardItem(clipboardItem.modelData)
                             }
                         }
                     }

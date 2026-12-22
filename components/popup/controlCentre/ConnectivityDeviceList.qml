@@ -14,23 +14,15 @@ Item {
     // LIST CONFIGURATION
     // =================================
 
-    readonly property int entryCount:
-        root.entries ? root.entries.length : 0
+    readonly property int entryCount: root.entries ? root.entries.length : 0
 
-    readonly property int rowHeight:
-        root.settings.controlCentreDeviceRowHeight
+    readonly property int rowHeight: root.settings.controlCentreDeviceRowHeight
 
-    readonly property int rowSpacing:
-        root.settings.controlCentreDeviceRowSpacing
+    readonly property int rowSpacing: root.settings.controlCentreDeviceRowSpacing
 
-    readonly property int visibleRowCount:
-        Math.max(
-            1,
-            root.settings.controlCentreDeviceVisibleCount
-        )
+    readonly property int visibleRowCount: Math.max(1, root.settings.controlCentreDeviceVisibleCount)
 
-    readonly property real emptyStateHeight:
-        root.settings.controlCentreDeviceEmptyStateHeight
+    readonly property real emptyStateHeight: root.settings.controlCentreDeviceEmptyStateHeight
 
     // =================================
     // CONTENT GEOMETRY
@@ -44,16 +36,9 @@ Item {
         root.visibleRowCount * root.rowHeight
         + Math.max(0, root.visibleRowCount - 1) * root.rowSpacing
 
-    readonly property real contentExtent:
-        root.entryCount > 0
-        ? root.rowsContentHeight
-        : root.emptyStateHeight
+    readonly property real contentExtent: root.entryCount > 0 ? root.rowsContentHeight : root.emptyStateHeight
 
-    implicitHeight:
-        Math.min(
-            root.contentExtent,
-            root.maximumViewportHeight
-        )
+    implicitHeight: Math.min(root.contentExtent, root.maximumViewportHeight)
 
     height: implicitHeight
 
@@ -73,10 +58,7 @@ Item {
 
         contentWidth: width
 
-        contentHeight:
-            root.entryCount > 0
-            ? listColumn.implicitHeight
-            : root.emptyStateHeight
+        contentHeight: root.entryCount > 0 ? listColumn.implicitHeight : root.emptyStateHeight
 
         boundsBehavior: Flickable.StopAtBounds
 
@@ -111,24 +93,17 @@ Item {
 
         visible: root.entryCount === 0
 
-        text:
-            root.isWifi
-            ? "No networks found. Try scanning."
-            : "No Bluetooth devices found."
+        text: root.isWifi ? "No networks found. Try scanning." : "No Bluetooth devices found."
 
-        color:
-            root.settings.popupColors.controlCentre.secondaryText
+        color: root.settings.popupColors.controlCentre.secondaryText
 
-        font.family:
-            root.settings.fontFamily
+        font.family: root.settings.fontFamily
 
         font.pixelSize: 11
 
-        horizontalAlignment:
-            Text.AlignHCenter
+        horizontalAlignment: Text.AlignHCenter
 
-        verticalAlignment:
-            Text.AlignVCenter
+        verticalAlignment: Text.AlignVCenter
     }
 
     // =================================

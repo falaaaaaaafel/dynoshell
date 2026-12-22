@@ -11,18 +11,15 @@ Rectangle {
 
     signal toggled(bool checked)
 
-    width:
-        root.settings.controlCentreRadioToggleWidth
+    width: root.settings.controlCentreRadioToggleWidth
 
-    height:
-        root.settings.controlCentreRadioToggleHeight
+    height: root.settings.controlCentreRadioToggleHeight
 
     z: 3
     visible: true
     opacity: 1
 
-    radius:
-        root.settings.capsuleRadius(width, height)
+    radius: root.settings.capsuleRadius(width, height)
 
     // ON: accent surface.
     // OFF: elevated surface, distinguishable from OLED background.
@@ -31,8 +28,7 @@ Rectangle {
         ? root.settings.popupColors.controlCentre.accent
         : root.settings.popupColors.controlCentre.elevated
 
-    border.width:
-        root.settings.controlCentreRadioToggleBorderWidth
+    border.width: root.settings.controlCentreRadioToggleBorderWidth
 
     border.color:
         root.checked
@@ -42,9 +38,7 @@ Rectangle {
     antialiasing: true
 
     Behavior on color {
-        enabled:
-            root.settings.motion.global.motionEnabled
-            && root.settings.motion.controlCentre.enabled
+        enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
         IslandColorAnimation {
             settings: root.settings
@@ -60,8 +54,7 @@ Rectangle {
 
         z: 1
 
-        width:
-            root.settings.controlCentreRadioToggleThumbSize
+        width: root.settings.controlCentreRadioToggleThumbSize
 
         height: width
 
@@ -74,8 +67,7 @@ Rectangle {
                 - root.settings.controlCentreRadioToggleInset
             : root.settings.controlCentreRadioToggleInset
 
-        radius:
-            root.settings.capsuleRadius(width, height)
+        radius: root.settings.capsuleRadius(width, height)
 
         color:
             root.checked
@@ -85,9 +77,7 @@ Rectangle {
         antialiasing: true
 
         Behavior on x {
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.controlCentre.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
             IslandTransitionAnimation {
                 settings: root.settings
@@ -96,9 +86,7 @@ Rectangle {
         }
 
         Behavior on color {
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.controlCentre.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
             IslandColorAnimation {
                 settings: root.settings
@@ -112,17 +100,13 @@ Rectangle {
     // =================================
 
     HoverHandler {
-        cursorShape:
-            root.available
-            ? Qt.PointingHandCursor
-            : Qt.ArrowCursor
+        cursorShape: root.available ? Qt.PointingHandCursor : Qt.ArrowCursor
     }
 
     TapHandler {
         enabled: root.available
 
 
-        onTapped:
-            root.toggled(!root.checked)
+        onTapped: root.toggled(!root.checked)
     }
 }

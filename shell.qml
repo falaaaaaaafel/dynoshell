@@ -83,11 +83,7 @@ PanelWindow {
 
         wanted:
             !panel.settingsWindowOpen
-            && (
-                panel.activePopup !== ""
-                || island.wifiPasswordDialogOpen
-                || island.trayMenuOpen
-            )
+            && (panel.activePopup !== "" || island.wifiPasswordDialogOpen || island.trayMenuOpen)
 
         onDismissed: {
             island.closeTrayMenu()
@@ -113,10 +109,7 @@ PanelWindow {
         Region {
             id: surfaceMaskRegion
 
-            item:
-                island.popupSurfaceInputActive
-                ? island.surfaceInputRegion
-                : null
+            item: island.popupSurfaceInputActive ? island.surfaceInputRegion : null
 
             intersection: Intersection.Combine
         }
@@ -128,10 +121,7 @@ PanelWindow {
         Region {
             id: idleHoverMaskRegion
 
-            item:
-                !island.moduleOpen
-                ? island.idleHoverInputRegion
-                : null
+            item: !island.moduleOpen ? island.idleHoverInputRegion : null
 
             intersection: Intersection.Combine
         }
@@ -143,10 +133,7 @@ PanelWindow {
         Region {
             id: moduleHoverMaskRegion
 
-            item:
-                island.moduleOpen
-                ? island.moduleHoverInputRegion
-                : null
+            item: island.moduleOpen ? island.moduleHoverInputRegion : null
 
             intersection: Intersection.Combine
         }
@@ -263,10 +250,7 @@ PanelWindow {
             const id = IpcRoutes.resolvePopup(popup)
 
             if (id === "") {
-                console.warn(
-                    "[Ipc] Unknown popup:", popup,
-                    "- expected one of:", IpcRoutes.names().join(", ")
-                )
+                console.warn("[Ipc] Unknown popup:", popup, "- expected one of:", IpcRoutes.names().join(", "))
                 return
             }
 
@@ -414,11 +398,9 @@ PanelWindow {
 
         atomicWrites: true
 
-        onAdapterUpdated:
-            preferencesSaveTimer.restart()
+        onAdapterUpdated: preferencesSaveTimer.restart()
 
-        onLoaded:
-            configBackend.normalizeLoaded()
+        onLoaded: configBackend.normalizeLoaded()
 
         // First run: write the defaults so the file exists. Any other
         // failure leaves the file alone (copied to .bak, saving disabled).
@@ -432,11 +414,7 @@ PanelWindow {
         }
 
         onSaveFailed: error => {
-            console.warn(
-                "[Settings]",
-                "Unable to save preferences:",
-                error
-            )
+            console.warn("[Settings]", "Unable to save preferences:", error)
         }
 
         JsonAdapter {
@@ -627,9 +605,7 @@ PanelWindow {
         configDirectory: panel.configDirectory
 
         shellQmlPath: Quickshell.shellPath("shell.qml")
-        configHome:
-            Quickshell.env("XDG_CONFIG_HOME")
-            || (Quickshell.env("HOME") + "/.config")
+        configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
 
         // Only once the config directory exists (see configPrepare).
         ready: preferencesFile.path !== ""
@@ -772,11 +748,7 @@ PanelWindow {
     Process {
         id: settingsBackup
 
-        command: [
-            "sh", "-c",
-            "[ -f \"$1\" ] && cp -p \"$1\" \"$1.bak\"; exit 0",
-            "sh", preferencesFile.path
-        ]
+        command: ["sh", "-c", "[ -f \"$1\" ] && cp -p \"$1\" \"$1.bak\"; exit 0", "sh", preferencesFile.path]
     }
 
     // Release label shown in Settings > About; the VERSION file is the single
@@ -896,23 +868,17 @@ PanelWindow {
         onWorkspaceRequested: workspaceId => workspaceBackend.activate(workspaceId)
 
         // Connect Calendar state.
-        calendarPopupOpen:
-            panel.activePopup === "calendar-clock"
+        calendarPopupOpen: panel.activePopup === "calendar-clock"
 
-        weatherPopupOpen:
-            panel.activePopup === "weather"
+        weatherPopupOpen: panel.activePopup === "weather"
 
-        powerPopupOpen:
-            panel.activePopup === "power-management"
+        powerPopupOpen: panel.activePopup === "power-management"
 
-        inputPopupOpen:
-            panel.activePopup === "input-keyboard"
+        inputPopupOpen: panel.activePopup === "input-keyboard"
 
-        controlCentrePopupOpen:
-            panel.activePopup === "control-centre"
+        controlCentrePopupOpen: panel.activePopup === "control-centre"
 
-        notificationsPopupOpen:
-            panel.activePopup === "notifications"
+        notificationsPopupOpen: panel.activePopup === "notifications"
 
         anchors.horizontalCenter: parent.horizontalCenter
 
@@ -984,10 +950,7 @@ PanelWindow {
                 return
             }
 
-            console.warn(
-                "[Shell] Unknown module requested:",
-                requestedId
-            )
+            console.warn("[Shell] Unknown module requested:", requestedId)
         }
     }
 
@@ -1023,24 +986,19 @@ PanelWindow {
 
         visible: true
 
-        implicitHeight:
-            appSettings.idleReservedTopHeight
+        implicitHeight: appSettings.idleReservedTopHeight
 
-        exclusiveZone:
-            appSettings.idleReservedTopHeight
+        exclusiveZone: appSettings.idleReservedTopHeight
 
-        exclusionMode:
-            ExclusionMode.Normal
+        exclusionMode: ExclusionMode.Normal
 
         color: "transparent"
 
         surfaceFormat.opaque: false
 
-        WlrLayershell.layer:
-            WlrLayer.Top
+        WlrLayershell.layer: WlrLayer.Top
 
-        WlrLayershell.keyboardFocus:
-            WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         // Completely click-through.
         mask: Region {
@@ -1246,8 +1204,7 @@ PanelWindow {
     MediaManager {
         id: mediaBackend
 
-        monitoring:
-            panel.activePopup === "control-centre"
+        monitoring: panel.activePopup === "control-centre"
     }
 
     // =================================
@@ -1265,21 +1222,17 @@ PanelWindow {
             right: true
         }
 
-        visible:
-            panel.settingsWindowOpen
+        visible: panel.settingsWindowOpen
 
         color: "transparent"
 
         surfaceFormat.opaque: false
 
-        exclusionMode:
-            ExclusionMode.Ignore
+        exclusionMode: ExclusionMode.Ignore
 
-        WlrLayershell.layer:
-            WlrLayer.Overlay
+        WlrLayershell.layer: WlrLayer.Overlay
 
-        WlrLayershell.keyboardFocus:
-            WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
         // Escape closes the Settings window.
         Shortcut {
@@ -1323,11 +1276,9 @@ PanelWindow {
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
-            onImportRequested:
-                importReader.running = true
+            onImportRequested: importReader.running = true
 
-            onCloseRequested:
-                panel.settingsWindowOpen = false
+            onCloseRequested: panel.settingsWindowOpen = false
         }
     }
 
@@ -1440,14 +1391,11 @@ PanelWindow {
 
         mutedAppsText: userPreferences.notificationMutedApps
 
-        suppressDaemonBanners:
-            userPreferences.notificationSuppressDaemonBanners
+        suppressDaemonBanners: userPreferences.notificationSuppressDaemonBanners
 
         dndActive: controlCentreManager.quickToggleDndEnabled
 
-        configHome:
-            Quickshell.env("XDG_CONFIG_HOME")
-            || (Quickshell.env("HOME") + "/.config")
+        configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
 
         onMutedAppsEdited: text =>
             userPreferences.notificationMutedApps = text

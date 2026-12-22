@@ -9,23 +9,15 @@ RectangularShadow {
 
     radius: cornerRadius
 
-    blur:
-        shadowSettings.blur
+    blur: shadowSettings.blur
 
-    spread:
-        shadowSettings.spread
+    spread: shadowSettings.spread
 
-    color:
-        shadowSettings.color
+    color: shadowSettings.color
 
-    offset:
-        Qt.vector2d(
-            shadowSettings.offsetX,
-            shadowSettings.offsetY
-        )
+    offset: Qt.vector2d(shadowSettings.offsetX, shadowSettings.offsetY)
 
-    visible:
-        shadowSettings.enabled
+    visible: shadowSettings.enabled
 
     // Animated surfaces should not retain stale cache textures.
     cached: false

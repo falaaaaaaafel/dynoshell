@@ -10,8 +10,7 @@ Item {
     required property var settings
     required property var manager
 
-    property real sharedSurfaceRadius:
-        settings.controlCentreRadius
+    property real sharedSurfaceRadius: settings.controlCentreRadius
 
     height: settings.controlCentreMediaHeight
 
@@ -29,21 +28,18 @@ Item {
     // The card is always dark enough for white: the blurred, darkened artwork
     // when there is one, otherwise the accent's header card (R56), whose
     // tones keep white text at 4.6:1 on every palette.
-    readonly property bool overArtwork:
-        backgroundArtwork.status === Image.Ready
+    readonly property bool overArtwork: backgroundArtwork.status === Image.Ready
 
     readonly property color primaryText: "#FFFFFF"
 
-    readonly property color secondaryText:
-        overArtwork ? "#D8D8D8" : heroBackground.inkSoft
+    readonly property color secondaryText: overArtwork ? "#D8D8D8" : heroBackground.inkSoft
 
     readonly property color controlColor: "#FFFFFF"
 
     // One grid for every part (R42): the same inset on all four sides; the
     // artwork, the text and (compact) the controls share one centre line;
     // the progress bar is as far below the content as the inset.
-    readonly property real contentInset:
-        large ? 14 : settings.controlCentreMediaArtworkInset
+    readonly property real contentInset: large ? 14 : settings.controlCentreMediaArtworkInset
 
     readonly property real progressGap: contentInset
 
@@ -51,23 +47,14 @@ Item {
     readonly property real artworkSize:
         large
         ? 88
-        : Math.max(
-            40,
-            height - contentInset * 2 - progressGap - settings.controlCentreMediaProgressHeight
-        )
+        : Math.max(40, height - contentInset * 2 - progressGap - settings.controlCentreMediaProgressHeight)
 
     // Vertical centre of the artwork row.
     readonly property real rowCentre: contentInset + artworkSize / 2
 
     readonly property real progress:
         manager.mediaLength > 0
-        ? Math.max(
-            0,
-            Math.min(
-                1,
-                manager.mediaPosition / manager.mediaLength
-            )
-        )
+        ? Math.max(0, Math.min(1, manager.mediaPosition / manager.mediaLength))
         : 0
 
     // =================================
@@ -120,10 +107,7 @@ Item {
 
             onStatusChanged: {
                 if (status === Image.Error)
-                    console.warn(
-                        "[Media Card] Background artwork failed:",
-                        source
-                    )
+                    console.warn("[Media Card] Background artwork failed:", source)
             }
         }
 
@@ -195,10 +179,7 @@ Item {
             width: root.artworkSize
             height: root.artworkSize
 
-            radius: root.settings.rowRadius(
-                cardSurface.radius,
-                root.contentInset
-            )
+            radius: root.settings.rowRadius(cardSurface.radius, root.contentInset)
 
             color: root.overArtwork
                 ? root.settings.popupColors.controlCentre.elevated
@@ -219,17 +200,11 @@ Item {
 
                 visible: false
 
-                sourceSize: Qt.size(
-                    root.artworkSize * 2,
-                    root.artworkSize * 2
-                )
+                sourceSize: Qt.size(root.artworkSize * 2, root.artworkSize * 2)
 
                 onStatusChanged: {
                     if (status === Image.Error)
-                        console.warn(
-                            "[Media Card] Album artwork failed:",
-                            source
-                        )
+                        console.warn("[Media Card] Album artwork failed:", source)
                 }
             }
 
@@ -277,8 +252,7 @@ Item {
                 width: root.settings.controlCentreMediaPrimaryIconSize
                 height: width
 
-                source:
-                    root.settings.controlCentreAssetIconSource("music")
+                source: root.settings.controlCentreAssetIconSource("music")
 
                 tintColor: root.controlColor
 
@@ -315,16 +289,13 @@ Item {
                 textFormat: Text.PlainText
                 width: parent.width
 
-                text:
-                    root.manager.mediaTrackTitle
-                    || "Nothing playing"
+                text: root.manager.mediaTrackTitle || "Nothing playing"
 
                 color: root.primaryText
 
                 font.family: root.settings.fontFamily
 
-                font.pixelSize:
-                    root.settings.controlCentreMediaTitleFontSize + (root.large ? 2 : 0)
+                font.pixelSize: root.settings.controlCentreMediaTitleFontSize + (root.large ? 2 : 0)
 
                 font.weight: root.settings.mediumFontWeight
                 font.letterSpacing: root.settings.letterSpacing
@@ -337,16 +308,13 @@ Item {
                 textFormat: Text.PlainText
                 width: parent.width
 
-                text:
-                    root.manager.mediaTrackArtist
-                    || "Play music to get started"
+                text: root.manager.mediaTrackArtist || "Play music to get started"
 
                 color: root.secondaryText
 
                 font.family: root.settings.fontFamily
 
-                font.pixelSize:
-                    root.settings.controlCentreMediaArtistFontSize
+                font.pixelSize: root.settings.controlCentreMediaArtistFontSize
 
                 elide: Text.ElideRight
                 maximumLineCount: 1
@@ -362,8 +330,7 @@ Item {
 
                 font.family: root.settings.fontFamily
 
-                font.pixelSize:
-                    root.settings.controlCentreMediaAlbumFontSize
+                font.pixelSize: root.settings.controlCentreMediaAlbumFontSize
 
                 elide: Text.ElideRight
                 maximumLineCount: 1
@@ -383,18 +350,11 @@ Item {
 
             height: root.settings.controlCentreMediaControlButtonSize
 
-            x:
-                root.large
-                ? Math.round((parent.width - width) / 2)
-                : parent.width - width - root.contentInset
+            x: root.large ? Math.round((parent.width - width) / 2) : parent.width - width - root.contentInset
 
-            y:
-                root.large
-                ? progressTrack.y - root.progressGap - height
-                : Math.round(root.rowCentre - height / 2)
+            y: root.large ? progressTrack.y - root.progressGap - height : Math.round(root.rowCentre - height / 2)
 
-            spacing:
-                root.settings.controlCentreMediaControlSpacing
+            spacing: root.settings.controlCentreMediaControlSpacing
 
             // ---------------------------------
             // PREVIOUS
@@ -404,10 +364,7 @@ Item {
                 width: root.settings.controlCentreMediaControlButtonSize
                 height: root.settings.controlCentreMediaControlButtonSize
 
-                opacity:
-                    root.manager.mediaCanGoPrevious
-                    ? 1.0
-                    : root.settings.controlCentreMediaDisabledOpacity
+                opacity: root.manager.mediaCanGoPrevious ? 1.0 : root.settings.controlCentreMediaDisabledOpacity
 
                 
                     AdaptiveIcon {
@@ -419,8 +376,7 @@ Item {
                         width: root.settings.controlCentreMediaIconSize
                         height: width
 
-                        source:
-                            root.settings.controlCentreAssetIconSource("previous")
+                        source: root.settings.controlCentreAssetIconSource("previous")
 
                         // The same colour as the other media buttons (R53).
                         tintColor: root.controlColor
@@ -443,10 +399,7 @@ Item {
                 width: root.settings.controlCentreMediaControlButtonSize
                 height: root.settings.controlCentreMediaControlButtonSize
 
-                opacity:
-                    root.manager.mediaCanTogglePlaying
-                    ? 1.0
-                    : root.settings.controlCentreMediaDisabledOpacity
+                opacity: root.manager.mediaCanTogglePlaying ? 1.0 : root.settings.controlCentreMediaDisabledOpacity
 
                 
                 AdaptiveIcon {
@@ -458,12 +411,7 @@ Item {
                     width: root.settings.controlCentreMediaPrimaryIconSize
                     height: width
 
-                    source:
-                        root.settings.controlCentreAssetIconSource(
-                            root.manager.mediaIsPlaying
-                            ? "pause"
-                            : "play"
-                        )
+                    source: root.settings.controlCentreAssetIconSource(root.manager.mediaIsPlaying ? "pause" : "play")
 
                     tintColor: root.controlColor
 
@@ -485,10 +433,7 @@ Item {
                 width: root.settings.controlCentreMediaControlButtonSize
                 height: root.settings.controlCentreMediaControlButtonSize
 
-                opacity:
-                    root.manager.mediaCanGoNext
-                    ? 1.0
-                    : root.settings.controlCentreMediaDisabledOpacity
+                opacity: root.manager.mediaCanGoNext ? 1.0 : root.settings.controlCentreMediaDisabledOpacity
 
                 
                 AdaptiveIcon {
@@ -500,8 +445,7 @@ Item {
                     width: root.settings.controlCentreMediaIconSize
                     height: width
 
-                    source:
-                        root.settings.controlCentreAssetIconSource("next")
+                    source: root.settings.controlCentreAssetIconSource("next")
 
                     tintColor: root.controlColor
 

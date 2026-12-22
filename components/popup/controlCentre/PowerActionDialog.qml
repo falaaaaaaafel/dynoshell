@@ -33,14 +33,11 @@ Item {
         return copy[root.action] || copy.fallback
     }
 
-    readonly property string actionTitle:
-        actionCopy.title
+    readonly property string actionTitle: actionCopy.title
 
-    readonly property string actionMessage:
-        actionCopy.message
+    readonly property string actionMessage: actionCopy.message
 
-    readonly property string confirmLabel:
-        actionCopy.confirm
+    readonly property string confirmLabel: actionCopy.confirm
 
     readonly property color confirmColor: {
         switch (action) {
@@ -76,17 +73,12 @@ Item {
 
         z: 0
 
-        color:
-            root.settings.popupColors.common.scrim
+        color: root.settings.popupColors.common.scrim
 
-        opacity:
-            root.open
-            ? root.settings.controlCentrePowerDialogBackdropOpacity
-            : 0
+        opacity: root.open ? root.settings.controlCentrePowerDialogBackdropOpacity : 0
 
         Behavior on opacity {
-            enabled:
-                root.settings.motion.global.motionEnabled
+            enabled: root.settings.motion.global.motionEnabled
 
             IslandTransitionAnimation {
                 id: backdropFade
@@ -99,8 +91,7 @@ Item {
         TapHandler {
             enabled: !root.busy
 
-            onTapped:
-                root.cancelRequested()
+            onTapped: root.cancelRequested()
         }
     }
 
@@ -117,8 +108,7 @@ Item {
         active: root.open
         profile: "dialog"
 
-        externalTransitionRunning:
-            backdropFade.running
+        externalTransitionRunning: backdropFade.running
 
         onTransitionFinished: function(isActive) {
             if (!isActive && root.closing)
@@ -129,11 +119,7 @@ Item {
 
             width: Math.min(
                 root.settings.controlCentrePowerDialogMaxWidth,
-                Math.max(
-                    0,
-                    parent.width
-                    - root.settings.controlCentrePowerDialogInset * 2
-                )
+                Math.max(0, parent.width - root.settings.controlCentrePowerDialogInset * 2)
             )
 
             height: dialogContent.implicitHeight + root.settings.controlCentrePowerDialogContentInset * 2
@@ -149,16 +135,11 @@ Item {
                     height
                 )
 
-            color:
-                root.settings.popupColors.controlCentre.elevated
+            color: root.settings.popupColors.controlCentre.elevated
 
-            border.width:
-                root.settings.surfaceOutlineEnabled
-                ? root.settings.surfaceOutlineWidth
-                : 0
+            border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color:
-                root.settings.popupColors.controlCentre.outline
+            border.color: root.settings.popupColors.controlCentre.outline
 
             // =================================
             // CONTENT
@@ -170,12 +151,9 @@ Item {
                 x: root.settings.controlCentrePowerDialogContentInset
                 y: root.settings.controlCentrePowerDialogContentInset
 
-                width:
-                    parent.width
-                    - root.settings.controlCentrePowerDialogContentInset * 2
+                width: parent.width - root.settings.controlCentrePowerDialogContentInset * 2
 
-                spacing:
-                    root.settings.controlCentrePowerDialogSpacing
+                spacing: root.settings.controlCentrePowerDialogSpacing
 
                 Text {
                     textFormat: Text.PlainText
@@ -183,13 +161,11 @@ Item {
 
                     text: root.actionTitle
 
-                    color:
-                        root.settings.popupColors.controlCentre.text
+                    color: root.settings.popupColors.controlCentre.text
 
                     font.family: root.settings.fontFamily
 
-                    font.pixelSize:
-                        root.settings.controlCentrePowerDialogTitleFontSize
+                    font.pixelSize: root.settings.controlCentrePowerDialogTitleFontSize
 
                     font.weight: Font.Medium
                 }
@@ -200,13 +176,11 @@ Item {
 
                     text: root.actionMessage
 
-                    color:
-                        root.settings.popupColors.controlCentre.secondaryText
+                    color: root.settings.popupColors.controlCentre.secondaryText
 
                     font.family: root.settings.fontFamily
 
-                    font.pixelSize:
-                        root.settings.controlCentrePowerDialogFontSize
+                    font.pixelSize: root.settings.controlCentrePowerDialogFontSize
 
                     wrapMode: Text.WordWrap
                 }
@@ -219,13 +193,11 @@ Item {
 
                     text: root.errorText
 
-                    color:
-                        root.settings.popupColors.common.error
+                    color: root.settings.popupColors.common.error
 
                     font.family: root.settings.fontFamily
 
-                    font.pixelSize:
-                        root.settings.controlCentrePowerDialogFontSize
+                    font.pixelSize: root.settings.controlCentrePowerDialogFontSize
 
                     wrapMode: Text.WordWrap
                 }
@@ -237,20 +209,12 @@ Item {
                 Row {
                     width: parent.width
 
-                    height:
-                        root.settings.controlCentrePowerDialogButtonHeight
+                    height: root.settings.controlCentrePowerDialogButtonHeight
 
-                    spacing:
-                        root.settings.controlCentrePowerDialogSpacing
+                    spacing: root.settings.controlCentrePowerDialogSpacing
 
                     Item {
-                        width: Math.max(
-                            0,
-                            parent.width
-                                - cancelButton.width
-                                - confirmButton.width
-                                - parent.spacing * 2
-                        )
+                        width: Math.max(0, parent.width - cancelButton.width - confirmButton.width - parent.spacing * 2)
 
                         height: 1
                     }
@@ -258,16 +222,13 @@ Item {
                     Rectangle {
                         id: cancelButton
 
-                        width:
-                            root.settings.controlCentrePowerDialogButtonWidth
+                        width: root.settings.controlCentrePowerDialogButtonWidth
 
                         height: parent.height
 
-                        radius:
-                            root.settings.capsuleRadius(width, height)
+                        radius: root.settings.capsuleRadius(width, height)
 
-                        color:
-                            root.settings.popupColors.controlCentre.card
+                        color: root.settings.popupColors.controlCentre.card
 
                         Text {
                             textFormat: Text.PlainText
@@ -275,57 +236,42 @@ Item {
 
                             text: "Cancel"
 
-                            color:
-                                root.settings.popupColors.controlCentre.text
+                            color: root.settings.popupColors.controlCentre.text
 
                             font.family: root.settings.fontFamily
 
-                            font.pixelSize:
-                                root.settings.controlCentrePowerDialogFontSize
+                            font.pixelSize: root.settings.controlCentrePowerDialogFontSize
                         }
 
                         TapHandler {
                             enabled: !root.busy
 
-                            onTapped:
-                                root.cancelRequested()
+                            onTapped: root.cancelRequested()
                         }
                     }
 
                     Rectangle {
                         id: confirmButton
 
-                        width:
-                            root.settings.controlCentrePowerDialogButtonWidth
+                        width: root.settings.controlCentrePowerDialogButtonWidth
 
                         height: parent.height
 
-                        radius:
-                            root.settings.capsuleRadius(width, height)
+                        radius: root.settings.capsuleRadius(width, height)
 
-                        color:
-                            root.busy
-                            ? root.settings.popupColors.controlCentre.card
-                            : root.confirmColor
+                        color: root.busy ? root.settings.popupColors.controlCentre.card : root.confirmColor
 
                         Text {
                             textFormat: Text.PlainText
                             anchors.centerIn: parent
 
-                            text:
-                                root.busy
-                                ? "Working..."
-                                : root.confirmLabel
+                            text: root.busy ? "Working..." : root.confirmLabel
 
-                            color:
-                                root.busy
-                                ? root.settings.popupColors.controlCentre.text
-                                : root.confirmForeground
+                            color: root.busy ? root.settings.popupColors.controlCentre.text : root.confirmForeground
 
                             font.family: root.settings.fontFamily
 
-                            font.pixelSize:
-                                root.settings.controlCentrePowerDialogFontSize
+                            font.pixelSize: root.settings.controlCentrePowerDialogFontSize
 
                             font.weight: Font.Medium
                         }
@@ -333,8 +279,7 @@ Item {
                         TapHandler {
                             enabled: !root.busy
 
-                            onTapped:
-                                root.confirmRequested()
+                            onTapped: root.confirmRequested()
                         }
                     }
                 }

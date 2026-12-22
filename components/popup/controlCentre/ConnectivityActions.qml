@@ -9,20 +9,11 @@ Item {
     required property var manager
     required property bool isWifi
 
-    readonly property bool available:
-        isWifi
-        ? manager.wifiAvailable
-        : manager.bluetoothAvailable
+    readonly property bool available: isWifi ? manager.wifiAvailable : manager.bluetoothAvailable
 
-    readonly property bool radioEnabled:
-        isWifi
-        ? manager.wifiEnabled
-        : manager.bluetoothEnabled
+    readonly property bool radioEnabled: isWifi ? manager.wifiEnabled : manager.bluetoothEnabled
 
-    readonly property bool scanning:
-        isWifi
-        ? manager.wifiScanning
-        : manager.bluetoothScanning
+    readonly property bool scanning: isWifi ? manager.wifiScanning : manager.bluetoothScanning
 
     function toggleScan() {
         if (!available || !radioEnabled)
@@ -72,15 +63,11 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
 
-        width:
-            root.settings.controlCentreScanButtonSize
+        width: root.settings.controlCentreScanButtonSize
 
         height: parent.height
 
-        opacity:
-            root.available && root.radioEnabled
-            ? 1
-            : root.settings.controlCentreUnavailableOpacity
+        opacity: root.available && root.radioEnabled ? 1 : root.settings.controlCentreUnavailableOpacity
 
         AdaptiveIcon {
             id: scanIcon
@@ -89,15 +76,11 @@ Item {
 
             anchors.centerIn: parent
 
-            width:
-                root.settings.controlCentreScanIconSize
+            width: root.settings.controlCentreScanIconSize
 
             height: width
 
-            source:
-                root.settings.controlCentreAssetIconSource(
-                    root.scanning ? "spinner" : "scan"
-                )
+            source: root.settings.controlCentreAssetIconSource(root.scanning ? "spinner" : "scan")
 
             tintColor:
                 root.scanning
@@ -112,8 +95,7 @@ Item {
             from: 0
             to: 360
 
-            duration:
-                root.settings.motion.controlCentre.scanRotationDuration
+            duration: root.settings.motion.controlCentre.scanRotationDuration
 
             loops: Animation.Infinite
 
@@ -122,24 +104,18 @@ Item {
                 && root.settings.motion.global.motionEnabled
                 && root.settings.motion.controlCentre.enabled
 
-            onStopped:
-                scanIcon.rotation = 0
+            onStopped: scanIcon.rotation = 0
         }
 
         HoverHandler {
-            cursorShape:
-                root.available && root.radioEnabled
-                ? Qt.PointingHandCursor
-                : Qt.ArrowCursor
+            cursorShape: root.available && root.radioEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         }
 
         TapHandler {
-            enabled:
-                root.available && root.radioEnabled
+            enabled: root.available && root.radioEnabled
 
 
-            onTapped:
-                root.toggleScan()
+            onTapped: root.toggleScan()
         }
     }
 }

@@ -9,8 +9,7 @@ Item {
     required property var settings
     required property var manager
 
-    property real sharedSurfaceRadius:
-        settings.controlCentreRadius
+    property real sharedSurfaceRadius: settings.controlCentreRadius
 
     height: settings.controlCentreLevelsHeight
 
@@ -132,13 +131,10 @@ Item {
             property real dragRatio: 0
             property real settledRatio: Math.max(0, Math.min(1, row.level / 100))
 
-            readonly property real ratio:
-                drag.pressed ? dragRatio : settledRatio
+            readonly property real ratio: drag.pressed ? dragRatio : settledRatio
 
             Behavior on settledRatio {
-                enabled:
-                    !drag.pressed
-                    && root.settings.motion.global.motionEnabled
+                enabled: !drag.pressed && root.settings.motion.global.motionEnabled
 
                 NumberAnimation {
                     duration: 140
@@ -183,13 +179,7 @@ Item {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
 
-                x: Math.max(
-                    0,
-                    Math.min(
-                        parent.width - width,
-                        parent.width * track.ratio - width / 2
-                    )
-                )
+                x: Math.max(0, Math.min(parent.width - width, parent.width * track.ratio - width / 2))
 
                 width: track.thumbSize
                 height: track.thumbSize
@@ -241,10 +231,7 @@ Item {
                         return
 
                     const direction = wheel.angleDelta.y > 0 ? 1 : -1
-                    const percent = Math.max(
-                        row.minimum,
-                        Math.min(100, row.level + direction * 2)
-                    )
+                    const percent = Math.max(row.minimum, Math.min(100, row.level + direction * 2))
 
                     row.levelRequested(percent)
                 }

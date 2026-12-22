@@ -363,8 +363,7 @@ Column {
             icon: "island"
             description: "Use the same width as the active Pill Module."
 
-            value:
-                root.preferences.spotlightPopupMatchModuleWidth
+            value: root.preferences.spotlightPopupMatchModuleWidth
 
             onValueEdited: value =>
                 root.preferences.spotlightPopupMatchModuleWidth = value
@@ -373,11 +372,9 @@ Column {
         SettingsSlider {
             settings: root.settings
 
-            enabled:
-                !root.preferences.spotlightPopupMatchModuleWidth
+            enabled: !root.preferences.spotlightPopupMatchModuleWidth
 
-            opacity:
-                enabled ? 1.0 : 0.45
+            opacity: enabled ? 1.0 : 0.45
 
             title: "Spotlight width"
             icon: "search"

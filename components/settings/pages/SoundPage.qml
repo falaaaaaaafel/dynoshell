@@ -27,17 +27,12 @@ Column {
     property string currentTab: "output"
 
     readonly property bool hasService: root.levelsService !== null
-    readonly property bool volumeUsable:
-        root.hasService && root.levelsService.volumeAvailable === true
+    readonly property bool volumeUsable: root.hasService && root.levelsService.volumeAvailable === true
     readonly property bool hasAudio: root.audioService !== null
-    readonly property bool audioUsable:
-        root.hasAudio && root.audioService.available === true
-    readonly property var currentInput:
-        root.audioUsable ? root.audioService.currentInput : null
-    readonly property var currentOutput:
-        root.audioUsable ? root.audioService.currentOutput : null
-    readonly property var diagnosis:
-        root.hasAudio && root.audioService.loaded ? root.audioService.diagnosis : null
+    readonly property bool audioUsable: root.hasAudio && root.audioService.available === true
+    readonly property var currentInput: root.audioUsable ? root.audioService.currentInput : null
+    readonly property var currentOutput: root.audioUsable ? root.audioService.currentOutput : null
+    readonly property var diagnosis: root.hasAudio && root.audioService.loaded ? root.audioService.diagnosis : null
     // A balanced output keeps its balance only when the volume goes through
     // pactl with both levels; otherwise the Control Centre's path is used.
     readonly property bool balanced:

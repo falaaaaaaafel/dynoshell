@@ -125,10 +125,8 @@ Column {
 
                     required property var modelData
 
-                    readonly property real units:
-                        keyRow.modelData.reduce((sum, k) => sum + k[2], 0)
-                    readonly property real unit:
-                        (keys.width - (keyRow.modelData.length - 1) * 5) / keyRow.units
+                    readonly property real units: keyRow.modelData.reduce((sum, k) => sum + k[2], 0)
+                    readonly property real unit: (keys.width - (keyRow.modelData.length - 1) * 5) / keyRow.units
 
                     spacing: 5
 

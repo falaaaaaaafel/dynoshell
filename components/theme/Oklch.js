@@ -322,9 +322,7 @@ function hero(accent) {
 // freezes, green when mild, orange when warm, red when hot), interpolated
 // linearly between stops, at the family lightness of the mode so every
 // temperature reads equally bright.
-var HEAT_STOPS = [
-    [-10, 265], [0, 240], [10, 200], [18, 150], [24, 95], [30, 55], [38, 25]
-]
+var HEAT_STOPS = [[-10, 265], [0, 240], [10, 200], [18, 150], [24, 95], [30, 55], [38, 25]]
 
 function heatHue(celsius) {
     var t = Number(celsius)
