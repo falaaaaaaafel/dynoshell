@@ -138,13 +138,6 @@ Item {
         // COLOR MOTION
         // ---------------------------------
 
-        Behavior on color {
-            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
-
-            IslandColorAnimation {
-                settings: root.settings
-                channel: "control-centre-color"
-            }
-        }
+        ControlCentreColorBehavior on color { settings: root.settings }
     }
 }
