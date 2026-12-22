@@ -230,7 +230,8 @@ function timerProgress(timer, nowMs) {
 
 // ---------------------------------------------------------------- stopwatch
 
-// { startedAt (running) , elapsedMs (banked), running, laps: [ms of each lap] }
+// { startedAt (running) , elapsedMs (banked), running, laps: [ms of each lap, the last 99],
+//   lapEnd (elapsed ms when the last lap ended), lapCount (laps taken, kept or not) }
 function stopwatchElapsed(sw, nowMs) {
     if (!sw) return 0
     return sw.elapsedMs + (sw.running ? Math.max(0, Number(nowMs) - sw.startedAt) : 0)
@@ -239,21 +240,38 @@ function stopwatchElapsed(sw, nowMs) {
 function stopwatchStart(sw, nowMs) {
     var s = sw || { startedAt: 0, elapsedMs: 0, running: false, laps: [] }
     if (s.running) return s
-    return { startedAt: Number(nowMs), elapsedMs: s.elapsedMs, running: true, laps: s.laps.slice() }
+    return { startedAt: Number(nowMs), elapsedMs: s.elapsedMs, running: true, laps: s.laps.slice(),
+             lapEnd: lapEnd(s), lapCount: lapCount(s) }
 }
 
 function stopwatchPause(sw, nowMs) {
     if (!sw || !sw.running) return sw
-    return { startedAt: 0, elapsedMs: stopwatchElapsed(sw, nowMs), running: false, laps: sw.laps.slice() }
+    return { startedAt: 0, elapsedMs: stopwatchElapsed(sw, nowMs), running: false, laps: sw.laps.slice(),
+             lapEnd: lapEnd(sw), lapCount: lapCount(sw) }
 }
 
-// A lap is the time since the last lap. At most 99 are kept.
+function lapEnd(sw) {
+    return typeof sw.lapEnd === "number" ? sw.lapEnd : sw.laps.reduce(function (a, b) { return a + b }, 0)
+}
+
+function lapCount(sw) {
+    return typeof sw.lapCount === "number" ? sw.lapCount : sw.laps.length
+}
+
+// A lap is the time since the last lap ended. At most 99 are kept; the time and numbering go on from the ones
+// dropped (R67: lap 100 used to swallow lap 1's time, and the numbers stopped at 99).
 function stopwatchLap(sw, nowMs) {
     if (!sw || !sw.running) return sw
     var total = stopwatchElapsed(sw, nowMs)
-    var before = sw.laps.reduce(function (a, b) { return a + b }, 0)
-    var laps = sw.laps.concat([Math.max(0, total - before)]).slice(-99)
-    return { startedAt: sw.startedAt, elapsedMs: sw.elapsedMs, running: true, laps: laps }
+    var laps = sw.laps.concat([Math.max(0, total - lapEnd(sw))]).slice(-99)
+    return { startedAt: sw.startedAt, elapsedMs: sw.elapsedMs, running: true, laps: laps,
+             lapEnd: Math.max(lapEnd(sw), total), lapCount: lapCount(sw) + 1 }
+}
+
+// The number shown for laps[index]: lap 1 is the first ever taken, also once it is no longer kept.
+function lapNumber(sw, index) {
+    if (!sw) return index + 1
+    return lapCount(sw) - (sw.laps.length - 1 - index)
 }
 
 // Fastest and slowest lap indexes (only with 3 laps or more), for colour.

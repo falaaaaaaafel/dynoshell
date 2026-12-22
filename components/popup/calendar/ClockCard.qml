@@ -178,7 +178,7 @@ Item {
                 const n = sw.laps.length
                 const parts = []
                 for (let i = n - 1; i >= Math.max(0, n - 2); i--)
-                    parts.push("Lap " + (i + 1) + "  " + Alarms.stopwatchText(sw.laps[i]))
+                    parts.push("Lap " + Alarms.lapNumber(sw, i) + "  " + Alarms.stopwatchText(sw.laps[i]))
                 return parts.join("     ")
             }
             color: root.colours.secondaryText

@@ -95,6 +95,8 @@ made keeps its sound.
 - **World clocks were an hour off around your own daylight-saving change** (R67). For the hours between your
   clock change and the same moment in the other city, the Calendar's and Settings' world clocks showed the wrong
   hour. They now read the other city's time directly.
+- **Stopwatch laps went wrong after lap 99** (R67). Only the last 99 laps are kept; lap 100 then counted lap 1's
+  time again and the numbers stopped at 99. Each lap is now the time since the one before, and the numbers go on.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
