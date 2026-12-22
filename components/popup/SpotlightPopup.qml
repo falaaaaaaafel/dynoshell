@@ -692,8 +692,11 @@ FocusScope {
                         Keys.onUpPressed:
                             root.moveSelection("up")
 
-                        Keys.onEscapePressed:
-                            root.closeRequested()
+                        // Escape stops a running command first, then closes (R67).
+                        Keys.onEscapePressed: {
+                            if (!root.commandManager.stop())
+                                root.closeRequested()
+                        }
 
                         Text {
                             textFormat: Text.PlainText
@@ -982,7 +985,7 @@ FocusScope {
 
                         text:
                             root.commandBusy
-                            ? "Executing command..."
+                            ? "Executing command... Esc stops it"
                             : root.commandError.length > 0
                                 ? "Command error"
                                 : root.commandOutput.length > 0

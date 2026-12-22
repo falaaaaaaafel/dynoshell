@@ -112,6 +112,8 @@ made keeps its sound.
   longer also set off the notification sound.
 - **A reminder whose title started with "-" never showed** (R67). notify-send read a title like "-v" as an
   option (it printed its version and showed nothing). Titles and notes are now always read as text.
+- **A Spotlight command that never ends could not be stopped** (R67). A command like `ping` kept running, and
+  every later command was refused. Escape now stops a running command (a second Escape closes Spotlight).
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

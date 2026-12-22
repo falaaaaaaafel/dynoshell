@@ -16,6 +16,18 @@ QtObject {
 
     signal completed(int code, string output, string error)
 
+    // Set by stop() until the process has ended.
+    property bool stopping: false
+
+    // Ends a running command (R67: one that never ended, like ping, blocked every later command).
+    function stop() {
+        if (!root.running || root.stopping)
+            return false
+        root.stopping = true
+        commandProcess.running = false
+        return true
+    }
+
     function clearOutput() {
         if (root.running)
             return
@@ -107,10 +119,14 @@ QtObject {
         }
 
         onExited: (code, status) => {
+            const stopped = root.stopping
+            root.stopping = false
             root.running = false
             root.exitCode = code
 
-            if (code !== 0 && root.error.length === 0) {
+            if (stopped) {
+                root.error = "Stopped."
+            } else if (code !== 0 && root.error.length === 0) {
                 root.error = "Command failed with exit code " + code
             }
 
