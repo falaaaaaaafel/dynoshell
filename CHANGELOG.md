@@ -2,14 +2,39 @@
 
 ## Unreleased
 
+### Added
+- **Ringtones** (R63). New page **Settings > General > Ringtones** with four tabs. **Sounds:** six sound packs made
+  for DynoShell by `scripts/make-tones.py` from maths (Glass, Wood, Bubbles, Bells, Kalimba, Aurora; 17 sounds each,
+  in `assets/sounds/`, GPL like the rest), the ringtone volume, and every sound to hear. **Events:** a tone (or Off,
+  or a file of your own) for notifications, reminders, alarms, the timer, the charger, low battery, volume changes,
+  screenshots, lock and unlock, a wrong password, USB devices and a ready update; taps in the interface (off by
+  default); a tone per app. **Alarms:** see below. **Quiet:** keep quiet in Do Not Disturb, while an app is full
+  screen and in quiet hours; alarms, timers and reminders always ring. Sounds play with `pw-play` or `paplay`
+  (pool of four, rate limited); the page says what to install when neither is there. USB devices are heard with
+  `udevadm monitor` only while their events are on. Choosing a tone plays it once. New settings: `soundsEnabled`,
+  `soundPack`, `soundVolume`, `soundEventsJson`, `soundAppTonesJson`, `soundUiClicks`, `soundDndMutes`,
+  `soundQuietHours`, `soundQuietFrom`, `soundQuietTo`, `soundQuietFullscreen` (`SoundManager`, `Ringtones.js`).
+- **Alarms** (R63). Alarms with a time, days (or once), a label and a tone, kept in `alarmsJson`. They ring on the
+  Island with **Snooze** and **Stop**, also on the lock screen, starting soft and growing louder (`alarmRiseSeconds`,
+  30 s), snooze for `alarmSnoozeMinutes` (9) and stop after `alarmRingMinutes` (10). One timer waits for the next
+  alarm (at most an hour); an alarm missed during sleep rings on waking if at most ten minutes late; a one-off alarm
+  turns itself off once it rang (`AlarmManager`, `Alarms.js`).
+- **Timer and stopwatch** (R63). The Calendar has **Timer** and **Stopwatch** buttons that show their card in the
+  reminders' place: timer presets from 1 minute to 1 hour, the time left with a bar, Pause, +1 min and Cancel; a
+  stopwatch with laps. A **clock pill** right of the Island shows a running timer or stopwatch, a snoozed alarm, or
+  a ringing one with Snooze and Stop; it ticks only while shown.
+
 ### Changed
 - **Rounded cards everywhere** (R62). Cards inside popups looked square: their corner was the popup's corner less
   the gap, twice over, and could end at 4 px (or 0 in the Control Centre). Cards now keep at least 14 px and the
   rows, chips, keys and pictures inside them at least 10 px; where the matching-corner sum is rounder, it still wins.
   All popups, the Settings window and its pictures, and the lock screen use the same rule (`LayoutMath.nestedRadius`,
   `rowRadius`, `floorRadius`, unit tested).
+- The static check's size budget is 11 MiB (was 10) to make room for the built-in sound packs (about 0.9 MiB).
 
 ### Fixed
+- **Alarm days read through QML lists.** Days that went through a QML list arrived array-like and were dropped (the
+  alarm read as Once), and the next ring time could not be worked out. Both read the list by its length now.
 - **Release archives hold only the project's own files.** `scripts/package.sh` also packed files git does not hold;
   a stray folder (for example an old copy of the project with its own `.git`) went into the archive whole. It now
   packs only the files git holds, and never opens a folder on its own. The updater test puts a stray copy and a stray
