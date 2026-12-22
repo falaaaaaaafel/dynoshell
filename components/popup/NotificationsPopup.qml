@@ -141,21 +141,30 @@ Item {
             // HEADER
             // ---------------------------------
 
-            Item {
+            // The coloured header card (R56).
+            PopupHero {
+                id: headerCard
+
                 width: parent.width
                 height: root.settings.notificationsPopupHeaderHeight
+
+                accent: root.colors.accent
+                radius: root.cardRadius
 
                 Rectangle {
                     id: headerBadge
 
                     anchors.left: parent.left
+                    anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
 
-                    width: 32
-                    height: 32
-                    radius: 16
+                    width: 34
+                    height: 34
+                    radius: 17
 
-                    color: root.colors.accentContainer
+                    color: headerCard.chip
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.28)
 
                     AdaptiveIcon {
                         anchors.centerIn: parent
@@ -165,7 +174,7 @@ Item {
 
                         settings: root.settings
                         source: root.bundledNotificationIcon
-                        tintColor: root.colors.textOnAccentContainer
+                        tintColor: headerCard.ink
                     }
                 }
 
@@ -184,7 +193,7 @@ Item {
                         textFormat: Text.PlainText
                         text: "Notifications"
 
-                        color: root.colors.text
+                        color: headerCard.ink
                         font.family: root.settings.fontFamily
                         font.pixelSize: root.settings.notificationCentreHeaderFontSize
                         font.weight: Font.DemiBold
@@ -205,7 +214,7 @@ Item {
                                 + (apps > 1 ? " from " + apps + " apps" : "")
                         }
 
-                        color: root.colors.secondaryText
+                        color: headerCard.inkSoft
                         font.family: root.settings.fontFamily
                         font.pixelSize: 11
 
@@ -219,13 +228,16 @@ Item {
                     visible: !root.empty
 
                     anchors.right: parent.right
+                    anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
 
                     width: clearAllRow.implicitWidth + 24
                     height: 30
                     radius: 15
 
-                    color: clearAllHover.hovered ? root.colors.hover : root.colors.surfaceContainerHigh
+                    color: headerCard.chip
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, clearAllHover.hovered ? 0.5 : 0.28)
 
                     Row {
                         id: clearAllRow
@@ -241,7 +253,7 @@ Item {
 
                             settings: root.settings
                             source: root.settings.inputIconSource("close")
-                            tintColor: root.colors.text
+                            tintColor: headerCard.ink
                         }
 
                         Text {
@@ -250,7 +262,7 @@ Item {
                             textFormat: Text.PlainText
                             text: "Clear all"
 
-                            color: root.colors.text
+                            color: headerCard.ink
                             font.family: root.settings.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -281,15 +293,29 @@ Item {
                 radius: root.cardRadius
                 color: root.colors.surfaceContainer
 
-                Text {
+                Row {
                     anchors.centerIn: parent
+                    spacing: 8
 
-                    textFormat: Text.PlainText
-                    text: "No notifications"
+                    AdaptiveIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 14
+                        height: 14
+                        settings: root.settings
+                        source: root.settings.inputIconSource("check")
+                        tintColor: root.colors.accent
+                    }
 
-                    color: root.colors.secondaryText
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 12
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        textFormat: Text.PlainText
+                        text: "No notifications"
+
+                        color: root.colors.secondaryText
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 12
+                    }
                 }
             }
 
