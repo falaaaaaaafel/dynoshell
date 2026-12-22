@@ -128,6 +128,12 @@ Item {
                 stage.plays.length === 2 && stage.plays[1].endsWith("/alerts/glint.ogg") && m.previewTone === "alert:glint"
                 && m.previewPlayers.filter(p => p.running).length === 1, stage.plays.join(" / ") + " running " + m.previewPlayers.filter(p => p.running).length) } },
 
+        // R67: playing the same tone again (play, then pick the row) kept the sound but showed it as stopped.
+        { label: "same preview again", run: () => { m.preview("alert:glint", "notification") }, wait: 150, check: () => {
+            stage.check("previewing the same tone again keeps it marked as playing, so it can still be stopped",
+                m.previewTone === "alert:glint" && m.previewPlayers.filter(p => p.running).length === 1,
+                "tone '" + m.previewTone + "' running " + m.previewPlayers.filter(p => p.running).length) } },
+
         { label: "stop preview", run: () => { m.stopPreview() }, wait: 150, check: () => {
             stage.check("stopping a preview ends it, and nothing is marked as playing",
                 m.previewTone === "" && m.previewPlayers.every(p => !p.running), m.previewTone)

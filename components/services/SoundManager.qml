@@ -91,6 +91,9 @@ QtObject {
     // is playing, "" when none.
     property string previewTone: ""
     property string previewPath: ""
+    // The player of the current preview. A stopped one may end after a new one started with the same file (play,
+    // then pick the same row), so "playing" is cleared only when this one ends (R67).
+    property var previewProc: null
 
     function preview(tone, eventId) {
         const prefs = root.preferences || {}
@@ -111,6 +114,7 @@ QtObject {
         proc.path = path
         proc.command = root.commandFor(path, volume)
         proc.running = true
+        root.previewProc = proc
         root.previewTone = String(tone || "")
         root.previewPath = path
         root.played("preview", path, volume)
@@ -122,6 +126,7 @@ QtObject {
             if (root.previewPlayers[i].running)
                 root.previewPlayers[i].signal(15)
         }
+        root.previewProc = null
         root.previewTone = ""
         root.previewPath = ""
     }
@@ -173,13 +178,18 @@ QtObject {
     // page is told nothing plays any more.
     readonly property Component previewProcess: Component {
         Process {
+            id: previewPlayer
             property string path: ""
             stderr: StdioCollector { id: previewErrors }
             onExited: exitCode => {
-                if (path === root.previewPath) {
+                if (previewPlayer === root.previewProc) {
+                    root.previewProc = null
                     root.previewTone = ""
                     root.previewPath = ""
                 }
+                // A preview that played clears an old "did not play" message.
+                if (exitCode === 0 && root.lastFailure.indexOf("A sound did not play") === 0)
+                    root.lastFailure = ""
                 if (exitCode !== 0 && exitCode !== 15) {
                     const line = String(previewErrors.text || "").trim().split("\n").pop()
                     root.lastFailure = "A sound did not play: " + (line || "exit code " + exitCode)
