@@ -101,7 +101,7 @@ Item {
         if (icon.startsWith("/") || icon.startsWith("file://") || icon.startsWith("qrc:/"))
             return icon
 
-        const themeIcon = Quickshell.iconPath(icon, true)
+        const themeIcon = root.settings.appIconUrl(icon, true)
         return themeIcon.length > 0 ? themeIcon : root.bundledNotificationIcon
     }
 

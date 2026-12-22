@@ -441,6 +441,7 @@ PanelWindow {
             property string osLogoId: "cachyos"
             property string iconStyle: "lucide"
             property string iconOverridesJson: "{}"
+            property string appIconTheme: ""
 
             property string accentThemeId: "amber"
             property string appearanceMode: "dark"
@@ -802,6 +803,14 @@ PanelWindow {
         preferences: userPreferences
         colorManager: paletteManager
         iconStyles: iconStyleBackend
+        appIcons: appIconThemeBackend
+    }
+
+    // App icons from an installed icon theme ("" = the system's).
+    AppIconThemeManager {
+        id: appIconThemeBackend
+
+        theme: userPreferences.appIconTheme
     }
 
     // Icon styles (R61): which drawing each UI icon uses.

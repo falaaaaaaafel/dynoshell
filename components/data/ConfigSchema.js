@@ -19,6 +19,7 @@ var SCHEMA = [
     // Icon styles (R61): the style id, single-icon swaps, and the icon theme for app icons ("" = the system's).
     { k: "iconStyle", t: "string", d: "lucide", pattern: "^[a-z0-9-]{1,40}$" },
     { k: "iconOverridesJson", t: "string", d: "{}", maxLength: 32768 },
+    { k: "appIconTheme", t: "string", d: "", pattern: "^[A-Za-z0-9 ._+-]{0,128}$" },
     { k: "accentThemeId", t: "string", d: "amber", maxLength: 64 },
     { k: "appearanceMode", t: "string", d: "dark", oneOf: ["dark", "light"] },
     { k: "customAccentColor", t: "string", d: "#4F8CFF", pattern: "^#[0-9A-Fa-f]{6}$" },

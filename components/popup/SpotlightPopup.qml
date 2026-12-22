@@ -1094,7 +1094,7 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
 
                             source:
-                                Quickshell.iconPath(
+                                root.settings.appIconUrl(
                                     modelData.icon,
                                     "application-x-executable"
                                 )
