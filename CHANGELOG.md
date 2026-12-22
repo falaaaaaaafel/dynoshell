@@ -104,6 +104,8 @@ made keeps its sound.
   the other controls, instead of looking ready to type in.
 - **A wrong night-light time was thrown away without a word** (R67). Settings > Accessibility now says under the
   field why it was refused, and accepts "7:30" as 07:30.
+- **A wrong wallpaper background colour was thrown away without a word** (R67). Settings > Wallpaper now says
+  why it was refused.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
