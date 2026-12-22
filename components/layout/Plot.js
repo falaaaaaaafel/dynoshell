@@ -18,6 +18,12 @@ function polar(cx, cy, r, angle) {
     return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) }
 }
 
+// Qt's arcs (PathAngleArc, Canvas arc) count from three o'clock; ours from
+// twelve. Both grow clockwise on screen.
+function qtAngle(angle) {
+    return angle - 90
+}
+
 // The sweep of a gauge that fills `fraction` of `span` degrees.
 function sweep(fraction, span) {
     return clamp(Number(fraction) || 0, 0, 1) * (span === undefined ? 360 : span)

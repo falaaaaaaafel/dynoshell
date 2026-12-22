@@ -243,3 +243,103 @@ function wash(surface, accent, dark, lift) {
     var step = lift === undefined ? 0.04 : lift
     return fromOklch(dark ? s.l + step : s.l - step * 0.5, Math.min(0.05, a.c * 0.4 + 0.01), a.h)
 }
+
+// ---- popup headers -----------------------------------------------------------
+
+// The header of a popup: a vivid card in the accent's hue, the same in light
+// and dark mode, with white text. Each stop is the brightest lightness at or
+// below its target where white text keeps HERO_CONTRAST (lightness lowered in
+// steps of 0.005), so every palette's header is as bright as it can be and
+// still readable.
+//
+// Hue shifting, as painters do it: the lit stop leans towards yellow (LIGHT_HUE)
+// and the shaded stop towards violet (SHADE_HUE), each by at most HERO_SHIFT
+// degrees along the shorter way round, so a dark yellow never turns olive and
+// every accent gets a warm light and a cool shade.
+var HERO_CONTRAST = 4.6
+var HERO_L = [0.58, 0.47]
+var HERO_SHIFT = 16
+var LIGHT_HUE = 85
+var SHADE_HUE = 285
+var GLOW_HUE = 300
+var GLOW_SHIFT = 45
+
+// h moved towards `target` by at most `amount` degrees, the shorter way.
+function towards(h, target, amount) {
+    var d = ((target - h) % 360 + 540) % 360 - 180
+    return hueTurn(h, Math.max(-amount, Math.min(amount, d)))
+}
+
+function heroStop(l, c, h) {
+    var colour = fromOklch(l, c, h)
+    for (var step = l; step > 0.2 && contrast("#FFFFFF", colour) < HERO_CONTRAST; step -= 0.005)
+        colour = fromOklch(step, c, h)
+    return colour
+}
+
+// Below NEUTRAL_C an accent is a grey: its header stays a calm slate of
+// NEUTRAL_HERO_C instead of being pushed into a colour it never had.
+var NEUTRAL_C = 0.04
+var NEUTRAL_HERO_C = 0.03
+
+function heroChroma(c) {
+    return c < NEUTRAL_C ? NEUTRAL_HERO_C : Math.max(0.12, c)
+}
+
+function hero(accent) {
+    var o = toOklch(accent) || { l: 0.6, c: 0.12, h: 250 }
+    var c = heroChroma(o.c)
+    var top = heroStop(HERO_L[0], c, towards(o.h, LIGHT_HUE, HERO_SHIFT))
+    var bottom = heroStop(HERO_L[1], c, towards(o.h, SHADE_HUE, HERO_SHIFT))
+    // Secondary text: white mixed towards the top stop as far as it can go
+    // and still keep 4.5:1 on both stops (bisection on the mix).
+    var low = 0, high = 0.6
+    for (var i = 0; i < 16; i++) {
+        var mid = (low + high) / 2
+        var soft = mix("#FFFFFF", top, mid)
+        if (contrast(soft, top) >= 4.5 && contrast(soft, bottom) >= 4.5)
+            low = mid
+        else
+            high = mid
+    }
+    return {
+        top: top,
+        bottom: bottom,
+        ink: "#FFFFFF",
+        inkSoft: mix("#FFFFFF", top, low),
+        // A light from the top left, and a second hue glowing at the far corner.
+        light: withAlpha("#FFFFFF", 0.20),
+        glow: withAlpha(fromOklch(0.70, c, towards(o.h, GLOW_HUE, GLOW_SHIFT)), 0.5),
+        rim: withAlpha("#FFFFFF", 0.16),
+        // A chip or button on the header: white at low alpha.
+        chip: withAlpha("#FFFFFF", 0.18)
+    }
+}
+
+// ---- temperature -------------------------------------------------------------
+
+// A temperature's colour, by hue stops on the Celsius scale (blue when it
+// freezes, green when mild, orange when warm, red when hot), interpolated
+// linearly between stops, at the family lightness of the mode so every
+// temperature reads equally bright.
+var HEAT_STOPS = [
+    [-10, 265], [0, 240], [10, 200], [18, 150], [24, 95], [30, 55], [38, 25]
+]
+
+function heatHue(celsius) {
+    var t = Number(celsius)
+    if (isNaN(t))
+        return HEAT_STOPS[3][1]
+    if (t <= HEAT_STOPS[0][0])
+        return HEAT_STOPS[0][1]
+    for (var i = 1; i < HEAT_STOPS.length; i++) {
+        var a = HEAT_STOPS[i - 1], b = HEAT_STOPS[i]
+        if (t <= b[0])
+            return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])
+    }
+    return HEAT_STOPS[HEAT_STOPS.length - 1][1]
+}
+
+function heat(celsius, dark) {
+    return fromOklch(dark ? FAMILY_L.dark : FAMILY_L.light + 0.06, 0.15, heatHue(celsius))
+}

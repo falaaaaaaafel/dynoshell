@@ -49,4 +49,15 @@ near(p.scaleY(50, 0, 100, 200), 100, 1e-9, 'middle');
 near(p.scaleY(100, 0, 100, 200), 0, 1e-9, 'top');
 near(p.scaleY(-5, 0, 100, 200), 200, 1e-9, 'clamped');
 
+// qtAngle: twelve o'clock is -90 in Qt, three o'clock 0, the gauge start 135.
+near(p.qtAngle(0), -90, 0, 'twelve');
+near(p.qtAngle(90), 0, 0, 'three');
+near(p.qtAngle(p.gaugeStart(270)), 135, 0, 'gauge start');
+// The same point either way: polar() at a clock angle equals Qt's cos/sin at qtAngle.
+for (const a of [0, 45, 135, 225, 300]) {
+    const q = p.qtAngle(a) * Math.PI / 180;
+    const pt = p.polar(0, 0, 10, a);
+    near(pt.x, 10 * Math.cos(q), 1e-9, 'x at ' + a);
+    near(pt.y, 10 * Math.sin(q), 1e-9, 'y at ' + a);
+}
 console.log(`Plot tests passed (${checks} checks).`);

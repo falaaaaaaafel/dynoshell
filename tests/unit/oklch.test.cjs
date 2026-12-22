@@ -101,3 +101,67 @@ near(k.toOklch(wash).l - k.toOklch('#1C1C1E').l, 0.04, 0.01, 'wash lifts the dar
 ok(k.toOklch(wash).c <= 0.05 + 0.003, 'wash is quiet (plus 8-bit rounding)');
 
 console.log(`Oklch tests passed (${checks} checks).`);
+
+// towards(): the shorter way round, never past the target.
+near(k.towards(350, 10, 16), 6, 1e-9, 'across 0');
+near(k.towards(50, 285, 16), 34, 1e-9, 'orange shade goes towards red, the shorter way');
+near(k.towards(80, 85, 16), 85, 1e-9, 'stops at the target');
+near(k.towards(250, 85, 16), 234, 1e-9, 'blue light: shorter way is down');
+
+// A grey accent keeps a grey header; a coloured one gets a vivid header.
+for (const grey of ['#8E8E93', '#A0A0A0', '#5A5D63', '#D0D0D8']) {
+    const h = k.hero(grey);
+    ok(k.toOklch(h.top).c <= 0.045 && k.toOklch(h.bottom).c <= 0.045, 'grey accent ' + grey + ' gives a slate header');
+    ok(k.contrast(h.ink, h.top) >= 4.6, 'and white text still reads on it');
+}
+ok(k.toOklch(k.hero('#0A84FF').top).c >= 0.11, 'a coloured accent gives a vivid header');
+
+// hero(): every palette's accent, both modes, gives a header where white
+// text and the softer secondary text keep their contrast on both stops.
+{
+    const load2 = require('./_load.cjs');
+    const catalog = load2('components/theme/PaletteCatalog.js', { ColorMath: 'components/theme/ColorMath.js', AccentGenerator: 'components/theme/AccentGenerator.js' });
+    const accents = new Set();
+    for (const t of catalog.getThemeList()) for (const mode of ['dark', 'light']) accents.add(catalog.getPalette(t.id, mode).primary);
+    ok(accents.size > 100, 'all palette accents (' + accents.size + ')');
+    let checked = 0;
+    for (const accent of accents) {
+        const h = k.hero(accent);
+        ok(k.contrast(h.ink, h.top) >= 4.6 && k.contrast(h.ink, h.bottom) >= 4.6, `white on ${accent} header`);
+        ok(k.contrast(h.inkSoft, h.top) >= 4.5 && k.contrast(h.inkSoft, h.bottom) >= 4.5, `secondary text on ${accent} header`);
+        ok(h.inkSoft !== '#FFFFFF', 'secondary text is softer than white on ' + accent);
+        ok(k.toOklch(h.top).l > k.toOklch(h.bottom).l, 'lit from the top on ' + accent);
+        ok(k.toOklch(h.top).l > 0.4, 'not muddy on ' + accent + ' (' + k.toOklch(h.top).l.toFixed(3) + ')');
+        if (k.toOklch(accent).c > 0.06) {
+            const a = k.toOklch(accent).h;
+            const diff = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180);
+            ok(diff(k.toOklch(h.top).h, a) <= 16 + 4, 'header light stays near the hue of ' + accent);
+            ok(diff(k.toOklch(h.bottom).h, a) <= 16 + 4, 'header shade stays near the hue of ' + accent);
+            ok(diff(k.toOklch(h.top).h, 85) <= diff(a, 85) + 0.5, 'light leans to yellow on ' + accent);
+            ok(diff(k.toOklch(h.bottom).h, 285) <= diff(a, 285) + 0.5, 'shade leans to violet on ' + accent);
+        }
+        checked++;
+    }
+    ok(checked === accents.size, 'every accent checked');
+}
+console.log(`Oklch hero tests passed (${checks} checks).`);
+
+// heat(): hue falls as the temperature rises; equal lightness for every value.
+{
+    let prev = Infinity;
+    for (let t = -20; t <= 45; t += 0.5) {
+        const h = k.heatHue(t);
+        ok(h <= prev + 1e-9, 'hue never rises with temperature at ' + t);
+        prev = h;
+    }
+    near(k.heatHue(0), 240, 1e-9, 'freezing is blue');
+    near(k.heatHue(-40), 265, 1e-9, 'colder than the scale');
+    near(k.heatHue(50), 25, 1e-9, 'hotter than the scale');
+    near(k.heatHue(14), 175, 1e-9, 'between stops: linear');
+    near(k.heatHue('x'), 150, 1e-9, 'unknown: mild');
+    for (const dark of [true, false]) {
+        const ls = [-5, 5, 15, 22, 28, 36].map((t) => k.toOklch(k.heat(t, dark)).l);
+        for (const l of ls) near(l, ls[0], 0.02, 'equal lightness ' + dark);
+    }
+}
+console.log(`Oklch heat tests passed (${checks} checks).`);
