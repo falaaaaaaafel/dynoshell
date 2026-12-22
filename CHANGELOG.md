@@ -36,6 +36,12 @@ made keeps its sound.
   grows by about as much.
 - `scripts/make-tones.py` keeps the new entries of `assets/sounds/index.json` when it remakes the classic six.
 
+### Fixed
+- **Battery fill turned black on the dark pill** when the shell took its colours from the album artwork (R67). The
+  glyph guessed its background from its own tinted colour with a rough brightness line, and a bright pink, red or
+  blue cover pushed the tint under it (about 1 cover in 13). The pill now tells the glyph its surface from the
+  appearance mode, and the guess left for other places uses real contrast.
+
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
   lists and search, `ring:` and `alert:` tones, paths and names, the First Light default, ringtones refused where
@@ -43,6 +49,8 @@ made keeps its sound.
   new preview stops the last, alarms and the timer ring First Light, a ringtone saved for notifications is not used.
   The Settings window checks the six tabs, 30 pack rows in seven families, picking and playing in each list, Ringtone
   for Reminders, the search and its empty message, the Alerts tab, and which event lists offer ringtones.
+- `battery_icon_test.py` (R67): the real battery glyph with album-tinted colours keeps a white fill on the dark pill
+  and a black one in light mode; it fails with the old guess.
 
 ## 1.1.0 - 2026-12-22
 

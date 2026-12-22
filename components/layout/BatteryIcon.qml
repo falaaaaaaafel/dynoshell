@@ -4,14 +4,14 @@ import QtQuick
 // terminal (nub) on the right; a level fill cut straight at the percentage, and the number inside in one colour
 // (dark on a light fill, light on a dark fill).
 //
-//   normal      fill follows `tintColor` (white on a dark Island, black on a light one)
+//   normal      white on a dark surface, black on a light one
 //   charging    green fill, the number moves left and a bolt follows it
 //   low power   yellow fill
 //   <= 20 %     red fill
 //
 // The size is driven by `height`; the width keeps the proportions of the
 // design (88 : 46): body 80, gap 3, terminal 5. Colours are the ones of the battery mockup, in a dark
-// and a light set; the set follows the brightness of `tintColor`.
+// and a light set; the set follows `darkSurface`.
 Item {
     id: root
 
@@ -28,8 +28,11 @@ Item {
     readonly property bool available: percent >= 0
     readonly property real level: Math.max(0, Math.min(100, percent)) / 100
 
-    // tintColor is light on a dark surface.
-    readonly property bool darkSurface: luminance(tintColor) > 0.5
+    // Whether the glyph sits on a dark surface. A caller that knows its surface sets this (the pill does, from the
+    // appearance mode, because album-artwork tinting can make the tint a saturated colour). Otherwise it is worked
+    // out from tintColor: a tint that stands out more against black than against white is a light tint, so the
+    // surface is dark. That is the WCAG crossover, relative luminance 0.179.
+    property bool darkSurface: relativeLuminance(tintColor) > 0.179
 
     // [fill, track, number] per state.
     readonly property var tones: darkSurface
@@ -57,8 +60,12 @@ Item {
     readonly property color trackColor: tones[kind][1]
     readonly property color numberColor: tones[kind][2]
 
-    function luminance(c) {
-        return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+    function linear(v) {
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    }
+
+    function relativeLuminance(c) {
+        return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
     }
 
     // One design unit: the design is 46 units high.

@@ -223,6 +223,8 @@ Item {
                     percent: root.batteryPercentage
                     charging: root.batteryCharging
                     tintColor: batteryButton.iconColor
+                    // The pill's text follows the appearance mode; album-artwork tinting must not flip the fill.
+                    darkSurface: root.settings.isDarkAppearance
                 }
             }
 

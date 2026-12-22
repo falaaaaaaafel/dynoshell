@@ -1,0 +1,48 @@
+import QtQuick
+import "project/components/layout"
+
+// R67: loads the real BatteryIcon with the tints that used to flip its fill. Prints one RESULT line per case.
+Item {
+    id: root
+    signal finished()
+    width: 200; height: 200
+
+    QtObject {
+        id: s
+        property color textOnSurfaceColor: "white"
+        property string fontFamily: "sans-serif"
+        property var motion: ({ global: { motionEnabled: false } })
+    }
+
+    // name, tint, darkSurface ("" = let the glyph work it out), percent, charging
+    readonly property var cases: [
+        ["white-on-dark", "#FFFFFF", "", 60, false],
+        // White tinted 90 % towards the readable pink of a #FF0078 cover: the old guess said "light surface".
+        ["artwork-pink-guess", "@PINK@", "", 60, false],
+        ["artwork-pink-pill", "@PINK@", "dark", 60, false],
+        ["artwork-red-pill", "#D74B47", "dark", 60, false],
+        ["light-mode-text", "#1A202A", "", 60, false],
+        ["light-mode-pill", "@LIGHTTINT@", "light", 60, false],
+        ["artwork-low-pill", "@PINK@", "dark", 12, false],
+        ["artwork-charging-pill", "@PINK@", "dark", 60, true]
+    ]
+
+    Component {
+        id: glyph
+        BatteryIcon { settings: s; height: 14 }
+    }
+
+    Component.onCompleted: {
+        for (const c of cases) {
+            const props = { tintColor: c[1], percent: c[3], charging: c[4] }
+            if (c[2] !== "")
+                props.darkSurface = c[2] === "dark"
+            const b = glyph.createObject(root, props)
+            console.log("RESULT " + JSON.stringify({
+                name: c[0], dark: b.darkSurface, fill: String(b.fillColor), number: String(b.numberColor)
+            }))
+            b.destroy()
+        }
+        root.finished()
+    }
+}
