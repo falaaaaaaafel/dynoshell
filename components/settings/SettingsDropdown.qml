@@ -506,7 +506,8 @@ Item {
 
                         width: list.width
                         height: root.rowHeight
-                        radius: 9
+                        // Concentric with the list card (list inset 6).
+                        radius: root.settings.nestedRadius(card.radius, list.anchors.margins)
 
                         color: row.selected
                             ? root.colors.accentContainer

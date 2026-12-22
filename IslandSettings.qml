@@ -337,6 +337,11 @@ QtObject {
     }
 
 
+    // Card inside a rounded surface: outer - inset, floored (default 4).
+    function nestedRadius(outer, inset, floor) {
+        return LayoutMath.nestedRadius(outer, inset, floor)
+    }
+
     // =================================
     // UNIVERSAL POPUP CONTENT GEOMETRY
     // =================================

@@ -131,7 +131,11 @@ Rectangle {
                 height:
                     root.settings.inputPopupItemHeight
 
-                radius: root.sharedSurfaceRadius
+                // Concentric with the sidebar card it sits in.
+                radius: root.settings.nestedRadius(
+                    root.sharedSurfaceRadius,
+                    root.settings.inputSidebarNavigationInset
+                )
 
                 readonly property bool selected:
                     root.selectedTab === modelData.id

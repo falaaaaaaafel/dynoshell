@@ -31,7 +31,7 @@ Item {
 
     // Cards inside the panel are concentric with it.
     readonly property real cardRadius:
-        Math.max(10, sharedSurfaceRadius - settings.notificationsPopupPadding)
+        settings.nestedRadius(sharedSurfaceRadius, settings.notificationsPopupPadding)
 
     // =================================
     // GEOMETRY

@@ -272,7 +272,8 @@ Column {
             y: wordsFlow.y + wordsFlow.height + 12
             width: parent.width - 24
             height: 38
-            radius: 12
+            // Concentric with the card around it (12 px in at the sides).
+            radius: root.settings.nestedRadius(parent.radius, fieldBox.x)
 
             color: root.colors.surfaceContainerHigh
 

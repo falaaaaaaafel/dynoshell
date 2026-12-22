@@ -313,12 +313,11 @@ Item {
                 width: parent.width
                 height: root.settings.dashboardIdentityHeight
 
-                radius: root.settings.popupContentRadius(
-                    root.sharedSurfaceParentRadius,
-                    root.settings.dashboardPopupPadding,
-                    0,
-                    width,
-                    height
+                // Concentric with the popup surface (not the island): every
+                // dashboard card and chip below reuses this radius.
+                radius: root.settings.nestedRadius(
+                    root.sharedSurfaceRadius,
+                    root.settings.dashboardPopupPadding
                 )
 
                 color:

@@ -88,13 +88,18 @@ Item {
             : root.settings.popupColors.common.surfaceContainerHigh
 
         Rectangle {
+            id: switchKnob
+
             width: 18
             height: 18
 
             radius: 9
 
-            x: root.value ? 23 : 3
-            y: 4
+            // The same air at the ends as above and below the knob.
+            readonly property real air: (switchTrack.height - height) / 2
+
+            x: root.value ? switchTrack.width - width - air : air
+            y: air
 
             color: "#FFFFFF"
 

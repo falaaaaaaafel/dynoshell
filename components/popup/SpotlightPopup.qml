@@ -887,12 +887,9 @@ FocusScope {
 
                 height: 42
 
-                radius: root.settings.popupContentRadius(
-    root.sharedSurfaceParentRadius,
-    root.settings.spotlightPopupPadding,
-    0,
-    width,
-    height
+                radius: root.settings.nestedRadius(
+    root.sharedSurfaceRadius,
+    root.settings.spotlightPopupPadding
 )
 
                 visible:
@@ -963,12 +960,9 @@ FocusScope {
 
                 visible: root.commandMode
 
-                radius: root.settings.popupContentRadius(
-    root.sharedSurfaceParentRadius,
-    root.settings.spotlightPopupPadding,
-    0,
-    width,
-    height
+                radius: root.settings.nestedRadius(
+    root.sharedSurfaceRadius,
+    root.settings.spotlightPopupPadding
 )
 
                 color:
@@ -1073,12 +1067,9 @@ FocusScope {
                     height:
                         root.settings.spotlightPopupResultHeight
 
-                    radius: root.settings.popupContentRadius(
-    root.sharedSurfaceParentRadius,
-    root.settings.spotlightPopupPadding,
-    0,
-    width,
-    height
+                    radius: root.settings.nestedRadius(
+    root.sharedSurfaceRadius,
+    root.settings.spotlightPopupPadding
 )
 
                     color:
@@ -1200,7 +1191,7 @@ FocusScope {
                     height: Math.min(parent.height, 168)
 
                     accent: root.settings.popupColors.common.accent
-                    radius: Math.max(10, root.sharedSurfaceRadius - 16)
+                    radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
 
                     Column {
                         anchors.centerIn: parent

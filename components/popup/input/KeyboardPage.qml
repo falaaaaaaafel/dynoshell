@@ -78,7 +78,7 @@ Item {
 
             accent: controller.settings.popupColors.input.accent
             // Concentric with the popup's corner, less the content padding.
-            radius: Math.max(10, controller.sharedSurfaceRadius - controller.settings.inputPopupContentPadding)
+            radius: controller.cardRadius
 
             Row {
                 anchors.fill: parent
@@ -91,7 +91,7 @@ Item {
                     width: 58
                     height: 58
 
-                    radius: Math.max(8, activeCard.radius - 16)
+                    radius: controller.settings.nestedRadius(activeCard.radius, 16)
 
                     color: activeCard.chip
                     border.width: 1
@@ -187,7 +187,7 @@ Item {
                 width: parent.width
                 height: 50
 
-                radius: 10
+                radius: controller.cardRadius
 
                 readonly property bool selected:
                 index === controller.inputManager.activeLayoutIndex
@@ -291,7 +291,7 @@ Item {
             width: parent.width
             height: 38
 
-            radius: 10
+            radius: controller.cardRadius
 
             color: controller.settings.popupColors.input.card
 

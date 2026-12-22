@@ -76,7 +76,7 @@ Item {
                     width: parent.width
                     height: 34
 
-                    radius: 10
+                    radius: controller.cardRadius
                     color: controller.settings.popupColors.input.card
 
                     Row {
