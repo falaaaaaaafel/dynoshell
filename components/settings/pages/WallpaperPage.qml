@@ -290,9 +290,15 @@ Column {
             maximumLength: 7
 
             value: root.usable ? root.preferences.wallpaperColor : ""
-            problem: /^#[0-9A-Fa-f]{6}$/.test(value) ? "" : "Use #RRGGBB, for example #101014."
+            // What was typed, not what is stored, decides the message (R67: a bad colour vanished unexplained).
+            property string typedProblem: ""
+            problem: typedProblem
 
-            onValueEdited: next => { if (/^#[0-9A-Fa-f]{6}$/.test(next.trim())) root.preferences.wallpaperColor = next.trim() }
+            onValueEdited: next => {
+                const ok = /^#[0-9A-Fa-f]{6}$/.test(next.trim())
+                typedProblem = ok ? "" : "Use #RRGGBB, for example #101014."
+                if (ok) root.preferences.wallpaperColor = next.trim()
+            }
         }
 
         SettingsSlider {

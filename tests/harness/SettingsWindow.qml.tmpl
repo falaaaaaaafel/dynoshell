@@ -1861,9 +1861,15 @@ PREFS_PROPS
             return { ok: own.endsWith("island-dark.png") && common.endsWith("hero-dark.png") && button !== null && back.endsWith("hero-dark.png") && prefs.wallpaperPerMonitorJson === "{}",
                      detail: [own, common, back, prefs.wallpaperPerMonitorJson].join(" | ") } } },
         { name: "R43: a bad colour and a relative picture path are refused", run: () => {
-            win.findItem(win.pageItem, "Background colour").valueEdited("red")
+            const colour = win.findItem(win.pageItem, "Background colour")
+            colour.valueEdited("red")
+            // R67: the refused colour is explained; a good one clears the message.
+            const explained = colour.problem !== ""
+            colour.valueEdited("#101014")
+            const cleared = colour.problem === ""
             win.findItem(win.pageItem, "Picture file").valueEdited("Pictures/x.png")
-            return { ok: prefs.wallpaperColor === "#101014" && prefs.wallpaperPath.endsWith("hero-dark.png"), detail: prefs.wallpaperColor + " " + prefs.wallpaperPath } } },
+            return { ok: prefs.wallpaperColor === "#101014" && prefs.wallpaperPath.endsWith("hero-dark.png") && explained && cleared,
+                     detail: prefs.wallpaperColor + " " + prefs.wallpaperPath + " " + explained + " " + cleared } } },
         { name: "R43: ~ in a picture path means the home folder", run: () => {
             win.findItem(win.pageItem, "Picture file").valueEdited("~/Pictures/x.png")
             const ok = prefs.wallpaperPath === "/home/tester/Pictures/x.png"
