@@ -28,8 +28,15 @@ Item {
     readonly property bool available: percent >= 0
     readonly property real level: Math.max(0, Math.min(100, percent)) / 100
 
-    // tintColor is light on a dark surface.
-    readonly property bool darkSurface: luminance(tintColor) > 0.5
+    // The surface the glyph sits on. Give it whenever tintColor can be an
+    // accent: a mid-tone accent (orange, blue) is neither light nor dark, and
+    // guessing from it drew a black battery on the black Island while music
+    // played. Left transparent, the brightness of tintColor decides.
+    property color surfaceColor: "transparent"
+
+    readonly property bool darkSurface: surfaceColor.a > 0
+        ? luminance(surfaceColor) < 0.5
+        : luminance(tintColor) > 0.5
 
     // [fill, track, number] per state.
     readonly property var tones: darkSurface
@@ -76,19 +83,31 @@ Item {
     // The terminal is filled only when the battery is full.
     readonly property bool terminalFilled: root.available && root.percent >= 100
 
-    // The body, in the track colour.
-    Rectangle {
-        width: root.bodyWidth
+    // The body, in the track colour: only the part right of the fill, so its
+    // soft edge does not show as a pale outline around the fill.
+    Item {
+        x: fill.width
+        width: root.bodyWidth - x
         height: root.height
 
-        radius: root.bodyRadius
-        color: root.trackColor
+        clip: true
 
-        antialiasing: true
+        Rectangle {
+            x: -parent.x
+            width: root.bodyWidth
+            height: root.height
+
+            radius: root.bodyRadius
+            color: root.trackColor
+
+            antialiasing: true
+        }
     }
 
     // The fill: the body cut at the level.
     Item {
+        id: fill
+
         width: root.available ? root.bodyWidth * root.level : 0
         height: root.height
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **The battery no longer turns black on the black Island while music plays.** It guessed its surface from the accent's
+  brightness, and a mid-tone accent (orange, blue) counted as a light surface. The pill now tells it the real surface
+  colour. The track is also drawn only beside the fill, so no pale outline shows around it.
+
 ## 1.2.0 - 2026-12-22
 
 Many more sounds, all made for DynoShell: 24 long ringtones, 24 more sound packs and a library of 60 single alert
