@@ -7,6 +7,36 @@ import ".."
 Item {
     id: root
 
+    // A previous / play / next button: dimmed and inert when the player cannot do it.
+    component MediaButton: Item {
+        id: button
+
+        property bool can: false
+        property string icon: ""
+        property real iconSize: root.settings.controlCentreMediaIconSize
+
+        signal tapped()
+
+        width: root.settings.controlCentreMediaControlButtonSize
+        height: width
+        opacity: can ? 1.0 : root.settings.controlCentreMediaDisabledOpacity
+
+        AdaptiveIcon {
+            anchors.centerIn: parent
+            settings: root.settings
+            width: button.iconSize
+            height: width
+            source: root.settings.controlCentreAssetIconSource(button.icon)
+            // The same colour as the other media buttons (R53).
+            tintColor: root.controlColor
+        }
+
+        TapHandler {
+            enabled: button.can
+            onTapped: button.tapped()
+        }
+    }
+
     required property var settings
     required property var manager
 
@@ -356,107 +386,23 @@ Item {
 
             spacing: root.settings.controlCentreMediaControlSpacing
 
-            // ---------------------------------
-            // PREVIOUS
-            // ---------------------------------
-
-            Item {
-                width: root.settings.controlCentreMediaControlButtonSize
-                height: root.settings.controlCentreMediaControlButtonSize
-
-                opacity: root.manager.mediaCanGoPrevious ? 1.0 : root.settings.controlCentreMediaDisabledOpacity
-
-                
-                    AdaptiveIcon {
-
-                        anchors.centerIn: parent
-
-                        settings: root.settings
-
-                        width: root.settings.controlCentreMediaIconSize
-                        height: width
-
-                        source: root.settings.controlCentreAssetIconSource("previous")
-
-                        // The same colour as the other media buttons (R53).
-                        tintColor: root.controlColor
-
-                    }
-
-
-                TapHandler {
-                    enabled: root.manager.mediaCanGoPrevious
-
-                    onTapped: root.manager.previousTrack()
-                }
+            MediaButton {
+                can: root.manager.mediaCanGoPrevious
+                icon: "previous"
+                onTapped: root.manager.previousTrack()
             }
 
-            // ---------------------------------
-            // PLAY / PAUSE
-            // ---------------------------------
-
-            Item {
-                width: root.settings.controlCentreMediaControlButtonSize
-                height: root.settings.controlCentreMediaControlButtonSize
-
-                opacity: root.manager.mediaCanTogglePlaying ? 1.0 : root.settings.controlCentreMediaDisabledOpacity
-
-                
-                AdaptiveIcon {
-
-                    anchors.centerIn: parent
-
-                    settings: root.settings
-
-                    width: root.settings.controlCentreMediaPrimaryIconSize
-                    height: width
-
-                    source: root.settings.controlCentreAssetIconSource(root.manager.mediaIsPlaying ? "pause" : "play")
-
-                    tintColor: root.controlColor
-
-                }
-
-
-                TapHandler {
-                    enabled: root.manager.mediaCanTogglePlaying
-
-                    onTapped: root.manager.toggleMediaPlayback()
-                }
+            MediaButton {
+                can: root.manager.mediaCanTogglePlaying
+                icon: root.manager.mediaIsPlaying ? "pause" : "play"
+                iconSize: root.settings.controlCentreMediaPrimaryIconSize
+                onTapped: root.manager.toggleMediaPlayback()
             }
 
-            // ---------------------------------
-            // NEXT
-            // ---------------------------------
-
-            Item {
-                width: root.settings.controlCentreMediaControlButtonSize
-                height: root.settings.controlCentreMediaControlButtonSize
-
-                opacity: root.manager.mediaCanGoNext ? 1.0 : root.settings.controlCentreMediaDisabledOpacity
-
-                
-                AdaptiveIcon {
-
-                    anchors.centerIn: parent
-
-                    settings: root.settings
-
-                    width: root.settings.controlCentreMediaIconSize
-                    height: width
-
-                    source: root.settings.controlCentreAssetIconSource("next")
-
-                    tintColor: root.controlColor
-
-                }
-
-
-                TapHandler {
-                    enabled: root.manager.mediaCanGoNext
-
-                    onTapped: root.manager.nextTrack()
-                }
+            MediaButton {
+                can: root.manager.mediaCanGoNext
+                icon: "next"
+                onTapped: root.manager.nextTrack()
             }
         }
 
