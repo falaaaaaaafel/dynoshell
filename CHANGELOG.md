@@ -278,6 +278,16 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
 
 ### Fixed
 
+- **Tray menus ran off the screen (R58).** A long menu, such as a list of
+  68 updates, now stops at 12 rows and scrolls.
+- **Smart edge fades everywhere a list scrolls (R58).** Spotlight's results
+  and category chips, Clipboard, Emoji, the layout picker, the Control
+  Centre device list, the tray menu, Calendar reminders and the Settings
+  sidebar, pages and tab bar dissolve only at the edge with more content,
+  and the fade grows as you scroll. It is an alpha mask, so it matches any
+  colour behind it; the old painted strips showed a hard band on tinted
+  panels. A Spotlight result picked with the arrow keys never sits under a
+  fade.
 - **Settings > Wi-Fi and Bluetooth said "Looking..." forever (R57).** The
   scan followed the system's own flag, so BlueZ restarting discovery for a
   moment cancelled its 25-second limit, and another app's scan counted as
