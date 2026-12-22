@@ -2,6 +2,8 @@
 import QtQuick
 import "../../layout"
 import "../../animations"
+import ".."
+import "../../theme/Oklch.js" as Oklch
 
 Item {
     id: pageRoot
@@ -12,6 +14,10 @@ Item {
 
     visible:
         controller.selectedTab === "keyboard"
+
+    // One hue per layout, from the accent's OKLCH family (equal lightness).
+    readonly property var layoutHues:
+        Oklch.family(controller.settings.popupColors.input.accent, controller.settings.isDarkAppearance, 6)
 
     enabled:
         !controller.layoutPickerOpen
@@ -63,86 +69,95 @@ Item {
             }
         }
 
-        // Active layout card
-        Rectangle {
+        // Active layout: the popup's coloured header card (R56).
+        PopupHero {
+            id: activeCard
+
             width: parent.width
             height: 94
 
-            radius: 10
+            accent: controller.settings.popupColors.input.accent
+            // Concentric with the popup's corner, less the content padding.
+            radius: Math.max(10, controller.sharedSurfaceRadius - controller.settings.inputPopupContentPadding)
 
-        color: controller.settings.popupColors.input.card
+            Row {
+                anchors.fill: parent
+                anchors.margins: 16
 
-        Row {
-            anchors.fill: parent
-            anchors.margins: 13
+                spacing: 14
 
-            spacing: 12
+                // The layout's code on a frosted key cap.
+                Rectangle {
+                    width: 58
+                    height: 58
 
-            Rectangle {
-                width: 56
-                height: 56
+                    radius: Math.max(8, activeCard.radius - 16)
 
-                radius: 10
+                    color: activeCard.chip
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.28)
 
-                color: controller.settings.popupColors.input.hover
+                    anchors.verticalCenter: parent.verticalCenter
 
-                anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        textFormat: Text.PlainText
+                        anchors.centerIn: parent
 
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.centerIn: parent
+                        text: controller.inputManager.keyboardLayoutCode
 
-                    text: controller.inputManager.keyboardLayoutCode
+                        color: activeCard.ink
 
-                    color: controller.settings.popupColors.input.accent
-
-                    font.family: controller.settings.fontFamily
-                    font.pixelSize: 20
-                    font.weight: Font.Bold
-                }
-            }
-
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-
-                spacing: 5
-
-                Text {
-                    textFormat: Text.PlainText
-                    text: "Active layout"
-
-                    color: controller.settings.popupColors.input.secondaryText
-
-                    font.family: controller.settings.fontFamily
-                    font.pixelSize: 11
+                        font.family: controller.settings.fontFamily
+                        font.pixelSize: 21
+                        font.weight: Font.Bold
+                        font.letterSpacing: 0.4
+                    }
                 }
 
-                Text {
-                    textFormat: Text.PlainText
-                    text: controller.inputManager.activeLayoutLabel
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
 
-                    color: controller.settings.popupColors.input.text
+                    width: parent.width - 58 - parent.spacing
 
-                    font.family: controller.settings.fontFamily
-                    font.pixelSize: 14
-                    font.weight: Font.Medium
-                }
+                    spacing: 2
 
-                Text {
-                    textFormat: Text.PlainText
-                    text: controller.inputManager.keyboardName || "Keyboard device"
+                    Text {
+                        textFormat: Text.PlainText
+                        text: "Active layout"
 
-                    color: controller.settings.popupColors.input.secondaryText
+                        color: activeCard.inkSoft
 
-                    font.family: controller.settings.fontFamily
-                    font.pixelSize: 11
+                        font.family: controller.settings.fontFamily
+                        font.pixelSize: 11
+                    }
 
-                    elide: Text.ElideRight
-                    width: pageRoot.width - 110
+                    Text {
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        text: controller.inputManager.activeLayoutLabel
+
+                        color: activeCard.ink
+
+                        font.family: controller.settings.fontFamily
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        text: controller.inputManager.keyboardName || "Keyboard device"
+
+                        color: activeCard.inkSoft
+
+                        font.family: controller.settings.fontFamily
+                        font.pixelSize: 11
+                    }
                 }
             }
         }
-    }
 
     Text {
         textFormat: Text.PlainText
@@ -190,23 +205,33 @@ Item {
 
                     spacing: 10
 
-                    Text {
-                        textFormat: Text.PlainText
+                    // The layout's code on a badge in its own hue from the
+                    // accent's family, so each layout is easy to spot.
+                    Rectangle {
+                        readonly property color hue: pageRoot.layoutHues[layoutItem.index % pageRoot.layoutHues.length]
+
                         width: 35
-                        height: parent.height
+                        height: 24
+                        radius: height / 2
+                        anchors.verticalCenter: parent.verticalCenter
 
-                        text:
-                            controller.inputManager.codeForLayout(
-                            layoutItem.modelData
-                        )
+                        color: Oklch.withAlpha(hue, controller.settings.isDarkAppearance ? 0.24 : 0.18)
 
-                        color: controller.settings.popupColors.input.accent
+                        Text {
+                            textFormat: Text.PlainText
+                            anchors.centerIn: parent
 
-                        font.family: controller.settings.fontFamily
-                        font.pixelSize: 13
-                        font.weight: Font.Bold
+                            text:
+                                controller.inputManager.codeForLayout(
+                                layoutItem.modelData
+                            )
 
-                        verticalAlignment: Text.AlignVCenter
+                            color: Oklch.readable(parent.hue, layoutItem.color, 4.5)
+
+                            font.family: controller.settings.fontFamily
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                        }
                     }
 
                     // Fills the row, so the check mark sits at the right edge.

@@ -360,6 +360,13 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
     coloured card with **Try again** and a hint.
   - **Power**: a battery gauge (a 270° ring) with the level, the state and the time left on the card; the chosen
     mode wears the card's gradient; rate, health and energy in one tidy card below.
+  - **Input**: the active layout is the card, its code on a frosted key cap; each layout in the list has its code
+    on a badge in its own hue from your accent's family.
+  - **Control Centre**: with nothing playing (or no cover art), the media card is the coloured card with white
+    controls; with cover art it keeps the blurred art.
+  - **Spotlight**: with no results, a coloured card says what to type and shows `> ls` (run) and `12*4`
+    (calculate) as chips.
+  - **Notifications**: the header is the card, with **Clear all** as a white chip; "No notifications" gets a tick.
 - **Popups polished** (R55). Every popup was checked in dark and light themes at scale 1 and 1.25:
   - No popup text is smaller than 11 px any more (some labels were 8 to 10 px).
   - **Spotlight**: the empty state says what to do ("Start typing to find an app", and how to run a command or
