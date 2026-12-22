@@ -33,9 +33,9 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 
 | Feature | What you get |
 |---|---|
-| [The Island](docs/MANUAL.md#the-island) | A clock pill that opens into a bar of buttons; workspace, waveform and notification pills beside it; a volume and brightness level bar; a mini media player |
+| [The Island](docs/MANUAL.md#the-island) | A clock pill that opens into a bar of buttons; workspace, waveform, timer and notification pills beside it; a volume and brightness level bar; a mini media player |
 | [Control Centre](docs/MANUAL.md#control-centre) | Power buttons, media, volume and brightness, Wi-Fi and Bluetooth tiles with their lists, Do Not Disturb, Caffeine, screenshot, screen recording, night light |
-| [Calendar](docs/MANUAL.md#calendar) | Month view, reminders with repeat, alerts and colours, analog world clocks |
+| [Calendar](docs/MANUAL.md#calendar) | Month view, reminders with repeat, alerts and colours, a timer and a stopwatch, analog world clocks |
 | [Weather](docs/MANUAL.md#weather) | Now, hourly and the week ahead from Open-Meteo, no API key |
 | [System Dashboard](docs/MANUAL.md#system-dashboard) | Memory, storage, battery, processor, network, temperature and load at a glance |
 | [Notifications](docs/MANUAL.md#notifications) | Banners on the Island, a grouped notification centre, per-app mute, a Do Not Disturb schedule |
@@ -43,10 +43,10 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 | [Input popup](docs/MANUAL.md#input-popup) | Keyboard layouts, clipboard history and emoji |
 | [Power popup](docs/MANUAL.md#power-popup) | Battery level, time left and power modes |
 | [Lock screen](docs/MANUAL.md#lock-screen) | A large clock, your picture, a password field and now playing over a blurred desktop |
-| [Settings window](docs/MANUAL.md#using-the-settings-window) | 23 pages in six groups, search with Ctrl+F, profiles, export and import |
+| [Settings window](docs/MANUAL.md#using-the-settings-window) | 24 pages in six groups, search with Ctrl+F, profiles, export and import |
 | [Look and Shell pages](docs/MANUAL.md#settings-look-and-shell) | Appearance, Wallpaper, Icons, Windows, Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | [Connections and Devices pages](docs/MANUAL.md#settings-connections-and-devices) | Wi-Fi, Bluetooth, Network, VPN, Display, Sound, Keyboard, Mouse & Touchpad, Power |
-| [General and Computer pages](docs/MANUAL.md#settings-general-and-computer) | Date & Time, Accessibility, Updates, Backup & Reset, About, and the shortcut editor |
+| [General and Computer pages](docs/MANUAL.md#settings-general-and-computer) | Date & Time, Ringtones (sound packs, alarms, quiet hours), Accessibility, Updates, Backup & Reset, About, and the shortcut editor |
 | [Command line and shortcuts](docs/MANUAL.md#command-line-and-shortcuts) | `qs ipc` commands for every popup and toggle, and keyboard shortcuts you set in Settings |
 | [Files, troubleshooting, glossary](docs/MANUAL.md#troubleshooting-and-faq) | Where everything is stored, answers to common problems, and the words the manual uses |
 
@@ -73,6 +73,15 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
   **Done**; reminders missed while the computer was off are shown once at the next start. Days with reminders get
   coloured dots. World clocks are small analog faces (light by day, dark by night) whose hands move with a red second
   hand, using one timer only while the Calendar is open.
+- **Ringtones, alarms and a timer** (new). Six sound packs made for DynoShell from maths (Glass, Wood, Bubbles,
+  Bells, Kalimba, Aurora), each with 17 sounds: notifications, reminders, alarms, the charger, low battery, lock and
+  unlock, a wrong password, USB devices, screenshots and more. Choose a tone per event or per app, or a file of your
+  own; keep quiet in Do Not Disturb, in quiet hours or while an app is full screen (alarms always ring). Alarms with
+  days, a gentle rise in volume and snooze ring on the Island, also on the lock screen. The Calendar has a timer and a
+  stopwatch, and a small pill beside the Island counts down with **Snooze** and **Stop**. Sounds play with
+  `pw-play` or `paplay`; nothing runs while nothing plays.
+- **Rounder cards** (new). Cards inside popups, Settings and the lock screen keep rounded corners (at least 14 px,
+  rows inside them at least 10 px) instead of turning square where the corners are nested.
 - **Polished popups** (new in 1.0). Every popup was checked in light and dark at two scales: clearer empty and error
   states, no text below 11 px, compact Wi-Fi and Bluetooth tiles, and popups that fit their content.
 - **Workspaces and privacy dots** (new in 1.0). A small pill left of the island shows every workspace that holds a
@@ -204,6 +213,10 @@ The screenshots follow your light or dark mode on GitHub.
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-icons-dark.png"><img src="docs/images/settings-icons-light.png" alt="Icons page, Style tab with the 16 icon styles as cards"></picture><br><sub>Icons: 16 styles, each drawn on its card</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-icons-catalogue-dark.png"><img src="docs/images/settings-icons-catalogue-light.png" alt="Icons page, Catalogue tab with the Wi-Fi icon drawn as in Tabler"></picture><br><sub>Icons: change one icon to another style's drawing</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-ringtones-dark.png"><img src="docs/images/settings-ringtones-light.png" alt="Ringtones page, Sounds tab with the six sound packs"></picture><br><sub>Ringtones: six sound packs, tones per event and per app, alarms, quiet hours</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-timer-dark.png"><img src="docs/images/calendar-timer-light.png" alt="The Calendar's timer card with the time left, a bar, Pause, +1 min and Cancel"></picture><br><sub>Calendar: a timer and a stopwatch</sub><br><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/clock-pill-dark.png"><img src="docs/images/clock-pill-light.png" alt="The clock pill beside the Island: a timer counting down, and an alarm ringing with Snooze and Stop"></picture><br><sub>The clock pill: a timer, and an alarm with Snooze and Stop</sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-power-dark.png"><img src="docs/images/settings-power-light.png" alt="Power page, Battery tab"></picture><br><sub>Power: battery, power mode, notices, idle</sub></td>

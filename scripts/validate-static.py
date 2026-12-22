@@ -340,7 +340,8 @@ for key in sorted(reserved_icons):
 
 # 19. Guard against re-vendoring large third-party trees.
 # 10 MiB since R61: the packed icon styles (about 0.8 MiB of SVG text) are built in.
-BUDGET_BYTES = 10 * 1024 * 1024
+# 11 MiB since R63: DynoShell's own sound packs (about 0.9 MiB of OGG, assets/sounds/) are built in.
+BUDGET_BYTES = 11 * 1024 * 1024
 # Caches and local notes are not part of the source.
 SKIPPED_PARTS = {'.git', '__pycache__', '.afk', 'dist'}
 total_bytes = sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and not SKIPPED_PARTS.intersection(p.parts))

@@ -79,6 +79,7 @@ light colours. Defaults are the values a fresh install starts with.
   - [Settings > Power](#settings--power)
 - [Settings: General and Computer](#settings-general-and-computer)
   - [Settings > Date & Time](#settings--date--time)
+  - [Settings > Ringtones](#settings--ringtones)
   - [Settings > Accessibility](#settings--accessibility)
   - [Settings > Updates](#settings--updates)
   - [Settings > Backup & Reset](#settings--backup--reset)
@@ -515,6 +516,18 @@ The tray shows icons of apps that run in the background (for example a chat app 
 - Click it to open the Control Centre with the media controls.
 - Turn it off in **Settings > Island & Popups > Waveform pill**.
 
+#### The clock pill (right of the Island)
+
+Appears while a **timer** counts down, a **stopwatch** runs, an **alarm** is snoozed, or an alarm or timer rings.
+
+- It shows the time left (timer), the time so far (stopwatch) or the alarm's name.
+- While something rings it shows **Snooze** and **Stop**. Snooze waits the minutes set in
+  **Settings > Ringtones > Alarms > Snooze for**; for a timer it adds one minute.
+- Click it anywhere else to open the Calendar on the timer or stopwatch.
+- It counts only while it is shown; with nothing running it is gone and costs nothing.
+
+![The clock pill: a timer counting down, and an alarm ringing with Snooze and Stop](images/clock-pill-dark.png)
+
 #### The notification pill (far right)
 
 - A small round pill with a bell. It appears while there are notifications.
@@ -843,6 +856,20 @@ Reminders are kept in `~/.config/dynoshell/reminders.json`. Profiles, imports an
 
 World clocks are set in **Settings > Date & Time**, tab **World clocks** (**Add a world clock**). The Calendar shows up
 to 4. Turn them off with **World clocks in the calendar**.
+
+#### Timer and stopwatch
+
+Next to the chosen day's title are two small buttons, **Timer** and **Stopwatch**. Each one shows its card where the
+reminders are; press it again to go back to the reminders. A running one shows a dot (•) on its button.
+
+- **Timer:** pick a length (1, 3, 5, 10, 15, 25 or 30 minutes, or 1 hour). The card then shows the time left, a bar,
+  and **Pause** / **Resume**, **+1 min** and **Cancel**. When it ends, the Island rings with **Snooze** (+1 minute)
+  and **Stop**, and the timer tone plays (see **Settings > Ringtones**).
+- **Stopwatch:** **Start**, **Pause**, **Resume**, **Lap** and **Reset**. The last two laps show under the time.
+- Both keep running when the popup is closed: the clock pill beside the Island shows them.
+- Alarms are set in **Settings > Ringtones > Alarms**.
+
+![The Calendar's timer card](images/calendar-timer-dark.png)
 
 #### If something goes wrong
 
@@ -1430,7 +1457,7 @@ The sidebar on the left lists every page, in six groups. The group names are sho
 | DynoShell | Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | Connections | Wi-Fi, Bluetooth, Network, VPN |
 | Devices | Display, Sound, Keyboard, Mouse & Touchpad, Power |
-| General | Date & Time, Accessibility |
+| General | Date & Time, Ringtones, Accessibility |
 | This computer | Updates, Backup & Reset, About |
 
 Click a page to open it. The page name and a one-line summary appear at the top of the page. The sidebar scrolls
@@ -3202,7 +3229,7 @@ Video players and games that keep the screen awake are respected. While Keep awa
 
 ## Settings: General and Computer
 
-This part covers the **General** group (Date & Time, Accessibility), the **This computer** group (Updates,
+This part covers the **General** group (Date & Time, Ringtones, Accessibility), the **This computer** group (Updates,
 Backup & Reset, About), and the shortcut editor on **Settings > Keyboard > Shortcuts**.
 
 ### Settings > Date & Time
@@ -3298,6 +3325,66 @@ The time in other places. They show here and, the first four, under the calendar
 | Time zone set to … If the clock still shows the old time, restart DynoShell. | The zone changed. A running program can keep the old offset; restart DynoShell. |
 | Reading the list of time zones… | Wait a moment; the list of cities is loading. |
 | No time zone matches "…". Try a big city nearby, in English. | Type a larger city, in English. |
+
+### Settings > Ringtones
+
+DynoShell's own sounds: six sound packs made for it, which events make a sound, tones for single apps, alarms, and
+when it keeps quiet. The sounds play with `pw-play` (PipeWire) or else `paplay`; if neither is installed the page
+says which package to install. Every time you choose a tone it plays once so you can hear it.
+
+![Settings > Ringtones, Sounds tab](images/settings-ringtones-dark.png)
+
+#### Sounds tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Sounds | DynoShell's own sounds on or off. Off: nothing plays, alarms included (an alarm still shows on the Island). | On |
+| Ringtone volume | The loudness of these sounds, on top of the system volume. Alarms start at a fifth of it and grow. | 70% |
+| Sound pack | **Glass**, **Wood**, **Bubbles**, **Bells**, **Kalimba** or **Aurora**. Click a card to choose it and hear it. | Glass |
+| Hear a sound | Plays any of the pack's 17 sounds. | — |
+
+#### Events tab
+
+Each event has a list: **Off**, **Pack sound** (the chosen pack's own), the same sound from another pack, another
+sound of the chosen pack, or **A file of your own** (OGG, Opus, WAV, FLAC or MP3; type its full path in **Your sound
+file** at the bottom of the tab and press Enter).
+
+| Group | Events |
+|---|---|
+| Alarms, timers and reminders | Reminder, Alarm, Timer done. These ring through Do Not Disturb, quiet hours and full screen. |
+| Notifications | New notification (only for apps that are not muted in **Settings > Notifications**). |
+| System | Charger plugged in, Charger unplugged, Battery low, Volume changed (off by default), Screenshot taken, Screen locked, Screen unlocked, Wrong password, Device connected, Device removed (USB), Update ready. |
+
+| Option | What it does | Default |
+|---|---|---|
+| Taps in the interface | A soft tap when a popup opens or closes, at half the volume. | Off |
+| Tones for apps | Give one app its own notification tone: type its name in **App name** as it shows on its notifications, then pick **App tone**. Each app's row has **Play** and **Remove**. | None |
+
+#### Alarms tab
+
+Each alarm shows its time, name, days, when it rings next, and **Turn on/off** and **Remove**.
+
+To add one: type **Alarm time** (24-hour, for example `07:00`), click the days it repeats (none: once, then it turns
+itself off), give it an **Alarm label** and an **Alarm tone** if you like, and press **Add alarm**.
+
+| Option | What it does | Default |
+|---|---|---|
+| Grow louder over | The alarm starts soft and grows to the full ringtone volume in this time. 0: full at once. | 30 s |
+| Snooze for | How long **Snooze** waits. | 9 min |
+| Stop ringing after | An alarm or timer that nobody answers stops ringing after this. | 10 min |
+
+Alarms also ring on the lock screen. An alarm whose time passed while the computer slept rings when it wakes, but
+only if it is at most ten minutes late; an older one is skipped, so you are not woken hours late.
+
+#### Quiet tab
+
+Alarms, timers and reminders always ring.
+
+| Option | What it does | Default |
+|---|---|---|
+| Quiet in Do Not Disturb | While Do Not Disturb is on, other sounds stay quiet. | On |
+| Quiet while an app is full screen | Games and films stay undisturbed. | On |
+| Quiet hours | Every day between **Quiet from** and **Quiet until** (it may cross midnight). | Off, 22:00 to 07:00 |
 
 ### Settings > Accessibility
 
