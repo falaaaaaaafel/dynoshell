@@ -752,10 +752,10 @@ QtObject {
     property int calendarPopupWidth: root.preferences.calendarPopupWidth
     // Header, month, the chosen day's reminders (R55) and, when chosen, one
     // row of analog world clocks.
-    // Exactly the content (header 54, month 34, day names 24, six weeks, the
+    // Exactly the content (header card, month 34, day names 24, six weeks, the
     // day's title 22 and its reminders, 8 between each) plus 16 above and
     // below; the popup centres it, so top and bottom air match (R55).
-    property int calendarPopupHeight: 54 + 34 + 24 + root.calendarCellSize * 6 + 22
+    property int calendarPopupHeight: root.calendarHeroHeight + 34 + 24 + root.calendarCellSize * 6 + 22
         + root.calendarReminderListHeight + 5 * 8 + 2 * 16
         + (root.calendarWorldClockZones.length > 0 ? 8 + root.calendarWorldClockHeight : 0)
     property int calendarPopupGap: root.preferences.popupGap
@@ -776,6 +776,8 @@ QtObject {
         )
 
     property int calendarCellSize: 36
+    // The coloured header card: the time, the date and the week (R56).
+    readonly property int calendarHeroHeight: 92
 
     // Localization
     property string calendarLocaleName: "en_GB"
