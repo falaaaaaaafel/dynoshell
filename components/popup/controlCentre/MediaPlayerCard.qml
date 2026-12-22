@@ -12,7 +12,7 @@ Item {
         id: button
 
         property bool can: false
-        property string icon: ""
+        property url source: ""
         property real iconSize: root.settings.controlCentreMediaIconSize
 
         signal tapped()
@@ -26,7 +26,7 @@ Item {
             settings: root.settings
             width: button.iconSize
             height: width
-            source: root.settings.controlCentreAssetIconSource(button.icon)
+            source: button.source
             // The same colour as the other media buttons (R53).
             tintColor: root.controlColor
         }
@@ -388,20 +388,20 @@ Item {
 
             MediaButton {
                 can: root.manager.mediaCanGoPrevious
-                icon: "previous"
+                source: root.settings.controlCentreAssetIconSource("previous")
                 onTapped: root.manager.previousTrack()
             }
 
             MediaButton {
                 can: root.manager.mediaCanTogglePlaying
-                icon: root.manager.mediaIsPlaying ? "pause" : "play"
+                source: root.settings.controlCentreAssetIconSource(root.manager.mediaIsPlaying ? "pause" : "play")
                 iconSize: root.settings.controlCentreMediaPrimaryIconSize
                 onTapped: root.manager.toggleMediaPlayback()
             }
 
             MediaButton {
                 can: root.manager.mediaCanGoNext
-                icon: "next"
+                source: root.settings.controlCentreAssetIconSource("next")
                 onTapped: root.manager.nextTrack()
             }
         }
