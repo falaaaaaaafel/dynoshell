@@ -1,0 +1,448 @@
+{
+ "packs": [
+  {
+   "id": "glass",
+   "name": "Glass",
+   "sounds": [
+    {
+     "id": "alarm",
+     "seconds": 2.69
+    },
+    {
+     "id": "battery-low",
+     "seconds": 1.14
+    },
+    {
+     "id": "charger-off",
+     "seconds": 0.68
+    },
+    {
+     "id": "charger-on",
+     "seconds": 0.86
+    },
+    {
+     "id": "click",
+     "seconds": 0.05
+    },
+    {
+     "id": "device-added",
+     "seconds": 0.61
+    },
+    {
+     "id": "device-removed",
+     "seconds": 0.58
+    },
+    {
+     "id": "done",
+     "seconds": 1.01
+    },
+    {
+     "id": "error",
+     "seconds": 0.76
+    },
+    {
+     "id": "lock",
+     "seconds": 0.61
+    },
+    {
+     "id": "message",
+     "seconds": 0.65
+    },
+    {
+     "id": "notification",
+     "seconds": 0.82
+    },
+    {
+     "id": "reminder",
+     "seconds": 1.18
+    },
+    {
+     "id": "screenshot",
+     "seconds": 0.47
+    },
+    {
+     "id": "timer",
+     "seconds": 1.46
+    },
+    {
+     "id": "unlock",
+     "seconds": 0.58
+    },
+    {
+     "id": "volume",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "id": "wood",
+   "name": "Wood",
+   "sounds": [
+    {
+     "id": "alarm",
+     "seconds": 2.68
+    },
+    {
+     "id": "battery-low",
+     "seconds": 1.09
+    },
+    {
+     "id": "charger-off",
+     "seconds": 0.67
+    },
+    {
+     "id": "charger-on",
+     "seconds": 0.83
+    },
+    {
+     "id": "click",
+     "seconds": 0.05
+    },
+    {
+     "id": "device-added",
+     "seconds": 0.58
+    },
+    {
+     "id": "device-removed",
+     "seconds": 0.57
+    },
+    {
+     "id": "done",
+     "seconds": 1.0
+    },
+    {
+     "id": "error",
+     "seconds": 0.73
+    },
+    {
+     "id": "lock",
+     "seconds": 0.58
+    },
+    {
+     "id": "message",
+     "seconds": 0.62
+    },
+    {
+     "id": "notification",
+     "seconds": 0.8
+    },
+    {
+     "id": "reminder",
+     "seconds": 1.15
+    },
+    {
+     "id": "screenshot",
+     "seconds": 0.44
+    },
+    {
+     "id": "timer",
+     "seconds": 1.41
+    },
+    {
+     "id": "unlock",
+     "seconds": 0.58
+    },
+    {
+     "id": "volume",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "id": "bubbles",
+   "name": "Bubbles",
+   "sounds": [
+    {
+     "id": "alarm",
+     "seconds": 2.68
+    },
+    {
+     "id": "battery-low",
+     "seconds": 1.09
+    },
+    {
+     "id": "charger-off",
+     "seconds": 0.67
+    },
+    {
+     "id": "charger-on",
+     "seconds": 0.83
+    },
+    {
+     "id": "click",
+     "seconds": 0.05
+    },
+    {
+     "id": "device-added",
+     "seconds": 0.57
+    },
+    {
+     "id": "device-removed",
+     "seconds": 0.57
+    },
+    {
+     "id": "done",
+     "seconds": 1.0
+    },
+    {
+     "id": "error",
+     "seconds": 0.73
+    },
+    {
+     "id": "lock",
+     "seconds": 0.58
+    },
+    {
+     "id": "message",
+     "seconds": 0.63
+    },
+    {
+     "id": "notification",
+     "seconds": 0.8
+    },
+    {
+     "id": "reminder",
+     "seconds": 1.15
+    },
+    {
+     "id": "screenshot",
+     "seconds": 0.45
+    },
+    {
+     "id": "timer",
+     "seconds": 1.41
+    },
+    {
+     "id": "unlock",
+     "seconds": 0.57
+    },
+    {
+     "id": "volume",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "id": "bells",
+   "name": "Bells",
+   "sounds": [
+    {
+     "id": "alarm",
+     "seconds": 2.73
+    },
+    {
+     "id": "battery-low",
+     "seconds": 1.13
+    },
+    {
+     "id": "charger-off",
+     "seconds": 0.7
+    },
+    {
+     "id": "charger-on",
+     "seconds": 0.85
+    },
+    {
+     "id": "click",
+     "seconds": 0.05
+    },
+    {
+     "id": "device-added",
+     "seconds": 0.6
+    },
+    {
+     "id": "device-removed",
+     "seconds": 0.61
+    },
+    {
+     "id": "done",
+     "seconds": 1.04
+    },
+    {
+     "id": "error",
+     "seconds": 0.76
+    },
+    {
+     "id": "lock",
+     "seconds": 0.6
+    },
+    {
+     "id": "message",
+     "seconds": 0.63
+    },
+    {
+     "id": "notification",
+     "seconds": 0.82
+    },
+    {
+     "id": "reminder",
+     "seconds": 1.17
+    },
+    {
+     "id": "screenshot",
+     "seconds": 0.46
+    },
+    {
+     "id": "timer",
+     "seconds": 1.46
+    },
+    {
+     "id": "unlock",
+     "seconds": 0.61
+    },
+    {
+     "id": "volume",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "id": "kalimba",
+   "name": "Kalimba",
+   "sounds": [
+    {
+     "id": "alarm",
+     "seconds": 2.68
+    },
+    {
+     "id": "battery-low",
+     "seconds": 1.09
+    },
+    {
+     "id": "charger-off",
+     "seconds": 0.66
+    },
+    {
+     "id": "charger-on",
+     "seconds": 0.82
+    },
+    {
+     "id": "click",
+     "seconds": 0.05
+    },
+    {
+     "id": "device-added",
+     "seconds": 0.57
+    },
+    {
+     "id": "device-removed",
+     "seconds": 0.57
+    },
+    {
+     "id": "done",
+     "seconds": 1.0
+    },
+    {
+     "id": "error",
+     "seconds": 0.73
+    },
+    {
+     "id": "lock",
+     "seconds": 0.58
+    },
+    {
+     "id": "message",
+     "seconds": 0.61
+    },
+    {
+     "id": "notification",
+     "seconds": 0.79
+    },
+    {
+     "id": "reminder",
+     "seconds": 1.14
+    },
+    {
+     "id": "screenshot",
+     "seconds": 0.44
+    },
+    {
+     "id": "timer",
+     "seconds": 1.41
+    },
+    {
+     "id": "unlock",
+     "seconds": 0.57
+    },
+    {
+     "id": "volume",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "id": "aurora",
+   "name": "Aurora",
+   "sounds": [
+    {
+     "id": "alarm",
+     "seconds": 2.67
+    },
+    {
+     "id": "battery-low",
+     "seconds": 1.07
+    },
+    {
+     "id": "charger-off",
+     "seconds": 0.66
+    },
+    {
+     "id": "charger-on",
+     "seconds": 0.81
+    },
+    {
+     "id": "click",
+     "seconds": 0.05
+    },
+    {
+     "id": "device-added",
+     "seconds": 0.59
+    },
+    {
+     "id": "device-removed",
+     "seconds": 0.58
+    },
+    {
+     "id": "done",
+     "seconds": 0.99
+    },
+    {
+     "id": "error",
+     "seconds": 0.72
+    },
+    {
+     "id": "lock",
+     "seconds": 0.57
+    },
+    {
+     "id": "message",
+     "seconds": 0.61
+    },
+    {
+     "id": "notification",
+     "seconds": 0.78
+    },
+    {
+     "id": "reminder",
+     "seconds": 1.13
+    },
+    {
+     "id": "screenshot",
+     "seconds": 0.45
+    },
+    {
+     "id": "timer",
+     "seconds": 1.4
+    },
+    {
+     "id": "unlock",
+     "seconds": 0.58
+    },
+    {
+     "id": "volume",
+     "seconds": 0.11
+    }
+   ]
+  }
+ ]
+}

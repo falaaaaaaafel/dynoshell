@@ -25,6 +25,10 @@ Third-party and bundled material
     coffee-off.svg are made for this project. Battery icons are made for this
     project and released under the project licence.
 
+* Tones (assets/sounds/)
+    Made for DynoShell from maths by scripts/make-tones.py (no recordings);
+    GPL-3.0-or-later like the rest of the project.
+
 * Icon styles (assets/icon-styles/)
     Icons from Phosphor Icons, Fluent UI System Icons (Microsoft), Tabler
     Icons, Heroicons, Iconoir and Hugeicons (MIT), Material Symbols (Google,
