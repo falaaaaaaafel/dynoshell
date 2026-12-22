@@ -177,6 +177,11 @@ eq(m.occurrenceFrom(allDay, 0), t(2026, 3, 27, 9), 'an all-day reminder alerts a
     eq(many[many.length - 2], '7 missed reminders');
     ok(many[many.length - 1].endsWith('and 2 more'));
     ok(!due.some((a) => /[;&|`$]/.test(a) && a.startsWith('sh')), 'never a shell string');
+    // R67: a title or note starting with "-" stays text: "--" ends the options, just before them.
+    const dash = m.notifyCommand({ kind: 'due', title: '-v', notes: '--help' });
+    eq(dash.slice(-3), ['--', '-v', '--help']);
+    eq(m.notifyCommand({ kind: 'early', early: 5, title: '-x', notes: '' }).slice(-3), ['--', 'In 5 min: -x', 'Coming up soon.']);
+    eq(missed[missed.length - 3], '--');
 }
 
 // ---- colours -----------------------------------------------------------------

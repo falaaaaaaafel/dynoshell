@@ -110,6 +110,8 @@ made keeps its sound.
   while the Alarms tab is showing.
 - **Reminders and battery notices played two sounds** (R67). DynoShell's own notices play their own tone and no
   longer also set off the notification sound.
+- **A reminder whose title started with "-" never showed** (R67). notify-send read a title like "-v" as an
+  option (it printed its version and showed nothing). Titles and notes are now always read as text.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
