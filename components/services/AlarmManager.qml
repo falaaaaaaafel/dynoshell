@@ -23,10 +23,16 @@ QtObject {
     // ---------------------------------------------------------------- editing
 
     // Returns "" or the problem in words.
+    // An edit first settles what was due under the old list, then checks only from now on: an alarm set at 07:05
+    // for 07:00 means tomorrow, not "missed five minutes ago" (it used to ring at once and, if one-off, turn
+    // itself off; R67).
     function save(alarm) {
+        root.check()
         const r = Alarms.save(root.preferences.alarmsJson, alarm, root.clock())
-        if (r.problem === "")
+        if (r.problem === "") {
             root.preferences.alarmsJson = r.text
+            root.checkedTo = root.clock()
+        }
         return r.problem
     }
 
@@ -35,6 +41,12 @@ QtObject {
     }
 
     function setOn(id, on) {
+        root.check()
+        root.writeOn(id, on)
+        root.checkedTo = root.clock()
+    }
+
+    function writeOn(id, on) {
         root.preferences.alarmsJson = Alarms.setOn(root.preferences.alarmsJson, id, on)
     }
 
@@ -62,19 +74,21 @@ QtObject {
         const now = root.clock()
         const from = root.checkedTo
         root.checkedTo = now
-        if (root.snoozed && root.snoozed.at <= now) {
+        // Alarms are always looked at, so a snooze due at the same time does not swallow one (R67). The alarm
+        // rings; a snooze due with it is dropped (its alarm rang already, and one ring is enough).
+        const due = Alarms.due(root.alarms, from, now)
+        if (due.length > 0) {
+            const a = due[0]
+            // A one-off alarm turns itself off once it rang.
+            if (a.days.length === 0)
+                root.writeOn(a.id, false)
+            if (root.snoozed && root.snoozed.at <= now)
+                root.snoozed = null
+            root.startRing({ kind: "alarm", id: a.id, label: a.label, tone: a.tone })
+        } else if (root.snoozed && root.snoozed.at <= now) {
             const s = root.snoozed
             root.snoozed = null
             root.startRing({ kind: "alarm", id: s.id, label: s.label, tone: s.tone })
-        } else {
-            const due = Alarms.due(root.alarms, from, now)
-            if (due.length > 0) {
-                const a = due[0]
-                // A one-off alarm turns itself off once it rang.
-                if (a.days.length === 0)
-                    root.setOn(a.id, false)
-                root.startRing({ kind: "alarm", id: a.id, label: a.label, tone: a.tone })
-            }
         }
         root.plan()
     }
@@ -142,7 +156,22 @@ QtObject {
     onAlarmsChanged: root.plan()
     // Back from sleep, timers fire late or not at all: a check catches up
     // (Alarms.due skips alarms more than ten minutes late).
-    function wake() { root.check() }
+    function wake() {
+        root.check()
+        root.catchUp()
+    }
+
+    // Qt's timers do not count time asleep, so a timer or snooze that ran out during sleep would end late by the
+    // whole sleep. The Island's timer pill calls this on each tick it shows, and wake() on unlock (R67).
+    function catchUp() {
+        if (root.snoozed && root.snoozed.at <= root.clock())
+            root.check()
+        if (root.timer && root.timer.running && !(root.ringing && root.ringing.kind === "timer")
+                && Alarms.timerRemaining(root.timer, root.clock()) <= 50)
+            root.timerDone()
+        else
+            root.planTimer()
+    }
     Component.onCompleted: root.plan()
 
     // ---------------------------------------------------------------- timer
@@ -189,6 +218,12 @@ QtObject {
         root.timerEnd.start()
     }
 
+    function timerDone() {
+        root.timerEnd.stop()
+        root.timer = Alarms.timerPause(root.timer, root.clock())
+        root.startRing({ kind: "timer", id: "timer", label: root.timer.label || "Timer" })
+    }
+
     readonly property var timerEnd: Timer {
         onTriggered: {
             if (!root.timer)
@@ -200,8 +235,7 @@ QtObject {
                 root.timerEnd.start()
                 return
             }
-            root.timer = Alarms.timerPause(root.timer, root.clock())
-            root.startRing({ kind: "timer", id: "timer", label: root.timer.label || "Timer" })
+            root.timerDone()
         }
     }
 

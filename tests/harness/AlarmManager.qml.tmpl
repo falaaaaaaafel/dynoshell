@@ -108,6 +108,38 @@ Item {
             stage.check("one missed by hours (a long sleep) stays quiet", fakeSounds.rings.length === 0 && !m.ringing, fakeSounds.rings.join(" / "))
             prefs.alarmsJson = "[]" } },
 
+        // R67: at 10:05 an alarm is turned on for 10:00 (tomorrow), with the last check half an hour ago.
+        { label: "past time edit", run: () => {
+            fakeSounds.rings = []
+            prefs.alarmsJson = "[]"
+            m.checkedTo = stage.now() - 30 * 60000
+            m.save({ time: stage.hhmm(stage.now() - 5 * 60000), label: "Past" })
+            m.wake() }, wait: 100, check: () => {
+            stage.check("an alarm set for a time that just passed waits for tomorrow and stays on",
+                fakeSounds.rings.length === 0 && !m.ringing && m.alarms.length === 1 && m.alarms[0].on,
+                fakeSounds.rings.join(" / ") + " " + JSON.stringify(m.alarms)) } },
+
+        { label: "snooze and alarm", run: () => {
+            fakeSounds.rings = []
+            m.snoozed = { id: "old", label: "Old", tone: "", at: stage.now() + 60000 }
+            m.checkedTo = stage.now()
+            stage.offset += 24 * 3600000 - 2 * 60000
+            m.wake() }, wait: 100, check: () => {
+            stage.check("a snooze due with an alarm does not swallow the alarm",
+                fakeSounds.rings.length === 1 && m.ringing && m.ringing.label === "Past" && m.snoozed === null,
+                fakeSounds.rings.join(" / ") + " " + JSON.stringify(m.ringing))
+            m.dismiss()
+            prefs.alarmsJson = "[]" } },
+
+        { label: "timer after sleep", run: () => {
+            fakeSounds.rings = []
+            m.startTimer(60000, "Tea")
+            stage.offset += 30 * 60000
+            m.catchUp() }, wait: 50, check: () => {
+            stage.check("a timer that ran out while asleep rings on the next tick, not a whole sleep late",
+                fakeSounds.rings.length === 1 && m.ringing && m.ringing.kind === "timer", fakeSounds.rings.join(" / "))
+            m.cancelTimer() } },
+
         { label: "timer", run: () => { fakeSounds.rings = []; m.startTimer(1500, "Eggs") }, wait: 600, check: () => {
             stage.check("the timer counts down", m.timerRunning && m.timerRemaining() > 500 && m.timerRemaining() <= 1000, m.timerRemaining()) } },
 
