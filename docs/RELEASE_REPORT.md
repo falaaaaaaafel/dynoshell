@@ -1,8 +1,8 @@
 # Release report: DynoShell 1.0.0
 
-Decision: **stable once the owner's live check passes.** Everything that can run without a real Hyprland session
-passes (see Gates). The `v1.0.0` tag and the GitHub release are made only after the owner runs the
-[short live check](#short-live-check-for-100-about-15-minutes) below on their own computer and says it passed.
+Decision: **stable, released on 2026-12-22** after the owner's live check on their own computer. Everything that can
+run without a real Hyprland session passes (see Gates); the last full local run (after R61) was 101 passed, 0 failed,
+1 skipped (shellcheck not installed here), and CI on GitHub Actions (`--strict`) passed for the released commit.
 
 **Which commit becomes 1.0.0:** the newest commit on `main` when the live check passes. 0.4.0 was prepared but never
 published; 1.0.0 contains it and everything after it (see `CHANGELOG.md`, section *1.0.0*).
@@ -308,7 +308,8 @@ If all eight are fine, tell Claude "live check passed", or run the publish comma
 
 See `CHANGELOG.md`, section *1.0.0*. Summary: reminders with notifications (Snooze and Done) and missed reminders
 shown at login; a Calendar with moving analog world clocks; every popup polished; one-click updates with rollback;
-a new icon set; a regrouped Settings app with rich pages; workspaces, privacy dots, wallpaper and the macOS-style lock
+16 icon styles with single-icon swaps and app icon themes (Settings > Look > Icons); a calm sky in the Weather
+popup; evenly spaced side pills and matching corners; a regrouped Settings app with rich pages; workspaces, privacy dots, wallpaper and the macOS-style lock
 screen. Needs Hyprland 0.55+ (Lua config) and Quickshell 0.3.x on Qt 6.12; reminders need `notify-send` (libnotify).
 Known limits: single island screen; only the steps above were checked live.
 
