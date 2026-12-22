@@ -1,6 +1,7 @@
 import QtQuick
 import "../layout"
 import "../layout/LayoutMath.js" as LayoutMath
+import "../theme/AccentDerive.js" as AccentDerive
 
 // Workspaces that hold a window, in the workspace pill: the focused one as its
 // number in a small circle (a capsule for two digits), the others as dots. A
@@ -163,7 +164,9 @@ Item {
                     // leaves the stem right of centre; meet it halfway (R64).
                     flagCorrection: 0.5
 
-                    color: root.settings.popupColors.common.textOnAccent
+                    // Picked against the capsule it sits on: the capsule is the theme accent moved only part of
+                    // the way to the cover colour, so the popup's text-on-accent could vanish on it (R67).
+                    color: AccentDerive.bestInk(String(capsule.color))
                     font.family: root.settings.fontFamily
                     font.pixelSize: root.numberPixelSize
                     font.weight: Font.DemiBold

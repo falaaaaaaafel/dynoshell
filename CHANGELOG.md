@@ -60,6 +60,11 @@ made keeps its sound.
   not mounted, the player failed and was started again every 0.6 s for ten minutes with no sound and no message. It
   now falls back to the default ringtone, First Light, shows "A sound did not play", and stops trying after three
   failures in a row when nothing can play at all.
+- **Text on accent colours faded to grey with album-artwork colours** (R67). While the cover colour faded in or out,
+  each text colour was blended on its own, so labels and ticks on accent fills (quick toggles, menu checks, chips)
+  met their fill in grey, down to 1:1. Text that reads worse than 4.5:1 on its blended fill is now moved until it
+  reads. The focused workspace number picks white, ink or black against its own capsule (it used a colour made for
+  a different fill; 22% of dark-mode cover colours left it below 3:1).
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
