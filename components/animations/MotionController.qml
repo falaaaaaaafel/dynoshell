@@ -40,6 +40,6 @@ QtObject {
     }
 
     function overshootFor(channel) {
-        return global.preset === "gentle-spring" ? morph.bounceIntensity : 0
+        return global.preset === "gentle-spring" ? Math.max(0, Math.min(0.8, morph.bounceIntensity)) : 0
     }
 }
