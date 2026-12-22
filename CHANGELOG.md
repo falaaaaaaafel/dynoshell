@@ -278,6 +278,11 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
 
 ### Fixed
 
+- **Settings > Wi-Fi and Bluetooth said "Looking..." forever (R57).** The
+  scan followed the system's own flag, so BlueZ restarting discovery for a
+  moment cancelled its 25-second limit, and another app's scan counted as
+  ours. A scan is now the shell's own session: it ends after the limit, on
+  Stop, or when the radio goes off or away.
 - **The volume HUD popped up at every login (R57).** After a cold boot or a
   reboot, PipeWire answered later than the shell's 3-second start window, and
   its first reading (0 % to your real volume) counted as a change. Readings

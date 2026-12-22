@@ -10,6 +10,10 @@ Item {
 
     property string activeScanType: ""
 
+    // The adapter the running scan was started on: a refresh of the device
+    // list that hands back the same adapter must not end the scan.
+    property var scanTarget: null
+
     // Explicit device state for reliable QML notifications.
     property var wifiDevice: null
     property bool wifiAvailable: false
@@ -111,28 +115,42 @@ Item {
             root.stopActiveScan()
     }
 
+    // A scan is the shell's own session (R57): it starts when asked and ends
+    // after the timeout, on a stop, or when its radio goes off or away. The
+    // system's flag (NetworkManager's scanner, BlueZ's Discovering) cannot
+    // keep it running or cut its timeout short: BlueZ drops Discovering for a
+    // moment while it restarts discovery, and another app can keep it on,
+    // and either used to leave "Looking..." on forever.
     function stopActiveScan() {
 
         const scanType = activeScanType
+        const target = scanTarget
 
         activeScanType = ""
+        scanTarget = null
 
         scanTimeout.stop()
 
         if (
             scanType === "wifi"
-            && wifiDevice
+            && target
         ) {
-            wifiDevice.scannerEnabled = false
+            target.scannerEnabled = false
         }
 
         if (
             scanType === "bluetooth"
-            && bluetoothAdapter
+            && target
         ) {
-            bluetoothAdapter.discovering = false
+            target.discovering = false
         }
     }
+
+    // The radio went off or the adapter went away: the session is over.
+    onWifiEnabledChanged: if (!wifiEnabled && activeScanType === "wifi") stopActiveScan()
+    onWifiDeviceChanged: if (activeScanType === "wifi" && wifiDevice !== scanTarget) stopActiveScan()
+    onBluetoothEnabledChanged: if (!bluetoothEnabled && activeScanType === "bluetooth") stopActiveScan()
+    onBluetoothAdapterChanged: if (activeScanType === "bluetooth" && bluetoothAdapter !== scanTarget) stopActiveScan()
 
     // =================================
     // WI-FI
@@ -145,19 +163,7 @@ Item {
         Networking.wifiEnabled
 
     readonly property bool wifiScanning:
-        wifiDevice
-        ? wifiDevice.scannerEnabled
-        : false
-    
-    onWifiScanningChanged: {
-        if (
-            !wifiScanning
-            && activeScanType === "wifi"
-        ) {
-            activeScanType = ""
-            scanTimeout.stop()
-        }
-    }
+        activeScanType === "wifi"
 
     readonly property var wifiNetworks:
         wifiNetworkModel.values
@@ -192,6 +198,7 @@ Item {
         stopActiveScan()
 
         activeScanType = "wifi"
+        scanTarget = wifiDevice
 
         wifiDevice.scannerEnabled = true
 
@@ -202,10 +209,8 @@ Item {
 
     function stopWifiScan() {
 
-        if (activeScanType === "wifi") {
-            activeScanType = ""
-            scanTimeout.stop()
-        }
+        if (activeScanType === "wifi")
+            stopActiveScan()
 
         if (wifiDevice)
             wifiDevice.scannerEnabled = false
@@ -257,19 +262,7 @@ Item {
         : false
 
     readonly property bool bluetoothScanning:
-        bluetoothAdapter
-        ? bluetoothAdapter.discovering
-        : false
-
-    onBluetoothScanningChanged: {
-        if (
-            !bluetoothScanning
-            && activeScanType === "bluetooth"
-        ) {
-            activeScanType = ""
-            scanTimeout.stop()
-        }
-    }
+        activeScanType === "bluetooth"
 
     readonly property var bluetoothDevices:
         bluetoothAdapter
@@ -304,6 +297,7 @@ Item {
         stopActiveScan()
 
         activeScanType = "bluetooth"
+        scanTarget = bluetoothAdapter
 
         bluetoothAdapter.discovering = true
 
@@ -313,10 +307,8 @@ Item {
     }
 
     function stopBluetoothScan() {
-        if (activeScanType === "bluetooth") {
-            activeScanType = ""
-            scanTimeout.stop()
-        }
+        if (activeScanType === "bluetooth")
+            stopActiveScan()
 
         if (bluetoothAdapter)
             bluetoothAdapter.discovering = false
