@@ -79,7 +79,10 @@ Item {
             notifications.suppressDaemonBanners = true } },
         { name: "suppression-reasserted", run: () => {} },
         { name: "suppression-off", run: () => { notifications.suppressDaemonBanners = false } },
-        { name: "suppression-off-stays-off", run: () => {} }
+        { name: "suppression-off-stays-off", run: () => {} },
+        // R67: DynoShell's own notices (reminders, battery) play their own sound, not the notification one too.
+        { name: "own-notice-is-silent", run: () => post(30, "DynoShell", 2) },
+        { name: "other-app-after-it-is-heard", run: () => post(31, "Mail", 2) }
     ]
 
     property int index: -1

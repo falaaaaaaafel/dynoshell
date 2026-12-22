@@ -108,6 +108,8 @@ made keeps its sound.
   why it was refused.
 - **"Rings in…" under each alarm in Settings stood still** (R67). It now counts down, renewed every 30 seconds
   while the Alarms tab is showing.
+- **Reminders and battery notices played two sounds** (R67). DynoShell's own notices play their own tone and no
+  longer also set off the notification sound.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

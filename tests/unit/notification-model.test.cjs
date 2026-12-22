@@ -128,4 +128,11 @@ check(() => assert.deepEqual(plain(m.knownApps('broken', 'not a list')), []));
 check(() => assert.deepEqual(plain(m.knownApps('[]', [{ app: 'zeta' }, { app: 'Alpha' }, { app: 'beta' }]).map((a) => a.name)), ['Alpha', 'beta', 'zeta']));
 check(() => assert.deepEqual(plain(m.knownApps('[]', [{ app: 'constructor' }, { app: '__proto__' }]).map((a) => a.name)), ['__proto__', 'constructor']));
 
+// R67: DynoShell's own notices play their own sound, not the notification sound as well.
+const own = [{ id: 7, app: 'DynoShell', urgency: 2 }, { id: 8, app: 'Mail', urgency: 1 }, { id: 9, app: ' dynoshell ' }];
+check(() => assert.deepEqual(ids(m.audibleCandidates(own, '[]')), [8]));
+check(() => assert.deepEqual(ids(m.audibleCandidates(own, '["Mail"]')), []));
+check(() => assert.deepEqual(ids(m.bannerCandidates(own, '[]', false)), [7, 8, 9]));   // still shown
+check(() => assert.deepEqual(ids(m.audibleCandidates(undefined, '[]')), []));
+
 console.log(`NotificationModel tests passed (${cases} cases).`);
