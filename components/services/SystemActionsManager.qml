@@ -181,7 +181,6 @@ QtObject {
     // QtObject has no default child property.
 
     property var trackedProcess: Process {
-        id: trackedProcessObject
 
         stderr: StdioCollector {
             id: errorOutput

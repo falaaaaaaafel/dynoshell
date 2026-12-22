@@ -944,7 +944,6 @@ Item {
         // =================================
 
         Rectangle {
-            id: closeButton
 
             width: 34
             height: 34

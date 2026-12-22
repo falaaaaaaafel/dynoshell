@@ -167,7 +167,6 @@ Item {
     // =================================
 
     Loader {
-        id: hudLoader
 
         active: root.transientMode === "hud" || opacity > 0.01
 

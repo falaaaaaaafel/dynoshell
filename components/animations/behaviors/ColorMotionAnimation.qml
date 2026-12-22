@@ -2,7 +2,6 @@
 import QtQuick
 
 ColorAnimation {
-    id: root
 
     required property var motion
 

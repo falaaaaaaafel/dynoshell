@@ -1,7 +1,6 @@
 import QtQuick
 
 SpringAnimation {
-    id: root
 
     required property var motion
 

@@ -72,7 +72,6 @@ Item {
         enabled: open && height >= root.settings.dashboardPopupHeight - 1
 
         SystemDashboardPopup {
-            id: dashboardContent
 
             settings: root.settings
 
@@ -321,7 +320,6 @@ Item {
     // =================================
 
     PopupViewport {
-        id: controlCentreViewport
 
         open: controller.controlCentrePopupOpen
         closing: controller.controlCentreClosing

@@ -35,7 +35,6 @@ Item {
     // =================================
 
     SurfaceScrim {
-        id: forgetBackdrop
 
         color:
             root.settings.popupColors.common.scrim
@@ -71,7 +70,6 @@ Item {
     // =================================
 
     MotionReveal {
-        id: forgetDialogReveal
 
         anchors.fill: parent
 
@@ -92,7 +90,6 @@ Item {
         }
 
         Rectangle {
-            id: forgetDialog
 
             width: Math.min(
                 root.settings.controlCentreForgetDialogMaxWidth,

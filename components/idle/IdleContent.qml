@@ -276,7 +276,6 @@ Item {
     }
 
     Column {
-        id: contentColumn
 
         x: root.contentLeft + root.sideWidth
         anchors.verticalCenter: parent.verticalCenter

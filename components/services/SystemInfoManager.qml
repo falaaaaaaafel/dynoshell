@@ -195,7 +195,6 @@ QtObject {
 
     property var snapshotProcess: Process {
 
-        id: snapshotProcessObject
 
         command: [
             "/bin/sh",

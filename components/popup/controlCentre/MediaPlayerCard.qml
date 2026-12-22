@@ -412,7 +412,6 @@ Item {
 
                 
                     AdaptiveIcon {
-                        id: previousIcon
 
                         anchors.centerIn: parent
 
@@ -453,7 +452,6 @@ Item {
 
                 
                 AdaptiveIcon {
-                    id: playbackIcon
 
                     anchors.centerIn: parent
 
@@ -497,7 +495,6 @@ Item {
 
                 
                 AdaptiveIcon {
-                    id: nextIcon
 
                     anchors.centerIn: parent
 

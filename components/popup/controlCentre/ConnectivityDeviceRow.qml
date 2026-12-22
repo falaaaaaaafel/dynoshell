@@ -222,7 +222,6 @@ height:
                                 }
 
                                 Row {
-                                    id: wifiSignalIndicator
 
                                     visible: controller.isWifi
 
@@ -265,7 +264,6 @@ height:
                                 }
 
                                 Row {
-                                    id: networkActions
 
                                     width:
                                         entry.canForget

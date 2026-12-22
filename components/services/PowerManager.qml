@@ -3,7 +3,6 @@ import Quickshell.Services.UPower
 import "../data/PowerRules.js" as PowerRules
 
 QtObject {
-    id: root
 
     // =================================
     // BATTERY DEVICE

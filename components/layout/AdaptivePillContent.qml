@@ -170,7 +170,6 @@ Item {
     // =================================
 
     Rectangle {
-        id: iconSlot
 
         visible: root.hasIcon
 

@@ -546,7 +546,6 @@ Column {
             model: root.alarms ? root.alarms.alarms : []
 
             SettingsListRow {
-                id: alarmRow
 
                 required property var modelData
 

@@ -312,7 +312,6 @@ QtObject {
     // =================================
 
     property var refreshProcess: Process {
-        id: refreshProcessObject
 
         command: [
             "makoctl",
@@ -422,7 +421,6 @@ QtObject {
     // =================================
 
     property var clearProcess: Process {
-        id: clearProcessObject
 
         command: [
             "makoctl",
@@ -483,7 +481,6 @@ QtObject {
     // =================================
 
     property var dismissProcess: Process {
-        id: dismissProcessObject
 
         property int notificationId: 0
 
@@ -523,7 +520,6 @@ QtObject {
     // =================================
 
     property var notificationMonitor: Process {
-        id: notificationMonitorProcess
 
         command: [
             "dbus-monitor",

@@ -873,7 +873,6 @@ Item {
     // =================================
 
     GlobalShadow {
-        id: surfaceShadow
 
         x: surface.x
         y: surface.y

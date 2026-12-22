@@ -3,7 +3,6 @@ import QtQuick
 import "PaletteCatalog.js" as PaletteCatalog
 
 QtObject {
-    id: root
 
     // =========================================
     // THEME CONFIGURATION

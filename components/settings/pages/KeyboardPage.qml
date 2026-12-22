@@ -205,7 +205,6 @@ Column {
 
         // The keyboard picture, with a chip for each layout of the list.
         Item {
-            id: pictureCard
 
             visible: root.hasLayouts && root.layouts.length > 0
             width: parent.width
@@ -322,7 +321,6 @@ Column {
         }
 
         LayoutBrowser {
-            id: layoutBrowser
 
             visible: root.hasCatalogue
             settings: root.settings
@@ -890,7 +888,6 @@ Column {
 
         // What Compose does: press it, let go, then type the keys.
         Column {
-            id: composeExamples
 
             width: parent.width
             spacing: 8
@@ -1124,7 +1121,6 @@ Column {
         }
 
         Loader {
-            id: shortcutsLoader
 
             width: parent.width
             active: root.keybindingsManager !== null

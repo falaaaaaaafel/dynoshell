@@ -334,7 +334,6 @@ Rectangle {
         sourceComponent: Item {
 
             Island {
-                id: ccIsland
                 x: (parent.width - width) / 2
                 y: 10
             }

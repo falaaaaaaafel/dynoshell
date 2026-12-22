@@ -73,7 +73,6 @@ Item {
     // ---------------------------------------------------------------- timer: presets
 
     Grid {
-        id: presetGrid
 
         objectName: "timerPresets"
         visible: root.mode === "timer" && !!root.alarms && root.alarms.timer === null

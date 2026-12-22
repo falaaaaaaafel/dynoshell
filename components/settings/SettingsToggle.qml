@@ -88,7 +88,6 @@ Item {
             : root.settings.popupColors.common.surfaceContainerHigh
 
         Rectangle {
-            id: switchKnob
 
             width: 18
             height: 18

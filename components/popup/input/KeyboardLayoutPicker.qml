@@ -162,7 +162,6 @@ MotionReveal {
 
                 // Available layouts viewport
                 Item {
-                    id: layoutOptionViewport
 
                     width: parent.width
                     height: parent.height - 95

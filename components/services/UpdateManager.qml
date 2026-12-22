@@ -172,7 +172,6 @@ Item {
     onAutoCheckChanged: root.planDaily()
 
     Timer {
-        id: startup
         interval: Math.max(root.startDelay, root.startedFineDelay)
         running: true
         onTriggered: {

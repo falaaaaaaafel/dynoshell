@@ -113,7 +113,6 @@ Column {
 
     // Fades the trail; runs only while there is one.
     Timer {
-        id: fade
         interval: 60
         repeat: true
         running: root.trail.length > 0

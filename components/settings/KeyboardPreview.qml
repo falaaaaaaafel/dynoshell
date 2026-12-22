@@ -242,7 +242,6 @@ Column {
 
                             // What the key types on the chosen level.
                             Text {
-                                id: mainText
 
                                 visible: !cap.key.special
                                 anchors.centerIn: parent
@@ -377,7 +376,6 @@ Column {
         }
 
         Row {
-            id: legendRow
 
             visible: root.hoveredKey === null && root.hasKeys
             anchors.verticalCenter: parent.verticalCenter

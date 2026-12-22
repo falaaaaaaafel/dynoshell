@@ -23,7 +23,6 @@ QtObject {
     property int recordingCountdown: 0
 
     property var recordingProcess: Process {
-        id: recordingProcessObject
 
         stderr: StdioCollector {
             id: recordingError
@@ -47,7 +46,6 @@ QtObject {
 
 
     property var recordingSourceProcess: Process {
-        id: recordingSourceProcessObject
 
         stdout: StdioCollector {
             id: recordingSourceOutput
@@ -406,7 +404,6 @@ QtObject {
 
     property var dndQueryProcess: Process {
 
-        id: dndQueryProcessObject
 
         stdout: StdioCollector {
             id: dndModeOutput
@@ -433,7 +430,6 @@ QtObject {
 
     property var dndToggleProcess: Process {
 
-        id: dndToggleProcessObject
 
         stderr: StdioCollector {
             id: dndToggleError
@@ -458,7 +454,6 @@ QtObject {
 
     property var caffeineProcess: Process {
 
-        id: caffeineProcessObject
 
         onExited: (exitCode, exitStatus) => {
 
@@ -486,7 +481,6 @@ QtObject {
 
     property var screenshotProcess: Process {
 
-        id: screenshotProcessObject
 
         stderr: StdioCollector {
             id: screenshotError

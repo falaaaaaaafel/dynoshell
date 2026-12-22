@@ -46,7 +46,6 @@ Item {
     // =================================
 
     ConnectivityToggle {
-        id: radioToggle
 
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
@@ -69,7 +68,6 @@ Item {
     // =================================
 
     Item {
-        id: scanButton
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

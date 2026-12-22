@@ -172,7 +172,6 @@ Column {
             spacing: 12
 
             Text {
-                id: clockText
 
                 objectName: "typingClock"
 
@@ -189,7 +188,6 @@ Column {
             }
 
             Rectangle {
-                id: restartPill
 
                 width: restartText.implicitWidth + 28
                 height: 30

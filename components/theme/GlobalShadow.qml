@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Effects
 
 RectangularShadow {
-    id: root
 
     required property var shadowSettings
 

@@ -258,7 +258,6 @@ Item {
     // =================================
 
     MotionReveal {
-        id: controlCentreContentReveal
 
         anchors.fill: parent
 
@@ -433,7 +432,6 @@ Item {
         }
 
         Row {
-            id: powerActionButtons
 
             anchors.centerIn: parent
 
@@ -536,7 +534,6 @@ Item {
                     }
                     
                     TapHandler {
-                        id: actionTap
 
                         enabled: parent.enabled
 
@@ -655,7 +652,6 @@ Item {
         // ---------------------------------
 
         ConnectivityCard {
-            id: wifiCard
 
             settings: root.settings
 
@@ -712,7 +708,6 @@ Item {
         // ---------------------------------
 
         ConnectivityCard {
-            id: bluetoothCard
 
             settings: root.settings
 
@@ -881,7 +876,6 @@ Item {
         // =================================
 
         QuickToggleGrid {
-            id: quickToggleGrid
 
             x:
                 root.settings.controlCentrePadding
@@ -923,7 +917,6 @@ Item {
     // =================================
 
     PowerActionDialog {
-        id: powerActionDialog
 
         anchors.fill: parent
 
@@ -961,7 +954,6 @@ Item {
 
     // SCREEN RECORDING FEATURES DIALOG
     ScreenRecordingDialog {
-        id: recordingOptionsDialog
 
         anchors.fill: parent
 

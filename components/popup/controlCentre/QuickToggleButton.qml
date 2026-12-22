@@ -49,7 +49,6 @@ Item {
     // =================================
 
     Rectangle {
-        id: tileSurface
 
         anchors.centerIn: parent
 
@@ -128,7 +127,6 @@ Item {
         }
 
         TapHandler {
-            id: pointerTap
 
             enabled:
                 root.enabled
@@ -141,7 +139,6 @@ Item {
         }
 
         TapHandler {
-            id: pointerContextTap
 
             enabled:
                 root.enabled
