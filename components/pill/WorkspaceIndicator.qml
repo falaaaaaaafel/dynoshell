@@ -105,8 +105,11 @@ Item {
                 readonly property bool active: entry.modelData.active === true
                 readonly property bool hovered: hover.hovered
 
+                // Two digits: the ink plus 9 px of air (R64: the ink is now
+                // measured in the number's own font, which made it wider; 9
+                // keeps the capsule the size it had).
                 width: entry.active
-                    ? root.evenFit(Math.max(entry.capsuleHeight, label.inkRect.width + 12), Math.round(label.inkRect.width))
+                    ? root.evenFit(Math.max(entry.capsuleHeight, label.inkRect.width + 9), Math.round(label.inkRect.width))
                     : root.dotSize
                 height: root.rowHeight
 
@@ -155,6 +158,10 @@ Item {
                     visible: entry.active
 
                     text: String(entry.modelData.label)
+
+                    // A "1" leads with a flag, so its outline box centred
+                    // leaves the stem right of centre; meet it halfway (R64).
+                    flagCorrection: 0.5
 
                     color: root.settings.popupColors.common.textOnAccent
                     font.family: root.settings.fontFamily

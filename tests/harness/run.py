@@ -526,10 +526,22 @@ def workspace_problems(steps: list[dict]) -> list[str]:
                 found.append(f"step '{label}': the focused workspace is not wider than the dots ({widths})")
         surf = step["surface"]
         settled = not step["moduleOpen"] and step["activePopup"] == ""
-        for off in w["capsuleInkOff"]:
-            # The capsule is sized so the digits land exactly in the middle (R42).
-            if abs(off[0]) >= 0.5 or abs(off[1]) >= 0.5:
-                found.append(f"step '{label}': the number is {off} px off the centre of its capsule")
+        for off, nudge in zip(w["capsuleInkOff"], w["capsuleNudge"]):
+            # The capsule is sized so the digits land exactly in the middle
+            # (R42), less the optical nudge a leading "1" asks for (R64).
+            if abs(off[0] - nudge["dx"]) >= 0.5 or abs(off[1]) >= 0.5:
+                found.append(f"step '{label}': the number {nudge['text']!r} is {off} px off the centre of its capsule "
+                             f"(expected [{nudge['dx']}, 0])")
+            if not nudge["inkCurrent"]:
+                found.append(f"step '{label}': the number {nudge['text']!r} is centred on an ink box measured in "
+                             f"another font (R64)")
+            if nudge["text"].startswith("1"):
+                # Half the flag: the stem moves towards the middle, never past it.
+                if not (nudge["flag"] > 0 and abs(nudge["dx"] + nudge["flag"] / 2 * 0.5) < 0.01):
+                    found.append(f"step '{label}': the leading 1 of {nudge['text']!r} is nudged {nudge['dx']} px "
+                                 f"(its flag is {nudge['flag']} px; expected a quarter of that, to the left)")
+            elif nudge["dx"] != 0:
+                found.append(f"step '{label}': {nudge['text']!r} is nudged {nudge['dx']} px, expected none")
         if w["active"]:
             mh = w["moduleHeight"]
             if w["numberSize"] != round(mh * 0.62 * 0.5):

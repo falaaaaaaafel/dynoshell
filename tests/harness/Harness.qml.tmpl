@@ -323,6 +323,12 @@ PREFS_PROPS
                  badgeInkOff: inkOffset(island.idleContentItem.parent.badgeItem.glyph),
                  badgeSurfaceOff: inkOffsetTo(island.idleContentItem.parent.badgeItem.glyph, findSurface()),
                  capsuleInkOff: entries.filter(e => e.active).map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))),
+                 // The optical nudge each number asks for (R64), in window pixels.
+                 capsuleNudge: entries.filter(e => e.active).map(e => {
+                     const g = e.children.find(c => c.inkRect !== undefined)
+                     return { text: g.label.text, dx: r2(-g.leadingFlag * g.flagCorrection / 2), flag: r2(g.leadingFlag),
+                              inkCurrent: inkIsCurrent(g) }
+                 }),
                  capsuleHeight: wi.capsuleHeight, numberSize: wi.numberPixelSize, moduleHeight: island.settings.moduleHeight,
                  // The workspace pill left of the resting island.
                  pillShown: island.workspacePillShown, pillOpacity: r2(island.workspacePillItem.opacity),
@@ -350,7 +356,7 @@ PREFS_PROPS
                  air: wi.air,
                  pillInkOff: island.workspacePillItem.indicator.row.children
                      .filter(e => e.modelData !== undefined && e.active)
-                     .map(e => inkOffset(e.children.find(c => c.inkRect !== undefined))) }
+                     .map(e => opticalInkOffset(e.children.find(c => c.inkRect !== undefined))) }
     }
 
     // How far the ink centre of a CentredGlyphText is from the centre of the
@@ -362,6 +368,27 @@ PREFS_PROPS
         const ink = g.label.mapToItem(stage, r.x + r.width / 2, g.label.baselineOffset + r.y + r.height / 2)
         const box = g.mapToItem(stage, g.width / 2, g.height / 2)
         return [r2(ink.x - box.x), r2(ink.y - box.y)]
+    }
+
+    // Whether a CentredGlyphText's ink box was measured in the font it is
+    // drawn in now (R64: a font set after the text left a stale box).
+    function inkIsCurrent(g) {
+        if (!g || g.label.text === "")
+            return true
+        const m = Qt.createQmlObject("import QtQuick; FontMetrics {}", stage)
+        m.font = g.label.font
+        const fresh = m.tightBoundingRect(g.label.text)
+        m.destroy()
+        const r = g.inkRect
+        return fresh.x === r.x && fresh.y === r.y && fresh.width === r.width && fresh.height === r.height
+    }
+
+    // inkOffset less the nudge the text asks for on purpose (a leading "1", R64).
+    function opticalInkOffset(g) {
+        const off = inkOffset(g)
+        if (!g || g.label.text === "")
+            return off
+        return [r2(off[0] + g.leadingFlag * g.flagCorrection / 2), off[1]]
     }
 
     // The same, measured from the centre of another item (the island surface).
