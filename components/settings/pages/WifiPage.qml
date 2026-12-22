@@ -8,6 +8,22 @@ import "../../data/ConnectivityModel.js" as Model
 Column {
     id: root
 
+    component NetworkRow: WifiNetworkRow {
+        required property string modelData
+
+        readonly property var live: root.networkNamed(modelData)
+
+        visible: live !== null
+        settings: root.settings
+        manager: root.connectivityManager
+        detailsManager: root.detailsManager
+        network: live
+        expanded: root.expandedName === modelData
+
+        onExpandRequested: root.expandedName = modelData
+        onCollapseRequested: root.expandedName = ""
+    }
+
     required property var settings
 
     // The saved preferences (sort order, weak networks), or null: the
@@ -304,21 +320,7 @@ Column {
             Repeater {
                 model: root.connectedNames
 
-                WifiNetworkRow {
-                    required property string modelData
-
-                    readonly property var live: root.networkNamed(modelData)
-
-                    visible: live !== null
-                    settings: root.settings
-                    manager: root.connectivityManager
-                    detailsManager: root.detailsManager
-                    network: live
-                    expanded: root.expandedName === modelData
-
-                    onExpandRequested: root.expandedName = modelData
-                    onCollapseRequested: root.expandedName = ""
-                }
+                NetworkRow {}
             }
         }
 
@@ -339,21 +341,7 @@ Column {
             Repeater {
                 model: root.savedNames
 
-                WifiNetworkRow {
-                    required property string modelData
-
-                    readonly property var live: root.networkNamed(modelData)
-
-                    visible: live !== null
-                    settings: root.settings
-                    manager: root.connectivityManager
-                    detailsManager: root.detailsManager
-                    network: live
-                    expanded: root.expandedName === modelData
-
-                    onExpandRequested: root.expandedName = modelData
-                    onCollapseRequested: root.expandedName = ""
-                }
+                NetworkRow {}
             }
         }
 
@@ -379,21 +367,7 @@ Column {
             Repeater {
                 model: root.availableNames
 
-                WifiNetworkRow {
-                    required property string modelData
-
-                    readonly property var live: root.networkNamed(modelData)
-
-                    visible: live !== null
-                    settings: root.settings
-                    manager: root.connectivityManager
-                    detailsManager: root.detailsManager
-                    network: live
-                    expanded: root.expandedName === modelData
-
-                    onExpandRequested: root.expandedName = modelData
-                    onCollapseRequested: root.expandedName = ""
-                }
+                NetworkRow {}
             }
         }
 
