@@ -4,6 +4,7 @@ import QtQml
 import QtQuick.Effects
 import "../layout"
 import "../animations/containers"
+import "../theme/Oklch.js" as Oklch
 
 Item {
     id: root
@@ -57,6 +58,13 @@ Item {
     readonly property string temperatureUnit:
         settings.weatherTemperatureUnit === "fahrenheit"
         ? "°F" : "°C"
+
+    // A reading in Celsius, whichever unit the forecast is in.
+    function celsius(value) {
+        return root.settings.weatherTemperatureUnit === "fahrenheit"
+            ? (Number(value) - 32) * 5 / 9
+            : Number(value)
+    }
 
     readonly property string windUnit:
         settings.weatherWindSpeedUnit === "ms"
@@ -160,127 +168,147 @@ Item {
         profile: "popup"
 
     // =================================
-    // LOADING STATE
+    // LOADING AND ERROR STATES (R56)
     // =================================
 
-    Text {
-        textFormat: Text.PlainText
-        anchors.centerIn: parent
-
-        visible: root.status === "loading"
-
-        text: "Loading weather forecast..."
-
-        color: root.settings.popupColors.weather.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: 13
-    }
-
-    // =================================
-    // ERROR STATE
-    // =================================
-
+    // A coloured card with the cloud, what is happening and, after an error,
+    // the way out.
     Column {
-        anchors.centerIn: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: root.settings.weatherContentPadding
+        anchors.verticalCenter: parent.verticalCenter
 
-        width: parent.width
-            - root.settings.weatherContentPadding * 2
-        spacing: 8
+        spacing: 12
 
-        visible: root.status === "error"
+        visible: root.status === "loading" || root.status === "error"
 
-        AdaptiveIcon {
-            settings: root.settings
-            tintColor: root.settings.popupColors.weather.secondaryText
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 40
-            height: 40
-            source: root.weatherIcon(3, true)
+        PopupHero {
+            id: stateHero
+
+            width: parent.width
+            height: 188
+
+            accent: root.settings.popupColors.weather.accent
+            radius: Math.max(10, root.sharedSurfaceRadius - root.settings.weatherContentPadding)
+
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 32
+                spacing: 6
+
+                AdaptiveIcon {
+                    settings: root.settings
+                    tintColor: stateHero.ink
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 46
+                    height: 46
+                    source: root.weatherIcon(3, true)
+                }
+
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+
+                    text: root.status === "loading" ? "Loading the forecast" : "Weather unavailable"
+
+                    color: stateHero.ink
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+
+                    horizontalAlignment: Text.AlignHCenter
+                }
+
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+
+                    text: root.status === "loading" ? (root.locationLabel || "Your location") : root.errorMessage
+
+                    color: stateHero.inkSoft
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 12
+
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+
+                Item { width: 1; height: 2 }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    visible: root.status === "error"
+                    width: retryRow.implicitWidth + 28
+                    height: 32
+                    radius: height / 2
+
+                    color: stateHero.chip
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, retryHover.hovered ? 0.5 : 0.28)
+                    scale: retryTap.pressed ? 0.96 : 1
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                    Row {
+                        id: retryRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        AdaptiveIcon {
+                            settings: root.settings
+                            tintColor: stateHero.ink
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 14
+                            height: 14
+                            source: root.settings.inputIconSource("refresh")
+                        }
+
+                        Text {
+                            textFormat: Text.PlainText
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            text: "Try again"
+
+                            color: stateHero.ink
+
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    HoverHandler {
+                        id: retryHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        id: retryTap
+                        onTapped: root.refreshWeather(true)
+                    }
+                }
+            }
         }
 
+        // What to check, in words.
         Text {
-            textFormat: Text.PlainText
             width: parent.width
-
-            text: "Weather unavailable"
-
-            color: root.settings.popupColors.weather.text
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
-
-            horizontalAlignment: Text.AlignHCenter
-        }
-
-        Text {
+            visible: root.status === "error"
             textFormat: Text.PlainText
-            width: parent.width
+            wrapMode: Text.WordWrap
 
-            text: root.errorMessage
+            text: "Check that you are online, or set your location in Settings."
 
             color: root.settings.popupColors.weather.secondaryText
 
             font.family: root.settings.fontFamily
             font.pixelSize: 12
-
             horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-        }
-
-        Item {
-            width: 1
-            height: 4
-        }
-
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-
-            width: retryRow.implicitWidth + 28
-            height: 32
-            radius: height / 2
-
-            color: retryHover.hovered
-                ? root.settings.popupColors.common.hover
-                : root.settings.popupColors.common.surfaceContainerHigh
-
-            Row {
-                id: retryRow
-                anchors.centerIn: parent
-                spacing: 6
-
-                AdaptiveIcon {
-                    settings: root.settings
-                    tintColor: root.settings.popupColors.weather.accent
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 14
-                    height: 14
-                    source: root.settings.inputIconSource("refresh")
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    text: "Try again"
-
-                    color: root.settings.popupColors.weather.accent
-
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 13
-                    font.weight: Font.Medium
-                }
-            }
-
-            HoverHandler {
-                id: retryHover
-                cursorShape: Qt.PointingHandCursor
-            }
-
-            TapHandler {
-                onTapped: root.refreshWeather(true)
-            }
         }
     }
 
@@ -711,7 +739,13 @@ Item {
                             height: parent.height
                             radius: height / 2
 
-                            color: root.settings.popupColors.weather.accent
+                            // From the day's low to its high, each end in
+                            // its temperature's colour.
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Oklch.heat(root.celsius(dayRow.modelData.minimum), root.settings.isDarkAppearance) }
+                                GradientStop { position: 1; color: Oklch.heat(root.celsius(dayRow.modelData.maximum), root.settings.isDarkAppearance) }
+                            }
                         }
                     }
                 }
