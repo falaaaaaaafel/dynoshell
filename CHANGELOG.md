@@ -102,6 +102,8 @@ made keeps its sound.
 - **The sound-file field in Settings > Ringtones kept an old error and the path after it worked** (R67). Once a
   file is chosen the message goes and the field empties. Text fields that are switched off are now dimmed like
   the other controls, instead of looking ready to type in.
+- **A wrong night-light time was thrown away without a word** (R67). Settings > Accessibility now says under the
+  field why it was refused, and accepts "7:30" as 07:30.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

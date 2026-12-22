@@ -1794,8 +1794,14 @@ PREFS_PROPS
             return { ok: prefs.nightLightMode === "schedule" && win.findItem(win.pageItem, "Night light turns on at").enabled
                      && win.findItem(win.pageItem, "Night light turns off at").enabled, detail: prefs.nightLightMode } } },
         { name: "R43: a bad time is refused", run: () => {
-            win.findItem(win.pageItem, "Night light turns on at").valueEdited("25:99")
-            return { ok: prefs.nightLightFrom === "20:00", detail: prefs.nightLightFrom } } },
+            const from = win.findItem(win.pageItem, "Night light turns on at")
+            from.valueEdited("25:99")
+            // R67: and says why, under the field.
+            const explained = from.problem !== ""
+            from.valueEdited("7:30")
+            const tidied = prefs.nightLightFrom === "07:30" && from.problem === ""
+            from.valueEdited("20:00")
+            return { ok: prefs.nightLightFrom === "20:00" && explained && tidied, detail: prefs.nightLightFrom + " " + explained + " " + tidied } } },
         { name: "R43: the Display page lays out its cards evenly", wait: 200, run: () => {
             const here = stage.insetCheck()
             win.openPage("display"); win.showTab("light")
