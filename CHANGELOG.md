@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 - 2026-12-21
+## 1.0.0 - 2026-12-22
 
 The first 1.0 release. It contains everything made after the 0.4.0 release candidate (0.4.0 was never published):
 reminders, a Calendar with moving world clocks, polished popups, one-click updates, new icons, a regrouped Settings
