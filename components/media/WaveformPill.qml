@@ -24,7 +24,9 @@ Item {
     readonly property bool pointerHovered: hover.hovered
     readonly property alias waveform: waveform
 
-    readonly property real horizontalPadding: Math.round(root.height * 0.36)
+    // R59: the waveform's end air equals its air above and below its
+    // tallest bars, so the block sits concentric in the capsule.
+    readonly property real horizontalPadding: Math.max(0, (root.height - waveform.maxHeight) / 2)
 
     width: waveform.implicitWidth + root.horizontalPadding * 2
     height: root.settings.systemTrayHeight

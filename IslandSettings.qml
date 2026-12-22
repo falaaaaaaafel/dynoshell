@@ -608,15 +608,11 @@ QtObject {
     // System Tray fade-in/fade-out duration.
     property int systemTrayFadeDuration: 160
     property int systemTrayIconSize: 16
-    property int systemTrayIconHitSize: 28
-    property int systemTrayIconSpacing: 8
 
-    property int systemTrayHorizontalPadding: 10
     property int systemTrayGap: 8
 
     property int systemTrayMaxVisibleItems: 3
 
-    property int systemTrayExpandControlWidth: 16
     property int systemTrayExpandIconSize: 13
 
     // =================================

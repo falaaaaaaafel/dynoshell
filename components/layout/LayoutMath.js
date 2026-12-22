@@ -394,6 +394,44 @@ function mediaDecor(height, padding, gap, trailingPad, waveWidth) {
     }
 }
 
+// =========================================
+// CONCENTRIC PILL ROWS (R59)
+// =========================================
+
+// A row of round-ended items inside a capsule of `height`: the first and last
+// item's round end shares its centre with the capsule's round end, so the air
+// between an end item and the capsule edge is (height - item height) / 2.
+// Items between them are `gap` apart (visible edge to visible edge).
+//   items  [{ width, height }] visible sizes, left to right
+//   gap    visible gap between neighbours
+// Returns { lead, trail, width, x: [left edge of each item] }.
+function concentricRow(height, items, gap) {
+    var h = Math.max(0, numberOr(height, 0))
+    var list = Array.isArray(items) ? items : []
+    var space = Math.max(0, numberOr(gap, 0))
+    var xs = []
+
+    if (list.length === 0)
+        return { lead: 0, trail: 0, width: 0, x: xs }
+
+    var size = function (item, key) {
+        return Math.max(0, Math.min(h, numberOr(item && item[key], 0)))
+    }
+
+    var lead = (h - size(list[0], "height")) / 2
+    var trail = (h - size(list[list.length - 1], "height")) / 2
+    var x = lead
+
+    for (var i = 0; i < list.length; ++i) {
+        xs.push(x)
+        x += Math.max(0, numberOr(list[i] && list[i].width, 0))
+        if (i < list.length - 1)
+            x += space
+    }
+
+    return { lead: lead, trail: trail, width: x + trail, x: xs }
+}
+
 // Natural height of the system dashboard: every row has a fixed height except
 // the gauge row, which is as tall as a gauge cell is wide (within limits), so
 // the popup is exactly as tall as its content.

@@ -23,9 +23,8 @@ Item {
     readonly property bool pointerHovered: hover.hovered
     readonly property alias indicator: indicator
 
-    readonly property real horizontalPadding: Math.round(root.height * 0.2)
-
-    width: indicator.row.implicitWidth + root.horizontalPadding * 2
+    // The indicator carries its own concentric end air (R59).
+    width: indicator.implicitWidth
     height: root.settings.systemTrayHeight
 
     opacity: root.hasWorkspaces && root.systemTrayReady && !root.moduleOpen ? 1 : 0
@@ -60,7 +59,7 @@ Item {
     WorkspaceIndicator {
         id: indicator
 
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
 
         settings: root.settings
         items: root.items
@@ -75,15 +74,6 @@ Item {
 
         enabled: root.enabled
         blocking: false
-    }
-
-    Behavior on width {
-        enabled: root.settings.motion.global.motionEnabled
-
-        NumberAnimation {
-            duration: 200
-            easing.type: Easing.OutCubic
-        }
     }
 
     Behavior on opacity {
