@@ -276,25 +276,42 @@ QtObject {
         osLogoSourceFor(root.preferences.osLogoId)
 
     // Icons are drawn once in white; AdaptiveIcon tints them for the theme.
-    readonly property string resolvedIconDirectory: iconPackDirectory
+    // Icon styles (R61): IconStyleManager, set by the shell. Every UI icon
+    // goes through iconUrl(key) (key = its path under assets/icons without
+    // ".svg"): the chosen style's drawing or a swapped one, else the
+    // built-in Lucide file. The battery and the OS logo are not included.
+    property var iconStyles: null
 
-    function generalIconSource(name) {
-        return Qt.resolvedUrl(
-            resolvedIconDirectory + "/" + String(name) + ".svg"
-        )
+    function iconUrl(key) {
+        const styled = root.iconStyles ? root.iconStyles.source(key) : ""
+        return styled !== "" ? styled : Qt.resolvedUrl(iconPackDirectory + "/" + String(key) + ".svg")
     }
 
-    readonly property url systemInfoIconSource:
-        Qt.resolvedUrl(resolvedIconDirectory + "/system-info.svg")
+    // False only for a picture of your own with tinting off. Takes the URL
+    // an icon shows (AdaptiveIcon asks with its source).
+    function iconTintedUrl(url) {
+        const u = String(url)
+        if (!root.iconStyles || u.indexOf("file://") !== 0)
+            return true
+        const o = root.iconStyles.overrides
+        for (const k in o) {
+            if (o[k].file && "file://" + encodeURI(o[k].file) === u)
+                return o[k].tint === true
+        }
+        return true
+    }
 
-    readonly property url weatherIconSource:
-        Qt.resolvedUrl(resolvedIconDirectory + "/weather.svg")
+    function generalIconSource(name) {
+        return iconUrl(String(name))
+    }
 
-    readonly property url controlCentreIconSource:
-        Qt.resolvedUrl(resolvedIconDirectory + "/control-centre.svg")
+    readonly property url systemInfoIconSource: iconUrl("system-info")
 
-    readonly property url keyboardIconSource:
-    Qt.resolvedUrl(resolvedIconDirectory + "/keyboard.svg")
+    readonly property url weatherIconSource: iconUrl("weather")
+
+    readonly property url controlCentreIconSource: iconUrl("control-centre")
+
+    readonly property url keyboardIconSource: iconUrl("keyboard")
 
     // Keyboard layout abbreviations
     property var keyboardLayoutCodes: ({
@@ -470,12 +487,7 @@ QtObject {
     property int settingsPageInset: 16
 
     function settingsIconSource(name) {
-        return Qt.resolvedUrl(
-            iconPackDirectory
-            + "/settings/"
-            + String(name)
-            + ".svg"
-        )
+        return iconUrl("settings/" + String(name))
     }
 
     // Idle transient states (level HUD and mini media display).
@@ -846,8 +858,6 @@ QtObject {
     property bool weatherAutoRefresh: true
 
     // Condition icon directory
-    readonly property string resolvedWeatherIconDirectory:
-        resolvedIconDirectory + "/weather"
 
     // Weather API attribution
     readonly property string weatherAttribution:
@@ -918,11 +928,7 @@ QtObject {
     }
 
     function weatherIconForCode(code, isDay) {
-        return Qt.resolvedUrl(
-            resolvedWeatherIconDirectory
-            + "/"
-            + weatherIconFile(code, isDay)
-        )
+        return iconUrl("weather/" + weatherIconFile(code, isDay).replace(/\.svg$/, ""))
     }
 
     // =================================
@@ -962,12 +968,7 @@ QtObject {
 
     // Theme-aware power icons
     function powerModeIconSource(mode) {
-        return Qt.resolvedUrl(
-            resolvedIconDirectory
-            + "/power/"
-            + mode
-            + ".svg"
-        )
+        return iconUrl("power/" + String(mode))
     }    
 
     // =================================
@@ -1022,13 +1023,9 @@ QtObject {
 
     property int inputPopupItemHeight: 44
     property int inputPopupEmojiCellSize: 42
-    readonly property string resolvedInputIconDirectory:
-        resolvedIconDirectory + "/input"
 
     function inputIconSource(name) {
-        return Qt.resolvedUrl(
-            resolvedInputIconDirectory + "/" + name + ".svg"
-        )
+        return iconUrl("input/" + String(name))
     }
 
     // Icon dimensions
@@ -1158,16 +1155,9 @@ QtObject {
     // CONTROL CENTRE — ICON ASSETS
     // =================================
 
-    readonly property string resolvedControlCentreIconDirectory:
-        resolvedIconDirectory + "/control-centre"
 
     function controlCentreAssetIconSource(name) {
-        return Qt.resolvedUrl(
-            resolvedControlCentreIconDirectory
-            + "/"
-            + String(name)
-            + ".svg"
-        )
+        return iconUrl("control-centre/" + String(name))
     }
 
     

@@ -221,7 +221,7 @@ Rectangle {
                         width: 11; height: 11
                         anchors.verticalCenter: parent.verticalCenter
                         settings: root.settings
-                        source: Qt.resolvedUrl("../../assets/icons/settings/bolt.svg")
+                        source: root.settings.iconUrl("settings/bolt")
                         tintColor: "#34c759"
                     }
                 }

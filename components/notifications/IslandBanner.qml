@@ -88,7 +88,7 @@ Item {
     // =================================
 
     readonly property url bundledIcon:
-        Qt.resolvedUrl("../../assets/icons/control-centre/notifications.svg")
+        root.settings.iconUrl("control-centre/notifications")
 
     function usesBundledIcon(value) {
         return String(root.resolveIcon(value)) === String(root.bundledIcon)

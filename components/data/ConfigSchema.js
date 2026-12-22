@@ -16,6 +16,9 @@ var HHMM = "^([01]\\d|2[0-3]):[0-5]\\d$"
 
 var SCHEMA = [
     { k: "osLogoId", t: "string", d: "cachyos", maxLength: 64 },
+    // Icon styles (R61): the style id, single-icon swaps, and the icon theme for app icons ("" = the system's).
+    { k: "iconStyle", t: "string", d: "lucide", pattern: "^[a-z0-9-]{1,40}$" },
+    { k: "iconOverridesJson", t: "string", d: "{}", maxLength: 32768 },
     { k: "accentThemeId", t: "string", d: "amber", maxLength: 64 },
     { k: "appearanceMode", t: "string", d: "dark", oneOf: ["dark", "light"] },
     { k: "customAccentColor", t: "string", d: "#4F8CFF", pattern: "^#[0-9A-Fa-f]{6}$" },

@@ -65,6 +65,9 @@ def run_scenario(python: str, project: Path, name: str) -> dict:
         (work / "Harness.qml").write_text(
             template.replace("PREFS_PROPS", "\n".join(lines))
                     .replace("SCENARIO_JSON", json.dumps(scenario))
+                    # R61: the packed icon styles, served by the FileView stand-in.
+                    .replace("ICON_PACKS_JSON", json.dumps({
+                        p.stem: p.read_text() for p in sorted((HERE.parent.parent / "assets" / "icon-styles").glob("*.json"))}))
         )
 
         timeout = max(30, len(scenario) * 5 + 20)
@@ -418,6 +421,30 @@ def tray_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def icon_style_problems(steps: list[dict]) -> list[str]:
+    """R61: with Lucide an icon is the built-in file; with a packed style it is that style's
+    drawing (an SVG data URL), the style's file is the only one read, and the icons on screen that
+    show it load (status Ready = 1) and are tinted."""
+    found = []
+    for step in steps:
+        i = step.get("icons")
+        if not i:
+            continue
+        label = step["label"]
+        if i["style"] == "lucide":
+            if not i["lucide"] or i["loaded"]:
+                found.append(f"step '{label}': Lucide should use the built-in files and read no pack ({i})")
+            continue
+        if not i["packed"] or i["loaded"] != [i["style"]]:
+            found.append(f"step '{label}': style {i['style']} not in use ({i})")
+        if not i["shown"]:
+            found.append(f"step '{label}': no {i['style']} icon found on screen")
+        for s in i["shown"]:
+            if s["status"] != 1 or not s["tint"]:
+                found.append(f"step '{label}': a {i['style']} icon on screen did not load or is not tinted ({s})")
+    return found
+
+
 def weather_sky_problems(steps: list[dict]) -> list[str]:
     """R60: the Weather hero is a drawn sky. While the popup is open it is at rest by the end of a
     step (it settles in once, in half a second, and then nothing moves); with motion turned off it
@@ -737,6 +764,7 @@ def main() -> int:
         problems.extend(waveform_problems(run["results"]))
         problems.extend(tray_problems(run["results"]))
         problems.extend(weather_sky_problems(run["results"]))
+        problems.extend(icon_style_problems(run["results"]))
         problems.extend(popup_size_problems(run["results"], run["scenario"]))
         problems.extend(tray_menu_problems(run["results"], run["scenario"]))
         problems.extend(notification_problems(run["results"], run["scenario"]))

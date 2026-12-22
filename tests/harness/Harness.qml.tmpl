@@ -2,8 +2,10 @@ import QtQuick
 import "project"
 import "project/components"
 import "project/components/theme"
+import "project/components/services" as Services
 import "mocks"
 import Quickshell.Services.SystemTray
+import Quickshell.Io
 
 Item {
     id: stage
@@ -37,6 +39,15 @@ PREFS_PROPS
         id: appSettings
         preferences: prefs
         colorManager: palette
+        iconStyles: iconStylesM
+    }
+
+    // R61: icon styles, as in shell.qml.
+    Services.IconStyleManager {
+        id: iconStylesM
+        styleId: prefs.iconStyle
+        overridesText: prefs.iconOverridesJson
+        onOverridesChangeRequested: text => prefs.iconOverridesJson = text
     }
 
     PowerManagerMock { id: powerM }
@@ -147,6 +158,7 @@ PREFS_PROPS
             notif: notificationState(),
             wave: waveformState(),
             weatherSky: weatherSkyState(),
+            icons: iconState(),
             tray: { pref: appSettings.systemTrayEnabled, hasItems: island.systemTrayHasItems,
                     count: island.systemTrayInputRegion.itemCount, visible: island.systemTrayInputRegion.visible,
                     // R59: centres of the first and last item from the pill's ends.
@@ -418,6 +430,25 @@ PREFS_PROPS
             return null
         return { settle: r2(s.settle), settling: s.settling, motion: s.motionEnabled,
                  kind: s.sky.kind, top: String(s.sky.top), radius: r2(s.radius), h: r2(s.height) }
+    }
+
+    // R61: the icons on screen that show a given URL, with their load status.
+    function iconsShowing(item, url, out) {
+        if (!item)
+            return out
+        if (item.source !== undefined && item.status !== undefined && item.tintEnabled !== undefined
+                && String(item.source).indexOf(url) === 0 && item.visible)
+            out.push({ status: item.status, tint: item.tintEnabled })
+        for (let i = 0; i < item.children.length; ++i)
+            iconsShowing(item.children[i], url, out)
+        return out
+    }
+
+    function iconState() {
+        const url = String(appSettings.iconUrl("control-centre/notifications"))
+        return { style: iconStylesM.activeStyle, packed: url.indexOf("data:image/svg+xml") === 0,
+                 lucide: url.indexOf("assets/icons/control-centre/notifications.svg") >= 0,
+                 shown: iconsShowing(island, "data:image/svg+xml", []), loaded: Object.keys(iconStylesM.packs) }
     }
 
     function countWaveforms(item) {
@@ -705,5 +736,13 @@ PREFS_PROPS
         pump.running = true
     }
 
-    Component.onCompleted: Qt.callLater(next)
+    Component.onCompleted: {
+        // R61: the icon style files, where IconStyleManager reads them.
+        const packs = ICON_PACKS_JSON
+        const files = Object.assign({}, FakeSystem.files)
+        for (const id in packs)
+            files[decodeURIComponent(String(Qt.resolvedUrl("project/assets/icon-styles/" + id + ".json")).replace(/^file:\/\//, ""))] = packs[id]
+        FakeSystem.files = files
+        Qt.callLater(next)
+    }
 }

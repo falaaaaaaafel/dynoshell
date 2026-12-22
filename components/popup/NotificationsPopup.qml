@@ -85,7 +85,7 @@ Item {
     // =================================
 
     readonly property url bundledNotificationIcon:
-        Qt.resolvedUrl("../../assets/icons/control-centre/notifications.svg")
+        root.settings.iconUrl("control-centre/notifications")
 
     // The bundled glyph is tinted; an application's own coloured icon never is.
     function usesBundledIcon(iconValue) {
