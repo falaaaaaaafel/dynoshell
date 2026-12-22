@@ -1166,7 +1166,6 @@ FocusScope {
 
                         hoverEnabled: true
 
-                        acceptedButtons: Qt.LeftButton
 
                         onClicked:
                             root.launchApplication(modelData)
@@ -1217,7 +1216,6 @@ FocusScope {
                                 width: 20
                                 height: 20
                                 source: root.settings.inputIconSource("search")
-                                fillMode: Image.PreserveAspectFit
                             }
                         }
 

@@ -136,7 +136,6 @@ Item {
 
                             tintColor: controller.settings.popupColors.input.secondaryText
 
-                            fillMode: Image.PreserveAspectFit
                         }
                     }
                             
@@ -264,7 +263,6 @@ Item {
 
                                     tintColor: controller.settings.popupColors.input.secondaryText
 
-                                    fillMode: Image.PreserveAspectFit
                                 }
                             }
 
@@ -343,7 +341,6 @@ Item {
 
                                 tintColor: controller.settings.popupColors.input.secondaryText
 
-                                fillMode: Image.PreserveAspectFit
                             }
 
                             HoverHandler {

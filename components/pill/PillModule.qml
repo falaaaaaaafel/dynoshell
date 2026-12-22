@@ -301,7 +301,6 @@ Item {
 
         TapHandler {
 
-            acceptedButtons: Qt.LeftButton
 
             onTapped: root.moduleRequested("control-centre")
         }

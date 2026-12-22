@@ -121,7 +121,6 @@ Rectangle {
     TapHandler {
         enabled: root.available
 
-        acceptedButtons: Qt.LeftButton
 
         onTapped:
             root.toggled(!root.checked)

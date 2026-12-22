@@ -206,7 +206,6 @@ Item {
                 && (root.settings.iconTintedUrl ? root.settings.iconTintedUrl(root.iconSource) : true)
             tintColor: root.iconTintColor
 
-            fillMode: Image.PreserveAspectFit
         }
     }
 

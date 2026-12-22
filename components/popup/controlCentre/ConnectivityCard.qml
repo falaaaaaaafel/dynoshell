@@ -147,7 +147,6 @@ Item {
                         ? root.settings.popupColors.common.textOnAccent
                         : root.settings.popupColors.controlCentre.secondaryText
 
-                    fillMode: Image.PreserveAspectFit
                 }
             }
 
@@ -208,7 +207,6 @@ Item {
         TapHandler {
             id: pointerTap
 
-            acceptedButtons: Qt.LeftButton
 
             onTapped:
                 root.activated()

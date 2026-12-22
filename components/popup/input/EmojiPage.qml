@@ -99,7 +99,6 @@ Item {
 
                                 tintColor: controller.settings.popupColors.input.secondaryText
 
-                                fillMode: Image.PreserveAspectFit
                             }
                         }
 

@@ -296,7 +296,6 @@ Item {
                                 ? hero.ink
                                 : root.settings.popupColors.power.text
 
-                            fillMode: Image.PreserveAspectFit
                         }
 
                         Text {

@@ -37,7 +37,6 @@ Item {
     }
 
     TapHandler {
-        acceptedButtons: Qt.LeftButton
 
         gesturePolicy:
             TapHandler.ReleaseWithinBounds

@@ -185,7 +185,6 @@ Item {
                     }
 
                     TapHandler {
-                        acceptedButtons: Qt.LeftButton
                         onTapped: if (!entry.active) root.workspaceRequested(entry.modelData.id)
                     }
                 }

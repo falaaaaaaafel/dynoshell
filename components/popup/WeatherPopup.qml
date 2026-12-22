@@ -519,7 +519,6 @@ Item {
                             modelData.isDay
                         )
 
-                        fillMode: Image.PreserveAspectFit
                         asynchronous: true
                     }
 
@@ -615,7 +614,6 @@ Item {
 
                         source: root.weatherIcon(modelData.code, true)
 
-                        fillMode: Image.PreserveAspectFit
                         asynchronous: true
                     }
 

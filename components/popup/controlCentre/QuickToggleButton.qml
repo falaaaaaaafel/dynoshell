@@ -91,7 +91,6 @@ Item {
 
             tintColor: root.currentIconColor
 
-            fillMode: Image.PreserveAspectFit
             visible: root.countdown <= 0
         }
 
@@ -132,7 +131,6 @@ Item {
                 root.enabled
                 && !root.busy
 
-            acceptedButtons: Qt.LeftButton
 
             onTapped:
                 root.activated()

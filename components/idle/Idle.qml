@@ -280,7 +280,6 @@ Item {
             && !root.tapBlocked
             && !root.logoHovered
 
-        acceptedButtons: Qt.LeftButton
 
         onTapped:
             root.activated()

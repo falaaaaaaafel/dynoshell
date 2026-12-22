@@ -49,7 +49,6 @@ Item {
         }
 
         TapHandler {
-        acceptedButtons: Qt.LeftButton
         enabled: root.open
 
         onTapped: (eventPoint, button) => {
@@ -279,7 +278,6 @@ Item {
                         }
 
                         TapHandler {
-                            acceptedButtons: Qt.LeftButton
 
                             onTapped:
                                 root.closeRequested()

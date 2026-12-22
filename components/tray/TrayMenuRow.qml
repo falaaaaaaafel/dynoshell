@@ -155,7 +155,6 @@ Item {
     TapHandler {
         id: tap
         enabled: root.enabled
-        acceptedButtons: Qt.LeftButton
         onTapped: root.clicked()
     }
 }
