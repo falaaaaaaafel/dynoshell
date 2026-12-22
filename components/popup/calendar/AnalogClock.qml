@@ -1,4 +1,5 @@
 import QtQuick
+import "../../layout/Plot.js" as Plot
 
 // One analog clock face of the Calendar popup's world clocks (R55).
 //
@@ -22,9 +23,8 @@ Item {
     readonly property color minorColour: "#8e8e93"
     readonly property color secondColour: "#ff3b30"
 
-    readonly property real seconds: root.time.getSeconds()
-    readonly property real minutes: root.time.getMinutes() + root.seconds / 60
-    readonly property real hours: (root.time.getHours() % 12) + root.minutes / 60
+    // The hands' angles, from Plot.clockHands (tests/unit/plot.test.cjs).
+    readonly property var hands: Plot.clockHands(root.time.getHours(), root.time.getMinutes(), root.time.getSeconds())
 
     implicitWidth: 64
     implicitHeight: 64
@@ -70,7 +70,7 @@ Item {
         // Hour hand.
         Item {
             anchors.fill: parent
-            rotation: root.hours * 30
+            rotation: root.hands.hour
 
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -86,7 +86,7 @@ Item {
         // Minute hand.
         Item {
             anchors.fill: parent
-            rotation: root.minutes * 6
+            rotation: root.hands.minute
 
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -103,7 +103,7 @@ Item {
         Item {
             anchors.fill: parent
             visible: root.known
-            rotation: root.seconds * 6
+            rotation: root.hands.second
 
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
