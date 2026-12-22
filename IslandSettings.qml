@@ -1083,7 +1083,6 @@ QtObject {
     // =================================
 
     property int controlCentreIconSize: 20
-    property int controlCentreLargeIconSize: 26
 
     property int controlCentrePowerButtonSize: 38
 
