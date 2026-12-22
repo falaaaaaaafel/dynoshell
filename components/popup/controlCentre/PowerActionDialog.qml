@@ -2,6 +2,7 @@
 import QtQuick
 import "../../animations"
 import "../../animations/containers"
+import ".."
 
 Item {
     id: root
@@ -71,10 +72,9 @@ Item {
     // BACKDROP
     // =================================
 
-    Rectangle {
+    SurfaceScrim {
         id: backdrop
 
-        anchors.fill: parent
         z: 0
 
         color:

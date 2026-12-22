@@ -27,10 +27,8 @@ Item {
     // BACKDROP
     // =================================
 
-    Rectangle {
+    SurfaceScrim {
         id: backdrop
-
-        anchors.fill: parent
 
         color: root.settings.popupColors.common.scrim
 

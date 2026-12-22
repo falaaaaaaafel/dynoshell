@@ -2,6 +2,7 @@
 import QtQuick
 import "../../animations"
 import "../../animations/containers"
+import ".."
 
 Item {
     id: root
@@ -33,13 +34,8 @@ Item {
     // DIMMED BACKGROUND
     // =================================
 
-    Rectangle {
+    SurfaceScrim {
         id: forgetBackdrop
-
-        anchors.fill: parent
-
-        radius: 0
-        antialiasing: false
 
         color:
             root.settings.popupColors.common.scrim

@@ -37,7 +37,11 @@ Item {
     readonly property real contentOpacity: body.opacity
     readonly property real contentHeight: body.childrenRect.height
 
-    clip: true
+    // A dialog's SurfaceScrim turns this on so its dim reaches the island's
+    // edges (R57); nothing moves while a dialog is up.
+    property bool dialogShown: false
+
+    clip: !dialogShown
 
     Item {
         id: body

@@ -2,6 +2,7 @@
 import QtQuick
 import "../../animations"
 import "../../animations/containers"
+import ".."
 
 FocusScope {
     id: root
@@ -38,10 +39,8 @@ FocusScope {
     signal closeAnimationFinished()
 
     // Dimmed background.
-    Rectangle {
+    SurfaceScrim {
         id: dimmedBackground
-
-        anchors.fill: parent
 
         z: 0
 
@@ -59,8 +58,6 @@ FocusScope {
                 channel: "dialog-fade"
             }
         }
-
-        antialiasing: true
     }
 
     // Dialog surface.
