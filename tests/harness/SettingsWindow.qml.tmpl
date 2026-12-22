@@ -3295,7 +3295,20 @@ PREFS_PROPS
             const row = a ? stage.collect(win.pageItem, o => o.objectName === "alarm-" + a.id)[0] : null
             const ok = refused && alarms.alarms.length === 1 && a.time === "06:30" && a.days.length === 5
                 && row && row.subtitle.indexOf("Weekdays") === 0 && input.text === ""
+            // R67: "rings in" counts down: it follows the page's clock, which ticks only on this tab.
+            const page = win.pageItem
+            const first = row ? row.subtitle : ""
+            const saved = page.now
+            page.now = saved + 3 * 3600000
+            const later = row ? row.subtitle : ""
+            page.now = saved
+            const ticking = page.countdownTicking === true
+            win.showTab("sounds")
+            const resting = page.countdownTicking === false
+            win.showTab("alarms")
             prefs.alarmsJson = "[]"
+            if (!(first !== later && ticking && resting))
+                return { ok: false, detail: "countdown " + first + " -> " + later + " ticking " + ticking + " resting " + resting }
             return { ok: !!ok, detail: JSON.stringify(alarms.alarms) + " " + (row ? row.subtitle : "-") } } },
 
         // ---- R65 About: the developer, the badges, what's new ---------------

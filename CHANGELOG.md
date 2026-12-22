@@ -106,6 +106,8 @@ made keeps its sound.
   field why it was refused, and accepts "7:30" as 07:30.
 - **A wrong wallpaper background colour was thrown away without a word** (R67). Settings > Wallpaper now says
   why it was refused.
+- **"Rings in…" under each alarm in Settings stood still** (R67). It now counts down, renewed every 30 seconds
+  while the Alarms tab is showing.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

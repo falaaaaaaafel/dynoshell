@@ -27,6 +27,20 @@ Column {
                                  { id: "alarms", label: "Alarms" }, { id: "quiet", label: "Quiet" }]
     property string currentTab: "sounds"
 
+    // The time the alarm rows count from, renewed every 30 s while the Alarms tab shows (R67: "rings in"
+    // was worked out once and then stood still).
+    property double now: Date.now()
+    readonly property bool countdownTicking: countdownTick.running
+
+    Timer {
+        id: countdownTick
+        interval: 30000
+        repeat: true
+        running: root.currentTab === "alarms" && root.visible
+        triggeredOnStart: true
+        onTriggered: root.now = Date.now()
+    }
+
     readonly property var colors: root.settings.popupColors.common
     readonly property bool hasPrefs: root.preferences !== null
     readonly property string pack: root.hasPrefs ? root.preferences.soundPack : "glass"
@@ -540,7 +554,7 @@ Column {
                 settings: root.settings
                 title: modelData.time + (modelData.label !== "" ? "  " + modelData.label : "")
                 subtitle: Alarms.daysLabel(modelData.days)
-                    + (modelData.on ? " · rings " + Alarms.untilLabel(Alarms.nextFire(modelData, Date.now()) - Date.now()) : " · off")
+                    + (modelData.on ? " · rings " + Alarms.untilLabel(Alarms.nextFire(modelData, root.now) - root.now) : " · off")
                     + (modelData.tone !== "" ? " · " + Ringtones.toneLabel(modelData.tone) : "")
                 actions: [{ id: "toggle", label: modelData.on ? "Turn off" : "Turn on", prominent: !modelData.on },
                           { id: "remove", label: "Remove", danger: true }]
