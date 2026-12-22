@@ -23,7 +23,32 @@ notification centre and a full Settings app, with light and dark themes and an a
 <sub>Screenshots are rendered from the real QML with sample data. See [Status](#status) for what has and has not
 been run on a live desktop.</sub>
 
+**[Read the user manual](docs/MANUAL.md)**: every feature, every popup and every Settings option, step by step.
+
 </div>
+
+## Features at a glance
+
+Each line links to its chapter in the [user manual](docs/MANUAL.md).
+
+| Feature | What you get |
+|---|---|
+| [The Island](docs/MANUAL.md#the-island) | A clock pill that opens into a bar of buttons; workspace, waveform and notification pills beside it; a volume and brightness level bar; a mini media player |
+| [Control Centre](docs/MANUAL.md#control-centre) | Power buttons, media, volume and brightness, Wi-Fi and Bluetooth tiles with their lists, Do Not Disturb, Caffeine, screenshot, screen recording, night light |
+| [Calendar](docs/MANUAL.md#calendar) | Month view, reminders with repeat, alerts and colours, analog world clocks |
+| [Weather](docs/MANUAL.md#weather) | Now, hourly and the week ahead from Open-Meteo, no API key |
+| [System Dashboard](docs/MANUAL.md#system-dashboard) | Memory, storage, battery, processor, network, temperature and load at a glance |
+| [Notifications](docs/MANUAL.md#notifications) | Banners on the Island, a grouped notification centre, per-app mute, a Do Not Disturb schedule |
+| [Spotlight](docs/MANUAL.md#spotlight) | Apps, a calculator and commands, chosen with the arrow keys |
+| [Input popup](docs/MANUAL.md#input-popup) | Keyboard layouts, clipboard history and emoji |
+| [Power popup](docs/MANUAL.md#power-popup) | Battery level, time left and power modes |
+| [Lock screen](docs/MANUAL.md#lock-screen) | A large clock, your picture, a password field and now playing over a blurred desktop |
+| [Settings window](docs/MANUAL.md#using-the-settings-window) | 23 pages in six groups, search with Ctrl+F, profiles, export and import |
+| [Look and Shell pages](docs/MANUAL.md#settings-look-and-shell) | Appearance, Wallpaper, Windows, Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
+| [Connections and Devices pages](docs/MANUAL.md#settings-connections-and-devices) | Wi-Fi, Bluetooth, Network, VPN, Display, Sound, Keyboard, Mouse & Touchpad, Power |
+| [General and Computer pages](docs/MANUAL.md#settings-general-and-computer) | Date & Time, Accessibility, Updates, Backup & Reset, About, and the shortcut editor |
+| [Command line and shortcuts](docs/MANUAL.md#command-line-and-shortcuts) | `qs ipc` commands for every popup and toggle, and keyboard shortcuts you set in Settings |
+| [Files, troubleshooting, glossary](docs/MANUAL.md#troubleshooting-and-faq) | Where everything is stored, answers to common problems, and the words the manual uses |
 
 ## Highlights
 
@@ -51,8 +76,8 @@ been run on a live desktop.</sub>
 - **Polished popups** (new in 1.0). Every popup was checked in light and dark at two scales: clearer empty and error
   states, no text below 11 px, compact Wi-Fi and Bluetooth tiles, and popups that fit their content.
 - **Workspaces and privacy dots** (new in 1.0). A small pill left of the island shows every workspace that holds a
-  window (the focused one as its number, the others as dots; click one to switch); the open pill shows them too, and
-  the island briefly becomes a numbered circle when you switch.
+  window (the focused one as its number, the others as dots; click one to switch), and the island briefly becomes a
+  numbered circle when you switch.
   A slowly blinking red dot means an app is using a microphone; an orange one means DynoShell is recording the screen.
 - **Your wallpaper, drawn by DynoShell** (new in 1.0, off by default): a picture per display or one for all,
   a folder of pictures as thumbnails, fill / fit / tile, dimming, a slideshow, and a **parallax** effect: the picture
@@ -120,6 +145,11 @@ The screenshots follow your light or dark mode on GitHub.
 
 <table>
   <tr>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/manual-popup-control-centre-dark.png"><img src="docs/images/manual-popup-control-centre-light.png" alt="Control Centre with power buttons, media, sliders and quick tiles"></picture><br><sub>Control Centre</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/manual-popup-spotlight-dark.png"><img src="docs/images/manual-popup-spotlight-light.png" alt="Spotlight with the search field and category chips"></picture><br><sub>Spotlight</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/manual-popup-input-dark.png"><img src="docs/images/manual-popup-input-light.png" alt="Input popup, keyboard layouts page"></picture><br><sub>Input: layouts, clipboard and emoji</sub></td>
+  </tr>
+  <tr>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png"><img src="docs/images/dashboard-light.png" alt="System dashboard"></picture><br><sub>System dashboard</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/notifications-dark.png"><img src="docs/images/notifications-light.png" alt="Notification centre"></picture><br><sub>Notification centre</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/weather-dark.png"><img src="docs/images/weather-light.png" alt="Weather popup"></picture><br><sub>Weather</sub></td>
@@ -127,7 +157,7 @@ The screenshots follow your light or dark mode on GitHub.
   <tr>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png"><img src="docs/images/calendar-light.png" alt="Calendar with reminders and analog world clocks"></picture><br><sub>Calendar with reminders and moving world clocks</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tray-menu-dark.png"><img src="docs/images/tray-menu-light.png" alt="Tray menu in the shell style"></picture><br><sub>Tray menus in the shell style</sub></td>
-    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/workspaces-dark.png"><img src="docs/images/workspaces-light.png" alt="The workspace pill left of the resting island, and the open pill module with the workspaces and the battery"></picture><br><sub>Workspace pill beside the island</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/workspaces-dark.png"><img src="docs/images/workspaces-light.png" alt="The workspace pill left of the resting island: the focused workspace as its number, the others as dots"></picture><br><sub>Workspace pill beside the island</sub></td>
   </tr>
 </table>
 
@@ -259,6 +289,7 @@ in [Run](#run) below.
 
 | | |
 |---|---|
+| [User manual](docs/MANUAL.md) | every feature and every Settings option, how to use them, troubleshooting |
 | [Architecture](docs/ARCHITECTURE.md) | responsibilities, popup lifecycle, invariants |
 | [Testing](docs/TESTING.md) | what each check proves, and what needs a live session |
 | [Mako integration](docs/MAKO.md) | notification setup |
