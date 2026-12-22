@@ -1,6 +1,32 @@
+# Release report: DynoShell 1.2.0
+
+Decision: **needs the owner's short live check** (below), then publish. Everything that can run without a real
+Hyprland session passes (see Gates).
+
+**What 1.2.0 is:** 1.1.0 plus 24 long ringtones, 24 more sound packs (30 in all) and 60 single alert sounds, all
+original and made by `scripts/make-sounds.py`, and phone-style lists on Settings > Ringtones (see `CHANGELOG.md`,
+section *1.2.0*, and the user-facing notes in `docs/release-notes/1.2.0.md`, which become the GitHub release text).
+One behaviour changes: alarms and the timer with no tone of their own now ring First Light.
+
+The previous published release is 1.1.0 (2026-12-22). The 1.1.0 report follows.
+
+## Short live check for 1.2.0 (about 5 minutes)
+
+Run this on your own computer after updating to the newest `main`. Stop at the first step that fails and report it.
+
+1. Update (README, "Update"), then open **Settings > About > DynoShell**: it says `DynoShell 1.2.0` and
+   *What's new in 1.2.0*.
+2. **Settings > Ringtones > Ringtones**: press the round play button of **First Light**. You hear a soft start that
+   grows; the button turns into a square. Press the square: it stops.
+3. Click **Ember**: it plays and gets the tick. Search "harp": only harp ringtones stay.
+4. **Alerts** tab: play two sounds. **Sounds** tab: click two packs from different families; each plays once.
+5. Calendar > **Timer** > 1 min: at zero it rings your chosen ringtone (Ember if you did step 3) until you stop it.
+
+If all five are fine, publish with the commands at the end of this file.
+
 # Release report: DynoShell 1.1.0
 
-Decision: **stable, ready to publish**: the owner's short live check below passed on 2026-12-22. Everything that can run
+Decision: **stable, published 2026-12-22**: the owner's short live check below passed on 2026-12-22. Everything that can run
 without a real Hyprland session passes (see Gates); the full local run for 1.1.0 was 106 passed, 0 failed, 1 skipped (shellcheck not installed here; CI runs it), and CI on GitHub
 Actions (`--strict`) passed for the commit that becomes 1.1.0.
 
@@ -322,6 +348,8 @@ If all eight are fine, tell Claude "live check passed", or run the publish comma
 
 ## Draft release notes
 
+1.2.0: `docs/release-notes/1.2.0.md` (plain English, everything since 1.1.0).
+
 1.1.0: `docs/release-notes/1.1.0.md` (plain English, everything since 1.0.0). The developer section shows the GitHub
 name only.
 
@@ -331,7 +359,20 @@ shown at login; a Calendar with moving analog world clocks; every popup polished
 popup; evenly spaced side pills and matching corners; a regrouped Settings app with rich pages; workspaces, privacy dots, wallpaper and the macOS-style lock
 screen.
 
-## Commands to publish 1.1.0 (only after the live check passes)
+## Commands to publish 1.2.0 (only after the live check passes)
+
+One block: copy all of it into the terminal at once (fish or bash). It stops at the first command that fails. It
+needs `gh` signed in to GitHub (`gh auth status`). GitHub makes the `v1.2.0` tag itself from `main`, so no git name
+or email is needed on your computer.
+
+```sh
+cd ~/dynoshell && git checkout main && git pull --ff-only && scripts/package.sh dist && gh release create v1.2.0 dist/dynoshell-1.2.0.tar.xz dist/dynoshell-1.2.0.tar.xz.sha256 --target main --title "DynoShell 1.2.0" --notes-file docs/release-notes/1.2.0.md
+```
+
+If it stops: `git pull` failing means your copy has local changes (tell Claude what it printed); `gh` failing
+usually means `gh auth login` is needed first.
+
+## Commands to publish 1.1.0 (done 2026-12-22)
 
 Run them one by one in your `dynoshell` folder, on an up-to-date `main` (`git pull` first). They need `gh` signed in
 to GitHub (`gh auth status`).
