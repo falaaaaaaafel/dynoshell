@@ -132,11 +132,6 @@ QtObject {
         root.plan()
     }
 
-    function cancelSnooze() {
-        root.snoozed = null
-        root.plan()
-    }
-
     // A ring nobody answered (SoundManager stops it): the Island lets go too.
     readonly property var ringEnd: Connections {
         target: root.sounds

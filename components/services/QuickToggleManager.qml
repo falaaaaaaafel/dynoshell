@@ -120,27 +120,16 @@ QtObject {
 
     readonly property bool recordingMicEnabled: settings.controlCentreRecordingMicEnabled
 
-    property string lastError: ""
-
-    signal actionFailed(
-        string action,
-        string message
-    )
-
     // =================================
     // ERROR HANDLING
     // =================================
 
     function reportError(action, message) {
-        root.lastError = message
-
         console.warn(
             "[QuickToggle]",
             action,
             message
         )
-
-        root.actionFailed(action, message)
     }
 
     // =================================
@@ -284,8 +273,6 @@ QtObject {
         if (screenshotProcess.running)
             return
 
-        root.lastError = ""
-
         screenshotProcess.environment = ({
             OUTPUT_DIR:
                 root.settings.controlCentreScreenshotDirectory
@@ -329,14 +316,11 @@ QtObject {
         }
 
         // Start countdown.
-        root.lastError = ""
         recordingCountdown = 3
         root.recordingCountdownTimer.start()
     }
 
     function beginRecording() {
-
-        root.lastError = ""
 
         // Resolve microphone only when enabled.
         if (root.settings.controlCentreRecordingMicEnabled) {
