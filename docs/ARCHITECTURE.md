@@ -234,8 +234,12 @@ clock and date block is centred on the surface whatever sits on the ends. The co
 
 Scrolling lists fade out through `ScrollEdgeMask` (`components/popup/`): the list gets `layer.effect` with an alpha mask,
 so it dissolves into whatever is behind it, whatever the panel colour or opacity. The layer exists only while the content is
-taller than the view. Overlays (`EdgeFade`, `ScrollEdgeMask`) must be siblings of a layout, never children of a `Column`
-(static check 16b). The older `EdgeFade` strips are still used by the input pages and Settings.
+taller than the view. An edge fades only while more content lies past it, growing with the distance to that end, and
+`horizontal: true` does the same for a sideways row. The geometry is pure and unit-tested (`components/layout/EdgeFade.js`),
+and `reveal(start, end)` scrolls a keyboard selection clear of the fades (Spotlight). R58 replaced the old painted
+`EdgeFade` strips everywhere: Spotlight, the input pages, the Control Centre device list, the tray menu (12 rows, then it
+scrolls), Calendar reminders and the Settings sidebar, pages and tab bar. `ScrollEdgeMask` must be a sibling of a layout,
+never a child of a `Column` (static check 16b).
 
 ## Invariants
 
