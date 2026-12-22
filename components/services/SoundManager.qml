@@ -359,7 +359,10 @@ QtObject {
                 return
             if (event.name === "fullscreen")
                 root.fullscreen = String(event.data) !== "0"
-            else if (event.name === "workspace" || event.name === "workspacev2")
+            // "fullscreen" only tells of a change to a window's own state: focus moving to another window or
+            // monitor, or the full-screen window closing, has to be asked about (R67: sounds stayed quiet).
+            else if (["workspace", "workspacev2", "activewindowv2", "focusedmon", "focusedmonv2", "closewindow"]
+                     .indexOf(event.name) >= 0)
                 root.fullscreenQuery.running = true
         }
     }
