@@ -37,14 +37,7 @@ Rectangle {
 
     antialiasing: true
 
-    Behavior on color {
-        enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
-
-        IslandColorAnimation {
-            settings: root.settings
-            channel: "control-centre-color"
-        }
-    }
+    ControlCentreColorBehavior on color { settings: root.settings }
 
     // =================================
     // SWITCH THUMB
@@ -85,14 +78,7 @@ Rectangle {
             }
         }
 
-        Behavior on color {
-            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
-
-            IslandColorAnimation {
-                settings: root.settings
-                channel: "control-centre-color"
-            }
-        }
+        ControlCentreColorBehavior on color { settings: root.settings }
     }
 
     // =================================

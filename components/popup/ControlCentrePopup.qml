@@ -305,14 +305,7 @@ Item {
                 ? root.settings.popupColors.controlCentre.card
                 : root.settings.popupColors.controlCentre.elevated
 
-            Behavior on color {
-                enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
-
-                IslandColorAnimation {
-                    settings: root.settings
-                    channel: "control-centre-color"
-                }
-            }
+            ControlCentreColorBehavior on color { settings: root.settings }
 
             AdaptiveIcon {
                 anchors.centerIn: parent
@@ -480,14 +473,7 @@ Item {
                         onTapped: root.requestPowerAction(modelData)
                     }
 
-                    Behavior on color {
-                        enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
-
-                        IslandColorAnimation {
-                            settings: root.settings
-                            channel: "control-centre-color"
-                        }
-                    }
+                    ControlCentreColorBehavior on color { settings: root.settings }
                 }
             }
         }
