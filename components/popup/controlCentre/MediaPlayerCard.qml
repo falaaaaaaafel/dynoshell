@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Effects
 import "../../layout"
+import ".."
 
 Item {
     id: root
@@ -25,25 +26,18 @@ Item {
     readonly property alias controlsItem: playbackControls
     readonly property alias progressItem: progressTrack
 
-    // Over artwork the palette is not guaranteed to contrast, so text and
-    // controls switch to fixed light colours on the dark scrim.
+    // The card is always dark enough for white: the blurred, darkened artwork
+    // when there is one, otherwise the accent's header card (R56), whose
+    // tones keep white text at 4.6:1 on every palette.
     readonly property bool overArtwork:
         backgroundArtwork.status === Image.Ready
 
-    readonly property color primaryText:
-        overArtwork
-        ? "#FFFFFF"
-        : settings.popupColors.controlCentre.text
+    readonly property color primaryText: "#FFFFFF"
 
     readonly property color secondaryText:
-        overArtwork
-        ? "#D8D8D8"
-        : settings.popupColors.controlCentre.secondaryText
+        overArtwork ? "#D8D8D8" : heroBackground.inkSoft
 
-    readonly property color controlColor:
-        overArtwork
-        ? "#FFFFFF"
-        : settings.popupColors.controlCentre.mediaControl
+    readonly property color controlColor: "#FFFFFF"
 
     // One grid for every part (R42): the same inset on all four sides; the
     // artwork, the text and (compact) the controls share one centre line;
@@ -96,6 +90,16 @@ Item {
 
         antialiasing: true
         clip: true
+
+        PopupHero {
+            id: heroBackground
+
+            anchors.fill: parent
+            visible: !root.overArtwork
+
+            accent: root.settings.popupColors.controlCentre.accent
+            radius: cardSurface.radius
+        }
 
         // =================================
         // BACKGROUND ARTWORK
@@ -198,7 +202,9 @@ Item {
                 height
             )
 
-            color: root.settings.popupColors.controlCentre.elevated
+            color: root.overArtwork
+                ? root.settings.popupColors.controlCentre.elevated
+                : heroBackground.chip
 
             antialiasing: true
             clip: true
@@ -538,10 +544,7 @@ Item {
 
             radius: root.settings.capsuleRadius(width, height)
 
-            color:
-                root.overArtwork
-                ? "#40FFFFFF"
-                : root.settings.popupColors.controlCentre.mediaProgressTrack
+            color: "#40FFFFFF"
 
             antialiasing: true
             clip: true
@@ -552,10 +555,7 @@ Item {
 
                 radius: parent.radius
 
-                color:
-                    root.overArtwork
-                    ? "#FFFFFF"
-                    : root.settings.popupColors.controlCentre.mediaProgress
+                color: "#FFFFFF"
 
                 antialiasing: true
             }
