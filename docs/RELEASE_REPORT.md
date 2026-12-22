@@ -1,7 +1,7 @@
 # Release report: DynoShell 1.1.0
 
 Decision: **stable, ready to publish** once the owner has done the short live check below. Everything that can run
-without a real Hyprland session passes (see Gates); the full local run for 1.1.0 was FULLRUN, and CI on GitHub
+without a real Hyprland session passes (see Gates); the full local run for 1.1.0 was 106 passed, 0 failed, 1 skipped (shellcheck not installed here; CI runs it), and CI on GitHub
 Actions (`--strict`) passed for the commit that becomes 1.1.0.
 
 **What 1.1.0 is:** 1.0.0 plus ringtones, alarms, a timer and stopwatch, rounder cards, centred workspace numbers and
@@ -21,7 +21,7 @@ The previous published release is 1.0.0 (2026-12-22). The 1.0.0 report follows b
 
 | Gate | Result |
 |---|---|
-| `scripts/run-tests.sh` | Locally 92 passed, 0 failed, 1 skipped (shellcheck not installed here) after the R55 changes (R53: 84, R52: 82, R51: 81, R50: 81, R49: 80, R48: 80, R47: 80, R46: 80, R45: 80, R44: 80, R43: 76, R42: 72, R41: 64, R40: 64, R39: 62) (the first R44 run found a new property named `onBattery`, which QML reads as an event handler and which broke the generated test stand-ins; renamed `runningOnBattery`). **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
+| `scripts/run-tests.sh` | 1.1.0: locally 106 passed, 0 failed, 1 skipped (shellcheck). The first 1.1.0 run failed the updater test once: its fake next release changed only the VERSION file, while a real release also bumps the README badge and the About page's "What's new" version that the new About test checks; the fake release now bumps all three. 1.0.0: locally 92 passed, 0 failed, 1 skipped (shellcheck not installed here) after the R55 changes (R53: 84, R52: 82, R51: 81, R50: 81, R49: 80, R48: 80, R47: 80, R46: 80, R45: 80, R44: 80, R43: 76, R42: 72, R41: 64, R40: 64, R39: 62) (the first R44 run found a new property named `onBattery`, which QML reads as an event handler and which broke the generated test stand-ins; renamed `runningOnBattery`). **On GitHub Actions (Ubuntu 24.04, `--strict`) the last confirmed run was after R14: all green with none skipped**; the run for R19 has not happened yet (nothing is pushed). |
 | Static validator | passes |
 | `shellcheck` | **passes in CI** (0.9.0) after R22; not run locally |
 | `qmllint` | CI runs it as an informational step; it printed nothing and I could not tell whether it really linted, so treat it as **not verified** |
