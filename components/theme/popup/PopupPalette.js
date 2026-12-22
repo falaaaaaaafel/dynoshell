@@ -141,12 +141,8 @@ function getPopupPalette(
             text: base.textOnSurface,
             secondaryText: base.textOnSurfaceVariant,
 
-            accent: base.primary,
-
-            selection: base.selectedContainer,
-            selectedText: base.textOnSelectedContainer,
-
-            today: popupHover
+            // The chosen day and today are drawn from the accent (R56).
+            accent: base.primary
         },
 
         // =================================
@@ -179,10 +175,7 @@ function getPopupPalette(
             card: popupContainerHigh,
             cardHover: popupHover,
 
-            // Active card uses the theme accent.
-            selectedCard: base.primary,
-            selectedContent: base.textOnPrimary,
-
+            // The chosen mode wears the header's gradient (R56).
             progressTrack: base.surfaceOutlineVariant
         },
 
@@ -223,8 +216,7 @@ function getPopupPalette(
             accent: base.primary,
             outline: base.surfaceOutlineVariant,
 
-            mediaControl: base.textOnSurface,
-            mediaProgress: base.primary,
+            // The media card is white on artwork or the header card (R56).
             mediaProgressTrack: base.surfaceOutlineVariant
         }
     }
