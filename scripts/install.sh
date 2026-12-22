@@ -373,6 +373,12 @@ end)
 -- keybinds.lua appears after you assign a shortcut; until then this is skipped.
 pcall(dofile, "$keybinds")
 EOF
+            # An autostart.lua with other text (edited by hand) is kept as a backup first (R67).
+            if [[ -f "$AUTOSTART_FILE" ]] && ! cmp -s -- "$tmp" "$AUTOSTART_FILE"; then
+                mkdir -p "$BACKUP_ROOT"
+                cp -p -- "$AUTOSTART_FILE" "$BACKUP_ROOT/autostart.lua.$STAMP-$$"
+                note "Your previous autostart.lua was kept: $BACKUP_ROOT/autostart.lua.$STAMP-$$"
+            fi
             mv -- "$tmp" "$AUTOSTART_FILE"
             ok "Wrote $AUTOSTART_FILE"
         fi
