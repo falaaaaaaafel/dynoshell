@@ -33,6 +33,13 @@
 - The static check's size budget is 11 MiB (was 10) to make room for the built-in sound packs (about 0.9 MiB).
 
 ### Fixed
+- **Workspace numbers centred again.** The number in the workspace pill sat up to a pixel right of (and above) the
+  middle of its circle. The box of the digits' ink was measured once, before the number's font size arrived, and was
+  never measured again; the number was centred on that stale box. `CentredGlyphText` now measures again whenever its
+  font changes, which also helps the workspace-switch number on the island. A leading "1" is nudged a quarter of its
+  flag to the left so its stem sits in the middle like other digits. Circle sizes and the pill's spacing are
+  unchanged (two-digit capsules now add 9 px of air to the true ink, the size they had). The harness checks that the
+  ink box matches the font the number is drawn in, with 1, 11 and 12 focused.
 - **Alarm days read through QML lists.** Days that went through a QML list arrived array-like and were dropped (the
   alarm read as Once), and the next ring time could not be worked out. Both read the list by its length now.
 - **Release archives hold only the project's own files.** `scripts/package.sh` also packed files git does not hold;
