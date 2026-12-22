@@ -18,6 +18,8 @@ Item {
 
     // holdPlays: players keep playing until stopped, like a long ringtone.
     property bool holdPlays: false
+    // Plays whose command contains this fail, like a deleted file.
+    property string failMatch: ""
 
     function handle(cmd) {
         if (cmd[0] === "hyprctl")
@@ -25,6 +27,8 @@ Item {
         if (cmd[0] !== "pw-play" && cmd[0] !== "paplay")
             return null
         stage.plays = stage.plays.concat([cmd.join(" ")])
+        if (stage.failMatch !== "" && cmd.join(" ").indexOf(stage.failMatch) >= 0)
+            return { code: 1, err: "Failed to open file" }
         if (stage.holdPlays)
             return { hold: true }
         return stage.playerCode === 0 ? { code: 0 } : { code: stage.playerCode, err: "Host is down" }
@@ -143,6 +147,27 @@ Item {
             stage.check("an alarm with no tone of its own rings the default ringtone, First Light",
                 stage.plays.length >= 1 && stage.plays[0].endsWith("/ringtones/first-light.ogg"), stage.plays.join(" / "))
             m.stopRing("alarm:a9") } },
+
+        // R67: an alarm whose own file is gone rang in silence and restarted the player every 0.6 s.
+        { label: "missing alarm file", run: () => {
+            stage.plays = []
+            stage.failMatch = "/nope/"
+            m.ring("alarm:a8", "alarm", "file:/nope/gone.ogg") }, wait: 1500, check: () => {
+            stage.check("an alarm whose file is gone falls back to First Light and says the sound did not play",
+                stage.plays.length >= 2 && stage.plays[0].indexOf("/nope/gone.ogg") >= 0
+                && stage.plays[1].endsWith("/ringtones/first-light.ogg") && m.lastFailure.indexOf("did not play") >= 0,
+                stage.plays.join(" / ") + " | " + m.lastFailure)
+            m.stopRing("alarm:a8") } },
+
+        { label: "nothing plays", run: () => {
+            stage.plays = []
+            stage.failMatch = "pw-play"
+            m.ring("alarm:a7", "alarm", "") }, wait: 4000, check: () => {
+            stage.check("when no sound can play, the ring stops trying after three failures",
+                stage.plays.length === 3, stage.plays.length + " plays")
+            m.stopRing("alarm:a7")
+            stage.failMatch = ""
+            m.lastFailure = "" } },
 
         { label: "no ringtone for chats", run: () => {
             stage.plays = []

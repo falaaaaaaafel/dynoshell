@@ -56,6 +56,10 @@ made keeps its sound.
   (07:00 at 07:05, meaning tomorrow) could ring at once and switch it off. A snooze due at the same moment as an
   alarm swallowed the alarm. A timer that ran out while the computer slept rang a whole sleep late, because Qt's
   timers do not count sleep: the timer pill now catches it on its next tick, and unlocking re-plans it.
+- **An alarm with a missing sound file rang in silence** (R67). If its own file was deleted or on a drive that was
+  not mounted, the player failed and was started again every 0.6 s for ten minutes with no sound and no message. It
+  now falls back to the default ringtone, First Light, shows "A sound did not play", and stops trying after three
+  failures in a row when nothing can play at all.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
