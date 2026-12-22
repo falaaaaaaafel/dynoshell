@@ -234,8 +234,7 @@ Item {
             const data = JSON.parse(output)
             const keyboards = data.keyboards || []
 
-            let mainKeyboard =
-                keyboards.find(keyboard => keyboard.main)
+            let mainKeyboard = keyboards.find(keyboard => keyboard.main)
 
             if (!mainKeyboard && keyboards.length > 0)
                 mainKeyboard = keyboards[0]
@@ -245,13 +244,9 @@ Item {
 
             keyboardName = mainKeyboard.name || ""
 
-            keyboardLayoutName =
-                mainKeyboard.active_keymap
-                || mainKeyboard.layout
-                || ""
+            keyboardLayoutName = mainKeyboard.active_keymap || mainKeyboard.layout || ""
 
-            keyboardLayoutCode =
-                codeForKeymap(keyboardLayoutName)
+            keyboardLayoutCode = codeForKeymap(keyboardLayoutName)
 
         } catch (error) {
             console.warn("[Input] Keyboard detection failed:", error)
@@ -612,8 +607,7 @@ Item {
                 root.refreshKeyboardState()
 
             } else {
-                root.layoutUpdateMessage =
-                    "Unable to change the keyboard layouts."
+                root.layoutUpdateMessage = "Unable to change the keyboard layouts."
 
                 console.warn("[Input] Failed to change keyboard layouts:", exitCode)
             }
@@ -679,8 +673,7 @@ Item {
 
             root.keyboardLayoutName = eventLayout
 
-            root.keyboardLayoutCode =
-                root.codeForKeymap(eventLayout)
+            root.keyboardLayoutCode = root.codeForKeymap(eventLayout)
 
             if (root.layoutPerWindow)
                 root.layoutMemory = LayoutMemory.layoutChanged(root.layoutMemory, root.activeLayoutIndex)
@@ -730,8 +723,7 @@ Item {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                root.externalClipboardWatcher =
-                    ClipboardRecording.externalWatcherFound(this.text)
+                root.externalClipboardWatcher = ClipboardRecording.externalWatcherFound(this.text)
 
                 // Set last: this is what lets the watchers start.
                 root.clipboardProbed = true
@@ -802,8 +794,7 @@ Item {
             root.clipboardLoading = false
 
             if (exitCode !== 0) {
-                root.clipboardError =
-                    "Unable to read clipboard history"
+                root.clipboardError = "Unable to read clipboard history"
             }
         }
     }

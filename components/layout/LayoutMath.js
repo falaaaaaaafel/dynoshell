@@ -139,9 +139,7 @@ function concentricPadding(
         maxPadding = Math.max(minPadding, Math.min(maxPadding, dimensionLimit))
     }
 
-    var desiredPadding =
-        effectiveRadius
-        * clamp(ratio, 0, 1)
+    var desiredPadding = effectiveRadius * clamp(ratio, 0, 1)
 
     return clamp(Math.max(minPadding, desiredPadding), minPadding, maxPadding)
 }
@@ -259,12 +257,10 @@ function pillGeometry(
     var gap = opticalGap(px, py, lh, cap)
 
     // Logical start compensation.
-    var startCompensation =
-        opticalStartCompensation(py, px)
+    var startCompensation = opticalStartCompensation(py, px)
 
     // Optical edge compensation.
-    var edgeCompensation =
-        opticalEndCompensation(parentRadius, parentRadius)
+    var edgeCompensation = opticalEndCompensation(parentRadius, parentRadius)
 
     return {
         verticalPadding: py,

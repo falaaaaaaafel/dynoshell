@@ -303,8 +303,7 @@ Item {
 
                 if (!started) {
                     root.wifiPasswordSubmitting = false
-                    root.wifiPasswordError =
-                        "Unable to start connection."
+                    root.wifiPasswordError = "Unable to start connection."
                 }
             }
         }    

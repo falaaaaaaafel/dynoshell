@@ -11,16 +11,13 @@
 var SENSITIVE_MIME = "x-kde-passwordManagerHint"
 
 // Shell fragment: exit quietly when the current clipboard offer is sensitive.
-var SKIP_IF_SENSITIVE =
-    "wl-paste --list-types 2>/dev/null | grep -qx '" + SENSITIVE_MIME + "' && exit 0"
+var SKIP_IF_SENSITIVE = "wl-paste --list-types 2>/dev/null | grep -qx '" + SENSITIVE_MIME + "' && exit 0"
 
 // Run by `wl-paste --watch`: the new clipboard content arrives on stdin.
 var STORE_SCRIPT = SKIP_IF_SENSITIVE + "; exec cliphist store"
 
 // Stores whatever is in the clipboard right now (once, at start).
-var SEED_SCRIPT =
-    SKIP_IF_SENSITIVE
-    + "; wl-paste --no-newline 2>/dev/null | cliphist store >/dev/null 2>&1 || true"
+var SEED_SCRIPT = SKIP_IF_SENSITIVE + "; wl-paste --no-newline 2>/dev/null | cliphist store >/dev/null 2>&1 || true"
 
 // kind: "text" or "image".
 function watcherCommand(kind) {

@@ -42,10 +42,7 @@ Item {
         return inputManager.availableLayouts.filter(layout => {
             const notAdded = !current.includes(layout.code)
 
-            const matches =
-                !query
-                || layout.name.toLowerCase().includes(query)
-                || layout.code.includes(query)
+            const matches = !query || layout.name.toLowerCase().includes(query) || layout.code.includes(query)
 
             return notAdded && matches
         })
@@ -76,14 +73,9 @@ Item {
         const query = emojiSearch.trim().toLowerCase()
 
         return EmojiData.emojis.filter(item => {
-            const groupMatches =
-                selectedEmojiGroup === "All"
-                || item.group === selectedEmojiGroup
+            const groupMatches = selectedEmojiGroup === "All" || item.group === selectedEmojiGroup
 
-            const searchMatches =
-                !query
-                || item.name.toLowerCase().includes(query)
-                || item.emoji.includes(query)
+            const searchMatches = !query || item.name.toLowerCase().includes(query) || item.emoji.includes(query)
 
             return groupMatches && searchMatches
         })

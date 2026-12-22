@@ -202,9 +202,7 @@ QtObject {
 
             if (exitCode !== 0) {
 
-                root.errorMessage =
-                    String(snapshotErrorOutput.text || "")
-                    || "Unable to retrieve system information."
+                root.errorMessage = String(snapshotErrorOutput.text || "") || "Unable to retrieve system information."
 
                 console.warn("[SystemInfo]", root.errorMessage)
             }

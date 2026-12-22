@@ -28,8 +28,7 @@ Item {
             // Close Power Actions when Connectivity opens.
             powerMenuExpanded = false
 
-            connectivityDetailsSection =
-                expandedSection
+            connectivityDetailsSection = expandedSection
 
             connectivityDetailsVisible = true
         }
@@ -113,9 +112,7 @@ Item {
                 return
 
             root.pendingSystemAction = "lock"
-            root.powerActionDialogError =
-                root.manager.systemActionError
-                || "Unable to lock the screen."
+            root.powerActionDialogError = root.manager.systemActionError || "Unable to lock the screen."
             root.powerActionDialogClosing = false
             root.powerActionDialogOpen = true
             return
@@ -140,13 +137,10 @@ Item {
             return
         }
 
-        const accepted =
-            root.manager.runSystemAction(root.pendingSystemAction)
+        const accepted = root.manager.runSystemAction(root.pendingSystemAction)
 
         if (!accepted) {
-            root.powerActionDialogError =
-                root.manager.systemActionError
-                || "Unable to start system action."
+            root.powerActionDialogError = root.manager.systemActionError || "Unable to start system action."
         } else if (root.pendingSystemAction === "lock") {
             // DynoShell's lock screen reports no "dispatched".
             root.closePowerActionDialog()
@@ -344,8 +338,7 @@ Item {
                     if (!root.powerMenuExpanded)
                         root.expandedSection = ""
 
-                    root.powerMenuExpanded =
-                        !root.powerMenuExpanded
+                    root.powerMenuExpanded = !root.powerMenuExpanded
                 }
             }
         }
@@ -614,10 +607,7 @@ Item {
             opacity: root.expandedSection === "bluetooth" ? root.settings.controlCentreExpandedDimOpacity : 1
 
             onActivated: {
-                root.expandedSection =
-                    root.expandedSection === "wifi"
-                    ? ""
-                    : "wifi"
+                root.expandedSection = root.expandedSection === "wifi" ? "" : "wifi"
             }
 
         }
@@ -658,10 +648,7 @@ Item {
             opacity: root.expandedSection === "wifi" ? root.settings.controlCentreExpandedDimOpacity : 1
 
             onActivated: {
-                root.expandedSection =
-                    root.expandedSection === "bluetooth"
-                    ? ""
-                    : "bluetooth"
+                root.expandedSection = root.expandedSection === "bluetooth" ? "" : "bluetooth"
             }
         
         

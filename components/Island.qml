@@ -557,16 +557,11 @@ Item {
 
     readonly property real targetSurfaceRadius: {
 
-        const targetWidth =
-            Math.max(0, root.targetSurfaceWidth)
+        const targetWidth = Math.max(0, root.targetSurfaceWidth)
 
-        const targetHeight =
-            Math.max(0, root.targetSurfaceHeight)
+        const targetHeight = Math.max(0, root.targetSurfaceHeight)
 
-        const popupRadius =
-            root.moduleOpen && root.activePopupSpec
-            ? root.activePopupSpec.radius
-            : 0
+        const popupRadius = root.moduleOpen && root.activePopupSpec ? root.activePopupSpec.radius : 0
 
         // Popup surface radius.
         if (popupRadius > 0) {

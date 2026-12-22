@@ -58,8 +58,7 @@ QtObject {
                 return
             }
 
-            const source =
-                String(recordingSourceOutput.text || "").trim()
+            const source = String(recordingSourceOutput.text || "").trim()
 
             if (exitCode !== 0 || source.length === 0) {
                 root.reportError(
@@ -130,8 +129,7 @@ QtObject {
             .trim()
             .split(/[\s,]+/)
 
-        root.dndEnabled =
-            activeModes.indexOf(root.settings.controlCentreDndMode) >= 0
+        root.dndEnabled = activeModes.indexOf(root.settings.controlCentreDndMode) >= 0
 
         root.dndStateChecked = true
     }
@@ -196,8 +194,7 @@ QtObject {
         if (dndQueryProcess.running)
             return
 
-        dndQueryProcess.command =
-            root.settings.controlCentreDndQueryCommand
+        dndQueryProcess.command = root.settings.controlCentreDndQueryCommand
 
         dndQueryProcess.running = true
     }
@@ -206,8 +203,7 @@ QtObject {
         if (root.dndBusy)
             return
 
-        root.dndToggleProcess.command =
-            root.settings.controlCentreDndToggleCommand
+        root.dndToggleProcess.command = root.settings.controlCentreDndToggleCommand
 
         root.dndToggleProcess.running = true
     }
@@ -227,8 +223,7 @@ QtObject {
 
         root.caffeineStopRequested = false
 
-        caffeineProcess.command =
-            root.settings.controlCentreCaffeineCommand
+        caffeineProcess.command = root.settings.controlCentreCaffeineCommand
 
         caffeineProcess.running = true
 
@@ -264,8 +259,7 @@ QtObject {
             OUTPUT_DIR: root.settings.controlCentreScreenshotDirectory
         })
 
-        screenshotProcess.command =
-            root.settings.controlCentreScreenshotCommand
+        screenshotProcess.command = root.settings.controlCentreScreenshotCommand
 
         screenshotProcess.running = true
     }
@@ -337,8 +331,7 @@ QtObject {
             RECORDING_AUDIO_SOURCE: audioSource
         })
 
-        recordingProcess.command =
-            root.settings.controlCentreRecordingCommand
+        recordingProcess.command = root.settings.controlCentreRecordingCommand
 
         recordingProcess.running = true
     }
@@ -357,8 +350,7 @@ QtObject {
 
     function openLocalSend() {
 
-        localSendProcess.command =
-            root.settings.controlCentreLocalSendCommand
+        localSendProcess.command = root.settings.controlCentreLocalSendCommand
 
         localSendProcess.startDetached()
     }

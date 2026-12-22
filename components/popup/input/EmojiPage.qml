@@ -272,8 +272,7 @@ Item {
 
                                 TapHandler {
                                     onTapped: {
-                                        controller.selectedEmojiGroup =
-                                            categoryItem.modelData
+                                        controller.selectedEmojiGroup = categoryItem.modelData
                                     }
                                 }
                             }

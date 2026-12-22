@@ -41,14 +41,11 @@ Item {
     readonly property real transientInset: 20
 
     readonly property real surfaceProgress: {
-        const compactHeight =
-            root.settings.pillHeight
+        const compactHeight = root.settings.pillHeight
 
-        const expandedHeight =
-            root.settings.expandedHeight
+        const expandedHeight = root.settings.expandedHeight
 
-        const range =
-            expandedHeight - compactHeight
+        const range = expandedHeight - compactHeight
 
         if (range <= 0.001)
             return 0.0

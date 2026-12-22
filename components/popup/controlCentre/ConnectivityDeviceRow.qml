@@ -60,8 +60,7 @@ height: controller.settings.controlCentreDeviceRowHeight
                                     if (controller.pendingWifiNetwork !== entry.modelData)
                                         return
 
-                                    const wasSubmittingPassword =
-                                        controller.wifiPasswordSubmitting
+                                    const wasSubmittingPassword = controller.wifiPasswordSubmitting
 
                                     controller.wifiPasswordSubmitting = false
 
@@ -132,10 +131,7 @@ height: controller.settings.controlCentreDeviceRowHeight
 
                                 Column {
                                     width: {
-                                        const actionWidth =
-                                            entry.canForget
-                                            ? 138
-                                            : 76
+                                        const actionWidth = entry.canForget ? 138 : 76
 
                                         return Math.max(0, parent.width - 18 - 18 - actionWidth - parent.spacing * 3)
                                     }

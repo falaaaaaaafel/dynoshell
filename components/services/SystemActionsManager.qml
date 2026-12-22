@@ -34,8 +34,7 @@ QtObject {
 
     function commandForAction(action) {
 
-        const commands =
-            root.settings.controlCentreSystemCommands
+        const commands = root.settings.controlCentreSystemCommands
 
         if (!commands)
             return []
@@ -99,8 +98,7 @@ QtObject {
         const command = root.commandForAction(action)
 
         if (command.length === 0) {
-            root.lastError =
-                "No valid command configured for " + action
+            root.lastError = "No valid command configured for " + action
 
             return false
         }
@@ -199,15 +197,9 @@ QtObject {
 
             } else {
 
-                const details =
-                    String(errorOutput.text || "").trim()
+                const details = String(errorOutput.text || "").trim()
 
-                const message =
-                    details.length > 0
-                    ? details
-                    : completedAction
-                        + " failed with exit code "
-                        + exitCode
+                const message = details.length > 0 ? details : completedAction + " failed with exit code " + exitCode
 
                 root.lastError = message
 

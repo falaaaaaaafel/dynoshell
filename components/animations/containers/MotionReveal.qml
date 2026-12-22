@@ -115,14 +115,11 @@ Item {
         if (transitionReported)
             return
 
-        const targetScale =
-            active ? 1 : closedScale
+        const targetScale = active ? 1 : closedScale
 
-        const targetY =
-            active ? 0 : closedOffsetY
+        const targetY = active ? 0 : closedOffsetY
 
-        const targetOpacity =
-            active ? 1 : 0
+        const targetOpacity = active ? 1 : 0
 
         // Wait for all properties to reach their targets.
         if (

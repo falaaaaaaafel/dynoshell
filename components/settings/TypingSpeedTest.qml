@@ -95,8 +95,7 @@ Column {
         root.result = TypingTest.score(root.target, root.typed, seconds)
 
         if (root.preferences !== null && root.result.typedWords > 0)
-            root.preferences.typingResultsJson =
-                TypingTest.withResult(root.resultsText, root.result, Date.now())
+            root.preferences.typingResultsJson = TypingTest.withResult(root.resultsText, root.result, Date.now())
     }
 
     function clearResults() {
