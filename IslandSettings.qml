@@ -939,15 +939,16 @@ QtObject {
 
     // Popup geometry
     property int powerPopupWidth: 360
-    // Fits the content: header, mode title, mode tiles, battery title and
-    // battery card, with section spacing and padding.
+    // Fits the content: the header card, mode title, mode tiles and the
+    // battery details, with section spacing and padding.
     readonly property int powerPopupHeight:
         Math.round(
-            26 + 18 + powerModeTileHeight + 18 + powerBatteryCardHeight
-            + 4 * powerPopupSectionSpacing
+            powerHeroHeight + 18 + powerModeTileHeight + powerBatteryCardHeight
+            + 3 * powerPopupSectionSpacing
             + 2 * powerContentPadding
         )
-    property int powerBatteryCardHeight: 162
+    readonly property int powerHeroHeight: 106
+    property int powerBatteryCardHeight: 108
     property int powerPopupGap: root.preferences.popupGap
     
     readonly property real powerContentPadding:
