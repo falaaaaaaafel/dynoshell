@@ -167,35 +167,17 @@ Item {
                 spacing: 10
 
                 // Spotlight search button.
-                Rectangle {
-
+                IconButton {
                     width: 32
                     height: 32
                     radius: 16
-
-                    color: searchHover.hovered ? root.settings.popupColors.common.hover : "transparent"
-
-                    AdaptiveIcon {
-                        settings: root.settings
-                        tintColor: root.settings.popupColors.common.text
-
-                        anchors.centerIn: parent
-
-                        width: 18
-                        height: 18
-
-                        source: root.settings.inputIconSource("search")
-                    }
-
-                    HoverHandler {
-                        id: searchHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: root.spotlightRequested()
-                    }
+                    settings: root.settings
+                    hoverColor: root.settings.popupColors.common.hover
+                    icon.tintColor: root.settings.popupColors.common.text
+                    icon.width: 18
+                    icon.height: 18
+                    icon.source: root.settings.inputIconSource("search")
+                    onTapped: root.spotlightRequested()
                 }
 
                 Text {
@@ -218,27 +200,18 @@ Item {
                 }
 
                 // Settings button.
-                Rectangle {
-
+                IconButton {
                     width: 32
                     height: 32
                     radius: 16
-
-                    color: settingsHover.hovered ? root.settings.popupColors.common.hover : "transparent"
-
-                    AdaptiveIcon {
-                        settings: root.settings
-                        tintColor: root.settings.popupColors.common.text
-
-                        anchors.centerIn: parent
-
-                        width: 17
-                        height: 17
-
-                        source: root.settings.generalIconSource("settings")
-
-                        sourceSize: Qt.size(32, 32)
-                    }
+                    settings: root.settings
+                    hoverColor: root.settings.popupColors.common.hover
+                    icon.tintColor: root.settings.popupColors.common.text
+                    icon.width: 17
+                    icon.height: 17
+                    icon.source: root.settings.generalIconSource("settings")
+                    icon.sourceSize: Qt.size(32, 32)
+                    onTapped: root.settingsRequested()
 
                     // The quiet update dot.
                     Rectangle {
@@ -250,16 +223,6 @@ Item {
                         x: parent.width - width - 5
                         y: 5
                         color: root.settings.popupColors.common.accent
-                    }
-
-                    HoverHandler {
-                        id: settingsHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: root.settingsRequested()
                     }
                 }
             }

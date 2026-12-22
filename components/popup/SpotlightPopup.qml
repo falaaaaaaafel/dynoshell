@@ -627,34 +627,19 @@ FocusScope {
                     }
 
                     // Close.
-                    Rectangle {
+                    IconButton {
                         id: closeButton
                        width: 28
                         height: 28
                         radius: 14
-
                         anchors.verticalCenter: parent.verticalCenter
-
-                        color: closeHover.hovered ? root.settings.popupColors.common.hover : "transparent"
-
-                        AdaptiveIcon {
-                            settings: root.settings
-                            tintColor: root.settings.popupColors.common.text
-                            anchors.centerIn: parent
-                            width: 14
-                            height: 14
-                            source: root.settings.inputIconSource("close")
-                        }
-
-                        HoverHandler {
-                            id: closeHover
-
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: root.closeRequested()
-                        }
+                        settings: root.settings
+                        hoverColor: root.settings.popupColors.common.hover
+                        icon.tintColor: root.settings.popupColors.common.text
+                        icon.width: 14
+                        icon.height: 14
+                        icon.source: root.settings.inputIconSource("close")
+                        onTapped: root.closeRequested()
                     }
                 }
             }
