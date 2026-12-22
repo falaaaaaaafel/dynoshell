@@ -1488,6 +1488,12 @@ PanelWindow {
         target: reminderBackend
         function onAlerted() { soundBackend.play("reminder") }
     }
+    // Taps in the interface (off by default): a soft tap as a popup opens or closes.
+    Connections {
+        target: island
+        enabled: userPreferences.soundUiClicks === true
+        function onAnyPopupOpenChanged() { soundBackend.play("ui-click") }
+    }
     Connections {
         target: powerAutomation
         function onBatteryLow() { soundBackend.play("battery-low") }
