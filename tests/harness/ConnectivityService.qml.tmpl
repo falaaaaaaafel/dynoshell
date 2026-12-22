@@ -11,7 +11,7 @@ Item {
 
     ConnectivityManager {
         id: mgr
-        settings: QtObject { property int controlCentreScanTimeout: 10000 }
+        settings: QtObject { id: fakeSettings; property int controlCentreScanTimeout: 10000 }
     }
 
     function fakeNetwork(name, o) {
@@ -245,6 +245,61 @@ Item {
             const busy = mgr.cancelBluetoothPair(btDevice)
             stage.check("cancelling pairing only acts on a device that is pairing",
                 idle === false && busy === true && btDevice.cancels === 1 && mgr.cancelBluetoothPair(null) === false, idle + "/" + busy + "/" + btDevice.cancels) } },
+        { label: "R57: another app's scan does not show as ours", run: () => {
+            Networking.devices = { values: [wifiDev, wiredDev] }
+            Networking.wifiEnabled = true
+            fakeSettings.controlCentreScanTimeout = 300
+            btAdapter.discovering = true
+            wifiDev.scannerEnabled = true
+        }, check: () => {
+            const quiet = !mgr.bluetoothScanning && !mgr.wifiScanning
+            btAdapter.discovering = false
+            wifiDev.scannerEnabled = false
+            stage.check("R57: another app's scan does not show as ours", quiet, mgr.bluetoothScanning + "/" + mgr.wifiScanning) } },
+        { label: "R57: a Wi-Fi scan survives its flag blinking", run: () => {
+            mgr.startWifiScan()
+            wifiDev.scannerEnabled = false
+            wifiDev.scannerEnabled = true
+        }, check: () => {
+            stage.check("R57: a Wi-Fi scan survives its flag blinking", mgr.wifiScanning && wifiDev.scannerEnabled, mgr.wifiScanning) } },
+        { label: "R57: the Wi-Fi scan still ends at its timeout", delay: 500, run: () => {}, check: () => {
+            stage.check("R57: the Wi-Fi scan still ends at its timeout", !mgr.wifiScanning && !wifiDev.scannerEnabled,
+                mgr.wifiScanning + "/" + wifiDev.scannerEnabled) } },
+        { label: "R57: a Bluetooth scan ends at its timeout after BlueZ restarts discovery", delay: 500, run: () => {
+            mgr.startBluetoothScan()
+            btAdapter.discovering = false
+            btAdapter.discovering = true
+        }, check: () => {
+            stage.check("R57: a Bluetooth scan ends at its timeout after BlueZ restarts discovery", !mgr.bluetoothScanning && !btAdapter.discovering,
+                mgr.bluetoothScanning + "/" + btAdapter.discovering) } },
+        { label: "R57: switching Bluetooth off ends its scan", run: () => {
+            fakeSettings.controlCentreScanTimeout = 10000
+            mgr.startBluetoothScan()
+            btAdapter.enabled = false
+        }, check: () => {
+            const ended = !mgr.bluetoothScanning
+            btAdapter.enabled = true
+            stage.check("R57: switching Bluetooth off ends its scan", ended, mgr.bluetoothScanning) } },
+        { label: "R57: a device list refresh keeps the scan, a lost adapter ends it", run: () => {
+            mgr.startWifiScan()
+            Networking.devices = { values: [wiredDev, wifiDev] }
+        }, check: () => {
+            const kept = mgr.wifiScanning
+            Networking.devices = { values: [wiredDev] }
+            const ended = !mgr.wifiScanning && !wifiDev.scannerEnabled
+            Networking.devices = { values: [wifiDev, wiredDev] }
+            stage.check("R57: a device list refresh keeps the scan, a lost adapter ends it", kept && ended, kept + "/" + ended) } },
+        { label: "R57: Stop ends the scan at once, and a new scan can start", run: () => {
+            mgr.startBluetoothScan()
+            mgr.stopBluetoothScan()
+        }, check: () => {
+            const stopped = !mgr.bluetoothScanning && !btAdapter.discovering
+            const again = mgr.startBluetoothScan() && mgr.bluetoothScanning
+            mgr.startWifiScan()
+            const swapped = mgr.wifiScanning && !mgr.bluetoothScanning && !btAdapter.discovering
+            mgr.stopWifiScan()
+            stage.check("R57: Stop ends the scan at once, and a new scan can start", stopped && again && swapped && !mgr.wifiScanning,
+                [stopped, again, swapped].join("/")) } },
         { label: "airplane mode turns every radio off and back on", run: () => {
             Networking.wifiEnabled = true
             btAdapter.enabled = true
@@ -286,7 +341,7 @@ Item {
         const step = steps[index]
         if (!phaseCheck) {
             try { if (step.run) step.run() } catch (e) { check(step.label, false, "run threw: " + e) }
-            if (step.check) { phaseCheck = true; pump.start(); return }
+            if (step.check) { phaseCheck = true; pump.interval = step.delay || 40; pump.start(); return }
         } else {
             try { step.check() } catch (e) { check(step.label, false, "check threw: " + e) }
             phaseCheck = false
@@ -295,6 +350,7 @@ Item {
     }
 
     function next() {
+        pump.interval = 40
         index++
         if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
         pump.start()

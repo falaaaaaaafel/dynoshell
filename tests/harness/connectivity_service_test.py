@@ -5,7 +5,9 @@ usage: connectivity_service_test.py [--python PY]
 What this proves: the manager finds the Wi-Fi, wired and Bluetooth devices, turns Quickshell's
 enums into the plain words the Settings pages use (every state, security type, failure reason and
 internet state), sends a password only when there is one, refuses to forget a connected network,
-handles an adapter without auto-connect, and runs airplane mode both ways. It does not prove what
+handles an adapter without auto-connect, and runs airplane mode both ways. R57: a scan is the shell's
+own timed session: a blinking system flag, another app's scan or a device list refresh cannot keep
+"Looking..." on forever, and the radio going off or away ends it. It does not prove what
 NetworkManager or BlueZ report on a real machine."""
 from __future__ import annotations
 
@@ -21,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 23
+EXPECTED_CHECKS = 30
 
 
 def main() -> int:
