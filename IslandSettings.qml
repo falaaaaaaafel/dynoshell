@@ -287,6 +287,14 @@ QtObject {
         return styled !== "" ? styled : Qt.resolvedUrl(iconPackDirectory + "/" + String(key) + ".svg")
     }
 
+    // An icon as one style draws it, for Settings previews ("" while that
+    // style's file is still being read).
+    function iconUrlIn(styleId, key) {
+        if (String(styleId) === "lucide")
+            return Qt.resolvedUrl(iconPackDirectory + "/" + String(key) + ".svg")
+        return root.iconStyles ? root.iconStyles.sourceIn(styleId, key) : ""
+    }
+
     // False only for a picture of your own with tinting off. Takes the URL
     // an icon shows (AdaptiveIcon asks with its source).
     function iconTintedUrl(url) {

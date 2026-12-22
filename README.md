@@ -44,7 +44,7 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 | [Power popup](docs/MANUAL.md#power-popup) | Battery level, time left and power modes |
 | [Lock screen](docs/MANUAL.md#lock-screen) | A large clock, your picture, a password field and now playing over a blurred desktop |
 | [Settings window](docs/MANUAL.md#using-the-settings-window) | 23 pages in six groups, search with Ctrl+F, profiles, export and import |
-| [Look and Shell pages](docs/MANUAL.md#settings-look-and-shell) | Appearance, Wallpaper, Windows, Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
+| [Look and Shell pages](docs/MANUAL.md#settings-look-and-shell) | Appearance, Wallpaper, Icons, Windows, Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | [Connections and Devices pages](docs/MANUAL.md#settings-connections-and-devices) | Wi-Fi, Bluetooth, Network, VPN, Display, Sound, Keyboard, Mouse & Touchpad, Power |
 | [General and Computer pages](docs/MANUAL.md#settings-general-and-computer) | Date & Time, Accessibility, Updates, Backup & Reset, About, and the shortcut editor |
 | [Command line and shortcuts](docs/MANUAL.md#command-line-and-shortcuts) | `qs ipc` commands for every popup and toggle, and keyboard shortcuts you set in Settings |
@@ -110,8 +110,11 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
   are backed up first; if the new version does not start within 30 seconds the old one comes back by itself; **Go
   back** keeps the last 3 versions. Stable releases by default, or follow the main branch. In a terminal:
   `dynoshell-update`.
-- **New icons** (new in 1.0): one clean, rounded outline set based on [Lucide](https://lucide.dev); toggles show an
-  off icon while off.
+- **16 icon styles** (new in 1.0): Settings > Icons switches every DynoShell icon (except the battery and the logo)
+  between [Lucide](https://lucide.dev) and 15 built-in open-source styles: Phosphor (five weights), Material Rounded,
+  Fluent, Tabler (lines or filled), Solar, Heroicons, Iconoir and Hugeicons. Change single icons on their own, to
+  another style's drawing or a picture of your own, and take app icons in Spotlight, the tray and notifications from
+  any installed icon theme (Papirus, Adwaita...). Toggles show an off icon while off.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
 - **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes, motion and shadows, and a reduced-motion mode.
@@ -197,6 +200,10 @@ The screenshots follow your light or dark mode on GitHub.
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-wallpaper-dark.png"><img src="docs/images/settings-wallpaper-light.png" alt="Wallpaper page, Parallax tab"></picture><br><sub>Wallpaper, with parallax on workspace switch</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-datetime-dark.png"><img src="docs/images/settings-datetime-light.png" alt="Date and Time page, World clocks tab"></picture><br><sub>Date & Time: world clocks</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-icons-dark.png"><img src="docs/images/settings-icons-light.png" alt="Icons page, Style tab with the 16 icon styles as cards"></picture><br><sub>Icons: 16 styles, each drawn on its card</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-icons-catalogue-dark.png"><img src="docs/images/settings-icons-catalogue-light.png" alt="Icons page, Catalogue tab with the Wi-Fi icon drawn as in Tabler"></picture><br><sub>Icons: change one icon to another style's drawing</sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-power-dark.png"><img src="docs/images/settings-power-light.png" alt="Power page, Battery tab"></picture><br><sub>Power: battery, power mode, notices, idle</sub></td>

@@ -25,7 +25,11 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'shell', 'connections', 'devices', 'general', 'computer']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 22));
+check(() => assert.equal(m.pages().length, 23));
+// R61: icon styles live on Look > Icons.
+check(() => assert.equal(m.page('icons').group, 'look'));
+check(() => assert.equal(m.search('phosphor')[0].page, 'icons'));
+check(() => assert.equal(m.search('papirus')[0].tab, 'apps'));
 check(() => assert.equal(m.search('rollback')[0].page, 'updates', 'R54: Updates page'));
 check(() => assert.equal(m.search('upgrade')[0].page, 'updates'));
 check(() => assert.equal(m.search('gaps')[0].page, 'windows', 'R53: Windows page'));
@@ -248,7 +252,7 @@ check(() => assert.equal(m.neighbourPage('no-such-page', 1), m.sidebarOrder()[1]
 
 // R53: every page opens with a picture of what it sets.
 const PICTURES = ['PageStage', 'AccessibilityStage', 'WindowStage', 'PointerStage', 'IslandPartsPreview', 'KeyboardPreview',
-    'DisplayArrangement', 'ConnectionHero', 'WallpaperGrid', 'SystemClock', 'BatteryIcon', 'ThemeSwatch', '    Stage {'];
+    'DisplayArrangement', 'ConnectionHero', 'WallpaperGrid', 'IconStyleGrid', 'SystemClock', 'BatteryIcon', 'ThemeSwatch', '    Stage {'];
 for (const p of m.pages())
     check(() => assert.ok(PICTURES.some((name) => pageSource(p).includes(name)), `${p.id} has no picture`));
 

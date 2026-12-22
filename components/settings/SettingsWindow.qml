@@ -1119,6 +1119,7 @@ Item {
     readonly property var pageComponents: ({
         appearance: appearancePage,
         wallpaper: wallpaperPage,
+        icons: iconsPage,
         island: islandPage,
         windows: windowsPage,
         sound: soundPage,
@@ -1177,6 +1178,15 @@ Item {
             settings: root.settings
             preferences: root.preferences
             wallpaperManager: root.wallpaperManager
+        }
+    }
+
+    Component {
+        id: iconsPage
+
+        IconsPage {
+            settings: root.settings
+            preferences: root.preferences
         }
     }
 

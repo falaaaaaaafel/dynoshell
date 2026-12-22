@@ -60,6 +60,7 @@ light colours. Defaults are the values a fresh install starts with.
 - [Settings: Look and Shell](#settings-look-and-shell)
   - [Settings > Appearance](#settings--appearance)
   - [Settings > Wallpaper](#settings--wallpaper)
+  - [Settings > Icons](#settings--icons)
   - [Settings > Windows](#settings--windows)
   - [Settings > Island & Popups](#settings--island--popups)
   - [Settings > Control Centre](#settings--control-centre)
@@ -1425,7 +1426,7 @@ The sidebar on the left lists every page, in six groups. The group names are sho
 
 | Group | Pages |
 |---|---|
-| Look | Appearance, Wallpaper, Windows |
+| Look | Appearance, Wallpaper, Icons, Windows |
 | DynoShell | Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | Connections | Wi-Fi, Bluetooth, Network, VPN |
 | Devices | Display, Sound, Keyboard, Mouse & Touchpad, Power |
@@ -1506,7 +1507,7 @@ file, imports them again and resets everything to the defaults. See
 
 This chapter covers the first two groups in the sidebar of the Settings window:
 
-- **Look**: Appearance, Wallpaper and Windows.
+- **Look**: Appearance, Wallpaper, Icons and Windows.
 - **DynoShell**: Island & Popups, Control Centre, Notifications, Lock Screen and Weather.
 
 To open the Settings window, click the logo on the Island to open the System dashboard, then click the gear button. You can also run this command in a terminal:
@@ -1757,6 +1758,58 @@ With parallax, the picture is a little larger than the screen and slides when yo
 | Under Background colour: "Use #RRGGBB, for example #101014." | Type `#` and six digits or letters from A to F. |
 | "The wallpaper is not available in this window." | The wallpaper service is not running in this Settings window. Restart DynoShell and open the page again. |
 | Shuffle and Pause on battery are greyed out. | Choose a time in **Change the picture** first. |
+
+---
+
+### Settings > Icons
+
+This page changes how DynoShell's icons look. You can pick one of 16 icon styles for all of them, take the app icons from an icon theme installed on your computer, and change single icons one at a time. The battery and the logo on the Island always keep their own drawings. Open it from **Look > Icons** in the sidebar.
+
+![The Icons page in dark mode, Style tab, with Phosphor chosen](images/settings-icons-dark.png)
+
+#### Style tab
+
+At the top, a large row of everyday icons shows the chosen style, with its name. Under it, every style is a card with six icons drawn in that style. Click a card to use that style everywhere: the Island, the popups, the lock screen and Settings.
+
+| Option | What it does | Default |
+|---|---|---|
+| Icon style | Choices: **Lucide** (built in), **Phosphor**, **Phosphor Light**, **Phosphor Bold**, **Phosphor Fill**, **Phosphor Duotone**, **Material Rounded**, **Material Rounded Fill**, **Fluent**, **Fluent Fill**, **Tabler**, **Tabler Fill**, **Solar**, **Heroicons**, **Iconoir**, **Hugeicons**. Each card says whether the style uses lines, filled shapes or two tones, and its licence. | Lucide |
+
+All 16 styles come with DynoShell, so they work without an internet connection. Only the styles you use are read from disk. Their licences are in `assets/icon-styles/LICENSES.txt`.
+
+#### App icons tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Icon theme for apps | The icon theme for app icons in Spotlight, the tray and notifications. The list shows the icon themes installed in `~/.local/share/icons`, `~/.icons` and `/usr/share/icons`, for example Papirus or Adwaita. **Same as the system** uses the theme your system already uses. An app that the chosen theme has no icon for keeps its usual icon. | Same as the system |
+
+Under it, a row of common apps (Files, Firefox, a terminal and others) shows how the chosen theme draws them. To get more themes, install an icon theme package, for example `papirus-icon-theme` on Arch, then open this tab again.
+
+#### Catalogue tab
+
+Every icon DynoShell draws, with its name. Type in the search box to find one, for example `wifi`, `weather` or `lock`. A small dot in a corner marks an icon you changed.
+
+Click an icon to open it in the box at the top (the Wi-Fi icon is open at first). Then:
+
+| Option | What it does | Default |
+|---|---|---|
+| Which drawing (cards) | One card for each style, showing this icon as that style draws it. Click one to use that drawing for this icon only. **Same as the style** puts it back to the style chosen on the Style tab. | Same as the style |
+| Picture of your own | Type the full path of an SVG or PNG file, starting with `/`, and press Enter. That picture is used for this icon. | Empty |
+| Tint it like the other icons | A picture of your own keeps its own colours. Turn this on to colour it like the other icons (white on dark, dark on light, or the accent). Greyed out until you use a picture of your own. | Off |
+
+#### Changed tab
+
+A list of the icons you changed one at a time, with what each one uses now. Click **Put back** on a row to make that icon follow the chosen style again. **Put all icons back** (shown when more than one icon is changed) puts every one back.
+
+#### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| Under Picture of your own: "Use the full path of an SVG or PNG file, starting with /, …" | Type the whole path, for example `/home/you/icons/wifi.svg`. `~` is not accepted here. |
+| An icon is empty after you chose a picture of your own. | The file was moved, deleted or cannot be read. Choose it again, or click **Put back** on the Changed tab. |
+| "No icon themes found in ~/.local/share/icons, ~/.icons or /usr/share/icons." | No icon theme is installed. Install one (for example `papirus-icon-theme`), then open the App icons tab again. |
+| An app still shows its old icon after you chose a theme. | That theme has no icon with the app's name. Try another theme. |
+| "Icon styles are not available in this window." | The icon service is not running in this Settings window. Restart DynoShell and open the page again. |
 
 ---
 

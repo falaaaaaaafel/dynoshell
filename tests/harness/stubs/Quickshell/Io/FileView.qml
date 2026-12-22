@@ -78,12 +78,16 @@ QtObject {
         Qt.callLater(() => root.saved())
     }
 
-    function reload() {
-        const wanted = path
-        if (wanted === "")
-            return
-        Qt.callLater(() => {
-            if (root.path !== wanted)
+    // One event loop turn later, like a real read; a Timer (not a closure)
+    // so a FileView destroyed in the meantime reads nothing.
+    property string pendingPath: ""
+
+    property Timer pendingRead: Timer {
+        interval: 0
+        repeat: false
+        onTriggered: {
+            const wanted = root.pendingPath
+            if (wanted === "" || root.path !== wanted)
                 return
             if (Object.prototype.hasOwnProperty.call(FakeSystem.files, wanted)) {
                 root.fillAdapter()
@@ -91,22 +95,20 @@ QtObject {
             }
             else
                 root.loadFailed(2)   // FileViewError.FileNotFound
-        })
+        }
+    }
+
+    function reload() {
+        if (path === "")
+            return
+        root.pendingPath = path
+        root.pendingRead.restart()
     }
 
     onPathChanged: {
         if (path === "")
             return
-        const wanted = path
-        Qt.callLater(() => {
-            if (root.path !== wanted)
-                return
-            if (Object.prototype.hasOwnProperty.call(FakeSystem.files, wanted)) {
-                root.fillAdapter()
-                root.loaded()
-            }
-            else
-                root.loadFailed(2)   // FileViewError.FileNotFound
-        })
+        root.pendingPath = path
+        root.pendingRead.restart()
     }
 }
