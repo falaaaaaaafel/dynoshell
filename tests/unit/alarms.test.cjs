@@ -115,4 +115,21 @@ eq(m.lapMarks(sw.laps), { fastest: 1, slowest: 0 });
 eq(m.lapMarks([1, 2]), { fastest: -1, slowest: -1 });
 eq(m.stopwatchLap(m.stopwatchPause(sw, 40000), 50000).laps.length, 3, 'no lap while paused');
 
+// R67: past 99 laps each lap is still the time since the one before, and the numbers go on.
+{
+    let w = m.stopwatchStart(null, 0);
+    for (let i = 1; i <= 101; i++) w = m.stopwatchLap(w, i * 1000);
+    eq(w.laps.length, 99, 'only 99 laps kept');
+    eq(w.laps[98], 1000, 'lap 101 is one second, not two');
+    eq(w.laps.every(x => x === 1000), true, 'every kept lap is one second');
+    eq(m.lapNumber(w, 98), 101, 'the newest lap is lap 101');
+    eq(m.lapNumber(w, 0), 3, 'the oldest kept lap is lap 3');
+    w = m.stopwatchPause(w, 101500);
+    w = m.stopwatchStart(w, 200000);
+    w = m.stopwatchLap(w, 201000);
+    eq(w.laps[98], 1500, 'a lap across a pause counts only running time');
+    eq(m.lapNumber(w, 98), 102);
+    eq(m.lapNumber(m.stopwatchLap(m.stopwatchStart(null, 0), 5), 0), 1);
+}
+
 console.log(`Alarms tests passed (${count} cases).`);
