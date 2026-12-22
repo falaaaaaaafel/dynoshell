@@ -72,7 +72,10 @@ Item {
 
                         color: tab.selected
                             ? root.settings.popupColors.common.accentContainer
-                            : tabHover.hovered ? root.hoverColor : "transparent"
+                            // Fades from a clear copy of the hover colour, not from
+                            // transparent black (that dipped darker on the way).
+                            : tabHover.hovered ? root.hoverColor
+                            : Qt.rgba(root.hoverColor.r, root.hoverColor.g, root.hoverColor.b, 0)
 
                         Behavior on color {
                             ColorAnimation { duration: 120 }

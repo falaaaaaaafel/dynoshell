@@ -37,7 +37,9 @@ Item {
             ? root.colors.pressed
             : area.containsMouse || root.activeFocus
               ? (root.danger ? Qt.rgba(root.errorColor.r, root.errorColor.g, root.errorColor.b, 0.16) : root.colors.hover)
-              : "transparent"
+              // A clear copy of the hover colour (R57): fading from
+              // transparent black dipped darker on the way.
+              : Qt.rgba(root.colors.hover.r, root.colors.hover.g, root.colors.hover.b, 0)
 
         border.width: root.activeFocus ? 1 : 0
         border.color: root.colors.accent
