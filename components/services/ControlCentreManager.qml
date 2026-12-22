@@ -9,7 +9,6 @@ QtObject {
     // =================================
 
     required property var connectivityService
-    required property var powerService
     required property var mediaService
     required property var systemActionsService
 
@@ -171,18 +170,6 @@ QtObject {
     function pairBluetooth(device) {
         return connectivityService.pairBluetooth(device)
     }
-
-    // =================================
-    // POWER MANAGEMENT
-    // =================================
-
-    readonly property bool batteryAvailable: powerService.batteryAvailable
-
-    readonly property int batteryPercentage: powerService.batteryPercentage
-
-    readonly property string batteryStatus: powerService.batteryStatus
-
-    readonly property bool maxModeAvailable: powerService.maxModeAvailable
 
     // =================================
     // MEDIA MANAGEMENT
