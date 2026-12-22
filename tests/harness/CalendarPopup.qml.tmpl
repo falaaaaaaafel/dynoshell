@@ -7,7 +7,8 @@ import "project/components/services"
 
 // The REAL Calendar popup with the real ReminderManager (no file): adding,
 // refusing, dots, done, editing, deleting, closing, and the clock timer that
-// runs only while the popup is open with world clocks (R55).
+// runs only while the popup is open with world clocks (R55), and the Timer
+// and Stopwatch cards in the reminders' place (R63).
 Item {
     id: stage
     width: 420
@@ -24,11 +25,16 @@ PREFS_PROPS
 
     ReminderManager { id: rm }
 
+    // Alarms, timer and stopwatch (R63) with a silent stand-in for sounds.
+    QtObject { id: quiet; signal ringTimedOut(string key); function ring(k, e, t) { return true } function stopRing(k) {} }
+    AlarmManager { id: am; preferences: prefs; sounds: quiet }
+
     CalendarPopup {
         id: cal
         x: 20; y: 20
         settings: appSettings
         reminders: rm
+        alarms: am
         active: true
     }
 
@@ -105,7 +111,28 @@ PREFS_PROPS
             stage.check("with the popup closed the clock timer does not run", cal.tick.getTime() === stage.mark.getTime(), cal.tick) } },
 
         { label: "no clocks", run: () => { prefs.worldClocksJson = "[]"; cal.active = true; stage.mark = cal.tick }, wait: 1300, check: () => {
-            stage.check("without world clocks the timer does not run either", cal.tick.getTime() === stage.mark.getTime(), cal.tick) } }
+            stage.check("without world clocks the timer does not run either", cal.tick.getTime() === stage.mark.getTime(), cal.tick) } },
+
+        { label: "timer card", run: () => { cal.showCard("timer") }, wait: 200, check: () => {
+            const presets = stage.find(cal, "timerPresets")
+            stage.check("Timer shows the presets in the reminders' place",
+                cal.cardMode === "timer" && presets && presets.visible && !stage.find(cal, "timerFace").visible, cal.cardMode) } },
+
+        { label: "timer runs", run: () => { am.startTimer(5 * 60000, "") }, wait: 200, check: () => {
+            stage.check("a started timer shows its face instead of the presets",
+                stage.find(cal, "timerFace").visible && !stage.find(cal, "timerPresets").visible, JSON.stringify(am.timer)) } },
+
+        { label: "stopwatch card", run: () => { cal.showCard("stopwatch"); am.startStopwatch() }, wait: 200, check: () => {
+            const chip = stage.find(cal, "cardSwitch-timer")
+            stage.check("Stopwatch shows its face and the running timer's chip has a dot",
+                stage.find(cal, "stopwatchFace").visible && !stage.find(cal, "timerFace").visible
+                    && chip && chip.children[0].text.indexOf("•") === 0, chip ? chip.children[0].text : "no chip") } },
+
+        { label: "back to reminders", run: () => { cal.showCard("stopwatch") }, wait: 200, check: () => {
+            stage.check("pressing the chosen chip again goes back to the reminders",
+                cal.cardMode === "reminders" && !stage.find(cal, "stopwatchFace").visible, cal.cardMode)
+            am.cancelTimer()
+            am.resetStopwatch() } }
     ]
 
     function find(item, name) {

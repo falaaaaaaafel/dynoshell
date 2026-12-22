@@ -28,6 +28,12 @@ Item {
 
     // ReminderManager (the reminders of this calendar), or null.
     property var reminders: null
+    // AlarmManager (the timer and stopwatch), or null.
+    property var alarms: null
+
+    // What the card under the calendar shows: "reminders", "timer" or "stopwatch".
+    property string cardMode: "reminders"
+    function showCard(mode) { root.cardMode = root.cardMode === mode ? "reminders" : mode }
 
     readonly property real sharedSurfaceRadius:
         settings.concentricRadius(
@@ -597,7 +603,7 @@ Item {
 
                 Text {
                     anchors.left: parent.left
-                    anchors.right: todayLink.visible ? todayLink.left : parent.right
+                    anchors.right: cardSwitch.left
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -609,6 +615,53 @@ Item {
                     font.family: root.settings.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
+                }
+
+                // Timer and stopwatch, in the card below (again: back to reminders).
+                Row {
+                    id: cardSwitch
+
+                    anchors.right: todayLink.visible ? todayLink.left : parent.right
+                    anchors.rightMargin: todayLink.visible ? 10 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    visible: root.alarms !== null
+
+                    Repeater {
+                        model: [
+                            { mode: "timer", label: "Timer", busy: !!root.alarms && root.alarms.timer !== null },
+                            { mode: "stopwatch", label: "Stopwatch", busy: !!root.alarms && root.alarms.stopwatchRunning }
+                        ]
+
+                        Rectangle {
+                            id: switchChip
+
+                            required property var modelData
+                            readonly property bool chosen: root.cardMode === modelData.mode
+
+                            objectName: "cardSwitch-" + modelData.mode
+                            height: 22
+                            width: switchLabel.implicitWidth + 16
+                            radius: height / 2
+                            color: chosen ? root.colours.accent
+                                : switchHover.hovered ? root.colours.hover : "transparent"
+
+                            Text {
+                                id: switchLabel
+                                anchors.centerIn: parent
+                                textFormat: Text.PlainText
+                                // A running one shows a dot.
+                                text: (switchChip.modelData.busy && !switchChip.chosen ? "• " : "") + switchChip.modelData.label
+                                color: switchChip.chosen ? root.colours.textOnAccent : root.settings.popupColors.calendar.accent
+                                font.family: root.settings.fontFamily
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                            }
+
+                            HoverHandler { id: switchHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: root.showCard(switchChip.modelData.mode) }
+                        }
+                    }
                 }
 
                 Text {
@@ -654,7 +707,8 @@ Item {
                 Text {
                     anchors.fill: parent
                     anchors.margins: 14
-                    visible: root.dayItems.length === 0 || (root.reminders && root.reminders.problem !== "")
+                    visible: root.cardMode === "reminders"
+                        && (root.dayItems.length === 0 || (root.reminders && root.reminders.problem !== ""))
                     z: 1
 
                     textFormat: Text.PlainText
@@ -675,7 +729,7 @@ Item {
                     anchors.fill: parent
                     anchors.topMargin: 3
                     anchors.bottomMargin: 3
-                    visible: !(root.reminders && root.reminders.problem !== "")
+                    visible: root.cardMode === "reminders" && !(root.reminders && root.reminders.problem !== "")
                     model: root.dayItems
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentHeight > height
@@ -774,6 +828,16 @@ Item {
                             onTapped: root.openEditor(Reminders.formOf(row.reminder))
                         }
                     }
+                }
+
+                ClockCard {
+                    anchors.fill: parent
+                    visible: root.cardMode !== "reminders"
+                    settings: root.settings
+                    alarms: root.alarms
+                    mode: root.cardMode === "stopwatch" ? "stopwatch" : "timer"
+                    active: root.active && visible
+                    outerRadius: reminderCard.radius
                 }
 
                 ScrollEdgeMask {

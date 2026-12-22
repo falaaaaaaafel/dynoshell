@@ -36,6 +36,8 @@ Item {
 
     // Optional: level HUD / mini media state (IdleTransientManager).
     property var idleTransient: null
+    // AlarmManager: the clock pill's timer, stopwatch and ringing alarm.
+    property var alarmManager: null
 
     // Privacy dots: an app uses the microphone; the screen is being recorded.
     property bool microphoneInUse: false
@@ -157,7 +159,12 @@ Item {
     readonly property alias workspacePillItem: workspacePill
     readonly property bool workspacePillShown: workspacePill.enabled
 
-    // The waveform pill right of the resting island.
+    // The clock pill (timer, stopwatch, ringing alarm) right of the resting island.
+    readonly property alias clockPillItem: clockPill
+    readonly property bool clockPillShown: clockPill.enabled
+    readonly property real clockPillWidth: clockPill.width
+
+    // The waveform pill right of the resting island (right of the clock pill).
     readonly property alias waveformPillItem: waveformPill
     readonly property bool waveformPillShown: waveformPill.enabled
 
@@ -984,7 +991,9 @@ Item {
                 // Keep Idle hover separate from the pill on its right (the
                 // waveform, or else the notifications).
                 hoverRightInset:
-                    waveformPill.enabled
+                    clockPill.enabled
+                    ? Math.max(0, idle.x + idle.width - clockPill.x)
+                    : waveformPill.enabled
                     ? Math.max(0, idle.x + idle.width - waveformPill.x)
                     : notificationCentrePill.hasNotifications
                     && notificationCentrePill.enabled
@@ -1000,6 +1009,7 @@ Item {
             || notificationCentrePill.pointerHovered
             || workspacePill.pointerHovered
             || waveformPill.pointerHovered
+            || clockPill.pointerHovered
 
         // Exact transparent container geometry.
         width: root.idleHitWidth
@@ -1098,6 +1108,21 @@ Item {
     // WAVEFORM PILL
     // =================================
 
+    ClockPill {
+        id: clockPill
+
+        settings: root.settings
+        moduleOpen: root.moduleOpen
+        systemTrayReady: root.systemTrayReady
+        alarms: root.alarmManager
+
+        // Directly right of Idle; the waveform pill goes right of it.
+        x: surface.x + surface.width + root.settings.notificationCentreGap
+        y: surface.y
+
+        onActivated: root.moduleRequested("calendar-clock")
+    }
+
     WaveformPill {
         id: waveformPill
 
@@ -1109,8 +1134,9 @@ Item {
             && !!root.idleTransient && root.idleTransient.mediaVisible
         mediaPlaying: !!root.idleTransient && root.idleTransient.mediaPlaying
 
-        // Directly right of Idle; the notification pill goes right of it.
-        x: surface.x + surface.width + root.settings.notificationCentreGap
+        // Right of Idle (or of the clock pill); the notification pill goes right of it.
+        x: (clockPill.enabled ? clockPill.x + clockPill.width : surface.x + surface.width)
+            + root.settings.notificationCentreGap
         y: surface.y
 
         onActivated: root.moduleRequested("control-centre")
@@ -1134,6 +1160,8 @@ Item {
         x:
             (waveformPill.enabled
                 ? waveformPill.x + waveformPill.width
+                : clockPill.enabled
+                ? clockPill.x + clockPill.width
                 : surface.x + surface.width)
             + root.settings.notificationCentreGap
 
