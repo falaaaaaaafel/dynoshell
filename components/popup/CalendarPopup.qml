@@ -677,6 +677,10 @@ Item {
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentHeight > height
 
+                    // Dissolves at the edge with more reminders (R58).
+                    layer.enabled: reminderEdgeMask.active
+                    layer.effect: reminderEdgeMask.effect
+
                     delegate: Item {
                         id: row
 
@@ -767,6 +771,14 @@ Item {
                             onTapped: root.openEditor(Reminders.formOf(row.reminder))
                         }
                     }
+                }
+
+                ScrollEdgeMask {
+                    id: reminderEdgeMask
+
+                    view: reminderList
+                    fadeSize: 24
+                    strength: root.settings.inputPopupEdgeFadeStrength
                 }
             }
 

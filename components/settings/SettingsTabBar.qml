@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../theme/ColorMath.js" as ColorMath
+import "../popup"
 
 // The tabs of a Settings page, as one rounded segmented row centred under the
 // page title. It scrolls sideways when the tabs are wider than the page.
@@ -35,6 +36,10 @@ Item {
         interactive: contentWidth > width
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+
+        // Dissolves at the side with more tabs (R58).
+        layer.enabled: tabEdgeMask.active
+        layer.effect: tabEdgeMask.effect
 
         Rectangle {
             id: track
@@ -110,5 +115,14 @@ Item {
                 }
             }
         }
+    }
+
+    ScrollEdgeMask {
+        id: tabEdgeMask
+
+        view: flick
+        horizontal: true
+        fadeSize: 28
+        strength: root.settings.inputPopupEdgeFadeStrength
     }
 }
