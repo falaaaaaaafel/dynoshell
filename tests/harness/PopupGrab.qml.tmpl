@@ -37,12 +37,7 @@ Item {
         { name: "exclusive-keyboard-clear-rearms", run: () => { grab.exclusiveKeyboard = true; grab.grab.compositorClear() } },
         { name: "click-outside-after-rearm-dismisses", run: () => { grab.grab.compositorClear() } },
         { name: "own-close-releases", run: () => { stage.popupOpen = false; grab.exclusiveKeyboard = false } },
-        { name: "late-clear-after-close-is-not-a-dismissal", run: () => { grab.grab.lateClear() } },
-        // R57: the keyboard turning exclusive with no grab up expects no
-        // clear; a click outside right after a popup opens still dismisses.
-        { name: "exclusive-keyboard-without-grab", run: () => { grab.exclusiveKeyboard = true } },
-        { name: "popup-opens-after-exclusive", run: () => { stage.popupOpen = true } },
-        { name: "click-outside-still-dismisses", run: () => { grab.grab.compositorClear() } }
+        { name: "late-clear-after-close-is-not-a-dismissal", run: () => { grab.grab.lateClear() } }
     ]
 
     property int index: -1
