@@ -299,9 +299,6 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
   the highlight now follows the pointer at once. Tabs and icon buttons fade
   from a clear copy of their hover colour instead of transparent black, which
   dipped darker on the way.
-- **A click outside right after a popup opened could re-open the grab
-  (R57).** The keyboard turning exclusive while no grab was up made the next
-  real click outside, within a second, count as Hyprland's own clear.
 - **The Calendar's + button closed the Calendar (R56).** Opening the reminder
   form gives it the keyboard, and Hyprland ends DynoShell's input grab when a
   panel takes the keyboard. DynoShell read that as a click outside and closed
