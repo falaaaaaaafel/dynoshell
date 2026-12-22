@@ -204,6 +204,9 @@ Item {
                 ListView {
                     id: clipboardListView
 
+                    layer.enabled: clipboardListViewEdgeMask.active
+                    layer.effect: clipboardListViewEdgeMask.effect
+
                     anchors.fill: parent
 
                     spacing: 6
@@ -398,13 +401,12 @@ Item {
                     }
                 }
 
-                EdgeFade {
-                    anchors.fill: clipboardListView
+                // Alpha mask (R57): dissolves into any background, unlike the old
+                // painted strips of one surface colour.
+                ScrollEdgeMask {
+                    id: clipboardListViewEdgeMask
 
-                    targetView: clipboardListView
-
-                    surfaceColor: controller.settings.popupColors.input.edgeFadeSurface
-
+                    view: clipboardListView
                     fadeSize: controller.settings.inputPopupEdgeFadeSize
                     strength: controller.settings.inputPopupEdgeFadeStrength
                 }

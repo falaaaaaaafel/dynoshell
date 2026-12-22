@@ -609,6 +609,9 @@ Item {
         Flickable {
             id: sidebarFlick
 
+            layer.enabled: sidebarFlickEdgeMask.active
+            layer.effect: sidebarFlickEdgeMask.effect
+
             x: root.innerInset + 12
             y: 120
             width: root.settings.settingsSidebarWidth - 24
@@ -847,18 +850,14 @@ Item {
         }
 
         // The sidebar scrolls when there are more pages than fit.
-        EdgeFade {
-            anchors.fill: sidebarFlick
+        // Alpha mask (R57): dissolves into any background, unlike the old
+        // painted strips of one surface colour.
+        ScrollEdgeMask {
+            id: sidebarFlickEdgeMask
 
-            targetView: sidebarFlick
-
-            surfaceColor:
-                root.settings.popupColors.common.surfaceContainerHigh
-
+            view: sidebarFlick
             fadeSize: 24
             strength: 0.92
-
-            z: 30
         }
 
         // =================================
@@ -990,6 +989,9 @@ Item {
         Flickable {
             id: pageFlick
 
+            layer.enabled: pageFlickEdgeMask.active
+            layer.effect: pageFlickEdgeMask.effect
+
             x: root.mainContentX
             y: root.innerInset + 71 + root.tabBarRoom
 
@@ -1097,18 +1099,14 @@ Item {
         // SETTINGS PAGE EDGE FADE
         // =================================
 
-        EdgeFade {
-            anchors.fill: pageFlick
+        // Alpha mask (R57): dissolves into any background, unlike the old
+        // painted strips of one surface colour.
+        ScrollEdgeMask {
+            id: pageFlickEdgeMask
 
-            targetView: pageFlick
-
-            surfaceColor:
-                root.settings.popupColors.common.surface
-
+            view: pageFlick
             fadeSize: 32
             strength: 0.92
-
-            z: 30
         }
     }
 

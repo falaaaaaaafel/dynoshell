@@ -64,6 +64,9 @@ Item {
     Flickable {
         id: listViewport
 
+        layer.enabled: listViewportEdgeMask.active
+        layer.effect: listViewportEdgeMask.effect
+
         anchors.fill: parent
 
         clip: true
@@ -132,18 +135,13 @@ Item {
     // EDGE FADE
     // =================================
 
-    EdgeFade {
-        anchors.fill: parent
+    // Alpha mask (R57): dissolves into any background, unlike the old
+    // painted strips of one surface colour.
+    ScrollEdgeMask {
+        id: listViewportEdgeMask
 
-        targetView: listViewport
-
-        surfaceColor:
-            root.settings.idleColors.surfaceColor
-
-        fadeSize:
-            root.settings.controlCentreDeviceEdgeFadeSize
-
-        strength:
-            root.settings.controlCentreDeviceEdgeFadeStrength
+        view: listViewport
+        fadeSize: root.settings.controlCentreDeviceEdgeFadeSize
+        strength: root.settings.controlCentreDeviceEdgeFadeStrength
     }
 }
