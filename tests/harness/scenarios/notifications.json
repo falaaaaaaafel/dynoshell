@@ -3,6 +3,8 @@
   {"name": "banner", "actions": ["notif:2", "banner:on"]},
   {"name": "banner-actions", "actions": ["banner:actions"]},
   {"name": "banner-off", "actions": ["banner:off"]},
+  {"name": "banner-multiline", "actions": ["banner:multiline"]},
+  {"name": "banner-multiline-off", "actions": ["banner:off"]},
   {"name": "open-centre", "actions": ["notif:toggle"]},
   {"name": "more-notifications", "actions": ["notif:5"]},
   {"name": "banner-while-open", "actions": ["banner:on"]},

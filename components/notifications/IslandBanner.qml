@@ -179,6 +179,8 @@ Item {
                 font.family: root.settings.fontFamily
                 font.pixelSize: 11
 
+                // One line: a sender's line breaks would otherwise spill out of the banner (R67).
+                maximumLineCount: 1
                 elide: Text.ElideRight
             }
 
@@ -193,6 +195,8 @@ Item {
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
 
+                // One line: a sender's line breaks would otherwise spill out of the banner (R67).
+                maximumLineCount: 1
                 elide: Text.ElideRight
             }
 
@@ -208,6 +212,8 @@ Item {
                 font.family: root.settings.fontFamily
                 font.pixelSize: 11
 
+                // One line: a sender's line breaks would otherwise spill out of the banner (R67).
+                maximumLineCount: 1
                 elide: Text.ElideRight
             }
         }

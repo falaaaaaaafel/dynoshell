@@ -487,6 +487,17 @@ PREFS_PROPS
         return n
     }
 
+    // The most lines any visible text under `item` is drawn on (R67: banner text stays on one line each).
+    function maxTextLines(item) {
+        let most = 0
+        for (const c of item.children) {
+            if (!c.visible) continue
+            if (c.lineCount !== undefined && c.text !== undefined) most = Math.max(most, c.lineCount)
+            most = Math.max(most, maxTextLines(c))
+        }
+        return most
+    }
+
     // The banner (the island grown into a card) and the notification centre.
     function notificationState() {
         const b = island.bannerItem
@@ -495,6 +506,7 @@ PREFS_PROPS
                  bannerOpacity: r2(b.contentOpacity), bannerH: r2(b.bannerHeight),
                  bannerW: appSettings.notificationBannerWidth, bannerRadius: appSettings.notificationBannerRadius,
                  bannerActions: b.actions.length,
+                 bannerMaxLines: maxTextLines(b),
                  idleContentOpacity: r2(island.idleContentItem.opacity),
                  popupH: layer ? r2(layer.notificationsContentHeight) : -1,
                  popupOpen: island.notificationsPopupOpen,
@@ -633,14 +645,16 @@ PREFS_PROPS
             }
         }
         else if (a.indexOf("banner:") === 0) {
-            // "on", "actions" (with two actions) or "off".
+            // "on", "actions" (with two actions), "multiline" (line breaks in every text) or "off".
             const v = a.substring(7)
             if (v === "off") {
                 notifM.bannerVisible = false
                 notifM.bannerNotification = null
             } else {
-                notifM.bannerNotification = { id: 7, app: "Chat", app_name: "Chat", app_icon: "",
-                    summary: "Ayu", body: "Lunch at 12?",
+                const multi = v === "multiline"
+                notifM.bannerNotification = { id: 7, app: "Chat", app_name: multi ? "Chat\nbeta" : "Chat", app_icon: "",
+                    summary: multi ? "Ayu\nand two others" : "Ayu",
+                    body: multi ? "Lunch at 12?\nThe usual place.\nBring the slides." : "Lunch at 12?",
                     actions: v === "actions" ? [{ key: "reply", label: "Reply" }, { key: "read", label: "Mark read" }] : [] }
                 notifM.bannerVisible = true
             }

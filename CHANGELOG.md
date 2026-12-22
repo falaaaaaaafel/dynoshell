@@ -82,6 +82,8 @@ made keeps its sound.
   the ring stayed on the old day; it now follows the clock.
 - **Week numbers were one too low when weeks start on Sunday** (R67). The Calendar's week column now shows the ISO
   week of the Monday in each row, so it matches the week shown in the header.
+- **A notification with line breaks spilled out of the banner** (R67). The app name, title and message are now one
+  line each, cut short with "…".
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
