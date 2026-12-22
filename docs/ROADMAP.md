@@ -66,7 +66,7 @@ Ordered by value for the effort. Items marked *(service exists)* only need UI wi
     flags, `activePopupSpec`, reservations and viewports from it; adding a popup then touches one file.
 18. **Split `SettingsWindow.qml`** (1,100+ lines) into one component per page, and **split `IslandSettings.qml`**
     into tokens vs. system-command definitions.
-19. **Rename the `on<Colour>` colour properties** (`textOnSurface`, `textOnPrimary`, ...) in `ColorManager` and
+19. **Rename the `on<Colour>` colour properties** (`textOnSurface` and the like) in `ColorManager` and
     `IslandSettings`: QML reads them as signal handlers (qmllint `signal-handler-name-clash`). They work today
     only because nothing assigns them from outside.
 20. **CI**: run `scripts/run-tests.sh` (including the harness) and `qmllint` on every push; add a nightly job on a
