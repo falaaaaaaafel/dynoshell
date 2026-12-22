@@ -8,6 +8,15 @@ import "../../data/ConnectivityModel.js" as Model
 Column {
     id: root
 
+    component DeviceRow: BluetoothDeviceRow {
+        required property string modelData
+
+        visible: device !== null
+        settings: root.settings
+        manager: root.connectivityManager
+        device: root.deviceFor(modelData)
+    }
+
     required property var settings
 
     // The saved preferences (hide unnamed devices), or null.
@@ -229,14 +238,7 @@ Column {
             Repeater {
                 model: root.connectedKeys
 
-                BluetoothDeviceRow {
-                    required property string modelData
-
-                    visible: device !== null
-                    settings: root.settings
-                    manager: root.connectivityManager
-                    device: root.deviceFor(modelData)
-                }
+                DeviceRow {}
             }
         }
 
@@ -257,14 +259,7 @@ Column {
             Repeater {
                 model: root.pairedKeys
 
-                BluetoothDeviceRow {
-                    required property string modelData
-
-                    visible: device !== null
-                    settings: root.settings
-                    manager: root.connectivityManager
-                    device: root.deviceFor(modelData)
-                }
+                DeviceRow {}
             }
         }
 
@@ -291,14 +286,7 @@ Column {
             Repeater {
                 model: root.nearbyKeys
 
-                BluetoothDeviceRow {
-                    required property string modelData
-
-                    visible: device !== null
-                    settings: root.settings
-                    manager: root.connectivityManager
-                    device: root.deviceFor(modelData)
-                }
+                DeviceRow {}
             }
         }
 
