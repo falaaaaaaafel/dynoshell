@@ -215,11 +215,15 @@ The screenshots follow your light or dark mode on GitHub.
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-icons-catalogue-dark.png"><img src="docs/images/settings-icons-catalogue-light.png" alt="Icons page, Catalogue tab with the Wi-Fi icon drawn as in Tabler"></picture><br><sub>Icons: change one icon to another style's drawing</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-ringtones-dark.png"><img src="docs/images/settings-ringtones-light.png" alt="Ringtones page, Sounds tab with the six sound packs"></picture><br><sub>Ringtones: six sound packs, tones per event and per app, alarms, quiet hours</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-ringtones-dark.png"><img src="docs/images/settings-ringtones-light.png" alt="Ringtones page, Sounds tab with the sound packs in families"></picture><br><sub>Ringtones: 30 sound packs, 24 ringtones, 60 alert sounds, alarms, quiet hours</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-timer-dark.png"><img src="docs/images/calendar-timer-light.png" alt="The Calendar's timer card with the time left, a bar, Pause, +1 min and Cancel"></picture><br><sub>Calendar: a timer and a stopwatch</sub><br><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/clock-pill-dark.png"><img src="docs/images/clock-pill-light.png" alt="The clock pill beside the Island: a timer counting down, and an alarm ringing with Snooze and Stop"></picture><br><sub>The clock pill: a timer, and an alarm with Snooze and Stop</sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-about-dark.png"><img src="docs/images/settings-about-light.png" alt="About page, DynoShell tab: the developer falaaaaaaafel with Open profile, DynoShell on GitHub, the seven project badges and what is new in 1.1.0"></picture><br><sub>About: who makes DynoShell, the project's badges and what is new (new in 1.1)</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-ringtones-list-dark.png"><img src="docs/images/settings-ringtones-list-light.png" alt="Ringtones page, Ringtones tab: ringtones grouped by mood, First Light ticked, Sunroom playing"></picture><br><sub>Ringtones: 24 long ringtones by mood, with play and a tick (new in 1.2)</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-ringtones-alerts-dark.png"><img src="docs/images/settings-ringtones-alerts-light.png" alt="Ringtones page, Alerts tab: 60 alert sounds in groups, one playing"></picture><br><sub>Alerts: 60 single sounds for any event (new in 1.2)</sub></td>
     <td align="center" width="50%"></td>
   </tr>
   <tr>

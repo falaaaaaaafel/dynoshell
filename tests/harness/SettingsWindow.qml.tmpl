@@ -3125,11 +3125,87 @@ PREFS_PROPS
             return { ok: missing.length === 0, detail: missing.join(",") } } },
 
         // ---- R63 Ringtones ----------------------------------------------------
-        { name: "R63: Ringtones has four tabs and a card for each sound pack", run: () => {
+        { name: "R63/R66: Ringtones has six tabs and a row for each of the 30 sound packs, in 7 families", run: () => {
             win.openPage("ringtones")
             const packs = stage.collect(win.pageItem, o => String(o.objectName).indexOf("pack-") === 0)
+            const families = stage.collect(win.pageItem, o => String(o.objectName).indexOf("soundGroup-") === 0 && o.visible)
             const tabs = win.pageTabs.map(t => t.id).join(",")
-            return { ok: tabs === "sounds,events,alarms,quiet" && packs.length === 6, detail: tabs + " " + packs.length } } },
+            return { ok: tabs === "sounds,ringtones,alerts,events,alarms,quiet" && packs.length === 30 && families.length === 7,
+                     detail: tabs + " " + packs.length + " " + families.length } } },
+        { name: "R66: picking a pack row saves it and plays it; its play button only plays", run: () => {
+            win.showTab("sounds")
+            const before = prefs.soundPack
+            sounds.previews = []
+            const row = stage.collect(win.pageItem, o => o.objectName === "pack-lilac")[0]
+            row.togglePlay()
+            const onlyPlayed = prefs.soundPack === before
+            row.pick()
+            const list = stage.collect(win.pageItem, o => o.objectName === "soundPacks")[0]
+            const ok = onlyPlayed && prefs.soundPack === "lilac" && list.chosen === "pack:lilac/notification"
+                && sounds.previews.join() === "notification=pack:lilac/notification,notification=pack:lilac/notification"
+            prefs.soundPack = before
+            return { ok: !!ok, detail: prefs.soundPack + " " + sounds.previews.join() } } },
+        { name: "R66: the Ringtones tab lists 24 in six moods, ticks First Light for alarms and saves a pick", run: () => {
+            win.showTab("ringtones")
+            const before = prefs.soundEventsJson
+            const rows = stage.collect(win.pageItem, o => String(o.objectName).indexOf("ringtone-") === 0 && o.visible && o.pick !== undefined)
+            const list = stage.collect(win.pageItem, o => o.objectName === "ringtoneList")[0]
+            const defaultTick = list.chosen === "ring:first-light"
+            sounds.previews = []
+            stage.collect(win.pageItem, o => o.objectName === "ringtone-ember")[0].pick()
+            const saved = JSON.parse(prefs.soundEventsJson).alarm
+            const ok = rows.length === 24 && defaultTick && saved && saved.tone === "ring:ember" && list.chosen === "ring:ember"
+                && sounds.previews.join() === "alarm=ring:ember"
+            prefs.soundEventsJson = before
+            return { ok: !!ok, detail: rows.length + " " + defaultTick + " " + JSON.stringify(saved) + " " + sounds.previews.join() } } },
+        { name: "R66: Ringtone for Reminders saves there; the timer keeps its default", run: () => {
+            const before = prefs.soundEventsJson
+            const choice = stage.collect(win.pageItem, o => o.objectName === "ringFor")[0]
+            choice.valueEdited("reminder")
+            const list = stage.collect(win.pageItem, o => o.objectName === "ringtoneList")[0]
+            const reminderDefault = list.chosen === ""
+            stage.collect(win.pageItem, o => o.objectName === "ringtone-velvet")[0].pick()
+            const ev = JSON.parse(prefs.soundEventsJson)
+            choice.valueEdited("timer")
+            const timerTick = list.chosen === "ring:first-light"
+            choice.valueEdited("alarm")
+            prefs.soundEventsJson = before
+            return { ok: reminderDefault && ev.reminder && ev.reminder.tone === "ring:velvet" && !ev.timer && timerTick,
+                     detail: JSON.stringify(ev) + " " + timerTick } } },
+        { name: "R66: searching ringtones narrows the list, and says so when nothing matches", run: () => {
+            const field = stage.collect(win.pageItem, o => o.objectName === "ringtoneSearch")[0]
+            const visibleRows = () => stage.collect(win.pageItem, o => String(o.objectName).indexOf("ringtone-") === 0 && o.pick !== undefined)
+            field.text = "PAPER"
+            const one = visibleRows().map(r => r.objectName).join()
+            field.text = "zzzz"
+            const none = visibleRows().length
+            const list = stage.collect(win.pageItem, o => o.objectName === "ringtoneList")[0]
+            const said = list.groups.length === 0 && list.emptyText.indexOf("zzzz") >= 0
+            field.text = ""
+            const all = visibleRows().length
+            return { ok: one === "ringtone-paper-boat" && none === 0 && said && all === 24, detail: one + " " + none + " " + all } } },
+        { name: "R66: the Alerts tab has 60 sounds in six groups and gives one to the chosen event", run: () => {
+            win.showTab("alerts")
+            const before = prefs.soundEventsJson
+            const rows = stage.collect(win.pageItem, o => String(o.objectName).indexOf("alert-") === 0 && o.pick !== undefined)
+            const forWhat = stage.collect(win.pageItem, o => o.objectName === "alertFor")[0]
+            forWhat.valueEdited("lock")
+            sounds.previews = []
+            stage.collect(win.pageItem, o => o.objectName === "alert-glint")[0].pick()
+            const lock = JSON.parse(prefs.soundEventsJson).lock
+            const list = stage.collect(win.pageItem, o => o.objectName === "alertList")[0]
+            const ok = rows.length === 60 && lock && lock.tone === "alert:glint" && list.chosen === "alert:glint"
+                && sounds.previews.join() === "lock=alert:glint"
+            forWhat.valueEdited("notification")
+            prefs.soundEventsJson = before
+            return { ok: !!ok, detail: rows.length + " " + JSON.stringify(lock) + " " + sounds.previews.join() } } },
+        { name: "R66: event lists offer ringtones only for alarms, the timer and reminders", run: () => {
+            win.showTab("events")
+            const rings = id => stage.collect(win.pageItem, o => o.objectName === "event-" + id)[0].options.filter(o => String(o.value).indexOf("ring:") === 0).length
+            const alarmRow = stage.collect(win.pageItem, o => o.objectName === "event-alarm")[0]
+            const ok = rings("alarm") === 24 && rings("timer") === 24 && rings("reminder") === 24 && rings("notification") === 0 && rings("lock") === 0
+                && alarmRow.options[1].label === "Default (First Light)"
+            return { ok: !!ok, detail: [rings("alarm"), rings("notification"), alarmRow.options[1].label].join(" ") } } },
         { name: "R63: an event's tone plays once when chosen, and Off is saved", run: () => {
             win.openPage("ringtones")
             win.showTab("events")
