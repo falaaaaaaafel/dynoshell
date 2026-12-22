@@ -22,7 +22,11 @@ var SCHEMA = [
     { k: "appIconTheme", t: "string", d: "", pattern: "^[A-Za-z0-9 ._+-]{0,128}$" },
     // Ringtones (R63): sounds for events, the pack, volume, quiet rules, alarms.
     { k: "soundsEnabled", t: "bool", d: true },
-    { k: "soundPack", t: "string", d: "glass", oneOf: ["glass", "wood", "bubbles", "bells", "kalimba", "aurora"] },
+    // Every pack of Ringtones.PACKS; ringtones.test.cjs fails if the two lists differ (R67).
+    { k: "soundPack", t: "string", d: "glass", oneOf: ["glass", "wood", "bubbles", "bells", "kalimba", "aurora",
+        "acorn", "timber", "lilac", "tropic", "felt", "parlor", "lullaby", "nocturne", "belfry", "windchime", "halo",
+        "prism", "lyre", "sakura", "mbira", "willow", "reed", "mist", "cumulus", "dewdrop", "pixel", "neon", "byte",
+        "orbit"] },
     { k: "soundVolume", t: "int", d: 70, min: 0, max: 100 },
     { k: "soundEventsJson", t: "string", d: "{}", maxLength: 32768 },
     { k: "soundAppTonesJson", t: "string", d: "{}", maxLength: 32768 },
