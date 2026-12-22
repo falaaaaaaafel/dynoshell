@@ -116,10 +116,26 @@ QtObject {
             mediaAccent = mediaAccentSource
     }
 
+    // After a light/dark switch the cover colour is made readable for the new surface; gliding there from the old
+    // mode's colour left the pill text nearly invisible for most of a second (R67). For a moment after the switch
+    // the new colour is set at once.
+    property bool mediaAccentJump: false
+
+    onAppearanceModeChanged: {
+        mediaAccentJump = true
+        mediaAccentJumpEnd.restart()
+    }
+
+    property Timer mediaAccentJumpEnd: Timer {
+        interval: 1500
+        onTriggered: root.mediaAccentJump = false
+    }
+
     // While no tint is visible the colour is set at once; afterwards it glides.
     Behavior on mediaAccent {
         enabled:
             root.mediaAccentStrength > 0.02
+            && !root.mediaAccentJump
             && root.motion.global.motionEnabled
 
         ColorAnimation {
