@@ -124,6 +124,8 @@ made keeps its sound.
   archive** (R67). The installer and `package.sh` now ask git only when the folder is its own checkout.
 - **A Go back that failed half-way could leave no shell installed** (R67). The earlier version is now copied
   first and swapped in only once the copy is complete; a failed copy changes nothing and says why.
+- **Installing from a clone also copied its `dist/` and `.afk/` folders** (R67). Release archives and working
+  notes are no longer installed.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

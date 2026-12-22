@@ -31,7 +31,8 @@ BACKUP="$BACKUP_ROOT/dynoshell-$STAMP-$$"
 EXCLUDES=(--exclude=./.git --exclude=./.github --exclude=./tests --exclude=./docs/images --exclude=./settings.json
           --exclude='*.tar.xz' --exclude='*.sha256' --exclude=__pycache__ --exclude='*.pyc'
           --exclude=./scripts/run-tests.sh --exclude=./scripts/validate-static.py
-          --exclude=./scripts/package.sh)
+          --exclude=./scripts/package.sh
+          --exclude=./dist --exclude=./.afk)     # release archives and working notes in a clone (R67)
 
 AUTOSTART=ask      # ask | yes | no : write autostart.lua
 MAKO=ask           # ask | yes | no : add the DynoShell sections to the Mako config
