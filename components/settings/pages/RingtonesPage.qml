@@ -3,9 +3,10 @@ import ".."
 import "../../data/Ringtones.js" as Ringtones
 import "../../data/Alarms.js" as Alarms
 
-// Settings > Ringtones (R63): DynoShell's own sounds. Four tabs: the sound
-// pack and volume, which events make which sound (and per app), alarms,
-// and when DynoShell keeps quiet. Every choice of a tone plays it once.
+// Settings > Ringtones (R63): DynoShell's own sounds. Six tabs: the sound
+// pack and volume, the long ringtones (R66), the single alert sounds (R66),
+// which events make which sound (and per app), alarms, and when DynoShell
+// keeps quiet. Every choice of a tone plays it once.
 // The sounds are played by SoundManager; alarms are kept by AlarmManager.
 Column {
     id: root
@@ -21,7 +22,8 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
-    readonly property var tabs: [{ id: "sounds", label: "Sounds" }, { id: "events", label: "Events" },
+    readonly property var tabs: [{ id: "sounds", label: "Sounds" }, { id: "ringtones", label: "Ringtones" },
+                                 { id: "alerts", label: "Alerts" }, { id: "events", label: "Events" },
                                  { id: "alarms", label: "Alarms" }, { id: "quiet", label: "Quiet" }]
     property string currentTab: "sounds"
 
@@ -34,6 +36,42 @@ Column {
         if (root.sounds)
             root.sounds.preview(tone, eventId)
     }
+
+    // The tone playing in a preview now ("" for none).
+    readonly property string playing: root.sounds && root.sounds.previewTone !== undefined ? root.sounds.previewTone : ""
+
+    // The play button of a list: plays the tone, or stops it if it plays.
+    function togglePreview(tone, eventId) {
+        if (!root.sounds)
+            return
+        if (root.playing === tone && root.sounds.stopPreview)
+            root.sounds.stopPreview()
+        else
+            root.sounds.preview(tone, eventId)
+    }
+
+    // The tone an event rings with now: its own, or its default.
+    function effectiveTone(eventId) {
+        const own = root.eventState[eventId] ? root.eventState[eventId].tone : ""
+        if (own !== "")
+            return own
+        const e = Ringtones.event(eventId)
+        return e && e.tone ? e.tone : ""
+    }
+
+    // Leaving the page or the tab stops a long preview.
+    onCurrentTabChanged: {
+        if (root.sounds && root.sounds.stopPreview && root.playing !== "")
+            root.sounds.stopPreview()
+    }
+    Component.onDestruction: {
+        if (root.sounds && root.sounds.stopPreview && root.playing !== "")
+            root.sounds.stopPreview()
+    }
+
+    // Which event the Ringtones and Alerts tabs choose for.
+    property string ringFor: "alarm"
+    property string alertFor: "notification"
 
     // A line of text inside a card, with the same air as the other rows.
     component Note: Item {
@@ -72,15 +110,22 @@ Column {
         onValueEdited: v => root.chooseTone(modelData.id, v)
     }
 
-    // The tones offered for an event: off, the pack's own, that sound in
-    // every pack, every other sound of the chosen pack, and a file of your own.
+    // The tones offered for an event: off, its default, the ringtones (for
+    // alarms, timers and reminders), that sound in every pack, every other
+    // sound of the chosen pack, the current choice if it is an alert sound,
+    // and a file of your own. All 60 alert sounds are on the Alerts tab.
     function toneOptions(eventId, withOff, current) {
         const e = Ringtones.event(eventId)
         const own = e ? e.sound : "notification"
         const list = []
         if (withOff)
             list.push({ value: "off", label: "Off" })
-        list.push({ value: "", label: "Pack sound (" + Ringtones.pack(root.pack).name + ")" })
+        list.push({ value: "", label: e && e.tone ? Ringtones.toneLabel("", root.pack, eventId)
+                                                 : "Pack sound (" + Ringtones.pack(root.pack).name + ")" })
+        if (Ringtones.allowsRingtone(eventId))
+            Ringtones.RINGTONES.forEach(r => list.push({ value: Ringtones.ringTone(r.id), label: "Ringtone · " + r.name }))
+        if (String(current).indexOf("alert:") === 0)
+            list.push({ value: current, label: "Alert · " + Ringtones.toneLabel(current) })
         Ringtones.PACKS.forEach(p => {
             if (p.id !== root.pack)
                 list.push({ value: Ringtones.packTone(p.id, own), label: p.name + " · " + Ringtones.sound(own).name })
@@ -200,76 +245,24 @@ Column {
             settings: root.settings
             heading: "Choose a pack"
             icon: "palette"
-            description: "Six sets made for DynoShell, each with every sound. Pick one to hear it."
+            description: "Thirty sets made for DynoShell, each with every sound. Pick one to hear it; the play button only plays."
         }
 
-        // The packs as cards; a click picks the pack and plays its notification.
-        Grid {
+        // The packs, grouped by family; picking one plays its notification.
+        SoundList {
             objectName: "soundPacks"
-            readonly property bool boxedByItself: true
-            property string title: "Sound pack"
-
-            width: parent.width
-            columns: 3
-            spacing: 10
-
-            Repeater {
-                model: Ringtones.PACKS
-
-                Rectangle {
-                    id: packCard
-
-                    required property var modelData
-                    readonly property bool chosen: root.pack === modelData.id
-
-                    objectName: "pack-" + modelData.id
-                    width: (parent.width - 20) / 3
-                    height: 74
-                    radius: 14
-                    color: chosen ? Qt.rgba(root.colors.accent.r, root.colors.accent.g, root.colors.accent.b, 0.16)
-                        : packHover.hovered ? root.colors.hover : root.colors.surfaceContainer
-                    border.width: chosen ? 2 : 1
-                    border.color: chosen ? root.colors.accent : root.colors.outlineVariant
-
-                    Column {
-                        x: 14
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 28
-                        spacing: 3
-
-                        Text {
-                            width: parent.width
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            text: packCard.modelData.name
-                            color: root.colors.text
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: root.settings.textSize(13)
-                            font.weight: Font.DemiBold
-                        }
-
-                        Text {
-                            width: parent.width
-                            textFormat: Text.PlainText
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                            text: packCard.modelData.blurb
-                            color: root.colors.secondaryText
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: root.settings.textSize(10)
-                        }
-                    }
-
-                    HoverHandler { id: packHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        onTapped: {
-                            root.preferences.soundPack = packCard.modelData.id
-                            root.preview(Ringtones.packTone(packCard.modelData.id, "notification"), "notification")
-                        }
-                    }
-                }
+            title: "Sound pack"
+            settings: root.settings
+            namePrefix: "pack-"
+            groups: Ringtones.packsByFamily("")
+            toneOf: item => Ringtones.packTone(item.id, "notification")
+            chosen: Ringtones.packTone(root.pack, "notification")
+            playing: root.playing
+            onPicked: (tone, item) => {
+                root.preferences.soundPack = item.id
+                root.preview(tone, "notification")
             }
+            onPlayToggled: tone => root.togglePreview(tone, "notification")
         }
 
         SettingsDropdown {
@@ -281,6 +274,104 @@ Column {
             options: Ringtones.SOUNDS.map(s => ({ value: s.id, label: s.name }))
             value: ""
             onValueEdited: id => root.preview(Ringtones.packTone(root.pack, id), id)
+        }
+    }
+
+    // =================================
+    // RINGTONES
+    // =================================
+
+    SettingsTabPane {
+        tab: "ringtones"
+
+        SettingsChoice {
+            objectName: "ringFor"
+            settings: root.settings
+            title: "Ringtone for"
+            icon: "clock"
+            description: "Long ringtones play until you answer them: for alarms, the timer and reminders. An alarm can also have a tone of its own (Alarms tab)."
+            options: [{ value: "alarm", label: "Alarms" }, { value: "timer", label: "Timer" }, { value: "reminder", label: "Reminders" }]
+            value: root.ringFor
+            onValueEdited: v => root.ringFor = v
+        }
+
+        Item {
+            readonly property bool boxedByItself: true
+            width: parent.width
+            height: ringSearch.height
+
+            SettingsSearchField {
+                id: ringSearch
+                objectName: "ringtoneSearch"
+                settings: root.settings
+                width: parent.width
+                placeholder: "Search ringtones (gentle, bells, groove…)"
+            }
+        }
+
+        SoundList {
+            objectName: "ringtoneList"
+            settings: root.settings
+            namePrefix: "ringtone-"
+            groups: Ringtones.ringtonesByMood(ringSearch.text)
+            toneOf: item => Ringtones.ringTone(item.id)
+            chosen: root.effectiveTone(root.ringFor)
+            playing: root.playing
+            emptyText: "No ringtone matches \"" + ringSearch.text + "\"."
+            onPicked: tone => root.chooseTone(root.ringFor, tone)
+            onPlayToggled: tone => root.togglePreview(tone, root.ringFor)
+        }
+
+        Note {
+            text: "Twenty-four ringtones made for DynoShell, about 25 seconds each. They start softly and loop. "
+                + (Ringtones.event(root.ringFor).tone ? "Without a choice, " + Ringtones.event(root.ringFor).label.toLowerCase()
+                   + " rings " + Ringtones.ringtone(Ringtones.DEFAULT_RINGTONE).name + "." : "Without a choice, reminders play the pack's short sound.")
+        }
+    }
+
+    // =================================
+    // ALERTS
+    // =================================
+
+    SettingsTabPane {
+        tab: "alerts"
+
+        SettingsDropdown {
+            objectName: "alertFor"
+            settings: root.settings
+            title: "Alert sound for"
+            icon: "notifications"
+            description: "Pick the event, then its sound below. A tick shows what it plays now."
+            options: Ringtones.EVENTS.filter(e => e.id !== "ui-click").map(e => ({ value: e.id, label: e.label }))
+            value: root.alertFor
+            onValueEdited: v => root.alertFor = v
+        }
+
+        Item {
+            readonly property bool boxedByItself: true
+            width: parent.width
+            height: alertSearch.height
+
+            SettingsSearchField {
+                id: alertSearch
+                objectName: "alertSearch"
+                settings: root.settings
+                width: parent.width
+                placeholder: "Search sounds (chime, soft, digital…)"
+            }
+        }
+
+        SoundList {
+            objectName: "alertList"
+            settings: root.settings
+            namePrefix: "alert-"
+            groups: Ringtones.alertsByGroup(alertSearch.text)
+            toneOf: item => Ringtones.alertTone(item.id)
+            chosen: root.effectiveTone(root.alertFor)
+            playing: root.playing
+            emptyText: "No sound matches \"" + alertSearch.text + "\"."
+            onPicked: tone => root.chooseTone(root.alertFor, tone)
+            onPlayToggled: tone => root.togglePreview(tone, root.alertFor)
         }
     }
 

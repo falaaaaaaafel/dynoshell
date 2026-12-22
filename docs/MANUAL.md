@@ -3328,9 +3328,14 @@ The time in other places. They show here and, the first four, under the calendar
 
 ### Settings > Ringtones
 
-DynoShell's own sounds: six sound packs made for it, which events make a sound, tones for single apps, alarms, and
-when it keeps quiet. The sounds play with `pw-play` (PipeWire) or else `paplay`; if neither is installed the page
-says which package to install. Every time you choose a tone it plays once so you can hear it.
+DynoShell's own sounds: 30 sound packs, 24 long ringtones and 60 single alert sounds, all made for it, plus which
+events make a sound, tones for single apps, alarms, and when it keeps quiet. Every sound is DynoShell's own,
+synthesised in stereo with a little room echo. The sounds play with `pw-play` (PipeWire) or else `paplay`; if neither
+is installed the page says which package to install. Every time you choose a tone it plays once so you can hear it.
+
+The lists on the Sounds, Ringtones and Alerts tabs work the same way, as on a phone: a click on a row chooses it (a
+tick shows the choice) and plays it; the round button on the left only plays it, and turns into a square you can
+click to stop. Leaving the tab stops a long preview.
 
 ![Settings > Ringtones, Sounds tab](images/settings-ringtones-dark.png)
 
@@ -3340,14 +3345,40 @@ says which package to install. Every time you choose a tone it plays once so you
 |---|---|---|
 | Sounds | DynoShell's own sounds on or off. Off: nothing plays, alarms included (an alarm still shows on the Island). | On |
 | Ringtone volume | The loudness of these sounds, on top of the system volume. Alarms start at a fifth of it and grow. | 70% |
-| Sound pack | **Glass**, **Wood**, **Bubbles**, **Bells**, **Kalimba** or **Aurora**. Click a card to choose it and hear it. | Glass |
+| Sound pack | 30 packs in seven families: **Classic** (Glass, Wood, Bubbles, Bells, Kalimba, Aurora), **Mallets**, **Keys**, **Chimes**, **Strings**, **Airy** and **Digital**. Each has all 17 sounds. | Glass |
 | Hear a sound | Plays any of the pack's 17 sounds. | — |
+
+#### Ringtones tab
+
+![Settings > Ringtones, Ringtones tab](images/settings-ringtones-list-dark.png)
+
+24 long ringtones, about 25 seconds each, that start softly and loop until you answer them. They are grouped by mood:
+**Gentle**, **Bright**, **Playful**, **Dreamy**, **Groove** and **Bold**. Type in the search field to find one by
+name, mood or sound (for example "harp" or "bells").
+
+| Option | What it does | Default |
+|---|---|---|
+| Ringtone for | Which event the list chooses for: **Alarms**, **Timer** or **Reminders**. Only these may use a long ringtone; everything else uses short sounds. | Alarms |
+
+Alarms and the timer ring **First Light** until you choose another. Reminders play the pack's short reminder sound
+until you choose a ringtone for them. An alarm can still have a tone of its own (Alarms tab).
+
+#### Alerts tab
+
+![Settings > Ringtones, Alerts tab](images/settings-ringtones-alerts-dark.png)
+
+60 single alert sounds in six groups: **Chimes**, **Mallets**, **Keys**, **Plucks**, **Soft** and **Digital**.
+
+| Option | What it does | Default |
+|---|---|---|
+| Alert sound for | The event the list chooses for, such as **New notification**, **Screen locked** or **Charger plugged in**. Pick a sound below to give it to that event. | New notification |
 
 #### Events tab
 
-Each event has a list: **Off**, **Pack sound** (the chosen pack's own), the same sound from another pack, another
-sound of the chosen pack, or **A file of your own** (OGG, Opus, WAV, FLAC or MP3; type its full path in **Your sound
-file** at the bottom of the tab and press Enter).
+Each event has a list: **Off**, the default (**Pack sound**, or for alarms and the timer **Default (First Light)**),
+the 24 ringtones (alarms, timer and reminders only), the same sound from another pack, another sound of the chosen
+pack, the alert sound chosen on the Alerts tab, or **A file of your own** (OGG, Opus, WAV, FLAC or MP3; type its full
+path in **Your sound file** at the bottom of the tab and press Enter).
 
 | Group | Events |
 |---|---|
