@@ -103,7 +103,7 @@ Item {
         if (icon.startsWith("/") || icon.startsWith("file://") || icon.startsWith("qrc:/"))
             return icon
 
-        const resolved = Quickshell.iconPath(icon, true)
+        const resolved = root.settings.appIconUrl(icon, true)
         return resolved.length > 0 ? resolved : root.bundledIcon
     }
 

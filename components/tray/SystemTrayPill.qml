@@ -236,7 +236,7 @@ Item {
 
                     anchors.centerIn: parent
 
-                    source: trayIcon.modelData.icon
+                    source: root.settings.trayIconUrl(trayIcon.modelData.icon)
 
                     sourceSize.width:
                         root.settings.systemTrayIconSize

@@ -301,6 +301,22 @@ QtObject {
         return true
     }
 
+    // App icons (Spotlight, tray, notifications): the chosen icon theme's
+    // picture (AppIconThemeManager, set by the shell), else the system's.
+    property var appIcons: null
+
+    function appIconUrl(name, fallback) {
+        const themed = root.appIcons ? root.appIcons.lookup(name) : ""
+        return themed !== "" ? themed : Quickshell.iconPath(String(name), fallback)
+    }
+
+    // A tray item's icon: "image://icon/<name>" can come from the chosen
+    // theme; a picture the app sends stays as it is.
+    function trayIconUrl(value) {
+        const themed = root.appIcons ? root.appIcons.lookup(value) : ""
+        return themed !== "" ? themed : value
+    }
+
     function generalIconSource(name) {
         return iconUrl(String(name))
     }
