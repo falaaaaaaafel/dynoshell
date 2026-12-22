@@ -32,7 +32,11 @@ Item {
         { name: "shell-closes-popup", run: () => { stage.popupOpen = false } },
         { name: "second-click-is-ignored", run: () => { grab.grab.compositorClear() } },
         { name: "reopen-grabs-again", run: () => { stage.popupOpen = true } },
-        { name: "own-close-releases", run: () => { stage.popupOpen = false } },
+        // R56: a text field takes the keyboard exclusively, Hyprland ends the
+        // grab; that clear sets the grab up again, the next one is a click.
+        { name: "exclusive-keyboard-clear-rearms", run: () => { grab.exclusiveKeyboard = true; grab.grab.compositorClear() } },
+        { name: "click-outside-after-rearm-dismisses", run: () => { grab.grab.compositorClear() } },
+        { name: "own-close-releases", run: () => { stage.popupOpen = false; grab.exclusiveKeyboard = false } },
         { name: "late-clear-after-close-is-not-a-dismissal", run: () => { grab.grab.lateClear() } }
     ]
 

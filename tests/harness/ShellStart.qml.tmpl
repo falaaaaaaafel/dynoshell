@@ -90,6 +90,33 @@ Item {
         return walk(shell)
     }
 
+    // The first item called `name` inside the running shell.
+    function findNamed(name) {
+        return findWith(o => o.objectName === name)
+    }
+
+    // The first object inside the running shell that `test` accepts.
+    function findWith(test) {
+        const seen = []
+        function walk(o) {
+            if (!o || seen.indexOf(o) >= 0) return null
+            seen.push(o)
+            if (test(o)) return o
+            for (const list of [o.data, o.children, o.resources, o.contentItem ? [o.contentItem] : null]) {
+                if (!list) continue
+                for (let i = 0; i < list.length; i++) { const f = walk(list[i]); if (f) return f }
+            }
+            return null
+        }
+        return walk(shell)
+    }
+
+    // A real mouse click on the middle of `item`, through its window.
+    function clickItem(item) {
+        const point = item.mapToItem(null, item.width / 2, item.height / 2)
+        HarnessCompositor.click(item.Window.window, point.x, point.y)
+    }
+
     function popupSteps() {
         const list = []
         popupNames.forEach(name => {
@@ -142,6 +169,41 @@ Item {
             check("wallpaper off again: its windows are gone", layer !== null && layer.windowCount === 0, layer ? [layer.windowCount, layer.turnedOn, layer.manager].join(",") : "no layer")
         } }
     ].concat(popupSteps()).concat([
+        // R56: the reminder form takes the keyboard exclusively; Hyprland then
+        // ends the input grab, which must not close the Calendar.
+        { wait: 300, run: () => {
+            // One clock: the reminders keep the stand-in clock's time.
+            const reminders = stage.findWith(o => o.clock !== undefined && o.filePath !== undefined && typeof o.save === "function")
+            check("Calendar: the reminder service is running", reminders !== null, "")
+            if (reminders) reminders.clock = () => new Date(2026, 11, 18, 10, 30, 0).getTime()
+            ipc("island").toggle("calendar")
+        } },
+        { wait: 900, run: () => {
+            const add = findNamed("calendarAddReminder")
+            check("Calendar: the + button is on screen", add !== null && add.visible && add.width > 0, add)
+            if (add) clickItem(add)
+        } },
+        { wait: 900, run: () => {
+            const add = findNamed("calendarAddReminder")
+            check("Calendar: clicking + keeps the Calendar open", shell.activePopup === IpcRoutes.resolvePopup("calendar"), shell.activePopup)
+            const editor = findNamed("reminderEditor")
+            check("Calendar: clicking + opens the reminder form", editor !== null, "")
+            if (editor) HarnessCompositor.type(editor.Window.window, "Water plants")
+        } },
+        { wait: 400, run: () => {
+            const save = findNamed("reminderSave")
+            check("Reminder form: typed title reaches the field", save !== null && save.enabledLook === true, save ? save.enabledLook : "no button")
+            if (save) clickItem(save)
+        } },
+        { wait: 900, run: () => {
+            const stored = Object.keys(FakeSystem.files).filter(k => /reminders\.json$/.test(k)).map(k => FakeSystem.files[k]).join("")
+            check("Reminder form: Add saves the reminder to disk", stored.indexOf("Water plants") >= 0, stored.slice(0, 160))
+            check("Reminder form: Add closes the form, the Calendar stays", findNamed("reminderEditor") === null && shell.activePopup === IpcRoutes.resolvePopup("calendar"), shell.activePopup)
+            ipc("island").close()
+        } },
+        { wait: 900, run: () => {
+            check("Calendar closes after the form", shell.activePopup === "", shell.activePopup)
+        } },
         { wait: 300, run: () => {
             ipc("island").settings()
         } },

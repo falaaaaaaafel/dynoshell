@@ -243,6 +243,7 @@ Item {
             TextButton {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
+                objectName: "reminderSave"
                 text: root.editing ? "Save" : "Add"
                 strong: true
                 enabledLook: titleField.text.trim() !== ""

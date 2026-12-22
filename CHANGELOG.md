@@ -277,6 +277,16 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
   back to the default.
 
 ### Fixed
+
+- **The Calendar's + button closed the Calendar (R56).** Opening the reminder
+  form gives it the keyboard, and Hyprland ends DynoShell's input grab when a
+  panel takes the keyboard. DynoShell read that as a click outside and closed
+  the popup. The grab is now set up again after DynoShell's own switch, so the
+  form opens. The same fix covers Spotlight, the Input popup and the Wi-Fi
+  password box. A real click outside still closes every popup.
+- **A new reminder after 23:00 could not be added.** The form suggested 23:00
+  when it was already later. It now suggests the next five minutes, or 00:00
+  tomorrow from 23:55, and a day in the past starts today.
 - **Settings search on a slow computer** (R55). A search result inside another tab gave up scrolling after about
   0.6 s while the tab was still being laid out, so the page stayed at the top. It now keeps trying for up to 3 s.
 - **Calendar day title** (R55). Picking a day further ahead read "Tomorrow, 25 December"; only the day after today

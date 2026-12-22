@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
 # Every check in ShellStart.qml.tmpl; a check that silently stops reporting fails the test.
-EXPECTED_CHECKS = 41
+EXPECTED_CHECKS = 49
 
 # The only warning allowed: the weather popup's fetch fails because the test is offline on
 # purpose (shell_runner.py routes every request to a closed local port).

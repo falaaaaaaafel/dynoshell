@@ -30,6 +30,13 @@ QtObject {
         cleared()
     }
 
+    // In the shell start test (shell_runner.py), Hyprland's rule: a layer
+    // surface that turns exclusive keyboard on ends every grab.
+    Component.onCompleted: {
+        if (typeof HarnessCompositor !== "undefined")
+            HarnessCompositor.exclusiveKeyboardTaken.connect(root.compositorClear)
+    }
+
     function compositorClear() {
         if (!grabbed)
             return

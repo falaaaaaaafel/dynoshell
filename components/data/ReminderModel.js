@@ -384,11 +384,25 @@ function colourValue(name, dark) {
     return hue ? (dark ? hue.dark : hue.light) : ""
 }
 
+// A new reminder on a later day starts at 09:00. Today it starts at the
+// first whole hour strictly after now; past 23:00 at the next five minutes,
+// and from 23:55 at 00:00 tomorrow. A day before today starts today, since a
+// past time can never be saved.
 function newForm(day, now) {
-    var d = new Date(day.getFullYear(), day.getMonth(), day.getDate(), ALL_DAY_HOUR, 0)
     var n = new Date(now)
-    if (d.toDateString() === n.toDateString())
-        d = new Date(n.getFullYear(), n.getMonth(), n.getDate(), Math.min(23, n.getHours() + 1), 0)
+    var today = new Date(n.getFullYear(), n.getMonth(), n.getDate())
+    var picked = new Date(day.getFullYear(), day.getMonth(), day.getDate())
+    var d
+    if (picked > today) {
+        d = new Date(picked.getFullYear(), picked.getMonth(), picked.getDate(), ALL_DAY_HOUR, 0)
+    } else {
+        var minute = n.getHours() * 60 + n.getMinutes() + 1
+        var next = Math.ceil(minute / 60) * 60
+        if (next >= 1440)
+            next = Math.ceil(minute / 5) * 5
+        // Date carries minute 1440 over to 00:00 the next day.
+        d = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, next)
+    }
     return { id: "", title: "", notes: "", at: formatAt(d), allDay: false, repeat: "none", early: 0, colour: "accent" }
 }
 

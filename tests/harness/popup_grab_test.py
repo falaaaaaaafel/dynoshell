@@ -66,18 +66,20 @@ def main() -> int:
     expect("shell-closes-popup", grabbed=False, dismissals=1)
     expect("second-click-is-ignored", dismissals=1)
     expect("reopen-grabs-again", grabbed=True, activations=2, dismissals=1)
-    expect("own-close-releases", grabbed=False, dismissals=1)
-    expect("late-clear-after-close-is-not-a-dismissal", dismissals=1)
+    expect("exclusive-keyboard-clear-rearms", grabbed=True, activations=3, dismissals=1)
+    expect("click-outside-after-rearm-dismisses", grabbed=False, dismissals=2)
+    expect("own-close-releases", grabbed=False, dismissals=2)
+    expect("late-clear-after-close-is-not-a-dismissal", dismissals=2)
 
-    if len(steps) != 9:
-        problems.append(f"{len(steps)}/9 steps reported")
+    if len(steps) != 11:
+        problems.append(f"{len(steps)}/11 steps reported")
     if proc.returncode != 0:
         problems.append(f"runner exited with {proc.returncode}: {proc.stderr.strip()[-300:]}")
     problems.extend(f"qt warning: {w[:200]}" for w in warnings)
 
     for problem in problems:
         print("  -", problem)
-    print(("FAIL" if problems else "ok  ") + f" popup-grab: {len(steps)}/9 steps")
+    print(("FAIL" if problems else "ok  ") + f" popup-grab: {len(steps)}/11 steps")
     return 1 if problems else 0
 
 
