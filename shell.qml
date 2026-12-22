@@ -1323,6 +1323,8 @@ PanelWindow {
             timeDateManager: timeDateBackend
             powerAutomation: powerAutomation
             updateManager: updateBackend
+            soundManager: soundBackend
+            alarmManager: alarmBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 

@@ -1,0 +1,695 @@
+import QtQuick
+import ".."
+import "../../data/Ringtones.js" as Ringtones
+import "../../data/Alarms.js" as Alarms
+
+// Settings > Ringtones (R63): DynoShell's own sounds. Four tabs: the sound
+// pack and volume, which events make which sound (and per app), alarms,
+// and when DynoShell keeps quiet. Every choice of a tone plays it once.
+// The sounds are played by SoundManager; alarms are kept by AlarmManager.
+Column {
+    id: root
+
+    required property var settings
+
+    // Preferences, SoundManager and AlarmManager, or null when the window
+    // runs without them.
+    property var preferences: null
+    property var sounds: null
+    property var alarms: null
+
+    width: parent ? parent.width : 400
+    spacing: 18
+
+    readonly property var tabs: [{ id: "sounds", label: "Sounds" }, { id: "events", label: "Events" },
+                                 { id: "alarms", label: "Alarms" }, { id: "quiet", label: "Quiet" }]
+    property string currentTab: "sounds"
+
+    readonly property var colors: root.settings.popupColors.common
+    readonly property bool hasPrefs: root.preferences !== null
+    readonly property string pack: root.hasPrefs ? root.preferences.soundPack : "glass"
+    readonly property var eventState: Ringtones.events(root.hasPrefs ? root.preferences.soundEventsJson : "{}")
+
+    function preview(tone, eventId) {
+        if (root.sounds)
+            root.sounds.preview(tone, eventId)
+    }
+
+    // A line of text inside a card, with the same air as the other rows.
+    component Note: Item {
+        property alias text: noteText.text
+        property alias color: noteText.color
+
+        width: parent ? parent.width : 400
+        height: noteText.implicitHeight + 16
+
+        Text {
+            id: noteText
+
+            y: 8
+            width: parent.width
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            color: root.colors.secondaryText
+            font.family: root.settings.fontFamily
+            font.pixelSize: root.settings.textSize(11)
+            font.weight: root.settings.normalFontWeight
+        }
+    }
+
+    // One event's tone, a row of its own in the page's card.
+    component EventTone: SettingsDropdown {
+        required property var modelData
+        readonly property var current: root.eventState[modelData.id]
+
+        objectName: "event-" + modelData.id
+        settings: root.settings
+        title: modelData.label
+        icon: "sound"
+        enabled: root.hasPrefs && root.preferences.soundsEnabled === true
+        options: root.toneOptions(modelData.id, true, current.tone)
+        value: current.on ? current.tone : "off"
+        onValueEdited: v => root.chooseTone(modelData.id, v)
+    }
+
+    // The tones offered for an event: off, the pack's own, that sound in
+    // every pack, every other sound of the chosen pack, and a file of your own.
+    function toneOptions(eventId, withOff, current) {
+        const e = Ringtones.event(eventId)
+        const own = e ? e.sound : "notification"
+        const list = []
+        if (withOff)
+            list.push({ value: "off", label: "Off" })
+        list.push({ value: "", label: "Pack sound (" + Ringtones.pack(root.pack).name + ")" })
+        Ringtones.PACKS.forEach(p => {
+            if (p.id !== root.pack)
+                list.push({ value: Ringtones.packTone(p.id, own), label: p.name + " · " + Ringtones.sound(own).name })
+        })
+        Ringtones.SOUNDS.forEach(s => {
+            if (s.id !== own)
+                list.push({ value: Ringtones.packTone(root.pack, s.id), label: Ringtones.pack(root.pack).name + " · " + s.name })
+        })
+        if (String(current).indexOf("file:") === 0)
+            list.push({ value: current, label: Ringtones.toneLabel(current) })
+        list.push({ value: "file", label: "A file of your own (below)…" })
+        return list
+    }
+
+    // The event whose "file of your own" field is open, or "".
+    property string fileFor: ""
+    property string fileProblem: ""
+
+    function chooseTone(eventId, value) {
+        if (value === "file") {
+            root.fileFor = eventId
+            root.fileProblem = ""
+            return
+        }
+        root.fileFor = ""
+        if (value === "off") {
+            root.preferences.soundEventsJson = Ringtones.setEvent(root.preferences.soundEventsJson, eventId, { on: false })
+            return
+        }
+        root.preferences.soundEventsJson = Ringtones.setEvent(root.preferences.soundEventsJson, eventId, { on: true, tone: value })
+        root.preview(value, eventId)
+    }
+
+    function useFile(path) {
+        const problem = Ringtones.fileProblem(path)
+        if (problem !== "" || String(path).trim() === "") {
+            root.fileProblem = problem || "Give the full path of a sound file."
+            return
+        }
+        root.chooseTone(root.fileFor, Ringtones.fileTone(path))
+    }
+
+    PageStage {
+        settings: root.settings
+        mode: "ringtones"
+        on: !root.hasPrefs || root.preferences.soundsEnabled === true
+        label: Ringtones.pack(root.pack).name
+        level: root.hasPrefs ? root.preferences.soundVolume / 100 : 0.7
+    }
+
+    // A problem with playing (no player, a failing one).
+    Rectangle {
+        objectName: "soundProblem"
+        readonly property bool boxedByItself: true
+
+        width: parent.width
+        height: problemText.implicitHeight + 24
+        radius: 14
+        visible: !!root.sounds && root.sounds.problem !== ""
+        color: Qt.rgba(root.colors.error.r, root.colors.error.g, root.colors.error.b, 0.12)
+
+        Text {
+            id: problemText
+            x: 16
+            y: 12
+            width: parent.width - 32
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            text: root.sounds ? root.sounds.problem : ""
+            color: root.colors.error
+            font.family: root.settings.fontFamily
+            font.pixelSize: root.settings.textSize(11)
+        }
+    }
+
+    // =================================
+    // SOUNDS
+    // =================================
+
+    SettingsTabPane {
+        tab: "sounds"
+
+        SettingsToggle {
+            settings: root.settings
+            title: "Sounds"
+            icon: "sound"
+            description: "DynoShell's own sounds for notifications, alarms and system events. Off: nothing plays, alarms included."
+            value: root.hasPrefs && root.preferences.soundsEnabled === true
+            onValueEdited: on => root.preferences.soundsEnabled = on
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            title: "Ringtone volume"
+            icon: "sound"
+            description: "Of these sounds only, on top of the system volume. Alarms start softer and grow to this."
+            enabled: root.hasPrefs && root.preferences.soundsEnabled === true
+            value: root.hasPrefs ? root.preferences.soundVolume : 70
+            minimum: 0
+            maximum: 100
+            unit: "%"
+            stepSize: 5
+            onValueEdited: v => {
+                root.preferences.soundVolume = Math.round(v)
+                previewSettle.restart()
+            }
+        }
+
+        // The volume preview plays once the slider rests.
+        Timer {
+            id: previewSettle
+            interval: 350
+            onTriggered: root.preview("", "notification")
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "Choose a pack"
+            icon: "palette"
+            description: "Six sets made for DynoShell, each with every sound. Pick one to hear it."
+        }
+
+        // The packs as cards; a click picks the pack and plays its notification.
+        Grid {
+            objectName: "soundPacks"
+            readonly property bool boxedByItself: true
+            property string title: "Sound pack"
+
+            width: parent.width
+            columns: 3
+            spacing: 10
+
+            Repeater {
+                model: Ringtones.PACKS
+
+                Rectangle {
+                    id: packCard
+
+                    required property var modelData
+                    readonly property bool chosen: root.pack === modelData.id
+
+                    objectName: "pack-" + modelData.id
+                    width: (parent.width - 20) / 3
+                    height: 74
+                    radius: 14
+                    color: chosen ? Qt.rgba(root.colors.accent.r, root.colors.accent.g, root.colors.accent.b, 0.16)
+                        : packHover.hovered ? root.colors.hover : root.colors.surfaceContainer
+                    border.width: chosen ? 2 : 1
+                    border.color: chosen ? root.colors.accent : root.colors.outlineVariant
+
+                    Column {
+                        x: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 28
+                        spacing: 3
+
+                        Text {
+                            width: parent.width
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            text: packCard.modelData.name
+                            color: root.colors.text
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: root.settings.textSize(13)
+                            font.weight: Font.DemiBold
+                        }
+
+                        Text {
+                            width: parent.width
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            text: packCard.modelData.blurb
+                            color: root.colors.secondaryText
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: root.settings.textSize(10)
+                        }
+                    }
+
+                    HoverHandler { id: packHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler {
+                        onTapped: {
+                            root.preferences.soundPack = packCard.modelData.id
+                            root.preview(Ringtones.packTone(packCard.modelData.id, "notification"), "notification")
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsDropdown {
+            settings: root.settings
+            title: "Hear a sound"
+            icon: "play"
+            description: "Every sound of the chosen pack."
+            placeholder: "Choose a sound"
+            options: Ringtones.SOUNDS.map(s => ({ value: s.id, label: s.name }))
+            value: ""
+            onValueEdited: id => root.preview(Ringtones.packTone(root.pack, id), id)
+        }
+    }
+
+    // =================================
+    // EVENTS
+    // =================================
+
+    SettingsTabPane {
+        tab: "events"
+
+        SettingsSection {
+            settings: root.settings
+            heading: "Alarms, timers and reminders"
+            icon: "clock"
+            description: "These ring through Do Not Disturb, quiet hours and full screen."
+        }
+
+        Repeater {
+            model: Ringtones.EVENTS.filter(e => e.group === "alerts")
+            EventTone {}
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "Notifications"
+            icon: "notifications"
+        }
+
+        Repeater {
+            model: Ringtones.EVENTS.filter(e => e.group === "notifications")
+            EventTone {}
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "System"
+            icon: "system"
+        }
+
+        Repeater {
+            model: Ringtones.EVENTS.filter(e => e.group === "system")
+            EventTone {}
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            title: "Taps in the interface"
+            icon: "mouse"
+            description: "A soft tap when a popup opens or closes. Off by default."
+            value: root.hasPrefs && root.preferences.soundUiClicks === true
+            onValueEdited: on => {
+                root.preferences.soundUiClicks = on
+                if (on)
+                    root.preview("", "ui-click")
+            }
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "A file of your own"
+            icon: "file"
+            description: root.fileFor !== ""
+                ? "For \"" + Ringtones.event(root.fileFor).label + "\": type the full path of an OGG, Opus, WAV, FLAC or MP3 file and press Enter."
+                : "Choose \"A file of your own\" in an event's list above, then type the file's path here."
+        }
+
+        SettingsTextField {
+            objectName: "ownSoundFile"
+            settings: root.settings
+            enabled: root.fileFor !== ""
+            title: "Your sound file"
+            icon: "file"
+            placeholder: "/home/you/Music/tone.ogg"
+            maximumLength: 1000
+            draft: true
+            value: ""
+            problem: root.fileProblem
+            onAccepted: root.useFile(typedText)
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "Tones for apps"
+            icon: "apps"
+            description: "An app with its own notification tone, for example a chat app. The name is as it shows on its notifications."
+        }
+
+        Repeater {
+            model: Ringtones.appTones(root.hasPrefs ? root.preferences.soundAppTonesJson : "{}")
+
+            SettingsListRow {
+                required property var modelData
+
+                settings: root.settings
+                title: modelData.app
+                subtitle: Ringtones.toneLabel(modelData.tone)
+                actions: [{ id: "play", label: "Play" }, { id: "remove", label: "Remove", danger: true }]
+                onActionTriggered: id => {
+                    if (id === "play")
+                        root.preview(modelData.tone, "notification")
+                    else
+                        root.preferences.soundAppTonesJson = Ringtones.setAppTone(root.preferences.soundAppTonesJson, modelData.app, "")
+                }
+            }
+        }
+
+        SettingsTextField {
+            id: appName
+            objectName: "newAppTone"
+            settings: root.settings
+            title: "App name"
+            icon: "apps"
+            description: "Type the app's name, then pick its tone below."
+            placeholder: "Telegram"
+            maximumLength: 120
+            draft: true
+            value: ""
+        }
+
+        SettingsDropdown {
+            settings: root.settings
+            title: "App tone"
+            icon: "sound"
+            enabled: appName.typedText.trim() !== ""
+            placeholder: "Choose a tone"
+            options: root.toneOptions("notification", false, "").filter(o => o.value !== "" && o.value !== "file")
+            value: ""
+            onValueEdited: v => {
+                root.preferences.soundAppTonesJson = Ringtones.setAppTone(root.preferences.soundAppTonesJson, appName.typedText, v)
+                root.preview(v, "notification")
+                appName.clear()
+            }
+        }
+    }
+
+    // =================================
+    // ALARMS
+    // =================================
+
+    SettingsTabPane {
+        tab: "alarms"
+
+        Note {
+            visible: !root.alarms || root.alarms.alarms.length === 0
+            text: "No alarms yet. Add one below. Alarms ring on the Island with Snooze and Stop, also on the lock screen."
+        }
+
+        Repeater {
+            model: root.alarms ? root.alarms.alarms : []
+
+            SettingsListRow {
+                id: alarmRow
+
+                required property var modelData
+
+                objectName: "alarm-" + modelData.id
+                settings: root.settings
+                title: modelData.time + (modelData.label !== "" ? "  " + modelData.label : "")
+                subtitle: Alarms.daysLabel(modelData.days)
+                    + (modelData.on ? " · rings " + Alarms.untilLabel(Alarms.nextFire(modelData, Date.now()) - Date.now()) : " · off")
+                    + (modelData.tone !== "" ? " · " + Ringtones.toneLabel(modelData.tone) : "")
+                actions: [{ id: "toggle", label: modelData.on ? "Turn off" : "Turn on", prominent: !modelData.on },
+                          { id: "remove", label: "Remove", danger: true }]
+                onActionTriggered: id => {
+                    if (id === "toggle")
+                        root.alarms.setOn(modelData.id, !modelData.on)
+                    else
+                        root.alarms.remove(modelData.id)
+                }
+            }
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "New alarm"
+            icon: "clock"
+        }
+
+        SettingsTextField {
+            id: alarmTime
+            objectName: "alarmTime"
+            settings: root.settings
+            title: "Alarm time"
+            icon: "clock"
+            description: "24-hour time, for example 07:00."
+            placeholder: "07:00"
+            maximumLength: 5
+            draft: true
+            value: ""
+        }
+
+        // The days, Monday first; none picked: once.
+        Row {
+            id: dayPicker
+
+            objectName: "alarmDays"
+            readonly property bool boxedByItself: true
+            property string title: "Days"
+            property var days: []
+
+            spacing: 6
+
+            Repeater {
+                model: [1, 2, 3, 4, 5, 6, 0]
+
+                Rectangle {
+                    id: dayChip
+
+                    required property int modelData
+                    readonly property bool chosen: dayPicker.days.indexOf(modelData) >= 0
+
+                    width: 46
+                    height: 32
+                    radius: 16
+                    color: chosen ? root.colors.accent : dayHover.hovered ? root.colors.hover : root.colors.surfaceContainer
+                    border.width: chosen ? 0 : 1
+                    border.color: root.colors.outlineVariant
+
+                    Text {
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: Alarms.DAY_SHORT[dayChip.modelData]
+                        color: dayChip.chosen ? root.colors.textOnAccent : root.colors.text
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: root.settings.textSize(12)
+                        font.weight: Font.Medium
+                    }
+
+                    HoverHandler { id: dayHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler {
+                        onTapped: dayPicker.days = dayChip.chosen
+                            ? dayPicker.days.filter(d => d !== dayChip.modelData)
+                            : dayPicker.days.concat([dayChip.modelData])
+                    }
+                }
+            }
+        }
+
+        Note { text: "Days: " + Alarms.daysLabel(dayPicker.days) + "." }
+
+        SettingsTextField {
+            id: alarmLabel
+            settings: root.settings
+            title: "Alarm label"
+            icon: "text"
+            placeholder: "Wake up"
+            maximumLength: 60
+            draft: true
+            value: ""
+        }
+
+        SettingsDropdown {
+            id: alarmTone
+            settings: root.settings
+            title: "Alarm tone"
+            icon: "sound"
+            options: root.toneOptions("alarm", false, "").filter(o => o.value !== "file")
+            value: chosenTone
+            property string chosenTone: ""
+            onValueEdited: v => {
+                chosenTone = v
+                root.preview(v, "alarm")
+            }
+        }
+
+        property string alarmProblem: ""
+
+        Row {
+            spacing: 10
+
+            SettingsButton {
+                objectName: "addAlarm"
+                settings: root.settings
+                label: "Add alarm"
+                icon: "clock"
+                prominent: true
+                enabled: !!root.alarms
+                onClicked: {
+                    const problem = root.alarms.save({ time: alarmTime.typedText, days: dayPicker.days, label: alarmLabel.typedText, tone: alarmTone.chosenTone })
+                    parent.parent.alarmProblem = problem
+                    if (problem === "") {
+                        alarmTime.clear()
+                        alarmLabel.clear()
+                        dayPicker.days = []
+                    }
+                }
+            }
+        }
+
+        Note {
+            visible: parent.alarmProblem !== ""
+            text: parent.alarmProblem
+            color: root.colors.error
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "When an alarm rings"
+            icon: "sound"
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            title: "Grow louder over"
+            icon: "sound"
+            description: "It starts at a fifth of the volume. 0: full volume at once."
+            value: root.hasPrefs ? root.preferences.alarmRiseSeconds : 30
+            minimum: 0
+            maximum: 120
+            stepSize: 5
+            unit: " s"
+            onValueEdited: v => root.preferences.alarmRiseSeconds = Math.round(v)
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            title: "Snooze for"
+            icon: "moon"
+            value: root.hasPrefs ? root.preferences.alarmSnoozeMinutes : 9
+            minimum: 1
+            maximum: 60
+            unit: " min"
+            onValueEdited: v => root.preferences.alarmSnoozeMinutes = Math.round(v)
+        }
+
+        SettingsSlider {
+            settings: root.settings
+            title: "Stop ringing after"
+            icon: "timer"
+            description: "Also for timers and when nobody answers."
+            value: root.hasPrefs ? root.preferences.alarmRingMinutes : 10
+            minimum: 1
+            maximum: 60
+            unit: " min"
+            onValueEdited: v => root.preferences.alarmRingMinutes = Math.round(v)
+        }
+    }
+
+    // =================================
+    // QUIET
+    // =================================
+
+    SettingsTabPane {
+        tab: "quiet"
+
+        Note { text: "Alarms, timers and reminders always ring." }
+
+        SettingsToggle {
+            settings: root.settings
+            title: "Quiet in Do Not Disturb"
+            icon: "dnd"
+            description: "While Do Not Disturb is on, other sounds stay quiet."
+            value: !root.hasPrefs || root.preferences.soundDndMutes !== false
+            onValueEdited: on => root.preferences.soundDndMutes = on
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            title: "Quiet while an app is full screen"
+            icon: "display"
+            description: "Games and films stay undisturbed."
+            value: !root.hasPrefs || root.preferences.soundQuietFullscreen !== false
+            onValueEdited: on => root.preferences.soundQuietFullscreen = on
+        }
+
+        SettingsToggle {
+            settings: root.settings
+            title: "Quiet hours"
+            icon: "moon"
+            description: "Every day between the two times below."
+            value: root.hasPrefs && root.preferences.soundQuietHours === true
+            onValueEdited: on => root.preferences.soundQuietHours = on
+        }
+
+        property string fromProblem: ""
+        property string toProblem: ""
+
+        SettingsTextField {
+            settings: root.settings
+            enabled: root.hasPrefs && root.preferences.soundQuietHours === true
+            title: "Quiet from"
+            icon: "clock"
+            description: "24-hour time, e.g. 22:00."
+            placeholder: "22:00"
+            maximumLength: 5
+            value: root.hasPrefs ? root.preferences.soundQuietFrom : "22:00"
+            problem: parent.fromProblem
+            onValueEdited: v => {
+                const t = Alarms.cleanTime(v)
+                parent.fromProblem = t === "" ? "Write the time as HH:MM, for example 22:00." : ""
+                if (t !== "") root.preferences.soundQuietFrom = t
+            }
+        }
+
+        SettingsTextField {
+            settings: root.settings
+            enabled: root.hasPrefs && root.preferences.soundQuietHours === true
+            title: "Quiet until"
+            icon: "clock"
+            description: "If this is earlier than From, the quiet crosses midnight."
+            placeholder: "07:00"
+            maximumLength: 5
+            value: root.hasPrefs ? root.preferences.soundQuietTo : "07:00"
+            problem: parent.toProblem
+            onValueEdited: v => {
+                const t = Alarms.cleanTime(v)
+                parent.toProblem = t === "" ? "Write the time as HH:MM, for example 07:00." : ""
+                if (t !== "") root.preferences.soundQuietTo = t
+            }
+        }
+    }
+}

@@ -22,6 +22,8 @@ import "../animations/Spring.js" as Spring
 //   motion         a card travelling at the animation speed (or fading)
 //   shadows        a card lifting off the page with its shadow
 //   updates        the installed version making way for the new one
+//   ringtones      the Island ringing: rings spread from it in the pack's
+//                  colours (quiet and grey when sounds are off)
 Rectangle {
     id: root
 
@@ -788,6 +790,84 @@ Rectangle {
                 width: root.width - 28
                 horizontalAlignment: Text.AlignHCenter
                 text: root.label
+            }
+        }
+    }
+
+    // ---- ringtones -------------------------------------------------------------
+
+    // Built only while this mode is shown.
+    Loader {
+        active: root.mode === "ringtones"
+        anchors.fill: parent
+
+        sourceComponent: Item {
+            id: ringScene
+
+            readonly property real cx: width / 2
+            readonly property real cy: 62
+
+            // Three rings leave the Island one after another and fade as they grow.
+            Repeater {
+                model: 3
+
+                delegate: Rectangle {
+                    id: ring
+
+                    required property int index
+                    readonly property real p: root.part(ring.index * 0.18, 0.55 + ring.index * 0.18)
+
+                    visible: root.on
+                    width: 150 + 110 * ring.p
+                    height: 32 + 70 * ring.p
+                    radius: height / 2
+                    x: ringScene.cx - width / 2
+                    y: ringScene.cy - height / 2
+                    color: "transparent"
+                    border.width: 2.5
+                    border.color: root.hues[(ring.index + 1) % root.hues.length]
+                    // At rest the rings stay as a faint halo.
+                    opacity: root.playing ? (1 - ring.p) * 0.9 : 0.22 - ring.index * 0.06
+                }
+            }
+
+            Island {
+                width: 150
+                height: 32
+                radius: 16
+                x: ringScene.cx - width / 2
+                y: ringScene.cy - height / 2
+                // A small shake while it rings.
+                rotation: root.on && root.playing ? 3 * Math.sin(root.ease * Math.PI * 6) * (1 - root.ease) : 0
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 8
+                        height: 8
+                        radius: 4
+                        gradient: root.on ? heroFill : null
+                        color: root.on ? "transparent" : "#8a8a8a"
+                    }
+
+                    Text {
+                        textFormat: Text.PlainText
+                        text: root.on ? root.label : "Sounds off"
+                        color: "white"
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: root.settings.textSize(11)
+                        font.weight: root.settings.mediumFontWeight
+                    }
+                }
+            }
+
+            Caption {
+                x: 14
+                y: root.height - 22
+                text: root.on ? Math.round(root.level * 100) + "% volume" : "Nothing plays"
             }
         }
     }
