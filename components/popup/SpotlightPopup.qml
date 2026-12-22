@@ -77,7 +77,9 @@ FocusScope {
                 root.filteredApplications.length
             )
 
-        resultsList.positionViewAtIndex(root.selectedIndex, ListView.Contain)
+        // Clear of the edge fades (R57), not parked under one.
+        const rowStart = root.selectedIndex * (root.settings.spotlightPopupResultHeight + resultsList.spacing)
+        resultsEdgeMask.reveal(rowStart, rowStart + root.settings.spotlightPopupResultHeight)
     }
 
     readonly property var categories: [
@@ -818,6 +820,11 @@ FocusScope {
 
                 interactive: contentWidth > width
 
+                // Dissolves at the side with more chips (R57); it replaced a
+                // painted strip that only matched one background colour.
+                layer.enabled: categoryEdgeMask.active
+                layer.effect: categoryEdgeMask.effect
+
                 model: root.categories
 
                     delegate: Rectangle {
@@ -868,30 +875,6 @@ FocusScope {
                         }
                     }
 
-                // Soft edge that shows more chips are hidden to the right.
-                Rectangle {
-                    id: categoryFade
-                    parent: categoryGrid
-                    anchors.right: parent.right
-                    width: 32
-                    height: parent.height
-                    visible: !categoryGrid.atXEnd
-                    property color edgeColour:
-                        root.settings.popupColors.common.surfaceContainer
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop {
-                            position: 0
-                            color: Qt.rgba(categoryFade.edgeColour.r,
-                                           categoryFade.edgeColour.g,
-                                           categoryFade.edgeColour.b, 0)
-                        }
-                        GradientStop {
-                            position: 1
-                            color: categoryFade.edgeColour
-                        }
-                    }
-                }
             }
 
             // =================================
@@ -1070,6 +1053,10 @@ FocusScope {
                 clip: true
 
                 spacing: 4
+
+                // Dissolves at the edges with more results (R57).
+                layer.enabled: resultsEdgeMask.active
+                layer.effect: resultsEdgeMask.effect
 
                 model: applicationModel
 
@@ -1308,5 +1295,26 @@ FocusScope {
                 }
             }
         }
+    }
+
+    // Edge fades (R57): only the side with more content, growing as it
+    // scrolls; nothing while everything fits.
+    ScrollEdgeMask {
+        id: resultsEdgeMask
+
+        view: resultsList
+
+        fadeSize: root.settings.inputPopupEdgeFadeSize
+        strength: root.settings.inputPopupEdgeFadeStrength
+    }
+
+    ScrollEdgeMask {
+        id: categoryEdgeMask
+
+        view: categoryGrid
+        horizontal: true
+
+        fadeSize: 28
+        strength: root.settings.inputPopupEdgeFadeStrength
     }
 }
