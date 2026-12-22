@@ -636,7 +636,8 @@ QtObject {
     property int notificationsPopupOuterInset: 16
     property int notificationsPopupRadius: 36
     property int notificationsPopupPadding: 16
-    property int notificationsPopupHeaderHeight: 36
+    // The coloured header card (R56).
+    property int notificationsPopupHeaderHeight: 58
     property int notificationsPopupSectionSpacing: 10
 
     // The list scrolls past this height.
