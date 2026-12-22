@@ -218,8 +218,7 @@ QtObject {
         if (root.refuseWhileBlocked())
             return
 
-        root.preferences.profilesJson =
-            ConfigStore.deleteProfile(root.preferences.profilesJson, name)
+        root.preferences.profilesJson = ConfigStore.deleteProfile(root.preferences.profilesJson, name)
 
         root.report("Profile \"" + name + "\" deleted.", false)
     }

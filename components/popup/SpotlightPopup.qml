@@ -51,15 +51,13 @@ FocusScope {
     onSelectedCategoryChanged: root.selectedIndex = -1
 
     onFilteredApplicationsChanged:
-        root.selectedIndex =
-            SpotlightSelection.clamp(root.selectedIndex, root.filteredApplications.length)
+        root.selectedIndex = SpotlightSelection.clamp(root.selectedIndex, root.filteredApplications.length)
 
     function moveSelection(key) {
         if (root.commandMode || root.filteredApplications.length === 0)
             return
 
-        root.selectedIndex =
-            SpotlightSelection.move(root.selectedIndex, key, root.filteredApplications.length)
+        root.selectedIndex = SpotlightSelection.move(root.selectedIndex, key, root.filteredApplications.length)
 
         // Clear of the edge fades (R57), not parked under one.
         const rowStart = root.selectedIndex * (root.settings.spotlightPopupResultHeight + resultsList.spacing)
@@ -131,8 +129,7 @@ FocusScope {
             "Utilities": ["Utility", "Accessories", "FileManager"]
         }
 
-        const accepted =
-            categoryMap[root.selectedCategory] || []
+        const accepted = categoryMap[root.selectedCategory] || []
 
         return accepted.some(category =>
             categories.includes(category)
@@ -146,8 +143,7 @@ FocusScope {
 
     function fuzzyFieldScore(value, query) {
 
-        const text =
-            root.normalizeSearchText(value)
+        const text = root.normalizeSearchText(value)
 
         if (!text)
             return Infinity
@@ -163,8 +159,7 @@ FocusScope {
         }
 
         // 3. Substring match.
-        const substringIndex =
-            text.indexOf(query)
+        const substringIndex = text.indexOf(query)
 
         if (substringIndex >= 0) {
             return 20
@@ -200,9 +195,7 @@ FocusScope {
                 break
             }
 
-            wordScore +=
-                foundIndex * 5
-                + (words[foundIndex].length - term.length) * 0.1
+            wordScore += foundIndex * 5 + (words[foundIndex].length - term.length) * 0.1
 
             wordIndex = foundIndex + 1
         }
@@ -211,19 +204,16 @@ FocusScope {
             return wordScore
 
         // 5. Fuzzy subsequence match.
-        const candidate =
-            text.replace(/\s/g, "")
+        const candidate = text.replace(/\s/g, "")
 
-        const fuzzyQuery =
-            query.replace(/\s/g, "")
+        const fuzzyQuery = query.replace(/\s/g, "")
 
         let cursor = 0
         let gaps = 0
 
         for (const character of fuzzyQuery) {
 
-            const position =
-                candidate.indexOf(character, cursor)
+            const position = candidate.indexOf(character, cursor)
 
             if (position < 0)
                 return Infinity
@@ -244,10 +234,7 @@ FocusScope {
 
     function applicationSearchScore(entry, query) {
 
-        const keywordText =
-            Array.isArray(entry.keywords)
-            ? entry.keywords.join(" ")
-            : String(entry.keywords || "")
+        const keywordText = Array.isArray(entry.keywords) ? entry.keywords.join(" ") : String(entry.keywords || "")
 
         const scores = [
 
@@ -309,8 +296,7 @@ FocusScope {
                 continue
             }
 
-            const score =
-                root.applicationSearchScore(entry, search)
+            const score = root.applicationSearchScore(entry, search)
 
             if (Number.isFinite(score)) {
 
@@ -324,8 +310,7 @@ FocusScope {
         // Best result first.
         rankedResults.sort((a, b) => {
 
-            const scoreDifference =
-                a.score - b.score
+            const scoreDifference = a.score - b.score
 
             if (scoreDifference !== 0)
                 return scoreDifference
@@ -394,8 +379,7 @@ FocusScope {
 
         const entries = root.filteredApplications
 
-        const index =
-            SpotlightSelection.target(root.selectedIndex, entries.length)
+        const index = SpotlightSelection.target(root.selectedIndex, entries.length)
 
         if (index >= 0)
             root.launchApplication(entries[index])
@@ -428,8 +412,7 @@ FocusScope {
             // Transfer actual text input focus.
             searchField.forceActiveFocus()
 
-            searchField.cursorPosition =
-                searchField.text.length
+            searchField.cursorPosition = searchField.text.length
         })
     }
 

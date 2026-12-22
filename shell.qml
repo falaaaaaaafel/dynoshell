@@ -257,10 +257,7 @@ PanelWindow {
             if (!island.moduleOpen)
                 island.openModules()
 
-            panel.activePopup =
-                panel.activePopup === id
-                ? ""
-                : id
+            panel.activePopup = panel.activePopup === id ? "" : id
         }
 
         function close(): void {
@@ -328,8 +325,7 @@ PanelWindow {
         }
 
         function darkmode(): void {
-            userPreferences.appearanceMode =
-                userPreferences.appearanceMode === "light" ? "dark" : "light"
+            userPreferences.appearanceMode = userPreferences.appearanceMode === "light" ? "dark" : "light"
         }
     }
 
@@ -889,10 +885,7 @@ PanelWindow {
 
             // System Information module button
             // and Idle logo both open Dashboard.
-            const targetId =
-                requestedId === "system-info"
-                ? "dashboard"
-                : requestedId
+            const targetId = requestedId === "system-info" ? "dashboard" : requestedId
 
             if (targetId === "settings") {
 
@@ -916,10 +909,7 @@ PanelWindow {
                 if (!island.moduleOpen)
                     island.openModules()
 
-                panel.activePopup =
-                    panel.activePopup === targetId
-                    ? ""
-                    : targetId
+                panel.activePopup = panel.activePopup === targetId ? "" : targetId
 
                 return
             }
@@ -942,10 +932,7 @@ PanelWindow {
                 if (!island.moduleOpen && panel.activePopup !== targetId)
                     island.openModules()
 
-                panel.activePopup =
-                    panel.activePopup === targetId
-                    ? ""
-                    : targetId
+                panel.activePopup = panel.activePopup === targetId ? "" : targetId
 
                 return
             }

@@ -152,8 +152,7 @@ Item {
         island.clearSettledPopupClosingStates()
 
         if (island.contentMode === "transition") {
-            island.contentMode =
-                island.moduleOpen ? "module" : "idle"
+            island.contentMode = island.moduleOpen ? "module" : "idle"
         }
 
         if (
@@ -196,24 +195,18 @@ Item {
 
     function startSurfaceMorph() {
 
-        const nextWidth =
-            island.targetSurfaceWidth
+        const nextWidth = island.targetSurfaceWidth
 
-        const nextHeight =
-            island.targetSurfaceHeight
+        const nextHeight = island.targetSurfaceHeight
 
-        const nextRadius =
-            island.targetSurfaceRadius
+        const nextRadius = island.targetSurfaceRadius
 
         // Capture actual rendered geometry first.
-        const currentWidth =
-            surfaceItem.width
+        const currentWidth = surfaceItem.width
 
-        const currentHeight =
-            surfaceItem.height
+        const currentHeight = surfaceItem.height
 
-        const currentRadius =
-            surfaceItem.radius
+        const currentRadius = surfaceItem.radius
 
         // Limit overshoot only when returning to compact.
         morphReturningToCompact =

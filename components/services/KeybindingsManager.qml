@@ -502,8 +502,7 @@ QtObject {
         // Whatever was still queued is replaced by the full set.
         root.queue = []
 
-        const commands =
-            Keybindings.resyncCommands(root.touched, root.bindings, root.ipcPrefix)
+        const commands = Keybindings.resyncCommands(root.touched, root.bindings, root.ipcPrefix)
 
         if (commands.length === 0 && root.current === null) {
             // Nothing to send, so nothing can fail: the state is known.
@@ -540,8 +539,7 @@ QtObject {
                 root.submapEventsExpected--
 
                 if (root.submapEventsExpected === 0)
-                    root.captureEntered =
-                        root.captureId !== "" && submap === Keybindings.CAPTURE_SUBMAP
+                    root.captureEntered = root.captureId !== "" && submap === Keybindings.CAPTURE_SUBMAP
 
                 return
             }

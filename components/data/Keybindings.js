@@ -258,9 +258,7 @@ function applySuggested(text, foreign) {
         if (!a.suggested)
             return
 
-        var foreignClash =
-            current[a.id] !== a.suggested
-            && Object.prototype.hasOwnProperty.call(taken, a.suggested)
+        var foreignClash = current[a.id] !== a.suggested && Object.prototype.hasOwnProperty.call(taken, a.suggested)
 
         if (foreignClash || conflictWith(result, a.id, a.suggested) !== "") {
             skipped.push(a.label)

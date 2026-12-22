@@ -148,10 +148,7 @@ function evaluate(inputText) {
 
             const right = term()
 
-            value =
-                operator === "+"
-                ? value + right
-                : value - right
+            value = operator === "+" ? value + right : value - right
         }
 
         return value

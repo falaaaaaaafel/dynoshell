@@ -180,8 +180,7 @@ QtObject {
             return "Fully charged"
         }
 
-        const charging =
-            battery.state === UPowerDeviceState.Charging
+        const charging = battery.state === UPowerDeviceState.Charging
 
         const seconds = Number(charging ? battery.timeToFull : battery.timeToEmpty)
 

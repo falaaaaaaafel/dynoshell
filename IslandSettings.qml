@@ -415,9 +415,7 @@ QtObject {
         childWidth,
         childHeight
     ) {
-        const totalInset =
-            Math.max(0, contentInset)
-            + Math.max(0, depth) * popupNestedInset
+        const totalInset = Math.max(0, contentInset) + Math.max(0, depth) * popupNestedInset
 
         // Cards (depth 0) keep at least 14 px, deeper rows at least 10 px,
         // and never more than half their smaller side.

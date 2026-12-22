@@ -52,8 +52,7 @@ Item {
 
         const ratio = Math.max(0, Math.min(1, position / sliderTrack.width))
 
-        const rawValue =
-            minimum + (maximum - minimum) * ratio
+        const rawValue = minimum + (maximum - minimum) * ratio
 
         const steps = Math.round((rawValue - minimum) / Math.max(stepSize, 0.0001))
 

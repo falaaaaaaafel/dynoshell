@@ -96,8 +96,7 @@ QtObject {
         if (!root.configHome || makoConfigWrite.running || root.makoConfigState === "ok")
             return false
 
-        makoConfigWrite.command =
-            MakoConfig.installCommand(root.makoConfigPath, root.makoConfigMissing)
+        makoConfigWrite.command = MakoConfig.installCommand(root.makoConfigPath, root.makoConfigMissing)
         makoConfigWrite.running = true
 
         return true
@@ -250,8 +249,7 @@ QtObject {
             root.closeBanner()
         }
 
-        root.dismissQueue =
-            root.dismissQueue.concat([id])
+        root.dismissQueue = root.dismissQueue.concat([id])
 
         root.startDismissQueue()
     }
@@ -266,8 +264,7 @@ QtObject {
 
         const id = Number(root.dismissQueue[0])
 
-        root.dismissQueue =
-            root.dismissQueue.slice(1)
+        root.dismissQueue = root.dismissQueue.slice(1)
 
         dismissProcess.notificationId = id
         dismissProcess.running = true

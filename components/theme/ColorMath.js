@@ -15,10 +15,7 @@ function parseHex(value) {
         hex = hex.substring(1)
 
     if (hex.length === 3) {
-        hex =
-            hex.charAt(0) + hex.charAt(0) +
-            hex.charAt(1) + hex.charAt(1) +
-            hex.charAt(2) + hex.charAt(2)
+        hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2)
     }
 
     if (!/^[0-9a-fA-F]{6}$/.test(hex))
