@@ -314,7 +314,8 @@ def notification_problems(steps: list[dict], scenario: str) -> list[str]:
     tol = 1.0
     want = {
         "banner": "banner", "banner-actions": "banner", "banner-again": "banner",
-        "banner-alert": "banner", "banner-quiet": "banner",
+        "banner-alert": "banner", "banner-quiet": "banner", "banner-multiline": "banner",
+        "banner-multiline-off": "pill",
         "idle": "pill", "banner-off": "pill", "done": "pill",
         "open-centre": "centre", "more-notifications": "centre", "banner-while-open": "centre",
         "banner-click": "centre",
@@ -325,6 +326,9 @@ def notification_problems(steps: list[dict], scenario: str) -> list[str]:
         if kind == "banner":
             if not n["bannerShown"] or n["bannerOpacity"] < 0.99:
                 found.append(f"step '{label}': banner shown={n['bannerShown']} at opacity {n['bannerOpacity']}")
+            # R67: a sender's line breaks never push the banner text past one line each.
+            if n.get("bannerMaxLines", 0) > 1:
+                found.append(f"step '{label}': banner text drawn on {n['bannerMaxLines']} lines (one each)")
             if abs(surf["w"] - n["bannerW"]) > tol or abs(surf["h"] - n["bannerH"]) > tol:
                 found.append(f"step '{label}': surface {surf['w']}x{surf['h']}, expected the banner {n['bannerW']}x{n['bannerH']}")
             radius = min(n["bannerRadius"], n["bannerH"] / 2)
