@@ -278,6 +278,30 @@ app, rich Settings pages, workspaces and privacy dots, the wallpaper and the loc
 
 ### Fixed
 
+- **The volume HUD popped up at every login (R57).** After a cold boot or a
+  reboot, PipeWire answered later than the shell's 3-second start window, and
+  its first reading (0 % to your real volume) counted as a change. Readings
+  are now compared once per event-loop turn, and the sound output carries a
+  device generation: a reading within 1.5 s of the volume coming online or of
+  the output switching (headphones, Bluetooth, a new default) is a new
+  baseline, not a change. The HUD still shows for volume keys, sliders, mute
+  and brightness keys. Tested on the real managers with a fake PipeWire
+  (`tests/harness/idle_hud_test.py`).
+- **The HUD's look (R57).** A 1-3 % level drew a squashed sliver (now a round
+  dot), "Muted" could crowd the bar, and the digits wobbled while changing
+  (now same-width digits).
+- **Dialogs dimmed a square box (R57).** The dim behind the Shut down,
+  Restart, Log out, Wi-Fi password, Forget network and screen recording
+  questions covered only the popup's clipped area, short of the island's
+  rounded edges. It now covers the whole island with its own corners.
+- **Hover trails in menus (R57).** Sweeping down the tray menu or the
+  keyboard layout list left two or three half-lit rows behind the pointer;
+  the highlight now follows the pointer at once. Tabs and icon buttons fade
+  from a clear copy of their hover colour instead of transparent black, which
+  dipped darker on the way.
+- **A click outside right after a popup opened could re-open the grab
+  (R57).** The keyboard turning exclusive while no grab was up made the next
+  real click outside, within a second, count as Hyprland's own clear.
 - **The Calendar's + button closed the Calendar (R56).** Opening the reminder
   form gives it the keyboard, and Hyprland ends DynoShell's input grab when a
   panel takes the keyboard. DynoShell read that as a click outside and closed
