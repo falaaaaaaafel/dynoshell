@@ -3178,6 +3178,34 @@ PREFS_PROPS
             prefs.alarmsJson = "[]"
             return { ok: !!ok, detail: JSON.stringify(alarms.alarms) + " " + (row ? row.subtitle : "-") } } },
 
+        // ---- R65 About: the developer, the badges, what's new ---------------
+        { name: "R65: About names the developer, shows seven badges and what is new", run: () => {
+            win.openPage("about")
+            win.showTab("dynoshell")
+            const dev = stage.collect(win.pageItem, o => o.objectName === "about-developer")[0]
+            const badges = stage.collect(win.pageItem, o => String(o.objectName).indexOf("badge-") === 0 && o.visible)
+            const version = badges.filter(o => o.objectName === "badge-version")[0]
+            const news = stage.collect(win.pageItem, o => o.title !== undefined && o.subtitle !== undefined
+                && ["Ringtones", "Alarms", "Timer and stopwatch"].indexOf(o.title) >= 0)
+            const ok = dev && dev.title === "falaaaaaaafel" && dev.subtitle.indexOf("github.com/falaaaaaaafel") >= 0
+                && dev.subtitle.indexOf("@") < 0 && badges.length === 7 && version
+                && version.modelData.value === (win.appVersion !== "" ? win.appVersion : "unknown") && news.length === 3
+            return { ok: !!ok, detail: (dev ? dev.title + " | " + dev.subtitle : "no row") + " badges " + badges.length + " news " + news.length } } },
+        { name: "R65: About's buttons open only the project's own GitHub pages", run: () => {
+            const page = win.pageItem
+            const opened = []
+            page.openLink = function (url) { opened.push(url) }
+            const ids = ["about-developer", "about-project", "about-releases"]
+            for (const id of ids) {
+                const row = stage.collect(page, o => o.objectName === id)[0]
+                if (row) row.actionTriggered("open")
+            }
+            page.visit("https://example.com/elsewhere")
+            page.visit("file:///etc/passwd")
+            const want = ["https://github.com/falaaaaaaafel", "https://github.com/falaaaaaaafel/dynoshell",
+                          "https://github.com/falaaaaaaafel/dynoshell/releases"]
+            return { ok: opened.join(" ") === want.join(" "), detail: opened.join(" ") } } },
+
         // ---- R54 Updates ------------------------------------------------------
         { name: "R54: Updates shows the ready version, what is new and its picture", run: () => {
             win.openPage("about")

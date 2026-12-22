@@ -480,7 +480,9 @@ var ENTRIES = [
     { page: "updates", title: "Update channel", keywords: "stable release main branch nightly" },
     { page: "updates", title: "Check once a day", keywords: "automatic update check daily metered" },
     { page: "updates", title: "Go back", keywords: "rollback downgrade earlier previous version undo update" },
-    { page: "about", tab: "dynoshell", title: "About DynoShell", keywords: "version license info", top: true }
+    { page: "about", tab: "dynoshell", title: "About DynoShell", keywords: "version license info", top: true },
+    { page: "about", tab: "dynoshell", title: "DynoShell on GitHub", keywords: "developer author made by credits github source code project badges" },
+    { page: "about", tab: "dynoshell", title: "All releases", keywords: "release notes changelog whats new what's new versions" }
 ]
 
 // ---------------------------------------------------------------------------
