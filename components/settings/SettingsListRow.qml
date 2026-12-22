@@ -95,18 +95,11 @@ Item {
                 font.weight: Font.Medium
             }
 
-            Text {
-                width: parent.width
+            SettingsHint {
+                settings: root.settings
+                size: 10
                 visible: root.subtitle !== ""
-
-                textFormat: Text.PlainText
                 text: root.subtitle
-                wrapMode: Text.WordWrap
-
-                color: root.settings.popupColors.common.secondaryText
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(10)
-                font.weight: root.settings.normalFontWeight
             }
         }
 

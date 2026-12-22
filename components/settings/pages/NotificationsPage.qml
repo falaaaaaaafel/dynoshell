@@ -119,18 +119,11 @@ Column {
                 onClicked: root.notificationManager.installMakoConfig()
             }
 
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                wrapMode: Text.WordWrap
-
+            SettingsHint {
+                settings: root.settings
+                size: 10
                 visible: text !== ""
                 text: root.notificationManager ? root.notificationManager.makoConfigMessage : ""
-
-                color: root.settings.popupColors.common.secondaryText
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(10)
-                font.weight: root.settings.normalFontWeight
             }
         }
     }
@@ -223,19 +216,10 @@ Column {
             text: "A muted app raises no banner. Its notifications are still kept in the list."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.notificationManager !== null && root.knownApps.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "No apps have sent a notification yet. They appear here after the first one."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Repeater {

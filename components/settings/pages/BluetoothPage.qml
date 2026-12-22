@@ -161,21 +161,12 @@ Column {
         icon: "bluetooth"
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: !root.hasService || !root.adapterPresent
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.hasService
             ? "No Bluetooth adapter was found. Bluetooth also needs the bluetooth service (BlueZ) to be running."
             : "Bluetooth is not available in this window."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 
     SettingsToggle {
@@ -287,19 +278,10 @@ Column {
             description: "Pairing works for devices that need no PIN code."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.radioOn && !root.scanning && root.nearbyKeys.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "No new devices found. Put the device in pairing mode and press Scan for devices."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Column {
@@ -320,36 +302,19 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.adapterPresent && !root.radioOn
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Bluetooth is off. Turn it on to see devices."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
+            size: 10
             visible: root.radioOn && root.hiddenUnnamed > 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hiddenUnnamed === 1
                 ? "1 nearby device without a name is hidden."
                 : root.hiddenUnnamed + " nearby devices without a name are hidden."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsSection {
@@ -449,19 +414,10 @@ Column {
             onValueEdited: next => root.connectivityManager.setBluetoothPairable(next)
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.adapterPresent && !root.radioOn
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Turn Bluetooth on to change how this computer is seen."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
     }
 }

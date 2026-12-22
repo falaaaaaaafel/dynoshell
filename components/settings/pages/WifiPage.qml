@@ -222,21 +222,12 @@ Column {
             icon: "wifi"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasService || !root.adapterPresent
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasService
                 ? "No Wi-Fi adapter was found. This is normal on a desktop computer without a Wi-Fi card. Wi-Fi also needs NetworkManager to be running."
                 : "Wi-Fi is not available in this window."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsToggle {
@@ -375,19 +366,10 @@ Column {
             icon: "wifi"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.radioOn && !root.scanning && root.availableNames.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "No other networks found. Press Scan for networks to look again."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Column {
@@ -415,21 +397,13 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
+            size: 10
             visible: root.radioOn && root.hiddenWeak > 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hiddenWeak === 1
                 ? "1 network with a weak signal is hidden."
                 : root.hiddenWeak + " networks with a weak signal are hidden."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
 
         // ---- list options ------------------------------------------------------
@@ -470,19 +444,10 @@ Column {
             onValueEdited: next => root.preferences.wifiHideWeak = next
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.adapterPresent && !root.radioOn
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Wi-Fi is off. Turn it on to see networks."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // ---- adapter -----------------------------------------------------------
@@ -518,19 +483,10 @@ Column {
 
         // ---- hidden network and hotspot ---------------------------------------
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasDetails && root.detailsManager.available === false
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsSection {

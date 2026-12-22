@@ -199,21 +199,12 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.volumeUsable
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasService
                 ? "Volume control is not available. It needs PipeWire with the wpctl command; check the About page."
                 : "Volume control is not available in this window."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -320,19 +311,10 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.audioUsable && root.audioService.inputs.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "No microphone was found."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -427,36 +409,18 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.audioUsable && root.audioService.streams.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "No app is playing sound right now."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasAudio && root.audioService.loaded && !root.audioService.available
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasAudio
                 ? "Devices, the microphone and app volumes are not available. " + root.audioService.problem
                 : ""
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         // =================================
@@ -518,20 +482,12 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasAudio
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasAudio && root.audioService.message !== ""
                 ? root.audioService.message
                 : "Restarts PipeWire, its PulseAudio part and WirePlumber for your user (no password). Apps playing sound may need to start playing again."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
     }
 }

@@ -211,19 +211,10 @@ Column {
             icon: "network"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasService
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "Network information is not available in this window."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsInfoRow {
@@ -280,19 +271,10 @@ Column {
             icon: "cable"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasService && root.wired.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "No Ethernet adapter was found."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Column {
@@ -347,18 +329,10 @@ Column {
             }
         }
 
-        Text {
-            width: parent.width
-
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
+        SettingsHint {
+            settings: root.settings
+            size: 10
             text: "Wi-Fi and Bluetooth have their own pages in the Connections group."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
     }
 
@@ -370,21 +344,12 @@ Column {
             text: "Every network setting NetworkManager keeps: Wi-Fi networks, cables, VPNs and more. Remove the ones you no longer use."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.detailsUsable
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasDetails
                 ? "Saved connections need NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
                 : "Saved connections are not available in this window."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsChoice {
@@ -409,19 +374,10 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.detailsUsable && root.savedIds.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.savedFilter === "all" ? "No connection is saved yet." : "No saved connection of this kind."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Column {

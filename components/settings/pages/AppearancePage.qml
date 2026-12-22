@@ -519,22 +519,13 @@ Column {
         }
 
         // Older settings files can hold a preset that has no button here.
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-            wrapMode: Text.WordWrap
-
+        SettingsHint {
+            settings: root.settings
+            size: 10
             visible: !root.motionPresets.some(preset => preset.id === root.preferences.motionPreset)
-
             text: root.preferences.motionPreset === "reduced-motion"
                 ? "The current preset turns animations off. Pick a preset above to turn them back on."
                 : "The current preset is \"" + root.preferences.motionPreset + "\". Pick a preset above to change it."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
     }
 

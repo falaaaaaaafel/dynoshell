@@ -54,20 +54,11 @@ Item {
             font.weight: Font.Medium
         }
 
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-
+        SettingsHint {
+            settings: root.settings
+            size: 10
             text: root.description
             visible: root.description !== ""
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
-
-            wrapMode: Text.WordWrap
         }
     }
 

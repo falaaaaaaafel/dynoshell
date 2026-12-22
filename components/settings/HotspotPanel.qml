@@ -26,19 +26,12 @@ Column {
     readonly property bool passwordShown: root.manager.hotspotUuid !== "" && root.manager.passwordUuid === root.manager.hotspotUuid
     readonly property string nameProblem: NetworkSettings.ssidProblem(root.hotspotName)
 
-    Text {
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
+    SettingsHint {
+        settings: root.settings
+        size: 10
         text: root.active
             ? "The hotspot is on. Other devices can join it with the name and password."
             : "Starting a hotspot uses the Wi-Fi adapter, so this computer leaves its current Wi-Fi network unless it has a second adapter. Share an Ethernet connection to give the devices internet."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     SettingsTextField {
@@ -136,18 +129,10 @@ Column {
         }
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: root.device === "" && !root.active
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: "No Wi-Fi adapter was found."
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 }

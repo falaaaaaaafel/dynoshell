@@ -190,16 +190,10 @@ Column {
     SettingsTabPane {
         tab: "system"
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasService
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "The system time is not available in this window."
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsBanner {
@@ -328,16 +322,10 @@ Column {
             value: "Keeps local time; clocks can be an hour off after summer time changes"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasService && root.timeDate.message !== "" && root.timeDate.available
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasService ? root.timeDate.message : ""
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
     }
 

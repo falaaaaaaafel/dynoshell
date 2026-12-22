@@ -95,17 +95,10 @@ Column {
         width: parent ? parent.width : 400
         height: noteText.implicitHeight + 16
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             id: noteText
-
             y: 8
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
-            color: root.colors.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
     }
 

@@ -57,16 +57,10 @@ Column {
         }
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: !root.usable
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: "The wallpaper is not available in this window."
-        color: root.settings.popupColors.common.secondaryText
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 
     SettingsToggle {

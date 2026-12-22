@@ -52,15 +52,9 @@ Column {
                 font.weight: Font.Medium
             }
 
-            Text {
-                width: parent.width
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
+            SettingsHint {
+                settings: root.settings
                 text: "Click a character to copy it, then paste it anywhere with Ctrl + V."
-                color: root.colors.secondaryText
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(11)
-                font.weight: root.settings.normalFontWeight
             }
         }
 

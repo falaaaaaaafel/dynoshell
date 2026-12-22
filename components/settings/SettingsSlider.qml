@@ -139,23 +139,14 @@ Item {
             }
         }
 
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-
+        SettingsHint {
+            settings: root.settings
+            size: 10
             // A Column skips a hidden child, so no height is set here. (Reading
             // `visible` for the height made a binding loop whenever the whole
             // slider was hidden and shown again.)
             visible: root.description.length > 0
-
             text: root.description
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
-            wrapMode: Text.WordWrap
         }
 
         Item {

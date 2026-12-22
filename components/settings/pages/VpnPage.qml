@@ -155,36 +155,18 @@ Column {
             description: "Private tunnels that NetworkManager has saved."
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasService || root.unavailable
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasService
                 ? "VPN needs NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
                 : "VPN is not available in this window."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasService && !root.unavailable && root.vpnIds.length === 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "No VPN is saved yet. Import a file below to add one."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Column {
@@ -378,19 +360,11 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
+            size: 10
             visible: root.hasService && !root.unavailable
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "WireGuard works with NetworkManager as it is. OpenVPN needs the NetworkManager OpenVPN plugin (often called networkmanager-openvpn). A VPN that needs a password asks for it in nm-connection-editor."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
 
         Text {

@@ -78,25 +78,14 @@ Item {
         font.weight: Font.Medium
     }
 
-    Text {
-        textFormat: Text.PlainText
+    SettingsHint {
+        settings: root.settings
+        size: 10
         id: descriptionText
-
         anchors.top: titleText.bottom
         anchors.topMargin: 4
-
-        width: parent.width
-
         visible: root.description.length > 0
         text: root.description
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
-
-        wrapMode: Text.WordWrap
     }
 
     Text {

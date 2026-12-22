@@ -95,19 +95,11 @@ Item {
                 elide: Text.ElideRight
             }
 
-            Text {
-                width: parent.width
+            SettingsHint {
+                settings: root.settings
+                size: 10
                 visible: root.description !== ""
-
-                textFormat: Text.PlainText
                 text: root.description
-
-                color: root.colors.secondaryText
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(10)
-                font.weight: root.settings.normalFontWeight
-
-                wrapMode: Text.WordWrap
             }
         }
 

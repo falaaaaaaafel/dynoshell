@@ -51,21 +51,12 @@ Item {
         elide: Text.ElideRight
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         id: note
-
         y: label.y + label.implicitHeight + 4
-        width: parent.width
-
         visible: root.description !== ""
-        textFormat: Text.PlainText
         text: root.description
-        wrapMode: Text.WordWrap
-
-        color: root.settings.popupColors.common.secondaryText
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 }

@@ -311,14 +311,12 @@ Column {
             onValueEdited: value => root.levelsService.setBrightness(Math.round(value))
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
+            size: 10
             visible: root.brightnessUsable
                 && root.levelsService.externalDisplays !== undefined
                 && root.levelsService.externalDisplays.length > 0
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: {
                 if (!visible)
                     return ""
@@ -326,27 +324,14 @@ Column {
                 const names = root.levelsService.externalDisplays.map(d => d.name || "External monitor")
                 return "External monitors: " + names.join(", ") + "."
             }
-
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.brightnessUsable
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.levelsService !== null
                 ? "Brightness control is not available. It needs brightnessctl for a laptop screen, or ddcutil for an external monitor."
                 : "Brightness control is not available in this window."
-
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsMovedLink {
@@ -358,15 +343,10 @@ Column {
             target: "Turn on night light"
         }
 
-        Text {
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
+        SettingsHint {
+            settings: root.settings
+            size: 10
             text: "Display changes are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/monitors.lua\")  to hyprland.lua, after your own monitor lines (pcall keeps a missing file from breaking the config)."
-            color: root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
     }
 }

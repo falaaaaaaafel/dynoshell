@@ -147,19 +147,10 @@ Column {
             icon: "system"
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: !root.hasService
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: "System information is not available in this window."
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Text {
@@ -297,17 +288,9 @@ Column {
             font.weight: root.settings.normalFontWeight
         }
 
-        Text {
-            textFormat: Text.PlainText
-            font.family: root.settings.fontFamily
-            width: parent.width
-
+        SettingsHint {
+            settings: root.settings
             text: "A modular Quickshell desktop shell for Hyprland, built around a centralized geometry, appearance and motion system."
-
-            color: root.settings.popupColors.common.secondaryText
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
-            wrapMode: Text.WordWrap
         }
 
         // The developer and the project (R65): public GitHub links only.
