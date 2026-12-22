@@ -25,10 +25,6 @@ Third-party and bundled material
     coffee-off.svg are made for this project. Battery icons are made for this
     project and released under the project licence.
 
-* Weather illustrations (assets/weather-hero/)
-    Made for this project (hand drawn / AI assisted by the project owner) and
-    released under the project licence.
-
 * Emoji data (components/data/EmojiData.js)
     Emoji names and code points follow the Unicode Consortium data files
     (https://unicode.org/license.txt).

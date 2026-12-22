@@ -872,8 +872,10 @@ account or key is needed.
 #### What you see
 
 1. **Header:** your location (by default "Jakarta, Indonesia") and a **refresh** button.
-2. **Now:** a picture of the weather, the temperature, a description (for example "Partly cloudy"), and a line with
-   "Feels" temperature · humidity · wind speed.
+2. **Now:** a soft sky that matches the weather and the time of day (blue by day, deep navy at night, grey when
+   overcast, violet in a storm, with faint rain streaks or snow dots), the temperature in large thin figures, a
+   description (for example "Partly cloudy"), and a line with "Feels" temperature · humidity · wind speed. The sky
+   settles in once as the popup opens, then stays still.
 3. **Hourly forecast:** the next 6 hours, each with the time, an icon and the temperature.
 4. **5-day forecast:** one row per day: the day, an icon, the lowest temperature, a coloured bar from low to high, and
    the highest temperature.

@@ -146,6 +146,7 @@ PREFS_PROPS
             workspaces: workspaceState(),
             notif: notificationState(),
             wave: waveformState(),
+            weatherSky: weatherSkyState(),
             tray: { pref: appSettings.systemTrayEnabled, hasItems: island.systemTrayHasItems,
                     count: island.systemTrayInputRegion.itemCount, visible: island.systemTrayInputRegion.visible,
                     // R59: centres of the first and last item from the pill's ends.
@@ -397,6 +398,28 @@ PREFS_PROPS
     }
 
     // Waveforms inside an item tree (the idle content must have none now).
+    // R60: the Weather sky; null while no Weather popup exists.
+    function findNamed(item, name) {
+        if (!item)
+            return null
+        if (item.objectName === name)
+            return item
+        for (let i = 0; i < item.children.length; ++i) {
+            const f = findNamed(item.children[i], name)
+            if (f)
+                return f
+        }
+        return null
+    }
+
+    function weatherSkyState() {
+        const s = findNamed(island, "weatherSky")
+        if (!s)
+            return null
+        return { settle: r2(s.settle), settling: s.settling, motion: s.motionEnabled,
+                 kind: s.sky.kind, top: String(s.sky.top), radius: r2(s.radius), h: r2(s.height) }
+    }
+
     function countWaveforms(item) {
         if (!item)
             return 0
