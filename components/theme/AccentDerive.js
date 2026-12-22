@@ -40,6 +40,27 @@ function textOn(background) {
         : INK
 }
 
+// White, ink or black, whichever reads best on the fill `hex` (at the crossover only black reaches 4.5:1).
+// "#FFFFFF" for a colour that cannot be read.
+function bestInk(hex) {
+    var text = String(hex || "").trim()
+    // Qt writes a colour with transparency as #AARRGGBB.
+    var fill = ColorExtract.hexToRgb(text.length === 9 ? "#" + text.substring(3) : text)
+
+    if (!fill)
+        return "#FFFFFF"
+
+    var inks = ["#FFFFFF", INK, "#000000"]
+    var best = inks[0]
+
+    for (var n = 1; n < inks.length; ++n)
+        if (ColorExtract.contrast(ColorExtract.hexToRgb(inks[n]), fill)
+                > ColorExtract.contrast(ColorExtract.hexToRgb(best), fill))
+            best = inks[n]
+
+    return best
+}
+
 function readableText(tone, backgroundRgb, mode) {
     return ColorExtract.readableOn(
         tone,
@@ -96,6 +117,27 @@ function apply(palette, mode, mediaHex, strength) {
         var name = ACCENT_KEYS[i]
 
         result[name] = ColorMath.blend(palette[name], derived[name], k)
+    }
+
+    // Each text is blended on its own, so half way a dark theme ink and a white cover ink can meet in grey on a
+    // grey-ish fill. Where a blended text reads worse than 4.5:1 on its blended fill (and the theme's own pair
+    // read better), it is moved until it reads again (R67).
+    var pairs = [["textOnPrimary", "primary"], ["textOnPrimaryContainer", "primaryContainer"],
+        ["textOnSelectedContainer", "selectedContainer"]]
+
+    for (var j = 0; j < pairs.length; ++j) {
+        var ink = ColorExtract.hexToRgb(result[pairs[j][0]])
+        var fill = ColorExtract.hexToRgb(result[pairs[j][1]])
+
+        if (ink && fill && ColorExtract.contrast(ink, fill) < MINIMUM_CONTRAST) {
+            var moved = readableText(ink, fill, mode)
+
+            // On a mid-tone fill the move can run out of room; then the best plain ink.
+            if (ColorExtract.contrast(ColorExtract.hexToRgb(moved), fill) < MINIMUM_CONTRAST)
+                moved = bestInk(ColorExtract.rgbToHex(fill))
+
+            result[pairs[j][0]] = moved
+        }
     }
 
     return result

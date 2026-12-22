@@ -55,6 +55,36 @@ check(() => {
     assert.equal(derive.apply(base, 'dark', '#E05030', 7).primary, '#E05030');   // spring overshoot is clamped
 });
 
+// R67: text on an accent fill stays readable while the cover colour fades in or out. Every text token used to be
+// blended on its own, so half way a dark theme ink and a white cover ink met in grey on a grey-ish fill (1.0:1).
+for (const theme of catalog.getThemeList().map((t) => t.id)) {
+    for (const mode of ['dark', 'light']) {
+        const base = catalog.getPalette(theme, mode);
+        for (const cover of covers) {
+            for (const k of [0.25, 0.5, 0.75, 1]) {
+                check(() => {
+                    const p = derive.apply(base, mode, cover, k);
+                    for (const [ink, fill] of [['textOnPrimary', 'primary'], ['textOnPrimaryContainer', 'primaryContainer'],
+                        ['textOnSelectedContainer', 'selectedContainer']]) {
+                        const own = contrast(base[ink], base[fill]);
+                        const got = contrast(p[ink], p[fill]);
+                        assert.ok(got >= Math.min(4.5, own) - 0.01,
+                            `${theme} ${mode} ${cover} k=${k}: ${ink} on ${fill} ${got.toFixed(2)}:1 (theme ${own.toFixed(2)})`);
+                    }
+                });
+            }
+        }
+    }
+}
+
+// R67: the workspace number picks its ink against its capsule; every fill gets at least 4.5:1.
+for (let v = 0; v < 256; v += 5) {
+    for (const hex of [`#${[v, v, v].map((x) => x.toString(16).padStart(2, '0')).join('')}`, `#${[v, 255 - v, 128].map((x) => x.toString(16).padStart(2, '0')).join('')}`])
+        check(() => assert.ok(contrast(derive.bestInk(hex), hex) >= 4.5, `${hex}: ${derive.bestInk(hex)} ${contrast(derive.bestInk(hex), hex).toFixed(2)}`));
+}
+check(() => assert.equal(derive.bestInk('nonsense'), '#FFFFFF'));
+check(() => assert.equal(derive.bestInk('#80F0F0F0'), derive.bestInk('#F0F0F0')));
+
 // The catalogue is never modified.
 check(() => {
     const before = JSON.stringify(catalog.getPalette('rose', 'light'));
