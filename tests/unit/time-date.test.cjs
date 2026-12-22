@@ -105,4 +105,33 @@ check(() => assert.equal(m.differenceLabel(420, 420), 'Same time'));
     check(() => assert.equal(m.dayDifference(new Date(2026, 2, 28), new Date(2026, 2, 30)), 2));
 }
 
+
+// ISO weeks and the day of the year, against known calendar facts.
+{
+    const iso = (y, mo, d) => m.isoWeek(new Date(y, mo - 1, d));
+    check(() => assert.ok(iso(2026, 12, 18) === 51, 'Fri 18 Dec 2026 is in week 51'));
+    check(() => assert.ok(iso(2021, 1, 1) === 53, '1 Jan 2021 belongs to week 53 of 2020'));
+    check(() => assert.ok(iso(2021, 1, 4) === 1, 'Mon 4 Jan 2021 starts week 1'));
+    check(() => assert.ok(iso(2026, 12, 31) === 53, '2026 has 53 weeks (it starts on a Thursday)'));
+    check(() => assert.ok(iso(2027, 1, 1) === 53, '1 Jan 2027 is still week 53'));
+    check(() => assert.ok(iso(2024, 12, 30) === 1, 'Mon 30 Dec 2024 is week 1 of 2025'));
+    check(() => assert.ok(iso(2023, 1, 1) === 52, 'Sun 1 Jan 2023 is week 52'));
+    // Every day of 2000-2040: the week moves on only on Mondays, by one.
+    let prev = null;
+    for (let t = new Date(2000, 0, 1); t.getFullYear() <= 2040; t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)) {
+        const w = m.isoWeek(t);
+        if (prev !== null) {
+            if (t.getDay() === 1) check(() => assert.ok(w === prev + 1 || w === 1, 'new week on Monday ' + t.toDateString()));
+            else check(() => assert.ok(w === prev, 'same week until Monday ' + t.toDateString()));
+        }
+        check(() => assert.ok(w >= 1 && w <= 53, 'week in range'));
+        prev = w;
+    }
+    check(() => assert.ok(m.dayOfYear(new Date(2026, 0, 1)) === 1, 'first day'));
+    check(() => assert.ok(m.dayOfYear(new Date(2026, 11, 18)) === 352, '18 Dec 2026 is day 352'));
+    check(() => assert.ok(m.dayOfYear(new Date(2024, 11, 31)) === 366, 'leap year'));
+    check(() => assert.ok(m.dayOfYear(new Date(2026, 2, 29)) === 88, 'across the spring clock change'));
+    check(() => assert.ok(m.daysInYear(2024) === 366 && m.daysInYear(2026) === 365 && m.daysInYear(2000) === 366 && m.daysInYear(1900) === 365, 'leap rule'));
+}
+
 console.log(`ok   time-date: ${cases} cases`);

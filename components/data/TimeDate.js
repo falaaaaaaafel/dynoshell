@@ -256,3 +256,27 @@ function dayLabel(now, there) {
     var days = Math.round((b - a) / 86400000)
     return days > 0 ? "Tomorrow" : days < 0 ? "Yesterday" : "Today"
 }
+
+// ISO 8601 week number: the week with the year's first Thursday is week 1,
+// weeks start on Monday. Computed on the calendar date alone (UTC arithmetic,
+// so a daylight-saving change cannot shift it).
+function isoWeek(date) {
+    var d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+    var weekday = (d.getUTCDay() + 6) % 7
+    d.setUTCDate(d.getUTCDate() - weekday + 3)
+    var firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4))
+    var firstWeekday = (firstThursday.getUTCDay() + 6) % 7
+    firstThursday.setUTCDate(firstThursday.getUTCDate() - firstWeekday + 3)
+    return 1 + Math.round((d - firstThursday) / (7 * 86400000))
+}
+
+// 1 on 1 January, 365 or 366 on 31 December.
+function dayOfYear(date) {
+    var start = Date.UTC(date.getFullYear(), 0, 1)
+    var today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+    return 1 + Math.round((today - start) / 86400000)
+}
+
+function daysInYear(year) {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365
+}
