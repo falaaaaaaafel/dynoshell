@@ -28,10 +28,9 @@ Item {
             ? root.settings.popupColors.common.pressed
             : root.hovered ? root.settings.popupColors.common.hover : "transparent"
 
-        Behavior on color {
-            enabled: root.settings.motion.global.motionEnabled
-            ColorAnimation { duration: 100 }
-        }
+        // No fade (R57): sweeping down a menu left a trail of two or three
+        // half-lit rows, and the fade from transparent black passed through
+        // a grey-blue tint. A menu highlight follows the pointer at once.
     }
 
     Row {
