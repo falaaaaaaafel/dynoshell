@@ -134,4 +134,15 @@ check(() => assert.equal(m.differenceLabel(420, 420), 'Same time'));
     check(() => assert.ok(m.daysInYear(2024) === 366 && m.daysInYear(2026) === 365 && m.daysInYear(2000) === 366 && m.daysInYear(1900) === 365, 'leap rule'));
 }
 
+// R67: week numbers of a month grid come from the Monday of each row.
+{
+    const rows = (y, mo, fd) => [0, 1, 2, 3, 4, 5].map((r) => m.rowWeek(y, mo, r, fd));
+    assert.deepEqual(rows(2026, 11, 0), [49, 50, 51, 52, 53, 1], 'December 2026, weeks start on Sunday');
+    assert.deepEqual(rows(2026, 11, 1), [49, 50, 51, 52, 53, 1], 'December 2026, weeks start on Monday');
+    assert.deepEqual(rows(2027, 0, 0).slice(0, 3), [53, 1, 2], 'January 2027, Sunday start: 3-9 Jan is week 1');
+    assert.deepEqual(rows(2027, 0, 7).slice(0, 3), [53, 1, 2], 'Sunday given as 7');
+    assert.equal(m.rowWeek(2026, 11, 3, 0), m.isoWeek(new Date(2026, 11, 22)), 'the row of 22 Dec is the header week');
+    cases += 5;
+}
+
 console.log(`ok   time-date: ${cases} cases`);

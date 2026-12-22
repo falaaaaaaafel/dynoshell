@@ -475,9 +475,11 @@ Item {
                 locale: root.gridLocale
 
                 delegate: Text {
-                    required property int weekNumber
+                    required property int index
 
-                    text: weekNumber
+                    // The ISO week of the row's Monday, so it matches the header's week (R67).
+                    text: TimeDate.rowWeek(root.displayedYear, root.displayedMonth, index,
+                        root.gridLocale.firstDayOfWeek)
                     textFormat: Text.PlainText
 
                     color: root.settings.popupColors.calendar.secondaryText

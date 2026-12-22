@@ -270,6 +270,17 @@ function isoWeek(date) {
     return 1 + Math.round((d - firstThursday) / (7 * 86400000))
 }
 
+// The ISO week of row `row` (0-5) of a month grid that starts on `firstDayOfWeek` (0 Sunday .. 6 Saturday; 7 is
+// read as Sunday) and whose first row holds the 1st. Read from the Monday in that row: Qt's own week numbers use
+// the row's first cell, so a grid starting on Sunday showed one week too low (R67).
+function rowWeek(year, month, row, firstDayOfWeek) {
+    var first = Number(firstDayOfWeek) % 7
+    var start = new Date(year, month, 1, 12)
+    start.setDate(start.getDate() - ((start.getDay() - first + 7) % 7) + row * 7)
+    var monday = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (1 - first + 7) % 7, 12)
+    return isoWeek(monday)
+}
+
 // 1 on 1 January, 365 or 366 on 31 December.
 function dayOfYear(date) {
     var start = Date.UTC(date.getFullYear(), 0, 1)
