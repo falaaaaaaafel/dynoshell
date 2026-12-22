@@ -1204,45 +1204,106 @@ FocusScope {
                     && root.filteredApplications.length === 0
                     && !root.calculationResult.valid
 
-                Column {
+                // A coloured card (R56) with the three ways to use Spotlight.
+                PopupHero {
+                    id: emptyCard
+
                     anchors.centerIn: parent
-                    width: parent.width - 32
-                    spacing: 6
+                    width: parent.width
+                    height: Math.min(parent.height, 168)
 
-                    AdaptiveIcon {
-                        settings: root.settings
-                        tintColor: root.settings.popupColors.common.secondaryText
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 28
-                        height: 28
-                        opacity: 0.7
-                        source: root.settings.inputIconSource("search")
-                        fillMode: Image.PreserveAspectFit
-                    }
+                    accent: root.settings.popupColors.common.accent
+                    radius: Math.max(10, root.sharedSurfaceRadius - 16)
 
-                    Text {
-                        width: parent.width
-                        textFormat: Text.PlainText
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideMiddle
-                        text: root.query.trim().length > 0
-                            ? "No apps match \u201C" + root.query.trim() + "\u201D"
-                            : "Start typing to find an app"
-                        color: root.settings.popupColors.common.text
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 14
-                        font.weight: Font.Medium
-                    }
+                    Column {
+                        anchors.centerIn: parent
+                        width: parent.width - 32
+                        spacing: 6
 
-                    Text {
-                        width: parent.width
-                        textFormat: Text.PlainText
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        text: "Type > and a command to run it, or a sum like 12*4 to calculate."
-                        color: root.settings.popupColors.common.secondaryText
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 12
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 40
+                            height: 40
+                            radius: 20
+                            color: emptyCard.chip
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.28)
+
+                            AdaptiveIcon {
+                                settings: root.settings
+                                tintColor: emptyCard.ink
+                                anchors.centerIn: parent
+                                width: 20
+                                height: 20
+                                source: root.settings.inputIconSource("search")
+                                fillMode: Image.PreserveAspectFit
+                            }
+                        }
+
+                        Text {
+                            width: parent.width
+                            textFormat: Text.PlainText
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideMiddle
+                            text: root.query.trim().length > 0
+                                ? "No apps match \u201C" + root.query.trim() + "\u201D"
+                                : "Start typing to find an app"
+                            color: emptyCard.ink
+                            font.family: root.settings.fontFamily
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                        }
+
+                        Item { width: 1; height: 2 }
+
+                        // What else it does, as chips.
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 6
+
+                            Repeater {
+                                model: [
+                                    { key: "> ls", label: "run" },
+                                    { key: "12*4", label: "calculate" }
+                                ]
+
+                                Rectangle {
+                                    id: tip
+
+                                    required property var modelData
+
+                                    width: tipRow.implicitWidth + 18
+                                    height: 26
+                                    radius: 13
+                                    color: emptyCard.chip
+
+                                    Row {
+                                        id: tipRow
+                                        anchors.centerIn: parent
+                                        spacing: 5
+
+                                        Text {
+                                            id: tipKey
+                                            textFormat: Text.PlainText
+                                            text: tip.modelData.key
+                                            color: emptyCard.ink
+                                            font.family: root.settings.fontFamily
+                                            font.pixelSize: 12
+                                            font.weight: Font.DemiBold
+                                        }
+
+                                        Text {
+                                            textFormat: Text.PlainText
+                                            text: tip.modelData.label
+                                            color: emptyCard.inkSoft
+                                            font.family: root.settings.fontFamily
+                                            font.pixelSize: 11
+                                            anchors.baseline: tipKey.baseline
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
