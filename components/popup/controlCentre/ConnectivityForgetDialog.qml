@@ -268,7 +268,6 @@ Item {
                         }
 
                         TapHandler {
-                            acceptedButtons: Qt.LeftButton
 
                             enabled: !root.closing
 
@@ -311,7 +310,6 @@ Item {
                         }
 
                         TapHandler {
-                            acceptedButtons: Qt.LeftButton
 
                             enabled:
                                 !root.closing

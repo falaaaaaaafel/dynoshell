@@ -97,7 +97,6 @@ Item {
         }
 
         TapHandler {
-            acceptedButtons: Qt.LeftButton
             enabled: !root.busy
 
             onTapped:
@@ -287,7 +286,6 @@ Item {
 
                         TapHandler {
                             enabled: !root.busy
-                            acceptedButtons: Qt.LeftButton
 
                             onTapped:
                                 root.cancelRequested()
@@ -334,7 +332,6 @@ Item {
 
                         TapHandler {
                             enabled: !root.busy
-                            acceptedButtons: Qt.LeftButton
 
                             onTapped:
                                 root.confirmRequested()

@@ -282,7 +282,6 @@ Item {
 
                 tintColor: root.controlColor
 
-                fillMode: Image.PreserveAspectFit
 
                 visible: albumArtwork.status !== Image.Ready
             }
@@ -426,7 +425,6 @@ Item {
                         // The same colour as the other media buttons (R53).
                         tintColor: root.controlColor
 
-                        fillMode: Image.PreserveAspectFit
                     }
 
 
@@ -469,7 +467,6 @@ Item {
 
                     tintColor: root.controlColor
 
-                    fillMode: Image.PreserveAspectFit
                 }
 
 
@@ -508,7 +505,6 @@ Item {
 
                     tintColor: root.controlColor
 
-                    fillMode: Image.PreserveAspectFit
                 }
 
 

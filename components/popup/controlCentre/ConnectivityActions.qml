@@ -137,7 +137,6 @@ Item {
             enabled:
                 root.available && root.radioEnabled
 
-            acceptedButtons: Qt.LeftButton
 
             onTapped:
                 root.toggleScan()

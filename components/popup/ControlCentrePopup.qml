@@ -537,7 +537,6 @@ Item {
 
                         enabled: parent.enabled
 
-                        acceptedButtons: Qt.LeftButton
 
                         onTapped:
                             root.requestPowerAction(modelData)

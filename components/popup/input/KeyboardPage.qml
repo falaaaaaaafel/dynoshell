@@ -323,7 +323,6 @@ Item {
 
                         tintColor: controller.settings.popupColors.input.accent
 
-                        fillMode: Image.PreserveAspectFit
                     }
                 }
 

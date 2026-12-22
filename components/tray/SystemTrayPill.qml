@@ -191,7 +191,6 @@ Item {
             root.expandable
             && !root.moduleOpen
 
-        acceptedButtons: Qt.LeftButton
 
         cursorShape: Qt.PointingHandCursor
 
@@ -332,7 +331,6 @@ Item {
                     root.settings.controlCentreAssetIconSource("chevron-right")
 
                 sourceSize: Qt.size(32, 32)
-                fillMode: Image.PreserveAspectFit
 
                 rotation: root.expanded ? 0 : 180
             }

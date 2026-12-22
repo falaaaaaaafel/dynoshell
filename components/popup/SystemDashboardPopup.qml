@@ -275,7 +275,6 @@ Item {
                             root.settings.generalIconSource("settings")
 
                         sourceSize: Qt.size(32, 32)
-                        fillMode: Image.PreserveAspectFit
                     }
 
                     // The quiet update dot.

@@ -262,7 +262,6 @@ FocusScope {
                     }
 
                     TapHandler {
-                        acceptedButtons: Qt.LeftButton
                         enabled: root.active && !root.submitting
 
                         onTapped: {
@@ -344,7 +343,6 @@ FocusScope {
                     }
 
                     TapHandler {
-                        acceptedButtons: Qt.LeftButton
                         enabled: root.active && !root.submitting
 
                         onTapped:
@@ -389,7 +387,6 @@ FocusScope {
                     }
 
                     TapHandler {
-                        acceptedButtons: Qt.LeftButton
 
                         enabled:
                             root.active

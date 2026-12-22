@@ -88,7 +88,6 @@ MotionReveal {
 
                             tintColor: controller.settings.popupColors.input.text
 
-                            fillMode: Image.PreserveAspectFit
                         }
 
                         HoverHandler {
