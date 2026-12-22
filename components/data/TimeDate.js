@@ -218,8 +218,11 @@ function offsetLabel(minutes) {
 // The local wall time moved to a zone `zoneOffset` minutes from UTC. `now`
 // is a Date; its own offset comes from getTimezoneOffset().
 function zoneDate(now, zoneOffset) {
-    var utc = now.getTime() + now.getTimezoneOffset() * 60000
-    return new Date(utc + zoneOffset * 60000)
+    // Read the zone's wall clock from UTC fields, then build a local date with it. Shifting by our own offset of
+    // today was an hour off for the hours around our own daylight-saving change (R67).
+    var t = new Date(now.getTime() + zoneOffset * 60000)
+    return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(),
+                    t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds(), t.getUTCMilliseconds())
 }
 
 // How far the zone is from here: "+2 h", "−5 h 30 min", "Same time".

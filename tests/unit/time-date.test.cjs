@@ -145,4 +145,23 @@ check(() => assert.equal(m.differenceLabel(420, 420), 'Same time'));
     cases += 5;
 }
 
+// R67: a world clock reads the zone's wall clock even across our own daylight-saving change.
+{
+    const saved = process.env.TZ;
+    const hm = (d) => d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + d.getDate();
+    for (const [tz, instant, offset, want] of [
+        ['Europe/Berlin', Date.UTC(2026, 2, 29, 0, 30), 540, '9:30 29'],       // before our change, Tokyo
+        ['Europe/Berlin', Date.UTC(2026, 2, 29, 3, 0), 540, '12:00 29'],       // after it
+        ['Europe/Berlin', Date.UTC(2026, 9, 24, 23, 30), -300, '18:30 24'],    // before the October change, New York
+        ['America/New_York', Date.UTC(2026, 2, 8, 5, 0), 60, '6:00 8'],        // the night of the US change, Paris
+        ['America/New_York', Date.UTC(2026, 10, 1, 5, 30), 330, '11:00 1'],    // the November change, India
+        ['UTC', Date.UTC(2026, 11, 31, 20, 0), 840, '10:00 1'],                // the next day, Kiritimati
+    ]) {
+        process.env.TZ = tz;
+        assert.equal(hm(m.zoneDate(new Date(instant), offset)), want, tz + ' at ' + new Date(instant).toISOString());
+        cases += 1;
+    }
+    if (saved === undefined) delete process.env.TZ; else process.env.TZ = saved;
+}
+
 console.log(`ok   time-date: ${cases} cases`);

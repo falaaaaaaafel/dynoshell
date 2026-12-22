@@ -92,6 +92,9 @@ made keeps its sound.
   error screens only show when there is no forecast yet for the place and units you chose.
 - **A long place name ran under the weather's refresh button** (R67). It now stops short of the button, ending in
   "…".
+- **World clocks were an hour off around your own daylight-saving change** (R67). For the hours between your
+  clock change and the same moment in the other city, the Calendar's and Settings' world clocks showed the wrong
+  hour. They now read the other city's time directly.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
