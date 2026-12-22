@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""R67: the battery glyph's fill must stay white on a dark pill when album-artwork tinting colours its tint.
+"""R67: pill glyphs. The battery fill stays white on a dark pill when album-artwork tinting colours its tint, and a
+picture of your own with its tint turned off keeps its colours in the pill.
 
 Loads the real components/layout/BatteryIcon.qml with the tints that used to turn the fill black, checks the pill
 tells the glyph its real surface, and checks light mode still draws a black fill.
@@ -17,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 9
+TOTAL = 11
 
 
 def mix(base: str, accent: str, k: float) -> str:
@@ -77,6 +78,15 @@ def main() -> int:
             problems.append(f"{name}: fill {record['fill']}, expected {fill} (darkSurface {record['dark']})")
         else:
             print(f"ok   {name}: fill {fill}")
+
+    for name, want_tint in (("own-icon-untinted", False), ("theme-icon-tinted", True)):
+        record = got.get(name)
+        if record is None or record.get("tinted") is None:
+            problems.append(f"{name}: the pill's icon was not found")
+        elif record["tinted"] != want_tint:
+            problems.append(f"{name}: tinted {record['tinted']}, expected {want_tint}")
+        else:
+            print(f"ok   {name}: tinted {want_tint}")
 
     # The pill must tell the glyph its surface instead of leaving it to guess from a tinted colour.
     pill = (PROJECT / "components/pill/PillModule.qml").read_text()
