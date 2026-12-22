@@ -1,7 +1,6 @@
 import QtQuick
 
 QtObject {
-    id: root
 
     required property var preferences
 

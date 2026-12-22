@@ -94,7 +94,6 @@ Item {
     // =================================
 
     MotionReveal {
-        id: powerContentReveal
 
         anchors.fill: parent
 

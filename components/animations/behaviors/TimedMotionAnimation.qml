@@ -2,7 +2,6 @@
 import QtQuick
 
 NumberAnimation {
-    id: root
 
     required property var motion
 

@@ -368,7 +368,6 @@ Item {
                         spacing: 6
 
                         Text {
-                            id: groupName
 
                             width: Math.min(implicitWidth, parent.width - groupCount.width - mutedMark.width - 12)
 

@@ -322,7 +322,6 @@ Rectangle {
 
             // Left and right buttons: the primary one glows when played.
             Rectangle {
-                id: leftButton
                 x: 2; y: 2
                 width: parent.width / 2 - 2.5
                 height: 42
@@ -491,7 +490,6 @@ Rectangle {
 
         // Three workspaces side by side; a swipe slides to the next one.
         Row {
-            id: desks
 
             x: -root.deskShift * screen.width
             y: 0
@@ -691,7 +689,6 @@ Rectangle {
 
     // Play: acts the current settings out once.
     Rectangle {
-        id: replay
 
         visible: root.replayScene !== "" && root.motionOn
         width: 28

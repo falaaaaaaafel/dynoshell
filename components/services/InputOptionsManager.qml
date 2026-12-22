@@ -394,7 +394,6 @@ Item {
         }
 
         stderr: StdioCollector {
-            id: runnerError
         }
 
         onExited: (exitCode, exitStatus) => {

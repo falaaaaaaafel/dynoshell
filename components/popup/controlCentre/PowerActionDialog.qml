@@ -73,7 +73,6 @@ Item {
     // =================================
 
     SurfaceScrim {
-        id: backdrop
 
         z: 0
 
@@ -111,7 +110,6 @@ Item {
     // =================================
 
     MotionReveal {
-        id: dialogReveal
 
         anchors.fill: parent
         z: 1
@@ -129,7 +127,6 @@ Item {
         }
 
         Rectangle {
-            id: dialogSurface
 
             width: Math.min(
                 root.settings.controlCentrePowerDialogMaxWidth,

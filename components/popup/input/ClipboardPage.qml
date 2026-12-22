@@ -4,7 +4,6 @@ import "../../layout"
 import ".."
 
 Item {
-    id: pageRoot
 
     required property var controller
 
@@ -68,7 +67,6 @@ Item {
             }
 
             Rectangle {
-                id: clipboardClearButton
 
                 width: 48
                 height: 26

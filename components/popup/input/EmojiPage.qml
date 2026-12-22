@@ -3,7 +3,6 @@ import "../../layout"
 import ".."
 
 Item {
-    id: pageRoot
 
     required property var controller
 
@@ -33,7 +32,6 @@ Item {
             // =================================
                 // Header
                 Column {
-                    id: emojiHeading
 
                     x: 0
                     y: 0
@@ -69,7 +67,6 @@ Item {
 
                 // Search field
                 Rectangle {
-                    id: emojiSearchBox
 
                     y: 43
 
@@ -157,7 +154,6 @@ Item {
 
                 // Recent emoji
                 Row {
-                    id: recentEmojiRow
 
                     y: 86
 

@@ -28,7 +28,6 @@ Item {
     // =================================
 
     SurfaceScrim {
-        id: backdrop
 
         color: root.settings.popupColors.common.scrim
 

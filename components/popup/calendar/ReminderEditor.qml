@@ -360,7 +360,6 @@ Item {
                     Label { x: 12; height: parent.height; text: "All day" }
 
                     Rectangle {
-                        id: allDaySwitch
 
                         anchors.right: parent.right
                         anchors.rightMargin: 12

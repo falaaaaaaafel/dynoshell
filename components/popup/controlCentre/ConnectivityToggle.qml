@@ -57,7 +57,6 @@ Rectangle {
     // =================================
 
     Rectangle {
-        id: thumb
 
         z: 1
 

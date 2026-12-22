@@ -129,7 +129,6 @@ Column {
     }
 
     Flow {
-        id: grid
 
         width: parent.width
         spacing: 4

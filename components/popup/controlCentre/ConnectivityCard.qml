@@ -80,7 +80,6 @@ Item {
     // =================================
 
     Rectangle {
-        id: cardSurface
 
         anchors.fill: parent
 
@@ -109,7 +108,6 @@ Item {
         // Icon badge, name and one status line, centred in the card: the
         // badge is filled while the radio is on (R55).
         Row {
-            id: content
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -134,7 +132,6 @@ Item {
                 Behavior on color { ColorAnimation { duration: 150 } }
 
                 SwapIcon {
-                    id: connectivityIcon
 
                     settings: root.settings
                     anchors.centerIn: parent

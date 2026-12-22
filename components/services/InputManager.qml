@@ -808,7 +808,6 @@ Item {
     }
 
     Process {
-        id: clipboardTextWatcher
 
         command: ClipboardRecording.watcherCommand("text")
         running: root.clipboardWatchersActive
@@ -824,7 +823,6 @@ Item {
     }
 
     Process {
-        id: clipboardImageWatcher
 
         command: ClipboardRecording.watcherCommand("image")
         running: root.clipboardWatchersActive

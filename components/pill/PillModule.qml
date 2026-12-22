@@ -148,7 +148,6 @@ Item {
         // OS logo opens System Information.
         ModuleButton {
             
-            id: systemInfoButton
 
             tintIcon: true
 
@@ -168,7 +167,6 @@ Item {
         // Clock and date open Calendar & Clock.
         ClockDate {
 
-            id: clockDateButton
 
             settings: root.settings
             timeSource: root.timeSource
@@ -182,7 +180,6 @@ Item {
         //weather    
         ModuleButton {
 
-            id: weatherButton
 
             settings: root.settings
 
@@ -237,7 +234,6 @@ Item {
         // Input & Keyboard
         KeyboardIndicator {
 
-            id: keyboardButton
 
             settings: root.settings
             inputManager: root.inputManager
@@ -251,7 +247,6 @@ Item {
         // Control Centre
         ModuleButton {
 
-            id: controlCentreButton
 
             settings: root.settings
 
@@ -305,7 +300,6 @@ Item {
         visible: root.mediaPresent
 
         TapHandler {
-            id: coverTap
 
             acceptedButtons: Qt.LeftButton
 
@@ -313,7 +307,6 @@ Item {
         }
 
         HoverHandler {
-            id: coverHover
 
             cursorShape: Qt.PointingHandCursor
         }

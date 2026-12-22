@@ -320,7 +320,6 @@ Item {
     // =================================
 
     Column {
-        id: clockGroup
 
         anchors.horizontalCenter: parent.horizontalCenter
 
@@ -383,7 +382,6 @@ Item {
     // =================================
 
     Column {
-        id: lowerGroup
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: powerRow.top

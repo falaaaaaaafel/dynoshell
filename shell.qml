@@ -77,7 +77,6 @@ PanelWindow {
     // application (that click is consumed by the compositor). The Settings
     // window is full screen and closes on its own backdrop, so it is left out.
     PopupInputGrab {
-        id: popupInputGrab
 
         windows: [panel]
         exclusiveKeyboard: panel.keyboardExclusive
@@ -1012,7 +1011,6 @@ PanelWindow {
     // =================================
 
     PanelWindow {
-        id: idleWorkAreaReservation
 
         screen: panel.screen
 
@@ -1259,7 +1257,6 @@ PanelWindow {
     // =================================
 
     PanelWindow {
-        id: settingsOverlayPanel
 
         screen: panel.screen
 

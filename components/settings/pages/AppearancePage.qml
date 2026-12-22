@@ -281,7 +281,6 @@ Column {
 
         // Hue of the custom colour, for people who do not think in hex.
         SettingsSlider {
-            id: hueSlider
 
             settings: root.settings
 

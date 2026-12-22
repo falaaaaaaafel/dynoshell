@@ -105,7 +105,6 @@ Item {
         spacing: root.gap
 
         AdaptiveIcon {
-            id: icon
 
             anchors.verticalCenter: parent.verticalCenter
             width: root.settings.notificationCentreIconSize

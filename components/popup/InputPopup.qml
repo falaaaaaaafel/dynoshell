@@ -182,7 +182,6 @@ Item {
     // =================================
 
     MotionReveal {
-        id: inputContentReveal
 
         anchors.fill: parent
 
@@ -247,7 +246,6 @@ Item {
             // =================================
 
             KeyboardPage {
-                id: keyboardPage
 
                 anchors.fill: parent
 

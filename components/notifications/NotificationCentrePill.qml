@@ -135,7 +135,6 @@ Item {
     }
 
     MouseArea {
-        id: pillMouseArea
 
         anchors.fill: parent
 

@@ -323,7 +323,6 @@ Rectangle {
 
         // The Island, with its edge flashing.
         Rectangle {
-            id: pill
             x: (parent.width - width) / 2
             y: 22
             width: 150

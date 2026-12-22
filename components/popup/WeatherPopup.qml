@@ -163,7 +163,6 @@ Item {
     // =================================
 
     MotionReveal {
-        id: weatherContentReveal
 
         anchors.fill: parent
 
@@ -321,7 +320,6 @@ Item {
     // =================================
 
     Column {
-        id: weatherContent
 
         anchors.fill: parent
         anchors.margins: root.settings.weatherContentPadding
@@ -659,7 +657,6 @@ Item {
                     }
 
                     Item {
-                        id: rangeArea
 
                         x: lowText.x + lowText.width + 8
                         width: highText.x - 8 - x

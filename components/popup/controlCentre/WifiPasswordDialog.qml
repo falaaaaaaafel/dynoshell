@@ -46,7 +46,6 @@ FocusScope {
 
     // Dimmed background.
     SurfaceScrim {
-        id: dimmedBackground
 
         z: 0
 
@@ -68,7 +67,6 @@ FocusScope {
 
     // Dialog surface.
     MotionReveal {
-        id: dialogReveal
 
         anchors.fill: parent
 

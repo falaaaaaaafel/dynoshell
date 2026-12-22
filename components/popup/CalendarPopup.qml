@@ -215,7 +215,6 @@ Item {
     // =================================
 
     MotionReveal {
-        id: calendarContentReveal
 
         anchors.fill: parent
 
@@ -228,7 +227,6 @@ Item {
             anchors.margins: root.settings.calendarContentPadding
 
         Column {
-            id: calendarColumn
 
             width: parent.width
             anchors.verticalCenter: parent.verticalCenter

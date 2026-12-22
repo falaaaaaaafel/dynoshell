@@ -267,7 +267,6 @@ Item {
             // =================================
 
             ConnectivityDeviceList {
-                id: deviceList
 
                 width: parent.width
 
@@ -352,7 +351,6 @@ Item {
 
 
         ConnectivityForgetDialog {
-            id: forgetDialog
 
             anchors.fill: parent
 
