@@ -38,6 +38,12 @@ FocusScope {
     signal submitted(string password)
     signal closeAnimationFinished()
 
+    // The Connect button and Enter in the password field (R67: Enter did nothing).
+    function submit() {
+        if (root.active && passwordInput.text.trim().length > 0 && !root.submitting)
+            root.submitted(passwordInput.text)
+    }
+
     // Dimmed background.
     SurfaceScrim {
         id: dimmedBackground
@@ -202,6 +208,9 @@ FocusScope {
 
                     onTextChanged:
                         root.errorText = ""
+
+                    onAccepted:
+                        root.submit()
                 }
 
                 Text {
@@ -390,7 +399,7 @@ FocusScope {
                             && !root.submitting
 
                         onTapped:
-                            root.submitted(passwordInput.text)
+                            root.submit()
                     }
                 }
             }

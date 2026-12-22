@@ -84,6 +84,7 @@ made keeps its sound.
   week of the Monday in each row, so it matches the week shown in the header.
 - **A notification with line breaks spilled out of the banner** (R67). The app name, title and message are now one
   line each, cut short with "…".
+- **Enter in the Wi-Fi password box did nothing** (R67). It now connects, like the Connect button.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
