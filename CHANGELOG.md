@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Release archives hold only the project's own files.** `scripts/package.sh` also packed files git does not hold;
+  a stray folder (for example an old copy of the project with its own `.git`) went into the archive whole. It now
+  packs only the files git holds, and never opens a folder on its own. The updater test puts a stray copy and a stray
+  file next to the project and checks that neither is packed.
+
 ## 1.0.0 - 2026-12-22
 
 The first 1.0 release. It contains everything made after the 0.4.0 release candidate (0.4.0 was never published):
