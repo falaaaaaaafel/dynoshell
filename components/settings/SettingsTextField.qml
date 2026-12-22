@@ -88,24 +88,15 @@ Item {
         text: root.description
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         id: problemText
-
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.inset
-
-        width: parent.width
-
         visible: root.problem !== ""
         text: root.problem
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
-
         color: root.settings.popupColors.common.error
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     Rectangle {

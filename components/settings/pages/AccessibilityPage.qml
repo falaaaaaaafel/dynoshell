@@ -495,18 +495,11 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.nightLight !== null && root.nightLight.problem !== ""
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.nightLight ? root.nightLight.problem : ""
             color: root.colors.error
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
-
-            readonly property bool boxedByItself: true
         }
     }
 

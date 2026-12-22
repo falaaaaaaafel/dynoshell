@@ -36,23 +36,14 @@ Column {
         text: "Shortcuts are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and re-applied after a reload while DynoShell runs. To have them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/keybinds.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config).\n\nClick a field and press the keys. While a field listens, Hyprland's own shortcuts are paused, so keys like SUPER+Q or SUPER+L reach the field instead of closing a window or locking the screen; Escape cancels. You can also type a shortcut, for example SUPER+SHIFT+space, and press Enter.\n\nA shortcut needs SUPER, CTRL or ALT. If another action or your own Hyprland config already uses the keys, DynoShell asks before it takes them."
     }
 
-    Text {
-        textFormat: Text.PlainText
-        width: parent.width
-
+    SettingsHint {
+        settings: root.settings
         visible: root.keybindingsManager.status.length > 0
-
         text: root.keybindingsManager.status
-
         color:
             root.keybindingsManager.statusIsError
             ? root.settings.popupColors.common.error
             : root.settings.popupColors.common.accent
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
-        wrapMode: Text.WordWrap
     }
 
     // The question for a shortcut that is already used (the status line
@@ -86,30 +77,20 @@ Column {
     }
 
     // Shown while a field listens.
-    Text {
+    SettingsHint {
+        settings: root.settings
         objectName: "captureHint"
-
-        textFormat: Text.PlainText
-        width: parent.width
-
         visible: root.keybindingsManager.captureId !== ""
-
         text:
             root.keybindingsManager.captureProblem !== ""
             ? root.keybindingsManager.captureProblem
             : root.keybindingsManager.capturePaused
               ? "Hyprland shortcuts are paused. Press the new shortcut, or Escape to cancel."
               : "Press the new shortcut, or Escape to cancel."
-
         color:
             root.keybindingsManager.captureProblem !== ""
             ? root.settings.popupColors.common.error
             : root.settings.popupColors.common.accent
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
-        wrapMode: Text.WordWrap
     }
 
     Flow {

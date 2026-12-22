@@ -103,17 +103,11 @@ Column {
         }
     }
 
-    Text {
-        width: parent.width
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: root.problem !== ""
-
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.problem
-
         color: root.settings.popupColors.common.error
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 }

@@ -47,19 +47,12 @@ Column {
         onValueEdited: nextValue => root.hotspotName = nextValue
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: !root.active && root.nameProblem !== ""
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.nameProblem
-
         color: root.settings.popupColors.common.error
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     SettingsInfoRow {

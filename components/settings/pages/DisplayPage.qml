@@ -252,16 +252,11 @@ Column {
             }
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
             visible: root.hasDisplays && root.displayManager.status !== ""
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.hasDisplays ? root.displayManager.status : ""
             color: root.hasDisplays && root.displayManager.statusIsError ? root.settings.popupColors.common.error : root.settings.popupColors.common.secondaryText
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(11)
-            font.weight: root.settings.normalFontWeight
         }
 
         Text {

@@ -394,19 +394,12 @@ Column {
             onValueEdited: nextValue => root.draftRouter = nextValue
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
+            size: 10
             visible: root.ipProblem !== ""
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.ipProblem
-
             color: root.settings.popupColors.common.error
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
     }
 
@@ -481,19 +474,12 @@ Column {
             onValueEdited: nextValue => root.draftDns = nextValue
         }
 
-        Text {
+        SettingsHint {
+            settings: root.settings
+            size: 10
             visible: !root.dnsParsed.ok
-
-            width: parent.width
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
             text: root.dnsParsed.problem
-
             color: root.settings.popupColors.common.error
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
         }
 
         SettingsButton {
@@ -529,19 +515,12 @@ Column {
         }
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: root.ready && root.addressable && !root.searchParsed.ok
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.searchParsed.problem
-
         color: root.settings.popupColors.common.error
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     SettingsTextField {
@@ -565,19 +544,12 @@ Column {
         }
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
+        size: 10
         visible: root.ready && root.addressable && !root.mtuParsed.ok
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.mtuParsed.problem
-
         color: root.settings.popupColors.common.error
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(10)
-        font.weight: root.settings.normalFontWeight
     }
 
     // ---- saved password -------------------------------------------------------
@@ -644,20 +616,12 @@ Column {
         font.weight: root.settings.normalFontWeight
     }
 
-    Text {
+    SettingsHint {
+        settings: root.settings
         visible: !root.working && root.manager.status !== ""
-
-        width: parent.width
-        textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
         text: root.manager.status
-
         color: root.manager.statusIsError
             ? root.settings.popupColors.common.error
             : root.settings.popupColors.common.accent
-
-        font.family: root.settings.fontFamily
-        font.pixelSize: root.settings.textSize(11)
-        font.weight: root.settings.normalFontWeight
     }
 }
