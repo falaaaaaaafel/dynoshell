@@ -138,6 +138,8 @@ Item {
         surfaceProgress: root.surfaceProgress
 
         opacity: root.transientMode === "" && root.badgeText === "" && !root.contentHidden ? 1 : 0
+        // Faded out, it takes no clicks and its blinking dots stop (R67).
+        enabled: root.transientMode === "" && root.badgeText === "" && !root.contentHidden
 
         Behavior on opacity {
             enabled: root.settings.motion.global.motionEnabled
