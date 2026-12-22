@@ -187,7 +187,6 @@ function getPopupPalette(
             surface: popupSurface,
 
             // Edge fade follows the actual Island surface.
-            edgeFadeSurface: sharedSurfaceColor,
 
             card: popupContainer,
 

@@ -166,6 +166,9 @@ MotionReveal {
                     ListView {
                         id: layoutOptionList
 
+                        layer.enabled: layoutOptionListEdgeMask.active
+                        layer.effect: layoutOptionListEdgeMask.effect
+
                         anchors.fill: parent
 
                         clip: true
@@ -261,20 +264,14 @@ MotionReveal {
                         }
                     }                                                  
 
-                    EdgeFade {
-                        anchors.fill: parent
-                        z: 2
+                    // Alpha mask (R57): dissolves into any background, unlike the old
+                    // painted strips of one surface colour.
+                    ScrollEdgeMask {
+                        id: layoutOptionListEdgeMask
 
-                        targetView: layoutOptionList
-
-                        surfaceColor:
-                        controller.settings.popupColors.input.edgeFadeSurface
-
-                        fadeSize:
-                            controller.settings.inputPopupEdgeFadeSize
-
-                        strength:
-                        controller.settings.inputPopupEdgeFadeStrength
+                        view: layoutOptionList
+                        fadeSize: controller.settings.inputPopupEdgeFadeSize
+                        strength: controller.settings.inputPopupEdgeFadeStrength
                     }
                 }
             }

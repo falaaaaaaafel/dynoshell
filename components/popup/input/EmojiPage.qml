@@ -227,6 +227,9 @@ Item {
                 Flickable {
                     id: categoryFlick
 
+                    layer.enabled: categoryFlickEdgeMask.active
+                    layer.effect: categoryFlickEdgeMask.effect
+
                     y: 126
 
                     width: parent.width
@@ -287,14 +290,13 @@ Item {
                     }
                 }
 
-                EdgeFade {
-                    anchors.fill: categoryFlick
+                // Alpha mask (R57): dissolves into any background, unlike the old
+                // painted strips of one surface colour.
+                ScrollEdgeMask {
+                    id: categoryFlickEdgeMask
 
-                    targetView: categoryFlick
+                    view: categoryFlick
                     horizontal: true
-
-                    surfaceColor: controller.settings.popupColors.input.edgeFadeSurface
-
                     fadeSize: controller.settings.inputPopupEdgeFadeSize
                     strength: controller.settings.inputPopupEdgeFadeStrength
                 }
@@ -302,6 +304,9 @@ Item {
                 // Emoji grid
                 GridView {
                     id: emojiGrid
+
+                    layer.enabled: emojiGridEdgeMask.active
+                    layer.effect: emojiGridEdgeMask.effect
 
                     y: 164
 
@@ -376,13 +381,12 @@ Item {
                     }
                 }
 
-                EdgeFade {
-                    anchors.fill: emojiGrid
+                // Alpha mask (R57): dissolves into any background, unlike the old
+                // painted strips of one surface colour.
+                ScrollEdgeMask {
+                    id: emojiGridEdgeMask
 
-                    targetView: emojiGrid
-
-                    surfaceColor: controller.settings.popupColors.input.edgeFadeSurface
-
+                    view: emojiGrid
                     fadeSize: controller.settings.inputPopupEdgeFadeSize
                     strength: controller.settings.inputPopupEdgeFadeStrength
                 }

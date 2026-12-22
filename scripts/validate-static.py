@@ -256,7 +256,7 @@ for path, text in qml_sources.items():
 #      Flow, Grid): the layout re-positions it as an ordinary item. (The notification list's edge
 #      fade used to sit inside its Column, so it was laid out under the list and never covered it.)
 LAYOUT_PARENTS = {'Column', 'Row', 'Flow', 'Grid', 'ColumnLayout', 'RowLayout', 'GridLayout'}
-OVERLAYS = {'EdgeFade', 'ScrollEdgeMask'}
+OVERLAYS = {'ScrollEdgeMask'}
 for path, text in qml_sources.items():
     clean = strip_comments_and_strings(text)
     for match in re.finditer(r'\b(' + '|'.join(OVERLAYS) + r')\s*\{', clean):
