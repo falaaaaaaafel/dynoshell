@@ -25,7 +25,7 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile)]
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'shell', 'connections', 'devices', 'general', 'computer']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 23));
+check(() => assert.equal(m.pages().length, 24));
 // R61: icon styles live on Look > Icons.
 check(() => assert.equal(m.page('icons').group, 'look'));
 check(() => assert.equal(m.search('phosphor')[0].page, 'icons'));
@@ -199,8 +199,9 @@ check(() => assert.equal(top("Hide Mako's")[0], "Hide Mako's own banners", 'apos
 
 // A prefix finds the shorter, closer title first.
 check(() => assert.deepEqual(plain(top('vol').slice(0, 2)), ['Volume', 'Volume and brightness HUD']));
-check(() => assert.equal(top('vol')[2], 'Microphone volume', 'a later word of a title also matches'));
-check(() => assert.equal(top('vol')[3], 'Sound', 'a keyword-only match comes after the title matches'));
+check(() => assert.equal(top('vol')[2], 'Ringtone volume', 'a later word of a title also matches'));
+check(() => assert.equal(top('vol')[3], 'Microphone volume', 'the shorter of two such titles comes first'));
+check(() => assert.equal(top('vol')[4], 'Sound', 'a keyword-only match comes after the title matches'));
 check(() => assert.ok(top('vol').indexOf('Volume and brightness HUD') > top('vol').indexOf('Volume')));
 
 // Several words must all match.
@@ -267,6 +268,7 @@ for (const id of ['island', 'controlcentre', 'notifications', 'lockscreen', 'wea
     check(() => assert.equal(m.page(id).group, 'shell'));
 for (const id of ['display', 'sound', 'keyboard', 'pointer', 'power'])
     check(() => assert.equal(m.page(id).group, 'devices'));
+check(() => assert.equal(m.page('ringtones').group, 'general'));
 for (const id of ['updates', 'config', 'about'])
     check(() => assert.equal(m.page(id).group, 'computer'));
 // No group is a catch-all: every group has between 2 and 5 pages.

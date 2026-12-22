@@ -68,6 +68,9 @@ Item {
     property string appVersion: ""
     // R54 Settings > Updates.
     property var updateManager: null
+    // R63 Settings > Ringtones: SoundManager and AlarmManager.
+    property var soundManager: null
+    property var alarmManager: null
     property string configDirectory: ""
 
     // False while the shell hides the window. The shell hides the window
@@ -1123,6 +1126,7 @@ Item {
         island: islandPage,
         windows: windowsPage,
         sound: soundPage,
+        ringtones: ringtonesPage,
         display: displayPage,
         accessibility: accessibilityPage,
         notifications: notificationsPage,
@@ -1168,6 +1172,17 @@ Item {
             settings: root.settings
             levelsService: root.levelsService
             audioService: root.audioService
+        }
+    }
+
+    Component {
+        id: ringtonesPage
+
+        RingtonesPage {
+            settings: root.settings
+            preferences: root.preferences
+            sounds: root.soundManager
+            alarms: root.alarmManager
         }
     }
 

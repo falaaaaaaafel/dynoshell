@@ -574,6 +574,20 @@ PREFS_PROPS
         function cancelWaiting() { restartWaiting = false }
     }
 
+    // R63: a stand-in for SoundManager that records what it was asked to
+    // play, and the real AlarmManager (silent, through the stand-in).
+    QtObject {
+        id: sounds
+        property string problem: ""
+        property var previews: []
+        signal ringTimedOut(string key)
+        function preview(tone, eventId) { previews = previews.concat([eventId + "=" + tone]) }
+        function ring(k, e, t) { return true }
+        function stopRing(k) {}
+    }
+
+    AlarmManager { id: alarms; preferences: prefs; sounds: sounds }
+
     SettingsWindow {
         id: win
         anchors.fill: parent
@@ -599,6 +613,8 @@ PREFS_PROPS
         timeDateManager: timeDate
         powerAutomation: powerAuto
         updateManager: updates
+        soundManager: sounds
+        alarmManager: alarms
         configDirectory: "/cfg"
         appVersion: "9.9.9"
     }
@@ -3096,7 +3112,8 @@ PREFS_PROPS
         { name: "R53: every page without its own picture shows one built only for its mode", run: () => {
             // R54: Popups and System Info are tabs now (their old ids open them); About's own picture is on its DynoShell tab.
             const pages = { popups: "popups", notifications: "notifications", controlcentre: "controlcentre", lockscreen: "lockscreen",
-                            sound: "sound", system: "system", weather: "weather", config: "backup", about: "about", updates: "updates" }
+                            sound: "sound", system: "system", weather: "weather", config: "backup", about: "about", updates: "updates",
+                            ringtones: "ringtones" }
             const missing = []
             for (const id in pages) {
                 win.openPage(id)
@@ -3106,6 +3123,60 @@ PREFS_PROPS
                 if (!pic || built !== 1) missing.push(id + ":" + built)
             }
             return { ok: missing.length === 0, detail: missing.join(",") } } },
+
+        // ---- R63 Ringtones ----------------------------------------------------
+        { name: "R63: Ringtones has four tabs and a card for each sound pack", run: () => {
+            win.openPage("ringtones")
+            const packs = stage.collect(win.pageItem, o => String(o.objectName).indexOf("pack-") === 0)
+            const tabs = win.pageTabs.map(t => t.id).join(",")
+            return { ok: tabs === "sounds,events,alarms,quiet" && packs.length === 6, detail: tabs + " " + packs.length } } },
+        { name: "R63: an event's tone plays once when chosen, and Off is saved", run: () => {
+            win.openPage("ringtones")
+            win.showTab("events")
+            sounds.previews = []
+            const before = prefs.soundEventsJson
+            const row = stage.collect(win.pageItem, o => o.objectName === "event-charger-on")[0]
+            if (!row) return { ok: false, detail: "no row" }
+            row.valueEdited("pack:bells/charger-on")
+            const chosen = JSON.parse(prefs.soundEventsJson)["charger-on"]
+            row.valueEdited("off")
+            const off = JSON.parse(prefs.soundEventsJson)["charger-on"]
+            prefs.soundEventsJson = before
+            return { ok: sounds.previews.join() === "charger-on=pack:bells/charger-on" && chosen.tone === "pack:bells/charger-on" && off.on === false,
+                     detail: sounds.previews.join() + " " + JSON.stringify(chosen) + " " + JSON.stringify(off) } } },
+        { name: "R63: a file of your own is checked before it is used", run: () => {
+            const row = stage.collect(win.pageItem, o => o.objectName === "event-lock")[0]
+            const field = stage.collect(win.pageItem, o => o.objectName === "ownSoundFile")[0]
+            const before = prefs.soundEventsJson
+            row.valueEdited("file")
+            const input = stage.collect(field, o => o.cursorPosition !== undefined)[0]
+            input.text = "/tmp/notes.txt"
+            field.accepted()
+            const refused = field.problem !== "" && prefs.soundEventsJson === before
+            input.text = "/tmp/bell.ogg"
+            field.accepted()
+            const used = JSON.parse(prefs.soundEventsJson).lock
+            prefs.soundEventsJson = before
+            return { ok: refused && used && used.tone === "file:/tmp/bell.ogg", detail: field.problem + " " + JSON.stringify(used) } } },
+        { name: "R63: a new alarm is saved with its days; a bad time is refused in words", run: () => {
+            win.showTab("alarms")
+            prefs.alarmsJson = "[]"
+            const time = stage.collect(win.pageItem, o => o.objectName === "alarmTime")[0]
+            const add = stage.collect(win.pageItem, o => o.objectName === "addAlarm")[0]
+            const days = stage.collect(win.pageItem, o => o.objectName === "alarmDays")[0]
+            const input = stage.collect(time, o => o.cursorPosition !== undefined)[0]
+            input.text = "25:00"
+            add.clicked()
+            const refused = alarms.alarms.length === 0
+            input.text = "6:30"
+            days.days = [1, 2, 3, 4, 5]
+            add.clicked()
+            const a = alarms.alarms[0]
+            const row = a ? stage.collect(win.pageItem, o => o.objectName === "alarm-" + a.id)[0] : null
+            const ok = refused && alarms.alarms.length === 1 && a.time === "06:30" && a.days.length === 5
+                && row && row.subtitle.indexOf("Weekdays") === 0 && input.text === ""
+            prefs.alarmsJson = "[]"
+            return { ok: !!ok, detail: JSON.stringify(alarms.alarms) + " " + (row ? row.subtitle : "-") } } },
 
         // ---- R54 Updates ------------------------------------------------------
         { name: "R54: Updates shows the ready version, what is new and its picture", run: () => {
