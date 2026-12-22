@@ -1585,7 +1585,6 @@ PanelWindow {
         id: controlCentreManager
 
         connectivityService: connectivityBackend
-        powerService: powerBackend
         mediaService: mediaBackend
         systemActionsService: systemActionsBackend
         quickToggleService: quickToggleBackend
