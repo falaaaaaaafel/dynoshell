@@ -54,8 +54,8 @@ def main() -> int:
             problems.append(f"step '{step}' missing")
             return
         for key, want in fields.items():
-            if record[key] != want:
-                problems.append(f"{step}: {key} = {record[key]!r}, expected {want!r}")
+            if record.get(key) != want:
+                problems.append(f"{step}: {key} = {record.get(key)!r}, expected {want!r}")
 
     expect("boot", armed=True, available=False, shows=[])
     # The login bug: the late first reading popped the volume HUD.
@@ -66,6 +66,10 @@ def main() -> int:
     # Switching the output is not a change you made.
     expect("headphones", volume=20, shows=["volume:60%", "volume:65%"])
     expect("headphones-settle", volume=22, shows=["volume:60%", "volume:65%"])
+    # R67: the new device's own volume is marked as part of the switch (no volume tick); a key press is not.
+    expect("headphones-settle", fromSwitch=True)
+    expect("headphones-key", fromSwitch=False)
+    expect("volume-key", fromSwitch=False)
     expect("headphones-key", volume=30, shows=["volume:60%", "volume:65%", "volume:30%"])
     expect("slider", volume=40)
     slider = steps.get("slider", {}).get("shows", [])

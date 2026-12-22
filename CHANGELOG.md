@@ -116,6 +116,8 @@ made keeps its sound.
   every later command was refused. Escape now stops a running command (a second Escape closes Spotlight).
 - **Sounds could stay quiet after leaving a full-screen app** (R67). Moving focus to another window or monitor,
   or closing the full-screen window, now ends the full-screen quiet.
+- **Switching the output device played a volume tick** (R67). The new device's own volume is no longer taken
+  for a change you made.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
