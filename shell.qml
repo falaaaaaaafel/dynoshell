@@ -443,6 +443,23 @@ PanelWindow {
             property string iconOverridesJson: "{}"
             property string appIconTheme: ""
 
+            // Ringtones (R63).
+            property bool soundsEnabled: true
+            property string soundPack: "glass"
+            property int soundVolume: 70
+            property string soundEventsJson: "{}"
+            property string soundAppTonesJson: "{}"
+            property bool soundUiClicks: false
+            property bool soundDndMutes: true
+            property bool soundQuietHours: false
+            property string soundQuietFrom: "22:00"
+            property string soundQuietTo: "07:00"
+            property bool soundQuietFullscreen: true
+            property string alarmsJson: "[]"
+            property int alarmRiseSeconds: 30
+            property int alarmSnoozeMinutes: 9
+            property int alarmRingMinutes: 10
+
             property string accentThemeId: "amber"
             property string appearanceMode: "dark"
 
@@ -1407,6 +1424,76 @@ PanelWindow {
 
         onMutedAppsEdited: text =>
             userPreferences.notificationMutedApps = text
+    }
+
+    // =================================
+    // RINGTONES (R63)
+    // =================================
+
+    // Sounds for events, alarms and timers. Nothing runs between sounds;
+    // udev is watched for USB plugs only while those sounds are on.
+    SoundManager {
+        id: soundBackend
+
+        preferences: userPreferences
+        capabilities: capabilityBackend
+        dnd: controlCentreManager.quickToggleDndEnabled
+    }
+
+    Connections {
+        target: notificationBackend
+        function onArrived(app) { soundBackend.play("notification", app) }
+    }
+    Connections {
+        target: reminderBackend
+        function onAlerted() { soundBackend.play("reminder") }
+    }
+    Connections {
+        target: powerAutomation
+        function onBatteryLow() { soundBackend.play("battery-low") }
+    }
+    Connections {
+        target: powerBackend
+        function onRunningOnBatteryChanged() {
+            if (soundBackend.armed && powerBackend.batteryAvailable)
+                soundBackend.play(powerBackend.runningOnBattery ? "charger-off" : "charger-on")
+        }
+    }
+    Connections {
+        target: quickToggleBackend
+        function onScreenshotTaken() { soundBackend.play("screenshot") }
+    }
+    Connections {
+        target: lockScreenManager
+        function onPhaseChanged() {
+            if (lockScreenManager.phase === "locking")
+                soundBackend.play("lock")
+            else if (lockScreenManager.phase === "unlocking")
+                soundBackend.play("unlock")
+        }
+        function onFailuresChanged() {
+            if (lockScreenManager.failures > 0)
+                soundBackend.play("wrong-password")
+        }
+    }
+    Connections {
+        target: levelsBackend
+        function onVolumeChanged() {
+            if (soundBackend.armed && soundBackend.heardVolume >= 0 && levelsBackend.volume !== soundBackend.heardVolume)
+                soundBackend.play("volume")
+            soundBackend.heardVolume = levelsBackend.monitoring ? levelsBackend.volume : -1
+        }
+        function onMonitoringChanged() {
+            if (!levelsBackend.monitoring)
+                soundBackend.heardVolume = -1
+        }
+    }
+    Connections {
+        target: updateBackend
+        function onAttentionChanged() {
+            if (soundBackend.armed && updateBackend.attention)
+                soundBackend.play("update-ready")
+        }
     }
 
     // =================================

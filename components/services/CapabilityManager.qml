@@ -23,6 +23,8 @@ QtObject {
         { name: "grim", feature: "Screenshot" },
         { name: "wf-recorder", feature: "Screen recording" },
         { name: "pactl", feature: "Recording microphone" },
+        { name: "pw-play", feature: "Ringtones and sounds (PipeWire)" },
+        { name: "paplay", feature: "Ringtones and sounds (without PipeWire)" },
         { name: "wpctl", feature: "Volume slider" },
         { name: "brightnessctl", feature: "Brightness slider (built-in panel)" },
         { name: "ddcutil", feature: "Brightness slider (external monitors)" },

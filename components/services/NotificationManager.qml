@@ -31,6 +31,9 @@ QtObject {
     property string mutedAppsText: "[]"
 
     signal mutedAppsEdited(string text)
+    // A new notification from an app that is not muted (after the first
+    // read): the ringtone service decides whether it makes a sound.
+    signal arrived(string app)
 
     function isAppMuted(app) {
         return NotificationModel.isMuted(root.mutedAppsText, app)
@@ -370,6 +373,12 @@ QtObject {
 
                         // Restart timeout for every incoming notification.
                         root.bannerAutoHideTimer.restart()
+                    }
+
+                    if (root.initialSnapshotLoaded) {
+                        const audible = NotificationModel.bannerCandidates(newNotifications, root.mutedAppsText, false)
+                        if (audible.length > 0)
+                            root.arrived(String(audible[0].app || ""))
                     }
 
                     root.initialSnapshotLoaded = true

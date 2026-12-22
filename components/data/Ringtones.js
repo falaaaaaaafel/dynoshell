@@ -314,6 +314,15 @@ function decide(eventId, ctx) {
     return { play: level > 0, path: path, volume: level, reason: level > 0 ? "" : "volume is 0" }
 }
 
+// One line of `udevadm monitor --udev --subsystem-match=usb/usb_device`:
+// "UDEV  [123.45] add      /devices/.../usb1/1-2 (usb)" -> the event id.
+function usbEvent(line) {
+    var m = /^UDEV\s+\[[0-9.]+\]\s+(add|remove)\s+\S+\s+\(usb\)\s*$/.exec(String(line || ""))
+    return m ? (m[1] === "add" ? "device-added" : "device-removed") : ""
+}
+
+var USB_EVENTS_COMMAND = ["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
+
 // An alarm that rings louder and louder: from a fifth of the volume to all
 // of it over riseSeconds, smoothly.
 function riseVolume(elapsedMs, riseSeconds, target) {

@@ -33,7 +33,10 @@ Item {
         id: notifications
         dndActive: toggles.dndEnabled
         suppressDaemonBanners: false
+        // The ringtone service's cue (R63): every new, not muted notification.
+        onArrived: app => heard = heard.concat([app])
     }
+    property var heard: []
 
     property var inbox: []
 
@@ -48,6 +51,7 @@ Item {
             label: label, dnd: toggles.dndEnabled, banner: notifications.bannerVisible,
             bannerId: notifications.bannerNotification ? notifications.bannerNotification.id : -1,
             history: notifications.notifications.length,
+            arrived: heard.join(","),
             modeAdds: FakeSystem.log.filter(l => l === "exec:makoctl mode -a dynoshell").length,
             modeRemoves: FakeSystem.log.filter(l => l === "exec:makoctl mode -r dynoshell").length
         }))
@@ -56,6 +60,7 @@ Item {
     property var steps: [
         { name: "startup-snapshot-is-silent", run: () => {} },
         { name: "normal-banner-without-dnd", run: () => post(1, "Mail", 1) },
+        { name: "muted-app-is-not-heard", run: () => { notifications.mutedAppsText = JSON.stringify(["Spam"]); post(2, "Spam", 1) } },
         { name: "close-banner", run: () => notifications.closeBanner() },
         { name: "manual-dnd-on", run: () => { FakeSystem.dndOn = true; toggles.refreshDndState() } },
         { name: "dnd-holds-banner-keeps-history", run: () => post(3, "Chat", 1) },
