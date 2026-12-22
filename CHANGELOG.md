@@ -87,6 +87,9 @@ made keeps its sound.
 - **Enter in the Wi-Fi password box did nothing** (R67). It now connects, like the Connect button.
 - **The weather's hourly row ignored the 12-hour clock** (R67). With the clock set to 12 hours it now reads
   "2 PM" instead of "14:00".
+- **Refreshing the weather hid the forecast** (R67). A refresh replaced the forecast on screen with a loading
+  screen, and a failed one (offline, say) with an error screen. The forecast on hand now stays up; the loading and
+  error screens only show when there is no forecast yet for the place and units you chose.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

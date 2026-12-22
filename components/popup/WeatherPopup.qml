@@ -45,6 +45,8 @@ Item {
     // idle, loading, ready, error
 
     readonly property string errorMessage: manager.errorMessage
+    // The forecast on hand stays up while it is refreshed, and when a refresh fails (R67).
+    readonly property bool hasForecast: manager.hasForecast === true
     readonly property string locationLabel: manager.locationLabel
 
     readonly property var currentWeather: manager.currentWeather
@@ -183,7 +185,7 @@ Item {
 
         spacing: 12
 
-        visible: root.status === "loading" || root.status === "error"
+        visible: (root.status === "loading" || root.status === "error") && !root.hasForecast
 
         PopupHero {
             id: stateHero
@@ -326,7 +328,7 @@ Item {
 
         spacing: 6
 
-        visible: root.status === "ready"
+        visible: root.status === "ready" || root.hasForecast
 
         // HEADER
         Item {
