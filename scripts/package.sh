@@ -5,8 +5,10 @@
 #
 # The archive is reproducible: files are sorted, owners and times are fixed
 # (SOURCE_DATE_EPOCH, default = the last commit time, else 0). A SHA-256 file is
-# written next to it. Preferences (settings.json), caches and .git are never
-# included. Run scripts/run-tests.sh --strict first.
+# written next to it. In a git checkout only the files git holds are packed, so a
+# stray folder (an old copy, a build) never ends up in a release. Preferences
+# (settings.json), caches and .git are never included. Run scripts/run-tests.sh
+# --strict first.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,13 +32,13 @@ ARCHIVE="$OUT/$NAME.tar.xz"
 cd "$ROOT"
 (
     if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
-        git ls-files -z --cached --others --exclude-standard
+        git ls-files -z --cached
     else
         find . -type f -not -path './.git/*' -not -path './dist/*' -print0 | sed -z 's|^\./||'
     fi
 ) | grep -zv -e '^docs/images/' -e '^settings\.json$' -e '\.tar\.xz$' -e '\.sha256$' -e '__pycache__' -e '\.pyc$' \
     | LC_ALL=C sort -z \
-    | tar --null -T - --transform "s|^|$NAME/|" \
+    | tar --null --no-recursion -T - --transform "s|^|$NAME/|" \
           --owner=0 --group=0 --numeric-owner \
           --mtime="@$SOURCE_DATE_EPOCH" --format=gnu \
           -cf - \

@@ -20,6 +20,7 @@ import importlib.util
 import json
 import os
 import shutil
+import tarfile
 import subprocess
 import sys
 import tempfile
@@ -97,7 +98,7 @@ exit 0
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
     env.pop("XDG_RUNTIME_DIR", None)
 
-    # A copy of this project as "GitHub": tracked and new files, as package.sh takes them.
+    # A copy of this project as "GitHub": tracked and new files (so work not yet committed is tested too).
     # From an extracted release archive (no .git) every file in the tree is the package.
     if (PROJECT / ".git").exists():
         files = sh(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=PROJECT).stdout
@@ -233,8 +234,22 @@ exit 0
     (work / "VERSION").write_text("9.0.0\n")
     sh(["git", "add", "-A"], cwd=work, env=env)
     sh(["git", "commit", "-qm", "9.0.0"], cwd=work, env=env)
+    # Files git does not hold stay out, even a stray copy of the project with its own .git.
+    stray = work / "old-copy"
+    stray.mkdir()
+    sh(["git", "init", "-q"], cwd=stray, env=env)
+    (stray / "shell.qml").write_text("stray\n")
+    (work / "stray.txt").write_text("stray\n")
     sh(["bash", "scripts/package.sh", str(release)], cwd=work, env=env)
     archive = release / "dynoshell-9.0.0.tar.xz"
+    with tarfile.open(archive) as tar:
+        packed = tar.getnames()
+    check("package: only files git holds",
+          not [n for n in packed if "old-copy" in n or "stray.txt" in n or "/.git/" in n or n.endswith("/.git")],
+          str([n for n in packed if "old-copy" in n or "stray" in n or ".git/" in n][:5]))
+    check("package: the project is in it", "dynoshell-9.0.0/shell.qml" in packed, str(len(packed)))
+    shutil.rmtree(stray)
+    (work / "stray.txt").unlink()
     sums = release / "dynoshell-9.0.0.tar.xz.sha256"
     releases = root / "releases.json"
 
