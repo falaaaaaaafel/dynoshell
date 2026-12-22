@@ -739,6 +739,27 @@ def accent_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def weather_header_problems(steps: list[dict]) -> list[str]:
+    """R67: a long place name in the Weather header stops short of the refresh button."""
+    found = []
+    seen = False
+    for step in steps:
+        h = step.get("weatherHeader")
+        if not h:
+            continue
+        seen = True
+        if h["drawnRight"] > h["buttonLeft"] + 0.5 or h["placeRight"] > h["buttonLeft"] + 0.5:
+            found.append(f"step '{step['label']}': the place name reaches x={h['drawnRight']} "
+                         f"under the refresh button at x={h['buttonLeft']}")
+    if any(s["label"] == "weather-long-place" for s in steps):
+        long_step = next(s for s in steps if s["label"] == "weather-long-place")
+        if not long_step.get("weatherHeader"):
+            found.append("step 'weather-long-place': no forecast header shown")
+        elif not long_step["weatherHeader"]["truncated"]:
+            found.append("step 'weather-long-place': the long place name is not cut short")
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--python", default=os.environ.get("QTPY", sys.executable),
@@ -782,6 +803,7 @@ def main() -> int:
         problems.extend(waveform_problems(run["results"]))
         problems.extend(tray_problems(run["results"]))
         problems.extend(weather_sky_problems(run["results"]))
+        problems.extend(weather_header_problems(run["results"]))
         problems.extend(icon_style_problems(run["results"]))
         problems.extend(popup_size_problems(run["results"], run["scenario"]))
         problems.extend(tray_menu_problems(run["results"], run["scenario"]))

@@ -90,6 +90,8 @@ made keeps its sound.
 - **Refreshing the weather hid the forecast** (R67). A refresh replaced the forecast on screen with a loading
   screen, and a failed one (offline, say) with an error screen. The forecast on hand now stays up; the loading and
   error screens only show when there is no forecast yet for the place and units you chose.
+- **A long place name ran under the weather's refresh button** (R67). It now stops short of the button, ending in
+  "…".
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

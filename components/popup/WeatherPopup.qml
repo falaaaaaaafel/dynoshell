@@ -336,9 +336,15 @@ Item {
             height: 26
 
             Text {
+                objectName: "weatherPlace"
                 textFormat: Text.PlainText
                 anchors.left: parent.left
+                anchors.right: refreshButton.left
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
+
+                // A long place name stops short of the refresh button (R67: it ran underneath).
+                elide: Text.ElideRight
 
                 text: root.locationLabel
 
@@ -350,6 +356,8 @@ Item {
             }
 
             Item {
+                id: refreshButton
+                objectName: "weatherRefresh"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 width: 26
