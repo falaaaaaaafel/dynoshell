@@ -11,7 +11,6 @@ QtObject {
 
     property string errorMessage: ""
 
-    property double lastUpdatedAt: 0
 
     // =================================
     // SYSTEM SNAPSHOT COMMAND
@@ -102,8 +101,6 @@ QtObject {
         }
 
         root.info = result
-
-        root.lastUpdatedAt = Date.now()
 
         root.loading = false
     }

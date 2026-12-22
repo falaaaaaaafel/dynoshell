@@ -41,7 +41,6 @@ QtObject {
     property var hud: ({ kind: "volume", percent: 0, icon: "volume", label: "" })
 
     readonly property string mediaTitle: String(source.mediaTrackTitle || "")
-    readonly property string mediaArtist: String(source.mediaTrackArtist || "")
     readonly property url mediaArtUrl: source.mediaTrackArtUrl
     readonly property bool mediaPlaying: source.mediaIsPlaying
 

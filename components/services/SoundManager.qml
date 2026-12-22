@@ -90,7 +90,6 @@ QtObject {
     // ringtone can be stopped (stopPreview). previewTone names the tone that
     // is playing, "" when none.
     property string previewTone: ""
-    property string previewPath: ""
     // The player of the current preview. A stopped one may end after a new one started with the same file (play,
     // then pick the same row), so "playing" is cleared only when this one ends (R67).
     property var previewProc: null
@@ -116,7 +115,6 @@ QtObject {
         proc.running = true
         root.previewProc = proc
         root.previewTone = String(tone || "")
-        root.previewPath = path
         root.played("preview", path, volume)
         return true
     }
@@ -128,7 +126,6 @@ QtObject {
         }
         root.previewProc = null
         root.previewTone = ""
-        root.previewPath = ""
     }
 
     function start(eventId, path, volume) {
@@ -185,7 +182,6 @@ QtObject {
                 if (previewPlayer === root.previewProc) {
                     root.previewProc = null
                     root.previewTone = ""
-                    root.previewPath = ""
                 }
                 // A preview that played clears an old "did not play" message.
                 if (exitCode === 0 && root.lastFailure.indexOf("A sound did not play") === 0)

@@ -131,7 +131,6 @@ Item {
 
     property bool layoutConfigBusy: false
     property string layoutUpdateMessage: ""
-    property string pendingLayoutString: ""
     property string pendingLayoutDone: ""
 
     readonly property int activeLayoutIndex: {
@@ -436,7 +435,6 @@ Item {
 
     function applyLayouts(nextLayouts, busyMessage, doneMessage) {
         const options = XkbRegistry.optionsFromSpecs(nextLayouts)
-        pendingLayoutString = nextLayouts.join(",")
         pendingLayoutDone = doneMessage
 
         layoutUpdateMessage = busyMessage

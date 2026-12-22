@@ -41,8 +41,7 @@ Item {
     // Settings > Power is open: look for hypridle once each time.
     property bool monitoring: false
 
-    // What happened last, for the page; and hypridle (another idle tool).
-    property string lastAction: ""
+    // A problem to show on the page ("" when none).
     property string problem: ""
     property bool hypridleRunning: false
 
@@ -70,7 +69,6 @@ Item {
         const step = PowerRules.saverStep(root.saverState, root.saverWanted, root.mode)
         root.saverState = step.state
         if (step.setMode !== "") {
-            root.lastAction = step.setMode === "eco" ? "Power saver turned on." : "Power mode set back."
             root.powerManager.setMode(step.setMode)
         }
     }
@@ -188,7 +186,6 @@ Item {
             onIsIdleChanged: {
                 if (!isIdle || (root.lockScreen && root.lockScreen.active))
                     return
-                root.lastAction = "Locked after " + PowerRules.minutesLabel(root.lockMinutes) + " idle."
                 if (root.systemActions)
                     root.systemActions.runAction("lock")
             }
@@ -202,7 +199,6 @@ Item {
             respectInhibitors: true
             onIsIdleChanged: {
                 if (isIdle) {
-                    root.lastAction = "Screens turned off after " + PowerRules.minutesLabel(root.screensMinutes) + " idle."
                     root.screens(false)
                 } else if (root.screensOff) {
                     root.screens(true)
@@ -221,7 +217,6 @@ Item {
                     return
                 if (!PowerRules.suspendAllowed(root.powerManager && root.powerManager.runningOnBattery, root.sleepOnBatteryOnly, root.hasBattery))
                     return
-                root.lastAction = "Went to sleep after " + PowerRules.minutesLabel(root.sleepMinutes) + " idle."
                 if (root.systemActions)
                     root.systemActions.runAction("suspend")
             }
