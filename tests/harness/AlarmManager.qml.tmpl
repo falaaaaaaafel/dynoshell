@@ -1,0 +1,165 @@
+import QtQuick
+import Quickshell.Io
+import "project/components/services"
+
+// Drives the REAL AlarmManager (alarms, timer, stopwatch; R63) with a
+// stand-in sound service and a movable clock.
+Item {
+    id: stage
+    signal finished()
+
+    property real offset: 0
+    function now() { return Date.now() + stage.offset }
+    function pad(n) { return (n < 10 ? "0" : "") + n }
+    function hhmm(ms) { const d = new Date(ms); return stage.pad(d.getHours()) + ":" + stage.pad(d.getMinutes()) }
+    // Moves the clock to 1.2 s before the next minute starts; returns that minute's "HH:MM".
+    function soon() {
+        const boundary = Math.ceil((stage.now() + 60000) / 60000) * 60000
+        stage.offset += boundary - 1200 - stage.now()
+        return stage.hhmm(boundary)
+    }
+
+    QtObject {
+        id: prefs
+        property string alarmsJson: "[]"
+        property int alarmSnoozeMinutes: 9
+    }
+
+    QtObject {
+        id: fakeSounds
+        property var rings: []
+        property var stops: []
+        signal ringTimedOut(string key)
+        function ring(key, eventId, tone) { rings = rings.concat([key + "|" + eventId + "|" + tone]); return true }
+        function stopRing(key) { stops = stops.concat([key]) }
+    }
+
+    AlarmManager {
+        id: m
+        preferences: prefs
+        sounds: fakeSounds
+        clock: () => stage.now()
+    }
+
+    function check(label, ok, detail) {
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: detail === undefined ? "" : String(detail) }))
+    }
+
+    property string problem: ""
+
+    readonly property var steps: [
+        { label: "bad form", run: () => { stage.problem = m.save({ time: "later" }) }, wait: 50, check: () => {
+            stage.check("an alarm without a time is refused in words and nothing is saved",
+                stage.problem === "Pick a time for the alarm." && prefs.alarmsJson === "[]", stage.problem) } },
+
+        { label: "once", run: () => {
+            fakeSounds.rings = []
+            stage.problem = m.save({ time: stage.soon(), label: "Tea", tone: "pack:wood/alarm" }) }, wait: 2600, check: () => {
+            stage.check("at its minute a one-off alarm rings once with its own tone, shows on the Island, then turns itself off",
+                stage.problem === "" && fakeSounds.rings.length === 1 && /^alarm:a\w+\|alarm\|pack:wood\/alarm$/.test(fakeSounds.rings[0])
+                && m.ringing && m.ringing.label === "Tea" && m.alarms[0].on === false, fakeSounds.rings.join(" / ") + " " + prefs.alarmsJson) } },
+
+        { label: "snooze", run: () => { fakeSounds.stops = []; m.snooze() }, wait: 50, check: () => {
+            stage.check("Snooze stops the sound and plans it again after the set minutes",
+                !m.ringing && fakeSounds.stops.length === 1 && m.snoozed && Math.abs(m.snoozed.at - stage.now() - 9 * 60000) < 1000,
+                JSON.stringify(m.snoozed)) } },
+
+        { label: "snooze over", run: () => {
+            fakeSounds.rings = []
+            stage.offset += 9 * 60000 - 1000
+            m.plan() }, wait: 1800, check: () => {
+            stage.check("after the snooze it rings again, with the same tone",
+                fakeSounds.rings.length === 1 && fakeSounds.rings[0].endsWith("|alarm|pack:wood/alarm") && m.ringing && !m.snoozed,
+                fakeSounds.rings.join(" / ")) } },
+
+        { label: "dismiss", run: () => { fakeSounds.stops = []; m.dismiss() }, wait: 50, check: () => {
+            stage.check("Stop ends it", !m.ringing && fakeSounds.stops.length === 1, fakeSounds.stops.join(",")) } },
+
+        { label: "daily", run: () => {
+            fakeSounds.rings = []
+            prefs.alarmsJson = "[]"
+            m.save({ time: stage.soon(), days: [0, 1, 2, 3, 4, 5, 6] }) }, wait: 2600, check: () => {
+            stage.check("an every-day alarm rings and stays on",
+                fakeSounds.rings.length === 1 && m.alarms[0].on === true, prefs.alarmsJson)
+            m.dismiss() } },
+
+        { label: "off", run: () => {
+            fakeSounds.rings = []
+            m.setOn(m.alarms[0].id, false)
+            stage.offset += 24 * 3600000 - 2000
+            m.wake() }, wait: 2600, check: () => {
+            stage.check("an alarm turned off does not ring", fakeSounds.rings.length === 0, fakeSounds.rings.join(" / ")) } },
+
+        { label: "sleep", run: () => {
+            fakeSounds.rings = []
+            m.setOn(m.alarms[0].id, true)
+            m.checkedTo = stage.now()
+            stage.offset += 24 * 3600000 + 5 * 60000
+            m.wake() }, wait: 100, check: () => {
+            stage.check("an alarm missed during a short sleep (5 min) rings on waking",
+                fakeSounds.rings.length === 1 && m.ringing, fakeSounds.rings.join(" / "))
+            m.dismiss() } },
+
+        { label: "long sleep", run: () => {
+            fakeSounds.rings = []
+            m.checkedTo = stage.now()
+            stage.offset += 24 * 3600000 + 3 * 3600000
+            m.wake() }, wait: 100, check: () => {
+            stage.check("one missed by hours (a long sleep) stays quiet", fakeSounds.rings.length === 0 && !m.ringing, fakeSounds.rings.join(" / "))
+            prefs.alarmsJson = "[]" } },
+
+        { label: "timer", run: () => { fakeSounds.rings = []; m.startTimer(1500, "Eggs") }, wait: 600, check: () => {
+            stage.check("the timer counts down", m.timerRunning && m.timerRemaining() > 500 && m.timerRemaining() <= 1000, m.timerRemaining()) } },
+
+        { label: "pause", run: () => { m.pauseTimer(); stage.offset += 60000 }, wait: 1500, check: () => {
+            stage.check("paused, it stands still and does not ring", !m.timerRunning && fakeSounds.rings.length === 0 && m.timerRemaining() > 500,
+                m.timerRemaining()) } },
+
+        { label: "timer end", run: () => { m.resumeTimer() }, wait: 1500, check: () => {
+            stage.check("at zero it rings as a timer, with its label", fakeSounds.rings.length === 1 && fakeSounds.rings[0] === "timer|timer|"
+                && m.ringing && m.ringing.kind === "timer" && m.ringing.label === "Eggs", fakeSounds.rings.join(" / ")) } },
+
+        { label: "plus one", run: () => { m.snooze() }, wait: 50, check: () => {
+            stage.check("+1 minute on a ringing timer stops it and runs one more minute",
+                !m.ringing && m.timerRunning && Math.abs(m.timerRemaining() - 60000) < 500, m.timerRemaining()) } },
+
+        { label: "cancel", run: () => { m.cancelTimer() }, wait: 50, check: () => {
+            stage.check("Cancel clears the timer", m.timer === null && !m.timerRunning, JSON.stringify(m.timer)) } },
+
+        { label: "timed out", run: () => { m.startTimer(1000, ""); stage.offset += 0 }, wait: 1500, check: () => {
+            fakeSounds.ringTimedOut("timer")
+            stage.check("a ring nobody answered lets the Island go", !m.ringing && m.timer === null, JSON.stringify(m.ringing)) } },
+
+        { label: "stopwatch", run: () => {
+            m.startStopwatch(); stage.offset += 3000; m.lap(); stage.offset += 2000; m.pauseStopwatch(); stage.offset += 9000 }, wait: 50, check: () => {
+            stage.check("the stopwatch counts, laps and pauses", m.stopwatch.laps.length === 1 && Math.abs(m.stopwatch.laps[0] - 3000) < 100
+                && Math.abs(m.stopwatchElapsed() - 5000) < 100 && !m.stopwatchRunning, JSON.stringify(m.stopwatch))
+            m.resetStopwatch() } }
+    ]
+
+    property int index: -1
+    property bool phaseCheck: false
+
+    Timer { id: pump; interval: 40; onTriggered: stage.advance() }
+
+    function advance() {
+        const step = steps[index]
+        if (!phaseCheck) {
+            try { if (step.run) step.run() } catch (e) { check(step.label, false, "run threw: " + e) }
+            if (step.check) { phaseCheck = true; pump.interval = step.wait || 40; pump.start(); return }
+        } else {
+            try { step.check() } catch (e) { check(step.label, false, "check threw: " + e) }
+            phaseCheck = false
+        }
+        next()
+    }
+
+    function next() {
+        index++
+        pump.interval = 40
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        pump.start()
+    }
+
+    Component.onCompleted: { FakeSystem.reset(); Qt.callLater(next) }
+}

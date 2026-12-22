@@ -1440,6 +1440,14 @@ PanelWindow {
         dnd: controlCentreManager.quickToggleDndEnabled
     }
 
+    // Alarms, the timer and the stopwatch: one timer to the next alarm only.
+    AlarmManager {
+        id: alarmBackend
+
+        preferences: userPreferences
+        sounds: soundBackend
+    }
+
     Connections {
         target: notificationBackend
         function onArrived(app) { soundBackend.play("notification", app) }
@@ -1470,6 +1478,9 @@ PanelWindow {
                 soundBackend.play("lock")
             else if (lockScreenManager.phase === "unlocking")
                 soundBackend.play("unlock")
+            // Unlocking is the usual way back from sleep: catch up on alarms.
+            else if (lockScreenManager.phase === "unlocked")
+                alarmBackend.wake()
         }
         function onFailuresChanged() {
             if (lockScreenManager.failures > 0)
