@@ -155,9 +155,7 @@ function getPopupPalette(
             secondaryText: base.textOnSurfaceVariant,
 
             accent: base.primary,
-            icon: base.primary,
-
-            conditionCard: popupContainerHigh
+            icon: base.primary
         },
 
         // =================================

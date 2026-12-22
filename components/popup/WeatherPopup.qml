@@ -126,8 +126,10 @@ Item {
     // =================================
 
     onActiveChanged: {
-        if (active)
+        if (active) {
             refreshWeather(false)
+            heroSky.play()
+        }
     }
 
     Component.onCompleted: {
@@ -190,7 +192,7 @@ Item {
             height: 188
 
             accent: root.settings.popupColors.weather.accent
-            radius: Math.max(10, root.sharedSurfaceRadius - root.settings.weatherContentPadding)
+            radius: Math.max(4, root.sharedSurfaceRadius - root.settings.weatherContentPadding)
 
             Column {
                 anchors.centerIn: parent
@@ -377,86 +379,22 @@ Item {
             width: parent.width
             height: 104
 
-            radius: 14
+            // Concentric with the popup's corner (R59): its radius less the inset.
+            radius: Math.max(4, root.sharedSurfaceRadius - root.settings.weatherContentPadding)
 
-            color: root.settings.popupColors.weather.conditionCard
+            color: "transparent"
 
-            clip: true
-
-            // Hero illustration, rounded by the same mask as the card.
-            Image {
-                id: heroImage
-
-                anchors.fill: parent
-
-                visible: false
-
-                source: root.settings.weatherHeroSource(
-                    root.currentWeather.weather_code,
-                    root.currentWeather.is_day === 1
-                )
-
-                sourceSize: Qt.size(width * 2, height * 2)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
-
-            Item {
-                id: heroMask
+            // The sky (R60): gradient, glow, haze and texture by the weather
+            // and the time of day; settles in once each time the popup opens.
+            WeatherSky {
+                id: heroSky
 
                 anchors.fill: parent
 
-                visible: false
-                layer.enabled: true
-                layer.smooth: true
-
-                Rectangle {
-                    anchors.fill: parent
-
-                    radius: conditionCard.radius
-
-                    antialiasing: true
-                }
-            }
-
-            MultiEffect {
-                anchors.fill: parent
-
-                source: heroImage
-
-                autoPaddingEnabled: false
-
-                maskEnabled: true
-                // Soft edge: the mask's anti-aliased alpha becomes coverage, not a hard cut.
-                maskThresholdMin: 0.5
-                maskSpreadAtMin: 1.0
-                maskSource: heroMask
-            }
-
-            // Scrim: keeps the text readable on any illustration.
-            Rectangle {
-                anchors.fill: parent
-
+                code: Number(root.currentWeather.weather_code) || 0
+                isDay: root.currentWeather.is_day === 1
                 radius: conditionCard.radius
-
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop { position: 0.0; color: "#99000000" }
-                    GradientStop { position: 0.55; color: "#33000000" }
-                    GradientStop { position: 1.0; color: "#00000000" }
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-
-                radius: conditionCard.radius
-
-                gradient: Gradient {
-                    GradientStop { position: 0.45; color: "#00000000" }
-                    GradientStop { position: 1.0; color: "#80000000" }
-                }
+                motionEnabled: root.settings.motion.global.motionEnabled
             }
 
             Column {
@@ -474,9 +412,11 @@ Item {
 
                     color: "#FFFFFF"
 
+                    // Large and thin (R60).
                     font.family: root.settings.fontFamily
-                    font.pixelSize: 34
-                    font.weight: Font.Medium
+                    font.pixelSize: 40
+                    font.weight: Font.Light
+                    font.letterSpacing: -0.8
                 }
 
                 Text {

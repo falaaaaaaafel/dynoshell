@@ -418,6 +418,25 @@ def tray_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def weather_sky_problems(steps: list[dict]) -> list[str]:
+    """R60: the Weather hero is a drawn sky. While the popup is open it is at rest by the end of a
+    step (it settles in once, in half a second, and then nothing moves); with motion turned off it
+    never animates; its corner is concentric with the popup's (at least 4 px)."""
+    found = []
+    for step in steps:
+        s = step.get("weatherSky")
+        if not s or step.get("activePopup") != "weather":
+            continue
+        label = step["label"]
+        if s["settling"] or s["settle"] != 1:
+            found.append(f"step '{label}': the weather sky is still moving (settle {s['settle']})")
+        if s["radius"] < 4:
+            found.append(f"step '{label}': the weather sky's corner is {s['radius']} px, expected at least 4")
+        if not s["kind"]:
+            found.append(f"step '{label}': the weather sky has no kind")
+    return found
+
+
 def waveform_problems(steps: list[dict]) -> list[str]:
     """R50: the waveform has its own pill right of the resting island. It shows while a player is
     present (and the pill is not turned off), never while the pill module is open; it sits one gap
@@ -717,6 +736,7 @@ def main() -> int:
         problems.extend(workspace_problems(run["results"]))
         problems.extend(waveform_problems(run["results"]))
         problems.extend(tray_problems(run["results"]))
+        problems.extend(weather_sky_problems(run["results"]))
         problems.extend(popup_size_problems(run["results"], run["scenario"]))
         problems.extend(tray_menu_problems(run["results"], run["scenario"]))
         problems.extend(notification_problems(run["results"], run["scenario"]))
