@@ -9,7 +9,7 @@ notification centre and a full Settings app, with light and dark themes and an a
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.1.0-brightgreen)
+![Version](https://img.shields.io/badge/version-1.2.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -219,7 +219,7 @@ The screenshots follow your light or dark mode on GitHub.
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-timer-dark.png"><img src="docs/images/calendar-timer-light.png" alt="The Calendar's timer card with the time left, a bar, Pause, +1 min and Cancel"></picture><br><sub>Calendar: a timer and a stopwatch</sub><br><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/clock-pill-dark.png"><img src="docs/images/clock-pill-light.png" alt="The clock pill beside the Island: a timer counting down, and an alarm ringing with Snooze and Stop"></picture><br><sub>The clock pill: a timer, and an alarm with Snooze and Stop</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-about-dark.png"><img src="docs/images/settings-about-light.png" alt="About page, DynoShell tab: the developer falaaaaaaafel with Open profile, DynoShell on GitHub, the seven project badges and what is new in 1.1.0"></picture><br><sub>About: who makes DynoShell, the project's badges and what is new (new in 1.1)</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-about-dark.png"><img src="docs/images/settings-about-light.png" alt="About page, DynoShell tab: the developer falaaaaaaafel with Open profile, DynoShell on GitHub, the seven project badges and what is new in 1.2.0"></picture><br><sub>About: who makes DynoShell, the project's badges and what is new (new in 1.1)</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-ringtones-list-dark.png"><img src="docs/images/settings-ringtones-list-light.png" alt="Ringtones page, Ringtones tab: ringtones grouped by mood, First Light ticked, Sunroom playing"></picture><br><sub>Ringtones: 24 long ringtones by mood, with play and a tick (new in 1.2)</sub></td>
   </tr>
   <tr>
@@ -246,8 +246,9 @@ The screenshots follow your light or dark mode on GitHub.
 
 ## Status
 
-`1.1.0` is the current **stable** release. It adds ringtones, alarms, a timer and stopwatch, rounder cards and a
-developer section in Settings > About to 1.0.0; see [the changelog](CHANGELOG.md#110---2026-12-22). Features marked
+`1.2.0` is the current **stable** release. It adds 24 long ringtones, 24 more sound packs and 60 alert sounds, all
+original, with phone-style lists in Settings > Ringtones, to 1.1.0 (ringtones, alarms, a timer and stopwatch, rounder
+cards and a developer section in Settings > About); see [the changelog](CHANGELOG.md#120---2026-12-22). Features marked
 *new in 1.0* were added after the 0.4.0 release candidate.
 Everything is verified by 107 groups of automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
 stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,

@@ -3262,7 +3262,7 @@ PREFS_PROPS
             const badges = stage.collect(win.pageItem, o => String(o.objectName).indexOf("badge-") === 0 && o.visible)
             const version = badges.filter(o => o.objectName === "badge-version")[0]
             const news = stage.collect(win.pageItem, o => o.title !== undefined && o.subtitle !== undefined
-                && ["Ringtones", "Alarms", "Timer and stopwatch"].indexOf(o.title) >= 0)
+                && ["24 ringtones", "30 sound packs", "60 alert sounds"].indexOf(o.title) >= 0)
             const ok = dev && dev.title === "falaaaaaaafel" && dev.subtitle.indexOf("github.com/falaaaaaaafel") >= 0
                 && dev.subtitle.indexOf("@") < 0 && badges.length === 7 && version
                 && version.modelData.value === (win.appVersion !== "" ? win.appVersion : "unknown") && news.length === 3

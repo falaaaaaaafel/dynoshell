@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.2.0 - 2026-12-22
+
+Many more sounds, all made for DynoShell: 24 long ringtones, 24 more sound packs and a library of 60 single alert
+sounds, in stereo with a little room echo, chosen from phone-style lists. Old settings keep working; every choice you
+made keeps its sound.
+
+### Added
+- **24 ringtones** (R66). Long ringtones (about 25 seconds, they start softly and loop) in six moods: Gentle
+  (First Light, Sunroom, Meadow, Lantern), Bright (Orchard, Kite, Copper, Sparkler), Playful (Origami, Firefly,
+  Paper Boat, Hopscotch), Dreamy (Tidepool, Lagoon, Comet Tail, Velvet), Groove (Driftwood, Clockwork, Saltwater,
+  Skyline) and Bold (Ember, Momentum, Quartz, Zephyr). Only alarms, the timer and reminders may use one; a ringtone
+  saved by hand for another event or an app is ignored (`ring:<id>` tones, `Ringtones.js`, unit tested).
+- **24 more sound packs** (R66), 30 in all, in seven families: Classic (the six from 1.1), Mallets (Acorn, Timber,
+  Lilac, Tropic), Keys (Felt, Parlor, Lullaby, Nocturne), Chimes (Belfry, Wind Chime, Halo, Prism), Strings (Lyre,
+  Sakura, Mbira, Willow), Airy (Reed, Mist, Cumulus, Dewdrop) and Digital (Pixel, Neon, Byte, Orbit). Each has all
+  17 sounds.
+- **60 alert sounds** (R66) in six groups (Chimes, Mallets, Keys, Plucks, Soft, Digital), for any event or app
+  (`alert:<id>` tones).
+- **Settings > Ringtones, Ringtones and Alerts tabs** (R66). Phone-style grouped lists: a round play button (a square
+  stops a long preview), a click picks a sound and plays it, a tick shows the choice, and a search field. **Ringtone
+  for** chooses Alarms, Timer or Reminders; **Alert sound for** chooses the event. The packs on the Sounds tab use
+  the same list, by family. Previews have their own players and play one at a time; leaving the tab stops one.
+- `scripts/make-sounds.py`: the generator of every new sound, from maths (numpy and ffmpeg): stereo, 44.1 kHz,
+  synthesised instruments (marimba, vibraphone, celesta, music box, bells, harp, koto, kalimba, steel drum, flute,
+  electric piano, pads, synth plucks), a room reverb, a limiter and a check for clashing notes. Everything is
+  original and GPL like the rest.
+
+### Changed
+- **Alarms and the timer ring First Light** when no tone was chosen for them (before: the pack's short alarm and
+  timer sounds, repeated). An alarm or event with a tone of its own keeps it. Reminders keep their short sound until
+  you choose a ringtone.
+- The event lists offer the 24 ringtones for alarms, the timer and reminders, and show an alert sound you chose.
+- The size check of the source tree allows 24 MiB (was 11): the new sounds are about 11 MiB. The release archive
+  grows by about as much.
+- `scripts/make-tones.py` keeps the new entries of `assets/sounds/index.json` when it remakes the classic six.
+
+### Tests
+- `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
+  lists and search, `ring:` and `alert:` tones, paths and names, the First Light default, ringtones refused where
+  they do not belong. `sound_service_test.py` (23 checks): a ringtone preview plays its file and can be stopped, a
+  new preview stops the last, alarms and the timer ring First Light, a ringtone saved for notifications is not used.
+  The Settings window checks the six tabs, 30 pack rows in seven families, picking and playing in each list, Ringtone
+  for Reminders, the search and its empty message, the Alerts tab, and which event lists offer ringtones.
+
 ## 1.1.0 - 2026-12-22
 
 Sound comes to DynoShell: original ringtones, alarms, a timer and a stopwatch. Cards keep their round corners

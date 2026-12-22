@@ -35,15 +35,14 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.1.0"
+var WHATS_NEW_VERSION = "1.2.0"
 
 var WHATS_NEW = [
-    { icon: "notifications", title: "Ringtones", text: "Six sound packs made for DynoShell, a tone for every event and app, and quiet rules. Settings > Ringtones." },
-    { icon: "datetime", title: "Alarms", text: "Alarms on chosen days that start soft and grow louder, with snooze." },
-    { icon: "island", title: "Timer and stopwatch", text: "In the Calendar, with a small pill beside the island that counts down." },
-    { icon: "appearance", title: "Rounder cards", text: "Cards and rows keep round corners everywhere, never square." },
-    { icon: "windows", title: "Centred workspace numbers", text: "The number in the workspace pill sits exactly in the middle again." },
-    { icon: "about", title: "About the developer", text: "This page now shows who makes DynoShell and the project's badges." }
+    { icon: "datetime", title: "24 ringtones", text: "Long ringtones in six moods for alarms, the timer and reminders. Alarms now ring First Light." },
+    { icon: "apps", title: "30 sound packs", text: "24 new packs in six families: mallets, keys, chimes, strings, airy and digital." },
+    { icon: "notifications", title: "60 alert sounds", text: "Single sounds for any event, from chimes to soft and digital. Settings > Ringtones > Alerts." },
+    { icon: "appearance", title: "Lists like a phone", text: "Grouped lists with a play button, a tick and a search field." },
+    { icon: "sound", title: "Made for DynoShell", text: "Every sound is original, in stereo with a little room echo." }
 ]
 
 // Whether the page may open a link: only https links to the project's own
