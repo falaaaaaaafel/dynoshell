@@ -258,6 +258,14 @@ function isCritical(item) {
 // Which new notifications may raise a banner. Muted applications never do.
 // While Do Not Disturb is on only critical ones do (they are meant to break
 // through); everything still reaches the history.
+// The new notifications that play the notification sound: not muted apps, and not DynoShell's own
+// (reminders and battery notices), whose own sound already plays (R67: they played two sounds).
+function audibleCandidates(items, mutedText) {
+    return bannerCandidates(items, mutedText, false).filter(function (item) {
+        return String(item.app || "").trim().toLowerCase() !== "dynoshell"
+    })
+}
+
 function bannerCandidates(items, mutedText, dnd) {
     return (Array.isArray(items) ? items : []).filter(function (item) {
         if (isMuted(mutedText, item.app))

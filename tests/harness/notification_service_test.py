@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 17
+TOTAL = 19
 
 
 def main() -> int:
@@ -78,6 +78,10 @@ def main() -> int:
     expect("suppression-reasserted", modeAdds=2, modeRemoves=1)
     expect("suppression-off", modeAdds=2, modeRemoves=2)
     expect("suppression-off-stays-off", modeAdds=2, modeRemoves=2)
+    before = steps.get("suppression-off-stays-off")
+    if before:
+        expect("own-notice-is-silent", arrived=before["arrived"], history=before["history"] + 1)
+        expect("other-app-after-it-is-heard", arrived=before["arrived"] + ",Mail", history=before["history"] + 2)
 
     if len(steps) != TOTAL:
         problems.append(f"only {len(steps)}/{TOTAL} steps reported")

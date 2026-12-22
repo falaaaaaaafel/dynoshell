@@ -376,7 +376,7 @@ QtObject {
                     }
 
                     if (root.initialSnapshotLoaded) {
-                        const audible = NotificationModel.bannerCandidates(newNotifications, root.mutedAppsText, false)
+                        const audible = NotificationModel.audibleCandidates(newNotifications, root.mutedAppsText)
                         if (audible.length > 0)
                             root.arrived(String(audible[0].app || ""))
                     }
