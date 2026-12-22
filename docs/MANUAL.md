@@ -322,7 +322,7 @@ Good to know about `settings.json`:
 - If the file cannot be read, DynoShell leaves it alone and does not save over it. Fix or remove the file first.
 - **Settings > Backup & Reset** can reset everything, export or import a settings file and keep named profiles.
   Reminders are not part of these.
-- **Settings > About** shows where your settings are stored and which optional programs are missing.
+- **Settings > About** shows who makes DynoShell, the project's badges, what is new, where your settings are stored and which optional programs are missing.
 
 ### Update DynoShell
 
@@ -3688,6 +3688,9 @@ These rows are read once when you open the tab. They are for reading only.
 | Picture | The Island growing and settling back, with "Version …". | — |
 | Version | "DynoShell" and the version number. | — |
 | Description | "A modular Quickshell desktop shell for Hyprland …" | — |
+| Who makes DynoShell | The developer, **falaaaaaaafel**, with an **Open profile** button (their GitHub page), and **DynoShell on GitHub** with an **Open project** button. Only the project's own GitHub pages open; nothing else is linked. | — |
+| Badges | The project's seven badges, as on its front page: CI (GitHub Actions), License (GPL v3+), Version, Status (stable), Hyprland 0.55+ (Lua config), Quickshell 0.3.x and Qt 6.12. They are drawn by DynoShell, so they show without internet. Click CI, License or Version to open that page on GitHub. | — |
+| What's new | The headlines of this version, one line each, and **All releases** with an **Open releases** button for every version's notes. | — |
 | Settings file | "Preferences are stored in ~/.config/dynoshell/settings.json." | — |
 | Optional tools | "All optional tools were found.", or "Optional tools not found:" and a list. Each line names a program and the feature that needs it. | — |
 

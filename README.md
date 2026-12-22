@@ -219,6 +219,10 @@ The screenshots follow your light or dark mode on GitHub.
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-timer-dark.png"><img src="docs/images/calendar-timer-light.png" alt="The Calendar's timer card with the time left, a bar, Pause, +1 min and Cancel"></picture><br><sub>Calendar: a timer and a stopwatch</sub><br><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/clock-pill-dark.png"><img src="docs/images/clock-pill-light.png" alt="The clock pill beside the Island: a timer counting down, and an alarm ringing with Snooze and Stop"></picture><br><sub>The clock pill: a timer, and an alarm with Snooze and Stop</sub></td>
   </tr>
   <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-about-dark.png"><img src="docs/images/settings-about-light.png" alt="About page, DynoShell tab: the developer falaaaaaaafel with Open profile, DynoShell on GitHub, the seven project badges and what is new in 1.1.0"></picture><br><sub>About: who makes DynoShell, the project's badges and what is new (new in 1.1)</sub></td>
+    <td align="center" width="50%"></td>
+  </tr>
+  <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-power-dark.png"><img src="docs/images/settings-power-light.png" alt="Power page, Battery tab"></picture><br><sub>Power: battery, power mode, notices, idle</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-sound-dark.png"><img src="docs/images/settings-sound-light.png" alt="Sound page"></picture><br><sub>Sound: devices, ports, balance, apps</sub></td>
   </tr>

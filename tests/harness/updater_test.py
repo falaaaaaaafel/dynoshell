@@ -231,7 +231,14 @@ exit 0
     # Stable releases: an archive and its SHA-256.
     release = root / "release"
     release.mkdir()
+    # A release bumps the version everywhere its own checks look: the VERSION file, the README's version
+    # badge and the version Settings > About says is new.
+    old = (work / "VERSION").read_text().strip()
     (work / "VERSION").write_text("9.0.0\n")
+    readme = work / "README.md"
+    readme.write_text(readme.read_text().replace(f"badge/version-{old}-", "badge/version-9.0.0-"))
+    about = work / "components/settings/AboutInfo.js"
+    about.write_text(about.read_text().replace(f'WHATS_NEW_VERSION = "{old}"', 'WHATS_NEW_VERSION = "9.0.0"'))
     sh(["git", "add", "-A"], cwd=work, env=env)
     sh(["git", "commit", "-qm", "9.0.0"], cwd=work, env=env)
     # Files git does not hold stay out, even a stray copy of the project with its own .git.
