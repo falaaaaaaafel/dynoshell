@@ -32,7 +32,8 @@ Item {
             location: mgr.locationLabel, hours: mgr.hourlyForecast.length,
             days: mgr.dailyForecast.length,
             firstDay: mgr.dailyForecast.length ? mgr.dailyForecast[0].day : "",
-            temp: mgr.currentWeather.temperature_2m === undefined ? null : mgr.currentWeather.temperature_2m
+            temp: mgr.currentWeather.temperature_2m === undefined ? null : mgr.currentWeather.temperature_2m,
+            hasForecast: mgr.hasForecast === true
         }))
     }
 
@@ -41,6 +42,9 @@ Item {
         { name: "fetch-ok", run: () => mgr.refresh(false) },
         { name: "cached-no-refetch", run: () => mgr.refresh(false) },
         { name: "force-refetch", run: () => mgr.refresh(true) },
+        // R67: a refresh that fails for the same place keeps the forecast on hand for the popup.
+        { name: "refresh-fails-keeps-forecast", run: () => { mgr.geocodingEndpoint = "http://127.0.0.1:PORT/geo-down"; mgr.refresh(true) } },
+        { name: "refresh-recovers", run: () => { mgr.geocodingEndpoint = "http://127.0.0.1:PORT/geo"; mgr.refresh(true) } },
         { name: "location-not-found", run: () => { fakeSettings.weatherLocationName = "Nowhere City"; mgr.refresh(false) } },
         { name: "geocode-http-500", run: () => { fakeSettings.weatherLocationName = "Broken"; mgr.refresh(false) } },
         { name: "invalid-json", run: () => { fakeSettings.weatherLocationName = "BadJson"; mgr.refresh(false) } },

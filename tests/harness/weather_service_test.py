@@ -123,7 +123,11 @@ def main() -> int:
 
     expect("initial", status="idle")
     expect("fetch-ok", status="ready", location="Testville, Region", hours=3, days=2, firstDay="Fri", temp=27.5)
-    expect("location-not-found", status="error", error="Location not found.")
+    expect("fetch-ok", hasForecast=True)
+    expect("refresh-fails-keeps-forecast", status="error", hasForecast=True, temp=27.5)
+    expect("refresh-recovers", status="ready", hasForecast=True)
+    expect("location-not-found", status="error", error="Location not found.", hasForecast=False)
+    expect("initial", hasForecast=False)
     expect("geocode-http-500", status="error", error="Unable to find the location.")
     expect("invalid-json", status="error", error="Invalid weather response.")
     expect("forecast-incomplete", status="error", error="Weather data is incomplete.")
@@ -135,13 +139,14 @@ def main() -> int:
     forecast_calls = [r for r in REQUESTS if r.startswith("/forecast")]
     # fetch-ok + force-refetch are the only two Testville fetches before the error cases;
     # "cached-no-refetch" must not add a request.
-    if geo_calls[:2] != ["/geo?name=Testville"] * 2 or geo_calls[2:3] == ["/geo?name=Testville"]:
+    # Then the failed refresh (to /geo-down) and the one that recovers.
+    if geo_calls[:2] != ["/geo?name=Testville"] * 2 or not geo_calls[2].startswith("/geo-down"):
         problems.append(f"unexpected geocoding calls: {geo_calls}")
-    if len(steps) != 11:
-        problems.append(f"only {len(steps)}/11 steps reported")
+    if len(steps) != 13:
+        problems.append(f"only {len(steps)}/13 steps reported")
     problems += [f"qt warning: {w[:160]}" for w in warnings]
 
-    print(f"{'FAIL' if problems else 'ok  '} weather-service: {len(steps)}/11 steps, "
+    print(f"{'FAIL' if problems else 'ok  '} weather-service: {len(steps)}/13 steps, "
           f"{len(geo_calls)} geocoding and {len(forecast_calls)} forecast requests")
     for problem in problems:
         print("       -", problem)

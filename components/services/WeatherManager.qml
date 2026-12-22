@@ -40,6 +40,13 @@ QtObject {
 
     property string cachedKey: ""
 
+    // A forecast for the place and units now asked for, kept through a refresh and a failed one, so the popup
+    // keeps showing it instead of a loading or error screen (R67).
+    readonly property bool hasForecast:
+        root.cachedKey !== ""
+        && root.cachedKey === root.requestKey
+        && root.lastUpdatedAt > 0
+
     // Incremented whenever the request settings change or a new refresh
     // starts, so late responses of an older request are ignored.
     property int generation: 0
