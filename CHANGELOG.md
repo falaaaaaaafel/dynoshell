@@ -72,6 +72,9 @@ made keeps its sound.
   nearly invisible for a moment** (R67). A new cover cleared the colour before its own was read, so the tint faded
   out and in again; it now keeps the last colour until the new one is read (3 seconds at most). After a light/dark
   switch the colour, made readable for the new background, is set at once instead of gliding from the old one.
+- **An icon picture of your own was flattened to one colour in the pill** (R67). With "Tint it like the other
+  icons" off, a coloured picture for the weather, Control Centre, keyboard or system-info module still came out as
+  a one-colour silhouette (a PNG with a background as a solid block). The pill now honours the setting.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

@@ -12,6 +12,28 @@ Item {
         property color textOnSurfaceColor: "white"
         property string fontFamily: "sans-serif"
         property var motion: ({ global: { motionEnabled: false } })
+        // For AdaptivePillContent: one picture of your own with its tint turned off.
+        property real adaptivePillMaximumWidth: 300
+        property real letterSpacing: 0
+        property var pillColors: ({ clearSurfaceColor: "transparent", moduleIconColor: "#FF8000", moduleLabelColor: "white" })
+        function pillGeometry() { return { iconSize: 16, pillRadius: 8, iconRadius: 4, horizontalPadding: 8,
+            verticalPadding: 4, contentGap: 6, endEdgeCompensation: 0, pillHeight: 24, iconInset: 0, iconStartCompensation: 0 } }
+        function iconTintedUrl(url) { return String(url).indexOf("#own-colours") < 0 }
+    }
+
+    Component {
+        id: pillContent
+        AdaptivePillContent { settings: s; label: "Weather" }
+    }
+
+    function findIcon(item) {
+        for (const c of item.children) {
+            if (c.tintColor !== undefined && c.source !== undefined && c.tintEnabled !== undefined)
+                return c
+            const deeper = findIcon(c)
+            if (deeper) return deeper
+        }
+        return null
     }
 
     // name, tint, darkSurface ("" = let the glyph work it out), percent, charging
@@ -42,6 +64,13 @@ Item {
                 name: c[0], dark: b.darkSurface, fill: String(b.fillColor), number: String(b.numberColor)
             }))
             b.destroy()
+        }
+        // R67: the pill module must honour "tint off" for a picture of your own.
+        for (const [name, file] of [["own-icon-untinted", Qt.resolvedUrl("project/assets/icons/calendar-clock.svg") + "#own-colours"], ["theme-icon-tinted", Qt.resolvedUrl("project/assets/icons/calendar-clock.svg")]]) {
+            const p = pillContent.createObject(root, { iconSource: file })
+            const icon = findIcon(p)
+            console.log("RESULT " + JSON.stringify({ name: name, tinted: icon ? icon.tintEnabled : null }))
+            p.destroy()
         }
         root.finished()
     }

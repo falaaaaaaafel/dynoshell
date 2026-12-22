@@ -201,7 +201,10 @@ Item {
             settings: root.settings
             source: root.iconSource
 
+            // An icon picture of your own with its tint turned off keeps its colours (R67: the pill used to
+            // replace AdaptiveIcon's own rule and flatten it to one colour).
             tintEnabled: root.tintEnabled
+                && (root.settings.iconTintedUrl ? root.settings.iconTintedUrl(root.iconSource) : true)
             tintColor: root.iconTintColor
 
             fillMode: Image.PreserveAspectFit
