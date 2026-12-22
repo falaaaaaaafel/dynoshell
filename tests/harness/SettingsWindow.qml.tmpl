@@ -61,6 +61,23 @@ PREFS_PROPS
         id: appSettings
         preferences: prefs
         colorManager: palette
+        iconStyles: iconStylesM
+    }
+
+    // R61: icon styles, as in shell.qml; the pack files come from FakeSystem.
+    IconStyleManager {
+        id: iconStylesM
+        styleId: prefs.iconStyle
+        overridesText: prefs.iconOverridesJson
+        onOverridesChangeRequested: text => prefs.iconOverridesJson = text
+    }
+
+    function seedIconPacks() {
+        const packs = ICON_PACKS_JSON
+        const files = Object.assign({}, FakeSystem.files)
+        for (const id in packs)
+            files[decodeURIComponent(String(Qt.resolvedUrl("project/assets/icon-styles/" + id + ".json")).replace(/^file:\/\//, ""))] = packs[id]
+        FakeSystem.files = files
     }
 
     KeybindingsManager {
@@ -3276,7 +3293,70 @@ PREFS_PROPS
             return { ok: ok, detail: keybindings.specFor("lock") + " / " + field.problem } } },
         { name: "Lock screen: the lock action is listed with the other shortcuts", run: () => {
             win.openPage("keyboard")
-            return { ok: stage.has("Lock screen"), detail: "" } } }
+            return { ok: stage.has("Lock screen"), detail: "" } } },
+
+        // ---- R61: Look > Icons ----
+        { name: "Icons: a real click on a style card", run: () => {
+            win.openPage("icons")
+            win.showTab("style")
+            const card = stage.collect(win.pageItem, o => o.objectName === "iconStyleCard-phosphor" && o.visible)[0]
+            if (!card) return { ok: false, detail: "no Phosphor card" }
+            stage.clickOn(card)
+            return { ok: true, detail: "" } } },
+        { name: "Icons: the click picks Phosphor and the preview draws it", wait: 300, run: () => {
+            const preview = stage.collect(win.pageItem, o => o.objectName === "iconStylePreview")[0]
+            const icons = stage.collect(preview, o => o.tintEnabled !== undefined && o.status !== undefined)
+            const drawn = icons.filter(o => String(o.source).indexOf("data:image/svg+xml") === 0 && o.status === 1)
+            // Every style's card shows its drawings (Ready), none failed.
+            const cards = stage.collect(win.pageItem, o => String(o.objectName).indexOf("iconStyleCard-") === 0 && o.visible)
+            const cardIcons = [].concat(...cards.map(c => stage.collect(c, o => o.tintEnabled !== undefined && o.status !== undefined)))
+            const broken = cardIcons.filter(o => o.status !== 1)
+            return { ok: prefs.iconStyle === "phosphor" && iconStylesM.activeStyle === "phosphor"
+                         && icons.length === 11 && drawn.length === 11 && cards.length === 16 && cardIcons.length === 96 && broken.length === 0,
+                     detail: prefs.iconStyle + " drawn " + drawn.length + "/" + icons.length + " cards " + cards.length
+                         + " card icons " + cardIcons.length + " broken " + broken.length } } },
+        { name: "Icons: the Catalogue tab opens with the Wi-Fi icon in the editor", run: () => {
+            win.showTab("catalogue")
+            return { ok: win.pageItem.selectedKey === "control-centre/wifi" && stage.has("Picture of your own"), detail: win.pageItem.selectedKey } } },
+        { name: "Icons: one icon drawn as in another style (real click in Catalogue)", wait: 150, run: () => {
+            const card = stage.collect(win.pageItem, o => o.objectName === "iconStyleCard-tabler" && o.visible)[0]
+            if (!card) return { ok: false, detail: "no Tabler card in the editor" }
+            stage.clickOn(card)
+            return { ok: true, detail: "" } } },
+        { name: "Icons: the Wi-Fi icon now uses Tabler, the others Phosphor", wait: 300, run: () => {
+            const o = JSON.parse(prefs.iconOverridesJson)
+            const wifi = String(appSettings.iconUrl("control-centre/wifi"))
+            const bt = String(appSettings.iconUrl("control-centre/bluetooth"))
+            const ok = o["control-centre/wifi"] && o["control-centre/wifi"].style === "tabler"
+                && wifi === String(appSettings.iconUrlIn("tabler", "control-centre/wifi"))
+                && bt === String(appSettings.iconUrlIn("phosphor", "control-centre/bluetooth")) && wifi !== bt
+            return { ok: !!ok, detail: prefs.iconOverridesJson } } },
+        { name: "Icons: a file path that is not an SVG or PNG is refused and explained", run: () => {
+            const field = win.findItem(win.pageItem, "Picture of your own")
+            const before = prefs.iconOverridesJson
+            field.valueEdited("icons/wifi.svg")
+            const refused = field.problem !== "" && prefs.iconOverridesJson === before
+            // A real picture: DynoShell's own Lucide file, by its absolute path.
+            const own = decodeURIComponent(String(appSettings.iconUrlIn("lucide", "settings/apps")).replace(/^file:\/\//, ""))
+            field.valueEdited(own)
+            const o = JSON.parse(prefs.iconOverridesJson)["control-centre/wifi"]
+            const tint = win.findItem(win.pageItem, "Tint it like the other icons")
+            const ok = refused && field.problem === "" && o.file === own && o.tint === false
+                && tint.enabled && appSettings.iconTintedUrl(appSettings.iconUrl("control-centre/wifi")) === false
+            return { ok: ok, detail: field.problem + " / " + prefs.iconOverridesJson } } },
+        { name: "Icons: Changed lists the icon and Put back undoes it", run: () => {
+            win.showTab("changed")
+            const listed = stage.has("wifi") && stage.collect(win.pageItem, o => o.text !== undefined && String(o.text).indexOf("settings/apps.svg") >= 0 && o.visible).length === 1
+            const missing = stage.press("wifi", "Put back")
+            const ok = listed && missing === "" && prefs.iconOverridesJson === "{}"
+                && String(appSettings.iconUrl("control-centre/wifi")) === String(appSettings.iconUrlIn("phosphor", "control-centre/wifi"))
+            prefs.iconStyle = "lucide"
+            return { ok: ok, detail: missing + " / " + prefs.iconOverridesJson } } },
+        { name: "Icons: back on Lucide the built-in files are used and no style file stays loaded", wait: 100, run: () => {
+            win.openPage("appearance")
+            const url = String(appSettings.iconUrl("control-centre/wifi"))
+            return { ok: url.indexOf("assets/icons/control-centre/wifi.svg") >= 0 && Object.keys(iconStylesM.packs).length === 0,
+                     detail: url + " loaded " + Object.keys(iconStylesM.packs).join(",") } } }
     ]
 
 
@@ -3348,5 +3428,5 @@ PREFS_PROPS
         walkNext()
     }
 
-    Component.onCompleted: { FakeSystem.reset(); stage.seedLanguage(); FakeSystem.audio = stage.audioServer(); FakeSystem.hyprMonitors = stage.screens(); prefs.wallpaperFolder = stage.picturesDir; FakeSystem.findOutput = stage.pictureNames.map(n => stage.picturesDir + "/" + n).join("\n") + "\n"; stage.seedConnectivity(); Qt.callLater(next) }
+    Component.onCompleted: { FakeSystem.reset(); stage.seedIconPacks(); stage.seedLanguage(); FakeSystem.audio = stage.audioServer(); FakeSystem.hyprMonitors = stage.screens(); prefs.wallpaperFolder = stage.picturesDir; FakeSystem.findOutput = stage.pictureNames.map(n => stage.picturesDir + "/" + n).join("\n") + "\n"; stage.seedConnectivity(); Qt.callLater(next) }
 }

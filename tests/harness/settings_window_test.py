@@ -84,6 +84,7 @@ def main() -> int:
             solid_png(pictures_dir / name, 160, 100, rgb)
         template = (HERE / "SettingsWindow.qml.tmpl").read_text()
         qml = template.replace("VPN_DIR", str(vpn_dir)).replace("PICTURES_DIR", str(pictures_dir)).replace("PREFS_PROPS", preference_lines()).replace("PAGE_IDS", json.dumps(ids)) \
+            .replace("ICON_PACKS_JSON", json.dumps({p.stem: p.read_text() for p in sorted((PROJECT / "assets" / "icon-styles").glob("*.json"))})) \
             .replace("ENTRY_TITLES", json.dumps([{"page": e["page"], "title": e["title"], "top": e.get("top", False)} for e in info["entries"]]))
         (work / "Test.qml").write_text(qml)
         proc = subprocess.run(

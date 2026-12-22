@@ -27,6 +27,9 @@ var PAGES = [
     { id: "wallpaper", group: "look", label: "Wallpaper", icon: "wallpaper",
       component: "WallpaperPage",
       subtitle: "A picture behind every window, per display, with a slideshow." },
+    { id: "icons", group: "look", label: "Icons", icon: "apps",
+      component: "IconsPage",
+      subtitle: "16 icon styles, app icons from an installed theme, and single icons changed on their own." },
     { id: "windows", group: "look", label: "Windows", icon: "windows",
       component: "WindowsPage",
       subtitle: "Gaps, borders, corners, tiling layout, window rules and window animations." },
@@ -241,6 +244,12 @@ var ENTRIES = [
     { page: "vpn", title: "VPN files in Downloads", keywords: "downloads folder file conf ovpn find import vpn", top: true, tab: "add" },
 
     // Wallpaper
+    { page: "icons", title: "Icon style", keywords: "icons style phosphor material fluent tabler solar heroicons iconoir hugeicons lucide symbols look filled outline", top: true, tab: "style" },
+    { page: "icons", title: "Icon theme for apps", keywords: "app icons theme papirus adwaita breeze spotlight tray notifications", tab: "apps" },
+    { page: "icons", title: "Find an icon", keywords: "icon catalogue catalog change swap one single picture file custom own svg png tint", tab: "catalogue" },
+    { page: "icons", title: "Picture of your own", keywords: "icon custom own file svg png picture replace", tab: "catalogue" },
+    { page: "icons", title: "Tint it like the other icons", keywords: "icon tint colour color own picture", tab: "catalogue" },
+    { page: "icons", title: "Changed icons", keywords: "icons changed put back reset swapped", top: true, tab: "changed" },
     { page: "wallpaper", title: "Draw the wallpaper", keywords: "background desktop picture image swww hyprpaper swaybg" },
     { page: "wallpaper", title: "Preview", keywords: "wallpaper background look" },
     { page: "wallpaper", title: "Set the picture for", keywords: "wallpaper each display monitor screen different per" },

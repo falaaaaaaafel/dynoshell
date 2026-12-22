@@ -7,6 +7,20 @@ reminders, a Calendar with moving world clocks, polished popups, one-click updat
 app, rich Settings pages, workspaces and privacy dots, the wallpaper and the lock screen.
 
 ### Added
+- **Icon styles** (R61). New page **Settings > Look > Icons**. **Style** switches every DynoShell icon (the Island,
+  popups, the lock screen and Settings; not the battery or the OS logo) between Lucide and 15 built-in open-source
+  styles: Phosphor, Phosphor Light, Bold, Fill and Duotone, Material Rounded and Rounded Fill, Fluent and Fluent Fill,
+  Tabler and Tabler Fill, Solar, Heroicons, Iconoir and Hugeicons, each card drawn in its own style. **Catalogue**
+  lists all 155 icons with search; any one can use another style's drawing or a picture of your own (SVG or PNG,
+  which keeps its colours unless you tint it). **Changed** lists them with **Put back**. The styles are packed in
+  `assets/icon-styles/` (one file per style, about 800 KiB in all, made by `scripts/pack-icon-styles.py`) and only
+  the files in use are read. Licences and the Solar attribution: `assets/icon-styles/LICENSES.txt` and `NOTICE`.
+  New settings `iconStyle` (`lucide`) and `iconOverridesJson` (`{}`). The size budget of the static check is now
+  10 MiB to make room for the styles.
+- **App icon themes** (R61). The **App icons** tab picks an installed icon theme (from `~/.local/share/icons`,
+  `~/.icons` and `/usr/share/icons`) for app icons in Spotlight, the tray and notifications; an app the theme has no
+  icon for keeps its usual one. The chosen theme is listed once with one `find` when it changes; nothing polls. New
+  setting `appIconTheme` (empty: the system's theme).
 - **A user manual** (R58). [docs/MANUAL.md](docs/MANUAL.md) explains every part of DynoShell for people new to Linux:
   installing and updating, the Island, each popup, the lock screen, every Settings page with each option and its
   default, the command line, where files are kept, troubleshooting and a glossary, with pictures. The README gains a

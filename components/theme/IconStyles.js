@@ -36,6 +36,61 @@ var STYLES = [
     { id: "hugeicons", label: "Hugeicons", set: "Hugeicons", licence: "MIT", kind: "line" }
 ]
 
+// Every icon that can be styled or swapped (the files in assets/icons/,
+// without the battery), sorted. tests/unit/icon-styles.test.cjs keeps this
+// in step with scripts/icon-map.json.
+var KEYS = [
+    "calendar-clock", "control-centre", "control-centre/bluetooth",
+    "control-centre/bluetooth-off", "control-centre/brightness",
+    "control-centre/caffeine", "control-centre/caffeine-off",
+    "control-centre/chevron-right", "control-centre/clear-all",
+    "control-centre/darkmode", "control-centre/device", "control-centre/dnd",
+    "control-centre/dnd-off", "control-centre/lock", "control-centre/logout",
+    "control-centre/music", "control-centre/network", "control-centre/next",
+    "control-centre/notifications", "control-centre/pause",
+    "control-centre/play", "control-centre/previous", "control-centre/reboot",
+    "control-centre/scan", "control-centre/screen-recording",
+    "control-centre/screenshot", "control-centre/shutdown",
+    "control-centre/spinner", "control-centre/volume",
+    "control-centre/volume-muted", "control-centre/wifi",
+    "control-centre/wifi-off", "input/add", "input/check", "input/clipboard",
+    "input/close", "input/emoji", "input/image", "input/keyboard",
+    "input/refresh", "input/search", "input/text", "input/trash", "keyboard",
+    "lock/arrow", "lock/restart", "lock/shutdown", "lock/sleep", "power/eco",
+    "power/lite", "power/max", "settings", "settings/about",
+    "settings/accessibility", "settings/animation", "settings/appearance",
+    "settings/apps", "settings/arrow-down", "settings/arrow-right",
+    "settings/arrow-up", "settings/artwork", "settings/backup",
+    "settings/balance", "settings/banner", "settings/bluetooth",
+    "settings/bolt", "settings/brightness", "settings/cable",
+    "settings/calendar", "settings/check", "settings/chevron-down",
+    "settings/clock", "settings/compose", "settings/controlcentre",
+    "settings/cpu", "settings/cursor", "settings/datetime",
+    "settings/display", "settings/dnd", "settings/export", "settings/eye",
+    "settings/file", "settings/focus", "settings/globe", "settings/grip",
+    "settings/headphones", "settings/heart", "settings/hud",
+    "settings/import", "settings/input-method", "settings/island",
+    "settings/key", "settings/keyboard", "settings/language",
+    "settings/layers", "settings/layouts", "settings/leaf",
+    "settings/location", "settings/lock", "settings/logo", "settings/media",
+    "settings/memory", "settings/mic", "settings/moon", "settings/mouse",
+    "settings/muted", "settings/network", "settings/notifications",
+    "settings/opacity", "settings/palette", "settings/plane", "settings/play",
+    "settings/popups", "settings/power", "settings/region", "settings/repeat",
+    "settings/reset", "settings/scroll", "settings/search", "settings/shadow",
+    "settings/shield", "settings/size", "settings/sound",
+    "settings/soundcard", "settings/spacing", "settings/speed",
+    "settings/spellcheck", "settings/storage", "settings/sun",
+    "settings/swap", "settings/symbols", "settings/system", "settings/text",
+    "settings/thermometer", "settings/timer", "settings/touchpad",
+    "settings/trash", "settings/user", "settings/vpn", "settings/wallpaper",
+    "settings/warning", "settings/weather", "settings/wifi", "settings/wind",
+    "settings/windows", "system-info", "weather", "weather/clear-day",
+    "weather/clear-night", "weather/cloudy", "weather/fog",
+    "weather/partly-cloudy", "weather/rain", "weather/snow",
+    "weather/thunderstorm"
+]
+
 var MAX_OVERRIDES = 400
 var KEY_PATTERN = /^[a-z0-9-]+(\/[a-z0-9-]+)*$/
 var FILE_PATTERN = /^\/[^\u0000]{0,1000}\.(svg|png)$/i
@@ -192,4 +247,24 @@ function resolve(key, styleId, packs, overrides) {
     if (!isPacked(id) || !isSwappable(key))
         return { url: "", tint: true }
     return { url: dataUrl(svgOf(packs ? packs[id] : null, key)), tint: true }
+}
+
+// The keys whose name or folder holds every word of the query (Settings
+// catalogue search). "" lists them all.
+function searchKeys(query) {
+    var words = String(query || "").toLowerCase().split(/[\s\/]+/).filter(function (w) { return w !== "" })
+    return KEYS.filter(function (k) {
+        var hay = k.replace(/-/g, " ")
+        for (var i = 0; i < words.length; ++i) {
+            if (hay.indexOf(words[i]) < 0 && k.indexOf(words[i]) < 0)
+                return false
+        }
+        return true
+    })
+}
+
+// The words shown under an icon: "control-centre/wifi-off" -> "wifi off".
+function keyLabel(key) {
+    var k = String(key)
+    return k.slice(k.lastIndexOf("/") + 1).replace(/-/g, " ")
 }

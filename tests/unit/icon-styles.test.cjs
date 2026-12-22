@@ -146,4 +146,17 @@ check(() => {
     assert.equal(I.dataUrl(''), '');
 });
 
+check(() => {
+    // KEYS lists every styled icon, sorted, without the battery.
+    assert.equal(js(I.KEYS.slice()), js(keys.filter(k => !k.startsWith('_')).sort()));
+    assert.ok(I.KEYS.every(k => I.isSwappable(k)));
+    assert.equal(I.searchKeys('').length, I.KEYS.length);
+    assert.ok(I.searchKeys('wifi off').includes('control-centre/wifi-off'));
+    assert.ok(I.searchKeys('WEATHER').every(k => k.includes('weather')));
+    assert.ok(I.searchKeys('weather').length >= 9);
+    assert.equal(I.searchKeys('no such icon at all').length, 0);
+    assert.equal(I.keyLabel('control-centre/wifi-off'), 'wifi off');
+    assert.equal(I.keyLabel('keyboard'), 'keyboard');
+});
+
 console.log(`IconStyles tests passed (${cases} cases).`);
