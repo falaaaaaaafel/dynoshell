@@ -561,7 +561,9 @@ PREFS_PROPS
                  pillMicShown: p.microphoneDot.visible, pillRecShown: p.recordingDot.visible,
                  pillMicRight: right(p.microphoneDot), pillFirstLeft: pillItems.length ? left(pillItems[0]) : 0,
                  pillRecLeft: left(p.recordingDot), pillLastRight: pillItems.length ? right(pillItems[pillItems.length - 1]) : 0,
-                 // The dots blink only on the surface that is shown.
+                 // The dots blink only on the surface that is shown; the idle content faded out (under the
+                 // workspace badge, a level or a banner) shows none (R67).
+                 idleFaded: !island.moduleOpen && !c.enabled,
                  micBlinking: (island.moduleOpen ? p.microphoneDot : mic).blinking,
                  recBlinking: (island.moduleOpen ? p.recordingDot : rec).blinking,
                  hiddenBlinking: (island.moduleOpen ? mic : p.microphoneDot).blinking

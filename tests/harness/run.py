@@ -694,7 +694,7 @@ def privacy_problems(steps: list[dict]) -> list[str]:
                 found.append(f"step '{label}': idle recording dot at {p['idleRecLeft']} is not right of the clock ({p['idleLastRight']})")
             if step["moduleOpen"] and p["pillRecLeft"] < p["pillLastRight"] - 0.5:
                 found.append(f"step '{label}': pill recording dot at {p['pillRecLeft']} is not at the right end ({p['pillLastRight']})")
-        want_blink = step["power"]["motionOn"] and not step["power"]["lowResource"]
+        want_blink = step["power"]["motionOn"] and not step["power"]["lowResource"] and not p.get("idleFaded")
         if p["mic"] and p["micBlinking"] != want_blink:
             found.append(f"step '{label}': microphone dot blinking {p['micBlinking']}, expected {want_blink}")
         if p["rec"] and p["recBlinking"] != want_blink:
