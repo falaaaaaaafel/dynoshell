@@ -209,35 +209,17 @@ Item {
                         height: 1
                     }
 
-                    Rectangle {
+                    CapsuleButton {
                         id: doneButton
-
                         width: root.settings.controlCentrePowerDialogButtonWidth
-
                         height: parent.height
-
-                        radius: root.settings.capsuleRadius(width, height)
-
                         color: root.settings.popupColors.controlCentre.accent
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.centerIn: parent
-
-                            text: "Done"
-
-                            color: root.settings.popupColors.common.textOnAccent
-
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: root.settings.controlCentrePowerDialogFontSize
-
-                            font.weight: Font.Medium
-                        }
-
-                        TapHandler {
-
-                            onTapped: root.closeRequested()
-                        }
+                        settings: root.settings
+                        text: "Done"
+                        textColor: root.settings.popupColors.common.textOnAccent
+                        fontSize: root.settings.controlCentrePowerDialogFontSize
+                        weight: Font.Medium
+                        onTapped: root.closeRequested()
                     }
                 }
             }

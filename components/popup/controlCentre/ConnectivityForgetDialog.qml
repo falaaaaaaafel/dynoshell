@@ -197,87 +197,48 @@ Item {
                         height: 1
                     }
 
-                    Rectangle {
+                    CapsuleButton {
                         id: cancelButton
-
                         width: root.settings.controlCentreForgetDialogButtonWidth
-
                         height: root.settings.controlCentreForgetDialogButtonHeight
-
-                        radius: root.settings.capsuleRadius(width, height)
-
                         color: root.settings.popupColors.controlCentre.elevated
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.centerIn: parent
-
-                            text: "Cancel"
-
-                            color: root.settings.popupColors.controlCentre.text
-
-                            font.family: root.settings.fontFamily
-
-                            font.pixelSize: root.settings.controlCentreForgetDialogFontSize
-                        }
-
-                        TapHandler {
-
-                            enabled: !root.closing
-
-                            onTapped: root.closeRequested()
-                        }
+                        settings: root.settings
+                        text: "Cancel"
+                        textColor: root.settings.popupColors.controlCentre.text
+                        fontSize: root.settings.controlCentreForgetDialogFontSize
+                        tapEnabled: !root.closing
+                        onTapped: root.closeRequested()
                     }
 
-                    Rectangle {
+                    CapsuleButton {
                         id: confirmButton
-
                         width: root.settings.controlCentreForgetDialogButtonWidth
-
                         height: root.settings.controlCentreForgetDialogButtonHeight
-
-                        radius: root.settings.capsuleRadius(width, height)
-
                         color: root.settings.popupColors.controlCentre.accent
+                        settings: root.settings
+                        text: "Forget"
+                        textColor: root.settings.popupColors.common.textOnAccent
+                        fontSize: root.settings.controlCentreForgetDialogFontSize
+                        weight: Font.Medium
+                        tapEnabled: !root.closing && root.network !== null
+                        onTapped: {
+                            const targetNetwork = root.network
 
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.centerIn: parent
+                            if (!targetNetwork) {
+                                root.closeRequested()
+                                return
+                            }
 
-                            text: "Forget"
+                            const removed = root.bluetoothTarget
+                                ? root.manager.forgetBluetooth(targetNetwork)
+                                : root.manager.removeSavedWifiNetwork(targetNetwork)
 
-                            color: root.settings.popupColors.common.textOnAccent
-
-                            font.family: root.settings.fontFamily
-
-                            font.pixelSize: root.settings.controlCentreForgetDialogFontSize
-
-                            font.weight: Font.Medium
-                        }
-
-                        TapHandler {
-
-                            enabled: !root.closing && root.network !== null
-
-                            onTapped: {
-                                const targetNetwork = root.network
-
-                                if (!targetNetwork) {
-                                    root.closeRequested()
-                                    return
-                                }
-
-                                const removed = root.bluetoothTarget
-                                    ? root.manager.forgetBluetooth(targetNetwork)
-                                    : root.manager.removeSavedWifiNetwork(targetNetwork)
-
-                                if (removed) {
-                                    root.closeRequested()
-                                } else {
-                                    root.errorOccurred(
-                                        root.bluetoothTarget ? "Unable to forget this device." : "Unable to forget this network."
-                                    )
-                                }
+                            if (removed) {
+                                root.closeRequested()
+                            } else {
+                                root.errorOccurred(
+                                    root.bluetoothTarget ? "Unable to forget this device." : "Unable to forget this network."
+                                )
                             }
                         }
                     }
