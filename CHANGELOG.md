@@ -65,6 +65,9 @@ made keeps its sound.
   met their fill in grey, down to 1:1. Text that reads worse than 4.5:1 on its blended fill is now moved until it
   reads. The focused workspace number picks white, ink or black against its own capsule (it used a colour made for
   a different fill; 22% of dark-mode cover colours left it below 3:1).
+- **Dashboard header text hard to read with a pale album cover** (R67). Its card colours were moved towards the
+  cover a second time on top of colours that already follow it and are checked for contrast, which undid the check
+  (down to 2.9:1). It now uses the checked pair.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

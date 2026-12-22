@@ -148,11 +148,13 @@ QtObject {
     readonly property color dashboardAccent:
         mediaTinted(popupColors.common.accent, 1.0)
 
+    // The container pair already follows the cover and is contrast-checked (AccentDerive); tinting it again
+    // undid that check (header text down to 2.9:1; R67).
     readonly property color dashboardAccentContainer:
-        mediaTinted(popupColors.common.accentContainer, 0.35)
+        popupColors.common.accentContainer
 
     readonly property color dashboardTextOnAccentContainer:
-        mediaTinted(popupColors.common.textOnAccentContainer, 0.45)
+        popupColors.common.textOnAccentContainer
 
     // =================================
     // PILL COLOR SYSTEM
