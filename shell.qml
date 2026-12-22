@@ -439,6 +439,8 @@ PanelWindow {
             // current version by ConfigManager after migrating.
             property int schemaVersion: 0
             property string osLogoId: "cachyos"
+            property string iconStyle: "lucide"
+            property string iconOverridesJson: "{}"
 
             property string accentThemeId: "amber"
             property string appearanceMode: "dark"
@@ -799,6 +801,17 @@ PanelWindow {
         id: appSettings
         preferences: userPreferences
         colorManager: paletteManager
+        iconStyles: iconStyleBackend
+    }
+
+    // Icon styles (R61): which drawing each UI icon uses.
+    IconStyleManager {
+        id: iconStyleBackend
+
+        styleId: userPreferences.iconStyle
+        overridesText: userPreferences.iconOverridesJson
+
+        onOverridesChangeRequested: text => userPreferences.iconOverridesJson = text
     }
 
     ColorManager {

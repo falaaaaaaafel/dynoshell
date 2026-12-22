@@ -33,7 +33,7 @@ Row {
 
         visible: root.wifiShown
         opacity: root.wifiConnected ? 1 : 0.45
-        source: Qt.resolvedUrl("../../assets/icons/control-centre/wifi.svg")
+        source: root.settings.iconUrl("control-centre/wifi")
         tintColor: "white"
     }
 

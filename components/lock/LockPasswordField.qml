@@ -138,7 +138,7 @@ Item {
                 width: 14
                 height: 14
 
-                source: Qt.resolvedUrl("../../assets/icons/lock/arrow.svg")
+                source: root.settings.iconUrl("lock/arrow")
                 tintColor: "white"
             }
 
@@ -162,7 +162,7 @@ Item {
             height: 16
 
             visible: root.checking
-            source: Qt.resolvedUrl("../../assets/icons/control-centre/spinner.svg")
+            source: root.settings.iconUrl("control-centre/spinner")
             tintColor: "white"
 
             RotationAnimation on rotation {

@@ -79,6 +79,26 @@
 ]
 },
   {
+"name": "icons-phosphor",
+"actions": [
+"pref:iconStyle=phosphor",
+"req:controlCentre"
+]
+},
+  {
+"name": "icons-tabler-fill",
+"actions": [
+"pref:iconStyle=tabler-fill"
+]
+},
+  {
+"name": "icons-unknown-style",
+"actions": [
+"pref:iconStyle=no-such-style",
+"req:controlCentre"
+]
+},
+  {
 "name": "plain",
 "actions": [
 "privacy:none",

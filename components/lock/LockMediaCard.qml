@@ -135,12 +135,11 @@ Item {
                     opacity: button.usable ? 1 : 0.4
                     tintColor: "white"
 
-                    source: Qt.resolvedUrl(
-                        "../../assets/icons/control-centre/"
+                    source: root.settings.iconUrl(
+                        "control-centre/"
                         + (button.modelData.icon !== ""
                             ? button.modelData.icon
-                            : (root.hasTrack && root.mediaManager.isPlaying ? "pause" : "play"))
-                        + ".svg")
+                            : (root.hasTrack && root.mediaManager.isPlaying ? "pause" : "play")))
                 }
 
                 MouseArea {

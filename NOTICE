@@ -25,6 +25,13 @@ Third-party and bundled material
     coffee-off.svg are made for this project. Battery icons are made for this
     project and released under the project licence.
 
+* Icon styles (assets/icon-styles/)
+    Icons from Phosphor Icons, Fluent UI System Icons (Microsoft), Tabler
+    Icons, Heroicons, Iconoir and Hugeicons (MIT), Material Symbols (Google,
+    Apache-2.0) and the Solar Icon Set (480 Design, CC BY 4.0), redrawn in
+    white with rounded numbers. Licence texts and the attribution are in
+    assets/icon-styles/LICENSES.txt.
+
 * Emoji data (components/data/EmojiData.js)
     Emoji names and code points follow the Unicode Consortium data files
     (https://unicode.org/license.txt).

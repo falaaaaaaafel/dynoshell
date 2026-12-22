@@ -45,10 +45,9 @@ Row {
                     width: 20
                     height: 20
 
-                    source: Qt.resolvedUrl("../../assets/icons/lock/"
+                    source: root.settings.iconUrl("lock/"
                         + (button.modelData.id === "suspend" ? "sleep"
-                           : button.modelData.id === "reboot" ? "restart" : "shutdown")
-                        + ".svg")
+                           : button.modelData.id === "reboot" ? "restart" : "shutdown"))
                     tintColor: "white"
                 }
 

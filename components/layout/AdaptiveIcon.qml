@@ -12,7 +12,10 @@ Item {
     property color tintColor:
         settings.textOnSurfaceColor
 
-    property bool tintEnabled: true
+    // A picture of your own (Settings > Look > Icons) keeps its colours
+    // unless its tint is turned on.
+    property bool tintEnabled: root.settings.iconTintedUrl
+        ? root.settings.iconTintedUrl(root.source) : true
     property bool asynchronous: true
     property bool cache: true
 

@@ -339,7 +339,8 @@ for key in sorted(reserved_icons):
         warnings.append(f'reserved icon {key}.svg no longer exists; update reserved_icons in validate-static.py')
 
 # 19. Guard against re-vendoring large third-party trees.
-BUDGET_BYTES = 8 * 1024 * 1024
+# 10 MiB since R61: the packed icon styles (about 0.8 MiB of SVG text) are built in.
+BUDGET_BYTES = 10 * 1024 * 1024
 # Caches and local notes are not part of the source.
 SKIPPED_PARTS = {'.git', '__pycache__', '.afk', 'dist'}
 total_bytes = sum(p.stat().st_size for p in ROOT.rglob('*') if p.is_file() and not SKIPPED_PARTS.intersection(p.parts))

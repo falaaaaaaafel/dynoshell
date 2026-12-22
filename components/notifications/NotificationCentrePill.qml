@@ -117,9 +117,7 @@ Item {
         settings: root.settings
 
         source:
-            Qt.resolvedUrl(
-                "../../assets/icons/control-centre/notifications.svg"
-            )
+            root.settings.iconUrl("control-centre/notifications")
 
         tintColor:
             root.settings.popupColors.common.accent
