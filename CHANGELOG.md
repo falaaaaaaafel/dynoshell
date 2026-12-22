@@ -120,6 +120,8 @@ made keeps its sound.
   for a change you made.
 - **Installing again replaced an autostart.lua you had edited, with no copy** (R67). An edited one is now kept
   in `~/.local/state/dynoshell/backups/` first; an unchanged one makes no copy.
+- **A copy unpacked inside another git folder recorded that folder's commit, and packaging it gave an empty
+  archive** (R67). The installer and `package.sh` now ask git only when the folder is its own checkout.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

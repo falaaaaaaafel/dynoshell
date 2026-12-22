@@ -304,7 +304,10 @@ install_files() {
 
     # Which commit this is, so the updater knows what is installed.
     local build="${DYNOSHELL_BUILD_COMMIT:-}"
-    if [[ -z "$build" ]]; then build="$(git -C "$SOURCE_ROOT" rev-parse HEAD 2>/dev/null || true)"; fi
+    # Only this folder's own checkout: an unpacked release inside another git folder has no commit of its own (R67).
+    if [[ -z "$build" && "$(git -C "$SOURCE_ROOT" rev-parse --show-toplevel 2>/dev/null)" == "$(cd -- "$SOURCE_ROOT" && pwd -P)" ]]; then
+        build="$(git -C "$SOURCE_ROOT" rev-parse HEAD 2>/dev/null || true)"
+    fi
     if [[ "$build" =~ ^[0-9a-f]{40}$ ]]; then printf '%s\n' "$build" > "$STAGING/BUILD"; fi
 
     # Preferences live in $USER_CONFIG/settings.json, outside the source tree, so an

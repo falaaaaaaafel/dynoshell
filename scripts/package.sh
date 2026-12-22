@@ -21,8 +21,14 @@ if [[ -z "$VERSION" ]]; then
     exit 1
 fi
 
+# Git is asked only when this folder is its own checkout: inside another git folder (an unpacked release in a
+# projects repository) git lists nothing here, which made an empty archive (R67).
+OWN_GIT=0
+if [[ "$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)" == "$(cd "$ROOT" && pwd -P)" ]]; then OWN_GIT=1; fi
+
 if [[ -z "${SOURCE_DATE_EPOCH:-}" ]]; then
-    SOURCE_DATE_EPOCH="$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || echo 0)"
+    SOURCE_DATE_EPOCH=0
+    if [[ "$OWN_GIT" == 1 ]]; then SOURCE_DATE_EPOCH="$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || echo 0)"; fi
 fi
 
 mkdir -p "$OUT"
@@ -31,7 +37,7 @@ ARCHIVE="$OUT/$NAME.tar.xz"
 
 cd "$ROOT"
 (
-    if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+    if [[ "$OWN_GIT" == 1 ]]; then
         git ls-files -z --cached
     else
         find . -type f -not -path './.git/*' -not -path './dist/*' -print0 | sed -z 's|^\./||'
