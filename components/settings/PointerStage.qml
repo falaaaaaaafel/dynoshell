@@ -513,7 +513,7 @@ Rectangle {
                         width: parent.width - 28
                         height: parent.height - 28
                         // Concentric with the screen (14 px in).
-                        radius: root.settings.nestedRadius(screen.radius, 14)
+                        radius: root.settings.rowRadius(screen.radius, 14)
                         clip: true
                         color: root.settings.isDarkAppearance ? "#232836" : "#ffffff"
                         border.width: 1

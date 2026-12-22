@@ -41,7 +41,7 @@ Item {
 
         diameter: 52
         // Concentric with the card: its radius less the 12 px inset.
-        radiusRatio: root.settings.nestedRadius(card.radius, cover.x) / cover.diameter
+        radiusRatio: root.settings.rowRadius(card.radius, cover.x) / cover.diameter
         source: root.hasTrack ? root.mediaManager.trackArtUrl : ""
         glyphColor: "white"
     }

@@ -92,7 +92,7 @@ Rectangle {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: root.settings.nestedRadius(cell.radius, cell.pictureInset)
+                        radius: root.settings.rowRadius(cell.radius, cell.pictureInset)
                     }
                 }
 

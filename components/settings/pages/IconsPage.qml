@@ -314,7 +314,7 @@ Column {
                         Rectangle {
                             width: 48
                             height: 48
-                            radius: root.settings.nestedRadius(14, 16)
+                            radius: root.settings.rowRadius(14, 16)
                             color: Qt.rgba(root.colors.accent.r, root.colors.accent.g, root.colors.accent.b, 0.14)
 
                             AdaptiveIcon {
@@ -357,7 +357,7 @@ Column {
                         settings: root.settings
                         key: root.selectedKey
                         offerDefault: true
-                        cardRadius: root.settings.nestedRadius(14, 16)
+                        cardRadius: root.settings.rowRadius(14, 16)
                         current: root.selectedOverride === undefined ? "" : (root.selectedOverride.style || "file")
                         onPicked: id => {
                             root.fileProblem = ""

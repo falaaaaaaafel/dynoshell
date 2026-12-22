@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+- **Rounded cards everywhere** (R62). Cards inside popups looked square: their corner was the popup's corner less
+  the gap, twice over, and could end at 4 px (or 0 in the Control Centre). Cards now keep at least 14 px and the
+  rows, chips, keys and pictures inside them at least 10 px; where the matching-corner sum is rounder, it still wins.
+  All popups, the Settings window and its pictures, and the lock screen use the same rule (`LayoutMath.nestedRadius`,
+  `rowRadius`, `floorRadius`, unit tested).
+
 ### Fixed
 - **Release archives hold only the project's own files.** `scripts/package.sh` also packed files git does not hold;
   a stray folder (for example an old copy of the project with its own `.git`) went into the archive whole. It now

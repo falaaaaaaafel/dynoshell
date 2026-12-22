@@ -91,7 +91,7 @@ Item {
                     width: 58
                     height: 58
 
-                    radius: controller.settings.nestedRadius(activeCard.radius, 16)
+                    radius: controller.settings.rowRadius(activeCard.radius, 16)
 
                     color: activeCard.chip
                     border.width: 1

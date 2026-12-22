@@ -78,17 +78,44 @@ function concentricRadius(
 // =========================================
 //
 // A rounded card inside a rounded surface keeps its corners concentric:
-// radius = outer radius - inset. Cards never go below a small floor
-// (default 4) so they still read as rounded. Capsules do not use this.
+// radius = outer radius - inset. When that sum gets small (a big gap, a
+// small outer corner) the card would look square, so cards never go below
+// CARD_RADIUS_FLOOR and the rows, chips and buttons inside a card never go
+// below ROW_RADIUS_FLOOR. Capsules do not use this.
+
+var CARD_RADIUS_FLOOR = 14
+var ROW_RADIUS_FLOOR = 10
 
 function nestedRadius(outer, inset, floor) {
-    var minimum = Math.max(0, numberOr(floor, 4))
+    var minimum = Math.max(0, numberOr(floor, CARD_RADIUS_FLOOR))
     var radius = numberOr(outer, NaN)
         - Math.max(0, numberOr(inset, 0))
 
     return isFinite(radius)
         ? Math.max(minimum, radius)
         : minimum
+}
+
+// A row, chip or button inside a card.
+function rowRadius(outer, inset) {
+    return nestedRadius(outer, inset, ROW_RADIUS_FLOOR)
+}
+
+// At least `floor`, but never more than half the shape's smaller side, so a
+// short row becomes a capsule instead of a blob.
+function floorRadius(radius, floor, width, height) {
+    var result = Math.max(
+        Math.max(0, numberOr(floor, 0)),
+        Math.max(0, numberOr(radius, 0))
+    )
+
+    if (typeof width !== "undefined" && typeof height !== "undefined")
+        result = Math.min(
+            result,
+            Math.min(Math.max(0, numberOr(width, 0)), Math.max(0, numberOr(height, 0))) / 2
+        )
+
+    return result
 }
 
 

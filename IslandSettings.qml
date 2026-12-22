@@ -378,9 +378,14 @@ QtObject {
     }
 
 
-    // Card inside a rounded surface: outer - inset, floored (default 4).
+    // Card inside a rounded surface: outer - inset, at least 14 px (R62).
     function nestedRadius(outer, inset, floor) {
         return LayoutMath.nestedRadius(outer, inset, floor)
+    }
+
+    // Row, chip or button inside a card: outer - inset, at least 10 px.
+    function rowRadius(outer, inset) {
+        return LayoutMath.rowRadius(outer, inset)
     }
 
     // =================================
@@ -430,9 +435,11 @@ QtObject {
             Math.max(0, contentInset)
             + Math.max(0, depth) * popupNestedInset
 
-        return concentricRadius(
-            outerRadius,
-            totalInset,
+        // Cards (depth 0) keep at least 14 px, deeper rows at least 10 px,
+        // and never more than half their smaller side.
+        return LayoutMath.floorRadius(
+            concentricRadius(outerRadius, totalInset),
+            depth > 0 ? LayoutMath.ROW_RADIUS_FLOOR : LayoutMath.CARD_RADIUS_FLOOR,
             childWidth,
             childHeight
         )
