@@ -1,7 +1,10 @@
 # Release report: DynoShell 1.2.0
 
 Decision: **needs the owner's short live check** (below), then publish. Everything that can run without a real
-Hyprland session passes (see Gates).
+Hyprland session passes: the full local run for 1.2.0 was 106 passed, 0 failed, 1 skipped (shellcheck not installed
+here; CI runs it). The archive builds (`dynoshell-1.2.0.tar.xz`, 9.9 MB, 594 sounds). Every new sound was checked
+by a script: no clipping (peak at most 0.89), no click at the start or end, the same loudness (-18.5 dB RMS short,
+-19.5 dB ringtones), stereo that also plays on one speaker, and no harsh treble. How they sound is for your ears.
 
 **What 1.2.0 is:** 1.1.0 plus 24 long ringtones, 24 more sound packs (30 in all) and 60 single alert sounds, all
 original and made by `scripts/make-sounds.py`, and phone-style lists on Settings > Ringtones (see `CHANGELOG.md`,
