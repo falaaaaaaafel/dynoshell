@@ -48,6 +48,10 @@ made keeps its sound.
   and the alarms as they were at the time, and applying it wrote them back: saving "Work" and "Home" and applying
   "Work" left no profiles at all. Profiles now never save or apply your own data (profiles, alarms, typing results),
   and "Reset to defaults" keeps your alarms as well as your profiles.
+- **A ringtone preview could not be stopped** (R67). Pressing play and then picking the same row started the tone
+  again; when the first player ended, the page showed it as stopped while the 25-second ringtone played on, and the
+  play button started another copy. Only the current player now marks the end. A preview that plays also clears an
+  old "A sound did not play" message.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
