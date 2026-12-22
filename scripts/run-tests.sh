@@ -64,6 +64,7 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     done
 
     run "canvas: media accent" python3 -I tests/harness/media_accent_test.py --python "$QTPY"
+    run "battery icon: fill on artwork colours" python3 -I tests/harness/battery_icon_test.py --python "$QTPY"
     run "render: icon tint exact (OpenGL)" python3 -I tests/harness/icon_tint_test.py --python "$QTPY"
     run "icons: on/off swap fades once" python3 -I tests/harness/swap_icon_test.py --python "$QTPY"
     run "service: volume and brightness HUD" python3 -I tests/harness/idle_hud_test.py --python "$QTPY"
