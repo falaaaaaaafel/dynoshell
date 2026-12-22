@@ -293,7 +293,7 @@ Column {
             width: parent.width
             wrapMode: Text.WordWrap
 
-            text: "Reset every setting to its default? Saved profiles are kept. Export first if you may want the current settings back."
+            text: "Reset every setting to its default? Saved profiles and alarms are kept. Export first if you may want the current settings back."
 
             color: root.settings.popupColors.common.error
 

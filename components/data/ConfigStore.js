@@ -288,8 +288,13 @@ function profileNames(text) {
 // Profiles hold appearance and layout, not machine-specific or personal values,
 // and never the safety settings (screen lock, idle and power): applying a
 // "look" profile must not turn the lock screen off (R53).
-var PROFILE_EXCLUDED = ["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "inputOptionsJson", "displaySettingsJson", "wallpaperPerMonitorJson",
-    "lockScreenEnabled", "lockBeforeSleep", "idleLockMinutes", "idleScreensOffMinutes", "idleSleepMinutes", "idleSleepOnBatteryOnly", "powerSaverOnBattery", "powerSaverBelow"]
+// The user's own data kept in the settings file: saved profiles, alarms and typing-test results. A profile never
+// saves or applies them (applying an old profile used to bring back its old profile list, wiping the newer ones,
+// and roll back alarms), and "Reset to defaults" keeps them (R67).
+var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson"]
+
+var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "inputOptionsJson", "displaySettingsJson", "wallpaperPerMonitorJson",
+    "lockScreenEnabled", "lockBeforeSleep", "idleLockMinutes", "idleScreensOffMinutes", "idleSleepMinutes", "idleSleepOnBatteryOnly", "powerSaverOnBattery", "powerSaverBelow"])
 
 function profileValues(values, schema) {
     var out = {}

@@ -200,4 +200,23 @@ check(() => {
     assert.ok(text.length <= SCHEMA.find((e) => e.k === 'typingResultsJson').maxLength);
 });
 
+// R67: a profile never carries the user's own data. Saving "Work", then "Home", then applying "Work" keeps both
+// profiles and today's alarms (it used to write back the profile list as it was when "Work" was saved: empty).
+(() => {
+    const now = { topOffset: 9, profilesJson: '{}', alarmsJson: '[{"id":"a1","time":"07:00"}]', typingResultsJson: '[]' };
+    let text = store.saveProfile('{}', 'Work', now, SCHEMA).text;
+    now.profilesJson = text;
+    text = store.saveProfile(text, 'Home', now, SCHEMA).text;
+    const saved = JSON.parse(text).Work.values;
+    for (const key of ['profilesJson', 'alarmsJson', 'typingResultsJson'])
+        check(() => assert.equal(saved[key], undefined, `a profile does not save ${key}`));
+    const old = JSON.stringify({ Work: { schemaVersion: store.SCHEMA_VERSION, values: { topOffset: 9, profilesJson: '{}', alarmsJson: '[]' } } });
+    const applied = store.profileForApply(old, 'Work', SCHEMA);
+    check(() => assert.equal(applied.ok, true));
+    check(() => assert.equal(applied.values.profilesJson, undefined, 'an old profile does not wipe the profile list'));
+    check(() => assert.equal(applied.values.alarmsJson, undefined, 'an old profile does not roll back alarms'));
+    check(() => assert.equal(applied.values.topOffset, 9, 'its look still applies'));
+    check(() => assert.deepEqual(plain(store.USER_DATA), ['profilesJson', 'alarmsJson', 'typingResultsJson']));
+})();
+
 console.log(`ConfigStore tests passed (${cases} cases).`);
