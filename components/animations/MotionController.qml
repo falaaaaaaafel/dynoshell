@@ -2,164 +2,44 @@ import QtQuick
 import "config"
 
 QtObject {
-    id: root
-
-    // Global configuration.
     property MotionGlobal global: MotionGlobal {}
-
-    // Geometry and liquid morph.
-    property MotionMorph morph: MotionMorph {
-        preset: root.global.preset
-    }
-
-    // Shell areas.
-    property MotionIdle idle: MotionIdle {}
+    property MotionMorph morph: MotionMorph {}
     property MotionPill pill: MotionPill {
-        lowResourceMode: root.global.lowResourceMode
+        lowResourceMode: global.lowResourceMode
     }
     property MotionPopup popup: MotionPopup {}
     property MotionDialog dialog: MotionDialog {}
-
-    // Interactions and visual transitions.
-    property MotionInteraction interaction: MotionInteraction {}
     property MotionColor colors: MotionColor {}
-
-    // Specialized popups.
     property MotionInputPopup inputPopup: MotionInputPopup {}
-    property MotionControlCentre controlCentre:
-        MotionControlCentre {}
+    property MotionControlCentre controlCentre: MotionControlCentre {}
 
-
-    // =========================================
-    // CENTRAL DURATION RESOLVER
-    // =========================================
-
-    function baseDurationFor(channel) {
-        switch (channel) {
-        case "idle":
-            return idle.hoverDuration
-
-        case "pill":
-            return pill.hoverDuration
-
-        case "pill-color":
-            return pill.colorDuration
-
-        case "pill-pressed":
-            return pill.pressedDuration
-
-        case "popup":
-            return popup.transitionDuration
-
-        case "popup-reveal":
-            return popup.revealDuration
-
-        case "dialog":
-            return dialog.revealDuration
-
-        case "dialog-fade":
-            return dialog.fadeDuration
-
-        case "interaction-hover":
-            return interaction.hoverDuration
-
-        case "interaction-pressed":
-            return interaction.pressedDuration
-
-        case "interaction-selection":
-            return interaction.selectionDuration
-
-        case "color":
-            return colors.duration
-
-        case "input-popup":
-            return inputPopup.revealDuration
-
-        case "input-popup-fade":
-            return inputPopup.fadeDuration
-
-        case "control-centre":
-            return controlCentre.revealDuration
-
-        case "control-centre-fade":
-            return controlCentre.fadeDuration
-
-        case "control-centre-color":
-            return controlCentre.colorDuration
-
-        default:
-            return global.defaultDuration
-        }
-    }
-
+    // The base duration of each animation channel, before speed and motion settings.
+    readonly property var baseDurations: ({
+        "pill": pill.hoverDuration,
+        "pill-color": pill.colorDuration,
+        "pill-pressed": pill.pressedDuration,
+        "popup-reveal": popup.revealDuration,
+        "dialog": dialog.revealDuration,
+        "dialog-fade": dialog.fadeDuration,
+        "color": colors.duration,
+        "input-popup": inputPopup.revealDuration,
+        "input-popup-fade": inputPopup.fadeDuration,
+        "control-centre": controlCentre.revealDuration,
+        "control-centre-fade": controlCentre.fadeDuration,
+        "control-centre-color": controlCentre.colorDuration
+    })
 
     function durationFor(channel) {
-        return global.durationFor(
-            baseDurationFor(channel)
-        )
+        const base = baseDurations[channel]
+        return global.durationFor(base === undefined ? global.defaultDuration : base)
     }
 
-
-    // =========================================
-    // CENTRAL EASING RESOLVER
-    // =========================================
-
+    // Every channel follows the preset's easing; only the gentle spring overshoots.
     function easingFor(channel) {
-        if (global.useGlobalEasing)
-            return global.resolvedEasing
-
-        switch (channel) {
-        case "idle":
-            return idle.easing
-
-        case "pill":
-        case "pill-color":
-        case "pill-pressed":
-            return pill.easing
-
-        case "popup":
-        case "popup-reveal":
-            return popup.easing
-
-        case "dialog":
-        case "dialog-fade":
-            return dialog.easing
-
-        case "interaction-hover":
-        case "interaction-pressed":
-        case "interaction-selection":
-            return interaction.easing
-
-        case "color":
-            return colors.easing
-
-        case "input-popup":
-        case "input-popup-fade":
-            return inputPopup.easing
-
-        case "control-centre":
-            case "control-centre-fade":
-            case "control-centre-color":
-                return controlCentre.easing
-
-        default:
-            return global.resolvedEasing
-        }
+        return global.resolvedEasing
     }
 
-        function overshootFor(channel) {
-        if (global.useGlobalEasing) {
-            return global.preset === "gentle-spring"
-                ? morph.resolvedOvershoot
-                : 0
-        }
-
-        switch (channel) {
-        case "input-popup":
-            return inputPopup.overshoot
-
-        default:
-            return 0
-        }
+    function overshootFor(channel) {
+        return global.preset === "gentle-spring" ? morph.bounceIntensity : 0
     }
 }

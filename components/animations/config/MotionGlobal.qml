@@ -8,10 +8,7 @@ QtObject {
     property real speed: 1.15
     property string preset: "snappy"
 
-    property bool useGlobalEasing: true
     property int defaultDuration: 120
-
-    property int customEasing: Easing.OutCubic
 
     readonly property bool motionEnabled:
         animationsEnabled
@@ -31,9 +28,6 @@ QtObject {
 
         case "smooth":
             return Easing.InOutCubic
-
-        case "custom":
-            return customEasing
 
         default:
             return Easing.OutCubic

@@ -35,5 +35,4 @@ QtObject {
     readonly property real resolvedRevealDistance:
         lowResourceMode ? 0 : revealDistance
 
-    property int easing: Easing.OutCubic
 }
