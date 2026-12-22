@@ -30,11 +30,18 @@ QtObject {
     // Off for one event-loop turn while the grab is set up again.
     property bool rearming: false
 
+    // Only a grab that is up can be cleared by the switch; otherwise the
+    // flag would turn the next real click outside into a re-arm.
     onExclusiveKeyboardChanged: {
-        if (exclusiveKeyboard) {
+        if (exclusiveKeyboard && root.wanted && root.grab.active) {
             ownClearExpected = true
             expectedClearWindow.restart()
         }
+    }
+
+    onWantedChanged: {
+        if (!wanted)
+            ownClearExpected = false
     }
 
     // The switch reaches Hyprland with the panel's next frame; a clear later
