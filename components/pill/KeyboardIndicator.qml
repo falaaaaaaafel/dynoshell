@@ -10,8 +10,7 @@ Item {
 
     signal activated(string moduleId)
 
-    readonly property string layoutCode:
-        inputManager.keyboardLayoutCode
+    readonly property string layoutCode: inputManager.keyboardLayoutCode
 
     // Settings > Keyboard: "both" (icon and code), "code" or "icon".
     readonly property string indicatorStyle: root.settings.keyboardIndicatorStyle

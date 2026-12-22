@@ -12,20 +12,15 @@ Rectangle {
 
         z: -1
 
-        shadowSettings:
-            root.controller.settings.shadowSettings
+        shadowSettings: root.controller.settings.shadowSettings
 
-        cornerRadius:
-            root.radius
+        cornerRadius: root.radius
     }
 
     // Surface appearance
     color: controller.settings.idleColors.surfaceColor
 
-    border.width:
-        controller.settings.surfaceOutlineEnabled
-        ? controller.settings.surfaceOutlineWidth
-        : 0
+    border.width: controller.settings.surfaceOutlineEnabled ? controller.settings.surfaceOutlineWidth : 0
 
     border.color: controller.settings.idleColors.outlineColor
 

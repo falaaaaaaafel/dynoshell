@@ -68,14 +68,12 @@ QtObject {
     readonly property bool secure: sessionLock.secure
 
     property string fullName: userName
-    readonly property string avatarPath:
-        homeDirectory !== "" ? homeDirectory + "/.face" : ""
+    readonly property string avatarPath: homeDirectory !== "" ? homeDirectory + "/.face" : ""
 
     // file:// URL of ~/.face, or "" while it does not exist (then the
     // initials are shown, without a warning about a missing image).
     property bool avatarFound: false
-    readonly property string avatarSource:
-        avatarFound && avatarPath !== "" ? "file://" + avatarPath : ""
+    readonly property string avatarSource: avatarFound && avatarPath !== "" ? "file://" + avatarPath : ""
 
     // Line under the password field (a system message or our own text).
     property string message: ""

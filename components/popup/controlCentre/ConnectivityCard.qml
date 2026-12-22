@@ -11,8 +11,7 @@ Item {
 
     required property var settings
 
-    property real sharedSurfaceRadius:
-        settings.controlCentreRadius
+    property real sharedSurfaceRadius: settings.controlCentreRadius
 
     // =================================
     // CARD DATA
@@ -38,24 +37,14 @@ Item {
 
     implicitWidth: Math.max(
         0,
-        (
-            settings.controlCentreWidth
-            - settings.controlCentrePadding * 2
-            - settings.controlCentreCardSpacing
-        ) / 2
+        (settings.controlCentreWidth - settings.controlCentrePadding * 2 - settings.controlCentreCardSpacing) / 2
     )
     implicitHeight: settings.controlCentreConnectivityHeight
 
     // Radius derived from the existing
     // Control Centre geometry tokens.
     readonly property real cardRadius:
-        settings.popupContentRadius(
-            root.sharedSurfaceRadius,
-            settings.controlCentrePadding,
-            0,
-            width,
-            height
-        )
+        settings.popupContentRadius(root.sharedSurfaceRadius, settings.controlCentrePadding, 0, width, height)
 
     // =================================
     // VISUAL STATES
@@ -89,12 +78,7 @@ Item {
 
         antialiasing: true
 
-        border.width:
-            root.selected
-            ? 1
-            : root.settings.surfaceOutlineEnabled
-                ? root.settings.surfaceOutlineWidth
-                : 0
+        border.width: root.selected ? 1 : root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
         border.color:
             root.selected
@@ -138,10 +122,7 @@ Item {
                     width: 20
                     height: 20
 
-                    icon:
-                        root.radioEnabled || String(root.offIconSource) === ""
-                        ? root.iconSource
-                        : root.offIconSource
+                    icon: root.radioEnabled || String(root.offIconSource) === "" ? root.iconSource : root.offIconSource
 
                     tintColor: root.radioEnabled && root.available
                         ? root.settings.popupColors.common.textOnAccent
@@ -208,8 +189,7 @@ Item {
             id: pointerTap
 
 
-            onTapped:
-                root.activated()
+            onTapped: root.activated()
         }
     
     }

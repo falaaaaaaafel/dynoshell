@@ -12,23 +12,18 @@ Item {
 
     anchors.fill: parent
 
-    visible:
-        controller.selectedTab === "keyboard"
+    visible: controller.selectedTab === "keyboard"
 
     // One hue per layout, from the accent's OKLCH family (equal lightness).
     readonly property var layoutHues:
         Oklch.family(controller.settings.popupColors.input.accent, controller.settings.isDarkAppearance, 6)
 
-    enabled:
-        !controller.layoutPickerOpen
+    enabled: !controller.layoutPickerOpen
 
-    opacity:
-        controller.layoutPickerOpen ? 0 : 1
+    opacity: controller.layoutPickerOpen ? 0 : 1
 
     Behavior on opacity {
-        enabled:
-            controller.settings.motion.global.motionEnabled
-            && controller.settings.motion.inputPopup.enabled
+        enabled: controller.settings.motion.global.motionEnabled && controller.settings.motion.inputPopup.enabled
 
         IslandTransitionAnimation {
             settings: controller.settings
@@ -221,10 +216,7 @@ Item {
                             textFormat: Text.PlainText
                             anchors.centerIn: parent
 
-                            text:
-                                controller.inputManager.codeForLayout(
-                                layoutItem.modelData
-                            )
+                            text: controller.inputManager.codeForLayout(layoutItem.modelData)
 
                             color: Oklch.readable(parent.hue, layoutItem.color, 4.5)
 
@@ -241,9 +233,7 @@ Item {
                         height: parent.height
 
                         text:
-                        controller.inputManager.layoutTitle(
-                            layoutItem.modelData
-                        )
+                        controller.inputManager.layoutTitle(layoutItem.modelData)
 
                         color: controller.settings.popupColors.input.text
 
@@ -266,8 +256,7 @@ Item {
 
                         visible: layoutItem.selected
 
-                        source:
-                            controller.settings.inputIconSource("check")
+                        source: controller.settings.inputIconSource("check")
                     }
                 }
 
@@ -277,10 +266,7 @@ Item {
                 }
 
                 TapHandler {
-                    onTapped:
-                        controller.inputManager.switchToLayout(
-                            layoutItem.index
-                        )
+                    onTapped: controller.inputManager.switchToLayout(layoutItem.index)
                     }
                 }
             }
@@ -295,10 +281,7 @@ Item {
 
             color: controller.settings.popupColors.input.card
 
-            opacity:
-                controller.inputManager.layoutConfigBusy
-                ? 0.5
-                : 1
+            opacity: controller.inputManager.layoutConfigBusy ? 0.5 : 1
 
             Row {
                 anchors.fill: parent

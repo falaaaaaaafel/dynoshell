@@ -15,11 +15,9 @@ Item {
     required property var settings
 
     // Live parent geometry from the shared Island surface.
-    property real sharedSurfaceParentRadius:
-        settings.calendarPopupRadius
+    property real sharedSurfaceParentRadius: settings.calendarPopupRadius
 
-    property real sharedSurfaceSideInset:
-        settings.calendarPopupOuterInset
+    property real sharedSurfaceSideInset: settings.calendarPopupOuterInset
 
     property bool active: false
 
@@ -36,12 +34,7 @@ Item {
     function showCard(mode) { root.cardMode = root.cardMode === mode ? "reminders" : mode }
 
     readonly property real sharedSurfaceRadius:
-        settings.concentricRadius(
-            sharedSurfaceParentRadius,
-            sharedSurfaceSideInset,
-            width,
-            height
-        )
+        settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
     implicitWidth: settings.calendarPopupWidth
     implicitHeight: settings.calendarPopupHeight
@@ -53,12 +46,10 @@ Item {
     // CALENDAR STATE
     // =================================
 
-    readonly property var calendarLocale:
-        Qt.locale(settings.calendarLocaleName)
+    readonly property var calendarLocale: Qt.locale(settings.calendarLocaleName)
 
     // The grid starts on the day chosen in Settings > Date & Time.
-    readonly property var gridLocale:
-        Qt.locale(settings.calendarGridLocaleName)
+    readonly property var gridLocale: Qt.locale(settings.calendarGridLocaleName)
 
     readonly property real weekColumnWidth: settings.calendarWeekNumbers ? 26 : 0
 
@@ -69,11 +60,9 @@ Item {
 
     property date selectedDate: systemClock.date
 
-    property int displayedMonth:
-        systemClock.date.getMonth()
+    property int displayedMonth: systemClock.date.getMonth()
 
-    property int displayedYear:
-        systemClock.date.getFullYear()
+    property int displayedYear: systemClock.date.getFullYear()
 
     // =================================
     // CALENDAR FUNCTIONS
@@ -86,11 +75,7 @@ Item {
     }
 
     function changeMonth(offset) {
-        const nextDate = new Date(
-            displayedYear,
-            displayedMonth + offset,
-            1
-        )
+        const nextDate = new Date(displayedYear, displayedMonth + offset, 1)
 
         displayedMonth = nextDate.getMonth()
         displayedYear = nextDate.getFullYear()
@@ -108,8 +93,7 @@ Item {
     // Read only while the popup is open.
     readonly property var dayDots:
         root.active && root.reminders ? root.reminders.dots(root.displayedYear, root.displayedMonth) : ({})
-    readonly property var dayItems:
-        root.active && root.reminders ? root.reminders.forDay(root.selectedDate) : []
+    readonly property var dayItems: root.active && root.reminders ? root.reminders.forDay(root.selectedDate) : []
 
     readonly property bool editing: editorLoader.active
 
@@ -201,13 +185,9 @@ Item {
 
             color: root.settings.popupColors.calendar.surface
 
-            border.width:
-                root.settings.surfaceOutlineEnabled
-                ? root.settings.surfaceOutlineWidth
-                : 0
+            border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color:
-                root.settings.popupColors.common.outline
+            border.color: root.settings.popupColors.common.outline
         }
 
     // =================================
@@ -346,11 +326,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
 
                     text: root.calendarLocale.toString(
-                        new Date(
-                            root.displayedYear,
-                            root.displayedMonth,
-                            1
-                        ),
+                        new Date(root.displayedYear, root.displayedMonth, 1),
                         "MMMM yyyy"
                     )
 
@@ -496,8 +472,7 @@ Item {
 
                 width: parent.width - root.weekColumnWidth
 
-                height:
-                    root.settings.calendarCellSize * 6
+                height: root.settings.calendarCellSize * 6
 
                 month: root.displayedMonth
                 year: root.displayedYear
@@ -539,10 +514,7 @@ Item {
 
                         text: dayDelegate.model.day
 
-                        color: root.isSameDate(
-                            dayDelegate.model.date,
-                            root.selectedDate
-                        )
+                        color: root.isSameDate(dayDelegate.model.date, root.selectedDate)
                         ? hero.ink
                         : dayDelegate.isToday
                         ? root.todayInk

@@ -35,21 +35,16 @@ Item {
     // How transparent the very edge becomes (1 = fully).
     property real strength: 0.96
 
-    readonly property real viewLength:
-        view ? (horizontal ? view.width : view.height) : 0
+    readonly property real viewLength: view ? (horizontal ? view.width : view.height) : 0
 
-    readonly property real contentLength:
-        view ? (horizontal ? view.contentWidth : view.contentHeight) : 0
+    readonly property real contentLength: view ? (horizontal ? view.contentWidth : view.contentHeight) : 0
 
     // Scrolled distance from the start (a ListView's origin can move).
-    readonly property real offset:
-        view ? (horizontal ? view.contentX - view.originX : view.contentY - view.originY) : 0
+    readonly property real offset: view ? (horizontal ? view.contentX - view.originX : view.contentY - view.originY) : 0
 
-    readonly property bool active:
-        view !== null && EdgeFade.overflows(contentLength, viewLength)
+    readonly property bool active: view !== null && EdgeFade.overflows(contentLength, viewLength)
 
-    readonly property var fades:
-        EdgeFade.edges(contentLength, viewLength, offset, fadeSize)
+    readonly property var fades: EdgeFade.edges(contentLength, viewLength, offset, fadeSize)
 
     readonly property real topFade: fades.start
     readonly property real bottomFade: fades.end
@@ -77,8 +72,7 @@ Item {
         maskSpreadAtMin: 1.0
     }
 
-    readonly property var maskStops:
-        EdgeFade.stops(root.fades.start, root.fades.end, root.viewLength, root.strength)
+    readonly property var maskStops: EdgeFade.stops(root.fades.start, root.fades.end, root.viewLength, root.strength)
 
     readonly property alias maskItem: maskRoot
 

@@ -8,11 +8,7 @@
 var NAMES = ["off", "greyscale", "invert", "protan", "deutan", "tritan"]
 
 // Row-major 3x3 matrices.
-var RGB_TO_LMS = [
-    [17.8824, 43.5161, 4.11935],
-    [3.45565, 27.1554, 3.86714],
-    [0.0299566, 0.184309, 1.46709]
-]
+var RGB_TO_LMS = [[17.8824, 43.5161, 4.11935], [3.45565, 27.1554, 3.86714], [0.0299566, 0.184309, 1.46709]]
 
 var LMS_TO_RGB = [
     [0.0809444479, -0.130504409, 0.116721066],
@@ -64,11 +60,7 @@ function apply(name, rgb) {
     // Daltonisation: the difference the eye loses is moved into channels it sees.
     var seen = simulate(name, c)
     var lost = [c[0] - seen[0], c[1] - seen[1], c[2] - seen[2]]
-    return [
-        clamp01(c[0]),
-        clamp01(c[1] + lost[0] * 0.7 + lost[1]),
-        clamp01(c[2] + lost[0] * 0.7 + lost[2])
-    ]
+    return [clamp01(c[0]), clamp01(c[1] + lost[0] * 0.7 + lost[1]), clamp01(c[2] + lost[0] * 0.7 + lost[2])]
 }
 
 function toHex(rgb) {

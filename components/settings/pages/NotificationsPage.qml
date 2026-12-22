@@ -20,10 +20,7 @@ Column {
     // Applications that can be muted: the ones already muted plus the ones
     // seen in the notification history.
     readonly property var knownApps: root.notificationManager
-        ? NotificationModel.knownApps(
-            root.notificationManager.mutedAppsText,
-            root.notificationManager.notifications
-        )
+        ? NotificationModel.knownApps(root.notificationManager.mutedAppsText, root.notificationManager.notifications)
         : []
 
     // What is wrong with a typed quiet-hours time; empty when it is fine.

@@ -27,31 +27,21 @@ QtObject {
         )
     }
 
-    readonly property var resolvedPalette:
-        PillPalette.getPillPalette(
-            root.themeId,
-            root.appearanceMode
-        )
+    readonly property var resolvedPalette: PillPalette.getPillPalette(root.themeId, root.appearanceMode)
 
     // Base / clear surface
-    readonly property color clearSurfaceColor:
-        resolvedPalette.clearSurfaceColor
+    readonly property color clearSurfaceColor: resolvedPalette.clearSurfaceColor
 
     // Module content
-    readonly property color moduleIconColor:
-        tinted(resolvedPalette.moduleIconColor, 0.9)
+    readonly property color moduleIconColor: tinted(resolvedPalette.moduleIconColor, 0.9)
 
-    readonly property color moduleLabelColor:
-        tinted(resolvedPalette.moduleLabelColor, 0.9)
+    readonly property color moduleLabelColor: tinted(resolvedPalette.moduleLabelColor, 0.9)
 
     // Clock and date
-    readonly property color moduleClockColor:
-        tinted(resolvedPalette.moduleClockColor, 0.9)
+    readonly property color moduleClockColor: tinted(resolvedPalette.moduleClockColor, 0.9)
 
-    readonly property color moduleSecondaryColor:
-        tinted(resolvedPalette.moduleSecondaryColor, 0.6)
+    readonly property color moduleSecondaryColor: tinted(resolvedPalette.moduleSecondaryColor, 0.6)
 
     // Interaction
-    readonly property color activeColor:
-        tinted(resolvedPalette.activeColor, 0.5)
+    readonly property color activeColor: tinted(resolvedPalette.activeColor, 0.5)
 }

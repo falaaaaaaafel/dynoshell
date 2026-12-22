@@ -8,19 +8,13 @@ Item {
     required property var settings
     required property var powerManager
 
-    property real sharedSurfaceParentRadius:
-        settings.powerPopupRadius
+    property real sharedSurfaceParentRadius: settings.powerPopupRadius
 
     property real sharedSurfaceSideInset: 0
     property bool active: false
 
     readonly property real sharedSurfaceRadius:
-        settings.concentricRadius(
-            sharedSurfaceParentRadius,
-            sharedSurfaceSideInset,
-            width,
-            height
-        )
+        settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
     implicitWidth: settings.powerPopupWidth
     implicitHeight: settings.powerPopupHeight
@@ -61,14 +55,7 @@ Item {
         GradientStop { position: 1; color: hero.tones.bottom }
     }
 
-    readonly property real batteryProgress:
-        Math.max(
-            0,
-            Math.min(
-                100,
-                powerManager.batteryPercentage
-            )
-        ) / 100
+    readonly property real batteryProgress: Math.max(0, Math.min(100, powerManager.batteryPercentage)) / 100
 
     // =================================
     // MAIN SURFACE
@@ -81,10 +68,7 @@ Item {
 
         color: root.settings.popupColors.power.surface
 
-        border.width:
-            root.settings.surfaceOutlineEnabled
-            ? root.settings.surfaceOutlineWidth
-            : 0
+        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
         border.color: root.settings.surfaceOutlineColor
     }
@@ -104,8 +88,7 @@ Item {
         Column {
             anchors.fill: parent
 
-        anchors.margins:
-            root.settings.powerContentPadding
+        anchors.margins: root.settings.powerContentPadding
 
         spacing: root.settings.powerPopupSectionSpacing
 
@@ -249,18 +232,11 @@ Item {
 
                     required property string modelData
 
-                    readonly property bool selected:
-                        root.powerManager.activeMode === modelData
+                    readonly property bool selected: root.powerManager.activeMode === modelData
 
-                    readonly property bool available:
-                        modelData !== "max"
-                        || root.powerManager.maxModeAvailable
+                    readonly property bool available: modelData !== "max" || root.powerManager.maxModeAvailable
 
-                    width:
-                        (
-                            modeRow.width
-                            - root.settings.powerModeTileSpacing * 2
-                        ) / 3
+                    width: (modeRow.width - root.settings.powerModeTileSpacing * 2) / 3
 
                     height: modeRow.height
 
@@ -287,10 +263,7 @@ Item {
                             width: 23
                             height: 23
 
-                            source:
-                                root.settings.powerModeIconSource(
-                                    modeCard.modelData
-                                )
+                            source: root.settings.powerModeIconSource(modeCard.modelData)
 
                             tintColor: modeCard.selected
                                 ? hero.ink
@@ -302,8 +275,7 @@ Item {
                             textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
 
-                            text:
-                                root.modeTitle(modeCard.modelData)
+                            text: root.modeTitle(modeCard.modelData)
 
                             color: modeCard.selected
                                 ? hero.ink
@@ -342,8 +314,7 @@ Item {
                     TapHandler {
                         enabled: modeCard.available
 
-                        onTapped:
-                            root.activateMode(modeCard.modelData)
+                        onTapped: root.activateMode(modeCard.modelData)
                     }
                 }
             }

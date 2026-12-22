@@ -9,11 +9,9 @@ Item {
     required property var settings
     required property var manager
 
-    readonly property var toggleItems:
-        settings.controlCentreQuickToggleItems
+    readonly property var toggleItems: settings.controlCentreQuickToggleItems
 
-    implicitHeight:
-        settings.controlCentreQuickToggleHeight
+    implicitHeight: settings.controlCentreQuickToggleHeight
 
     // =================================
     // STATE RESOLUTION
@@ -79,9 +77,7 @@ Item {
             break
 
         case "darkmode":
-            settings.setAppearanceMode(
-                settings.appearanceMode === "light" ? "dark" : "light"
-            )
+            settings.setAppearanceMode(settings.appearanceMode === "light" ? "dark" : "light")
             break
         }
     }

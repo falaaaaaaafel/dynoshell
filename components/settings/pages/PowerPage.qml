@@ -28,10 +28,8 @@ Column {
     readonly property var colors: root.settings.popupColors.common
     readonly property bool hasService: root.powerManager !== null
     readonly property bool hasPrefs: root.preferences !== null
-    readonly property bool hasBattery:
-        root.hasService && root.powerManager.batteryAvailable === true
-    readonly property int percentage:
-        root.hasBattery ? Math.max(0, root.powerManager.batteryPercentage) : 0
+    readonly property bool hasBattery: root.hasService && root.powerManager.batteryAvailable === true
+    readonly property int percentage: root.hasBattery ? Math.max(0, root.powerManager.batteryPercentage) : 0
     readonly property bool modeAvailable: root.hasService && root.powerManager.activeMode !== "unknown"
     readonly property var otherDevices: root.hasService && root.powerManager.otherDevices ? root.powerManager.otherDevices : []
 

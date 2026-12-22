@@ -31,14 +31,10 @@ Item {
 
         color: root.settings.popupColors.common.scrim
 
-        opacity:
-            root.open
-            ? root.settings.controlCentrePowerDialogBackdropOpacity
-            : 0
+        opacity: root.open ? root.settings.controlCentrePowerDialogBackdropOpacity : 0
 
         Behavior on opacity {
-            enabled:
-                root.settings.motion.global.motionEnabled
+            enabled: root.settings.motion.global.motionEnabled
 
             IslandTransitionAnimation {
                 id: backdropFade
@@ -52,11 +48,7 @@ Item {
         enabled: root.open
 
         onTapped: (eventPoint, button) => {
-            const localPoint = dialogSurface.mapFromItem(
-                null,
-                eventPoint.scenePosition.x,
-                eventPoint.scenePosition.y
-            )
+            const localPoint = dialogSurface.mapFromItem(null, eventPoint.scenePosition.x, eventPoint.scenePosition.y)
 
             // Do not close the dialog when the click
             // lands inside the dialog surface.
@@ -79,8 +71,7 @@ Item {
         active: root.open
         profile: "dialog"
 
-        externalTransitionRunning:
-            backdropFade.running
+        externalTransitionRunning: backdropFade.running
 
         onTransitionFinished: function(isActive) {
             if (!isActive && root.closing)
@@ -92,16 +83,10 @@ Item {
 
             width: Math.min(
                 root.settings.controlCentrePowerDialogMaxWidth,
-                Math.max(
-                    0,
-                    parent.width
-                    - root.settings.controlCentrePowerDialogInset * 2
-                )
+                Math.max(0, parent.width - root.settings.controlCentrePowerDialogInset * 2)
             )
 
-            height:
-                dialogContent.implicitHeight
-                + root.settings.controlCentrePowerDialogContentInset * 2
+            height: dialogContent.implicitHeight + root.settings.controlCentrePowerDialogContentInset * 2
 
             anchors.centerIn: parent
 
@@ -114,16 +99,11 @@ Item {
                     height
                 )
 
-            color:
-                root.settings.popupColors.controlCentre.elevated
+            color: root.settings.popupColors.controlCentre.elevated
 
-            border.width:
-                root.settings.surfaceOutlineEnabled
-                ? root.settings.surfaceOutlineWidth
-                : 0
+            border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color:
-                root.settings.popupColors.controlCentre.outline
+            border.color: root.settings.popupColors.controlCentre.outline
 
             // =================================
             // CONTENT
@@ -135,12 +115,9 @@ Item {
                 x: root.settings.controlCentrePowerDialogContentInset
                 y: root.settings.controlCentrePowerDialogContentInset
 
-                width:
-                    parent.width
-                    - root.settings.controlCentrePowerDialogContentInset * 2
+                width: parent.width - root.settings.controlCentrePowerDialogContentInset * 2
 
-                spacing:
-                    root.settings.controlCentrePowerDialogSpacing
+                spacing: root.settings.controlCentrePowerDialogSpacing
 
                 Text {
                     textFormat: Text.PlainText
@@ -148,12 +125,10 @@ Item {
 
                     text: "Screen Recording"
 
-                    color:
-                        root.settings.popupColors.controlCentre.text
+                    color: root.settings.popupColors.controlCentre.text
 
                     font.family: root.settings.fontFamily
-                    font.pixelSize:
-                        root.settings.controlCentrePowerDialogTitleFontSize
+                    font.pixelSize: root.settings.controlCentrePowerDialogTitleFontSize
 
                     font.weight: Font.Medium
                 }
@@ -163,14 +138,9 @@ Item {
 
                     width: parent.width
 
-                    spacing:
-                        root.settings.controlCentrePowerDialogSpacing
+                    spacing: root.settings.controlCentrePowerDialogSpacing
 
-                    height:
-                        Math.max(
-                            microphoneLabel.implicitHeight,
-                            microphoneSwitch.height
-                        )
+                    height: Math.max(microphoneLabel.implicitHeight, microphoneSwitch.height)
 
                     Text {
                         textFormat: Text.PlainText
@@ -178,12 +148,10 @@ Item {
 
                         text: "Microphone"
 
-                        color:
-                            root.settings.popupColors.controlCentre.text
+                        color: root.settings.popupColors.controlCentre.text
 
                         font.family: root.settings.fontFamily
-                        font.pixelSize:
-                            root.settings.controlCentrePowerDialogFontSize
+                        font.pixelSize: root.settings.controlCentrePowerDialogFontSize
 
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -209,8 +177,7 @@ Item {
 
                         available: !root.recordingBusy
 
-                        onToggled:
-                            root.microphoneToggled(checked)
+                        onToggled: root.microphoneToggled(checked)
                     }
                 }
 
@@ -223,12 +190,10 @@ Item {
                         ? "Stop the current recording before changing this setting."
                         : "Include microphone audio in your screen recordings."
 
-                    color:
-                        root.settings.popupColors.controlCentre.secondaryText
+                    color: root.settings.popupColors.controlCentre.secondaryText
 
                     font.family: root.settings.fontFamily
-                    font.pixelSize:
-                        root.settings.controlCentrePowerDialogFontSize
+                    font.pixelSize: root.settings.controlCentrePowerDialogFontSize
 
                     wrapMode: Text.WordWrap
                 }
@@ -236,13 +201,10 @@ Item {
                 Row {
                     width: parent.width
 
-                    height:
-                        root.settings.controlCentrePowerDialogButtonHeight
+                    height: root.settings.controlCentrePowerDialogButtonHeight
 
                     Item {
-                        width:
-                            parent.width
-                            - doneButton.width
+                        width: parent.width - doneButton.width
 
                         height: 1
                     }
@@ -250,16 +212,13 @@ Item {
                     Rectangle {
                         id: doneButton
 
-                        width:
-                            root.settings.controlCentrePowerDialogButtonWidth
+                        width: root.settings.controlCentrePowerDialogButtonWidth
 
                         height: parent.height
 
-                        radius:
-                            root.settings.capsuleRadius(width, height)
+                        radius: root.settings.capsuleRadius(width, height)
 
-                        color:
-                            root.settings.popupColors.controlCentre.accent
+                        color: root.settings.popupColors.controlCentre.accent
 
                         Text {
                             textFormat: Text.PlainText
@@ -267,20 +226,17 @@ Item {
 
                             text: "Done"
 
-                            color:
-                                root.settings.popupColors.common.textOnAccent
+                            color: root.settings.popupColors.common.textOnAccent
 
                             font.family: root.settings.fontFamily
-                            font.pixelSize:
-                                root.settings.controlCentrePowerDialogFontSize
+                            font.pixelSize: root.settings.controlCentrePowerDialogFontSize
 
                             font.weight: Font.Medium
                         }
 
                         TapHandler {
 
-                            onTapped:
-                                root.closeRequested()
+                            onTapped: root.closeRequested()
                         }
                     }
                 }

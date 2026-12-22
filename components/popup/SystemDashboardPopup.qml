@@ -23,28 +23,19 @@ Item {
         active: root.active
     }
 
-    property real sharedSurfaceParentRadius:
-        settings.dashboardPopupRadius
+    property real sharedSurfaceParentRadius: settings.dashboardPopupRadius
 
-    property real sharedSurfaceSideInset:
-        settings.dashboardPopupOuterInset
+    property real sharedSurfaceSideInset: settings.dashboardPopupOuterInset
 
     signal spotlightRequested()
     signal settingsRequested()
 
     readonly property real sharedSurfaceRadius:
-        settings.concentricRadius(
-            sharedSurfaceParentRadius,
-            sharedSurfaceSideInset,
-            width,
-            height
-        )
+        settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
-    implicitWidth:
-        settings.dashboardPopupWidth
+    implicitWidth: settings.dashboardPopupWidth
 
-    implicitHeight:
-        settings.dashboardPopupHeight
+    implicitHeight: settings.dashboardPopupHeight
 
     width: implicitWidth
     height: implicitHeight
@@ -53,24 +44,18 @@ Item {
     // INFORMATION MODEL
     // =================================
 
-    readonly property var memoryUsage:
-        DashboardModel.parseUsage(systemInfo.info.memory)
+    readonly property var memoryUsage: DashboardModel.parseUsage(systemInfo.info.memory)
 
-    readonly property var diskUsage:
-        DashboardModel.parseUsage(systemInfo.info.disk)
+    readonly property var diskUsage: DashboardModel.parseUsage(systemInfo.info.disk)
 
-    readonly property string osName:
-        DashboardModel.shortOs(systemInfo.info.os)
+    readonly property string osName: DashboardModel.shortOs(systemInfo.info.os)
 
     readonly property string identityText:
         (systemInfo.info.hostname || "--")
         + " · Linux "
         + DashboardModel.shortKernel(systemInfo.info.kernel)
 
-    readonly property string cpuText:
-        systemInfo.info.cpu
-        ? DashboardModel.shortCpu(systemInfo.info.cpu)
-        : "--"
+    readonly property string cpuText: systemInfo.info.cpu ? DashboardModel.shortCpu(systemInfo.info.cpu) : "--"
 
     readonly property var detailItems: [
         {
@@ -155,27 +140,20 @@ Item {
 
             radius: root.sharedSurfaceRadius
 
-            color:
-                root.settings.popupColors.common.surfaceContainer
+            color: root.settings.popupColors.common.surfaceContainer
 
-            border.width:
-                root.settings.surfaceOutlineEnabled
-                ? root.settings.surfaceOutlineWidth
-                : 0
+            border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color:
-                root.settings.popupColors.common.outline
+            border.color: root.settings.popupColors.common.outline
         }
 
 
         Column {
             anchors.fill: parent
 
-            anchors.margins:
-                root.settings.dashboardPopupPadding
+            anchors.margins: root.settings.dashboardPopupPadding
 
-            spacing:
-                root.settings.dashboardPopupCardSpacing
+            spacing: root.settings.dashboardPopupCardSpacing
 
             // =================================
             // HEADER
@@ -184,8 +162,7 @@ Item {
             Row {
                 width: parent.width
 
-                height:
-                    root.settings.dashboardPopupHeaderHeight
+                height: root.settings.dashboardPopupHeaderHeight
 
                 spacing: 10
 
@@ -196,10 +173,7 @@ Item {
                     height: 32
                     radius: 16
 
-                    color:
-                        searchHover.hovered
-                        ? root.settings.popupColors.common.hover
-                        : "transparent"
+                    color: searchHover.hovered ? root.settings.popupColors.common.hover : "transparent"
 
                     AdaptiveIcon {
                         settings: root.settings
@@ -210,8 +184,7 @@ Item {
                         width: 18
                         height: 18
 
-                        source:
-                            root.settings.inputIconSource("search")
+                        source: root.settings.inputIconSource("search")
                     }
 
                     HoverHandler {
@@ -221,8 +194,7 @@ Item {
                     }
 
                     TapHandler {
-                        onTapped:
-                            root.spotlightRequested()
+                        onTapped: root.spotlightRequested()
                     }
                 }
 
@@ -234,19 +206,15 @@ Item {
 
                     text: "System Information"
 
-                    color:
-                        root.settings.popupColors.common.text
+                    color: root.settings.popupColors.common.text
 
-                    font.family:
-                        root.settings.fontFamily
+                    font.family: root.settings.fontFamily
 
-                    font.pixelSize:
-                        root.settings.dashboardPopupTitleFontSize
+                    font.pixelSize: root.settings.dashboardPopupTitleFontSize
 
                     font.weight: Font.Medium
 
-                    verticalAlignment:
-                        Text.AlignVCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
 
                 // Settings button.
@@ -256,10 +224,7 @@ Item {
                     height: 32
                     radius: 16
 
-                    color:
-                        settingsHover.hovered
-                        ? root.settings.popupColors.common.hover
-                        : "transparent"
+                    color: settingsHover.hovered ? root.settings.popupColors.common.hover : "transparent"
 
                     AdaptiveIcon {
                         settings: root.settings
@@ -270,8 +235,7 @@ Item {
                         width: 17
                         height: 17
 
-                        source:
-                            root.settings.generalIconSource("settings")
+                        source: root.settings.generalIconSource("settings")
 
                         sourceSize: Qt.size(32, 32)
                     }
@@ -295,8 +259,7 @@ Item {
                     }
 
                     TapHandler {
-                        onTapped:
-                            root.settingsRequested()
+                        onTapped: root.settingsRequested()
                     }
                 }
             }
@@ -313,13 +276,9 @@ Item {
 
                 // Concentric with the popup surface (not the island): every
                 // dashboard card and chip below reuses this radius.
-                radius: root.settings.nestedRadius(
-                    root.sharedSurfaceRadius,
-                    root.settings.dashboardPopupPadding
-                )
+                radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.dashboardPopupPadding)
 
-                color:
-                    root.settings.dashboardAccentContainer
+                color: root.settings.dashboardAccentContainer
 
                 // A soft sweep from the accent into the memory blue.
                 gradient: Gradient {
@@ -363,8 +322,7 @@ Item {
 
                         text: root.osName
 
-                        color:
-                            root.settings.dashboardTextOnAccentContainer
+                        color: root.settings.dashboardTextOnAccentContainer
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 15
@@ -379,8 +337,7 @@ Item {
 
                         text: root.identityText
 
-                        color:
-                            root.settings.dashboardTextOnAccentContainer
+                        color: root.settings.dashboardTextOnAccentContainer
                         opacity: 0.72
 
                         font.family: root.settings.fontFamily
@@ -401,8 +358,7 @@ Item {
                     height: 24
                     radius: 12
 
-                    color:
-                        root.settings.popupColors.common.surfaceContainer
+                    color: root.settings.popupColors.common.surfaceContainer
 
                     Text {
                         textFormat: Text.PlainText
@@ -435,13 +391,11 @@ Item {
 
                 spacing: root.settings.dashboardPopupCardSpacing
 
-                readonly property real cellWidth:
-                    (width - spacing * 2) / 3
+                readonly property real cellWidth: (width - spacing * 2) / 3
 
                 // The popup is as tall as its content, so the gauge height is
                 // a setting-derived constant (see IslandSettings.dashboardLayout).
-                readonly property real cellHeight:
-                    root.settings.dashboardGaugeHeight
+                readonly property real cellHeight: root.settings.dashboardGaugeHeight
 
                 RingGauge {
                     width: gaugeRow.cellWidth
@@ -452,8 +406,7 @@ Item {
                     settings: root.settings
 
                     label: "Memory"
-                    detail:
-                        DashboardModel.usageText(root.memoryUsage)
+                    detail: DashboardModel.usageText(root.memoryUsage)
 
                     available: root.memoryUsage.available
                     percent: root.memoryUsage.percent
@@ -469,8 +422,7 @@ Item {
                     settings: root.settings
 
                     label: "Storage"
-                    detail:
-                        DashboardModel.usageText(root.diskUsage)
+                    detail: DashboardModel.usageText(root.diskUsage)
 
                     available: root.diskUsage.available
                     percent: root.diskUsage.percent
@@ -486,10 +438,7 @@ Item {
                     settings: root.settings
 
                     label: "Battery"
-                    detail:
-                        root.powerManager.batteryAvailable
-                        ? root.powerManager.batteryStatus
-                        : "Unavailable"
+                    detail: root.powerManager.batteryAvailable ? root.powerManager.batteryStatus : "Unavailable"
 
                     available: root.powerManager.batteryAvailable
                     percent: root.powerManager.batteryPercentage
@@ -686,8 +635,7 @@ Item {
 
                 text: "Updating system information..."
 
-                color:
-                    root.settings.popupColors.common.secondaryText
+                color: root.settings.popupColors.common.secondaryText
 
                 font.pixelSize: 11
             }
@@ -695,14 +643,11 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
-                visible:
-                    root.systemInfo.errorMessage.length > 0
+                visible: root.systemInfo.errorMessage.length > 0
 
-                text:
-                    root.systemInfo.errorMessage
+                text: root.systemInfo.errorMessage
 
-                color:
-                    root.settings.popupColors.common.error
+                color: root.settings.popupColors.common.error
 
                 font.pixelSize: 11
 

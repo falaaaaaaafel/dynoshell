@@ -45,8 +45,7 @@ Item {
             manager.stopBluetoothScan()
     }
 
-    property real sharedSurfaceRadius:
-        settings.controlCentreRadius
+    property real sharedSurfaceRadius: settings.controlCentreRadius
 
     property string section: "wifi"
     property bool active: false
@@ -134,10 +133,7 @@ Item {
     }
 
     function wifiFailureLabel(reason) {
-        return ConnectivityUtils.wifiFailureLabel(
-            reason,
-            wifiFailureReasons
-        )
+        return ConnectivityUtils.wifiFailureLabel(reason, wifiFailureReasons)
     }
 
     onActiveChanged: {
@@ -171,26 +167,15 @@ Item {
         manager.stopBluetoothScan()
     }
 
-    readonly property bool isWifi:
-        section === "wifi"
+    readonly property bool isWifi: section === "wifi"
 
-    readonly property var sortedWifiNetworks:
-        ConnectivityUtils.sortWifiNetworks(
-            manager.wifiNetworks
-        )
+    readonly property var sortedWifiNetworks: ConnectivityUtils.sortWifiNetworks(manager.wifiNetworks)
 
-    readonly property var sortedBluetoothDevices:
-        ConnectivityUtils.sortBluetoothDevices(
-            manager.bluetoothDevices
-        )
+    readonly property var sortedBluetoothDevices: ConnectivityUtils.sortBluetoothDevices(manager.bluetoothDevices)
     
-    readonly property var entries:
-        isWifi
-        ? sortedWifiNetworks
-        : sortedBluetoothDevices
+    readonly property var entries: isWifi ? sortedWifiNetworks : sortedBluetoothDevices
 
-    readonly property string sectionTitle:
-        isWifi ? "Wi-Fi" : "Bluetooth"
+    readonly property string sectionTitle: isWifi ? "Wi-Fi" : "Bluetooth"
 
     // =================================
     // SURFACE
@@ -222,8 +207,7 @@ Item {
 
             enabled: !root.modalDialogOpen
 
-            anchors.margins:
-                root.settings.controlCentrePadding
+            anchors.margins: root.settings.controlCentrePadding
 
             spacing:
             root.settings.controlCentreDetailsContentSpacing
@@ -237,8 +221,7 @@ Item {
 
                 width: parent.width
 
-                height:
-                    root.settings.controlCentreDetailsHeaderHeight
+                height: root.settings.controlCentreDetailsHeaderHeight
 
                 settings: root.settings
 
@@ -253,8 +236,7 @@ Item {
 
                 width: parent.width
 
-                height:
-                    root.settings.controlCentreDetailsActionsHeight
+                height: root.settings.controlCentreDetailsActionsHeight
 
                 settings: root.settings
                 manager: root.manager
@@ -272,13 +254,7 @@ Item {
 
                 height: Math.min(
                     implicitHeight,
-                    Math.max(
-                        0,
-                        parent.height
-                            - header.height
-                            - actions.height
-                            - content.spacing * 2
-                    )
+                    Math.max(0, parent.height - header.height - actions.height - content.spacing * 2)
                 )
 
                 settings: root.settings
@@ -295,28 +271,19 @@ Item {
             anchors.fill: parent
             z: 10
 
-            visible:
-                (
-                    root.isWifi
-                    && root.wifiPasswordDialogVisible
-                )
-                || root.wifiPasswordDialogClosing
+            visible: (root.isWifi && root.wifiPasswordDialogVisible) || root.wifiPasswordDialogClosing
 
             active: root.wifiPasswordDialogVisible
 
             settings: root.settings
             sharedSurfaceRadius: root.sharedSurfaceRadius
 
-            networkName:
-                root.pendingWifiNetwork
-                ? root.pendingWifiNetwork.name
-                : ""
+            networkName: root.pendingWifiNetwork ? root.pendingWifiNetwork.name : ""
 
             errorText: root.wifiPasswordError
             submitting: root.wifiPasswordSubmitting
 
-            onCancelled:
-                root.closeWifiPasswordDialog()
+            onCancelled: root.closeWifiPasswordDialog()
 
             onCloseAnimationFinished: {
                 if (root.wifiPasswordDialogClosing)
@@ -332,10 +299,7 @@ Item {
                 root.wifiPasswordError = ""
                 root.wifiPasswordSubmitting = true
 
-                const started = root.manager.connectWifi(
-                    root.pendingWifiNetwork,
-                    password
-                )
+                const started = root.manager.connectWifi(root.pendingWifiNetwork, password)
 
                 if (!started) {
                     root.wifiPasswordSubmitting = false
@@ -357,20 +321,15 @@ Item {
             settings: root.settings
             manager: root.manager
 
-            network:
-                root.pendingForgetNetwork
+            network: root.pendingForgetNetwork
 
-            sharedSurfaceRadius:
-                root.sharedSurfaceRadius
+            sharedSurfaceRadius: root.sharedSurfaceRadius
 
-            closing:
-                root.forgetDialogClosing
+            closing: root.forgetDialogClosing
 
-            errorText:
-                root.forgetError
+            errorText: root.forgetError
 
-            onCloseRequested:
-                root.closeForgetDialog()
+            onCloseRequested: root.closeForgetDialog()
 
             onCloseAnimationFinished: {
                 if (root.forgetDialogClosing)

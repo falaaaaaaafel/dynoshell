@@ -34,9 +34,7 @@ function sortBluetoothDevices(devices) {
             return a.paired ? -1 : 1
 
         // Remaining devices alphabetically.
-        return String(a.name || "").localeCompare(
-            String(b.name || "")
-        )
+        return String(a.name || "").localeCompare(String(b.name || ""))
     })
 }
 
@@ -114,17 +112,9 @@ function wifiNetworkStatus(
     failedNetwork,
     failureText
 ) {
-    const security = wifiSecurityLabel(
-        network.security,
-        securityTypes
-    )
+    const security = wifiSecurityLabel(network.security, securityTypes)
 
-    const signal = Math.round(
-        Math.max(
-            0,
-            Math.min(1, network.signalStrength)
-        ) * 100
-    )
+    const signal = Math.round(Math.max(0, Math.min(1, network.signalStrength)) * 100)
 
     if (
         failedNetwork === network

@@ -13,8 +13,7 @@ Item {
     // Control Centre is open.
     property bool monitoring: false
 
-    readonly property var players:
-        Mpris.players.values
+    readonly property var players: Mpris.players.values
 
     // Prefer the currently playing player.
     readonly property var activePlayer: {
@@ -23,16 +22,12 @@ Item {
         if (!list || list.length === 0)
             return null
 
-        const playing = list.find(
-            player => player.isPlaying && player.canControl
-        )
+        const playing = list.find(player => player.isPlaying && player.canControl)
 
         if (playing)
             return playing
 
-        const controllable = list.find(
-            player => player.canControl
-        )
+        const controllable = list.find(player => player.canControl)
 
         return controllable ?? list[0]
     }
@@ -41,46 +36,35 @@ Item {
     // TRACK INFORMATION
     // =================================
 
-    readonly property bool available:
-        activePlayer !== null
+    readonly property bool available: activePlayer !== null
 
-    readonly property string trackTitle:
-        activePlayer ? (activePlayer.trackTitle || "") : ""
+    readonly property string trackTitle: activePlayer ? (activePlayer.trackTitle || "") : ""
 
-    readonly property string trackArtist:
-        activePlayer ? (activePlayer.trackArtist || "") : ""
+    readonly property string trackArtist: activePlayer ? (activePlayer.trackArtist || "") : ""
 
-    readonly property string trackAlbum:
-        activePlayer ? (activePlayer.trackAlbum || "") : ""
+    readonly property string trackAlbum: activePlayer ? (activePlayer.trackAlbum || "") : ""
 
-    readonly property string trackArtUrl:
-        activePlayer ? (activePlayer.trackArtUrl || "") : ""
+    readonly property string trackArtUrl: activePlayer ? (activePlayer.trackArtUrl || "") : ""
 
-    readonly property bool isPlaying:
-        activePlayer ? activePlayer.isPlaying : false
+    readonly property bool isPlaying: activePlayer ? activePlayer.isPlaying : false
 
     // =================================
     // CAPABILITIES
     // =================================
 
-    readonly property bool canGoPrevious:
-        activePlayer ? activePlayer.canGoPrevious : false
+    readonly property bool canGoPrevious: activePlayer ? activePlayer.canGoPrevious : false
 
-    readonly property bool canGoNext:
-        activePlayer ? activePlayer.canGoNext : false
+    readonly property bool canGoNext: activePlayer ? activePlayer.canGoNext : false
 
-    readonly property bool canTogglePlaying:
-        activePlayer ? activePlayer.canTogglePlaying : false
+    readonly property bool canTogglePlaying: activePlayer ? activePlayer.canTogglePlaying : false
 
     // =================================
     // PLAYBACK POSITION
     // =================================
 
-    readonly property real position:
-        activePlayer ? activePlayer.position : 0
+    readonly property real position: activePlayer ? activePlayer.position : 0
 
-    readonly property real length:
-        activePlayer ? activePlayer.length : 0
+    readonly property real length: activePlayer ? activePlayer.length : 0
 
     // =================================
     // PLAYBACK ACTIONS

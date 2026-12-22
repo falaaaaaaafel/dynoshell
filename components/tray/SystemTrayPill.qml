@@ -25,26 +25,16 @@ Item {
     property bool expanded: false
     readonly property bool pointerHovered: trayHover.hovered
 
-    readonly property var trayItems:
-        activeTrayItems.values
+    readonly property var trayItems: activeTrayItems.values
 
-    readonly property int itemCount:
-        trayItems.length
+    readonly property int itemCount: trayItems.length
 
     // Turned off in Settings > Island counts as having nothing to show.
-    readonly property bool hasItems:
-        itemCount > 0 && settings.systemTrayEnabled
+    readonly property bool hasItems: itemCount > 0 && settings.systemTrayEnabled
 
-    readonly property bool expandable:
-        itemCount > settings.systemTrayMaxVisibleItems
+    readonly property bool expandable: itemCount > settings.systemTrayMaxVisibleItems
 
-    readonly property var displayedItems:
-        expanded
-        ? trayItems
-        : trayItems.slice(
-            0,
-            settings.systemTrayMaxVisibleItems
-        )
+    readonly property var displayedItems: expanded ? trayItems : trayItems.slice(0, settings.systemTrayMaxVisibleItems)
 
     // =================================
     // DIMENSIONS
@@ -55,8 +45,7 @@ Item {
     // pill), so the first and last item are centred on the round ends; the
     // icons are that same air apart. Each item's click area reaches half the
     // gap on each side.
-    readonly property real iconAir:
-        Math.max(0, (settings.systemTrayHeight - settings.systemTrayIconSize) / 2)
+    readonly property real iconAir: Math.max(0, (settings.systemTrayHeight - settings.systemTrayIconSize) / 2)
 
     readonly property var rowLayout: {
         const items = []
@@ -98,18 +87,13 @@ Item {
 
         objectProp: "id"
 
-        values:
-            SystemTray.items.values.filter(
-                item => item.status !== Status.Passive
-            )
+        values: SystemTray.items.values.filter(item => item.status !== Status.Passive)
     }
 
     HoverHandler {
         id: trayHover
 
-        enabled:
-            root.visible
-            && root.enabled
+        enabled: root.visible && root.enabled
 
         blocking: false
     }
@@ -145,11 +129,9 @@ Item {
 
         z: -1
 
-        shadowSettings:
-            root.settings.shadowSettings
+        shadowSettings: root.settings.shadowSettings
 
-        cornerRadius:
-            traySurface.radius
+        cornerRadius: traySurface.radius
     }
 
     // =================================
@@ -161,22 +143,13 @@ Item {
 
         anchors.fill: parent
 
-        radius:
-            root.settings.capsuleRadius(
-                width,
-                height
-            )
+        radius: root.settings.capsuleRadius(width, height)
 
-        color:
-            root.settings.idleColors.surfaceColor
+        color: root.settings.idleColors.surfaceColor
 
-        border.width:
-            root.settings.surfaceOutlineEnabled
-            ? root.settings.surfaceOutlineWidth
-            : 0
+        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-        border.color:
-            root.settings.idleColors.outlineColor
+        border.color: root.settings.idleColors.outlineColor
     }
 
     // =================================
@@ -186,15 +159,12 @@ Item {
     MouseArea {
         anchors.fill: parent
 
-        enabled:
-            root.expandable
-            && !root.moduleOpen
+        enabled: root.expandable && !root.moduleOpen
 
 
         cursorShape: Qt.PointingHandCursor
 
-        onClicked:
-            root.toggleExpanded()
+        onClicked: root.toggleExpanded()
     }
 
     // =================================
@@ -223,8 +193,7 @@ Item {
 
                 required property var modelData
 
-                width:
-                    root.settings.systemTrayIconSize + root.iconAir
+                width: root.settings.systemTrayIconSize + root.iconAir
 
                 height: parent.height
 
@@ -236,11 +205,9 @@ Item {
 
                     source: root.settings.trayIconUrl(trayIcon.modelData.icon)
 
-                    sourceSize.width:
-                        root.settings.systemTrayIconSize
+                    sourceSize.width: root.settings.systemTrayIconSize
 
-                    sourceSize.height:
-                        root.settings.systemTrayIconSize
+                    sourceSize.height: root.settings.systemTrayIconSize
 
                     fillMode: Image.PreserveAspectFit
 
@@ -252,8 +219,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
 
-                    acceptedButtons:
-                        Qt.LeftButton
+                    acceptedButtons: Qt.LeftButton
                         | Qt.MiddleButton
                         | Qt.RightButton
 
@@ -285,10 +251,7 @@ Item {
                         if (mouse.button === Qt.RightButton) {
 
                             if (item.hasMenu) {
-                                root.showItemMenu(
-                                    item,
-                                    trayIcon
-                                )
+                                root.showItemMenu(item, trayIcon)
                             } else {
                                 item.secondaryActivate()
                             }
@@ -310,10 +273,7 @@ Item {
         Item {
             visible: root.expandable
 
-            width:
-                visible
-                ? root.settings.systemTrayExpandIconSize + root.iconAir
-                : 0
+            width: visible ? root.settings.systemTrayExpandIconSize + root.iconAir : 0
 
             height: parent.height
 
@@ -326,8 +286,7 @@ Item {
                 width: root.settings.systemTrayExpandIconSize
                 height: root.settings.systemTrayExpandIconSize
 
-                source:
-                    root.settings.controlCentreAssetIconSource("chevron-right")
+                source: root.settings.controlCentreAssetIconSource("chevron-right")
 
                 sourceSize: Qt.size(32, 32)
 
@@ -341,8 +300,7 @@ Item {
     // =================================
 
     Behavior on width {
-        enabled:
-            root.settings.motion.global.motionEnabled
+        enabled: root.settings.motion.global.motionEnabled
 
         IslandMorphAnimation {
             settings: root.settings
@@ -350,15 +308,13 @@ Item {
     }
 
     Behavior on opacity {
-        enabled:
-            root.settings.motion.global.motionEnabled
+        enabled: root.settings.motion.global.motionEnabled
 
         IslandTransitionAnimation {
             settings: root.settings
             channel: "pill"
 
-            durationOverride:
-                root.settings.systemTrayFadeDuration
+            durationOverride: root.settings.systemTrayFadeDuration
         }
     }
 

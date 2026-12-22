@@ -25,10 +25,7 @@ function clamp(value, minimum, maximum) {
     var max = Math.max(min, numberOr(maximum, SAFE_MAX))
     var current = numberOr(value, min)
 
-    return Math.max(
-        min,
-        Math.min(current, max)
-    )
+    return Math.max(min, Math.min(current, max))
 }
 
 // =========================================
@@ -41,11 +38,7 @@ function concentricRadius(
     childWidth,
     childHeight
 ) {
-    var radius = Math.max(
-        0,
-        numberOr(parentRadius, 0)
-        - Math.max(0, numberOr(inset, 0))
-    )
+    var radius = Math.max(0, numberOr(parentRadius, 0) - Math.max(0, numberOr(inset, 0)))
 
     // A rounded rectangle radius cannot exceed
     // half of its smallest dimension.
@@ -54,20 +47,11 @@ function concentricRadius(
         typeof childWidth !== "undefined"
         && typeof childHeight !== "undefined"
     ) {
-        var width = Math.max(
-            0,
-            numberOr(childWidth, 0)
-        )
+        var width = Math.max(0, numberOr(childWidth, 0))
 
-        var height = Math.max(
-            0,
-            numberOr(childHeight, 0)
-        )
+        var height = Math.max(0, numberOr(childHeight, 0))
 
-        radius = Math.min(
-            radius,
-            Math.min(width, height) / 2
-        )
+        radius = Math.min(radius, Math.min(width, height) / 2)
     }
 
     return radius
@@ -104,16 +88,10 @@ function rowRadius(outer, inset) {
 // At least `floor`, but never more than half the shape's smaller side, so a
 // short row becomes a capsule instead of a blob.
 function floorRadius(radius, floor, width, height) {
-    var result = Math.max(
-        Math.max(0, numberOr(floor, 0)),
-        Math.max(0, numberOr(radius, 0))
-    )
+    var result = Math.max(Math.max(0, numberOr(floor, 0)), Math.max(0, numberOr(radius, 0)))
 
     if (typeof width !== "undefined" && typeof height !== "undefined")
-        result = Math.min(
-            result,
-            Math.min(Math.max(0, numberOr(width, 0)), Math.max(0, numberOr(height, 0))) / 2
-        )
+        result = Math.min(result, Math.min(Math.max(0, numberOr(width, 0)), Math.max(0, numberOr(height, 0))) / 2)
 
     return result
 }
@@ -142,21 +120,11 @@ function concentricPadding(
     availableWidth,
     availableHeight
 ) {
-    var effectiveRadius = Math.max(
-        0,
-        numberOr(parentRadius, 0)
-        - Math.max(0, numberOr(outerInset, 0))
-    )
+    var effectiveRadius = Math.max(0, numberOr(parentRadius, 0) - Math.max(0, numberOr(outerInset, 0)))
 
-    var minPadding = Math.max(
-        0,
-        numberOr(minimum, 0)
-    )
+    var minPadding = Math.max(0, numberOr(minimum, 0))
 
-    var maxPadding = Math.max(
-        minPadding,
-        numberOr(maximum, minPadding)
-    )
+    var maxPadding = Math.max(minPadding, numberOr(maximum, minPadding))
 
     // Keep padding proportional to the available surface.
     if (
@@ -164,41 +132,25 @@ function concentricPadding(
         && typeof availableHeight !== "undefined"
     ) {
         var dimensionLimit =
-            Math.min(
-                Math.max(0, numberOr(availableWidth, 0)),
-                Math.max(0, numberOr(availableHeight, 0))
-            ) * 0.25
+            Math.min(Math.max(0, numberOr(availableWidth, 0)), Math.max(0, numberOr(availableHeight, 0))) * 0.25
 
         minPadding = Math.min(minPadding, dimensionLimit)
 
-        maxPadding = Math.max(
-            minPadding,
-            Math.min(maxPadding, dimensionLimit)
-        )
+        maxPadding = Math.max(minPadding, Math.min(maxPadding, dimensionLimit))
     }
 
     var desiredPadding =
         effectiveRadius
         * clamp(ratio, 0, 1)
 
-    return clamp(
-        Math.max(minPadding, desiredPadding),
-        minPadding,
-        maxPadding
-    )
+    return clamp(Math.max(minPadding, desiredPadding), minPadding, maxPadding)
 }
 
 
 // Capsule radius based on actual dimensions.
 
 function capsuleRadius(width, height) {
-    return Math.max(
-        0,
-        Math.min(
-            numberOr(width, 0),
-            numberOr(height, 0)
-        ) / 2
-    )
+    return Math.max(0, Math.min(numberOr(width, 0), numberOr(height, 0)) / 2)
 }
 
 // Radius generated from font metrics and padding.
@@ -229,21 +181,11 @@ function opticalGap(
 
     var line = Math.max(0, numberOr(lineHeight, 0))
 
-    var cap = clamp(
-        capitalHeight,
-        0,
-        line
-    )
+    var cap = clamp(capitalHeight, 0, line)
 
-    var correction = Math.max(
-        0,
-        (line - cap) / 2
-    )
+    var correction = Math.max(0, (line - cap) / 2)
 
-    return Math.max(
-        py,
-        px - correction
-    )
+    return Math.max(py, px - correction)
 }
 
 // Video formula:
@@ -267,16 +209,9 @@ function opticalEndCompensation(
     cornerRadius,
     pillRadiusValue
 ) {
-    var pill = Math.max(
-        EPSILON,
-        numberOr(pillRadiusValue, 0)
-    )
+    var pill = Math.max(EPSILON, numberOr(pillRadiusValue, 0))
 
-    var radius = clamp(
-        cornerRadius,
-        0,
-        pill
-    )
+    var radius = clamp(cornerRadius, 0, pill)
 
     return radius
         * (1 - Math.PI / 4)
@@ -295,27 +230,15 @@ function pillGeometry(
     verticalPaddingEm,
     horizontalPaddingEm
 ) {
-    var em = Math.max(
-        0,
-        numberOr(fontPixelSize, 0)
-    )
+    var em = Math.max(0, numberOr(fontPixelSize, 0))
 
     // Video: py = 0.5em, px = 1em.
-    var py = em * Math.max(
-        0,
-        numberOr(verticalPaddingEm, 0.5)
-    )
+    var py = em * Math.max(0, numberOr(verticalPaddingEm, 0.5))
 
-    var px = em * Math.max(
-        0,
-        numberOr(horizontalPaddingEm, 1.0)
-    )
+    var px = em * Math.max(0, numberOr(horizontalPaddingEm, 1.0))
 
     // Actual font measurements.
-    var lh = Math.max(
-        0,
-        numberOr(lineHeight, 0)
-    )
+    var lh = Math.max(0, numberOr(lineHeight, 0))
 
     var cap = clamp(capitalHeight, 0, lh)
 
@@ -330,20 +253,10 @@ function pillGeometry(
     // True concentric relationship:
     // parentRadius - iconInset = iconRadius.
 
-    var iconRadius = concentricRadius(
-        parentRadius,
-        iconInset,
-        iconSize,
-        iconSize
-    )
+    var iconRadius = concentricRadius(parentRadius, iconInset, iconSize, iconSize)
 
     // Optical text spacing.
-    var gap = opticalGap(
-        px,
-        py,
-        lh,
-        cap
-    )
+    var gap = opticalGap(px, py, lh, cap)
 
     // Logical start compensation.
     var startCompensation =
@@ -351,10 +264,7 @@ function pillGeometry(
 
     // Optical edge compensation.
     var edgeCompensation =
-        opticalEndCompensation(
-            parentRadius,
-            parentRadius
-        )
+        opticalEndCompensation(parentRadius, parentRadius)
 
     return {
         verticalPadding: py,

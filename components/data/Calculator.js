@@ -80,10 +80,7 @@ function evaluate(inputText) {
 
             index++
 
-            return Math.pow(
-                left,
-                unary()
-            )
+            return Math.pow(left, unary())
         }
 
         return left

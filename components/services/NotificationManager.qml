@@ -13,11 +13,9 @@ QtObject {
 
     property var notifications: []
 
-    readonly property int notificationCount:
-        notifications.length
+    readonly property int notificationCount: notifications.length
 
-    readonly property bool hasNotifications:
-        notificationCount > 0
+    readonly property bool hasNotifications: notificationCount > 0
 
     property string lastError: ""
 
@@ -40,9 +38,7 @@ QtObject {
     }
 
     function toggleMuteApp(app) {
-        root.mutedAppsEdited(
-            NotificationModel.toggleMuted(root.mutedAppsText, app)
-        )
+        root.mutedAppsEdited(NotificationModel.toggleMuted(root.mutedAppsText, app))
     }
 
     // =================================
@@ -138,9 +134,7 @@ QtObject {
     onConfigHomeChanged: root.checkMakoConfig()
 
     function applySuppression() {
-        Quickshell.execDetached(
-            NotificationModel.suppressCommand(root.suppressDaemonBanners)
-        )
+        Quickshell.execDetached(NotificationModel.suppressCommand(root.suppressDaemonBanners))
 
         if (root.suppressDaemonBanners)
             suppressionRecheck.restart()
@@ -290,8 +284,7 @@ QtObject {
         interval: root.bannerAutoHideDelay
         repeat: false
 
-        onTriggered:
-            root.closeBanner()
+        onTriggered: root.closeBanner()
     }
 
     // =================================
@@ -303,8 +296,7 @@ QtObject {
         interval: 80
         repeat: false
 
-        onTriggered:
-            root.refresh()
+        onTriggered: root.refresh()
     }
 
     // =================================
@@ -313,38 +305,26 @@ QtObject {
 
     property var refreshProcess: Process {
 
-        command: [
-            "makoctl",
-            "list",
-            "-j"
-        ]
+        command: ["makoctl", "list", "-j"]
 
         stdout: StdioCollector {
             id: notificationListOutput
 
             onStreamFinished: {
                 try {
-                    const parsed = JSON.parse(
-                        notificationListOutput.text || "[]"
-                    )
+                    const parsed = JSON.parse(notificationListOutput.text || "[]")
 
                     if (!Array.isArray(parsed)) {
-                        throw new Error(
-                            "Mako returned an invalid notification list."
-                        )
+                        throw new Error("Mako returned an invalid notification list.")
                     }
 
                     // Identify newly received notification IDs.
-                    const previousIds = new Set(
-                        root.notifications.map(item => String(item.id))
-                    )
+                    const previousIds = new Set(root.notifications.map(item => String(item.id)))
 
                     // History: newest first, grouped by application.
                     const arranged = NotificationModel.arrange(parsed)
 
-                    const newNotifications = arranged.filter(
-                        item => !previousIds.has(String(item.id))
-                    )
+                    const newNotifications = arranged.filter(item => !previousIds.has(String(item.id)))
 
                     root.notifications = arranged
 
@@ -385,10 +365,7 @@ QtObject {
                 } catch (error) {
                     root.lastError = String(error)
 
-                    console.warn(
-                        "[NotificationCentre] Parse failed:",
-                        error
-                    )
+                    console.warn("[NotificationCentre] Parse failed:", error)
                 }
             }
         }
@@ -403,10 +380,7 @@ QtObject {
                     String(notificationListError.text || "")
                     || "Unable to retrieve notifications."
 
-                console.warn(
-                    "[NotificationCentre]",
-                    root.lastError
-                )
+                console.warn("[NotificationCentre]", root.lastError)
             }
 
             if (root.refreshQueued) {
@@ -422,11 +396,7 @@ QtObject {
 
     property var clearProcess: Process {
 
-        command: [
-            "makoctl",
-            "dismiss",
-            "-a"
-        ]
+        command: ["makoctl", "dismiss", "-a"]
 
         stderr: StdioCollector {
             id: clearError
@@ -440,10 +410,7 @@ QtObject {
                     String(clearError.text || "")
                     || "Unable to clear notifications."
 
-                console.warn(
-                    "[NotificationCentre:ClearAll]",
-                    root.lastError
-                )
+                console.warn("[NotificationCentre:ClearAll]", root.lastError)
 
                 return
             }
@@ -484,12 +451,7 @@ QtObject {
 
         property int notificationId: 0
 
-        command: [
-            "makoctl",
-            "dismiss",
-            "-n",
-            String(notificationId)
-        ]
+        command: ["makoctl", "dismiss", "-n", String(notificationId)]
 
         stderr: StdioCollector {
             id: dismissError
@@ -503,10 +465,7 @@ QtObject {
                     String(dismissError.text || "")
                     || "Unable to dismiss notification."
 
-                console.warn(
-                    "[NotificationCentre]",
-                    root.lastError
-                )
+                console.warn("[NotificationCentre]", root.lastError)
             }
 
             root.refresh()
@@ -544,10 +503,7 @@ QtObject {
 
         stderr: SplitParser {
             onRead: data => {
-                console.warn(
-                    "[NotificationCentre:DBus]",
-                    data
-                )
+                console.warn("[NotificationCentre:DBus]", data)
             }
         }
 
@@ -566,10 +522,7 @@ QtObject {
                     + root.monitorMaxRestartAttempts
                     + " recovery attempts. Check dbus-monitor availability."
 
-                console.warn(
-                    "[NotificationCentre:DBus]",
-                    root.lastError
-                )
+                console.warn("[NotificationCentre:DBus]", root.lastError)
 
                 return
             }
@@ -578,10 +531,7 @@ QtObject {
 
             // Exponential backoff: 1s, 2s, 4s. Bounded to three attempts.
             root.notificationMonitorRestartTimer.interval =
-                Math.min(
-                    1000 * Math.pow(2, root.monitorRestartAttempts - 1),
-                    4000
-                )
+                Math.min(1000 * Math.pow(2, root.monitorRestartAttempts - 1), 4000)
 
             if (exitCode !== 0) {
                 root.lastError =
@@ -593,10 +543,7 @@ QtObject {
                     + root.monitorMaxRestartAttempts
                     + "."
 
-                console.warn(
-                    "[NotificationCentre:DBus]",
-                    root.lastError
-                )
+                console.warn("[NotificationCentre:DBus]", root.lastError)
             }
 
             root.notificationMonitorRestartTimer.restart()

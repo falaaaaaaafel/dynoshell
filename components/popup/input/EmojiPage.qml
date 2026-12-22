@@ -8,8 +8,7 @@ Item {
 
     anchors.fill: parent
 
-    visible:
-        controller.selectedTab === "emoji"
+    visible: controller.selectedTab === "emoji"
 
     // =================================
     // PUBLIC SEARCH FOCUS
@@ -129,8 +128,7 @@ Item {
 
                             verticalAlignment: TextInput.AlignVCenter
 
-                            onTextChanged:
-                                controller.emojiSearch = text
+                            onTextChanged: controller.emojiSearch = text
 
                             Text {
                                 textFormat: Text.PlainText
@@ -144,8 +142,7 @@ Item {
 
                                 verticalAlignment: Text.AlignVCenter
 
-                                visible:
-                                    emojiSearchInput.text.length === 0
+                                visible: emojiSearchInput.text.length === 0
                             }
                         }
                     }
@@ -210,8 +207,7 @@ Item {
                             }
 
                             TapHandler {
-                                onTapped:
-                                    controller.copyEmoji(recentItem.modelData)
+                                onTapped: controller.copyEmoji(recentItem.modelData)
                             }
 
                         }
@@ -353,10 +349,7 @@ Item {
                             }
 
                             TapHandler {
-                                onTapped:
-                                    controller.copyEmoji(
-                                        emojiCell.modelData.emoji
-                                    )
+                                onTapped: controller.copyEmoji(emojiCell.modelData.emoji)
                             }
                         }
                     }

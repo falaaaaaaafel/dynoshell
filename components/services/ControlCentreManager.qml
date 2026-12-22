@@ -59,17 +59,11 @@ QtObject {
     // SYSTEM ACTIONS
     // =================================
 
-    readonly property bool systemActionBusy:
-        systemActionsService.busy
+    readonly property bool systemActionBusy: systemActionsService.busy
 
-    readonly property string systemActionError:
-        systemActionsService.lastError
+    readonly property string systemActionError: systemActionsService.lastError
 
-    signal systemActionFinished(
-        string action,
-        bool success,
-        string message
-    )
+    signal systemActionFinished(string action, bool success, string message)
 
     signal systemActionDispatched(string action)
 
@@ -89,11 +83,7 @@ QtObject {
 
         function onActionFinished(action, success, message) {
 
-            root.systemActionFinished(
-                action,
-                success,
-                message
-            )
+            root.systemActionFinished(action, success, message)
         }
 
         function onActionDispatched(action) {
@@ -106,20 +96,15 @@ QtObject {
     // WIFI
     // =================================
 
-    readonly property bool wifiAvailable:
-        connectivityService.wifiAvailable
+    readonly property bool wifiAvailable: connectivityService.wifiAvailable
 
-    readonly property bool wifiEnabled:
-        connectivityService.wifiEnabled
+    readonly property bool wifiEnabled: connectivityService.wifiEnabled
 
-    readonly property bool wifiScanning:
-        connectivityService.wifiScanning
+    readonly property bool wifiScanning: connectivityService.wifiScanning
 
-    readonly property var wifiNetworks:
-        connectivityService.wifiNetworks
+    readonly property var wifiNetworks: connectivityService.wifiNetworks
 
-    readonly property var connectedWifiNetwork:
-        connectivityService.connectedWifiNetwork
+    readonly property var connectedWifiNetwork: connectivityService.connectedWifiNetwork
 
     function setWifiEnabled(enabled) {
         return connectivityService.setWifiEnabled(enabled)
@@ -134,10 +119,7 @@ QtObject {
     }
 
     function connectWifi(network, password) {
-        return connectivityService.connectWifi(
-            network,
-            password
-        )
+        return connectivityService.connectWifi(network, password)
     }
 
     function disconnectWifi(network) {
@@ -156,20 +138,15 @@ QtObject {
     // BLUETOOTH
     // =================================
 
-    readonly property bool bluetoothAvailable:
-        connectivityService.bluetoothAvailable
+    readonly property bool bluetoothAvailable: connectivityService.bluetoothAvailable
 
-    readonly property bool bluetoothEnabled:
-        connectivityService.bluetoothEnabled
+    readonly property bool bluetoothEnabled: connectivityService.bluetoothEnabled
 
-    readonly property bool bluetoothScanning:
-        connectivityService.bluetoothScanning
+    readonly property bool bluetoothScanning: connectivityService.bluetoothScanning
 
-    readonly property var bluetoothDevices:
-        connectivityService.bluetoothDevices
+    readonly property var bluetoothDevices: connectivityService.bluetoothDevices
 
-    readonly property var connectedBluetoothDevices:
-        connectivityService.connectedBluetoothDevices
+    readonly property var connectedBluetoothDevices: connectivityService.connectedBluetoothDevices
 
     function setBluetoothEnabled(enabled) {
         return connectivityService.setBluetoothEnabled(enabled)
@@ -199,51 +176,37 @@ QtObject {
     // POWER MANAGEMENT
     // =================================
 
-    readonly property bool batteryAvailable:
-        powerService.batteryAvailable
+    readonly property bool batteryAvailable: powerService.batteryAvailable
 
-    readonly property int batteryPercentage:
-        powerService.batteryPercentage
+    readonly property int batteryPercentage: powerService.batteryPercentage
 
-    readonly property string batteryStatus:
-        powerService.batteryStatus
+    readonly property string batteryStatus: powerService.batteryStatus
 
-    readonly property bool maxModeAvailable:
-        powerService.maxModeAvailable
+    readonly property bool maxModeAvailable: powerService.maxModeAvailable
 
     // =================================
     // MEDIA MANAGEMENT
     // =================================
 
-    readonly property string mediaTrackTitle:
-        mediaService.trackTitle
+    readonly property string mediaTrackTitle: mediaService.trackTitle
 
-    readonly property string mediaTrackArtist:
-        mediaService.trackArtist
+    readonly property string mediaTrackArtist: mediaService.trackArtist
 
-    readonly property string mediaTrackAlbum:
-        mediaService.trackAlbum
+    readonly property string mediaTrackAlbum: mediaService.trackAlbum
 
-    readonly property string mediaTrackArtUrl:
-        mediaService.trackArtUrl
+    readonly property string mediaTrackArtUrl: mediaService.trackArtUrl
 
-    readonly property bool mediaIsPlaying:
-        mediaService.isPlaying
+    readonly property bool mediaIsPlaying: mediaService.isPlaying
 
-    readonly property bool mediaCanGoPrevious:
-        mediaService.canGoPrevious
+    readonly property bool mediaCanGoPrevious: mediaService.canGoPrevious
 
-    readonly property bool mediaCanGoNext:
-        mediaService.canGoNext
+    readonly property bool mediaCanGoNext: mediaService.canGoNext
 
-    readonly property bool mediaCanTogglePlaying:
-        mediaService.canTogglePlaying
+    readonly property bool mediaCanTogglePlaying: mediaService.canTogglePlaying
 
-    readonly property real mediaPosition:
-        mediaService.position
+    readonly property real mediaPosition: mediaService.position
 
-    readonly property real mediaLength:
-        mediaService.length
+    readonly property real mediaLength: mediaService.length
 
     function previousTrack() {
         return mediaService.previous()
@@ -261,28 +224,22 @@ QtObject {
     // QUICK TOGGLES
     // =================================
 
-    readonly property bool quickToggleDndEnabled:
-        quickToggleService.dndEnabled
+    readonly property bool quickToggleDndEnabled: quickToggleService.dndEnabled
 
-    readonly property bool quickToggleDndBusy:
-        quickToggleService.dndBusy
+    readonly property bool quickToggleDndBusy: quickToggleService.dndBusy
 
-    readonly property bool quickToggleCaffeineEnabled:
-        quickToggleService.caffeineEnabled
+    readonly property bool quickToggleCaffeineEnabled: quickToggleService.caffeineEnabled
 
-    readonly property bool quickToggleScreenshotBusy:
-        quickToggleService.screenshotBusy
+    readonly property bool quickToggleScreenshotBusy: quickToggleService.screenshotBusy
 
-    readonly property bool quickToggleRecordingActive:
-        quickToggleService.recordingActive
+    readonly property bool quickToggleRecordingActive: quickToggleService.recordingActive
 
     readonly property int quickToggleRecordingCountdown: quickToggleService.recordingCountdown
 
     readonly property bool quickToggleRecordingBusy:
     quickToggleService.recordingBusy
 
-    readonly property bool quickToggleRecordingMicEnabled:
-        quickToggleService.recordingMicEnabled
+    readonly property bool quickToggleRecordingMicEnabled: quickToggleService.recordingMicEnabled
 
     function toggleQuickDnd() {
         quickToggleService.toggleDnd()

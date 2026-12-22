@@ -46,8 +46,7 @@ Item {
         return -1
     }
 
-    readonly property var currentOption:
-        root.currentIndex >= 0 ? root.options[root.currentIndex] : null
+    readonly property var currentOption: root.currentIndex >= 0 ? root.options[root.currentIndex] : null
 
     // The open list (created on the window's content item, so the scrolling
     // page cannot clip it), or null.
@@ -298,8 +297,7 @@ Item {
             // Where the field is in the window, read once when the list opens.
             readonly property point fieldTop: field.mapToItem(overlay.parent, 0, 0)
 
-            readonly property real cardHeight:
-                Math.min(root.maxListHeight, root.options.length * root.rowHeight + 12)
+            readonly property real cardHeight: Math.min(root.maxListHeight, root.options.length * root.rowHeight + 12)
 
             readonly property bool above:
                 overlay.fieldTop.y + field.height + 6 + overlay.cardHeight > overlay.height - 8

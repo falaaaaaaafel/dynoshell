@@ -71,8 +71,7 @@ Item {
     }
 
     // The content fades in over the last part of the growth.
-    readonly property real contentOpacity:
-        root.shown ? Math.max(0, Math.min(1, (root.growth - 0.55) / 0.45)) : 0
+    readonly property real contentOpacity: root.shown ? Math.max(0, Math.min(1, (root.growth - 0.55) / 0.45)) : 0
 
     // Takes the pointer only while it is on screen.
     readonly property bool interactive: root.shown && root.growth > 0.9
@@ -86,8 +85,7 @@ Item {
     // ICON RESOLUTION
     // =================================
 
-    readonly property url bundledIcon:
-        root.settings.iconUrl("control-centre/notifications")
+    readonly property url bundledIcon: root.settings.iconUrl("control-centre/notifications")
 
     function usesBundledIcon(value) {
         return String(root.resolveIcon(value)) === String(root.bundledIcon)

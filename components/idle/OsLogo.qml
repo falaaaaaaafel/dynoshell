@@ -6,8 +6,7 @@ Item {
 
     signal activated()
 
-    readonly property bool pointerHovered:
-        logoHover.hovered
+    readonly property bool pointerHovered: logoHover.hovered
 
     required property var settings
 
@@ -38,10 +37,8 @@ Item {
 
     TapHandler {
 
-        gesturePolicy:
-            TapHandler.ReleaseWithinBounds
+        gesturePolicy: TapHandler.ReleaseWithinBounds
 
-        onTapped:
-            root.activated()
+        onTapped: root.activated()
     }
 }

@@ -44,10 +44,8 @@ Column {
     readonly property bool hasPreferences: root.preferences !== null
     readonly property var effective:
         root.hasOptions ? root.inputOptionsManager.effective : ({})
-    readonly property var layouts:
-        root.hasLayouts ? root.inputManager.configuredLayouts : []
-    readonly property bool layoutsBusy:
-        root.hasLayouts && root.inputManager.layoutConfigBusy === true
+    readonly property var layouts: root.hasLayouts ? root.inputManager.configuredLayouts : []
+    readonly property bool layoutsBusy: root.hasLayouts && root.inputManager.layoutConfigBusy === true
 
     // Every layout and variant of the system (empty until the rules file is
     // read; then the search replaces the short dropdown).
@@ -59,8 +57,7 @@ Column {
         if (!root.hasLayouts)
             return []
 
-        return root.inputManager.availableLayouts.filter(
-            item => root.layouts.indexOf(item.code) < 0)
+        return root.inputManager.availableLayouts.filter(item => root.layouts.indexOf(item.code) < 0)
     }
 
     // The layout in the picture: one of the list, or a search result being
@@ -85,9 +82,7 @@ Column {
         ? XkbRegistry.variantsOf(root.xkbEntries, XkbRegistry.splitSpec(root.pictureSpec).layout) : []
 
     // The options this page owns (for its reset button).
-    readonly property var ownedOptions: [
-        "numlock", "capsLock", "altWinKeys", "ctrlKeys", "composeKey", "layoutSwitch"
-    ]
+    readonly property var ownedOptions: ["numlock", "capsLock", "altWinKeys", "ctrlKeys", "composeKey", "layoutSwitch"]
 
     // The locale names for the format previews ("id_ID.UTF-8" -> "id_ID").
     function qtLocaleName(name) {
@@ -96,8 +91,7 @@ Column {
     }
 
     readonly property var systemLocale: root.hasLanguage ? root.languageManager.locale : ({})
-    readonly property string formatsLocale:
-        root.systemLocale.LC_TIME || root.systemLocale.LANG || ""
+    readonly property string formatsLocale: root.systemLocale.LC_TIME || root.systemLocale.LANG || ""
     readonly property var previewLocale: Qt.locale(root.qtLocaleName(root.formatsLocale))
     readonly property var localeOptions: root.hasLanguage ? Locales.options(root.languageManager.locales) : []
 
@@ -964,10 +958,7 @@ Column {
             wrapMode: Text.WordWrap
             text: root.hasOptions ? root.inputOptionsManager.status : ""
 
-            color:
-                root.hasOptions && root.inputOptionsManager.statusIsError
-                ? root.colors.error
-                : root.colors.accent
+            color: root.hasOptions && root.inputOptionsManager.statusIsError ? root.colors.error : root.colors.accent
 
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.textSize(11)

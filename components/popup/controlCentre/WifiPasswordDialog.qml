@@ -24,8 +24,7 @@ FocusScope {
 
     required property var settings
 
-    property real sharedSurfaceRadius:
-        settings.controlCentreRadius
+    property real sharedSurfaceRadius: settings.controlCentreRadius
 
     property string networkName: ""
     property string errorText: ""
@@ -76,8 +75,7 @@ FocusScope {
         active: root.active
         profile: "dialog"
 
-        externalTransitionRunning:
-            backdropFadeAnimation.running
+        externalTransitionRunning: backdropFadeAnimation.running
 
         onTransitionFinished: function(isActive) {
             if (!isActive)
@@ -87,10 +85,7 @@ FocusScope {
         Rectangle {
             id: dialog
 
-        width: Math.min(
-            340,
-            Math.max(0, parent.width - 24)
-        )
+        width: Math.min(340, Math.max(0, parent.width - 24))
 
         height: 176
 
@@ -106,13 +101,9 @@ FocusScope {
 
         color: root.settings.surfaceContainerHighColor
 
-        border.width:
-            root.settings.surfaceOutlineEnabled
-            ? root.settings.surfaceOutlineWidth
-            : 0
+        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-        border.color:
-            root.settings.popupColors.controlCentre.outline
+        border.color: root.settings.popupColors.controlCentre.outline
 
         Column {
             anchors.fill: parent
@@ -128,8 +119,7 @@ FocusScope {
 
                 text: "Connect to Wi-Fi"
 
-                color:
-                    root.settings.popupColors.controlCentre.text
+                color: root.settings.popupColors.controlCentre.text
 
                 font.family: root.settings.fontFamily
                 font.pixelSize: 14
@@ -144,8 +134,7 @@ FocusScope {
 
                 text: root.networkName
 
-                color:
-                    root.settings.popupColors.controlCentre.secondaryText
+                color: root.settings.popupColors.controlCentre.secondaryText
 
                 font.family: root.settings.fontFamily
                 font.pixelSize: 11
@@ -158,8 +147,7 @@ FocusScope {
                 width: parent.width
                 height: 34
 
-                radius:
-                    root.settings.capsuleRadius(width, height)
+                radius: root.settings.capsuleRadius(width, height)
 
                 color: root.settings.popupColors.controlCentre.card
 
@@ -184,31 +172,22 @@ FocusScope {
                     selectByMouse: true
                     cursorVisible: activeFocus
 
-                    echoMode:
-                        root.passwordVisible
-                        ? TextInput.Normal
-                        : TextInput.Password
+                    echoMode: root.passwordVisible ? TextInput.Normal : TextInput.Password
 
-                    color:
-                        root.settings.popupColors.controlCentre.text
+                    color: root.settings.popupColors.controlCentre.text
 
-                    selectionColor:
-                        root.settings.popupColors.controlCentre.accent
+                    selectionColor: root.settings.popupColors.controlCentre.accent
 
-                    selectedTextColor:
-                        root.settings.popupColors.common.textOnAccent
+                    selectedTextColor: root.settings.popupColors.common.textOnAccent
 
                     font.family: root.settings.fontFamily
                     font.pixelSize: 11
 
-                    verticalAlignment:
-                        TextInput.AlignVCenter
+                    verticalAlignment: TextInput.AlignVCenter
 
-                    onTextChanged:
-                        root.errorText = ""
+                    onTextChanged: root.errorText = ""
 
-                    onAccepted:
-                        root.submit()
+                    onAccepted: root.submit()
                 }
 
                 Text {
@@ -219,17 +198,14 @@ FocusScope {
 
                     text: "Password"
 
-                    visible:
-                        passwordInput.text.length === 0
+                    visible: passwordInput.text.length === 0
 
-                    color:
-                        root.settings.popupColors.controlCentre.secondaryText
+                    color: root.settings.popupColors.controlCentre.secondaryText
 
                     font.family: root.settings.fontFamily
                     font.pixelSize: 11
 
-                    verticalAlignment:
-                        Text.AlignVCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
 
                 Rectangle {
@@ -248,13 +224,9 @@ FocusScope {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
 
-                        text:
-                            root.passwordVisible
-                            ? "Hide"
-                            : "Show"
+                        text: root.passwordVisible ? "Hide" : "Show"
 
-                        color:
-                            root.settings.popupColors.controlCentre.accent
+                        color: root.settings.popupColors.controlCentre.accent
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 11
@@ -277,13 +249,9 @@ FocusScope {
                 textFormat: Text.PlainText
                 width: parent.width
 
-                height:
-                    root.errorText.length > 0
-                    ? 14
-                    : 0
+                height: root.errorText.length > 0 ? 14 : 0
 
-                visible:
-                    root.errorText.length > 0
+                visible: root.errorText.length > 0
 
                 text: root.errorText
 
@@ -305,13 +273,7 @@ FocusScope {
                 spacing: 8
 
                 Item {
-                    width: Math.max(
-                        0,
-                        actions.width
-                            - cancelButton.width
-                            - connectButton.width
-                            - actions.spacing * 2
-                    )
+                    width: Math.max(0, actions.width - cancelButton.width - connectButton.width - actions.spacing * 2)
 
                     height: 1
                 }
@@ -323,11 +285,9 @@ FocusScope {
                     width: 70
                     height: 28
 
-                    radius:
-                        root.settings.capsuleRadius(width, height)
+                    radius: root.settings.capsuleRadius(width, height)
 
-                    color:
-                        root.settings.popupColors.controlCentre.card
+                    color: root.settings.popupColors.controlCentre.card
 
                     Text {
                         textFormat: Text.PlainText
@@ -335,8 +295,7 @@ FocusScope {
 
                         text: "Cancel"
 
-                        color:
-                            root.settings.popupColors.controlCentre.text
+                        color: root.settings.popupColors.controlCentre.text
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 11
@@ -345,8 +304,7 @@ FocusScope {
                     TapHandler {
                         enabled: root.active && !root.submitting
 
-                        onTapped:
-                            root.cancelled()
+                        onTapped: root.cancelled()
                     }
                 }
 
@@ -357,29 +315,19 @@ FocusScope {
                     width: 82
                     height: 28
 
-                    radius:
-                        root.settings.capsuleRadius(width, height)
+                    radius: root.settings.capsuleRadius(width, height)
 
-                    color:
-                        root.settings.popupColors.controlCentre.accent
+                    color: root.settings.popupColors.controlCentre.accent
 
-                    opacity:
-                        passwordInput.text.length > 0
-                        && !root.submitting
-                        ? 1
-                        : 0.45
+                    opacity: passwordInput.text.length > 0 && !root.submitting ? 1 : 0.45
 
                     Text {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
 
-                        text:
-                            root.submitting
-                            ? "Connecting..."
-                            : "Connect"
+                        text: root.submitting ? "Connecting..." : "Connect"
 
-                        color:
-                            root.settings.popupColors.common.textOnAccent
+                        color: root.settings.popupColors.common.textOnAccent
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 11
@@ -388,13 +336,9 @@ FocusScope {
 
                     TapHandler {
 
-                        enabled:
-                            root.active
-                            && passwordInput.text.trim().length > 0
-                            && !root.submitting
+                        enabled: root.active && passwordInput.text.trim().length > 0 && !root.submitting
 
-                        onTapped:
-                            root.submit()
+                        onTapped: root.submit()
                     }
                 }
             }

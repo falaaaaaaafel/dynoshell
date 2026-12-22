@@ -53,8 +53,7 @@ WlSessionLockSurface {
 
     // The picture of this screen taken just before the lock (see
     // LockBackdropCapture): drawn from the first frame, loaded at once.
-    readonly property string stillPicture:
-        root.screen ? root.manager.backdropUrl(root.screen.name) : ""
+    readonly property string stillPicture: root.screen ? root.manager.backdropUrl(root.screen.name) : ""
     property bool stillPictureFailed: false
 
     Component {

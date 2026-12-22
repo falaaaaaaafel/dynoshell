@@ -11,8 +11,7 @@ Item {
     required property var settings
     required property var manager
 
-    property real sharedSurfaceRadius:
-        settings.controlCentreRadius
+    property real sharedSurfaceRadius: settings.controlCentreRadius
 
     property string expandedSection: ""
 
@@ -75,18 +74,12 @@ Item {
     // Final Power Actions height.
     // Independent from the running animation.
 
-    readonly property real powerActionsTargetHeight:
-        powerMenuExpanded
-        ? settings.controlCentrePowerActionSize
-        : 0
+    readonly property real powerActionsTargetHeight: powerMenuExpanded ? settings.controlCentrePowerActionSize : 0
 
     // Target spacing follows the Power Actions state,
     // not its intermediate animated height.
 
-    readonly property real powerActionsTargetSpacing:
-        powerMenuExpanded
-        ? settings.controlCentreSectionSpacing
-        : 0
+    readonly property real powerActionsTargetSpacing: powerMenuExpanded ? settings.controlCentreSectionSpacing : 0
 
     // Stable final height for Shared Surface morph.
     // Actual content animation continues independently.
@@ -148,9 +141,7 @@ Item {
         }
 
         const accepted =
-            root.manager.runSystemAction(
-                root.pendingSystemAction
-            )
+            root.manager.runSystemAction(root.pendingSystemAction)
 
         if (!accepted) {
             root.powerActionDialogError =
@@ -284,10 +275,7 @@ Item {
         height: root.settings.controlCentreHeaderHeight
         spacing: 8
 
-        opacity:
-            root.expandedSection !== ""
-            ? root.settings.controlCentreExpandedDimOpacity
-            : 1
+        opacity: root.expandedSection !== "" ? root.settings.controlCentreExpandedDimOpacity : 1
 
         Text {
             textFormat: Text.PlainText
@@ -305,13 +293,7 @@ Item {
         }
 
         Item {
-            width: Math.max(
-                0,
-                header.width
-                    - title.implicitWidth
-                    - powerButton.width
-                    - header.spacing * 2
-            )
+            width: Math.max(0, header.width - title.implicitWidth - powerButton.width - header.spacing * 2)
 
             height: 1
         }
@@ -330,9 +312,7 @@ Item {
                 : root.settings.popupColors.controlCentre.elevated
 
             Behavior on color {
-                enabled:
-                    root.settings.motion.global.motionEnabled
-                    && root.settings.motion.controlCentre.enabled
+                enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
                 IslandColorAnimation {
                     settings: root.settings
@@ -348,11 +328,9 @@ Item {
 
                 settings: root.settings
 
-                source:
-                    root.settings.controlCentreAssetIconSource("shutdown")
+                source: root.settings.controlCentreAssetIconSource("shutdown")
 
-                tintColor:
-                    root.settings.popupColors.controlCentre.text
+                tintColor: root.settings.popupColors.controlCentre.text
             }
 
             HoverHandler {
@@ -386,32 +364,22 @@ Item {
             + header.height
             + root.settings.controlCentreSectionSpacing
 
-        width:
-            root.width
-            - root.settings.controlCentrePadding * 2
+        width: root.width - root.settings.controlCentrePadding * 2
 
-        height:
-            root.powerMenuExpanded
-            ? root.settings.controlCentrePowerActionSize
-            : 0
+        height: root.powerMenuExpanded ? root.settings.controlCentrePowerActionSize : 0
 
         visible: true
         enabled:
         root.powerMenuExpanded
         && !root.modalDialogOpen
 
-        opacity:
-            root.powerMenuExpanded
-            ? 1
-            : 0
+        opacity: root.powerMenuExpanded ? 1 : 0
 
         clip: true
 
         Behavior on height {
 
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.controlCentre.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
             IslandMorphAnimation {
                 settings: root.settings
@@ -420,9 +388,7 @@ Item {
 
         Behavior on opacity {
 
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.controlCentre.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
             IslandTransitionAnimation {
                 settings: root.settings
@@ -435,33 +401,21 @@ Item {
 
             anchors.centerIn: parent
 
-            width:
-                root.settings.controlCentrePowerActionSize * 4
-                + root.settings.controlCentrePowerActionSpacing * 3
+            width: root.settings.controlCentrePowerActionSize * 4 + root.settings.controlCentrePowerActionSpacing * 3
 
             height: root.settings.controlCentrePowerActionSize
 
-            spacing:
-                root.settings.controlCentrePowerActionSpacing
+            spacing: root.settings.controlCentrePowerActionSpacing
 
             Repeater {
-                model: [
-                    "shutdown",
-                    "reboot",
-                    "logout",
-                    "lock"
-                ]
+                model: ["shutdown", "reboot", "logout", "lock"]
 
                 delegate: Rectangle {
                     required property string modelData
 
-                    enabled:
-                        root.active
-                        && root.powerMenuExpanded
-                        && !root.modalDialogOpen
+                    enabled: root.active && root.powerMenuExpanded && !root.modalDialogOpen
 
-                    width:
-                        root.settings.controlCentrePowerActionSize
+                    width: root.settings.controlCentrePowerActionSize
 
                     height: width
 
@@ -499,28 +453,20 @@ Item {
                         }
                     }
 
-                    color:
-                        actionHover.hovered
-                        ? Qt.darker(actionBackground, 1.08)
-                        : actionBackground
+                    color: actionHover.hovered ? Qt.darker(actionBackground, 1.08) : actionBackground
 
                     AdaptiveIcon {
                         anchors.centerIn: parent
 
-                        width:
-                            root.settings.controlCentrePowerActionIconSize
+                        width: root.settings.controlCentrePowerActionIconSize
 
                         height: width
 
                         settings: root.settings
 
-                        source:
-                            root.settings.controlCentreAssetIconSource(
-                                modelData
-                            )
+                        source: root.settings.controlCentreAssetIconSource(modelData)
 
-                        tintColor:
-                            parent.actionForeground
+                        tintColor: parent.actionForeground
                     }
 
                     HoverHandler {
@@ -538,14 +484,11 @@ Item {
                         enabled: parent.enabled
 
 
-                        onTapped:
-                            root.requestPowerAction(modelData)
+                        onTapped: root.requestPowerAction(modelData)
                     }
 
                     Behavior on color {
-                        enabled:
-                            root.settings.motion.global.motionEnabled
-                            && root.settings.motion.controlCentre.enabled
+                        enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
                         IslandColorAnimation {
                             settings: root.settings
@@ -579,10 +522,7 @@ Item {
 
         height: root.settings.controlCentreMediaHeight
 
-        opacity:
-            root.expandedSection !== ""
-            ? root.settings.controlCentreExpandedDimOpacity
-            : 1
+        opacity: root.expandedSection !== "" ? root.settings.controlCentreExpandedDimOpacity : 1
 
         settings: root.settings
         manager: root.manager
@@ -609,10 +549,7 @@ Item {
         width: root.width
             - root.settings.controlCentrePadding * 2
 
-        opacity:
-            root.expandedSection !== ""
-            ? root.settings.controlCentreExpandedDimOpacity
-            : 1
+        opacity: root.expandedSection !== "" ? root.settings.controlCentreExpandedDimOpacity : 1
 
         settings: root.settings
         manager: root.manager
@@ -640,11 +577,9 @@ Item {
         width: root.width
             - root.settings.controlCentrePadding * 2
 
-        height:
-            root.settings.controlCentreConnectivityHeight
+        height: root.settings.controlCentreConnectivityHeight
 
-        spacing:
-            root.settings.controlCentreCardSpacing
+        spacing: root.settings.controlCentreCardSpacing
 
         // ---------------------------------
         // WI-FI
@@ -656,42 +591,27 @@ Item {
 
             sharedSurfaceRadius: root.sharedSurfaceRadius
 
-            width: Math.max(
-                0,
-                (connectivityRow.width - connectivityRow.spacing) / 2
-            )
+            width: Math.max(0, (connectivityRow.width - connectivityRow.spacing) / 2)
 
             height: connectivityRow.height
 
             title: "Wi-Fi"
 
-            iconSource:
-                root.settings.controlCentreAssetIconSource("wifi")
+            iconSource: root.settings.controlCentreAssetIconSource("wifi")
 
-            offIconSource:
-                root.settings.controlCentreAssetIconSource("wifi-off")
+            offIconSource: root.settings.controlCentreAssetIconSource("wifi-off")
 
-            available:
-                root.manager.wifiAvailable
+            available: root.manager.wifiAvailable
 
-            radioEnabled:
-                root.manager.wifiEnabled
+            radioEnabled: root.manager.wifiEnabled
 
-            connected:
-                root.manager.connectedWifiNetwork !== null
+            connected: root.manager.connectedWifiNetwork !== null
 
-            statusText:
-                root.manager.connectedWifiNetwork
-                ? root.manager.connectedWifiNetwork.name
-                : ""
+            statusText: root.manager.connectedWifiNetwork ? root.manager.connectedWifiNetwork.name : ""
 
-            selected:
-                root.expandedSection === "wifi"
+            selected: root.expandedSection === "wifi"
 
-            opacity:
-                root.expandedSection === "bluetooth"
-                ? root.settings.controlCentreExpandedDimOpacity
-                : 1
+            opacity: root.expandedSection === "bluetooth" ? root.settings.controlCentreExpandedDimOpacity : 1
 
             onActivated: {
                 root.expandedSection =
@@ -712,42 +632,30 @@ Item {
 
             sharedSurfaceRadius: root.sharedSurfaceRadius
 
-            width: Math.max(
-                0,
-                (connectivityRow.width - connectivityRow.spacing) / 2
-            )
+            width: Math.max(0, (connectivityRow.width - connectivityRow.spacing) / 2)
 
             height: connectivityRow.height
 
             title: "Bluetooth"
 
-            iconSource:
-                root.settings.controlCentreAssetIconSource("bluetooth")
+            iconSource: root.settings.controlCentreAssetIconSource("bluetooth")
 
-            offIconSource:
-                root.settings.controlCentreAssetIconSource("bluetooth-off")
+            offIconSource: root.settings.controlCentreAssetIconSource("bluetooth-off")
 
-            available:
-                root.manager.bluetoothAvailable
+            available: root.manager.bluetoothAvailable
 
-            radioEnabled:
-                root.manager.bluetoothEnabled
+            radioEnabled: root.manager.bluetoothEnabled
 
-            connected:
-                root.manager.connectedBluetoothDevices.length > 0
+            connected: root.manager.connectedBluetoothDevices.length > 0
 
             statusText:
                 root.manager.connectedBluetoothDevices.length > 0
                 ? root.manager.connectedBluetoothDevices[0].name
                 : ""
 
-            selected:
-                root.expandedSection === "bluetooth"
+            selected: root.expandedSection === "bluetooth"
 
-            opacity:
-                root.expandedSection === "wifi"
-                ? root.settings.controlCentreExpandedDimOpacity
-                : 1
+            opacity: root.expandedSection === "wifi" ? root.settings.controlCentreExpandedDimOpacity : 1
 
             onActivated: {
                 root.expandedSection =
@@ -770,29 +678,17 @@ Item {
 
         x: root.settings.controlCentrePadding
 
-        y:
-            connectivityRow.y
-            + connectivityRow.height
-            + root.settings.controlCentreSectionSpacing
+        y: connectivityRow.y + connectivityRow.height + root.settings.controlCentreSectionSpacing
 
-        width:
-            root.width
-            - root.settings.controlCentrePadding * 2
+        width: root.width - root.settings.controlCentrePadding * 2
 
-        height:
-            root.expandedSection !== ""
-            ? root.settings.controlCentreConnectivityDetailsHeight
-            : 0
+        height: root.expandedSection !== "" ? root.settings.controlCentreConnectivityDetailsHeight : 0
 
-        visible:
-            root.connectivityDetailsVisible
+        visible: root.connectivityDetailsVisible
 
         clip: true
 
-        opacity:
-            root.expandedSection !== ""
-            ? 1
-            : 0
+        opacity: root.expandedSection !== "" ? 1 : 0
 
         // =================================
         // GEOMETRY ANIMATION
@@ -800,9 +696,7 @@ Item {
         // =================================
 
         Behavior on height {
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.controlCentre.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
             IslandMorphAnimation {
                 settings: root.settings
@@ -815,9 +709,7 @@ Item {
         // =================================
 
         Behavior on opacity {
-            enabled:
-                root.settings.motion.global.motionEnabled
-                && root.settings.motion.controlCentre.enabled
+            enabled: root.settings.motion.global.motionEnabled && root.settings.motion.controlCentre.enabled
 
             IslandTransitionAnimation {
                 settings: root.settings
@@ -851,21 +743,16 @@ Item {
 
             // Pertahankan tinggi asli konten.
             // Parent akan melakukan clipping.
-            height:
-                root.settings.controlCentreConnectivityDetailsHeight
+            height: root.settings.controlCentreConnectivityDetailsHeight
 
             settings: root.settings
             manager: root.manager
 
-            sharedSurfaceRadius:
-                root.sharedSurfaceRadius
+            sharedSurfaceRadius: root.sharedSurfaceRadius
 
-            active:
-                root.active
-                && root.expandedSection !== ""
+            active: root.active && root.expandedSection !== ""
 
-            section:
-                root.connectivityDetailsSection
+            section: root.connectivityDetailsSection
         }
     }
 
@@ -876,15 +763,11 @@ Item {
 
         QuickToggleGrid {
 
-            x:
-                root.settings.controlCentrePadding
+            x: root.settings.controlCentrePadding
 
-            width:
-                root.width
-                - root.settings.controlCentrePadding * 2
+            width: root.width - root.settings.controlCentrePadding * 2
 
-            height:
-                root.settings.controlCentreQuickToggleHeight
+            height: root.settings.controlCentreQuickToggleHeight
 
             // Always positioned below Connectivity.
             // When details are open, the grid moves below them.
@@ -923,32 +806,23 @@ Item {
 
         settings: root.settings
 
-        sharedSurfaceRadius:
-            root.sharedSurfaceRadius
+        sharedSurfaceRadius: root.sharedSurfaceRadius
 
-        action:
-            root.pendingSystemAction
+        action: root.pendingSystemAction
 
-        open:
-            root.powerActionDialogOpen
+        open: root.powerActionDialogOpen
 
-        closing:
-            root.powerActionDialogClosing
+        closing: root.powerActionDialogClosing
 
-        busy:
-            root.manager.systemActionBusy
+        busy: root.manager.systemActionBusy
 
-        errorText:
-            root.powerActionDialogError
+        errorText: root.powerActionDialogError
 
-        onConfirmRequested:
-            root.confirmPowerAction()
+        onConfirmRequested: root.confirmPowerAction()
 
-        onCancelRequested:
-            root.cancelPowerAction()
+        onCancelRequested: root.cancelPowerAction()
 
-        onCloseAnimationFinished:
-            root.finishPowerActionDialog()
+        onCloseAnimationFinished: root.finishPowerActionDialog()
     }
 
     // SCREEN RECORDING FEATURES DIALOG
@@ -962,11 +836,9 @@ Item {
         open: root.recordingOptionsOpen
         closing: root.recordingOptionsClosing
 
-        microphoneEnabled:
-            root.manager.quickToggleRecordingMicEnabled
+        microphoneEnabled: root.manager.quickToggleRecordingMicEnabled
 
-        recordingBusy:
-            root.manager.quickToggleRecordingBusy
+        recordingBusy: root.manager.quickToggleRecordingBusy
 
         onMicrophoneToggled: function(enabled) {
             root.manager.setQuickToggleRecordingMicEnabled(enabled)

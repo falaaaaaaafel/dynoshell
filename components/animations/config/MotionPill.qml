@@ -23,16 +23,12 @@ QtObject {
     // Global performance policy.
     property bool lowResourceMode: false
 
-    readonly property real resolvedHoverScale:
-        lowResourceMode ? 1.0 : hoverScale
+    readonly property real resolvedHoverScale: lowResourceMode ? 1.0 : hoverScale
 
-    readonly property real resolvedPressedScale:
-        lowResourceMode ? 1.0 : pressedScale
+    readonly property real resolvedPressedScale: lowResourceMode ? 1.0 : pressedScale
 
-    readonly property real resolvedRevealStartScale:
-        lowResourceMode ? 1.0 : revealStartScale
+    readonly property real resolvedRevealStartScale: lowResourceMode ? 1.0 : revealStartScale
 
-    readonly property real resolvedRevealDistance:
-        lowResourceMode ? 0 : revealDistance
+    readonly property real resolvedRevealDistance: lowResourceMode ? 0 : revealDistance
 
 }

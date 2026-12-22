@@ -21,8 +21,7 @@ Item {
     property var bluetoothAdapter: null
     property bool bluetoothAvailable: false
 
-    Component.onDestruction:
-        stopActiveScan()
+    Component.onDestruction: stopActiveScan()
 
     // =================================
     // REACTIVE DEVICE MODELS
@@ -31,9 +30,7 @@ Item {
     ScriptModel {
         id: wifiDeviceModel
 
-        values: Networking.devices.values.filter(
-            device => device.type === DeviceType.Wifi
-        )
+        values: Networking.devices.values.filter(device => device.type === DeviceType.Wifi)
 
         onValuesChanged: root.syncWifiDevice()
     }
@@ -41,9 +38,7 @@ Item {
     ScriptModel {
         id: wiredDeviceModel
 
-        values: Networking.devices.values.filter(
-            device => device.type === DeviceType.Wired
-        )
+        values: Networking.devices.values.filter(device => device.type === DeviceType.Wired)
     }
 
     ScriptModel {
@@ -69,9 +64,7 @@ Item {
     function syncWifiDevice() {
         const devices = wifiDeviceModel.values
 
-        const nextDevice = devices.find(
-            device => device.type === DeviceType.Wifi
-        ) ?? null
+        const nextDevice = devices.find(device => device.type === DeviceType.Wifi) ?? null
 
         wifiDevice = nextDevice
         wifiAvailable = nextDevice !== null
@@ -82,9 +75,7 @@ Item {
 
         const nextAdapter =
             Bluetooth.defaultAdapter
-            ?? adapters.find(
-                adapter => adapter.adapterId === "hci0"
-            )
+            ?? adapters.find(adapter => adapter.adapterId === "hci0")
             ?? adapters[0]
             ?? null
 
@@ -103,16 +94,11 @@ Item {
     Timer {
         id: scanTimeout
 
-        interval:
-            Math.max(
-                1,
-                root.settings.controlCentreScanTimeout
-            )
+        interval: Math.max(1, root.settings.controlCentreScanTimeout)
 
         repeat: false
 
-        onTriggered:
-            root.stopActiveScan()
+        onTriggered: root.stopActiveScan()
     }
 
     // A scan is the shell's own session (R57): it starts when asked and ends
@@ -156,22 +142,16 @@ Item {
     // WI-FI
     // =================================
 
-    readonly property bool wifiHardwareEnabled:
-        Networking.wifiHardwareEnabled
+    readonly property bool wifiHardwareEnabled: Networking.wifiHardwareEnabled
 
-    readonly property bool wifiEnabled:
-        Networking.wifiEnabled
+    readonly property bool wifiEnabled: Networking.wifiEnabled
 
-    readonly property bool wifiScanning:
-        activeScanType === "wifi"
+    readonly property bool wifiScanning: activeScanType === "wifi"
 
-    readonly property var wifiNetworks:
-        wifiNetworkModel.values
+    readonly property var wifiNetworks: wifiNetworkModel.values
 
     readonly property var connectedWifiNetwork: {
-        return wifiNetworks.find(
-            network => network.connected
-        ) ?? null
+        return wifiNetworks.find(network => network.connected) ?? null
     }
 
     function setWifiEnabled(enabled) {
@@ -256,23 +236,13 @@ Item {
     // BLUETOOTH
     // =================================
 
-    readonly property bool bluetoothEnabled:
-        bluetoothAdapter
-        ? bluetoothAdapter.enabled
-        : false
+    readonly property bool bluetoothEnabled: bluetoothAdapter ? bluetoothAdapter.enabled : false
 
-    readonly property bool bluetoothScanning:
-        activeScanType === "bluetooth"
+    readonly property bool bluetoothScanning: activeScanType === "bluetooth"
 
-    readonly property var bluetoothDevices:
-        bluetoothAdapter
-        ? bluetoothAdapter.devices.values
-        : []
+    readonly property var bluetoothDevices: bluetoothAdapter ? bluetoothAdapter.devices.values : []
 
-    readonly property var connectedBluetoothDevices:
-        bluetoothDevices.filter(
-            device => device.connected
-        )
+    readonly property var connectedBluetoothDevices: bluetoothDevices.filter(device => device.connected)
 
     function setBluetoothEnabled(enabled) {
         if (!bluetoothAvailable)
@@ -455,18 +425,14 @@ Item {
     // WI-FI DETAILS
     // =================================
 
-    readonly property string wifiAdapterName:
-        wifiDevice ? String(wifiDevice.name || "") : ""
+    readonly property string wifiAdapterName: wifiDevice ? String(wifiDevice.name || "") : ""
 
-    readonly property string wifiAdapterAddress:
-        wifiDevice ? String(wifiDevice.address || "") : ""
+    readonly property string wifiAdapterAddress: wifiDevice ? String(wifiDevice.address || "") : ""
 
     // The adapter's "may connect on its own" switch (needs a recent Quickshell).
-    readonly property bool wifiAutoconnectSupported:
-        wifiDevice !== null && typeof wifiDevice.autoconnect === "boolean"
+    readonly property bool wifiAutoconnectSupported: wifiDevice !== null && typeof wifiDevice.autoconnect === "boolean"
 
-    readonly property bool wifiAutoconnect:
-        wifiAutoconnectSupported && wifiDevice.autoconnect
+    readonly property bool wifiAutoconnect: wifiAutoconnectSupported && wifiDevice.autoconnect
 
     function setWifiAutoconnect(enabled) {
         if (!wifiAutoconnectSupported)
@@ -480,8 +446,7 @@ Item {
     // WIRED
     // =================================
 
-    readonly property var wiredDevices:
-        wiredDeviceModel.values
+    readonly property var wiredDevices: wiredDeviceModel.values
 
     // A cable needs a link before it can be joined; the device then offers
     // its one network.
@@ -516,8 +481,7 @@ Item {
         return "unknown"
     }
 
-    readonly property bool canCheckInternet:
-        Networking.canCheckConnectivity === true
+    readonly property bool canCheckInternet: Networking.canCheckConnectivity === true
 
     function checkInternet() {
         if (!canCheckInternet)
@@ -529,8 +493,7 @@ Item {
 
     // NetworkManager's own internet check (it asks a web address now and
     // then). Only offered when the system has an address configured.
-    readonly property bool internetCheckEnabled:
-        Networking.connectivityCheckEnabled === true
+    readonly property bool internetCheckEnabled: Networking.connectivityCheckEnabled === true
 
     function setInternetCheckEnabled(enabled) {
         if (!canCheckInternet)
@@ -542,9 +505,7 @@ Item {
 
     // Airplane mode means every radio is off. Wi-Fi counts through the
     // system's rfkill switch; Bluetooth through its adapter.
-    readonly property bool airplaneMode:
-        !Networking.wifiEnabled
-        && (!bluetoothAvailable || !bluetoothEnabled)
+    readonly property bool airplaneMode: !Networking.wifiEnabled && (!bluetoothAvailable || !bluetoothEnabled)
 
     function setAirplaneMode(on) {
         if (on) {
@@ -568,11 +529,9 @@ Item {
     // BLUETOOTH DETAILS
     // =================================
 
-    readonly property string bluetoothAdapterName:
-        bluetoothAdapter ? String(bluetoothAdapter.name || "") : ""
+    readonly property string bluetoothAdapterName: bluetoothAdapter ? String(bluetoothAdapter.name || "") : ""
 
-    readonly property bool bluetoothDiscoverable:
-        bluetoothAdapter ? bluetoothAdapter.discoverable === true : false
+    readonly property bool bluetoothDiscoverable: bluetoothAdapter ? bluetoothAdapter.discoverable === true : false
 
     function setBluetoothDiscoverable(enabled) {
         if (!bluetoothAvailable || !bluetoothEnabled)
@@ -583,8 +542,7 @@ Item {
     }
 
     // The adapter's short system name, such as "hci0".
-    readonly property string bluetoothAdapterId:
-        bluetoothAdapter ? String(bluetoothAdapter.adapterId || "") : ""
+    readonly property string bluetoothAdapterId: bluetoothAdapter ? String(bluetoothAdapter.adapterId || "") : ""
 
     // Seconds the adapter stays visible after it is made visible; 0 = until
     // it is switched off by hand.
@@ -602,8 +560,7 @@ Item {
     }
 
     // Other devices may ask to pair with this computer.
-    readonly property bool bluetoothPairable:
-        bluetoothAdapter ? bluetoothAdapter.pairable !== false : false
+    readonly property bool bluetoothPairable: bluetoothAdapter ? bluetoothAdapter.pairable !== false : false
 
     function setBluetoothPairable(enabled) {
         if (!bluetoothAvailable || !bluetoothEnabled)

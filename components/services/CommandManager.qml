@@ -53,10 +53,7 @@ QtObject {
         if (remaining <= 0)
             return
 
-        const bounded = (current + value).slice(
-            0,
-            root.maximumOutputLength
-        )
+        const bounded = (current + value).slice(0, root.maximumOutputLength)
 
         if (target === "stderr")
             root.error = bounded
@@ -91,11 +88,7 @@ QtObject {
         root.lastCommand = command
         root.running = true
 
-        commandProcess.command = [
-            "/bin/sh",
-            "-lc",
-            command
-        ]
+        commandProcess.command = ["/bin/sh", "-lc", command]
         commandProcess.running = true
         return true
     }
@@ -137,11 +130,7 @@ QtObject {
                 root.output = "Command completed."
             }
 
-            root.completed(
-                root.exitCode,
-                root.output,
-                root.error
-            )
+            root.completed(root.exitCode, root.output, root.error)
         }
     }
 

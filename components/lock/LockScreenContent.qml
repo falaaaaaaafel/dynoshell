@@ -64,15 +64,12 @@ Item {
     readonly property var frame: LockMotion.frame(t, u)
     // Resting Island and where it was when the lock started.
     readonly property var island: manager.islandGeometry
-    readonly property var islandFrom:
-        manager.islandStart && manager.islandStart.w > 0 ? manager.islandStart : island
+    readonly property var islandFrom: manager.islandStart && manager.islandStart.w > 0 ? manager.islandStart : island
     // The lock shrinks from where the Island was; the unlock grows back into
     // its resting shape.
-    readonly property var pill:
-        LockMotion.pillRect(u > 0 ? island : islandFrom, island, frame.pill)
+    readonly property var pill: LockMotion.pillRect(u > 0 ? island : islandFrom, island, frame.pill)
     readonly property string fontFamily: settings.fontFamily
-    readonly property bool hasIsland:
-        showIsland && island && island.w > 0 && island.h > 0
+    readonly property bool hasIsland: showIsland && island && island.w > 0 && island.h > 0
 
     readonly property alias passwordField: field
 

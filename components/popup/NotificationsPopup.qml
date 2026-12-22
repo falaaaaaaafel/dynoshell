@@ -22,23 +22,16 @@ Item {
     signal clearAllRequested()
 
     readonly property real sharedSurfaceRadius:
-        settings.concentricRadius(
-            sharedSurfaceParentRadius,
-            sharedSurfaceSideInset,
-            width,
-            height
-        )
+        settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
     // Cards inside the panel are concentric with it.
-    readonly property real cardRadius:
-        settings.nestedRadius(sharedSurfaceRadius, settings.notificationsPopupPadding)
+    readonly property real cardRadius: settings.nestedRadius(sharedSurfaceRadius, settings.notificationsPopupPadding)
 
     // =================================
     // GEOMETRY
     // =================================
 
-    readonly property int visibleRowCount:
-        Math.min(manager.notificationCount, settings.notificationsPopupMaxRows)
+    readonly property int visibleRowCount: Math.min(manager.notificationCount, settings.notificationsPopupMaxRows)
 
     // Rows, the gaps between them and one header per application, so a short
     // list is shown whole (nothing cut off, nothing to scroll).
@@ -48,8 +41,7 @@ Item {
         + NotificationModel.sectionCount(manager.notifications, visibleRowCount)
         * settings.notificationsPopupGroupHeaderHeight
 
-    readonly property real listViewportHeight:
-        Math.min(naturalListHeight, settings.notificationsPopupMaxListHeight)
+    readonly property real listViewportHeight: Math.min(naturalListHeight, settings.notificationsPopupMaxListHeight)
 
     // The tallest the popup can be (the window reserves it).
     readonly property real maximumHeight:
@@ -84,8 +76,7 @@ Item {
     // ICON RESOLUTION
     // =================================
 
-    readonly property url bundledNotificationIcon:
-        root.settings.iconUrl("control-centre/notifications")
+    readonly property url bundledNotificationIcon: root.settings.iconUrl("control-centre/notifications")
 
     // The bundled glyph is tinted; an application's own coloured icon never is.
     function usesBundledIcon(iconValue) {

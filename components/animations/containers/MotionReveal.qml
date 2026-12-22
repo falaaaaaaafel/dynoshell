@@ -80,14 +80,8 @@ Item {
     // Global and profile-specific motion switches.
     readonly property bool motionEnabled:
         settings.motion.global.motionEnabled
-        && (
-            profile !== "input-popup"
-            || settings.motion.inputPopup.enabled
-        )
-        && (
-            profile !== "control-centre"
-            || settings.motion.controlCentre.enabled
-        )
+        && (profile !== "input-popup" || settings.motion.inputPopup.enabled)
+        && (profile !== "control-centre" || settings.motion.controlCentre.enabled)
 
     onActiveChanged: {
         transitionReported = false
@@ -162,36 +156,24 @@ Item {
 
         x: 0
 
-        y:
-            root.active
-            ? 0
-            : root.closedOffsetY
+        y: root.active ? 0 : root.closedOffsetY
 
         width: root.width
         height: root.height
 
         enabled: root.active
 
-        opacity:
-            root.active
-            ? 1
-            : 0
+        opacity: root.active ? 1 : 0
 
-        scale:
-            root.active
-            ? 1
-            : root.closedScale
+        scale: root.active ? 1 : root.closedScale
 
         transformOrigin: Item.Center
 
-        onYChanged:
-            root.scheduleTransitionReport()
+        onYChanged: root.scheduleTransitionReport()
 
-        onOpacityChanged:
-            root.scheduleTransitionReport()
+        onOpacityChanged: root.scheduleTransitionReport()
 
-        onScaleChanged:
-            root.scheduleTransitionReport()
+        onScaleChanged: root.scheduleTransitionReport()
 
         // -------------------------------------
         // POSITION
@@ -203,11 +185,7 @@ Item {
             TimedMotionAnimation {
                 id: yMotion
 
-                durationOverride:
-                    !root.active
-                    && root.closingDurationOverride >= 0
-                    ? root.closingDurationOverride
-                    : -1
+                durationOverride: !root.active && root.closingDurationOverride >= 0 ? root.closingDurationOverride : -1
 
                 motion: root.settings.motion
                 channel: root.geometryChannel
@@ -229,11 +207,7 @@ Item {
             TimedMotionAnimation {
                 id: opacityMotion
 
-                durationOverride:
-                    !root.active
-                    && root.closingDurationOverride >= 0
-                    ? root.closingDurationOverride
-                    : -1
+                durationOverride: !root.active && root.closingDurationOverride >= 0 ? root.closingDurationOverride : -1
 
                 motion: root.settings.motion
                 channel: root.opacityChannel
@@ -255,11 +229,7 @@ Item {
             TimedMotionAnimation {
                 id: scaleMotion
 
-                durationOverride:
-                    !root.active
-                    && root.closingDurationOverride >= 0
-                    ? root.closingDurationOverride
-                    : -1
+                durationOverride: !root.active && root.closingDurationOverride >= 0 ? root.closingDurationOverride : -1
 
                 motion: root.settings.motion
                 channel: root.geometryChannel

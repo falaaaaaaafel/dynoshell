@@ -20,10 +20,7 @@ Item {
 
         anchors.centerIn: parent
 
-        text: Qt.formatDateTime(
-            root.timeSource.date,
-            root.settings.idleClockFormat
-        )
+        text: Qt.formatDateTime(root.timeSource.date, root.settings.idleClockFormat)
 
         color: root.settings.idleColors.clockColor
 

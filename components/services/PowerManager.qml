@@ -32,13 +32,9 @@ QtObject {
         return physicalBattery
     }
 
-    readonly property var batteryHealthDevice:
-        physicalBattery ?? battery
+    readonly property var batteryHealthDevice: physicalBattery ?? battery
 
-    readonly property bool batteryAvailable:
-        battery !== null
-        && battery !== undefined
-        && battery.ready
+    readonly property bool batteryAvailable: battery !== null && battery !== undefined && battery.ready
 
     // =================================
     // BATTERY PERCENTAGE
@@ -55,16 +51,10 @@ QtObject {
             ? raw * 100
             : raw
 
-        return Math.max(
-            0,
-            Math.min(100, Math.round(percentage))
-        )
+        return Math.max(0, Math.min(100, Math.round(percentage)))
     }
 
-    readonly property int batteryPercentage:
-        batteryAvailable
-        ? normalizePercentage(battery.percentage)
-        : -1
+    readonly property int batteryPercentage: batteryAvailable ? normalizePercentage(battery.percentage) : -1
 
     // =================================
     // BATTERY STATUS
@@ -133,8 +123,7 @@ QtObject {
             || battery.state === UPowerDeviceState.PendingDischarge
             || battery.state === UPowerDeviceState.Empty)
 
-    readonly property bool fullyCharged:
-        batteryAvailable && battery.state === UPowerDeviceState.FullyCharged
+    readonly property bool fullyCharged: batteryAvailable && battery.state === UPowerDeviceState.FullyCharged
 
     // Other things with a battery that UPower knows (a mouse, headphones...):
     // [{ name, kind, percent, charging }]. Types: quickshell's UPowerDeviceType
@@ -194,11 +183,7 @@ QtObject {
         const charging =
             battery.state === UPowerDeviceState.Charging
 
-        const seconds = Number(
-            charging
-            ? battery.timeToFull
-            : battery.timeToEmpty
-        )
+        const seconds = Number(charging ? battery.timeToFull : battery.timeToEmpty)
 
         if (!Number.isFinite(seconds) || seconds <= 0)
             return batteryStatus
@@ -222,9 +207,7 @@ QtObject {
             return "Unavailable"
         }
 
-        const health = normalizePercentage(
-            device.healthPercentage
-        )
+        const health = normalizePercentage(device.healthPercentage)
 
         if (health < 0)
             return "Unavailable"
@@ -285,8 +268,7 @@ QtObject {
     // POWER PROFILES
     // =================================
 
-    readonly property bool maxModeAvailable:
-        PowerProfiles.hasPerformanceProfile
+    readonly property bool maxModeAvailable: PowerProfiles.hasPerformanceProfile
 
     // Lite = Balanced
     // Eco  = PowerSaver

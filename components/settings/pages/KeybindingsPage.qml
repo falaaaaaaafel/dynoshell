@@ -154,8 +154,7 @@ Column {
 
             required property var modelData
 
-            readonly property string current:
-                root.keybindingsManager.bindings[modelData.id] || ""
+            readonly property string current: root.keybindingsManager.bindings[modelData.id] || ""
 
             // For tests.
             readonly property alias fieldInput: input
@@ -272,10 +271,7 @@ Column {
                     // was stored (or the old shortcut when it was refused, with
                     // the reason in the status line).
                     Keys.onPressed: event => {
-                        const spec = Keybindings.specFromQtKey(
-                            event.key,
-                            event.modifiers
-                        )
+                        const spec = Keybindings.specFromQtKey(event.key, event.modifiers)
 
                         // Only a combination with SUPER, CTRL or ALT is a
                         // capture. Everything else is typing (a "+" arrives

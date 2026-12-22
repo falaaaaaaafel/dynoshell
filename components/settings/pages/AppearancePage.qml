@@ -19,8 +19,7 @@ Column {
     property string currentTab: "colours"
 
     // Speed and preset only matter while animations play (Motion tab).
-    readonly property bool motionOn:
-        root.preferences.animationsEnabled && !root.preferences.reducedMotion
+    readonly property bool motionOn: root.preferences.animationsEnabled && !root.preferences.reducedMotion
 
     readonly property var motionPresets: [
         { id: "snappy", label: "Snappy", icon: "speed" },
@@ -77,8 +76,7 @@ Column {
                 textFormat: Text.PlainText
                 font.family: root.settings.fontFamily
 
-                text:
-                    PaletteCatalog.themeLabel(root.hoveredTheme !== "" ? root.hoveredTheme : root.chosenTheme)
+                text: PaletteCatalog.themeLabel(root.hoveredTheme !== "" ? root.hoveredTheme : root.chosenTheme)
 
                 color: root.settings.popupColors.common.secondaryText
                 font.pixelSize: root.settings.textSize(12)
@@ -546,11 +544,9 @@ Column {
 
             title: "Enable shadows"
             icon: "shadow"
-            description:
-                "Control shadows across all shared surfaces."
+            description: "Control shadows across all shared surfaces."
 
-            value:
-                root.preferences.shadowEnabled
+            value: root.preferences.shadowEnabled
 
             onValueEdited: value =>
                 root.preferences.shadowEnabled = value
@@ -562,8 +558,7 @@ Column {
 
             title: "Opacity"
             icon: "opacity"
-            value:
-                root.preferences.shadowOpacity
+            value: root.preferences.shadowOpacity
 
             minimum: 0
             maximum: 1
@@ -580,8 +575,7 @@ Column {
 
             title: "Blur"
             icon: "shadow"
-            value:
-                root.preferences.shadowBlur
+            value: root.preferences.shadowBlur
 
             minimum: 0
             maximum: 48
@@ -609,8 +603,7 @@ Column {
 
                 title: "Spread"
                 icon: "size"
-                value:
-                    root.preferences.shadowSpread
+                value: root.preferences.shadowSpread
 
                 minimum: 0
                 maximum: 16
@@ -627,8 +620,7 @@ Column {
 
                 title: "Horizontal offset"
                 icon: "swap"
-                value:
-                    root.preferences.shadowOffsetX
+                value: root.preferences.shadowOffsetX
 
                 minimum: -24
                 maximum: 24
@@ -645,8 +637,7 @@ Column {
 
                 title: "Vertical offset"
                 icon: "spacing"
-                value:
-                    root.preferences.shadowOffsetY
+                value: root.preferences.shadowOffsetY
 
                 minimum: -24
                 maximum: 24

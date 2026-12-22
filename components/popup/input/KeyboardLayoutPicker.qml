@@ -10,9 +10,7 @@ MotionReveal {
 
     settings: controller.settings
 
-    active:
-        controller.active
-        && controller.layoutPickerOpen
+    active: controller.active && controller.layoutPickerOpen
 
     profile: "dialog"
 
@@ -35,8 +33,7 @@ MotionReveal {
     }
 
     // The picker's cards sit 12 px in from the popup edge.
-    readonly property real cardRadius:
-        controller.settings.nestedRadius(controller.sharedSurfaceRadius, 12)
+    readonly property real cardRadius: controller.settings.nestedRadius(controller.sharedSurfaceRadius, 12)
 
     Column {
                 anchors.fill: parent
@@ -96,8 +93,7 @@ MotionReveal {
                         }
 
                         TapHandler {
-                            onTapped:
-                                controller.layoutPickerOpen = false
+                            onTapped: controller.layoutPickerOpen = false
                         }
                     }
                 }
@@ -114,9 +110,7 @@ MotionReveal {
                     TextInput {
                         id: layoutSearchInput
 
-                        focus:
-                            controller.active
-                            && controller.layoutPickerOpen
+                        focus: controller.active && controller.layoutPickerOpen
 
                         selectionColor: controller.settings.popupColors.input.accent
                         selectedTextColor: controller.settings.textOnAccentColor
@@ -139,8 +133,7 @@ MotionReveal {
 
                         verticalAlignment: TextInput.AlignVCenter
 
-                        onTextChanged:
-                            controller.layoutSearch = text
+                        onTextChanged: controller.layoutSearch = text
 
                         Text {
                             textFormat: Text.PlainText
@@ -241,9 +234,7 @@ MotionReveal {
 
                                 onTapped: {
                                     if (
-                                        controller.inputManager.addKeyboardLayout(
-                                            layoutOption.modelData.code
-                                        )
+                                        controller.inputManager.addKeyboardLayout(layoutOption.modelData.code)
                                     ) {
                                         controller.layoutPickerOpen = false
                                     }

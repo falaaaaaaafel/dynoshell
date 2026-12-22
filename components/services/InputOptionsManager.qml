@@ -267,8 +267,7 @@ Item {
         // Read the new text itself: `values` may not have been re-evaluated yet.
         const now = InputSettings.parse(root.optionsText)
 
-        const gone = Object.keys(root.appliedValues).some(
-            key => !Object.prototype.hasOwnProperty.call(now, key))
+        const gone = Object.keys(root.appliedValues).some(key => !Object.prototype.hasOwnProperty.call(now, key))
             || InputSettings.needsReload(root.appliedValues, now)
 
         if (gone)

@@ -214,9 +214,7 @@ Item {
         if (XkbRegistry.find(root.xkbLayouts, parts.layout))
             return XkbRegistry.specLabel(root.xkbLayouts, layout)
 
-        const entry = availableLayouts.find(
-            item => item.code === parts.layout
-        )
+        const entry = availableLayouts.find(item => item.code === parts.layout)
 
         if (entry)
             return parts.variant ? entry.name + " (" + parts.variant + ")" : entry.name
@@ -256,10 +254,7 @@ Item {
                 codeForKeymap(keyboardLayoutName)
 
         } catch (error) {
-            console.warn(
-                "[Input] Keyboard detection failed:",
-                error
-            )
+            console.warn("[Input] Keyboard detection failed:", error)
         }
     }
 
@@ -275,10 +270,7 @@ Item {
                 keyboardVariantsQuery.running = true
 
         } catch (error) {
-            console.warn(
-                "[Input] Layout configuration failed:",
-                error
-            )
+            console.warn("[Input] Layout configuration failed:", error)
         }
     }
 
@@ -312,12 +304,7 @@ Item {
             return false
         }
 
-        keyboardLayoutSwitch.command = [
-            "hyprctl",
-            "switchxkblayout",
-            "all",
-            String(index)
-        ]
+        keyboardLayoutSwitch.command = ["hyprctl", "switchxkblayout", "all", String(index)]
 
         keyboardLayoutSwitch.running = true
 
@@ -328,9 +315,7 @@ Item {
         if (configuredLayouts.length < 2)
             return false
 
-        return switchToLayout(
-            (activeLayoutIndex + 1) % configuredLayouts.length
-        )
+        return switchToLayout((activeLayoutIndex + 1) % configuredLayouts.length)
     }
 
     // =================================
@@ -350,11 +335,7 @@ Item {
             return false
         }
 
-        return applyLayouts(
-            configuredLayouts.concat([code]),
-            "Adding " + layoutTitle(code),
-            "Layout added."
-        )
+        return applyLayouts(configuredLayouts.concat([code]), "Adding " + layoutTitle(code), "Layout added.")
     }
 
     // Removes one configured layout. The last one cannot be removed, because
@@ -541,13 +522,7 @@ Item {
                 mime
             ]
         } else {
-            clipboardRestore.command = [
-                "sh",
-                "-c",
-                'cliphist decode "$1" | wl-copy',
-                "input-manager",
-                id
-            ]
+            clipboardRestore.command = ["sh", "-c", 'cliphist decode "$1" | wl-copy', "input-manager", id]
         }
 
         clipboardRestore.running = true
@@ -560,13 +535,7 @@ Item {
         if (clipboardDelete.running)
             return false
 
-        clipboardDelete.command = [
-            "sh",
-            "-c",
-            'printf "%s\\n" "$1" | cliphist delete',
-            "input-manager",
-            String(id)
-        ]
+        clipboardDelete.command = ["sh", "-c", 'printf "%s\\n" "$1" | cliphist delete', "input-manager", String(id)]
 
         clipboardDelete.running = true
 
@@ -588,13 +557,7 @@ Item {
         if (clipboardCopy.running)
             return false
 
-        clipboardCopy.command = [
-            "sh",
-            "-c",
-            'printf "%s" "$1" | wl-copy',
-            "input-manager",
-            String(value)
-        ]
+        clipboardCopy.command = ["sh", "-c", 'printf "%s" "$1" | wl-copy', "input-manager", String(value)]
 
         clipboardCopy.running = true
 
@@ -608,47 +571,30 @@ Item {
     Process {
         id: keyboardDevicesQuery
 
-        command: [
-            "hyprctl",
-            "devices",
-            "-j"
-        ]
+        command: ["hyprctl", "devices", "-j"]
 
         stdout: StdioCollector {
-            onStreamFinished:
-                root.parseKeyboardDevices(this.text)
+            onStreamFinished: root.parseKeyboardDevices(this.text)
         }
     }
 
     Process {
         id: keyboardLayoutsQuery
 
-        command: [
-            "hyprctl",
-            "getoption",
-            "input:kb_layout",
-            "-j"
-        ]
+        command: ["hyprctl", "getoption", "input:kb_layout", "-j"]
 
         stdout: StdioCollector {
-            onStreamFinished:
-                root.parseConfiguredLayouts(this.text)
+            onStreamFinished: root.parseConfiguredLayouts(this.text)
         }
     }
 
     Process {
         id: keyboardVariantsQuery
 
-        command: [
-            "hyprctl",
-            "getoption",
-            "input:kb_variant",
-            "-j"
-        ]
+        command: ["hyprctl", "getoption", "input:kb_variant", "-j"]
 
         stdout: StdioCollector {
-            onStreamFinished:
-                root.parseConfiguredVariants(this.text)
+            onStreamFinished: root.parseConfiguredVariants(this.text)
         }
     }
 
@@ -669,10 +615,7 @@ Item {
                 root.layoutUpdateMessage =
                     "Unable to change the keyboard layouts."
 
-                console.warn(
-                    "[Input] Failed to change keyboard layouts:",
-                    exitCode
-                )
+                console.warn("[Input] Failed to change keyboard layouts:", exitCode)
             }
         }
     }
@@ -682,9 +625,7 @@ Item {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0) {
-                console.warn(
-                    "[Input] Unable to switch keyboard layout"
-                )
+                console.warn("[Input] Unable to switch keyboard layout")
             }
 
             root.refreshKeyboardState()
@@ -812,10 +753,7 @@ Item {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0 && root.clipboardWatchersActive) {
-                console.warn(
-                    "[Input] Text clipboard watcher stopped:",
-                    exitCode
-                )
+                console.warn("[Input] Text clipboard watcher stopped:", exitCode)
             }
         }
     }
@@ -827,10 +765,7 @@ Item {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0 && root.clipboardWatchersActive) {
-                console.warn(
-                    "[Input] Image clipboard watcher stopped:",
-                    exitCode
-                )
+                console.warn("[Input] Image clipboard watcher stopped:", exitCode)
             }
         }
     }
@@ -853,8 +788,7 @@ Item {
             : ["cliphist", "list", "-fields", "id,mime,preview"]
 
         stdout: StdioCollector {
-            onStreamFinished:
-                root.parseClipboardList(this.text, root.clipboardPlainList)
+            onStreamFinished: root.parseClipboardList(this.text, root.clipboardPlainList)
         }
 
         onExited: (exitCode, exitStatus) => {

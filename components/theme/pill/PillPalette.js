@@ -8,10 +8,7 @@ function getPillPalette(themeId, appearanceMode) {
         ? "light"
         : "dark"
 
-    var base = PaletteCatalog.getPalette(
-        themeId,
-        mode
-    )
+    var base = PaletteCatalog.getPalette(themeId, mode)
 
     return {
         clearSurfaceColor: "transparent",

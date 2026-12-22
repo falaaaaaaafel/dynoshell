@@ -59,16 +59,9 @@ QtObject {
             ? (now - root.previousAt) / 1000
             : 0
 
-        const cpu = SystemMetrics.cpuPercent(
-            root.previous ? root.previous.cpu : null,
-            snapshot.cpu
-        )
+        const cpu = SystemMetrics.cpuPercent(root.previous ? root.previous.cpu : null, snapshot.cpu)
 
-        const rate = SystemMetrics.netRate(
-            root.previous ? root.previous.net : null,
-            snapshot.net,
-            seconds
-        )
+        const rate = SystemMetrics.netRate(root.previous ? root.previous.net : null, snapshot.net, seconds)
 
         root.load = snapshot.load
         root.tempC = snapshot.temp
@@ -80,15 +73,9 @@ QtObject {
             root.downBytes = rate.down
             root.upBytes = rate.up
 
-            root.cpuHistory = SystemMetrics.pushSample(
-                root.cpuHistory, cpu === null ? 0 : cpu, root.historyLength
-            )
-            root.downHistory = SystemMetrics.pushSample(
-                root.downHistory, rate.down, root.historyLength
-            )
-            root.upHistory = SystemMetrics.pushSample(
-                root.upHistory, rate.up, root.historyLength
-            )
+            root.cpuHistory = SystemMetrics.pushSample(root.cpuHistory, cpu === null ? 0 : cpu, root.historyLength)
+            root.downHistory = SystemMetrics.pushSample(root.downHistory, rate.down, root.historyLength)
+            root.upHistory = SystemMetrics.pushSample(root.upHistory, rate.up, root.historyLength)
 
             root.sampled = true
         }
@@ -125,8 +112,7 @@ QtObject {
         command: ["/bin/sh", "-c", root.collectCommand]
 
         stdout: StdioCollector {
-            onStreamFinished:
-                root.ingest(this.text, Date.now())
+            onStreamFinished: root.ingest(this.text, Date.now())
         }
     }
 }
