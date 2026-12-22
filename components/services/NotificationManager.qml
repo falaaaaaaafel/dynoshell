@@ -17,8 +17,6 @@ QtObject {
 
     readonly property bool hasNotifications: notificationCount > 0
 
-    property string lastError: ""
-
     // =================================
     // PER-APPLICATION MUTE
     // =================================
@@ -234,7 +232,6 @@ QtObject {
 
         root.dismissQueue = []
 
-        root.lastError = ""
         clearProcess.running = true
     }
 
@@ -328,8 +325,6 @@ QtObject {
 
                     root.notifications = arranged
 
-                    root.lastError = ""
-
                     // No banner for the initial snapshot or muted applications.
                     const bannerCandidates = NotificationModel.bannerCandidates(
                         newNotifications,
@@ -363,7 +358,6 @@ QtObject {
                     root.initialSnapshotLoaded = true
 
                 } catch (error) {
-                    root.lastError = String(error)
 
                     console.warn("[NotificationCentre] Parse failed:", error)
                 }
@@ -376,11 +370,7 @@ QtObject {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0) {
-                root.lastError =
-                    String(notificationListError.text || "")
-                    || "Unable to retrieve notifications."
-
-                console.warn("[NotificationCentre]", root.lastError)
+                console.warn("[NotificationCentre]", String(notificationListError.text || "") || "Unable to retrieve notifications.")
             }
 
             if (root.refreshQueued) {
@@ -406,11 +396,7 @@ QtObject {
 
             if (exitCode !== 0) {
 
-                root.lastError =
-                    String(clearError.text || "")
-                    || "Unable to clear notifications."
-
-                console.warn("[NotificationCentre:ClearAll]", root.lastError)
+                console.warn("[NotificationCentre:ClearAll]", String(clearError.text || "") || "Unable to clear notifications.")
 
                 return
             }
@@ -432,11 +418,7 @@ QtObject {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0) {
-                root.lastError =
-                    String(invokeError.text || "")
-                    || "Unable to invoke the notification action."
-
-                console.warn("[NotificationCentre:Invoke]", root.lastError)
+                console.warn("[NotificationCentre:Invoke]", String(invokeError.text || "") || "Unable to invoke the notification action.")
             }
 
             root.refresh()
@@ -461,11 +443,7 @@ QtObject {
 
             if (exitCode !== 0) {
 
-                root.lastError =
-                    String(dismissError.text || "")
-                    || "Unable to dismiss notification."
-
-                console.warn("[NotificationCentre]", root.lastError)
+                console.warn("[NotificationCentre]", String(dismissError.text || "") || "Unable to dismiss notification.")
             }
 
             root.refresh()
@@ -517,12 +495,7 @@ QtObject {
             root.refresh()
 
             if (root.monitorRestartAttempts >= root.monitorMaxRestartAttempts) {
-                root.lastError =
-                    "Notification D-Bus monitor stopped after "
-                    + root.monitorMaxRestartAttempts
-                    + " recovery attempts. Check dbus-monitor availability."
-
-                console.warn("[NotificationCentre:DBus]", root.lastError)
+                console.warn("[NotificationCentre:DBus]", "Notification D-Bus monitor stopped after " + root.monitorMaxRestartAttempts + " recovery attempts. Check dbus-monitor availability.")
 
                 return
             }
@@ -534,16 +507,7 @@ QtObject {
                 Math.min(1000 * Math.pow(2, root.monitorRestartAttempts - 1), 4000)
 
             if (exitCode !== 0) {
-                root.lastError =
-                    "Notification D-Bus monitor exited with code "
-                    + exitCode
-                    + ". Retry "
-                    + root.monitorRestartAttempts
-                    + "/"
-                    + root.monitorMaxRestartAttempts
-                    + "."
-
-                console.warn("[NotificationCentre:DBus]", root.lastError)
+                console.warn("[NotificationCentre:DBus]", "Notification D-Bus monitor exited with code " + exitCode + ". Retry " + root.monitorRestartAttempts + "/" + root.monitorMaxRestartAttempts + ".")
             }
 
             root.notificationMonitorRestartTimer.restart()
