@@ -3145,6 +3145,25 @@ PREFS_PROPS
                 && sounds.previews.join() === "notification=pack:lilac/notification,notification=pack:lilac/notification"
             prefs.soundPack = before
             return { ok: !!ok, detail: prefs.soundPack + " " + sounds.previews.join() } } },
+        { name: "R67: a file of your own clears its message and text once used; the field is dimmed until asked for", run: () => {
+            win.showTab("ringtones")
+            const page = win.pageItem
+            const before = prefs.soundEventsJson
+            const field = stage.collect(page, o => o.objectName === "ownSoundFile")[0]
+            const dimmed = field.enabled === false && field.opacity < 1
+            page.chooseTone("notification", "file")
+            const input = stage.collect(field, o => o.cursorPosition !== undefined && o.echoMode !== undefined)[0]
+            input.text = "tone.ogg"
+            page.useFile(input.text)
+            const refused = page.fileProblem !== ""
+            const good = "/home/tester/Music/tone.ogg"
+            input.text = good
+            page.useFile(good)
+            const saved = JSON.parse(prefs.soundEventsJson).notification
+            const ok = dimmed && refused && page.fileProblem === "" && field.typedText === "" && saved
+                && String(saved.tone).indexOf("file:") === 0
+            prefs.soundEventsJson = before
+            return { ok: !!ok, detail: [dimmed, refused, page.fileProblem, field.typedText, JSON.stringify(saved), good].join(" | ") } } },
         { name: "R67: an event's sound from another pack and sound is still named in its menu", run: () => {
             win.showTab("ringtones")
             const page = win.pageItem
