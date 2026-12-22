@@ -21,5 +21,8 @@
   {"name": "plugged-no-motion", "actions": ["power:plugged"]},
   {"name": "motion-back", "actions": ["pref:animationsEnabled=true"]},
   {"name": "low-resource", "actions": ["pref:lowResourceMode=true", "power:charging"]},
-  {"name": "low-resource-off", "actions": ["pref:lowResourceMode=false", "power:none"]}
+  {"name": "low-resource-off", "actions": ["pref:lowResourceMode=false", "power:none"]},
+  {"name": "charging-open", "actions": ["power:charging", "open"]},
+  {"name": "charging-closed", "actions": ["close"]},
+  {"name": "on-battery-end", "actions": ["power:none"]}
 ]

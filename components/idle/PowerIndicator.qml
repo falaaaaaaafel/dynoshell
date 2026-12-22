@@ -33,8 +33,12 @@ Item {
     readonly property color dotColor: root.settings.idleColors.clockColor
     readonly property color glowColor: root.charging ? root.boltColor : root.dotColor
 
+    // Not while hidden: the idle content is only faded out under a popup, banner or level HUD, and the blink kept
+    // the window redrawing about ten times a second (R67). Same rule as PrivacyDot.
     readonly property bool blinking:
         root.active
+        && root.visible
+        && root.enabled
         && root.settings.motion.global.motionEnabled
         && !root.settings.motion.global.lowResourceMode
 

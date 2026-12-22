@@ -75,6 +75,9 @@ made keeps its sound.
 - **An icon picture of your own was flattened to one colour in the pill** (R67). With "Tint it like the other
   icons" off, a coloured picture for the weather, Control Centre, keyboard or system-info module still came out as
   a one-colour silhouette (a PNG with a background as a solid block). The pill now honours the setting.
+- **The charging dot kept the screen redrawing while hidden** (R67). Under an open module, popup, banner or level
+  HUD the idle content is only faded out, and the charging blink went on redrawing the window about ten times a
+  second. Faded-out idle content now takes no clicks and its blink stops.
 
 ### Tests
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped

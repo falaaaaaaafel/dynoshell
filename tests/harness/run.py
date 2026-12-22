@@ -273,7 +273,9 @@ def power_problems(steps: list[dict]) -> list[str]:
             if power["x"] < power["clockRight"] - 0.5:
                 found.append(f"step '{label}': indicator at {power['x']} is not right of the clock "
                              f"(clock ends at {power['clockRight']})")
-            want_blink = power["motionOn"] and not power["lowResource"]
+            # R67: not under an open module or popup, where the idle content is faded out.
+            covered = step["moduleOpen"] or step["activePopup"] != ""
+            want_blink = power["motionOn"] and not power["lowResource"] and not covered
             if power["blinking"] != want_blink:
                 found.append(f"step '{label}': blinking is {power['blinking']}, expected {want_blink}")
             # The blink steps at no more than 10 frames a second (R46: a full-rate fade cost
