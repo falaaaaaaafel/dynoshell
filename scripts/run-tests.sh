@@ -73,6 +73,7 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "control centre: media card" python3 -I tests/harness/media_card_test.py --python "$QTPY"
     run "calendar: reminders and world clocks" python3 -I tests/harness/calendar_popup_test.py --python "$QTPY"
     run "shell: starts and runs (real shell.qml)" python3 -I tests/harness/shell_start_test.py --python "$QTPY"
+    run "shell: every popup control clicked (real shell.qml)" python3 -I tests/harness/popup_click_tour_test.py --python "$QTPY"
     run "lint: own component members" python3 -I tests/harness/own_types_lint_test.py --python "$QTPY"
 else
     SKIPPED=$((SKIPPED + 25))
