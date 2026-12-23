@@ -20,6 +20,17 @@ Item {
         onOptionsEdited: text => mgr.optionsText = text
     }
 
+    Component {
+        id: laterMaker
+        InputOptionsManager { ready: false }
+    }
+
+    // R70: Gaming and Power saver.
+    WindowModeManager {
+        id: modes
+        modes: mgr.values.modes || {}
+    }
+
     // R53: a second manager that starts with a stored Caps Lock choice while
     // Hyprland's own kb_options are still being read.
     InputOptionsManager {
@@ -411,6 +422,57 @@ Item {
         { label: "R70: more than the settings file can hold is refused, and nothing is lost", wait: 400,
           run: () => { mgr.watchOpen = false; stage.before = mgr.optionsText; stage.kept = mgr.store({ windowRules: "x".repeat(140000) }) },
           check: () => ({ ok: !stage.kept && mgr.optionsText === stage.before && Object.keys(mgr.values).length > 0 && mgr.statusIsError && mgr.status.indexOf("Too many settings") === 0, detail: mgr.status }) },
+
+        { label: "R70: a mode turned on by hand is laid over the options in one go, nothing is stored or written", wait: 700,
+          run: () => { mgr.modeManager = modes; stage.before = mgr.optionsText; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length
+              FakeSystem.hyprDescribed = Object.assign({}, FakeSystem.hyprDescribed, { "decoration:blur:enabled": [true] }); mgr.refresh(); modes.toggle("gaming") },
+          check: () => ({ ok: stage.since().length === 1 && stage.lastEval().indexOf('["decoration.blur.enabled"] = false') > 0 && stage.lastEval().indexOf('["animations.enabled"] = false') > 0
+                  && mgr.optionsText === stage.before && FakeSystem.fileWrites === stage.writeMark && modes.reason("gaming") === "You turned it on.", detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... what it turned off is not shown as Hyprland's own value", wait: 700,
+          run: () => { FakeSystem.hyprDescribed = Object.assign({}, FakeSystem.hyprDescribed, { "decoration:blur:enabled": [false], "decoration:blur:size": [5, 1, 100] }); stage.kept = mgr.effective.windowBlur; mgr.refresh() },
+          check: () => ({ ok: stage.kept === true && mgr.effective.windowBlur === true && mgr.effective.blurSize === 5, detail: mgr.effective.windowBlur + "/" + mgr.effective.blurSize }) },
+
+        { label: "R70: ... a change meanwhile goes under it: off, changed, on again in one text", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.setOption("windowBlur", true) },
+          check: () => { const e = stage.since().find(t => t.indexOf("enabled = true") > 0) || ""; return { ok: e.indexOf("dynoshell_mode = nil") > 0 && e.indexOf("dynoshell_mode = nil") < e.indexOf("enabled = true")
+                  && e.indexOf("enabled = true") < e.indexOf("dynoshell_mode = {}") && stage.file().indexOf("dynoshell_mode") < 0, detail: e } } },
+
+        { label: "R70: ... it is laid over again after a Hyprland reload", wait: 900,
+          run: () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => ({ ok: stage.since().filter(t => t.indexOf("dynoshell_mode = {}") > 0).length === 1, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... and taken off with one short text", wait: 500,
+          run: () => { stage.marks = stage.evals().length; modes.toggle("gaming") },
+          check: () => ({ ok: stage.since().length === 1 && stage.lastEval().indexOf("dynoshell_mode = nil") > 0 && stage.lastEval().indexOf("dynoshell_mode = {}") < 0 && modes.reason("gaming") === "", detail: stage.since().join(" | ") }) },
+
+        { label: "R70: Gaming comes with a fullscreen app that is on a screen", wait: 900,
+          run: () => { mgr.setBlock("modes", { gaming: { auto: true } }); FakeSystem.hyprScreens = [{ name: "DP-1", activeWorkspace: { id: 1, name: "1" }, specialWorkspace: { id: 0, name: "" } }]
+              later.act = () => { FakeSystem.hyprClients = [{ class: "mpv", title: "A film", fullscreen: 2, workspace: { id: 1, name: "1" } }]; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "fullscreen", data: "1" }) }
+              later.interval = 400; later.start() },
+          check: () => ({ ok: modes.reason("gaming") === "A film is fullscreen." && stage.since().length === 1 && stage.lastEval().indexOf("dynoshell_mode = {}") > 0, detail: modes.reason("gaming") + stage.since().join(" | ") }) },
+
+        { label: "R70: ... another app on the same terms changes nothing", wait: 500,
+          run: () => { FakeSystem.hyprClients = [{ class: "vlc", title: "Another", fullscreen: 2, workspace: { id: 1, name: "1" } }]; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "workspacev2", data: "1,1" }) },
+          check: () => ({ ok: modes.reason("gaming") === "Another is fullscreen." && stage.since().length === 0, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... and goes with it", wait: 500,
+          run: () => { FakeSystem.hyprScreens = [{ name: "DP-1", activeWorkspace: { id: 2, name: "2" } }]; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "workspacev2", data: "2,2" }) },
+          check: () => ({ ok: modes.reason("gaming") === "" && stage.since().length === 1 && stage.lastEval().indexOf("dynoshell_mode = {}") < 0, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: Power saver comes with the battery, and two modes together count once", wait: 500,
+          run: () => { mgr.setBlock("modes", { saver: { below: 20, edges: true } }); stage.reloadMark = FakeSystem.hyprReloads; later.act = () => { stage.marks = stage.evals().length; modes.onBattery = true; modes.percent = 19 }; later.interval = 420; later.start() },
+          check: () => ({ ok: true, detail: "" }) },
+        { label: "R70: ... with its own effects", wait: 400,
+          run: () => {},
+          check: () => ({ ok: modes.active.length === 1 && modes.active[0].why === "The battery is at 19 %." && stage.lastEval().indexOf('["general.gaps_in"] = 0') > 0 && FakeSystem.hyprReloads === stage.reloadMark, detail: stage.since().join(" | ") }) },
+        { label: "R70: ... and Hyprland is not asked about fullscreen apps when Gaming does not wait for them", wait: 400,
+          run: () => { stage.logMark = FakeSystem.log.length; Hyprland.rawEvent({ name: "fullscreen", data: "1" }) },
+          check: () => ({ ok: FakeSystem.log.slice(stage.logMark).filter(l => String(l).indexOf("dynoshell-modes") >= 0).length === 0, detail: "" }) },
+
+        { label: "R70: DynoShell that ends takes the mode off", wait: 300,
+          run: () => { stage.logMark = FakeSystem.log.length; const other = laterMaker.createObject(stage); stage.kept = other; other.modeSent = "x"; other.destroy() },
+          check: () => ({ ok: FakeSystem.log.slice(stage.logMark).some(l => String(l).indexOf("exec:hyprctl eval if dynoshell_mode") === 0), detail: FakeSystem.log.slice(stage.logMark).join(" | ") }) },
 
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },

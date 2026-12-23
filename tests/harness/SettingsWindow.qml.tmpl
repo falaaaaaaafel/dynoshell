@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import "project"
 import "project/components"
@@ -142,6 +143,12 @@ PREFS_PROPS
         ready: true
         accentColour: "#" + String(appSettings.popupColors.common.accent).slice(-6)
         onOptionsEdited: text => inputOptions.optionsText = text
+        modeManager: windowModes
+    }
+
+    WindowModeManager {
+        id: windowModes
+        modes: inputOptions.values.modes || {}
     }
 
     QtObject {
@@ -3273,6 +3280,36 @@ PREFS_PROPS
             blur.control.valueEdited(true)
             const r = JSON.parse(inputOptions.optionsText).layerRules
             return { ok: wallpaper === null && JSON.stringify(r) === '[{"match":{"layer":"waybar"},"set":{"blur":true}}]', detail: JSON.stringify(r) } } },
+        // R70: effects that go off by themselves for a while.
+        { name: "R70: Automatic: Gaming waits for a fullscreen app once it is turned on", wait: 700, run: () => {
+            win.openPage("windows"); win.showTab("automatic")
+            stage.optionsBefore = inputOptions.optionsText
+            const dimmed = stage.rowOf("Which apps").enabled
+            stage.rowOf("When an app is fullscreen").valueEdited(true)
+            FakeSystem.hyprClients = [{ class: "steam_app_7", title: "A game", fullscreen: 2, workspace: { id: 1, name: "1" } }]
+            FakeSystem.hyprScreens = [{ name: "DP-1", activeWorkspace: { id: 1, name: "1" } }]
+            Hyprland.rawEvent({ name: "fullscreen", data: "1" })
+            return { ok: !dimmed && stage.rowOf("Which apps").enabled && JSON.stringify(inputOptions.values.modes) === '{"gaming":{"auto":true}}', detail: inputOptions.optionsText } } },
+        { name: "R70: ... says why it is on, and the other tabs say so too", run: () => {
+            const words = stage.rowOf("Gaming now").description
+            win.showTab("blur")
+            const banner = stage.collect(win.pageItem, o => o.heading === "Gaming is on" && o.detail !== undefined)[0]
+            const seen = banner !== undefined && banner.visible && banner.detail.indexOf("A game is fullscreen.") === 0
+            banner.secondaryClicked()
+            return { ok: words === "On. A game is fullscreen." && seen && win.pageItem.currentTab === "automatic" && !banner.visible
+                    && FakeSystem.hyprEvals.some(l => l.indexOf("dynoshell_mode = {}") > 0), detail: words + "/" + seen } } },
+        { name: "R70: ... what a mode does is chosen, and it can be turned on by hand", wait: 500, run: () => {
+            stage.expander(win.pageItem, "What Power saver does").expanded = true
+            const rows = stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === "edges")
+            rows[1].control.valueEdited(true)
+            const words = stage.expander(win.pageItem, "What Power saver does").description
+            stage.rowOf("Power saver now").valueEdited(true)
+            const on = windowModes.active.map(m => m.id).join()
+            stage.rowOf("Power saver now").valueEdited(false)
+            const kept = JSON.stringify(inputOptions.values.modes)
+            FakeSystem.hyprClients = []; inputOptions.optionsEdited(stage.optionsBefore)
+            return { ok: words === "No blur, no shadow and glow, no animations, no gaps and round corners" && on === "gaming,saver" && kept === '{"gaming":{"auto":true},"saver":{"edges":true}}'
+                    && windowModes.active.length === 0, detail: words + "/" + on + "/" + kept } } },
         // R70: complete looks with one click.
         { name: "R70: Styles: one click puts a whole look on and marks it", wait: 500, run: () => {
             win.openPage("windows"); win.showTab("styles")
