@@ -582,6 +582,14 @@ Column {
                 ShadowStyles.apply(value, root.preferences)
         }
 
+        SettingsMovedLink {
+            settings: root.settings
+            name: "The shadow of app windows"
+            verb: "is set in"
+            page: "windows"
+            tab: "shadow"
+            target: "Window shadow colour"
+        }
 
         SettingsSlider {
             settings: root.settings

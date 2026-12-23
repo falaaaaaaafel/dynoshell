@@ -1,4 +1,5 @@
 .pragma library
+.import "../data/WindowOptions.js" as WindowOptions
 
 // The structure of the Settings window: which groups and pages exist, and
 // what can be found by searching. Pure data and pure functions, unit-tested.
@@ -9,7 +10,9 @@
 // the item with that name; an entry with `top: true` opens the page at its
 // top instead (use it for things that have no single item, such as the rows
 // of the shortcuts list). On a page with tabs, a `top` entry also names its
-// `tab`, so the page opens on the tab that holds it.
+// `tab`, so the page opens on the tab that holds it. A page whose rows are
+// built from a list of options names that file (components/data/) as its
+// `table`; those rows are searched too.
 
 var GROUPS = [
     { id: "look", label: "Look" },
@@ -32,7 +35,8 @@ var PAGES = [
       subtitle: "16 icon styles, app icons from an installed theme, and single icons changed on their own." },
     { id: "windows", group: "look", label: "Windows", icon: "windows",
       component: "WindowsPage",
-      subtitle: "Gaps, borders, corners, tiling layout, window rules and window animations." },
+      table: "WindowOptions",
+      subtitle: "Gaps, borders, corners, tiling layout, groups, window rules and window animations." },
 
     { id: "island", group: "shell", label: "Island & Popups", icon: "island",
       component: "IslandPage",
@@ -141,26 +145,6 @@ var ENTRIES = [
     { page: "accessibility", title: "Interface font", keywords: "font typeface family text type letters", tab: "vision" },
 
     // Windows (R53)
-    { page: "windows", title: "Gaps between windows", keywords: "gaps_in inner gap spacing tiling space", tab: "look" },
-    { page: "windows", title: "Gaps at the screen edge", keywords: "gaps_out outer gap margin edge spacing", tab: "look" },
-    { page: "windows", title: "Border width", keywords: "border_size window border thickness frame", tab: "look" },
-    { page: "windows", title: "Rounded corners", keywords: "rounding radius corner round window", tab: "look" },
-    { page: "windows", title: "Accent colour border", keywords: "active border color colour accent focused window", tab: "look" },
-    { page: "windows", title: "Blur behind windows", keywords: "blur transparent glass frosted window", tab: "look" },
-    { page: "windows", title: "Window shadows", keywords: "shadow drop shadow window", tab: "look" },
-    { page: "windows", title: "Dim windows without focus", keywords: "dim inactive unfocused darker", tab: "look" },
-    { page: "windows", title: "Dimming", keywords: "dim strength amount inactive", tab: "look" },
-    { page: "windows", title: "Opacity of windows without focus", keywords: "inactive opacity transparent unfocused see-through", tab: "look" },
-    { page: "windows", title: "Layout", keywords: "tiling dwindle master layout", tab: "layout" },
-    { page: "windows", title: "Keep the split direction", keywords: "preserve split dwindle", tab: "layout" },
-    { page: "windows", title: "Split where the mouse is", keywords: "smart split dwindle pointer", tab: "layout" },
-    { page: "windows", title: "New windows open", keywords: "force split dwindle new window side", tab: "layout" },
-    { page: "windows", title: "Big window side", keywords: "master orientation left right top bottom centre center", tab: "layout" },
-    { page: "windows", title: "Big window size", keywords: "master mfact size ratio", tab: "layout" },
-    { page: "windows", title: "A new window becomes", keywords: "master new status stack slave", tab: "layout" },
-    { page: "windows", title: "Focus a window that asks for it", keywords: "focus on activate urgent raise", tab: "layout" },
-    { page: "windows", title: "Resize by dragging the border", keywords: "resize on border drag mouse", tab: "layout" },
-    { page: "windows", title: "Snap floating windows", keywords: "snap floating magnet edge", tab: "layout" },
     { page: "windows", title: "App (window class)", keywords: "window rule app class match", tab: "rules" },
     { page: "windows", title: "What happens", keywords: "window rule float centre center workspace opacity pin blur", tab: "rules" },
     { page: "windows", title: "Workspace", keywords: "window rule open on workspace number", tab: "rules" },
@@ -553,8 +537,12 @@ function canonicalPage(id) {
     return PAGES[0].id
 }
 
+// The rows of Settings > Windows are listed in WindowOptions.js, with their
+// search words.
+var ALL_ENTRIES = ENTRIES.concat(WindowOptions.searchEntries())
+
 function entries() {
-    return ENTRIES.slice()
+    return ALL_ENTRIES.slice()
 }
 
 function words(text) {
@@ -578,7 +566,7 @@ function searchIndex() {
         })
     })
 
-    return index.concat(ENTRIES)
+    return index.concat(ALL_ENTRIES)
 }
 
 // Matches when every typed word starts a word of the title, the page name or

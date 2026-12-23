@@ -177,7 +177,7 @@ check(() => assert.equal(store.defaults(SCHEMA).inputOptionsJson, '{}'));
 check(() => assert.equal(store.validate(SCHEMA, { topOffset: 15 }).values.inputOptionsJson, undefined));
 check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: '{"repeatRate":30}' }).values.inputOptionsJson, '{"repeatRate":30}'));
 check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 5 }).values.inputOptionsJson, '{}'));
-check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 'x'.repeat(20000) }).values.inputOptionsJson, '{}'));
+check(() => assert.equal(store.validate(SCHEMA, { inputOptionsJson: 'x'.repeat(70000) }).values.inputOptionsJson, '{}'));
 check(() => assert.equal(store.profileValues({ inputOptionsJson: '{"repeatRate":30}', topOffset: 9 }, SCHEMA).inputOptionsJson, undefined));
 check(() => assert.equal(store.profileValues({ clockSeparator: ':', topOffset: 9 }, SCHEMA).clockSeparator, ':'));
 // R53: the stored limit holds the largest text InputSettings accepts, so a full

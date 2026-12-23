@@ -70,13 +70,14 @@ Item {
     }
 
     // The rows of `container`, at `offset` from the page's top. The rows of a
-    // tab's pane count as the page's own.
+    // tab's pane, and of anything that says it `holdsSettingsRows`, count as
+    // the page's own.
     function collect(container, offset, found) {
         for (const child of container.children) {
             if (!child.visible || child.height <= 0 || String(child).indexOf("QQuickRepeater") === 0)
                 continue
 
-            if (child.isSettingsTabPane === true) {
+            if (child.isSettingsTabPane === true || child.holdsSettingsRows === true) {
                 root.collect(child, offset + child.y, found)
                 continue
             }

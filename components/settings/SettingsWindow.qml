@@ -94,7 +94,7 @@ Item {
     // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
     // Room the tab bar takes above the page (0 on a page without tabs).
-    readonly property real tabBarRoom: root.pageTabs.length > 0 ? 50 : 0
+    readonly property real tabBarRoom: root.pageTabs.length > 0 ? tabBar.implicitHeight + 16 : 0
     readonly property alias tabBar: tabBar
 
     // Inner margin of the cards behind the page rows.
@@ -893,7 +893,7 @@ Item {
             x: root.mainContentX
             y: root.innerInset + 71 + 12
             width: mainSurface.width - root.settings.settingsPageInset * 2
-            height: 34
+            height: implicitHeight
 
             settings: root.settings
             tabs: root.pageTabs

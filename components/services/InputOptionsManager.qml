@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/InputSettings.js" as InputSettings
 import "../data/PointerTools.js" as PointerTools
+import "../data/WindowOptions.js" as WindowOptions
 
 // Keyboard, mouse and touchpad options (Settings > Keyboard, Mouse & Touchpad).
 //
@@ -86,14 +87,21 @@ Item {
     // True when an option was removed and Hyprland must reload to forget it.
     property bool reloadPending: false
 
-    // The accent colour ("#RRGGBB") for the focused window's border, and the
-    // folder with the colour-filter shaders (Settings > Windows, Accessibility).
+    // What colours that follow the theme are made from (Settings > Windows,
+    // ThemeTints.js): the accent colour, and DynoShell's own shadow colour
+    // ("#RRGGBB") and opacity (0..1).
     property string accentColour: ""
+    property string shadowColour: ""
+    property real shadowOpacity: 1
+
+    // The folder with the colour-filter shaders (Settings > Accessibility).
     property string shaderDirectory: ""
 
-    // A new accent colour repaints the border when the accent border is on.
-    onAccentColourChanged: {
-        if (root.values.borderAccent === true)
+    readonly property var colourContext: ({ accent: root.accentColour, shadow: root.shadowColour, shadowOpacity: root.shadowOpacity })
+
+    // A new theme colour repaints the borders and shadows that follow it.
+    onColourContextChanged: {
+        if (WindowOptions.followsTheme(root.values))
             root.scheduleApply()
     }
 
@@ -280,7 +288,7 @@ Item {
 
     function luaText(kb) {
         return InputSettings.fileText(root.values, kb, root.ipcPrefix, {
-            accent: root.accentColour,
+            context: root.colourContext,
             shaderDir: root.shaderDirectory,
             info: root.hyprInfo
         })
@@ -318,12 +326,11 @@ Item {
         root.appliedValues = InputSettings.parse(root.optionsText)
 
         const kb = root.currentKbOptions()
-        const lua = InputSettings.configLua(root.values, kb, root.hyprInfo)
+        const lua = InputSettings.configLua(root.values, kb, root.hyprInfo, root.colourContext)
         const devices = InputSettings.deviceLua(root.values)
         const steps = [{ label: "write", text: root.luaText(kb) }]
 
-        const windowLines = InputSettings.borderLua(root.values, root.accentColour)
-            .concat(InputSettings.animationLua(root.values))
+        const windowLines = InputSettings.animationLua(root.values)
             .concat(InputSettings.rulesLua(root.values))
             .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
 
@@ -336,7 +343,7 @@ Item {
         for (const text of InputSettings.gestureEvals(root.values, root.ipcPrefix))
             steps.push({ command: ["hyprctl", "eval", text], label: "gesture" })
 
-        // Border colour, animations, window rules and the colour filter.
+        // Animations, window rules and the colour filter.
         if (windowLines.length > 0)
             steps.push({ command: ["hyprctl", "eval", windowLines.join("\n")], label: "windows" })
 

@@ -27,6 +27,25 @@ var THEME_COLOURS = [
     { id: "theme-opposite", label: "Opposite hue", light: 0, turn: 180 }
 ]
 
+// Ready-made gradients for the borders of windows ({ colours, angle }).
+var GRADIENTS = [
+    { id: "theme", label: "Theme colour", colours: ["theme"], angle: 0 },
+    { id: "theme-shade", label: "Theme, light to dark", colours: ["theme-light", "theme-dark"], angle: 45 },
+    { id: "theme-family", label: "Theme family", colours: ["theme-left", "theme", "theme-right"], angle: 45 },
+    { id: "theme-contrast", label: "Theme and opposite", colours: ["theme", "theme-opposite"], angle: 45 },
+    { id: "rainbow", label: "Rainbow", colours: ["#FF5F6D", "#FFC371", "#F9F871", "#5EE7A0", "#4FACFE", "#A78BFA", "#FF5F6D"], angle: 45 },
+    { id: "sunset", label: "Sunset", colours: ["#FF512F", "#F09819", "#DD2476"], angle: 45 },
+    { id: "ocean", label: "Ocean", colours: ["#00C6FF", "#0072FF"], angle: 60 },
+    { id: "aurora", label: "Aurora", colours: ["#00FFA3", "#00B3FF", "#B388FF"], angle: 30 },
+    { id: "neon", label: "Neon", colours: ["#FF00E5", "#00F0FF"], angle: 45 },
+    { id: "ember", label: "Ember", colours: ["#FF9A3C", "#FF3D3D", "#7A0B2E"], angle: 90 },
+    { id: "forest", label: "Forest", colours: ["#B7E778", "#2E8B57", "#0B4F3C"], angle: 60 },
+    { id: "candy", label: "Candy", colours: ["#FF9A9E", "#FBC2EB", "#A6C1EE"], angle: 45 },
+    { id: "gold", label: "Gold", colours: ["#FFF1B8", "#D4A72C", "#8A6414"], angle: 45 },
+    { id: "ice", label: "Ice", colours: ["#FFFFFF", "#BFE9FF", "#7FB8FF"], angle: 90 },
+    { id: "silver", label: "Silver", colours: ["#F5F7FA", "#8E9EAB"], angle: 90 }
+]
+
 var SPEC = /^(#[0-9A-Fa-f]{6}|black|white|dynoshell|theme(?:-(?:light|dark|left|right|opposite))?)(?:~(100|[1-9]?[0-9]))?(?:\/(100|[1-9]?[0-9]))?$/
 
 // { base, tint, opacity } or null.
@@ -41,6 +60,15 @@ function parseSpec(text) {
         tint: m[2] === undefined ? 100 : Number(m[2]),
         opacity: m[3] === undefined ? 100 : Number(m[3])
     }
+}
+
+// Which ready-made gradient a { colours, angle } value is, or "".
+function gradientId(value) {
+    var hit = GRADIENTS.filter(function (g) {
+        return g.colours.join() === value.colours.join() && (g.colours.length === 1 || g.angle === value.angle)
+    })[0]
+
+    return hit ? hit.id : ""
 }
 
 function percent(value) {

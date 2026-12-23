@@ -627,9 +627,11 @@ PanelWindow {
         sessionCursorTheme: Quickshell.env("XCURSOR_THEME") || ""
         sessionCursorSize: Number(Quickshell.env("XCURSOR_SIZE")) || 24
 
-        // Settings > Windows: the focused window's border in the accent colour.
+        // Settings > Windows: colours of app windows that follow the theme.
         // Settings > Accessibility: the colour-filter shaders shipped here.
-        accentColour: String(appSettings.popupColors.common.accent).slice(-6)
+        accentColour: "#" + String(appSettings.popupColors.common.accent).slice(-6)
+        shadowColour: "#" + String(appSettings.shadowSettings.baseColor).slice(-6)
+        shadowOpacity: appSettings.shadowSettings.color.a
         shaderDirectory: Quickshell.shellPath("assets/shaders")
 
         onOptionsEdited: text =>

@@ -302,7 +302,8 @@ Item {
               mgr.resetAll()
               FakeSystem.hyprOptions = { "input:kb_options": '{"str":""}', "input:touchpad:tap-to-click": '{"option": "input:touchpad:tap-to-click", "bool": false, "set": true }' }
               FakeSystem.hyprDescribed = { "decoration:blur:enabled": [false], "decoration:rounding": [45, 0, 100], "decoration:dim_inactive": [true],
-                  "general:layout": ["scrolling"], "general:gaps_in": ["7 7 7 7"], "decoration:shadow:enabled": [false] }
+                  "general:layout": ["scrolling"], "general:gaps_in": ["7 7 7 7"], "decoration:shadow:enabled": [false],
+                  "general:col.active_border": ["ffffffff 0deg"], "decoration:shadow:color": ["ee1a1a1a 0deg"] }
               mgr.refresh() },
           check: () => ({ ok: mgr.effective.touchpadTapToClick === false && mgr.effective.windowBlur === false && mgr.effective.windowShadow === false
                   && mgr.effective.dimInactive === true && mgr.effective.rounding === 45 && mgr.effective.windowLayout === "scrolling" && mgr.effective.gapsIn === 7
@@ -337,10 +338,27 @@ Item {
               FakeSystem.hyprEvalFails = lua => lua.indexOf("repeat_rate = 77") > 0
                   ? "error: " + lua + ":1: error setting 'input.repeat_rate': value 77 is more than the maximum of 50" : ""
               stage.marks = stage.evals().length
-              mgr.setOption("repeatRate", 77); mgr.setOption("borderAccent", true); mgr.accentColour = "#112233" },
+              mgr.setOption("repeatRate", 77); mgr.accentColour = "#112233"; mgr.setOption("borderActive", { colours: ["theme"], angle: 0 }); mgr.setWindowRules([{ app: "foot", action: "float", value: true }]) },
           check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("(error setting 'input.repeat_rate': value 77 is more than the maximum of 50)") > 0
                   && stage.since().some(e => e.indexOf("active_border") > 0) && stage.since().some(e => e.indexOf("hl.window_rule") >= 0)
                   && !mgr.busy && mgr.step === null && mgr.queue.length === 0, detail: mgr.status + " / " + stage.since().join(" | ") }) },
+
+        { label: "R70: a new accent colour is sent again for the colours that follow the theme", wait: 700,
+          run: () => { FakeSystem.hyprEvalFails = null; mgr.setOption("repeatRate", 40); stage.marks = stage.evals().length; mgr.accentColour = "#445566" },
+          check: () => ({ ok: stage.since().some(e => e.indexOf('active_border = "rgba(445566ff)"') > 0) && stage.file().indexOf('active_border = "rgba(445566ff)"') > 0 && !mgr.statusIsError,
+              detail: mgr.status + " / " + stage.file() }) },
+
+        { label: "R70: ... and DynoShell's shadow colour only matters to a shadow that is the same", wait: 700,
+          run: () => { mgr.setOption("borderActive", { colours: ["#FF0000"], angle: 0 }) },
+          check: () => ({ ok: stage.file().indexOf('active_border = "rgba(ff0000ff)"') > 0, detail: stage.file() }) },
+
+        { label: "R70: ... no colour follows the theme now, so nothing is sent", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.shadowColour = "#010203"; mgr.accentColour = "#778899" },
+          check: () => ({ ok: stage.since().length === 0, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... a window shadow that is the same as DynoShell's follows it", wait: 1100,
+          run: () => { mgr.setOption("shadowColours", { colours: ["dynoshell"], angle: 0 }); stage.marks = stage.evals().length; mgr.shadowColour = "#0A0B0C"; mgr.shadowOpacity = 0.5 },
+          check: () => ({ ok: stage.since().some(e => e.indexOf('color = "rgba(0a0b0c80)"') > 0), detail: stage.since().join(" | ") }) },
 
         { label: "R70: an option this Hyprland does not have is not sent and not written", wait: 700,
           run: () => { FakeSystem.hyprEvalFails = null; mgr.setOption("masterSize", 0.6); mgr.setOption("repeatRate", 40) },

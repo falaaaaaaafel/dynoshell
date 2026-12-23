@@ -11,16 +11,20 @@ const check = (fn) => { fn(); cases++; };
 
 // ---- the table ------------------------------------------------------------
 check(() => assert.equal(new Set(m.keys()).size, m.keys().length, 'keys are unique'));
-check(() => assert.equal(new Set(m.OPTIONS.map(o => o.path.join('.'))).size, m.OPTIONS.length, 'Lua paths are unique'));
+// R70: a gap and an offset are one Hyprland value with several rows (`part`).
+const whole = m.OPTIONS.filter(o => o.part === undefined);
+check(() => assert.equal(new Set(whole.map(o => o.path.join('.'))).size, whole.length, 'Lua paths are unique'));
 for (const o of m.OPTIONS) {
     // R52: gesture fine-tuning and cursor options live in their own Hyprland sections.
     // R53: window options (Settings > Windows) in general, decoration, dwindle, master and misc.
-    check(() => assert.ok(['input', 'gestures', 'cursor', 'general', 'decoration', 'dwindle', 'master', 'misc'].includes(o.path[0]), `${o.key}: section`));
+    check(() => assert.ok(['input', 'gestures', 'cursor', 'general', 'decoration', 'dwindle', 'master', 'misc',
+        'scrolling', 'layout', 'group', 'binds', 'animations'].includes(o.path[0]), `${o.key}: section`));
     // Hyprland writes a dash where the Lua name has an underscore (`tap-to-click` / `tap_to_click`).
     check(() => assert.equal(o.hypr.replace(/-/g, '_').replace(/\./g, ':'), o.path.join(':'), `${o.key}: hypr name matches the Lua path`));
-    check(() => assert.ok(['bool', 'int', 'real', 'choice'].includes(o.type)));
-    // The default is itself a valid value.
-    check(() => assert.equal(m.withValue({}, o.key, o.def)[o.key], o.def, `${o.key}: default is valid`));
+    check(() => assert.ok(['bool', 'int', 'real', 'choice', 'text', 'colour', 'colours'].includes(o.type)));
+    // The default is itself a valid value (a colour that follows another one has none of its own).
+    if (o.follows === undefined || o.def !== '')
+        check(() => assert.deepEqual(plain(m.withValue({}, o.key, o.def)[o.key]), plain(o.def), `${o.key}: default is valid`));
     if (o.type === 'int' || o.type === 'real')
         check(() => assert.ok(o.min < o.max && o.def >= o.min && o.def <= o.max, `${o.key}: range`));
 }
@@ -381,11 +385,13 @@ check(() => assert.deepEqual(offLeaves({ windowAnimation: 'off', workspaceAnimat
     'fade', 'fadeIn', 'fadeOut', 'workspaces', 'workspacesIn', 'workspacesOut']));
 
 // Border colour: only when turned on and the accent is readable.
-check(() => assert.equal(m.hyprColour('#3D7BFF'), 'rgba(3d7bffee)'));
-check(() => assert.equal(m.hyprColour('red'), ''));
-check(() => assert.deepEqual(plain(m.borderLua({ borderAccent: true }, '3d7bff')), ['hl.config({ general = { col = { active_border = "rgba(3d7bffee)" } } })']));
-check(() => assert.deepEqual(plain(m.borderLua({ borderAccent: true }, 'nope')), []));
-check(() => assert.deepEqual(plain(m.borderLua({}, '#3d7bff')), []));
+// R70: the accent colour border is a colour of its own now; the old switch becomes it.
+check(() => assert.deepEqual(plain(m.parse('{"borderAccent":true}')), { borderActive: { colours: ['theme/93'], angle: 0 } }));
+check(() => assert.deepEqual(plain(m.parse('{"borderAccent":false}')), {}));
+check(() => assert.deepEqual(plain(m.parse('{"borderAccent":true,"borderActive":{"colours":["black"],"angle":0}}')), { borderActive: { colours: ['black'], angle: 0 } }));
+check(() => assert.equal(m.configLua(m.parse('{"borderAccent":true}'), null, null, { accent: '#3d7bff' }),
+    'hl.config({ general = { col = { active_border = "rgba(3d7bffed)" } } })'));
+check(() => assert.equal(m.configLua(m.parse('{"borderAccent":true}'), null, null, { accent: 'nope' }), '', 'not sent while the accent is unknown'));
 
 // Colour filter: a shipped shader, never a path from the settings file.
 check(() => assert.equal(m.filterShader({ colourFilter: 'deutan' }, '/opt/ds/assets/shaders/'), '/opt/ds/assets/shaders/deutan.frag'));
@@ -406,9 +412,10 @@ check(() => assert.equal(m.needsReload({ gapsIn: 3 }, { gapsIn: 9 }), false));
 
 // The whole file: every new section, in order.
 check(() => {
-    const file = m.fileText({ borderAccent: true, windowAnimation: 'slide', colourFilter: 'greyscale',
-        windowRules: [{ app: 'kitty', action: 'float', value: true }] }, '', ['qs'], { accent: '#112233', shaderDir: '/s' });
-    const order = ['-- Focused window border', '-- Window and workspace animations', '-- Window rules', '-- Colour filter'];
+    const file = m.fileText({ borderActive: { colours: ['theme'], angle: 0 }, windowAnimation: 'slide', colourFilter: 'greyscale',
+        windowRules: [{ app: 'kitty', action: 'float', value: true }] }, '', ['qs'], { context: { accent: '#112233' }, shaderDir: '/s' });
+    assert.ok(file.includes('active_border = "rgba(112233ff)"'), 'the theme colour is in the file');
+    const order = ['-- Window and workspace animations', '-- Window rules', '-- Colour filter'];
     let at = -1;
     for (const title of order) {
         const i = file.indexOf(title);

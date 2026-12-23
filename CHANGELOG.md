@@ -8,10 +8,24 @@
   colours change with the accent and come in six kinds (the accent, lighter, darker, the two neighbour hues, the
   opposite hue); **Tint strength** goes from black to the full colour. **Shadow style** has five ready-made shapes:
   Soft, Deep, Crisp, Side light and Glow.
+- **Settings > Windows has 234 window options** (R70; there were 20), on ten tabs. New are the gap of each screen
+  edge, squircle corners, the opacity of focused and fullscreen windows, **coloured window shadows** (theme colour,
+  black, own colour or the same as DynoShell's) with size, fall-off, offset and sharpness, an inner **glow**, wobble
+  and motion blur, everything about blur with its eleven kinds of glass, all options of the Dwindle, Master and
+  Scrolling layouts, snapping, dragging, focus, fullscreen, workspace switching, window swallowing, and window groups
+  with their tab bar. The sliders end at your Hyprland's own limits, and a row your version does not have says which
+  version it needs. Options few people need are folded away under **Advanced**.
+- **Borders in any colour or gradient** (R70): 15 ready-made gradients or up to ten colours of your own with an angle,
+  each with its opacity, for focused and other windows. Theme colours follow the accent.
+- **An arrow beside every changed row** gives that one option back to your own Hyprland config.
+- The pictures on the Windows page draw what the settings really do: gradient borders, corner shapes, shadows, glow,
+  blur, dimming, every layout and the tab bar of a group.
+- Tabs that do not fit one line in Settings now stand on two, so none is hidden.
 
 ### Changed
 - **DynoShell's shadow now follows the theme** at 70 % tint (it was black). For the old look choose **Black**. A
   shadow colour you wrote into `settings.json` by hand is kept.
+- **Accent colour border** is now **Border of the focused window** set to the theme colour. If it was on, it stays so.
 
 ### Fixed
 - **Settings > Windows showed the wrong state and lost changes** (R70), found by running the page's service against a
