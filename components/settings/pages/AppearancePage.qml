@@ -3,6 +3,7 @@ import "../../layout"
 import ".."
 import "../../theme/PaletteCatalog.js" as PaletteCatalog
 import "../../theme/AccentGenerator.js" as AccentGenerator
+import "../../theme/ShadowStyles.js" as ShadowStyles
 import "../../data/OsLogoCatalog.js" as OsLogoCatalog
 
 Column {
@@ -536,7 +537,9 @@ Column {
             on: root.preferences.shadowEnabled
             shadowOpacity: root.preferences.shadowOpacity
             shadowBlur: root.preferences.shadowBlur / 48
+            shadowOffsetX: root.preferences.shadowOffsetX / 2
             shadowOffsetY: root.preferences.shadowOffsetY / 2
+            shadowColour: root.settings.shadowSettings.baseColor
         }
 
         SettingsToggle {
@@ -551,6 +554,34 @@ Column {
             onValueEdited: value =>
                 root.preferences.shadowEnabled = value
         }
+
+        SettingsColour {
+            settings: root.settings
+            enabled: root.preferences.shadowEnabled
+
+            title: "Shadow colour"
+            tintable: true
+            value: root.preferences.shadowColor
+
+            onValueEdited: value =>
+                root.preferences.shadowColor = value
+        }
+
+        SettingsChoice {
+            settings: root.settings
+            enabled: root.preferences.shadowEnabled
+
+            title: "Shadow style"
+            icon: "layers"
+            description: "A ready-made shape. The sliders below change it further."
+            dropdown: false
+            options: ShadowStyles.STYLES.map(style => ({ value: style.id, label: style.label }))
+            value: ShadowStyles.styleOf(root.preferences)
+
+            onValueEdited: value =>
+                ShadowStyles.apply(value, root.preferences)
+        }
+
 
         SettingsSlider {
             settings: root.settings

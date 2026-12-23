@@ -126,7 +126,7 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
   any installed icon theme (Papirus, Adwaita...). Toggles show an off icon while off.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
-- **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes, motion and shadows, and a reduced-motion mode.
+- **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes and motion, shadows in the theme colour, black or your own, and a reduced-motion mode.
 - **Keyboard shortcuts for every action**, assigned in Settings and applied to Hyprland through `hyprctl eval`
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.

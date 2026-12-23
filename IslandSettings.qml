@@ -69,6 +69,7 @@ QtObject {
 
     property ShadowSettings shadowSettings: ShadowSettings {
         preferences: root.preferences
+        accent: root.popupColors.common.accent
     }
 
     readonly property real shadowBottomExtent:

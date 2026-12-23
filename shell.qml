@@ -456,7 +456,8 @@ PanelWindow {
             // =================================
 
             property bool shadowEnabled: true
-            property string shadowColor: "#000000"
+            // A colour of ThemeTints.js: the theme's accent at 70 % tint.
+            property string shadowColor: "theme~70"
 
             property real shadowOpacity: 0.28
             property real shadowBlur: 24

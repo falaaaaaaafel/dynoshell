@@ -48,7 +48,9 @@ var SCHEMA = [
     { k: "darkSurfaceStyle", t: "string", d: "black", oneOf: ["black", "graphite"] },
 
     { k: "shadowEnabled", t: "bool", d: true },
-    { k: "shadowColor", t: "string", d: "#000000", pattern: "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+    // A colour of ThemeTints.js (R70): "#RRGGBB", "black", "white" or a theme colour, with a tint strength.
+    { k: "shadowColor", t: "string", d: "theme~70",
+      pattern: "^(#[0-9A-Fa-f]{6}|black|white|theme(-(light|dark|left|right|opposite))?)(~(100|[1-9]?[0-9]))?$" },
     { k: "shadowOpacity", t: "real", d: 0.28, min: 0, max: 1 },
     { k: "shadowBlur", t: "real", d: 24, min: 0, max: 48 },
     { k: "shadowSpread", t: "real", d: 0, min: 0, max: 16 },

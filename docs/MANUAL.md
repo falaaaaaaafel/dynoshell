@@ -1636,7 +1636,10 @@ The tab starts with a preview that shows the shadow.
 | Option | What it does | Default |
 |---|---|---|
 | Enable shadows | Turns shadows on or off on all shared surfaces (the Island, pills and popups). | On |
-| Opacity | Slider from 0.00 to 1.00. How dark the shadow is. Only works while shadows are on. | 0.28 |
+| Shadow colour | Click the row to open it. **Theme colour**, **Lighter**, **Darker**, the two **Neighbour hue** choices and **Opposite hue** are made from your theme and change with it. **Black** and **White** stay as they are. **Own colour** opens a colour field, a hue bar and a box for a code like `#FF6F61`. | Theme colour |
+| Tint strength (inside Shadow colour) | Slider from 0 % (black) to 100 % (the full colour). | 70 % |
+| Shadow style | A ready-made shape: **Soft**, **Deep**, **Crisp**, **Side light** or **Glow**. It sets the sliders below; only **Glow** also changes the colour. No button is marked when you made a shape of your own. | Soft |
+| Opacity | Slider from 0.00 to 1.00. How strong the shadow is. Only works while shadows are on. | 0.28 |
 | Blur | Slider from 0 px to 48 px. How soft the shadow edge is. Only works while shadows are on. | 24 px |
 | Shape and position (fold-out) | Click to open. It holds the three sliders below. | Closed |
 | Spread | Slider from 0 px to 16 px. | 0 px |
@@ -1644,6 +1647,12 @@ The tab starts with a preview that shows the shadow.
 | Vertical offset | Slider from −24 px to 24 px. Moves the shadow up or down. | 8 px |
 
 #### How to
+
+**Make the shadow black again**
+
+1. Open **Settings > Appearance**, **Shadows** tab.
+2. Click **Shadow colour**.
+3. Click **Black**.
 
 **Switch between dark and light**
 
