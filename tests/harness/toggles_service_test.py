@@ -83,6 +83,13 @@ def main() -> int:
     expect("recording-starts-very-deaf", recActive=True, sigs=[])
     expect("recording-gets-sigkill", recActive=False, recStopping=False, sigs=[2, 15, 9])
 
+    # With the microphone wf-recorder never stops by itself: it is ended without a warning.
+    expect("recording-starts-with-mic", recActive=True, sigs=[])
+    expect("recording-mic-stops", stoppingSeen=True)
+    expect("recording-mic-ended", recActive=False, sigs=[2, 15, 9])
+    if saved not in steps.get("recording-mic-ended", {}).get("notice", ""):
+        problems.append("recording-mic-ended: no calm 'Recording saved' notice")
+
     # A forced stop is reported, never hidden: these warnings must appear, nothing else.
     expected = ["did not stop within", "ignored SIGTERM; ending it with SIGKILL"]
     for text in expected:
@@ -90,7 +97,7 @@ def main() -> int:
             problems.append(f"missing warning: {text}")
     warnings = [w for w in warnings if not ("Screen Recording" in w and any(t in w for t in expected))]
 
-    total = 23
+    total = 26
     if len(steps) != total:
         problems.append(f"only {len(steps)}/{total} steps reported")
     problems += [f"qt warning: {w[:160]}" for w in warnings]

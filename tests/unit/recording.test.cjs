@@ -32,5 +32,11 @@ check(() => {
     assert.match(cmd[5], /was stopped\. Saved as recording-20261223-101500\.mkv/);
 });
 check(() => assert.match(plain(m.noticeCommand('', false))[5], /the recordings folder/));
+check(() => {
+    const cmd = plain(m.noticeCommand(path, true, true));
+    assert.equal(cmd[4], 'Recording saved');
+    assert.equal(cmd[5], 'Saved as recording-20261223-101500.mkv.');
+});
+check(() => assert.equal(plain(m.noticeCommand(path, false, true))[4], 'Recording saved'));
 
 console.log(`ok   recording: ${cases} cases`);

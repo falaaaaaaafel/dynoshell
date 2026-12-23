@@ -23,11 +23,15 @@ QtObject {
 
     property int recordingCountdown: 0
 
-    // wf-recorder can ignore the stop request (most often with the microphone on).
-    // After this long it is asked to quit (SIGTERM), then ended (SIGKILL).
+    // wf-recorder can ignore the stop request. With the microphone on it always
+    // does (its PulseAudio reader never ends), so it is ended sooner and that is
+    // not reported as a problem. After the grace it gets SIGTERM, then SIGKILL.
     property int recordingStopGraceMs: 5000
+    property int recordingMicStopGraceMs: 2000
     property int recordingKillGraceMs: 2000
+    property int recordingMicKillGraceMs: 1000
     property bool recordingForced: false
+    property bool recordingWithMic: false
 
     property var recordingProcess: Process {
 
@@ -46,7 +50,7 @@ QtObject {
                 root.reportError("Screen Recording", String(recordingError.text))
             } else {
                 root.showRecordingNotice(Recording.noticeCommand(
-                    Recording.savedPath(recordingOutput.text), root.recordingForced))
+                    Recording.savedPath(recordingOutput.text), root.recordingForced, root.recordingWithMic))
             }
 
             root.recordingStopRequested = false
@@ -60,15 +64,21 @@ QtObject {
             if (!root.recordingProcess.running)
                 return
             if (root.recordingForced) {
-                root.reportError("Screen Recording", "wf-recorder ignored SIGTERM; ending it with SIGKILL.")
+                if (root.recordingWithMic)
+                    console.info("[QuickToggle] Screen Recording: ending wf-recorder with SIGKILL.")
+                else
+                    root.reportError("Screen Recording", "wf-recorder ignored SIGTERM; ending it with SIGKILL.")
                 root.recordingProcess.signal(9)
                 return
             }
             root.recordingForced = true
-            root.reportError("Screen Recording", "wf-recorder did not stop within "
-                + root.recordingStopGraceMs + " ms; asking it to quit.")
+            if (root.recordingWithMic)
+                console.info("[QuickToggle] Screen Recording: wf-recorder with the microphone did not stop by itself; ending it.")
+            else
+                root.reportError("Screen Recording", "wf-recorder did not stop within "
+                    + root.recordingStopGraceMs + " ms; asking it to quit.")
             root.recordingProcess.signal(15)
-            interval = root.recordingKillGraceMs
+            interval = root.recordingWithMic ? root.recordingMicKillGraceMs : root.recordingKillGraceMs
             start()
         }
     }
@@ -347,7 +357,7 @@ QtObject {
             recordingStopRequested = true
             recordingForced = false
             recordingProcess.signal(root.settings.controlCentreRecordingStopSignal)
-            recordingStopTimer.interval = root.recordingStopGraceMs
+            recordingStopTimer.interval = recordingWithMic ? root.recordingMicStopGraceMs : root.recordingStopGraceMs
             recordingStopTimer.start()
             return
         }
@@ -377,6 +387,7 @@ QtObject {
     function startRecordingProcess(audioSource) {
 
         recordingStopRequested = false
+        recordingWithMic = audioSource !== ""
 
         recordingProcess.environment = ({
             OUTPUT_DIR:
