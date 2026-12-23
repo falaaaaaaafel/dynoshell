@@ -337,39 +337,30 @@ check(() => assert.equal(m.parseGetOption('{"option":"general:gaps_in","css":"",
 check(() => assert.equal(m.effective({}, { 'general:gaps_out': 12 }).gapsOut, 12));
 check(() => assert.equal(m.effective({}, {}).windowAnimation, 'hyprland'));
 
-// Rules: only known apps and actions, values in range, no repeats, at most 20.
-check(() => assert.deepEqual(plain(m.cleanRules([
-    { app: 'kitty', action: 'float' },
-    { app: 'kitty', action: 'workspace', value: 42 },
-    { app: 'org.gnome.Nautilus', action: 'opacity', value: 0.1 },
-    { app: 'bad app', action: 'float' },
-    { app: 'kitty', action: 'explode' },
-    { app: 'kitty', action: 'workspace' },
-    { app: 'kitty', action: 'float' },
-    'junk', null])), [
-    { app: 'kitty', action: 'workspace', value: 10 },
-    { app: 'org.gnome.Nautilus', action: 'opacity', value: 0.3 },
-    { app: 'kitty', action: 'float', value: true }]));
-check(() => assert.equal(m.cleanRules('nope').length, 0));
-check(() => assert.equal(m.cleanRules(Array.from({ length: 30 }, (_, i) => ({ app: 'app' + i, action: 'float' }))).length, 20));
-check(() => assert.deepEqual(plain(m.parse(JSON.stringify({ windowRules: [{ app: 'kitty', action: 'pin' }] }))), { windowRules: [{ app: 'kitty', action: 'pin', value: true }] }));
-check(() => assert.equal(m.withRules({ windowRules: [{ app: 'a', action: 'float', value: true }] }, []).windowRules, undefined));
-check(() => assert.equal(m.classPattern('org.gnome.Nautilus'), '^(org\\.gnome\\.Nautilus)$'));
-check(() => assert.deepEqual(plain(m.rulesLua({ windowRules: [
-    { app: 'kitty', action: 'workspace', value: 3 }, { app: 'mpv', action: 'no-blur', value: true }, { app: 'feh', action: 'opacity', value: 0.85 }] })), [
-    'hl.window_rule({ name = "dynoshell-rule-1", match = { class = "^(kitty)$" }, workspace = "3" })',
-    'hl.window_rule({ name = "dynoshell-rule-2", match = { class = "^(mpv)$" }, no_blur = true })',
-    'hl.window_rule({ name = "dynoshell-rule-3", match = { class = "^(feh)$" }, opacity = "0.85" })']));
-check(() => assert.deepEqual(plain(m.rulesLua({})), []));
-// R70: Hyprland centres and pins only floating windows, so these rules also float.
-check(() => assert.deepEqual(plain(m.rulesLua({ windowRules: [{ app: 'mpv', action: 'center' }, { app: 'mpv', action: 'pin' }] })), [
-    'hl.window_rule({ name = "dynoshell-rule-1", match = { class = "^(mpv)$" }, float = true, center = true })',
-    'hl.window_rule({ name = "dynoshell-rule-2", match = { class = "^(mpv)$" }, float = true, pin = true })']));
+// Lists and tables (R70). Each is cleaned by its own module (window-rules and
+// window-animations tests); here: they are read, changed, and written.
+check(() => assert.deepEqual(plain(m.parse(JSON.stringify({ windowRules: [{ app: 'kitty', action: 'pin' }] }))),
+    { windowRules: [{ match: { app: 'kitty' }, set: { mode: 'float', pin: true } }] }, 'a rule of 1.2 is read as a new one'));
+check(() => assert.deepEqual(plain(m.parse(JSON.stringify({ windowRules: 'x', animations: [], curves: {}, layerRules: [] }))), {}));
+check(() => assert.equal(m.withBlock({ windowRules: [{ match: { app: 'a' }, set: {} }] }, 'windowRules', []).windowRules, undefined));
+check(() => assert.deepEqual(plain(m.withBlock({}, 'nonsense', [1])), {}));
+check(() => {
+    const curves = [{ id: 'own-1', name: 'A', type: 'bezier', points: [0, 0, 1, 1] }];
+    const values = m.withBlock(m.withBlock({}, 'curves', curves), 'animations', { fadeIn: { on: true, speed: 3, curve: 'own-1' } });
+    assert.equal(values.animations.fadeIn.curve, 'own-1');
+    assert.deepEqual(plain(m.parse(m.serialize(values))), plain(values), 'read back the same');
+    assert.equal(m.withBlock(values, 'curves', []).animations.fadeIn.curve, 'dynoshell', 'its curve is gone');
+    assert.equal(m.needsReload(values, m.withBlock(values, 'animations', { fadeIn: { on: true, speed: 9, curve: 'own-1' } })), false, 'set again');
+    assert.equal(m.needsReload(values, m.withBlock(values, 'animations', {})), true, 'only a reload brings the own one back');
+    assert.equal(m.needsReload({}, values), false);
+});
+check(() => assert.equal(m.followsTheme({ windowRules: [{ match: { app: 'a' }, set: { borderActive: { colours: ['theme'], angle: 0 } } }] }), true));
+check(() => assert.equal(m.followsTheme({}), false));
 
 // Animations: "hyprland" writes nothing; a style adds one curve and one animation.
-check(() => assert.deepEqual(plain(m.animationLua({})), []));
+check(() => assert.deepEqual(plain(m.windowLua({})), []));
 check(() => {
-    const lines = m.animationLua({ windowAnimation: 'popin', workspaceAnimation: 'slidevert', animationSpeed: 4 });
+    const lines = m.windowLua({ windowAnimation: 'popin', workspaceAnimation: 'slidevert', animationSpeed: 4 });
     // R70: the parts too (windowsIn, ...). Hyprland's example hyprland.lua sets
     // them, and a part that was set no longer follows "windows".
     assert.deepEqual(plain(lines.map((l) => /^hl\.(\w+)\((?:\{ leaf = )?"(\w+)"/.exec(l).slice(1).join(' '))), ['curve dynoshell',
@@ -379,7 +370,7 @@ check(() => {
     assert.equal(lines[2], 'hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, bezier = "dynoshell", style = "popin 80%" })');
     assert.equal(lines[5], 'hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "dynoshell", style = "slidevert" })');
 });
-const offLeaves = (values) => plain(m.animationLua(values)).map((l) => /leaf = "(\w+)", enabled = false/.exec(l)[1]);
+const offLeaves = (values) => plain(m.windowLua(values)).map((l) => /leaf = "(\w+)", enabled = false/.exec(l)[1]);
 check(() => assert.deepEqual(offLeaves({ windowAnimation: 'fade' }), ['windows', 'windowsIn', 'windowsOut', 'windowsMove']));
 check(() => assert.deepEqual(offLeaves({ windowAnimation: 'off', workspaceAnimation: 'off' }), ['windows', 'windowsIn', 'windowsOut', 'windowsMove',
     'fade', 'fadeIn', 'fadeOut', 'workspaces', 'workspacesIn', 'workspacesOut']));
@@ -405,17 +396,38 @@ check(() => {
         assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'assets', 'shaders', file)), `${file} is shipped`);
 });
 
-// Reload: animations, rules, the filter and the border can only be undone by a reload.
-check(() => assert.equal(m.needsReload({ windowAnimation: 'slide' }, {}), true));
-check(() => assert.equal(m.needsReload({}, { windowRules: [{ app: 'a', action: 'float', value: true }] }), true));
+// Reload: only for what a new value cannot undo. R70: a rule or an animation that
+// is added or gets another value is simply sent (Hyprland writes over a rule of the
+// same name), so dragging a slider of a rule no longer reloads Hyprland at each step.
+{
+    const rule = (set, more) => ({ windowRules: [{ match: { app: 'a' }, set, ...more }] });
+    for (const [before, after, want, why] of [
+        [{ windowAnimation: 'slide' }, {}, true, 'the config has its own back'],
+        [{ windowAnimation: 'slide', animationSpeed: 3 }, { windowAnimation: 'popin', animationSpeed: 9, animationCurve: 'smooth' }, false, 'set again'],
+        [{ windowAnimation: 'off' }, { windowAnimation: 'popin' }, true, 'the fades were off too'],
+        [{ colourFilter: 'invert' }, { colourFilter: 'greyscale' }, true, 'a filter'],
+        [{}, rule({ mode: 'float' }), false, 'a new rule'],
+        [rule({ mode: 'float', opacity: 90 }), rule({ mode: 'float', opacity: 50, rounding: 3 }), false, 'another value'],
+        [rule({ mode: 'float', opacity: 90 }), rule({ mode: 'float' }), true, 'an effect less'],
+        [rule({ mode: 'float' }), rule({ mode: 'tile' }), true, 'these two are effects of their own'],
+        [rule({ mode: 'float', place: 'top' }), rule({ mode: 'float', place: 'left' }), false, 'both are a move'],
+        [rule({ mode: 'float', place: 'center' }), rule({ mode: 'float', place: 'left' }), true, 'centre is an effect of its own'],
+        [rule({ mode: 'float', place: 'center' }), rule({ mode: 'float', place: 'center', exactPlace: '1, 2' }), true, 'no longer centred'],
+        [rule({ tag: 'x' }), rule({ tag: 'y' }), true, 'tags add up'],
+        [rule({ pin: true }), rule({ pin: true }, { off: true }), true, 'switched off'],
+        [rule({ pin: true }), { windowRules: [{ match: { title: 'a' }, set: { pin: true } }] }, true, 'other windows'],
+        [{ layerRules: [{ match: { layer: 'a' }, set: { blur: true } }] }, {}, true, 'a panel rule'],
+        [{ windowRules: rule({ pin: true }).windowRules }, { windowRules: rule({ pin: true }).windowRules, gapsIn: 3 }, false, 'the same']])
+        check(() => assert.equal(m.needsReload(m.parse(JSON.stringify(before)), m.parse(JSON.stringify(after))), want, why));
+}
 check(() => assert.equal(m.needsReload({ gapsIn: 3 }, { gapsIn: 9 }), false));
 
 // The whole file: every new section, in order.
 check(() => {
     const file = m.fileText({ borderActive: { colours: ['theme'], angle: 0 }, windowAnimation: 'slide', colourFilter: 'greyscale',
-        windowRules: [{ app: 'kitty', action: 'float', value: true }] }, '', ['qs'], { context: { accent: '#112233' }, shaderDir: '/s' });
+        windowRules: [{ match: { app: 'kitty' }, set: { mode: 'float' } }] }, '', ['qs'], { context: { accent: '#112233' }, shaderDir: '/s' });
     assert.ok(file.includes('active_border = "rgba(112233ff)"'), 'the theme colour is in the file');
-    const order = ['-- Window and workspace animations', '-- Window rules', '-- Colour filter'];
+    const order = ['-- Animations, and rules', 'leaf = "windows"', 'hl.window_rule', '-- Colour filter'];
     let at = -1;
     for (const title of order) {
         const i = file.indexOf(title);
@@ -436,14 +448,6 @@ check(() => assert.equal(m.parse('{"zoomLevel": 9}').zoomLevel, 5, 'zoom level i
 check(() => assert.equal(m.parse('{"zoomLevel": "x"}').zoomLevel, undefined));
 
 // R53: rule words for the Windows page.
-check(() => assert.equal(m.ruleLabel({ app: 'firefox', action: 'workspace', value: 3 }), 'Opens on workspace 3'));
-check(() => assert.equal(m.ruleLabel({ app: 'mpv', action: 'opacity', value: 0.8 }), 'Opacity 80 %'));
-check(() => assert.equal(m.ruleLabel({ app: 'pavucontrol', action: 'float' }), 'Opens floating'));
-check(() => assert.equal(m.ruleLabel({ app: 'mpv', action: 'center' }), 'Opens floating in the centre'));
-check(() => assert.equal(m.ruleLabel({ app: 'mpv', action: 'pin' }), 'Floats on every workspace'));
-check(() => assert.equal(m.ruleLabel({ app: 'x', action: 'no-blur' }), 'No blur behind it'));
-check(() => assert.equal(m.ruleLabel({ app: 'bad class!', action: 'float' }), ''));
-check(() => assert.equal(m.ruleLabel(null), ''));
 
 // R70: what Hyprland refused, in its own words, without the Lua text it repeats.
 check(() => assert.equal(m.errorText('error: hl.config({ general = { gaps_inn = 12 } })\nhl.config({ general = { border_size = 99 } }):2: error setting \'general.border_size\': value 99 is more than the maximum of 20'),

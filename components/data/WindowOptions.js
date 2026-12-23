@@ -714,28 +714,49 @@ function firstNumber(value) {
 // ---------------------------------------------------------------------------
 // What the running Hyprland supports
 
+// "0.55", "0.56" ...: told from the newest option the running Hyprland has.
+function versionOf(info) {
+    var found = "0.55"
+
+    OPTIONS.forEach(function (o) {
+        if (o.since && has(info, o.hypr) && Number(o.since.slice(2)) > Number(found.slice(2)))
+            found = o.since
+    })
+
+    return found
+}
+
 // `info` is what parseDescriptions gave (null: not read yet). Without it only
-// options that every supported version has count as supported.
+// what every supported version has counts as supported. Rows of the other
+// tables (WindowRules.js, WindowPlaces.js) have no option of their own in
+// Hyprland (`hypr`), so for them the version decides.
 function supported(o, info) {
     if (!o)
         return false
+    if (!info || o.since === undefined && o.hypr === undefined)
+        return !o.since
+    if (o.hypr === undefined)
+        return Number(versionOf(info).slice(2)) >= Number(o.since.slice(2))
 
-    return info ? has(info, o.hypr) : !o.since
+    return has(info, o.hypr)
 }
 
 // The range a slider and the written value may use: Hyprland's own limits
 // inside the ones above.
+// inside the ones above. `limitsOf`: a row that keeps to the limits of another
+// Hyprland option.
 function limits(o, info) {
     var lo = o.min
     var hi = o.max
+    var name = o.limitsOf || o.hypr
 
     // A few options were on/off before they got more choices.
-    if (info && has(info, o.hypr) && info[o.hypr].type === "bool")
+    if (info && has(info, name) && info[name].type === "bool")
         hi = Math.min(hi, 1)
 
-    if (info && has(info, o.hypr)) {
-        if (info[o.hypr].min !== null) lo = Math.max(lo, info[o.hypr].min)
-        if (info[o.hypr].max !== null) hi = Math.min(hi, info[o.hypr].max)
+    if (info && has(info, name)) {
+        if (info[name].min !== null) lo = Math.max(lo, info[name].min)
+        if (info[name].max !== null) hi = Math.min(hi, info[name].max)
     }
 
     return lo < hi ? { min: lo, max: hi } : { min: o.min, max: o.max }

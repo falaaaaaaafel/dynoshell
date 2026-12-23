@@ -2289,29 +2289,181 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 
 #### Window rules tab
 
-Simple rules for one app at a time. The app is named by its window class, as `hyprctl clients` shows it (for example `firefox` or `org.gnome.Nautilus`). A rule counts for windows opened after it.
+A rule says what happens to the windows of one app, or to all windows with a certain title or state. One rule can do many things.
 
-| Option | What it does | Default |
-|---|---|---|
-| Your rules (list) | Each rule you added, with the app name and what happens (for example "Opens on workspace 2"). Each row has a **Remove** button. The heading reads "No rules yet" while the list is empty. | No rules |
-| App (window class) | Type the window class of the app, for example `firefox`. Pressing Enter adds the rule. | Empty |
-| What happens | Choices: **Open floating**, **Open floating in the centre**, **Open on a workspace**, **See-through**, **Float on every workspace**, **No blur behind it**. | Open floating |
-| Workspace | Slider from 1 to 10. Only works when **What happens** is **Open on a workspace**. | 2 |
-| Opacity | Slider from 30 % to 100 %, in steps of 5 %. Only works when **What happens** is **See-through**. | 90 % |
-| Add rule (button) | Adds the rule. Works once the app name is valid. You can have up to 20 rules. | – |
-| Remove all rules (button) | Deletes every rule. Only shown when you have rules. | – |
+| Part of the tab | What it does |
+|---|---|
+| Your rules | One row per rule: its app, what it does, and a switch that turns it off without losing it. A click opens it. Rules count from top to bottom; where two say something about the same window, the lower one wins. Up to 60 rules. |
+| Open apps | The apps that have a window open now, with their titles. **New rule** makes a rule for that app, **Edit rule** opens the one it has. |
+| Another app | For an app that is not open: its window class, as `hyprctl clients` shows it. `*` stands for anything, so `steam_app_*` finds every Steam game. **Add rule** adds it. |
+| Rule without an app (button) | A rule that looks for something else, such as a title, dialogs or X11 apps. |
+| Ready-made rules | See below. **Add** puts them with your rules, where you can change them. |
+| Remove all rules (button) | Deletes every rule. |
+
+An opened rule has these groups. A row you change gets an arrow, which takes it out of the rule again. **Duplicate**, **Move up**, **Move down** and **Remove rule** stand below them.
+
+**Which windows** (every line that is filled in must fit; the row says how many open windows the rule finds)
+
+| Option | What it does |
+|---|---|
+| App | Type it, for example `firefox`. The window class, as in the list of open windows. * stands for anything: steam_app_* |
+| Title contains | Type it, for example `Picture-in-Picture`. Capital letters do not matter. * stands for anything. |
+| First title contains | Type it, for example `Save File`. The title the window had when it opened. (Advanced) |
+| On workspace | Type it, for example `2`. A number, a name, or special for the scratchpad. (Advanced) |
+| Is floating | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is fullscreen | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Has the focus | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is in a group | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is a dialog | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is an X11 app | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Shows | Choices: **Does not matter**, **A photo**, **A video**, **A game**. (Advanced) |
+| Has the tag | Type it, for example `work`. (Advanced) |
+
+**Where it opens** (counts for windows opened after the change)
+
+| Option | What it does |
+|---|---|
+| Opens | Choices: **As usual**, **Floating**, **Tiled**, **Maximised**, **Fullscreen**. |
+| Place | Choices: **As usual**, **Centre**, **Top left**, **Top**, **Top right**, **Left**, **Right**, **Bottom left**, **Bottom**, **Bottom right**, **At the mouse**. |
+| Distance from the edge | Slider from 0 to 400 px. |
+| Width | Slider from 5 to 100 %. Of the screen. Not chosen: as the app wants. |
+| Height | Slider from 5 to 100 %. Of the screen. Not chosen: as the app wants. |
+| Workspace | Type it, for example `2`. A number, a name, or special for the scratchpad. |
+| Do not switch to that workspace | On or off. The window opens there while you stay here. |
+| Screen | Type it, for example `DP-1`. The name of the display, as in Settings > Display. |
+| Show it on every workspace | On or off. |
+| Open without taking the focus | On or off. |
+| Exact size | Type it, for example `1280 x 720`. In pixels. Counts instead of width and height. (Advanced) |
+| Exact place | Type it, for example `100, 60`. Pixels from the left and the top of the screen. Counts instead of the place. (Advanced) |
+| Window group | Choices: **As usual**, **Opens as a group**, **Opens as a group, every time**, **Opens as a group of its own**, **Locked group**, **Is not put in the focused group**, **Joins a locked group too**, **Never in a group**. (Advanced) |
+| Keep its own size in the tile | On or off. (Advanced) |
+| Width of its column | Slider from 5 to 100 %. In the Scrolling layout. (Advanced) |
+| Cannot be closed at first | Slider from 0 to 10000 ms. Against closing it by mistake right after it opens. (Advanced) |
+
+**How it looks** (open windows change at once)
+
+| Option | What it does |
+|---|---|
+| Opacity | Slider from 10 to 100 %. |
+| Opacity without focus | Slider from 10 to 100 %. |
+| Never see-through | On or off. |
+| Rounded corners | Slider from 0 to 100 px. |
+| Border width | Slider from 0 to 20 px. |
+| Border with focus | One colour or a gradient of up to ten, as on the Borders tab. |
+| Border without focus | One colour or a gradient of up to ten, as on the Borders tab. |
+| No blur behind it | On or off. |
+| No shadow | On or off. |
+| Never dimmed | On or off. |
+| No decoration at all | On or off. No border, shadow, glow or group bar. |
+| Dim everything around it | On or off. |
+| Animation | Choices: **As usual**, **None**, **Pop in**, **Pop in from small**, **Slide**, **Slide from the top**, **Slide from the bottom**, **Slide from the left**, **Slide from the right**, **Unfold**. |
+| Opacity in fullscreen | Slider from 10 to 100 %. (Advanced) |
+| Use exactly this opacity | On or off. Off: it is multiplied with the opacity for all windows. (Advanced) |
+| Corner shape | Slider from 1 to 10. 1 is a cut corner, 2 a circle, 4 a squircle as on a phone, 10 nearly square. (Advanced) |
+| No glow | On or off. Needs Hyprland 0.57. (Advanced) |
+| Its blur shows the wallpaper | On or off. And not the windows in between. (Advanced) |
+| No wobble | On or off. Needs Hyprland 0.57. (Advanced) |
+| Keep pixels sharp when scaled | On or off. For pixel art and old games. (Advanced) |
+
+**How it behaves**
+
+| Option | What it does |
+|---|---|
+| Keep the screen awake | Choices: **As usual**, **While it has the focus**, **While it is fullscreen**, **While it is open**. |
+| Smallest size | Type it, for example `400 x 300`. |
+| Largest size | Type it, for example `1600 x 900`. |
+| Keep its shape when resized | On or off. |
+| Remember its size | On or off. For a floating window, until you log out. |
+| When it asks for the focus | Choices: **As usual**, **It gets it**, **It does not**. |
+| Pointing at it does not focus it | On or off. |
+| The app cannot maximise itself | On or off. |
+| The app cannot go fullscreen itself | On or off. |
+| My shortcuts work in it | On or off. Even if the app wants every key, as remote desktops do. |
+| Mouse wheel speed in it | Slider from 0.1 to 10x. |
+| Touchpad scroll speed in it | Slider from 0.1 to 10x. |
+| Never gets the focus | On or off. (Advanced) |
+| Keeps the focus until it closes | On or off. (Advanced) |
+| The app cannot bring itself forward | On or off. (Advanced) |
+| Keep the pointer inside | On or off. (Advanced) |
+| The app cannot be dragged by its title bar | On or off. Needs Hyprland 0.57. (Advanced) |
+| Ignore the app's own size limit | On or off. (Advanced) |
+| Tell the app that it is fullscreen | Choices: **As usual**, **Always**, **No**. (Advanced) |
+| Always give it the keyboard | On or off. For X11 apps that say they do not want it. (Advanced) |
+| Give it the tag | Type it, for example `work`. Other rules can look for it. (Advanced) |
+
+**Games, video and privacy**
+
+| Option | What it does |
+|---|---|
+| Hide it when the screen is shared | On or off. Others see a black area, in recordings too. |
+| Treat it as | Choices: **What the app says**, **A photo**, **A video**, **A game**. |
+| Show frames at once | On or off. Less delay in games; the picture may tear. Needs "Allow tearing" and a fullscreen window. |
+| No variable refresh rate | On or off. |
+| Keep drawing in the background | On or off. For games that stop when you leave their workspace. |
+| No automatic HDR | On or off. Needs Hyprland 0.56. (Advanced) |
+| HDR tone mapping | Choices: **As usual**, **On**, **Off**, **Cut off**, **Limited**. Needs Hyprland 0.56. (Advanced) |
+| Ignore the see-through parts it draws | On or off. (Advanced) |
+
+| Ready-made rule | What it does |
+|---|---|
+| Picture-in-Picture | Floats in the bottom right corner of every workspace and never takes the focus. |
+| Open and save windows | Dialogs of every app float in the centre. |
+| Volume control | pavucontrol floats, a third of the screen wide. |
+| Calculator | Floats in the centre at its own size. |
+| Video players | Never see-through or dimmed, and the screen stays on. |
+| Steam games | Fullscreen, without delay, animation or blur, and the screen stays on. |
+| Password manager | KeePassXC, Bitwarden and 1Password stay hidden when the screen is shared. |
+| Remote desktops | Your own shortcuts keep working inside Remmina and virt-manager. |
+| X11 apps | A red border shows which windows are X11 apps. |
+
+#### Panels tab
+
+Bars, launchers, notifications and menus are not windows but "layers", with rules of their own. The tab works like the Window rules tab: **Open panels** lists what is open now (DynoShell itself is `quickshell`), **Another panel** takes a namespace as `hyprctl layers` shows it.
+
+| Option | What it does |
+|---|---|
+| Blur behind it | On or off. Only seen where the panel is see-through. |
+| No blur where it is clearer than | Slider from 0 to 100 %. Keeps shadows and round corners from showing a blurred box. 30 to 60 % suits most. |
+| Blur behind its menus | On or off. |
+| Its blur shows the wallpaper | On or off. And not the windows in between. |
+| Dim everything around it | On or off. |
+| Animation | Choices: **As usual**, **None**, **Fade**, **Slide**, **Slide from the top**, **Slide from the bottom**, **Slide from the left**, **Slide from the right**, **Pop in**. |
+| Hide it when the screen is shared | On or off. |
+| Place among other panels | Slider from -10 to 10. Higher is nearer to the edge of the screen. (Advanced) |
+| Over the lock screen | Choices: **Never**, **Shown**, **Shown, and takes clicks and keys**. Everyone in front of the locked screen sees it. (Advanced) |
+
+| Ready-made rule | What it does |
+|---|---|
+| DynoShell | Blur behind DynoShell's popups and bars where they are see-through. |
+| App launchers | Rofi, Wofi and Fuzzel: blur behind them and the rest dimmed. |
+| Other bars | Waybar: blur behind it and its menus. |
+| Notifications | Dunst, Mako and SwayNC stay hidden when the screen is shared. |
+| Screenshot tools | No animation, so the selection never ends up in the picture. |
 
 #### Window animations tab
 
-"As in my config" leaves Hyprland's own animation alone.
-
 | Option | What it does | Default |
 |---|---|---|
+| Quick choice | One click sets the style, the time and the curve for windows and workspaces: **Calm**, **Snappy**, **Fluent**, **Bouncy**, **Jelly**, **Unfold**, **Slow and soft**, **None**. | None chosen |
 | Windows open and close | Choices: **As in my config**, **Pop in**, **Slide**, **Unfold**, **Fade**, **No animation**. | As in my config |
 | Workspace switch | Choices: **As in my config**, **Slide sideways**, **Slide up and down**, **Fade**, **No animation**. | As in my config |
-| Window animation speed | Slider from 1 to 20. Higher is slower (Hyprland's speed, in tenths of a second). | 5 |
+| Window animation speed | Slider from 0.1 to 2 seconds. A spring takes its own time, so the slider is dimmed then. | 0.5 s |
+| Choose a curve | A picture of each curve: **Quick**, **Smooth**, **Fast start, soft end**, **Snappy**, **Very fast start**, **Soft start and end**, **Slow start**, **Even**, **Overshoot**, **Pull back first**, **Calm spring**, **Firm spring**, **Lively spring**, **Bouncy spring**, **Jelly**, then your own. A line that goes past the upper mark overshoots. | Quick |
+| Own curves | **New curve** opens an editor with two handles to drag (or the arrow keys, or four sliders), **New spring** one with **Stiffness**, **Damping** and **Weight**. A ball shows how it feels. **Start again from** copies a ready-made curve. Up to 20 curves. | None |
+| One by one | Every animation of Hyprland on its own, in 6 groups (table below): **As in my config**, **On** or **Off**, the time, the curve and, where there is one, the style. A small picture acts it out. What is set here counts more than the quick choice. | As in my config |
 | The Island's own animations are set in Appearance (link) | Opens **Settings > Appearance**, Motion tab. | – |
 | Use my config for animations (button) | Takes back every change on this tab and reloads Hyprland. | – |
+
+| Group | Animations |
+|---|---|
+| Windows | A window opens; A window closes; A window moves or changes size |
+| Workspaces and scratchpad | The next workspace comes in; The last workspace goes out; The scratchpad opens; The scratchpad closes |
+| Fades | An opening window fades in; A closing window fades out; Opacity follows the focus; The shadow follows the focus; The glow follows the focus; Dimming follows the focus; The border colour follows the focus; The screen turns off and on |
+| Panels and menus | A panel opens; A panel closes; An opening panel fades in; A closing panel fades out; A menu fades in; A menu fades out |
+| Everything else | The screen zooms; A display is connected; All others |
+| Turning colours | The border turns; The shadow turns (Hyprland 0.56); The glow turns (Hyprland 0.56) |
+
+**The border turns** (Borders tab), **The shadow turns** and **The glow turns** (Shadow & glow tab) let the colours of a gradient run around the window: **Never**, **Once, when it gets the focus** or **All the time**, with the seconds one turn takes. While they turn all the time, the screen is drawn all the time, which uses more power.
 
 #### How to
 
@@ -2343,18 +2495,32 @@ Simple rules for one app at a time. The app is named by its window class, as `hy
 
 **Always open an app as a floating window**
 
-1. Open the app. In a terminal, run `hyprctl clients` and find the line `class:` for that app.
-2. Open the **Window rules** tab.
-3. Type that class in **App (window class)**, for example `pavucontrol`.
-4. Under **What happens**, choose **Open floating**.
-5. Click **Add rule**.
+1. Open the app, then **Settings > Windows**, **Window rules** tab.
+2. Under **Open apps**, click **New rule** beside it. The new rule opens.
+3. Click **Where it opens** and set **Opens** to **Floating**. **Place**, **Width** and **Height** say where and how big.
+4. Close the app and open it again.
 
 **Open an app on a set workspace**
 
-1. On the **Window rules** tab, type the app's class.
-2. Under **What happens**, choose **Open on a workspace**.
-3. Drag **Workspace** to the number you want.
-4. Click **Add rule**.
+1. Make a rule for the app as above.
+2. In **Where it opens**, type the number (or a name, or `special` for the scratchpad) under **Workspace**.
+3. Turn on **Do not switch to that workspace** to stay where you are.
+
+**Hide a password manager when you share your screen**
+
+1. On the **Window rules** tab, scroll to **Ready-made rules** and click **Add** beside **Password manager**.
+2. For another app: make a rule for it and turn on **Hide it when the screen is shared** under **Games, video and privacy**.
+
+**Draw your own animation curve**
+
+1. On the **Window animations** tab, click **New curve**.
+2. Drag the two round handles. The ball below runs along the curve each time you let go.
+3. Click the picture of your curve under **Choose a curve** to use it for windows and workspaces, or pick it for a single animation under **One by one**.
+
+**Let the border colours run around the focused window**
+
+1. On the **Borders** tab, open **Border of the focused window** and choose a gradient.
+2. Under **Living border**, set **The border turns** to **All the time** and choose how long one turn takes.
 
 **Undo everything on a tab**
 
@@ -2371,8 +2537,11 @@ A line under each tab tells you how the last change went: "Saved." or "Applied."
 | "Window settings need DynoShell's Hyprland options service, which is not running in this window." | The page cannot talk to Hyprland. Restart DynoShell and open the page again. |
 | "Hyprland did not accept the change (…). The choice is saved. It needs Hyprland 0.55+ with a Lua config. Press the button again once Hyprland answers." | Your Hyprland is too old or does not use a Lua config. Update Hyprland, then change the option again. |
 | "Hyprland did not answer in time. …" | Hyprland was busy or not running. Wait a moment and change the option again. |
-| Under App (window class): "Letters, numbers, dots, dashes and underscores only." | Remove spaces and other signs from the app name. Copy it exactly from `hyprctl clients`. |
-| **Add rule** stays grey. | The app name is empty or not valid, or you already have 20 rules. Remove a rule first. |
+| Under Another app: "No quotes or backslashes." | Copy the window class exactly from `hyprctl clients`. |
+| A rule says "Finds nothing that is open now." | The app is not open, or the name differs (capital letters count). Pick it under **Open apps** instead. |
+| A rule for where an app opens does nothing. | It counts when a window opens. Close the app and open it again. |
+| **Add rule** stays grey. | The app name is empty or not valid, or you already have 60 rules. Remove a rule first. |
+| "Too many settings to keep. Remove a rule or a style first." | The settings file has a size limit, so nothing is lost by accident. Remove something and try again. |
 | The Dwindle options are greyed out. | They only work with the **Dwindle** layout. The Master options only work with **Master**. |
 
 ---

@@ -136,7 +136,7 @@ var SCHEMA = [
     { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },
     { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
-    { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 65536 },
+    { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 131072 },
     { k: "displaySettingsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "nightLightEnabled", t: "bool", d: false },
     { k: "nightLightMode", t: "string", d: "always", oneOf: ["always", "schedule"] },

@@ -857,6 +857,15 @@ PREFS_PROPS
         return null
     }
 
+    // R70: the row of a window or panel rule, and a row that folds out inside another.
+    function ruleRow(title) {
+        return stage.collect(win.pageItem, o => o.ruleEdited !== undefined && o.title === title)[0] || null
+    }
+
+    function expander(item, title) {
+        return stage.collect(item, o => o.isSettingsExpander === true && o.title === title)[0] || null
+    }
+
     // The visible problem or "Keep these settings?" banner, or null.
     function findBanner(item) {
         if (!item)
@@ -3184,40 +3193,125 @@ PREFS_PROPS
             const inside = tabs.every(t => { const p = t.mapToItem(bar, 0, 0); return p.x >= 0 && p.x + t.width <= bar.width + 0.5 && p.y + t.height <= bar.height })
             const rows = new Set(tabs.map(t => t.y)).size
             return { ok: tabs.length === win.pageTabs.length && inside && rows === bar.lines && rows === 2 && win.tabBarRoom === bar.height + 16, detail: tabs.length + "/" + rows + "/" + win.tabBarRoom } } },
-        { name: "R53: Windows: a rule is added from the typed app and the chosen action", wait: 400, run: () => {
+        // R70: rules with many effects, made from the open apps.
+        { name: "R70: Window rules: the open apps are listed, once each", wait: 400, run: () => {
+            FakeSystem.hyprClients = [{ class: "org.pulseaudio.pavucontrol", title: "Volume Control", initialTitle: "Volume Control", workspace: { name: "2" } }, { class: "foot", title: "a" }, { class: "foot", title: "b" }]
+            FakeSystem.hyprLayers = { "DP-1": { levels: { "2": [{ namespace: "waybar" }, { namespace: "dynoshell-wallpaper" }] } } }
             win.openPage("windows"); win.showTab("rules")
-            const field = win.findItem(win.pageItem, "App (window class)")
-            field.clear()
-            stage.typeInto ? stage.typeInto(field, "pavucontrol") : null
-            const input = stage.collect(field, o => o.cursorPosition !== undefined && o.text !== undefined)[0]
-            input.text = "pavucontrol"
-            win.findItem(win.pageItem, "What happens").valueEdited("workspace")
-            win.findItem(win.pageItem, "Workspace").valueEdited(4)
-            const added = stage.collect(win.pageItem, o => o.label === "Add rule")[0]
-            added.clicked()
             return { ok: true, detail: "" } } },
-        { name: "R53: ... the rule is stored, listed in words and sent", run: () => {
-            const rules = JSON.parse(inputOptions.optionsText).windowRules || []
-            const row = stage.rowTitled("pavucontrol")
-            const ok = rules.length === 1 && rules[0].app === "pavucontrol" && rules[0].action === "workspace" && rules[0].value === 4
-                && row !== null && row.subtitle === "Opens on workspace 4"
-                && FakeSystem.hyprEvals.some(l => l.indexOf("hl.window_rule") >= 0 && l.indexOf("pavucontrol") > 0)
-            return { ok: ok, detail: inputOptions.optionsText } } },
-        { name: "R53: Windows: an app name with spaces cannot be added", run: () => {
-            const field = win.findItem(win.pageItem, "App (window class)")
+        { name: "R70: ... a click on \"New rule\" makes one and opens it", wait: 400, run: () => {
+            const app = stage.rowTitled("org.pulseaudio.pavucontrol")
+            const twice = stage.rowTitled("foot")
+            const ok = app !== null && app.subtitle === "1 window: Volume Control" && twice !== null && twice.subtitle === "2 windows: a, b" && app.actions[0].label === "New rule"
+            app.actionTriggered("add")
+            return { ok: ok, detail: app ? app.subtitle : "not listed" } } },
+        { name: "R70: ... its groups and rows are there, and say what the rule finds", wait: 400, run: () => {
+            const rule = stage.ruleRow("org.pulseaudio.pavucontrol")
+            const groups = stage.collect(rule, o => o.isSettingsExpander === true && o !== rule).map(o => o.title)
+            stage.expander(rule, "Where it opens").expanded = true
+            return { ok: rule !== null && rule.expanded && groups.join() === "Which windows,Where it opens,How it looks,How it behaves,Games, video and privacy" && rule.description === "Nothing happens yet"
+                    && stage.expander(rule, "Which windows").description === "1 chosen. Finds 1 open window now.", detail: groups.join() + " / " + rule.description } } },
+        { name: "R70: ... a width makes the window float too, and a workspace is typed", wait: 500, run: () => {
+            const rule = stage.ruleRow("org.pulseaudio.pavucontrol")
+            const row = key => stage.collect(rule, o => o.option !== undefined && o.edited !== undefined && o.option.key === key)[0]
+            const margin = row("margin").usable
+            row("width").control.valueEdited(35)
+            row("workspace").control.valueEdited("4")
+            row("workspace").control.valueEdited("bad/name")
+            const said = row("workspace").control.problem
+            const r = JSON.parse(inputOptions.optionsText).windowRules
+            return { ok: r.length === 1 && r[0].match.app === "org.pulseaudio.pavucontrol" && JSON.stringify(r[0].set) === '{"mode":"float","width":35,"workspace":"4"}' && said !== "" && margin === false
+                    && row("mode").now === "float" && row("mode").changed && !row("height").changed && rule.expanded, detail: JSON.stringify(r) + said } } },
+        { name: "R70: ... it is sent, and an arrow takes one effect out again", wait: 500, run: () => {
+            const rule = stage.ruleRow("org.pulseaudio.pavucontrol")
+            const sent = FakeSystem.hyprEvals.some(l => l.indexOf('hl.window_rule({ name = "dynoshell-rule-1", match = { class = "^(org\\\\.pulseaudio\\\\.pavucontrol)$" }, float = true, size = { "monitor_w*0.35", "window_h" }, workspace = "4" })') >= 0)
+            stage.collect(rule, o => o.option !== undefined && o.undone !== undefined && o.option.key === "workspace")[0].undone()
+            const r = JSON.parse(inputOptions.optionsText).windowRules
+            return { ok: sent && r[0].set.workspace === undefined && rule.description === "Floating, width 35 %", detail: FakeSystem.hyprEvals.filter(l => l.indexOf("window_rule") >= 0).slice(-1) + rule.description } } },
+        { name: "R70: ... the switch turns it off without losing it, and a copy stands below it", wait: 500, run: () => {
+            const rule = stage.ruleRow("org.pulseaudio.pavucontrol")
+            stage.collect(rule, o => o.words !== undefined && o.valueEdited !== undefined)[0].valueEdited(false)
+            const off = JSON.parse(inputOptions.optionsText).windowRules[0]
+            rule.copyRequested()
+            const r = JSON.parse(inputOptions.optionsText).windowRules
+            return { ok: off.off === true && off.set.width === 35 && r.length === 2 && r[1].name.indexOf("(copy)") > 0, detail: JSON.stringify(r) } } },
+        { name: "R70: ... a typed app gets a rule, an app with quotes does not", wait: 500, run: () => {
+            const field = stage.rowOf("Another app")
             const input = stage.collect(field, o => o.cursorPosition !== undefined && o.text !== undefined)[0]
-            input.text = "bad name"
-            const added = stage.collect(win.pageItem, o => o.label === "Add rule")[0]
-            const ok = added.enabled === false && field.problem !== ""
-            input.text = ""
-            return { ok: ok, detail: field.problem } } },
-        { name: "R53: Windows: removing the rule clears the list", wait: 400, run: () => {
-            stage.rowTitled("pavucontrol").actionTriggered("remove")
-            return { ok: true, detail: "" } } },
-        { name: "R53: ... no rules left", run: () => {
+            const add = stage.collect(win.pageItem, o => o.label === "Add rule")[0]
+            input.text = 'bad"name'
+            const refused = add.enabled === false && field.problem !== ""
+            input.text = "steam_app_*"
+            const allowed = add.enabled
+            add.clicked()
+            const r = JSON.parse(inputOptions.optionsText).windowRules
+            return { ok: refused && allowed && r.length === 3 && r[2].match.app === "steam_app_*" && field.typedText === "", detail: JSON.stringify(r) } } },
+        { name: "R70: ... a ready-made rule is added once", wait: 500, run: () => {
+            stage.rowTitled("Picture-in-Picture").actionTriggered("add")
+            const r = JSON.parse(inputOptions.optionsText).windowRules
+            const row = stage.collect(win.pageItem, o => o.there !== undefined && o.title === "Picture-in-Picture")[0]
+            return { ok: r.length === 4 && r[3].set.pin === true && row.there && row.actions.length === 0, detail: JSON.stringify(r[3]) } } },
+        { name: "R70: ... removing all rules leaves none in the file", wait: 500, run: () => {
+            stage.collect(win.pageItem, o => o.label === "Remove all rules")[0].clicked()
+            return { ok: JSON.parse(inputOptions.optionsText).windowRules === undefined, detail: inputOptions.optionsText } } },
+        { name: "R70: Panels: a rule for an open panel blurs behind it; the wallpaper is not offered", wait: 500, run: () => {
+            win.showTab("panels")
+            const wallpaper = stage.rowTitled("dynoshell-wallpaper")
+            stage.rowTitled("waybar").actionTriggered("add")
+            const rule = stage.ruleRow("waybar")
+            const blur = stage.collect(rule, o => o.option !== undefined && o.edited !== undefined && o.option.key === "blur")[0]
+            blur.control.valueEdited(true)
+            const r = JSON.parse(inputOptions.optionsText).layerRules
+            return { ok: wallpaper === null && JSON.stringify(r) === '[{"match":{"layer":"waybar"},"set":{"blur":true}}]', detail: JSON.stringify(r) } } },
+        { name: "R70: Window animations: one click on a feel sets style, time and curve", wait: 500, run: () => {
+            inputOptions.setBlock("layerRules", [])
+            win.showTab("animations")
+            stage.collect(win.pageItem, o => o.label === "Bouncy" && o.selected !== undefined)[0].clicked()
+            const v = JSON.parse(inputOptions.optionsText)
+            const pill = stage.collect(win.pageItem, o => o.label === "Bouncy" && o.selected !== undefined)[0]
+            const speed = win.findItem(win.pageItem, "Window animation speed")
+            return { ok: v.windowAnimation === "popin" && v.animationCurve === "spring-bouncy" && pill.selected && !speed.enabled, detail: inputOptions.optionsText } } },
+        { name: "R70: ... a new curve opens with two handles, and dragging one is kept", wait: 700, run: () => {
+            stage.collect(win.pageItem, o => o.label === "New curve")[0].clicked()
+            const row = stage.collect(win.pageItem, o => o.isSettingsExpander === true && o.title === "Curve 1")[0]
+            const handles = stage.collect(row, o => o.moveTo !== undefined)
+            const before = JSON.stringify(inputOptions.values.curves[0].points)
+            handles[0].moveTo(handles[0].width / 2, 0)
+            const after = inputOptions.values.curves[0].points
+            const still = stage.collect(row, o => o.moveTo !== undefined)[0] === handles[0]
+            return { ok: row.expanded && handles.length === 2 && before !== JSON.stringify(after) && Math.abs(after[0] - 0.5) < 0.02 && after[1] > 1 && still, detail: before + JSON.stringify(after) } } },
+        { name: "R70: ... one animation of its own takes the new curve and says so", wait: 700, run: () => {
+            stage.collect(win.pageItem, o => o.isSettingsExpander === true && o.title === "Windows")[0].expanded = true
+            const row = stage.collect(win.pageItem, o => o.leaf !== undefined && o.entry !== undefined && o.title === "A window closes")[0]
+            row.expanded = true
+            const part = name => stage.collect(row, o => o.title === name && o.valueEdited !== undefined)[0]
+            const asConfig = part("This animation").value
+            part("Curve").valueEdited("own-1")
+            part("Style").valueEdited("slide left")
+            part("Time").valueEdited(0.35)
+            const v = inputOptions.values.animations
+            return { ok: asConfig === "config" && JSON.stringify(v) === '{"windowsOut":{"on":true,"speed":3.5,"curve":"own-1","style":"slide left"}}' && row.description === "0.3 s, Curve 1, Slide from the left",
+                detail: JSON.stringify(v) + row.description } } },
+        { name: "R70: ... Hyprland got the curve and the animation", run: () => {
+            const lua = FakeSystem.hyprEvals.slice(-1)[0] || ""
+            const all = FakeSystem.hyprEvals.join("\n")
+            return { ok: all.indexOf('hl.curve("dynoshell-own-1", { type = "bezier"') >= 0 && all.indexOf('leaf = "windowsOut", enabled = true, speed = 3.5, bezier = "dynoshell-own-1", style = "slide left"') >= 0, detail: lua } } },
+        { name: "R70: Borders: the living border turns evenly, in seconds", wait: 500, run: () => {
+            win.showTab("borders")
+            const row = win.findItem(win.pageItem, "The border turns")
+            row.valueEdited("loop")
+            win.findItem(win.pageItem, "One turn of the border takes").valueEdited(6)
+            const e = inputOptions.values.animations.borderangle
+            const kept = JSON.stringify(e)
+            row.valueEdited("config")
+            return { ok: kept === '{"on":true,"speed":60,"curve":"linear","style":"loop"}' && inputOptions.values.animations.borderangle === undefined && row.value === "config", detail: kept } } },
+        { name: "R70: ... \"Use my config for animations\" takes all of it away", wait: 500, run: () => {
+            win.showTab("animations")
+            stage.collect(win.pageItem, o => o.words === "Use my config for animations")[0].reset()
+            const v = inputOptions.values
             win.showTab("layout")
             win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
-            return { ok: JSON.parse(inputOptions.optionsText).windowRules === undefined, detail: inputOptions.optionsText } } },
+            return { ok: v.animations === undefined && v.curves === undefined && v.windowAnimation === undefined && v.animationCurve === undefined, detail: inputOptions.optionsText } } },
 
         // ---- R53 Accessibility ---------------------------------------------
         { name: "R53: Larger text makes this window's text bigger and Bold text heavier", run: () => {

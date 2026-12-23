@@ -18,9 +18,11 @@ const pageFile = (p) => path.join(root, 'components/settings/pages', p.component
 // window can scroll to is the page file plus everything it embeds.
 const embedded = (p) => (p.embeds || []);
 const embedFile = (name) => path.join(root, 'components/settings/pages', name + '.qml');
-// R70: the Windows page builds its rows from a list of options (`table`), which names them.
+// R70: the Windows page builds its rows from lists (`tables`), which name them, and keeps
+// some of its tabs in components of their own (`parts`).
 const tableFile = (name) => path.join(root, 'components/data', name + '.js');
-const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile), ...(p.table ? [tableFile(p.table)] : [])]
+const partFile = (name) => path.join(root, 'components/settings', name + '.qml');
+const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile), ...(p.tables || []).map(tableFile), ...(p.parts || []).map(partFile)]
     .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 
 // ---- structure ------------------------------------------------------------

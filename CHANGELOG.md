@@ -17,6 +17,18 @@
   version it needs. Options few people need are folded away under **Advanced**.
 - **Borders in any colour or gradient** (R70): 15 ready-made gradients or up to ten colours of your own with an angle,
   each with its opacity, for focused and other windows. Theme colours follow the accent.
+- **Window rules made by picking an open app** (R70). The tab lists the apps that are open; a click makes a rule, and
+  one rule can now do any of 65 things at once instead of one: floating, tiled or fullscreen, place and size, workspace,
+  screen, opacity, corners, border, animation, keep the screen awake, hide it when the screen is shared, tearing for
+  games and more. A rule can also look for a title, dialogs, X11 apps, video or games, says how many open windows it
+  finds, and can be switched off, copied and moved. Nine ready-made rules (Picture-in-Picture, dialogs, Steam games,
+  password managers, ...) are one click. Old rules are kept.
+- **Panel rules** (new tab): blur behind bars, launchers, menus and DynoShell itself, dimming, animation, order, and
+  hiding a panel when the screen is shared.
+- **Every animation of Hyprland on its own** (R70): 27 animations with on/off, time, curve and style, each acted out in
+  a small picture. Eight quick choices (Calm, Snappy, Bouncy, Jelly, ...) set the most important ones at once.
+- **Animation curves**: 15 ready-made ones, springs among them, and an editor for your own with handles to drag.
+- **Living borders, shadows and glow**: their colours can run around the window, once or all the time.
 - **An arrow beside every changed row** gives that one option back to your own Hyprland config.
 - The pictures on the Windows page draw what the settings really do: gradient borders, corner shapes, shadows, glow,
   blur, dimming, every layout and the tab bar of a group.

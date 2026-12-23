@@ -1,12 +1,12 @@
 import QtQuick
 import ".."
-import "../../data/InputSettings.js" as InputSettings
+import "../../data/WindowAnimations.js" as WindowAnimations
 import "../../data/WindowOptions.js" as WindowOptions
 
 // Settings > Windows (R53, R70): how Hyprland draws, places and handles
 // windows. The rows of most tabs come from WindowOptions.js, the one list of
-// the options (WindowOptionSections draws them); window rules and animations
-// have their own tabs.
+// the options (WindowOptionSections draws them); rules for windows and panels
+// (WindowRuleList) and animations have their own tabs.
 //
 // Every control shows the value Hyprland has now. Only a value the person
 // changes here is sent and kept; "Use my config" takes a tab's values away
@@ -21,20 +21,29 @@ Column {
     width: parent ? parent.width : 400
     spacing: 14
 
-    readonly property var tabs: [{ id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "rules", label: "Window rules" }, { id: "animations", label: "Window animations" }]
+    readonly property var tabs: [{ id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }]
     property string currentTab: "look"
 
     readonly property bool hasOptions: root.inputOptionsManager !== null
     readonly property var effective: root.hasOptions ? root.inputOptionsManager.effective : ({})
     readonly property var values: root.hasOptions ? root.inputOptionsManager.values : ({})
-    readonly property var rules: Array.isArray(root.values.windowRules) ? root.values.windowRules : []
+    readonly property var ownCurves: root.values.curves || []
 
-    readonly property var animationOptions: ["windowAnimation", "workspaceAnimation", "animationSpeed"]
+    readonly property var animationKeys: ["windowAnimation", "workspaceAnimation", "animationSpeed", "animationCurve", "animations", "curves"]
 
-    // The rule being written in the Window rules tab (the app is typed in appField).
-    property string draftAction: "float"
-    property int draftWorkspace: 2
-    property real draftOpacity: 0.9
+    readonly property var chosenCurve: WindowAnimations.curveOf(root.shell("animationCurve", "dynoshell"), root.ownCurves)
+
+    // The curve that is folded out in the Window animations tab.
+    property int openCurve: -1
+
+    // The lists of open apps and panels, and the animations Hyprland has now,
+    // are only read while a tab shows them.
+    Binding {
+        target: root.inputOptionsManager
+        when: root.inputOptionsManager !== null
+        property: "watchOpen"
+        value: root.visible && ["borders", "shadow", "rules", "panels", "animations"].indexOf(root.currentTab) >= 0
+    }
 
     function shell(key, fallback) {
         const v = root.values[key]
@@ -45,19 +54,13 @@ Column {
         root.inputOptionsManager.setOption(key, value)
     }
 
-    function addRule() {
-        const rule = { app: appField.typedText.trim(), action: root.draftAction }
-        if (rule.action === "workspace") rule.value = root.draftWorkspace
-        if (rule.action === "opacity") rule.value = root.draftOpacity
-        if (InputSettings.cleanRule(rule) === null)
-            return false
-        root.inputOptionsManager.setWindowRules(root.rules.concat([rule]))
-        appField.clear()
-        return true
+    function setCurves(next) {
+        root.inputOptionsManager.setBlock("curves", next)
     }
 
-    function removeRule(index) {
-        root.inputOptionsManager.setWindowRules(root.rules.filter((r, i) => i !== index))
+    function addCurve(type) {
+        root.openCurve = root.ownCurves.length
+        root.setCurves(root.ownCurves.concat([WindowAnimations.newCurve(root.ownCurves, type, WindowAnimations.curveOf(root.shell("animationCurve", "dynoshell"), root.ownCurves))]))
     }
 
     // The words under the status of the last change.
@@ -88,10 +91,25 @@ Column {
         context: root.hasOptions ? root.inputOptionsManager.colourContext : ({})
         animation: root.shell("windowAnimation", "hyprland")
         speed: root.shell("animationSpeed", 5)
+        curve: WindowAnimations.curveOf(root.shell("animationCurve", "dynoshell"), root.ownCurves) || WindowAnimations.curveOf("dynoshell", [])
     }
 
     // The rows of a tab from WindowOptions.js.
     component Sections: WindowOptionSections {
+        visible: root.hasOptions
+        settings: root.settings
+        manager: root.inputOptionsManager
+    }
+
+    // The rules for windows or panels.
+    component Rules: WindowRuleList {
+        visible: root.hasOptions
+        settings: root.settings
+        manager: root.inputOptionsManager
+    }
+
+    // The colours of the border, shadow or glow that turn.
+    component Turning: LivingColours {
         visible: root.hasOptions
         settings: root.settings
         manager: root.inputOptionsManager
@@ -105,11 +123,23 @@ Column {
         // Not `label`: the search looks for things by that name.
         required property string words
         required property var keys
+        // Animations (WindowAnimations.js) that stand on the tab too.
+        property var leaves: []
 
         // Buttons and words between the cards, not a row in one.
         readonly property bool boxedByItself: true
 
-        readonly property int changed: root.hasOptions ? tabEnd.keys.filter(k => Object.prototype.hasOwnProperty.call(root.values, k)).length : 0
+        readonly property var changedLeaves: tabEnd.leaves.filter(leaf => root.values.animations !== undefined && root.values.animations[leaf] !== undefined)
+        readonly property int changed: root.hasOptions ? tabEnd.keys.filter(k => Object.prototype.hasOwnProperty.call(root.values, k)).length + tabEnd.changedLeaves.length : 0
+
+        function reset() {
+            if (tabEnd.changedLeaves.length > 0) {
+                const all = Object.assign({}, root.values.animations)
+                tabEnd.changedLeaves.forEach(leaf => delete all[leaf])
+                root.inputOptionsManager.setBlock("animations", all)
+            }
+            root.inputOptionsManager.resetOptions(tabEnd.keys)
+        }
 
         width: parent ? parent.width : 400
         spacing: 14
@@ -123,7 +153,7 @@ Column {
             icon: "reset"
             danger: true
             enabled: tabEnd.changed > 0
-            onClicked: root.inputOptionsManager.resetOptions(tabEnd.keys)
+            onClicked: tabEnd.reset()
         }
     }
 
@@ -166,9 +196,23 @@ Column {
 
         Sections { tab: "borders" }
 
+        SettingsSection {
+            visible: root.hasOptions
+            settings: root.settings
+            heading: "Living border"
+            icon: "repeat"
+            description: "The colours of the border run around the window."
+        }
+
+        Turning {
+            leafId: "borderangle"
+            gradient: root.effective.borderActive || null
+        }
+
         TabEnd {
             words: "Use my config for borders"
             keys: WindowOptions.keysOf("borders")
+            leaves: ["borderangle"]
         }
     }
 
@@ -183,6 +227,24 @@ Column {
 
         Sections { tab: "shadow" }
 
+        SettingsSection {
+            visible: root.hasOptions
+            settings: root.settings
+            heading: "Living shadow and glow"
+            icon: "repeat"
+            description: "Their colours run around the window."
+        }
+
+        Turning {
+            leafId: "shadowangle"
+            gradient: root.effective.shadowColours || null
+        }
+
+        Turning {
+            leafId: "glowangle"
+            gradient: root.effective.glowColours || null
+        }
+
         SettingsMovedLink {
             settings: root.settings
             name: "DynoShell's own shadow"
@@ -195,6 +257,7 @@ Column {
         TabEnd {
             words: "Use my config for shadow and glow"
             keys: WindowOptions.keysOf("shadow")
+            leaves: ["shadowangle", "glowangle"]
         }
     }
 
@@ -304,133 +367,29 @@ Column {
     SettingsTabPane {
         tab: "rules"
 
-        Stage { floating: root.rules.some(r => r.action === "float" || r.action === "center") }
+        SettingsTabIntro {
+            settings: root.settings
+            text: "A rule says what happens to the windows of one app: where they open, how they look, how they behave. Where it opens counts for windows opened later; most of the rest changes open windows at once."
+        }
+
+        Rules { kind: "window" }
+
+        StatusLine {}
+    }
+
+    // =================================
+    // PANELS
+    // =================================
+
+    SettingsTabPane {
+        tab: "panels"
 
         SettingsTabIntro {
             settings: root.settings
-            text: "Simple rules for one app at a time. The app is its window class, as \"hyprctl clients\" shows it (for example firefox or org.gnome.Nautilus). A rule counts for windows opened after it."
+            text: "Bars, launchers, notifications and menus are not windows. Hyprland calls them layers, and they have rules of their own."
         }
 
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
-            heading: root.rules.length === 0 ? "No rules yet" : "Your rules"
-            icon: "windows"
-        }
-
-        Column {
-            visible: root.hasOptions && root.rules.length > 0
-            width: parent.width
-
-            Repeater {
-                model: root.rules
-
-                SettingsListRow {
-                    id: ruleRow
-
-                    required property var modelData
-                    required property int index
-
-                    settings: root.settings
-                    title: modelData.app
-                    subtitle: InputSettings.ruleLabel(modelData)
-                    actions: [{ id: "remove", label: "Remove", danger: true }]
-
-                    onActionTriggered: actionId => root.removeRule(ruleRow.index)
-                }
-            }
-        }
-
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
-            heading: "Add a rule"
-            icon: "layers"
-        }
-
-        Column {
-            visible: root.hasOptions
-            width: parent.width
-
-            SettingsTextField {
-                id: appField
-
-                settings: root.settings
-                title: "App (window class)"
-                icon: "windows"
-                placeholder: "firefox"
-                maximumLength: 64
-                draft: true
-                value: ""
-                problem: appField.typedText.trim() !== "" && !InputSettings.validAppClass(appField.typedText.trim()) ? "Letters, numbers, dots, dashes and underscores only." : ""
-                onAccepted: root.addRule()
-            }
-
-            SettingsDropdown {
-                settings: root.settings
-                title: "What happens"
-                icon: "windows"
-                options: [
-                    { value: "float", label: "Open floating" },
-                    { value: "center", label: "Open floating in the centre" },
-                    { value: "workspace", label: "Open on a workspace" },
-                    { value: "opacity", label: "See-through" },
-                    { value: "pin", label: "Float on every workspace" },
-                    { value: "no-blur", label: "No blur behind it" }
-                ]
-                value: root.draftAction
-                onValueEdited: next => root.draftAction = next
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                enabled: root.draftAction === "workspace"
-                title: "Workspace"
-                icon: "windows"
-                value: root.draftWorkspace
-                minimum: 1
-                maximum: 10
-                stepSize: 1
-                unit: ""
-                onValueEdited: next => root.draftWorkspace = Math.round(next)
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                enabled: root.draftAction === "opacity"
-                title: "Opacity"
-                icon: "eye"
-                value: Math.round(root.draftOpacity * 100)
-                minimum: 30
-                maximum: 100
-                stepSize: 5
-                unit: " %"
-                onValueEdited: next => root.draftOpacity = Math.round(next) / 100
-            }
-        }
-
-        Row {
-            visible: root.hasOptions
-            spacing: 8
-
-            SettingsButton {
-                settings: root.settings
-                label: "Add rule"
-                icon: "layers"
-                prominent: true
-                enabled: InputSettings.validAppClass(appField.typedText.trim()) && root.rules.length < InputSettings.MAX_RULES
-                onClicked: root.addRule()
-            }
-
-            SettingsButton {
-                settings: root.settings
-                visible: root.rules.length > 0
-                label: "Remove all rules"
-                icon: "reset"
-                danger: true
-                onClicked: root.inputOptionsManager.setWindowRules([])
-            }
-        }
+        Rules { kind: "layer" }
 
         StatusLine {}
     }
@@ -442,14 +401,36 @@ Column {
     SettingsTabPane {
         tab: "animations"
 
-        Stage {}
+        Stage { id: animationStage }
 
         SettingsSection {
             visible: root.hasOptions
             settings: root.settings
-            heading: "Animations"
-            icon: "animation"
-            description: "\"As in my config\" leaves Hyprland's own animation alone."
+            heading: "Quick choice"
+            icon: "bolt"
+            description: "One click sets the style, the time and the curve for windows and workspaces."
+        }
+
+        Flow {
+            visible: root.hasOptions
+            width: parent.width
+            spacing: 8
+
+            Repeater {
+                model: WindowAnimations.FEELS
+
+                SettingsPill {
+                    required property var modelData
+
+                    settings: root.settings
+                    label: modelData.label
+                    selected: WindowAnimations.feelOf(root.values) === modelData.id
+                    onClicked: {
+                        root.inputOptionsManager.setOptions(modelData.values)
+                        animationStage.play()
+                    }
+                }
+            }
         }
 
         Column {
@@ -474,13 +455,14 @@ Column {
                         root.inputOptionsManager.resetOption("windowAnimation")
                     else
                         root.set("windowAnimation", next)
+                    animationStage.play()
                 }
             }
 
             SettingsDropdown {
                 settings: root.settings
                 title: "Workspace switch"
-                icon: "windows"
+                icon: "layers"
                 options: [
                     { value: "hyprland", label: "As in my config" },
                     { value: "slide", label: "Slide sideways" },
@@ -501,13 +483,175 @@ Column {
                 settings: root.settings
                 title: "Window animation speed"
                 icon: "timer"
-                description: "Higher is slower (Hyprland's speed, in tenths of a second)."
-                value: root.shell("animationSpeed", 5)
-                minimum: 1
-                maximum: 20
-                stepSize: 1
-                unit: ""
-                onValueEdited: next => root.set("animationSpeed", Math.round(next))
+                description: root.chosenCurve !== null && root.chosenCurve.type === "spring" ? "A spring takes its own time." : "How long it takes. Higher is slower."
+                enabled: root.chosenCurve === null || root.chosenCurve.type !== "spring"
+                value: root.shell("animationSpeed", 5) / 10
+                minimum: 0.1
+                maximum: 2
+                stepSize: 0.1
+                decimals: 1
+                unit: " s"
+                onValueEdited: next => {
+                    root.set("animationSpeed", Math.round(next * 10))
+                    animationStage.play()
+                }
+            }
+        }
+
+        SettingsSection {
+            visible: root.hasOptions
+            settings: root.settings
+            heading: "Choose a curve"
+            icon: "wind"
+            description: "How the movement starts and ends, for the two choices above. A curve past the upper line overshoots."
+        }
+
+        CurveTiles {
+            visible: root.hasOptions
+            settings: root.settings
+            own: root.ownCurves
+            value: root.shell("animationCurve", "dynoshell")
+            onPicked: id => {
+                root.set("animationCurve", id)
+                animationStage.play()
+            }
+        }
+
+        SettingsSection {
+            visible: root.hasOptions
+            settings: root.settings
+            heading: "Own curves"
+            icon: "compose"
+            description: root.ownCurves.length === 0 ? "Draw one, or build a spring. It then stands with the others above and in every list of curves." : ""
+        }
+
+        Column {
+            visible: root.hasOptions && root.ownCurves.length > 0
+            width: parent.width
+
+            Repeater {
+                // By number, so that a curve being dragged is not built anew.
+                model: root.ownCurves.length
+
+                SettingsExpander {
+                    id: curveRow
+
+                    required property int index
+                    readonly property var curve: root.ownCurves[index] || WindowAnimations.newCurve([], "bezier")
+
+                    settings: root.settings
+                    title: curveRow.curve.name
+                    icon: "wind"
+                    description: curveRow.curve.type === "spring"
+                        ? "Spring, takes " + (WindowAnimations.milliseconds(curveRow.curve, 0) / 1000).toFixed(1) + " s"
+                        : "Curve " + curveRow.curve.points.join(", ")
+                    expanded: root.openCurve === index
+                    onExpandedChanged: {
+                        if (expanded)
+                            root.openCurve = index
+                        else if (root.openCurve === index)
+                            root.openCurve = -1
+                    }
+
+                    headerExtra: CurveGraph {
+                        width: 54
+                        height: 30
+                        curve: curveRow.curve
+                        ink: root.settings.popupColors.common.accent
+                    }
+
+                    Loader {
+                        id: curveBody
+
+                        width: parent.width
+                        active: curveRow.expanded || curveBody.item !== null
+                        sourceComponent: CurveEditor {
+                            width: curveBody.width
+                            settings: root.settings
+                            curve: curveRow.curve
+                            trySpeed: Math.max(4, root.shell("animationSpeed", 5))
+                            onEdited: next => root.setCurves(root.ownCurves.map((c, i) => i === curveRow.index ? next : c))
+                            onRemoveRequested: {
+                                root.openCurve = -1
+                                root.setCurves(root.ownCurves.filter((c, i) => i !== curveRow.index))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row {
+            visible: root.hasOptions
+            spacing: 8
+
+            SettingsButton {
+                settings: root.settings
+                label: "New curve"
+                icon: "compose"
+                enabled: root.ownCurves.length < WindowAnimations.MAX_CURVES
+                onClicked: root.addCurve("bezier")
+            }
+
+            SettingsButton {
+                settings: root.settings
+                label: "New spring"
+                icon: "repeat"
+                enabled: root.ownCurves.length < WindowAnimations.MAX_CURVES
+                onClicked: root.addCurve("spring")
+            }
+        }
+
+        SettingsSection {
+            visible: root.hasOptions
+            settings: root.settings
+            heading: "One by one"
+            icon: "animation"
+            description: "Each animation of Hyprland on its own. What is set here counts more than the quick choice."
+        }
+
+        Column {
+            visible: root.hasOptions
+            width: parent.width
+
+            Repeater {
+                model: root.hasOptions ? WindowAnimations.GROUPS : []
+
+                SettingsExpander {
+                    id: groupRow
+
+                    required property var modelData
+                    readonly property var leaves: WindowAnimations.leavesOf(modelData.id)
+                    readonly property int chosen: leaves.filter(l => root.values.animations !== undefined && root.values.animations[l.id] !== undefined).length
+
+                    settings: root.settings
+                    title: modelData.heading
+                    icon: modelData.icon
+                    description: leaves.length + " animations" + (chosen > 0 ? ", " + chosen + " set here" : "")
+
+                    Loader {
+                        id: groupBody
+
+                        width: parent.width
+                        active: groupRow.expanded || groupBody.item !== null
+                        sourceComponent: NestedRows {
+                            width: groupBody.width
+                            settings: root.settings
+
+                            Repeater {
+                                model: groupRow.leaves
+
+                                AnimationRow {
+                                    required property var modelData
+
+                                    settings: root.settings
+                                    manager: root.inputOptionsManager
+                                    leaf: modelData
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -521,7 +665,7 @@ Column {
 
         TabEnd {
             words: "Use my config for animations"
-            keys: root.animationOptions
+            keys: root.animationKeys
         }
     }
 }

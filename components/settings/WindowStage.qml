@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import "../layout"
+import "../data/WindowAnimations.js" as WindowAnimations
 import "../data/WindowPicture.js" as WindowPicture
 import "../theme/ThemeTints.js" as ThemeTints
 
@@ -28,7 +29,9 @@ Rectangle {
     // A floating window in the middle.
     property bool floating: false
 
+    // A quick choice of WindowAnimations.js, its curve and Hyprland's speed.
     property string animation: "hyprland"
+    property var curve: WindowAnimations.curveOf("dynoshell", [])
     property int speed: 5
 
     readonly property bool boxedByItself: true
@@ -72,11 +75,13 @@ Rectangle {
         radius: root.radius
     }
 
-    property real arrive: 1
+    // How far the newest window has come: past 1 while its curve overshoots.
+    property real passed: 1
+    readonly property real arrive: WindowAnimations.valueAt(root.curve, root.passed)
 
     function play() {
         arriveScene.stop()
-        root.arrive = 1
+        root.passed = 1
         if (!root.motionOn || !root.visible || root.animation === "off")
             return
         arriveScene.start()
@@ -84,12 +89,11 @@ Rectangle {
 
     SequentialAnimation {
         id: arriveScene
-        PropertyAction { target: root; property: "arrive"; value: 0 }
+        PropertyAction { target: root; property: "passed"; value: 0 }
         PauseAnimation { duration: 120 }
         NumberAnimation {
-            target: root; property: "arrive"; to: 1
-            duration: Math.round(2400 / Math.max(1, root.speed))
-            easing.type: Easing.OutCubic
+            target: root; property: "passed"; to: 1
+            duration: WindowAnimations.milliseconds(root.curve, root.speed)
         }
     }
 
