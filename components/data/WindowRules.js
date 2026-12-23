@@ -296,6 +296,11 @@ function withPart(kind, rule, part, key, value) {
     else
         next[part][key] = value
 
+    // Hyprland reads one colour as the one for every state, so the colour without
+    // focus needs the one with focus beside it.
+    if (part === "set" && key === "borderInactive" && value !== undefined && next.set.borderActive === undefined)
+        next.set.borderActive = rowOf(tables(kind).effects, "borderActive").def
+
     // Hyprland only centres, places, sizes and pins floating windows.
     var row = part === "set" ? rowOf(tables(kind).effects, key) : null
     if (value !== undefined && value !== false && value !== "" && row !== null && row.needs && row.needs.mode === "float" && next.set.mode === undefined)
@@ -398,13 +403,18 @@ function titleOf(rule) {
 
 // What the rule does, in a few words: "Floating, centre, workspace 2".
 function summaryOf(kind, rule, most) {
+    return wordsOf(tables(kind).effects, rule.set, most) || "Nothing happens yet"
+}
+
+// What is chosen in rows like the ones above, in words; "" for nothing.
+function wordsOf(table, set, most) {
     var words = []
 
-    tables(kind).effects.forEach(function (o) {
-        if (!has(rule.set, o.key))
+    table.forEach(function (o) {
+        if (!has(set, o.key))
             return
 
-        var v = rule.set[o.key]
+        var v = set[o.key]
 
         if (o.key === "mode")
             words.push(choiceLabel(o, v))
@@ -419,9 +429,6 @@ function summaryOf(kind, rule, most) {
         else
             words.push(o.title + " " + v + (o.unit || ""))
     })
-
-    if (words.length === 0)
-        return "Nothing happens yet"
 
     var shown = words.slice(0, most || 4)
     var text = shown.map(function (word, i) { return i === 0 ? word : word.charAt(0).toLowerCase() + word.slice(1) }).join(", ")

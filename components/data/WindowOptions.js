@@ -68,8 +68,11 @@ var SECTIONS = [
     { id: "focus", tab: "behaviour", heading: "Focus", icon: "focus" },
     { id: "fullscreen", tab: "behaviour", heading: "Fullscreen", icon: "display" },
     { id: "keys", tab: "behaviour", heading: "Moving with the keyboard", icon: "keyboard" },
-    { id: "wsswitch", tab: "behaviour", heading: "Switching workspaces", icon: "swap" },
     { id: "apps", tab: "behaviour", heading: "Apps", icon: "apps" },
+
+    { id: "wsswitch", tab: "workspaces", heading: "Switching workspaces", icon: "swap" },
+    { id: "scratchpad", tab: "workspaces", heading: "Scratchpad behaviour", icon: "layers",
+      note: "A workspace that comes down over the others (Hyprland calls it special)." },
 
     { id: "group", tab: "groups", heading: "Window groups", icon: "layers",
       note: "A group holds several windows in one place, with a bar of tabs on top." },
@@ -141,7 +144,7 @@ var OPTIONS = [
       title: "Dimming", icon: "moon", words: "dim strength amount inactive" },
     { key: "dimModal", hypr: "decoration:dim_modal", type: "bool", def: true, section: "dim", adv: true,
       title: "Dim the window behind a dialog", icon: "layers", words: "dim_modal popup parent question" },
-    { key: "dimSpecial", hypr: "decoration:dim_special", type: "real", min: 0, max: 1, def: 0.2, step: 0.01, percent: true, section: "dim", adv: true,
+    { key: "dimSpecial", hypr: "decoration:dim_special", type: "real", min: 0, max: 1, def: 0.2, step: 0.01, percent: true, section: "scratchpad",
       title: "Dimming behind the scratchpad", icon: "moon", words: "dim_special special workspace darker" },
     { key: "dimAround", hypr: "decoration:dim_around", type: "real", min: 0, max: 1, def: 0.4, step: 0.01, percent: true, section: "dim", adv: true,
       title: "Dimming around chosen windows", icon: "moon", help: "How dark the rest of the screen gets for a window rule or panel with \"Dim everything around it\".", words: "dim_around rule spotlight" },
@@ -300,7 +303,7 @@ var OPTIONS = [
 
     { key: "blurPopups", hypr: "decoration:blur:popups", type: "bool", def: false, section: "blurwhere", needs: ON_BLUR,
       title: "Blur menus and popups of apps", icon: "popups", help: "For example a right-click menu.", words: "blur popups context menu" },
-    { key: "blurSpecial", hypr: "decoration:blur:special", type: "bool", def: false, section: "blurwhere", needs: ON_BLUR,
+    { key: "blurSpecial", hypr: "decoration:blur:special", type: "bool", def: false, section: "scratchpad", needs: ON_BLUR,
       title: "Blur behind the scratchpad", icon: "layers", help: "Blurs the whole workspace behind it. Costs more.", words: "blur special workspace scratchpad" },
     { key: "blurInput", hypr: "decoration:blur:input_methods", type: "bool", def: false, section: "blurwhere", needs: ON_BLUR,
       title: "Blur the input method window", icon: "input-method", help: "The list of characters of fcitx5 and similar.", words: "blur input_methods fcitx candidate" },
@@ -338,7 +341,7 @@ var OPTIONS = [
       title: "Resize from the nearest corner in Dwindle", icon: "size", words: "smart_resizing dwindle mouse" },
     { key: "dwindlePreciseMove", hypr: "dwindle:precise_mouse_move", type: "bool", def: false, section: "dwindle", adv: true,
       title: "Drop a dragged window exactly", icon: "mouse", help: "It lands on the side of the window the pointer is on.", words: "precise_mouse_move dwindle drag drop" },
-    { key: "dwindleSpecialScale", hypr: "dwindle:special_scale_factor", type: "real", min: 0.1, max: 1, def: 1, step: 0.01, percent: true, section: "dwindle", adv: true,
+    { key: "dwindleSpecialScale", hypr: "dwindle:special_scale_factor", type: "real", min: 0.1, max: 1, def: 1, step: 0.01, percent: true, section: "scratchpad", adv: true, needs: { windowLayout: "dwindle" },
       title: "Scratchpad size in Dwindle", icon: "size", words: "special_scale_factor dwindle special workspace" },
 
     { key: "masterOrientation", hypr: "master:orientation", type: "choice", oneOf: ["left", "right", "top", "bottom", "center"], def: "left", choices: [["left", "Left"], ["right", "Right"], ["top", "Top"], ["bottom", "Bottom"], ["center", "Centre"]], section: "master",
@@ -367,7 +370,7 @@ var OPTIONS = [
       title: "Drop a dragged window at the pointer", icon: "mouse", words: "drop_at_cursor master drag" },
     { key: "masterSmartResize", hypr: "master:smart_resizing", type: "bool", def: true, section: "master", adv: true,
       title: "Resize from the nearest corner in Master", icon: "size", words: "smart_resizing master mouse" },
-    { key: "masterSpecialScale", hypr: "master:special_scale_factor", type: "real", min: 0.1, max: 1, def: 1, step: 0.01, percent: true, section: "master", adv: true,
+    { key: "masterSpecialScale", hypr: "master:special_scale_factor", type: "real", min: 0.1, max: 1, def: 1, step: 0.01, percent: true, section: "scratchpad", adv: true, needs: { windowLayout: "master" },
       title: "Scratchpad size in Master", icon: "size", words: "special_scale_factor master special workspace" },
 
     { key: "scrollColumnWidth", hypr: "scrolling:column_width", type: "real", min: 0.1, max: 1, def: 0.5, step: 0.01, percent: true, section: "scrolling",
@@ -453,7 +456,7 @@ var OPTIONS = [
       title: "The mouse chooses the display in use", icon: "display", words: "mouse_move_focuses_monitor" },
     { key: "focusOnDrag", hypr: "misc:always_follow_on_dnd", type: "bool", def: true, section: "focus", adv: true,
       title: "Focus follows a dragged file", icon: "file", words: "always_follow_on_dnd drag drop" },
-    { key: "specialFallthrough", hypr: "input:special_fallthrough", type: "bool", def: false, section: "focus", adv: true,
+    { key: "specialFallthrough", hypr: "input:special_fallthrough", type: "bool", def: false, section: "scratchpad", adv: true,
       title: "Click through the scratchpad", icon: "layers", help: "When it holds only floating windows.", words: "special_fallthrough" },
 
     { key: "fullscreenUnder", hypr: "misc:on_focus_under_fullscreen", type: "int", min: 0, max: 2, def: 2, choices: [[0, "Stay behind it"], [1, "Take its place"], [2, "End fullscreen"]], section: "fullscreen",
@@ -482,9 +485,9 @@ var OPTIONS = [
       title: "Remember the way back", icon: "repeat", help: "Going to the previous workspace again and again steps through both.", words: "allow_workspace_cycles previous" },
     { key: "wsCentre", hypr: "binds:workspace_center_on", type: "int", min: 0, max: 1, def: 1, choices: [[0, "The middle of the screen"], [1, "The last window used"]], section: "wsswitch",
       title: "The pointer goes to", icon: "cursor", help: "When a shortcut moves the pointer to another workspace.", words: "workspace_center_on" },
-    { key: "wsHideSpecial", hypr: "binds:hide_special_on_workspace_change", type: "bool", def: false, section: "wsswitch",
+    { key: "wsHideSpecial", hypr: "binds:hide_special_on_workspace_change", type: "bool", def: false, section: "scratchpad",
       title: "Hide the scratchpad when changing workspace", icon: "layers", words: "hide_special_on_workspace_change special" },
-    { key: "wsCloseSpecial", hypr: "misc:close_special_on_empty", type: "bool", def: true, section: "wsswitch",
+    { key: "wsCloseSpecial", hypr: "misc:close_special_on_empty", type: "bool", def: true, section: "scratchpad",
       title: "Close an empty scratchpad", icon: "layers", words: "close_special_on_empty special" },
     { key: "wsWrap", hypr: "animations:workspace_wraparound", type: "bool", def: false, section: "wsswitch",
       title: "Slide the short way round", icon: "animation", help: "From the last workspace to the first as if they were neighbours.", words: "workspace_wraparound animation" },
@@ -742,7 +745,6 @@ function supported(o, info) {
 }
 
 // The range a slider and the written value may use: Hyprland's own limits
-// inside the ones above.
 // inside the ones above. `limitsOf`: a row that keeps to the limits of another
 // Hyprland option.
 function limits(o, info) {

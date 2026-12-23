@@ -4,6 +4,7 @@ import Quickshell.Io
 import "../data/InputSettings.js" as InputSettings
 import "../data/PointerTools.js" as PointerTools
 import "../data/WindowAnimations.js" as WindowAnimations
+import "../data/WindowPlaces.js" as WindowPlaces
 import "../data/WindowRules.js" as WindowRules
 
 // Keyboard, mouse and touchpad options (Settings > Keyboard, Mouse & Touchpad).
@@ -624,16 +625,20 @@ Item {
     // =================================
 
     // For Settings > Windows, read when the page asks: the apps and panels
-    // that are open (to make a rule from), and the animations that count now.
+    // that are open (to make a rule from), the animations that count now, and
+    // the workspaces and screens.
     property var openApps: []
     property var openLayers: []
     property var liveAnimations: ({})
+    property var openWorkspaces: []
+    property var openScreens: []
     property bool openRead: false
 
     // Set by the page while it shows them: then they are read again whenever
     // Hyprland says that something opened, closed or changed.
     property bool watchOpen: false
-    readonly property var openEvents: ["openwindow", "closewindow", "windowtitlev2", "movewindowv2", "changefloatingmode", "fullscreen", "openlayer", "closelayer"]
+    readonly property var openEvents: ["openwindow", "closewindow", "windowtitlev2", "movewindowv2", "changefloatingmode", "fullscreen", "openlayer", "closelayer",
+        "createworkspacev2", "destroyworkspacev2", "moveworkspacev2", "renameworkspace", "monitoraddedv2", "monitorremovedv2"]
 
     onWatchOpenChanged: {
         if (root.watchOpen)
@@ -658,7 +663,7 @@ Item {
     Process {
         id: openReader
 
-        command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j layers; echo \"$1\"; hyprctl -j animations", "dynoshell", InputSettings.PART_MARK]
+        command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j layers; echo \"$1\"; hyprctl -j animations; echo \"$1\"; hyprctl -j workspaces; echo \"$1\"; hyprctl -j monitors", "dynoshell", InputSettings.PART_MARK]
 
         stdout: StdioCollector {
             id: openOutput
@@ -670,6 +675,8 @@ Item {
             root.openApps = WindowRules.openApps(parts[0] || "")
             root.openLayers = WindowRules.openLayers(parts[1] || "")
             root.liveAnimations = WindowAnimations.parseLive(parts[2] || "")
+            root.openWorkspaces = WindowPlaces.openWorkspaces(parts[3] || "")
+            root.openScreens = WindowPlaces.openScreens(parts[4] || "")
             root.openRead = true
         }
     }

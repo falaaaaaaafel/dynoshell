@@ -97,10 +97,12 @@ QtObject {
     // (min and max null when the option has none). null: the command fails.
     property var hyprDescribed: null
     property var hyprDescribedAfterReload: null
-    // What is open (Settings > Windows): `hyprctl -j clients | layers | animations`.
+    // What is open (Settings > Windows): `hyprctl -j clients | layers | animations | workspaces | monitors`.
     property var hyprClients: []
     property var hyprLayers: ({})
     property var hyprAnimations: [[], []]
+    property var hyprOpenWorkspaces: []
+    property var hyprScreens: []
     property var hyprEvalFails: null      // (lua) -> an error text, or "" to accept it
     property var hyprFileAtReload: null   // copy of `files` when `hyprctl reload` ran
     property bool saveFails: false        // FileView.setText cannot write
@@ -599,7 +601,7 @@ QtObject {
                 files[String(cmd[4]) + "/input.lua"] = String(cmd[6])
             finish(proc, layoutExit, "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0) {
-            finish(proc, 0, [hyprClients, hyprLayers, hyprAnimations].map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
+            finish(proc, 0, [hyprClients, hyprLayers, hyprAnimations, hyprOpenWorkspaces, hyprScreens].map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {
             // One answer per option, in order (an unknown option gives an empty line).
             const answer = cmd.slice(4).map(name => hyprOptions[name] || "").join("\n") + "\n"

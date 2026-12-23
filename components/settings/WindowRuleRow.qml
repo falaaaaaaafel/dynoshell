@@ -1,5 +1,4 @@
 import QtQuick
-import "../data/WindowOptions.js" as WindowOptions
 import "../data/WindowRules.js" as WindowRules
 
 // One rule of Settings > Windows (R70): a row with what it finds, what it does
@@ -42,99 +41,18 @@ SettingsExpander {
         onValueEdited: next => root.ruleEdited(WindowRules.cleanRule(root.kind, Object.assign({}, root.rule, { off: !next })))
     }
 
-    component Rows: Column {
-        id: rows
+    component Group: OptionGroup {
+        id: group
 
-        required property var table
         // "match" or "set".
         required property string part
 
-        readonly property var shown: WindowRules.shownPart(rows.part === "match" ? WindowRules.tables(root.kind).matches : WindowRules.tables(root.kind).effects, root.rule[rows.part])
-
-        width: parent ? parent.width : 400
-
-        Repeater {
-            model: rows.table
-
-            OptionRow {
-                id: row
-
-                required property var modelData
-
-                readonly property string missing: rows.part === "set" ? WindowOptions.missing(modelData, root.manager.hyprInfo) : ""
-
-                settings: root.settings
-                option: modelData
-                now: rows.shown[modelData.key]
-                changed: Object.prototype.hasOwnProperty.call(root.rule[rows.part], modelData.key)
-                usable: row.missing === "" && (rows.part === "match" || WindowRules.usable(root.kind, root.rule, modelData))
-                note: row.missing !== "" ? row.missing : modelData.help || ""
-                undoWords: "Not in this rule"
-                info: root.manager.hyprInfo
-                context: root.manager.colourContext
-                onEdited: next => root.change(rows.part, modelData.key, next)
-                onUndone: root.change(rows.part, modelData.key, undefined)
-            }
-        }
-    }
-
-    // Plain rows, then "Advanced" with the rest.
-    component Group: SettingsExpander {
-        id: group
-
-        required property string part
-        required property var plainRows
-        required property var foldedRows
-        // What it says when nothing in it is chosen.
-        property string hint: ""
-
-        readonly property int chosen: plainRows.concat(foldedRows).filter(o => Object.prototype.hasOwnProperty.call(root.rule[group.part], o.key)).length
-
         settings: root.settings
-        description: (chosen > 0 ? chosen + " chosen. " : "") + hint
-
-        Loader {
-            id: body
-
-            width: parent.width
-            active: group.expanded || body.item !== null
-
-            sourceComponent: NestedRows {
-                width: body.width
-                settings: root.settings
-                spacing: 4
-
-                Rows {
-                    part: group.part
-                    table: group.plainRows
-                }
-
-                SettingsExpander {
-                    id: more
-
-                    readonly property int chosen: group.foldedRows.filter(o => Object.prototype.hasOwnProperty.call(root.rule[group.part], o.key)).length
-
-                    visible: group.foldedRows.length > 0
-                    settings: root.settings
-                    title: "Advanced"
-                    icon: group.icon
-                    description: group.foldedRows.length + (group.foldedRows.length === 1 ? " more setting" : " more settings") + (chosen > 0 ? ", " + chosen + " chosen" : "")
-                    expanded: false
-
-                    Loader {
-                        id: moreBody
-
-                        width: parent.width
-                        active: more.expanded || moreBody.item !== null
-                        sourceComponent: Rows {
-                            width: moreBody.width
-                            part: group.part
-                            table: group.foldedRows
-                        }
-                    }
-                }
-            }
-        }
+        manager: root.manager
+        chosenValues: root.rule[group.part]
+        shownValues: WindowRules.shownPart(group.part === "match" ? WindowRules.tables(root.kind).matches : WindowRules.tables(root.kind).effects, root.rule[group.part])
+        usable: option => group.part === "match" || WindowRules.usable(root.kind, root.rule, option)
+        onEdited: (key, next) => root.change(group.part, key, next)
     }
 
     Loader {
