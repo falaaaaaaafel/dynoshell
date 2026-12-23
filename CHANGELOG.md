@@ -2,6 +2,17 @@
 
 ## 1.3.0 - unreleased
 
+### Added
+- **Coloured shadows** (R70). The shadow of the Island, the pills, the popups and Settings follows the theme colour,
+  is black or white, or takes any colour of your own (**Settings > Appearance > Shadows > Shadow colour**). Theme
+  colours change with the accent and come in six kinds (the accent, lighter, darker, the two neighbour hues, the
+  opposite hue); **Tint strength** goes from black to the full colour. **Shadow style** has five ready-made shapes:
+  Soft, Deep, Crisp, Side light and Glow.
+
+### Changed
+- **DynoShell's shadow now follows the theme** at 70 % tint (it was black). For the old look choose **Black**. A
+  shadow colour you wrote into `settings.json` by hand is kept.
+
 ### Fixed
 - **Settings > Windows showed the wrong state and lost changes** (R70), found by running the page's service against a
   real Hyprland 0.57.2 and comparing every option with Hyprland's source:

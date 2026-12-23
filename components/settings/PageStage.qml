@@ -45,7 +45,9 @@ Rectangle {
     property bool reduced: false
     property real shadowOpacity: 0.3
     property real shadowBlur: 0.5
+    property real shadowOffsetX: 0
     property real shadowOffsetY: 4
+    property color shadowColour: "black"
 
     readonly property bool boxedByItself: true
     readonly property bool skippedBySearch: true
@@ -1011,12 +1013,12 @@ Rectangle {
                     required property int index
                     readonly property real spread: (index + 1) * (2 + 6 * root.shadowBlur)
 
-                    x: shadowCard.x - spread / 2
+                    x: shadowCard.x - spread / 2 + root.shadowOffsetX * root.ease
                     y: shadowCard.y - spread / 2 + root.shadowOffsetY * root.ease
                     width: shadowCard.width + spread
                     height: shadowCard.height + spread
                     radius: shadowCard.radius + spread / 2
-                    color: "black"
+                    color: root.shadowColour
                     opacity: root.shadowOpacity / 5 * root.ease
                 }
             }

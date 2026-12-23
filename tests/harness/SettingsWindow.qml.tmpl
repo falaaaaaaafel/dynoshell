@@ -3004,6 +3004,61 @@ PREFS_PROPS
             prefs.motionPreset = before
             const hidden = !stage.has("The current preset turns animations off. Pick a preset above to turn them back on.")
             return { ok: shown && hidden, detail: shown + "/" + hidden } } },
+        // ---- R70 Shadow colour ----------------------------------------------
+        { name: "R70: DynoShell's shadow follows the theme by default, 70 % tinted", run: () => {
+            win.openPage("appearance"); win.showTab("shadows")
+            const s = win.settings.shadowSettings
+            const amber = String(s.baseColor), theme = prefs.accentThemeId
+            prefs.accentThemeId = "emerald"
+            const other = String(s.baseColor)
+            prefs.accentThemeId = theme
+            const row = stage.rowOf("Shadow colour")
+            return { ok: amber !== "#000000" && other !== "#000000" && other !== amber && String(s.baseColor) === amber && row.value === "theme~70"
+                    && row.description === "Theme colour, 70 % tint" && Math.abs(s.color.a - prefs.shadowOpacity) < 0.01,
+                detail: amber + "/" + other + "/" + row.description } } },
+        { name: "R70: the shadow can be black, a colour of its own and back again", wait: 300, run: () => {
+            const row = stage.rowOf("Shadow colour")
+            const s = win.settings.shadowSettings
+            row.expanded = true
+            const pick = label => stage.collect(row, o => o.modelData !== undefined && o.modelData.label === label && o.selected !== undefined)[0]
+            const area = o => stage.collect(o, a => a.containsMouse !== undefined)[0]
+            area(pick("Black")).clicked(null)
+            const black = prefs.shadowColor + String(s.baseColor)
+            row.edit("base", "#3366FF"); row.edit("tint", 100)
+            const own = prefs.shadowColor + String(s.baseColor)
+            area(pick("White")).clicked(null)
+            const white = prefs.shadowColor
+            area(pick("Own colour")).clicked(null)
+            const again = prefs.shadowColor
+            return { ok: black === "black~70#000000" && own === "#3366FF#3366ff" && white === "white" && again === "#3366FF" && pick("Own colour").selected,
+                detail: [black, own, white, again].join(" ") } } },
+        { name: "R70: the colour field and its code box change the same colour", run: () => {
+            const row = stage.rowOf("Shadow colour")
+            const field = stage.collect(row, o => o.colourEdited !== undefined)[0]
+            field.send(0, 1, 1)
+            const red = prefs.shadowColor
+            const code = stage.rowOf("Colour code")
+            code.valueEdited("00ff88")
+            const typed = prefs.shadowColor
+            code.valueEdited("nope")
+            const said = code.problem
+            code.valueEdited("#00FF88")
+            field.send(0.5, 0, 0.5)
+            const grey = prefs.shadowColor, hueKept = field.hue
+            row.expanded = false
+            return { ok: red === "#FF0000" && typed === "#00FF88" && said !== "" && code.problem === "" && grey === "#808080" && hueKept > 0.4 && hueKept < 0.45,
+                detail: [red, typed, said, grey, hueKept].join("/") } } },
+        { name: "R70: a shadow style sets the shape, and only the glow brings its colour", run: () => {
+            const row = stage.rowOf("Shadow style")
+            prefs.shadowColor = "black"
+            row.valueEdited("deep")
+            const deep = row.value + prefs.shadowBlur + prefs.shadowColor
+            row.valueEdited("glow")
+            const glow = row.value + prefs.shadowOffsetY + prefs.shadowColor
+            prefs.shadowBlur = 11
+            const mine = row.value
+            row.valueEdited("soft"); prefs.shadowColor = "theme~70"
+            return { ok: deep === "deep40black" && glow === "glow0theme" && mine === "" && row.value === "soft", detail: [deep, glow, mine].join("/") } } },
         // ---- R53 Windows ----------------------------------------------------
         { name: "R53: Windows: a gap change sends and keeps only that option", wait: 400, run: () => {
             win.openPage("windows")

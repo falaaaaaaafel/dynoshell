@@ -31,6 +31,21 @@ check(() => assert.equal(store.migrate({ hoverContentVerticalInset: 4 }, 2).valu
 check(() => assert.equal(store.migrate({ hoverContentVerticalInset: 9 }, 2).values.hoverContentVerticalInset, 9));
 check(() => assert.equal(store.migrate({ hoverContentVerticalInset: 4 }, 3).values.hoverContentVerticalInset, 4));   // already current: untouched
 check(() => assert.equal('hoverContentVerticalInset' in store.migrate({}, 2).values, false));                       // absent stays absent
+// 3 -> 4 (R70): the old default shadow colour becomes the theme's; a colour written by hand stays.
+check(() => assert.equal(store.migrate({ shadowColor: '#000000' }, 3).values.shadowColor, 'theme~70'));
+check(() => assert.equal(store.migrate({ shadowColor: '#80000000' }, 3).values.shadowColor, 'theme~70'));
+check(() => assert.equal(store.migrate({ shadowColor: '#FF0000' }, 3).values.shadowColor, '#FF0000'));
+check(() => assert.equal(store.migrate({ shadowColor: '#80FF0000' }, 3).values.shadowColor, '#FF0000'));
+check(() => assert.equal(store.migrate({ shadowColor: '#000000' }, 4).values.shadowColor, '#000000'));                 // black chosen in 1.3
+check(() => assert.deepEqual(plain(store.migrate({ topOffset: 9 }, 3).values), { topOffset: 9 }));
+// The schema's pattern and ThemeTints read the same texts.
+const tints = load('components/theme/ThemeTints.js');
+const pattern = new RegExp(SCHEMA.find((e) => e.k === 'shadowColor').pattern);
+for (const base of ['#a1B2c3', 'black', 'white', ...tints.THEME_COLOURS.map((c) => c.id)])
+    for (const tail of ['', '~0', '~70', '~100'])
+        check(() => assert.ok(pattern.test(base + tail) && tints.parseSpec(base + tail) !== null, base + tail));
+for (const bad of ['pink', '#12', 'theme~101', 'theme-', 'dynoshell', 'theme/50', '#80FF0000'])
+    check(() => assert.equal(store.validate(SCHEMA, { shadowColor: bad }).values.shadowColor, 'theme~70', bad));
 check(() => assert.equal(store.migrate({}, 'junk').from, 1));
 check(() => {
     const steps = { 1: (v) => ({ ...v, renamed: v.old, old: undefined }), 2: (v) => ({ ...v, two: true }) };

@@ -464,6 +464,8 @@ var ENTRIES = [
 
     // Shadows
     { page: "appearance", title: "Enable shadows", keywords: "drop shadow on off", tab: "shadows" },
+    { page: "appearance", title: "Shadow colour", keywords: "tint tinted coloured colored black theme accent shadow color", tab: "shadows" },
+    { page: "appearance", title: "Shadow style", keywords: "shadow preset soft deep crisp glow side light", tab: "shadows" },
     { page: "appearance", title: "Opacity", keywords: "shadow strength transparent", tab: "shadows" },
     { page: "appearance", title: "Blur", keywords: "shadow soft radius", tab: "shadows" },
     { page: "appearance", title: "Shape and position", keywords: "advanced shadow spread offset horizontal vertical", tab: "shadows" },

@@ -5,7 +5,7 @@
 // The schema (ConfigSchema.js) is passed in. No I/O; unit-tested with Node
 // (tests/unit/config-store.test.cjs).
 
-var SCHEMA_VERSION = 3
+var SCHEMA_VERSION = 4
 var FORMAT = "dynoshell-settings"
 
 // MIGRATIONS[n] upgrades values written by schema version n to n + 1.
@@ -16,6 +16,10 @@ var FORMAT = "dynoshell-settings"
 //           the clock and the date and only 4 px on the edges. The default
 //           edge inset is now 7; a stored 4 (the old default) is raised to
 //           it, any other value was chosen by the user and is kept.
+//   3 -> 4: the shadow colour can follow the theme, and does unless something
+//           else is chosen (R70): the old default, black, becomes the new one.
+//           A colour written by hand (there was no control for it) stays; its
+//           alpha was never used and is dropped.
 var MIGRATIONS = {
     1: function (values) { return values },
     2: function (values) {
@@ -23,6 +27,16 @@ var MIGRATIONS = {
 
         if (next.hoverContentVerticalInset === 4)
             next.hoverContentVerticalInset = 8
+
+        return next
+    },
+    3: function (values) {
+        var next = shallowCopy(values)
+
+        if (/^#(?:[0-9A-Fa-f]{2})?000000$/.test(next.shadowColor))
+            next.shadowColor = "theme~70"
+        else if (/^#[0-9A-Fa-f]{8}$/.test(next.shadowColor))
+            next.shadowColor = "#" + next.shadowColor.slice(3)
 
         return next
     }

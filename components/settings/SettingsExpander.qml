@@ -25,6 +25,9 @@ Item {
 
     default property alias content: contentColumn.data
 
+    // Something small before the arrow, for example a colour swatch.
+    property alias headerExtra: extraRow.data
+
     // Marks this item for the Settings window's search.
     readonly property bool isSettingsExpander: true
 
@@ -75,7 +78,7 @@ Item {
 
             anchors.left: iconTile.visible ? iconTile.right : parent.left
             anchors.leftMargin: iconTile.visible ? 12 : 0
-            anchors.right: arrow.left
+            anchors.right: extraRow.width > 0 ? extraRow.left : arrow.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
 
@@ -101,6 +104,16 @@ Item {
                 visible: root.description !== ""
                 text: root.description
             }
+        }
+
+        Row {
+            id: extraRow
+
+            anchors.right: arrow.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing: 6
         }
 
         Rectangle {
