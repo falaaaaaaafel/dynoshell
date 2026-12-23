@@ -375,7 +375,7 @@ QtObject {
         hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; findDirs = []; timeState = { Timezone: "Asia/Jakarta", LocalRTC: "no", CanNTP: "yes", NTP: "yes", NTPSynchronized: "yes" }; timeChangeExit = 0; timedatectlInstalled = true; wallpaperTools = []; notifyInstalled = true; hypridleRunning = false
         audio = null; audioExit = 0; audioError = ""; audioCardsExit = 0; audioServices = "active\nactive\nactive\n"
         audioRestarts = 0; audioAfterRestart = null; paplayExit = 0; parecordExit = 124
-        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null
+        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
@@ -429,6 +429,17 @@ QtObject {
     // Processes a handler answered with { hold: true }: they keep "playing"
     // until signalled, then end as a killed process would (exit code 15).
     property var holding: []
+    // Signals sent to processes (Process.signal), and the ones a process ignores,
+    // like a wf-recorder that never answers SIGINT. SIGKILL (9) cannot be ignored.
+    property var signalLog: []
+    property var ignoredSignals: []
+
+    function signal(proc, number) {
+        signalLog.push(number)
+        if (number !== 9 && ignoredSignals.indexOf(number) >= 0)
+            return
+        stop(proc)
+    }
 
     function start(proc) {
         const cmd = proc.command || []
@@ -441,6 +452,8 @@ QtObject {
 
         const own = handler ? handler(cmd) : null
         if (own && own.hold) {
+            if (own.out !== undefined && proc.stdout)
+                proc.stdout.text = own.out
             holding.push(proc)
             return
         }
