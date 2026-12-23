@@ -1859,11 +1859,11 @@ A list of the icons you changed one at a time, with what each one uses now. Clic
 
 ### Settings > Windows
 
-This page sets how Hyprland draws, places and handles your windows: gaps, borders, corners, shadows, glow, blur, tiling layouts, floating windows, focus, workspaces, groups, simple window rules and window animations. Open it from **Look > Windows** in the sidebar.
+This page sets how Hyprland draws, places and handles your windows: gaps, borders, corners, shadows, glow, blur, tiling layouts, floating windows, focus, workspaces, groups, single workspaces and screens, window rules and window animations. Open it from **Look > Windows** in the sidebar.
 
 Each control shows the value Hyprland uses now. Only what you change here is kept; everything else stays as your `hyprland.lua` says. An arrow appears beside a row you changed: it gives that one option back to your own config. The tables name Hyprland's own default, which counts when your config says nothing.
 
-- Every tab starts with a picture of the windows with the settings that count now. **Look**, **Layout**, **Moving** and **Behaviour** show the whole screen scaled down; the other tabs show two windows in their real size.
+- Every tab starts with a picture of the windows with the settings that count now. **Look**, **Layout**, **Moving**, **Behaviour** and **Workspaces** show the whole screen scaled down; the other tabs show two windows in their real size.
 - Settings that few people need are folded away under **Advanced**.
 - A row is dimmed while it does nothing, for example **Dimming** while **Dim windows without focus** is off. The options of a tiling layout you do not use are folded away under **Not used by your layout**.
 - Changes need Hyprland 0.55 or newer with a Lua config. The sliders end at the limits of your Hyprland. A row your version does not have says which version it needs.
@@ -1913,7 +1913,6 @@ Each control shows the value Hyprland uses now. Only what you change here is kep
 | Dim windows without focus | Makes windows you are not using darker. | Off |
 | Dimming | Slider from 0 % to 100 %. Only while **Dim windows without focus** is on. | 50 % |
 | Dim the window behind a dialog *(Advanced)* | On or off. | On |
-| Dimming behind the scratchpad *(Advanced)* | Slider from 0 % to 100 %. | 20 % |
 | Dimming around chosen windows *(Advanced)* | Slider from 0 % to 100 %. How dark the rest of the screen gets for a window rule or panel with "Dim everything around it". | 40 % |
 
 **Use my config for the look** takes back every change on this tab.
@@ -2041,7 +2040,6 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 | Option | What it does | Hyprland's default |
 |---|---|---|
 | Blur menus and popups of apps | For example a right-click menu. Only while **Blur behind windows** is on. | Off |
-| Blur behind the scratchpad | Blurs the whole workspace behind it. Costs more. Only while **Blur behind windows** is on. | Off |
 | Blur the input method window | The list of characters of fcitx5 and similar. Only while **Blur behind windows** is on. | Off |
 | Leave out faint parts of menus *(Advanced)* | Slider from 0 % to 100 %. No blur where a menu is less opaque than this, for example its shadow. Only while **Blur behind windows** is on and **Blur menus and popups of apps** is on. | 20 % |
 | Leave out faint parts of the input method *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Blur the input method window** is on. | 20 % |
@@ -2070,7 +2068,6 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 | Keep a chosen split side *(Advanced)* | A side chosen with the shortcut "Next window opens …" stays for every new window. | Off |
 | Resize from the nearest corner in Dwindle *(Advanced)* | On or off. | On |
 | Drop a dragged window exactly *(Advanced)* | It lands on the side of the window the pointer is on. | Off |
-| Scratchpad size in Dwindle *(Advanced)* | Slider from 10 % to 100 %. | 100 % |
 
 **Master layout**
 
@@ -2089,7 +2086,6 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 | Focus the big window after closing one *(Advanced)* | Needs Hyprland 0.56. | Off |
 | Drop a dragged window at the pointer *(Advanced)* | On or off. | On |
 | Resize from the nearest corner in Master *(Advanced)* | On or off. | On |
-| Scratchpad size in Master *(Advanced)* | Slider from 10 % to 100 %. | 100 % |
 
 **Scrolling layout**
 
@@ -2166,7 +2162,6 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 | Quiet zone between windows *(Advanced)* | Slider from 0 px to 60 px. The pointer must be this far inside a window before it takes the focus. | 0 px |
 | The mouse chooses the display in use *(Advanced)* | On or off. | On |
 | Focus follows a dragged file *(Advanced)* | On or off. | On |
-| Click through the scratchpad *(Advanced)* | When it holds only floating windows. | Off |
 
 **Fullscreen**
 
@@ -2186,17 +2181,6 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 | Stop at the last window | Off: the focus jumps to another window when there is none in that direction. | Off |
 | Go on to the next display | When the focus or a window is moved over the screen edge. | On |
 | Go through a group's windows first | On or off. | Off |
-
-**Switching workspaces**
-
-| Option | What it does | Hyprland's default |
-|---|---|---|
-| Asking for the workspace you are on | Choices: **Nothing**, **Go back to the last one**, **Go back, per display**. | Nothing |
-| Remember the way back | Going to the previous workspace again and again steps through both. | Off |
-| The pointer goes to | Choices: **The middle of the screen**, **The last window used**. When a shortcut moves the pointer to another workspace. | The last window used |
-| Hide the scratchpad when changing workspace | On or off. | Off |
-| Close an empty scratchpad | On or off. | On |
-| Slide the short way round | From the last workspace to the first as if they were neighbours. | Off |
 
 **Apps**
 
@@ -2286,6 +2270,91 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 | Room beside the words *(Advanced)* | Slider from 0 px to 22 px. Only while **Show the tab bar** is on and **Show window titles** is on. | 0 px |
 
 **Use my config for groups** takes back every change on this tab.
+
+#### Workspaces tab
+
+Settings of their own for one workspace, one screen, the scratchpad, or a window that is alone. What is not chosen there stays as everywhere; where several fit, the later one in this list wins: screen, scratchpad, workspace, alone. The picture shows the row that is open.
+
+| Part of the tab | What it does |
+|---|---|
+| Edge to edge when alone | No gaps, border, round corners or shadow while only one window is on the workspace, or while one is maximised ("smart gaps"). |
+| A window on its own, A maximised window | The same in detail: the gap of each edge and how the window looks. |
+| Each workspace | One row per workspace that is open or has settings, with the windows on it. **Another workspace** takes the number or name of one that is not open. |
+| Each screen | One row per connected screen, for every workspace on it. |
+| Scratchpads | **Every scratchpad**, and one row for each open one. Bigger gaps at the screen edge make a scratchpad smaller. |
+
+An opened row has these groups:
+
+**Where it lives** (workspaces only)
+
+| Option | What it does |
+|---|---|
+| Screen | For example `DP-1`. Counts when the workspace is opened next. |
+| The first one shown on that screen | On or off. When Hyprland starts or the screen is connected. Choose a screen first. |
+| Keep it when it is empty | On or off. Other workspaces go away with their last window. |
+| Name | For example `Mail`. Shown by bars instead of the number. Counts when the workspace is opened next. |
+
+**Layout and gaps**
+
+| Option | What it does |
+|---|---|
+| Layout here | Choices: **As everywhere**, **Dwindle**, **Master**, **Scrolling**, **Monocle**. |
+| Big window side | Choices: **As everywhere**, **Left**, **Right**, **Top**, **Bottom**, **Centre**. For the Master layout. |
+| New columns go | Choices: **As everywhere**, **To the right**, **To the left**, **Down**, **Up**. For the Scrolling layout. |
+| Gaps at the screen edge | Slider from 0 to 200 px. |
+| Gaps between windows | Slider from 0 to 60 px. |
+| How it comes in | Choices: **As everywhere**, **Slide sideways**, **Slide up and down**, **Fade**, **Slide sideways and fade**, **Slide up and fade**. Counts when the workspace is opened next. |
+| Gap at the top edge *(Advanced)* | Slider from 0 to 200 px. |
+| Gap at the bottom edge *(Advanced)* | Slider from 0 to 200 px. |
+| Gap at the left edge *(Advanced)* | Slider from 0 to 200 px. |
+| Gap at the right edge *(Advanced)* | Slider from 0 to 200 px. |
+| Floating windows keep off the edge *(Advanced)* | Slider from 0 to 200 px. |
+
+**How windows look there**
+
+| Option | What it does |
+|---|---|
+| Opacity | Slider from 10 to 100 %. |
+| Opacity without focus | Slider from 10 to 100 %. |
+| Opacity in fullscreen *(Advanced)* | Slider from 10 to 100 %. |
+| Never see-through | On or off. |
+| Rounded corners | Slider from 0 to 100 px. |
+| Corner shape *(Advanced)* | Slider from 1 to 10. 1 is a cut corner, 2 a circle, 4 a squircle as on a phone, 10 nearly square. |
+| Border width | Slider from 0 to 20 px. |
+| Border with focus | One colour or a gradient. |
+| Border without focus | One colour or a gradient. |
+| No blur behind it | On or off. |
+| No shadow | On or off. |
+| Never dimmed | On or off. |
+| No glow *(Advanced)* | On or off. Needs Hyprland 0.57. |
+| No decoration at all | On or off. No border, shadow, glow or group bar. |
+| Its blur shows the wallpaper *(Advanced)* | On or off. And not the windows in between. |
+| Animation | Choices: **As usual**, **None**, **Pop in**, **Pop in from small**, **Slide**, **Slide from the top**, **Slide from the bottom**, **Slide from the left**, **Slide from the right**, **Unfold**. |
+| No wobble *(Advanced)* | On or off. Needs Hyprland 0.57. |
+| Keep pixels sharp when scaled *(Advanced)* | On or off. For pixel art and old games. |
+
+**Switching workspaces**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Asking for the workspace you are on | Choices: **Nothing**, **Go back to the last one**, **Go back, per display**. | Nothing |
+| Remember the way back | Going to the previous workspace again and again steps through both. | Off |
+| The pointer goes to | Choices: **The middle of the screen**, **The last window used**. When a shortcut moves the pointer to another workspace. | The last window used |
+| Slide the short way round | From the last workspace to the first as if they were neighbours. | Off |
+
+**Scratchpad behaviour**: a workspace that comes down over the others (Hyprland calls it special).
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Dimming behind the scratchpad | Slider from 0 % to 100 %. | 20 % |
+| Blur behind the scratchpad | Blurs the whole workspace behind it. Costs more. Only while **Blur behind windows** is on. | Off |
+| Hide the scratchpad when changing workspace | On or off. | Off |
+| Close an empty scratchpad | On or off. | On |
+| Scratchpad size in Dwindle *(Advanced)* | Slider from 10 % to 100 %. Only while **Layout** is Dwindle. | 100 % |
+| Scratchpad size in Master *(Advanced)* | Slider from 10 % to 100 %. Only while **Layout** is Master. | 100 % |
+| Click through the scratchpad *(Advanced)* | When it holds only floating windows. | Off |
+
+**Use my config for workspaces** takes back every change on this tab.
 
 #### Window rules tab
 
@@ -2521,6 +2590,12 @@ Bars, launchers, notifications and menus are not windows but "layers", with rule
 
 1. On the **Borders** tab, open **Border of the focused window** and choose a gradient.
 2. Under **Living border**, set **The border turns** to **All the time** and choose how long one turn takes.
+
+**Give one workspace its own layout**
+
+1. On the **Workspaces** tab, click the workspace, or type its number under **Another workspace**.
+2. Under **Layout and gaps**, choose **Layout here**, for example **Master**.
+3. **As everywhere again** at the end of the row takes it all back.
 
 **Undo everything on a tab**
 

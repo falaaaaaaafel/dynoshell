@@ -2,6 +2,7 @@ import QtQuick
 import ".."
 import "../../data/WindowAnimations.js" as WindowAnimations
 import "../../data/WindowOptions.js" as WindowOptions
+import "../../data/WindowPlaces.js" as WindowPlaces
 
 // Settings > Windows (R53, R70): how Hyprland draws, places and handles
 // windows. The rows of most tabs come from WindowOptions.js, the one list of
@@ -21,7 +22,7 @@ Column {
     width: parent ? parent.width : 400
     spacing: 14
 
-    readonly property var tabs: [{ id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }]
+    readonly property var tabs: [{ id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "workspaces", label: "Workspaces" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }]
     property string currentTab: "look"
 
     readonly property bool hasOptions: root.inputOptionsManager !== null
@@ -42,7 +43,7 @@ Column {
         target: root.inputOptionsManager
         when: root.inputOptionsManager !== null
         property: "watchOpen"
-        value: root.visible && ["borders", "shadow", "rules", "panels", "animations"].indexOf(root.currentTab) >= 0
+        value: root.visible && ["borders", "shadow", "workspaces", "rules", "panels", "animations"].indexOf(root.currentTab) >= 0
     }
 
     function shell(key, fallback) {
@@ -357,6 +358,35 @@ Column {
         TabEnd {
             words: "Use my config for groups"
             keys: WindowOptions.keysOf("groups")
+        }
+    }
+
+    // =================================
+    // WORKSPACES
+    // =================================
+
+    SettingsTabPane {
+        tab: "workspaces"
+
+        // The picture follows the place that is folded out.
+        Stage {
+            effective: places.openAt === "" ? root.effective : WindowPlaces.picture(places.openAt, WindowPlaces.setOf(places.places, places.openAt), root.effective)
+            alone: WindowPlaces.kindOf(places.openAt) === "alone"
+        }
+
+        WindowPlaceList {
+            id: places
+
+            visible: root.hasOptions
+            settings: root.settings
+            manager: root.inputOptionsManager
+        }
+
+        Sections { tab: "workspaces" }
+
+        TabEnd {
+            words: "Use my config for workspaces"
+            keys: WindowOptions.keysOf("workspaces").concat(["places"])
         }
     }
 

@@ -26,6 +26,8 @@ Rectangle {
     property bool grouped: false
     // The windows are drawn see-through, so the blur behind them shows.
     property bool glassy: false
+    // One window instead of a few.
+    property bool alone: false
     // A floating window in the middle.
     property bool floating: false
 
@@ -433,14 +435,15 @@ Rectangle {
             readonly property real inner: Math.max(0.5, root.number("gapsIn", 5) * root.k)
             // Hyprland puts the inner gap on every side of every window.
             function outer(side) {
-                return Math.max(1, root.number("gapsOut" + side, root.number("gapsOut", 20)) * root.k)
+                const gap = root.number("gapsOut" + side, root.number("gapsOut", 20))
+                return gap === 0 ? 0 : Math.max(1, gap * root.k)
             }
             readonly property real edgeLeft: desk.outer("Left")
             readonly property real edgeTop: desk.outer("Top")
             readonly property real areaW: desk.width - desk.edgeLeft - desk.outer("Right")
             readonly property real areaH: desk.height - desk.edgeTop - desk.outer("Bottom")
 
-            readonly property var tiles: WindowPicture.tiles(root.effective.windowLayout, {
+            readonly property var tiles: root.alone ? [[0, 0, 1, 1]] : WindowPicture.tiles(root.effective.windowLayout, {
                 side: root.effective.masterOrientation,
                 size: root.number("masterSize", 0.55),
                 columnWidth: root.number("scrollColumnWidth", 0.5),

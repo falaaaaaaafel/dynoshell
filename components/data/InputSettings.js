@@ -2,6 +2,7 @@
 .import "WindowOptions.js" as WindowOptions
 .import "WindowRules.js" as WindowRules
 .import "WindowAnimations.js" as WindowAnimations
+.import "WindowPlaces.js" as WindowPlaces
 
 // Keyboard, mouse and touchpad options that DynoShell can set in Hyprland.
 // Pure data and functions, unit-tested.
@@ -111,6 +112,7 @@ var COLOUR_FILTERS = {
 var BLOCKS = [
     { key: "curves", clean: function (raw) { return WindowAnimations.cleanCurves(raw) } },
     { key: "animations", clean: function (raw, all) { return WindowAnimations.cleanEntries(raw, all.curves) } },
+    { key: "places", clean: function (raw) { return WindowPlaces.cleanPlaces(raw) } },
     { key: "layerRules", clean: function (raw) { return WindowRules.cleanRules("layer", raw) } },
     { key: "windowRules", clean: function (raw) { return WindowRules.cleanRules("window", raw) } }
 ]
@@ -306,25 +308,31 @@ function withBlock(values, key, raw) {
     return next
 }
 
-// The Lua lines beside hl.config: animations, then rules for panels and windows.
+// The Lua lines beside hl.config: animations, then rules for panels, workspaces and
+// windows. The last one that fits counts, so rules for one app stand at the end.
 function windowLua(values, info, context) {
     var v = values || {}
 
     return WindowAnimations.lua(v, info)
         .concat(WindowRules.rulesLua("layer", v.layerRules, info, context))
+        .concat(WindowPlaces.lua(v.places, info, context))
         .concat(WindowRules.rulesLua("window", v.windowRules, info, context))
 }
 
 // What animations and rules leave in the running Hyprland (see needsReload).
 function traces(values) {
+    var windows = WindowRules.traces("window", values.windowRules)
+
     return WindowAnimations.traces(values)
         .concat(WindowRules.traces("layer", values.layerRules))
-        .concat(WindowRules.traces("window", values.windowRules))
+        .concat(WindowPlaces.traces(values.places))
+        .concat(windows)
+        .concat(windows.length > 0 ? ["window rules after " + WindowPlaces.lastLook(values.places)] : [])
 }
 
 // True when a colour in the values changes with the theme.
 function followsTheme(values) {
-    return WindowOptions.followsTheme(values) || WindowRules.followsTheme(values ? values.windowRules : [])
+    return WindowOptions.followsTheme(values) || WindowRules.followsTheme(values ? values.windowRules : []) || WindowPlaces.followsTheme(values ? values.places : [])
 }
 
 // ---------------------------------------------------------------------------
@@ -802,7 +810,7 @@ function fileText(values, currentKbOptions, ipcPrefix, extras) {
     section("-- Mice and touchpads with their own settings", devices)
     section("-- Touchpad gestures (pcall: a clash with your own gestures is skipped)", gestures)
     section("-- Cursor theme and size (used from the next login)", cursor)
-    section("-- Animations, and rules for panels and windows", windowLua(values, more.info, more.context))
+    section("-- Animations, and rules for panels, workspaces and windows", windowLua(values, more.info, more.context))
     section("-- Colour filter (Settings > Accessibility)", filterLua(values, more.shaderDir))
 
     return [

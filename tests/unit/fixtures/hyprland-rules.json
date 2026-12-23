@@ -128,5 +128,25 @@
   "specialWorkspaceOut": "0.55",
   "shadowangle": "0.56",
   "glowangle": "0.56"
+ },
+ "workspace_fields": {
+  "workspace": "0.55",
+  "enabled": "0.55",
+  "layout_opts": "0.55",
+  "monitor": "0.55",
+  "default": "0.55",
+  "persistent": "0.55",
+  "gaps_in": "0.55",
+  "gaps_out": "0.55",
+  "float_gaps": "0.55",
+  "border_size": "0.55",
+  "no_border": "0.55",
+  "no_rounding": "0.55",
+  "decorate": "0.55",
+  "no_shadow": "0.55",
+  "on_created_empty": "0.55",
+  "default_name": "0.55",
+  "layout": "0.55",
+  "animation": "0.55"
  }
 }

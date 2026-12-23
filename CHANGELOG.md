@@ -23,6 +23,9 @@
   games and more. A rule can also look for a title, dialogs, X11 apps, video or games, says how many open windows it
   finds, and can be switched off, copied and moved. Nine ready-made rules (Picture-in-Picture, dialogs, Steam games,
   password managers, ...) are one click. Old rules are kept.
+- **Settings for one workspace, one screen or the scratchpad** (new Workspaces tab): a layout, gaps, border, corners,
+  opacity and more of its own, the screen it lives on, a name, and staying when it is empty. **Edge to edge when alone**
+  takes gaps, border, corners and shadow away while a window is alone or maximised.
 - **Panel rules** (new tab): blur behind bars, launchers, menus and DynoShell itself, dimming, animation, order, and
   hiding a panel when the screen is shared.
 - **Every animation of Hyprland on its own** (R70): 27 animations with on/off, time, curve and style, each acted out in
