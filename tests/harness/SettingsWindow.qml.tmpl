@@ -140,6 +140,7 @@ PREFS_PROPS
         optionsText: "{}"
         configDirectory: "/cfg"
         ready: true
+        accentColour: "#" + String(appSettings.popupColors.common.accent).slice(-6)
         onOptionsEdited: text => inputOptions.optionsText = text
     }
 
@@ -824,7 +825,7 @@ PREFS_PROPS
         function walk(container) {
             for (const child of container.children) {
                 if (!child.visible || child.height <= 0 || String(child).indexOf("QQuickRepeater") === 0) continue
-                if (child.isSettingsTabPane === true) { walk(child); continue }
+                if (child.isSettingsTabPane === true || child.holdsSettingsRows === true) { walk(child); continue }
                 const kind = win.boxedLists.kindOf(child)
                 const rows = kind === "row" ? [child] : kind === "group" ? child.children.filter(c => c.visible && c.height > 0) : []
                 for (const r of rows) {
@@ -3105,6 +3106,84 @@ PREFS_PROPS
             inputOptions.hyprInfo = null
             win.showTab("layout")
             return { ok: unknown === 100 && old === 20, detail: unknown + "/" + old } } },
+        { name: "R70: Windows: a ready-made gradient is kept, sent as Lua and shown in the row", wait: 400, run: () => {
+            win.openPage("windows"); win.showTab("borders")
+            const row = win.findItem(win.pageItem, "Border of the focused window")
+            row.expanded = true
+            const chip = stage.collect(row, o => o.modelData !== undefined && o.modelData.id === "aurora")[0]
+            chip.pick()
+            return { ok: chip.selected === true && row.description === "Now: Aurora." && JSON.parse(inputOptions.optionsText).borderActive.colours.length === 3, detail: row.description } } },
+        { name: "R70: ... with all three colours and the angle; the next colour comes from the theme", wait: 400, run: () => {
+            const sent = FakeSystem.hyprEvals[FakeSystem.hyprEvals.length - 1]
+            const row = win.findItem(win.pageItem, "Border of the focused window")
+            stage.collect(row, o => o.label === "Add a colour")[0].clicked()
+            const more = JSON.parse(inputOptions.optionsText).borderActive
+            return { ok: sent.indexOf('active_border = { angle = 30, colors = { "rgba(00ffa3ff)", "rgba(00b3ffff)", "rgba(b388ffff)" } }') > 0 && more.colours[3] === "theme-right" && more.angle === 30,
+                detail: sent + "/" + JSON.stringify(more) } } },
+        { name: "R70: ... one colour of it changed, one removed, the order and the angle changed", run: () => {
+            const row = win.findItem(win.pageItem, "Border of the focused window")
+            win.findItem(row, "Colour 2").valueEdited("#112233/50")
+            stage.collect(row, o => o.label === "Remove this colour" && o.visible)[0].clicked()
+            stage.collect(row, o => o.label === "Reverse")[0].clicked()
+            win.findItem(row, "Angle of the gradient").valueEdited(200)
+            const now = JSON.parse(inputOptions.optionsText).borderActive
+            row.expanded = false
+            return { ok: now.colours.join() === "theme-right,#B388FF,#112233/50" && now.angle === 200, detail: JSON.stringify(now) } } },
+        { name: "R70: Windows: the arrow beside a changed row gives only that one back", wait: 500, run: () => {
+            win.showTab("look")
+            win.findItem(win.pageItem, "Border width").valueEdited(3)
+            win.findItem(win.pageItem, "Corner shape").valueEdited(4.5)
+            const undo = stage.collect(win.pageItem, o => o.label === "Use my config" && o.visible)
+            const count = undo.length
+            undo[0].clicked()
+            const left = JSON.parse(inputOptions.optionsText)
+            return { ok: count === 2 && left.borderSize === undefined && left.roundingPower === 4.5, detail: count + "/" + JSON.stringify(left) } } },
+        { name: "R70: Windows: an option the running Hyprland does not have says which version does", run: () => {
+            inputOptions.hyprInfo = { "decoration:rounding": { type: "number", value: 4, def: 0, min: 0, max: 20 } }
+            win.showTab("moving")
+            const row = win.findItem(win.pageItem, "Floating windows stay on the screen")
+            const said = row.description, usable = row.enabled
+            inputOptions.hyprInfo = null
+            return { ok: said === "Needs Hyprland 0.57 or newer." && usable === false, detail: said + "/" + usable } } },
+        { name: "R70: Windows: a row that needs another one is off until that is on", run: () => {
+            const dim = () => win.findItem(win.pageItem, "Dimming")
+            win.showTab("look")
+            const before = dim().enabled
+            win.findItem(win.pageItem, "Dim windows without focus").valueEdited(true)
+            const on = dim().enabled
+            dim().valueEdited(35)
+            const kept = JSON.parse(inputOptions.optionsText).dimStrength
+            inputOptions.resetOptions(["dimInactive", "dimStrength"])
+            return { ok: before === false && on === true && kept === 0.35 && dim().value === 50, detail: [before, on, kept, dim().value].join("/") } } },
+        { name: "R70: Windows: one side of a gap follows the others until it is set, and the text option is checked", run: () => {
+            win.findItem(win.pageItem, "Gaps at the screen edge").valueEdited(30)
+            const follows = win.findItem(win.pageItem, "Gap at the top edge").value
+            win.findItem(win.pageItem, "Gap at the top edge").valueEdited(70)
+            const v = JSON.parse(inputOptions.optionsText)
+            win.showTab("behaviour")
+            win.findItem(win.pageItem, "Hide the terminal behind its app").valueEdited(true)
+            const field = win.findItem(win.pageItem, "Terminals that are hidden")
+            field.valueEdited('kitty" })')
+            const refused = field.problem !== "" && JSON.parse(inputOptions.optionsText).swallowClass === undefined
+            field.valueEdited("kitty|foot")
+            const taken = field.problem === "" && JSON.parse(inputOptions.optionsText).swallowClass === "kitty|foot"
+            inputOptions.resetOptions(["gapsOut", "gapsOutTop", "swallow", "swallowClass", "roundingPower", "borderActive"])
+            return { ok: follows === 30 && v.gapsOut === 30 && v.gapsOutTop === 70 && refused && taken, detail: [follows, v.gapsOut, v.gapsOutTop, refused, taken].join("/") } } },
+        { name: "R70: Windows: the options of a layout that is not used are folded away and off", run: () => {
+            win.showTab("layout")
+            win.findItem(win.pageItem, "Layout").valueEdited("master")
+            const other = win.findItem(win.pageItem, "Column width")
+            let folder = other.parent
+            while (folder && folder.isSettingsExpander !== true) folder = folder.parent
+            const ok = folder.title === "Not used by your layout" && other.enabled === false && win.findItem(win.pageItem, "Big window size").enabled === true
+            win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
+            return { ok: ok, detail: folder ? folder.title : "none" } } },
+        { name: "R70: tabs that do not fit one line stand on two, and all can be seen", run: () => {
+            const bar = win.tabBar
+            const tabs = stage.collect(bar, o => o.selected !== undefined && o.label !== undefined)
+            const inside = tabs.every(t => { const p = t.mapToItem(bar, 0, 0); return p.x >= 0 && p.x + t.width <= bar.width + 0.5 && p.y + t.height <= bar.height })
+            const rows = new Set(tabs.map(t => t.y)).size
+            return { ok: tabs.length === win.pageTabs.length && inside && rows === bar.lines && rows === 2 && win.tabBarRoom === bar.height + 16, detail: tabs.length + "/" + rows + "/" + win.tabBarRoom } } },
         { name: "R53: Windows: a rule is added from the typed app and the chosen action", wait: 400, run: () => {
             win.openPage("windows"); win.showTab("rules")
             const field = win.findItem(win.pageItem, "App (window class)")

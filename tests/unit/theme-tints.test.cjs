@@ -85,4 +85,13 @@ for (const raw of ['ee1a1a1a', 'ff33ccff', '66ffff00', '00000000'])
         near(parseInt(text.slice(11, 13), 16), parseInt(raw.slice(0, 2), 16), 1);
     });
 
+// ---- ready-made gradients ----------------------------------------------------
+for (const g of m.GRADIENTS) {
+    check(() => assert.ok(g.label && g.colours.length >= 1 && g.colours.length <= 10 && g.angle >= 0 && g.angle < 360, g.id));
+    for (const c of g.colours) check(() => assert.equal(m.cleanSpec(c), c, `${g.id}: ${c}`));
+    check(() => assert.equal(m.gradientId({ colours: [...g.colours], angle: g.angle }), g.id, 'each one is known again'));
+}
+check(() => assert.equal(m.gradientId({ colours: ['theme'], angle: 90 }), 'theme', 'the angle of one colour means nothing'));
+check(() => assert.equal(m.gradientId({ colours: ['#FF00E5', '#00F0FF'], angle: 46 }), ''));
+
 console.log(`ok   theme-tints: ${n} cases`);

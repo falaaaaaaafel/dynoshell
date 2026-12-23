@@ -27,7 +27,10 @@ const infoOf = (version) => Object.fromEntries(Object.entries(versions[version])
     [name, { type: '', value: undefined, def: undefined, min, max }]));
 
 // ---- the table against Hyprland ---------------------------------------------
-const KINDS = { bool: ['bool'], int: ['int', 'cssgap', 'fontweight'], real: ['float'], choice: ['string'] };
+const KINDS = { bool: ['bool'], int: ['int', 'cssgap', 'fontweight', 'vec2'], real: ['float'], choice: ['string'], text: ['string'],
+    colour: ['color'], colours: ['gradient'] };
+// Limits that make no sense to offer: more is only slower or useless.
+const NARROWER = new Set(['dragThreshold']);
 for (const o of m.OPTIONS) {
     const real = newest[o.hypr];
     check(() => assert.ok(real, `${o.key}: ${o.hypr} is an option of Hyprland 0.57.2`));
@@ -43,19 +46,52 @@ for (const o of m.OPTIONS) {
         check(() => assert.ok(real[1] === null || o.min >= real[1], `${o.key}: smallest value ${o.min} is allowed (${real[1]})`));
         check(() => assert.ok(real[2] === null || o.max <= real[2], `${o.key}: largest value ${o.max} is allowed (${real[2]})`));
         // Nothing of Hyprland's range is left out (R70: rounding stopped at 20).
-        if (o.type === 'int' && real[2] !== null)
+        if (o.type === 'int' && real[2] !== null && !NARROWER.has(o.key))
             check(() => assert.equal(o.max, real[2], `${o.key}: reaches Hyprland's maximum`));
     }
 
     // The written range never leaves what an older version accepts.
     for (const version of Object.values(series)) {
         const old = versions[version][o.hypr];
-        if (!old || o.type === 'bool' || o.type === 'choice') continue;
+        if (!old || !['int', 'real'].includes(o.type)) continue;
         const range = m.limits(o, infoOf(version));
         check(() => assert.ok((old[1] === null || range.min >= old[1]) && (old[2] === null || range.max <= old[2]),
             `${o.key}: ${JSON.stringify(range)} fits ${version}`));
     }
 }
+
+// ---- the table as a page and as a search index --------------------------------
+const icons = fs.readdirSync(path.join(__dirname, '../../assets/icons/settings')).map((f) => f.replace('.svg', ''));
+const sections = m.SECTIONS.map((x) => x.id);
+const KNOWN = ['key', 'hypr', 'path', 'part', 'sides', 'type', 'min', 'max', 'usual', 'def', 'since', 'section', 'adv', 'title', 'help', 'icon', 'unit', 'step',
+    'decimals', 'percent', 'choices', 'oneOf', 'other', 'needs', 'words', 'pattern', 'maxLength', 'placeholder', 'problem', 'follows', 'gradientSince', 'shell', 'tint', 'notes', 'otherNote'];
+check(() => assert.equal(new Set(sections).size, sections.length));
+check(() => assert.equal(new Set(m.OPTIONS.map((o) => o.title)).size, m.OPTIONS.length, 'every title is used once, so search finds the right row'));
+for (const section of m.SECTIONS) {
+    check(() => assert.ok(m.OPTIONS.some((o) => o.section === section.id), `${section.id}: has rows`));
+    check(() => assert.ok(icons.includes(section.icon), `${section.id}: icon ${section.icon}`));
+    check(() => assert.ok(!m.OPTIONS.some((o) => o.title === section.heading), `${section.heading}: not also a row`));
+}
+for (const o of m.OPTIONS) {
+    check(() => assert.deepEqual(Object.keys(o).filter((k) => !KNOWN.includes(k)), [], `${o.key}: only known fields`));
+    check(() => assert.ok(sections.includes(o.section) && o.title && o.words, `${o.key}: section, title and search words`));
+    check(() => assert.ok(o.type.startsWith('colour') || icons.includes(o.icon), `${o.key}: icon ${o.icon}`));
+    check(() => assert.ok(!/[.]$/.test(o.title) && (!o.help || /[.?”"]$/.test(o.help)), `${o.key}: punctuation`));
+    if (o.choices) {
+        check(() => assert.ok(o.choices.some((c) => c[0] === o.def), `${o.key}: the default is one of the choices`));
+        check(() => assert.deepEqual([...o.choices].map((c) => c[0]).sort(), plain(o.oneOf || Array.from({ length: o.max - o.min + 1 }, (_, i) => o.min + i)).sort(), `${o.key}: every value has a name`));
+    }
+    for (const [key, wanted] of Object.entries(o.needs || {})) {
+        const other = m.option(key);
+        check(() => assert.ok(other, `${o.key}: needs ${key}`));
+        for (const v of [].concat(plain(wanted)))
+            check(() => assert.notEqual(m.clean(other, v), undefined, `${o.key}: ${key} can be ${v}`));
+    }
+    if (o.follows) check(() => assert.equal(m.option(o.follows).type, o.type));
+}
+check(() => assert.equal(m.searchEntries().length, m.OPTIONS.length));
+check(() => assert.deepEqual(plain(m.searchEntries().find((e) => e.title === 'Rounded corners')),
+    { page: 'windows', title: 'Rounded corners', keywords: 'rounding radius corner round window', tab: 'look' }));
 
 check(() => assert.deepEqual(plain(m.pathOf('general:col.active_border')), ['general', 'col', 'active_border']));
 
@@ -122,5 +158,97 @@ check(() => {
     const read = s.parseReading('{"int":30}\n', ['input:repeat_rate']);
     assert.deepEqual(plain(read), { values: { 'input:repeat_rate': 30 }, info: null });
 });
+
+// ---- every kind of value ------------------------------------------------------
+const opt = (key) => m.option(key);
+const ctx = { accent: '#4F8CFF', shadow: '#102030', shadowOpacity: 0.5 };
+const lua = (values, version, context) => s.configLua(values, null, version ? infoOf(version) : null, context || ctx);
+
+// Gaps: one number for all sides, and each side on its own.
+check(() => assert.equal(lua({ gapsOut: 12 }), 'hl.config({ general = { gaps_out = 12 } })'));
+check(() => assert.equal(lua({ gapsOut: 12, gapsOutTop: 60 }), 'hl.config({ general = { gaps_out = { bottom = 12, left = 12, right = 12, top = 60 } } })'));
+check(() => assert.equal(lua({ gapsInX: 9 }), 'hl.config({ general = { gaps_in = { bottom = 5, left = 9, right = 9, top = 5 } } })', "the other sides keep Hyprland's default"));
+check(() => {
+    const read = { 'general:gaps_out': { type: 'text', value: '40 8 8 8', def: '20 20 20 20', min: null, max: null } };
+    assert.equal(s.configLua({ gapsOutLeft: 3 }, null, read), 'hl.config({ general = { gaps_out = { bottom = 8, left = 3, right = 8, top = 40 } } })', "the other sides keep the person's own");
+    const now = s.effective({ gapsOutTop: 40 }, m.currentValues(read));
+    assert.deepEqual([now.gapsOut, now.gapsOutTop, now.gapsOutLeft], [8, 40, 8], 'a side of its own is not shown as the gap of all sides');
+});
+check(() => assert.equal(s.effective({ gapsOut: 30 }, {}).gapsOutTop, 30, 'a side follows the gap of all sides'));
+check(() => assert.equal(s.effective({}, { 'general:gaps_in': '7 9 7 9' }).gapsInY, 7));
+
+// An offset: both numbers go together.
+check(() => assert.equal(lua({ shadowY: 6 }), 'hl.config({ decoration = { shadow = { offset = { 0, 6 } } } })'));
+check(() => assert.equal(s.configLua({ shadowY: 6 }, null, { 'decoration:shadow:offset': { type: 'vec2', value: [-4, 2], def: [0, 0], min: null, max: null } }),
+    'hl.config({ decoration = { shadow = { offset = { -4, 6 } } } })'));
+check(() => assert.equal(s.effective({}, { 'decoration:shadow:offset': [-4, 2] }).shadowX, -4));
+check(() => assert.equal(m.sliderMin(opt('shadowX'), info, 0), -40));
+check(() => assert.equal(m.sliderMin(opt('shadowX'), info, -90), -90));
+check(() => assert.equal(m.sliderMin(gaps, info, 5), 0));
+
+// Colours: one, several, from the theme, and only one where Hyprland takes no gradient.
+const two = { colours: ['theme', '#FF0000/50'], angle: 45 };
+check(() => assert.equal(lua({ borderActive: two }), 'hl.config({ general = { col = { active_border = { angle = 45, colors = { "rgba(4f8cffff)", "rgba(ff000080)" } } } } })'));
+const colourInfo = (value) => ({ 'decoration:shadow:color': { type: 'text', value, def: value, min: null, max: null } });
+check(() => assert.match(s.configLua({ shadowColours: two }, null, colourInfo('ee1a1a1a 0deg'), ctx), /colors = \{ "rgba\(4f8cffff\)", "rgba\(ff000080\)" \}/));
+check(() => assert.equal(s.configLua({ shadowColours: two }, null, colourInfo('ee1a1a1a'), ctx), 'hl.config({ decoration = { shadow = { color = "rgba(4f8cffff)" } } })'));
+check(() => assert.equal(s.configLua({ shadowColours: two }, null, null, ctx), 'hl.config({ decoration = { shadow = { color = "rgba(4f8cffff)" } } })', 'unknown Hyprland: what every version takes'));
+check(() => assert.equal(lua({ shadowColours: { colours: ['dynoshell'], angle: 0 } }), 'hl.config({ decoration = { shadow = { color = "rgba(10203080)" } } })'));
+check(() => assert.equal(lua({ borderActive: two, borderSize: 2 }, null, { accent: '' }), 'hl.config({ general = { border_size = 2 } })', 'waits for the accent'));
+check(() => assert.equal(lua({ barTextColour: 'theme-light' }).indexOf('text_color = "rgba(') > 0, true));
+check(() => assert.deepEqual(plain(s.effective({}, { 'general:col.active_border': 'ff33ccff ee00ff99 45deg' }).borderActive), { colours: ['#33CCFF', '#00FF99/93'], angle: 45 }));
+check(() => assert.equal(m.followsTheme({ borderActive: two }), true));
+check(() => assert.equal(m.followsTheme({ barTextColour: 'theme' }), true));
+check(() => assert.equal(m.followsTheme({ borderActive: { colours: ['#FF0000'], angle: 0 }, gapsIn: 3 }), false));
+check(() => assert.equal(m.followsTheme({}) || m.followsTheme(null), false));
+for (const bad of [null, 5, 'theme', {}, { colours: 'theme' }, { colours: [] }, { colours: ['red', '"); os.exit()'] }])
+    check(() => assert.equal(m.clean(opt('borderActive'), bad), undefined));
+check(() => assert.deepEqual(plain(m.clean(opt('borderActive'), { colours: ['red', 'theme~100', ...Array(20).fill('black')], angle: -45.4 })),
+    { colours: ['theme', ...Array(9).fill('black')], angle: 315 }, 'at most ten colours'));
+// A colour that follows another one shows that one until it has its own.
+check(() => assert.deepEqual(plain(s.effective({ shadowColours: two }, { 'decoration:shadow:color_inactive': 'ffffffff 0deg' }).shadowColoursInactive), two));
+check(() => assert.deepEqual(plain(s.effective({}, { 'decoration:shadow:color': 'ff112233 0deg', 'decoration:shadow:color_inactive': 'ff445566 0deg' }).shadowColoursInactive), { colours: ['#445566'], angle: 0 }));
+check(() => assert.equal(s.effective({ barTextColour: 'black' }, { 'group:groupbar:text_color_inactive': '-1' }).barTextColourInactive, 'black'));
+
+// Text.
+check(() => assert.equal(lua({ swallowClass: 'kitty|foot' }), 'hl.config({ misc = { swallow_regex = "kitty|foot" } })'));
+check(() => assert.equal(lua({ swallowClass: '^(org\\.kde)$' }), 'hl.config({ misc = { swallow_regex = "^(org\\\\.kde)$" } })', 'the backslash survives Lua'));
+check(() => assert.equal(lua({ barFont: '' }), 'hl.config({ group = { groupbar = { font_family = "" } } })'));
+for (const [key, bad] of [['swallowClass', 'a"b'], ['swallowClass', 'x\ny'], ['swallowClass', 'x'.repeat(201)], ['barFont', 'Inter; rm'], ['scrollWidths', '0.5,'], ['scrollWidths', '2'], ['scrollWidths', 'half']])
+    check(() => assert.equal(m.clean(opt(key), bad), undefined, `${key}: ${bad}`));
+check(() => assert.equal(m.clean(opt('scrollWidths'), '0.25, .5,1.0'), '0.25, .5,1.0'));
+
+// An option that was on/off before it had more choices.
+const old = { 'binds:workspace_back_and_forth': { type: 'bool', value: true, def: false, min: null, max: null } };
+check(() => assert.equal(s.configLua({ wsBackAndForth: 2 }, null, old), 'hl.config({ binds = { workspace_back_and_forth = 1 } })'));
+check(() => assert.equal(s.effective({}, m.currentValues(old)).wsBackAndForth, 1));
+check(() => assert.deepEqual(plain(m.choicesOf(opt('wsBackAndForth'), old, 1).map((c) => c.value)), ['0', '1']));
+check(() => assert.equal(m.choicesOf(opt('wsBackAndForth'), null, 1).length, 3));
+check(() => assert.deepEqual(plain(m.choicesOf(opt('windowLayout'), info, 'lua:spiral').at(-1)), { value: 'lua:spiral', label: 'lua:spiral' }));
+
+// What a row needs to do anything.
+check(() => assert.equal(m.inUse(opt('acrylicTint'), { windowBlur: true, blurKind: 8 }), true));
+check(() => assert.equal(m.inUse(opt('acrylicTint'), { windowBlur: true, blurKind: 1 }), false));
+check(() => assert.equal(m.inUse(opt('glassSize'), { windowBlur: true, blurKind: 7 }), true));
+check(() => assert.equal(m.inUse(opt('gapsIn'), {}), true));
+
+check(() => assert.equal(m.inUse(opt('masterSize'), { windowLayout: 'dwindle' }), false, 'a layout that is not used'));
+check(() => assert.equal(m.inUse(opt('masterSize'), { windowLayout: 'master' }), true));
+
+// What is said under a row.
+check(() => assert.match(m.noteOf(opt('windowLayout'), 'scrolling'), /^Scrolling: /));
+check(() => assert.equal(m.noteOf(opt('windowLayout'), 'lua:spiral'), 'A layout from your own Hyprland config.'));
+check(() => assert.equal(m.noteOf(opt('gapsIn'), 5), ''));
+check(() => assert.equal(m.missing(opt('floatOnscreen'), infoOf('0.56.2')), 'Needs Hyprland 0.57 or newer.'));
+check(() => assert.equal(m.missing(opt('floatOnscreen'), infoOf('0.57.2')), ''));
+check(() => assert.equal(m.missing(opt('gapsIn'), {}), 'This version of Hyprland does not have it.'));
+
+// Everything at once: every option of every version gives one Lua table with only that version's names.
+for (const [serie, version] of Object.entries(series))
+    check(() => {
+        const all = Object.fromEntries(m.OPTIONS.map((o) => [o.key, o.def === '' && o.type === 'colour' ? 'theme' : plain(o.def)]));
+        const items = m.luaItems(all, infoOf(version), ctx);
+        assert.equal(items.length, new Set(m.OPTIONS.filter((o) => !o.since || Number(serie.slice(2)) >= Number(o.since.slice(2))).map((o) => o.hypr)).size);
+    });
 
 console.log(`ok   window-options: ${cases} cases`);

@@ -81,8 +81,6 @@ var SHELL_OPTIONS = [
     // Accessibility: how far the "Zoom the screen" shortcut zooms in.
     { key: "zoomLevel", type: "real", min: 1.5, max: 5, def: 2 },
 
-    // Windows: the border of the focused window in the accent colour.
-    { key: "borderAccent", type: "bool", def: false },
 
     // Windows: animations. "hyprland" leaves Hyprland's own animation alone.
     { key: "windowAnimation", type: "choice", oneOf: ["hyprland", "popin", "slide", "gnomed", "fade", "off"], def: "hyprland" },
@@ -93,7 +91,7 @@ var SHELL_OPTIONS = [
 // Keys whose change can only be undone by a Hyprland reload: an animation or
 // a window rule, once set at run time, stays until Hyprland reads its config
 // again.
-var RELOAD_KEYS = ["windowAnimation", "workspaceAnimation", "animationSpeed", "colourFilter", "borderAccent", "windowRules"]
+var RELOAD_KEYS = ["windowAnimation", "workspaceAnimation", "animationSpeed", "colourFilter", "windowRules"]
 
 // The colour filters and their shader files (in DynoShell's shaders folder).
 var COLOUR_FILTERS = {
@@ -133,7 +131,7 @@ var KB_GROUPS = [
     { key: "layoutSwitch", prefix: "grp:", choices: { off: "", altshift: "grp:alt_shift_toggle", ctrlshift: "grp:ctrl_shift_toggle", winspace: "grp:win_space_toggle", caps: "grp:caps_toggle" }, def: "off" }
 ]
 
-var MAX_JSON = 16384
+var MAX_JSON = 65536
 
 function optionFor(key) {
     var all = OPTIONS.concat(SHELL_OPTIONS)
@@ -185,6 +183,9 @@ function has(object, key) {
 
 // A clean value for one option, or undefined when it cannot be used.
 function clean(option, value) {
+    if (option.section !== undefined)
+        return WindowOptions.clean(option, value)
+
     if (option.type === "bool")
         return typeof value === "boolean" ? value : undefined
 
@@ -225,6 +226,10 @@ function parse(text) {
 
     if (data === null || typeof data !== "object" || Array.isArray(data))
         return out
+
+    // Before R70 the accent colour border was an on/off switch.
+    if (data.borderAccent === true && !has(data, "borderActive"))
+        data.borderActive = { colours: ["theme/93"], angle: 0 }
 
     OPTIONS.forEach(function (o) {
         if (has(data, o.key)) {
@@ -405,22 +410,6 @@ function animationLua(values) {
         WORKSPACE_LEAVES.forEach(function (leaf) { on(leaf, WORKSPACE_STYLES[ws]) })
 
     return lines
-}
-
-// "#3D7BFF" -> "rgba(3d7bffee)": Hyprland's colour text, or "" when unreadable.
-function hyprColour(hex) {
-    var m = /^#?([0-9a-fA-F]{6})$/.exec(String(hex || ""))
-
-    return m ? "rgba(" + m[1].toLowerCase() + "ee)" : ""
-}
-
-function borderLua(values, accent) {
-    var colour = hyprColour(accent)
-
-    if (!values || values.borderAccent !== true || colour === "")
-        return []
-
-    return ["hl.config({ general = { col = { active_border = " + luaString(colour) + " } } })"]
 }
 
 // The shader file for the chosen colour filter, or "" (none).
@@ -664,21 +653,7 @@ function groupChoice(group, current) {
 // Lua
 
 function luaString(text) {
-    return "\"" + String(text)
-        .replace(/\\/g, "\\\\")
-        .replace(/"/g, "\\\"")
-        .replace(/\n/g, "\\n")
-        .replace(/\r/g, "\\r") + "\""
-}
-
-// A stored number inside the limits of the running Hyprland.
-function fitted(option, value, info) {
-    if (option.type !== "int" && option.type !== "real")
-        return value
-
-    var range = WindowOptions.limits(option, info)
-
-    return Math.max(range.min, Math.min(range.max, value))
+    return WindowOptions.luaString(text)
 }
 
 function luaValue(option, value) {
@@ -722,7 +697,8 @@ function nest(items) {
 // `info` (WindowOptions.parseDescriptions) is what the running Hyprland has:
 // an option it does not know is left out and a number keeps to its limits, so
 // one value never makes Hyprland refuse the line or show a config error.
-function configLua(values, currentKbOptions, info) {
+// `context`: what theme colours are made from (ThemeTints.js).
+function configLua(values, currentKbOptions, info, context) {
     var items = []
 
     INPUT_OPTIONS.forEach(function (o) {
@@ -730,10 +706,7 @@ function configLua(values, currentKbOptions, info) {
             items.push({ path: o.path, text: luaValue(o, values[o.key]) })
     })
 
-    WindowOptions.OPTIONS.forEach(function (o) {
-        if (values && has(values, o.key) && WindowOptions.supported(o, info || null))
-            items.push({ path: o.path, text: luaValue(o, fitted(o, values[o.key], info || null)) })
-    })
+    items = items.concat(WindowOptions.luaItems(values, info || null, context || {}))
 
     var kb = kbOptions(currentKbOptions, values)
 
@@ -883,12 +856,12 @@ function cursorLua(values) {
 }
 
 // The file loaded from hyprland.lua.
-// `extras`: { accent: "#RRGGBB", shaderDir: "<path>", info } for the border
-// colour, the colour filter and what the running Hyprland supports (all
-// optional).
+// `extras`: { context, shaderDir: "<path>", info } for theme colours
+// (ThemeTints.js), the colour filter and what the running Hyprland supports
+// (all optional).
 function fileText(values, currentKbOptions, ipcPrefix, extras) {
     var more = extras || {}
-    var lua = configLua(values, currentKbOptions, more.info)
+    var lua = configLua(values, currentKbOptions, more.info, more.context)
     var devices = deviceLua(values)
     var gestures = gestureList(values).map(function (g) { return "pcall(hl.gesture, " + gestureTable(g, ipcPrefix) + ")" })
     var cursor = cursorLua(values)
@@ -905,7 +878,6 @@ function fileText(values, currentKbOptions, ipcPrefix, extras) {
     section("-- Mice and touchpads with their own settings", devices)
     section("-- Touchpad gestures (pcall: a clash with your own gestures is skipped)", gestures)
     section("-- Cursor theme and size (used from the next login)", cursor)
-    section("-- Focused window border in the accent colour", borderLua(values, more.accent))
     section("-- Window and workspace animations", animationLua(values))
     section("-- Window rules", rulesLua(values))
     section("-- Colour filter (Settings > Accessibility)", filterLua(values, more.shaderDir))
@@ -1039,28 +1011,25 @@ function parseSnapshot(text, names) {
     return out
 }
 
-// `other`: a value outside the list (a layout written in Lua) is shown as it is.
-function readChoice(option, value) {
-    return option.other && typeof value === "string" && value !== "" ? value : clean(option, value)
-}
-
 // What a control should show: the stored value, else Hyprland's real value,
 // else Hyprland's default.
 function effective(values, hyprValues) {
     var out = {}
     var hypr = hyprValues || {}
 
-    OPTIONS.forEach(function (o) {
+    INPUT_OPTIONS.forEach(function (o) {
         var v
 
         if (values && has(values, o.key))
             v = values[o.key]
         else if (has(hypr, o.hypr))
-            v = o.type === "bool" ? hypr[o.hypr] === 1 || hypr[o.hypr] === true
-                : o.type === "choice" ? readChoice(o, hypr[o.hypr])
-                : clean(o, WindowOptions.firstNumber(hypr[o.hypr]))
+            v = o.type === "bool" ? hypr[o.hypr] === 1 || hypr[o.hypr] === true : clean(o, hypr[o.hypr])
 
         out[o.key] = v === undefined ? o.def : v
+    })
+
+    WindowOptions.OPTIONS.forEach(function (o) {
+        out[o.key] = WindowOptions.shown(o, values, hypr)
     })
 
     KB_GROUPS.forEach(function (g) {

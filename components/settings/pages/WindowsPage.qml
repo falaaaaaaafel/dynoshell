@@ -3,12 +3,14 @@ import ".."
 import "../../data/InputSettings.js" as InputSettings
 import "../../data/WindowOptions.js" as WindowOptions
 
-// Settings > Windows (R53): how Hyprland draws and places windows, in four
-// tabs: Look, Layout & behaviour, Window rules and Window animations.
+// Settings > Windows (R53, R70): how Hyprland draws, places and handles
+// windows. The rows of most tabs come from WindowOptions.js, the one list of
+// the options (WindowOptionSections draws them); window rules and animations
+// have their own tabs.
 //
-// Every control shows the value Hyprland has now (read with getoption). Only
-// a value the person changes here is sent and kept; "Use my config" takes
-// the tab's values away again and reloads Hyprland, so hyprland.lua decides.
+// Every control shows the value Hyprland has now. Only a value the person
+// changes here is sent and kept; "Use my config" takes a tab's values away
+// again and reloads Hyprland, so hyprland.lua decides.
 Column {
     id: root
 
@@ -19,7 +21,7 @@ Column {
     width: parent ? parent.width : 400
     spacing: 14
 
-    readonly property var tabs: [{ id: "look", label: "Look" }, { id: "layout", label: "Layout & behaviour" }, { id: "rules", label: "Window rules" }, { id: "animations", label: "Window animations" }]
+    readonly property var tabs: [{ id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "rules", label: "Window rules" }, { id: "animations", label: "Window animations" }]
     property string currentTab: "look"
 
     readonly property bool hasOptions: root.inputOptionsManager !== null
@@ -27,42 +29,12 @@ Column {
     readonly property var values: root.hasOptions ? root.inputOptionsManager.values : ({})
     readonly property var rules: Array.isArray(root.values.windowRules) ? root.values.windowRules : []
 
-    readonly property var lookOptions: ["gapsIn", "gapsOut", "borderSize", "rounding", "borderAccent", "windowBlur", "windowShadow", "dimInactive", "dimStrength", "inactiveOpacity"]
-    readonly property var layoutOptions: ["windowLayout", "dwindlePreserveSplit", "dwindleSmartSplit", "dwindleForceSplit", "masterNewStatus", "masterOrientation", "masterSize", "focusOnActivate", "resizeOnBorder", "snapFloating"]
     readonly property var animationOptions: ["windowAnimation", "workspaceAnimation", "animationSpeed"]
 
     // The rule being written in the Window rules tab (the app is typed in appField).
     property string draftAction: "float"
     property int draftWorkspace: 2
     property real draftOpacity: 0.9
-
-    function number(key, fallback) {
-        const v = root.effective[key]
-        return typeof v === "number" ? v : fallback
-    }
-
-    // How far a slider goes: what the running Hyprland allows (its rounding
-    // limit is 20 px up to 0.56 and 100 px from 0.57).
-    readonly property var hyprInfo: root.hasOptions ? root.inputOptionsManager.hyprInfo : null
-
-    function most(key) {
-        return WindowOptions.sliderMax(WindowOptions.option(key), root.hyprInfo, root.effective[key])
-    }
-
-    // The layouts, with a Lua layout of the person's own config when Hyprland uses one.
-    readonly property var layouts: {
-        const known = [{ value: "dwindle", label: "Dwindle" }, { value: "master", label: "Master" },
-                       { value: "scrolling", label: "Scrolling" }, { value: "monocle", label: "Monocle" }]
-        const now = root.effective.windowLayout || "dwindle"
-        return known.some(l => l.value === now) ? known : known.concat([{ value: now, label: now }])
-    }
-
-    readonly property var layoutWords: ({
-        dwindle: "Dwindle: each new window splits the space of the focused one.",
-        master: "Master: one big window, the others stacked beside it.",
-        scrolling: "Scrolling: windows stand in columns on a long strip that scrolls sideways.",
-        monocle: "Monocle: every window fills the screen, one behind the other."
-    })
 
     function shell(key, fallback) {
         const v = root.values[key]
@@ -112,19 +84,47 @@ Column {
     // The same picture on each tab, each showing what its tab sets.
     component Stage: WindowStage {
         settings: root.settings
-        gapsIn: root.number("gapsIn", 5)
-        gapsOut: root.number("gapsOut", 20)
-        borderSize: root.number("borderSize", 1)
-        rounding: root.number("rounding", 0)
-        accentBorder: root.values.borderAccent === true
-        dim: root.effective.dimInactive === true
-        dimStrength: root.number("dimStrength", 0.5)
-        inactiveOpacity: root.number("inactiveOpacity", 1)
-        layout: root.effective.windowLayout === "master" ? "master" : "dwindle"
-        masterOrientation: root.effective.masterOrientation || "left"
-        masterSize: root.number("masterSize", 0.55)
+        effective: root.effective
+        context: root.hasOptions ? root.inputOptionsManager.colourContext : ({})
         animation: root.shell("windowAnimation", "hyprland")
         speed: root.shell("animationSpeed", 5)
+    }
+
+    // The rows of a tab from WindowOptions.js.
+    component Sections: WindowOptionSections {
+        visible: root.hasOptions
+        settings: root.settings
+        manager: root.inputOptionsManager
+    }
+
+    // Under the rows of a tab: what became of the last change, and the way
+    // back to the person's own config.
+    component TabEnd: Column {
+        id: tabEnd
+
+        // Not `label`: the search looks for things by that name.
+        required property string words
+        required property var keys
+
+        // Buttons and words between the cards, not a row in one.
+        readonly property bool boxedByItself: true
+
+        readonly property int changed: root.hasOptions ? tabEnd.keys.filter(k => Object.prototype.hasOwnProperty.call(root.values, k)).length : 0
+
+        width: parent ? parent.width : 400
+        spacing: 14
+
+        StatusLine {}
+
+        SettingsButton {
+            visible: root.hasOptions
+            settings: root.settings
+            label: tabEnd.words
+            icon: "reset"
+            danger: true
+            enabled: tabEnd.changed > 0
+            onClicked: root.inputOptionsManager.resetOptions(tabEnd.keys)
+        }
     }
 
     SettingsTabIntro {
@@ -144,159 +144,84 @@ Column {
 
         SettingsTabIntro {
             settings: root.settings
-            text: "Each control shows what Hyprland uses now. Only what you change here is kept; the rest stays as your hyprland.lua says."
+            text: "Each control shows what Hyprland uses now. Only what you change here is kept; the rest stays as your hyprland.lua says. The arrow beside a changed row gives it back to your config."
         }
 
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
-            heading: "Spacing and edges"
-            icon: "spacing"
-        }
+        Sections { tab: "look" }
 
-        Column {
-            visible: root.hasOptions
-            width: parent.width
-
-            SettingsSlider {
-                settings: root.settings
-                title: "Gaps between windows"
-                icon: "spacing"
-                value: root.number("gapsIn", 5)
-                minimum: 0
-                maximum: root.most("gapsIn")
-                stepSize: 1
-                unit: " px"
-                onValueEdited: next => root.set("gapsIn", Math.round(next))
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                title: "Gaps at the screen edge"
-                icon: "size"
-                value: root.number("gapsOut", 20)
-                minimum: 0
-                maximum: root.most("gapsOut")
-                stepSize: 1
-                unit: " px"
-                onValueEdited: next => root.set("gapsOut", Math.round(next))
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                title: "Border width"
-                icon: "size"
-                value: root.number("borderSize", 1)
-                minimum: 0
-                maximum: 20
-                stepSize: 1
-                unit: " px"
-                onValueEdited: next => root.set("borderSize", Math.round(next))
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                title: "Rounded corners"
-                icon: "appearance"
-                value: root.number("rounding", 0)
-                minimum: 0
-                maximum: root.most("rounding")
-                stepSize: 1
-                unit: " px"
-                onValueEdited: next => root.set("rounding", Math.round(next))
-            }
-
-            SettingsToggle {
-                settings: root.settings
-                title: "Accent colour border"
-                icon: "palette"
-                description: "The focused window's border takes DynoShell's accent colour and follows it."
-                value: root.values.borderAccent === true
-                onValueEdited: next => {
-                    if (next)
-                        root.set("borderAccent", true)
-                    else
-                        root.inputOptionsManager.resetOption("borderAccent")
-                }
-            }
-        }
-
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
-            heading: "Effects"
-            icon: "eye"
-        }
-
-        Column {
-            visible: root.hasOptions
-            width: parent.width
-
-            SettingsToggle {
-                settings: root.settings
-                title: "Blur behind windows"
-                icon: "eye"
-                description: "Only seen through windows that are see-through. Off is lighter on the graphics card."
-                value: root.effective.windowBlur !== false
-                onValueEdited: next => root.set("windowBlur", next)
-            }
-
-            SettingsToggle {
-                settings: root.settings
-                title: "Window shadows"
-                icon: "eye"
-                value: root.effective.windowShadow !== false
-                onValueEdited: next => root.set("windowShadow", next)
-            }
-
-            SettingsToggle {
-                settings: root.settings
-                title: "Dim windows without focus"
-                icon: "moon"
-                value: root.effective.dimInactive === true
-                onValueEdited: next => root.set("dimInactive", next)
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                enabled: root.effective.dimInactive === true
-                title: "Dimming"
-                icon: "moon"
-                value: Math.round(root.number("dimStrength", 0.5) * 100)
-                minimum: 5
-                maximum: 90
-                stepSize: 5
-                unit: " %"
-                onValueEdited: next => root.set("dimStrength", Math.round(next) / 100)
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                title: "Opacity of windows without focus"
-                icon: "eye"
-                value: Math.round(root.number("inactiveOpacity", 1) * 100)
-                minimum: 30
-                maximum: 100
-                stepSize: 5
-                unit: " %"
-                onValueEdited: next => root.set("inactiveOpacity", Math.round(next) / 100)
-            }
-        }
-
-        StatusLine {}
-
-        SettingsButton {
-            visible: root.hasOptions
-            settings: root.settings
-            label: "Use my config for the look"
-            icon: "reset"
-            danger: true
-            onClicked: root.inputOptionsManager.resetOptions(root.lookOptions)
+        TabEnd {
+            words: "Use my config for the look"
+            keys: WindowOptions.keysOf("look")
         }
     }
 
     // =================================
-    // LAYOUT & BEHAVIOUR
+    // BORDERS
+    // =================================
+
+    SettingsTabPane {
+        tab: "borders"
+
+        Stage { scene: "zoom" }
+
+        Sections { tab: "borders" }
+
+        TabEnd {
+            words: "Use my config for borders"
+            keys: WindowOptions.keysOf("borders")
+        }
+    }
+
+    // =================================
+    // SHADOW AND GLOW
+    // =================================
+
+    SettingsTabPane {
+        tab: "shadow"
+
+        Stage { scene: "zoom" }
+
+        Sections { tab: "shadow" }
+
+        SettingsMovedLink {
+            settings: root.settings
+            name: "DynoShell's own shadow"
+            verb: "is set in"
+            page: "appearance"
+            tab: "shadows"
+            target: "Shadow colour"
+        }
+
+        TabEnd {
+            words: "Use my config for shadow and glow"
+            keys: WindowOptions.keysOf("shadow")
+        }
+    }
+
+    // =================================
+    // BLUR
+    // =================================
+
+    SettingsTabPane {
+        tab: "blur"
+
+        Stage { scene: "zoom"; glassy: true }
+
+        SettingsTabIntro {
+            settings: root.settings
+            text: "Blur is only seen through windows that are see-through. The picture shows both windows half clear."
+        }
+
+        Sections { tab: "blur" }
+
+        TabEnd {
+            words: "Use my config for blur"
+            keys: WindowOptions.keysOf("blur")
+        }
+    }
+
+    // =================================
+    // LAYOUT
     // =================================
 
     SettingsTabPane {
@@ -304,128 +229,41 @@ Column {
 
         Stage {}
 
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
-            heading: "Tiling"
-            icon: "windows"
+        Sections { tab: "layout" }
+
+        TabEnd {
+            words: "Use my config for layout"
+            keys: WindowOptions.keysOf("layout")
         }
+    }
 
-        Column {
-            visible: root.hasOptions
-            width: parent.width
+    // =================================
+    // MOVING
+    // =================================
 
-            SettingsChoice {
-                settings: root.settings
-                title: "Layout"
-                icon: "windows"
-                description: root.layoutWords[root.effective.windowLayout] || "A layout from your own Hyprland config."
-                options: root.layouts
-                value: root.effective.windowLayout || "dwindle"
-                onValueEdited: next => root.set("windowLayout", next)
-            }
+    SettingsTabPane {
+        tab: "moving"
 
-            SettingsToggle {
-                settings: root.settings
-                enabled: root.effective.windowLayout === "dwindle"
-                title: "Keep the split direction"
-                icon: "windows"
-                description: "A split stays side by side or stacked even when the window changes size."
-                value: root.effective.dwindlePreserveSplit === true
-                onValueEdited: next => root.set("dwindlePreserveSplit", next)
-            }
+        Stage { floating: true }
 
-            SettingsToggle {
-                settings: root.settings
-                enabled: root.effective.windowLayout === "dwindle"
-                title: "Split where the mouse is"
-                icon: "cursor"
-                description: "A new window opens on the side of the focused window the pointer is on."
-                value: root.effective.dwindleSmartSplit === true
-                onValueEdited: next => root.set("dwindleSmartSplit", next)
-            }
+        Sections { tab: "moving" }
 
-            SettingsChoice {
-                settings: root.settings
-                enabled: root.effective.windowLayout === "dwindle"
-                title: "New windows open"
-                icon: "windows"
-                options: [{ value: "0", label: "Where the mouse is" }, { value: "1", label: "Left or top" }, { value: "2", label: "Right or bottom" }]
-                value: String(root.number("dwindleForceSplit", 0))
-                onValueEdited: next => root.set("dwindleForceSplit", Number(next))
-            }
-
-            SettingsChoice {
-                settings: root.settings
-                enabled: root.effective.windowLayout === "master"
-                title: "Big window side"
-                icon: "windows"
-                options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "top", label: "Top" }, { value: "bottom", label: "Bottom" }, { value: "center", label: "Centre" }]
-                value: root.effective.masterOrientation || "left"
-                onValueEdited: next => root.set("masterOrientation", next)
-            }
-
-            SettingsSlider {
-                settings: root.settings
-                enabled: root.effective.windowLayout === "master"
-                title: "Big window size"
-                icon: "size"
-                value: Math.round(root.number("masterSize", 0.55) * 100)
-                minimum: 20
-                maximum: 80
-                stepSize: 5
-                unit: " %"
-                onValueEdited: next => root.set("masterSize", Math.round(next) / 100)
-            }
-
-            SettingsChoice {
-                settings: root.settings
-                enabled: root.effective.windowLayout === "master"
-                title: "A new window becomes"
-                icon: "windows"
-                options: [{ value: "slave", label: "One of the stack" }, { value: "master", label: "The big window" }, { value: "inherit", label: "Like the focused one" }]
-                value: root.effective.masterNewStatus || "slave"
-                onValueEdited: next => root.set("masterNewStatus", next)
-            }
+        TabEnd {
+            words: "Use my config for moving"
+            keys: WindowOptions.keysOf("moving")
         }
+    }
 
-        SettingsSection {
-            visible: root.hasOptions
-            settings: root.settings
-            heading: "Behaviour"
-            icon: "cursor"
-        }
+    // =================================
+    // BEHAVIOUR
+    // =================================
 
-        Column {
-            visible: root.hasOptions
-            width: parent.width
+    SettingsTabPane {
+        tab: "behaviour"
 
-            SettingsToggle {
-                settings: root.settings
-                title: "Focus a window that asks for it"
-                icon: "eye"
-                description: "For example a browser that opens a link from another app."
-                value: root.effective.focusOnActivate === true
-                onValueEdited: next => root.set("focusOnActivate", next)
-            }
+        Stage {}
 
-            SettingsToggle {
-                settings: root.settings
-                title: "Resize by dragging the border"
-                icon: "size"
-                value: root.effective.resizeOnBorder === true
-                onValueEdited: next => root.set("resizeOnBorder", next)
-            }
-
-            SettingsToggle {
-                settings: root.settings
-                title: "Snap floating windows"
-                icon: "windows"
-                description: "A floating window snaps to the screen edge and to other windows near it."
-                value: root.effective.snapFloating === true
-                onValueEdited: next => root.set("snapFloating", next)
-            }
-        }
+        Sections { tab: "behaviour" }
 
         SettingsMovedLink {
             settings: root.settings
@@ -436,15 +274,26 @@ Column {
             target: "Focus follows mouse"
         }
 
-        StatusLine {}
+        TabEnd {
+            words: "Use my config for behaviour"
+            keys: WindowOptions.keysOf("behaviour")
+        }
+    }
 
-        SettingsButton {
-            visible: root.hasOptions
-            settings: root.settings
-            label: "Use my config for layout"
-            icon: "reset"
-            danger: true
-            onClicked: root.inputOptionsManager.resetOptions(root.layoutOptions)
+    // =================================
+    // GROUPS
+    // =================================
+
+    SettingsTabPane {
+        tab: "groups"
+
+        Stage { scene: "zoom"; grouped: true }
+
+        Sections { tab: "groups" }
+
+        TabEnd {
+            words: "Use my config for groups"
+            keys: WindowOptions.keysOf("groups")
         }
     }
 
@@ -670,15 +519,9 @@ Column {
             tab: "motion"
         }
 
-        StatusLine {}
-
-        SettingsButton {
-            visible: root.hasOptions
-            settings: root.settings
-            label: "Use my config for animations"
-            icon: "reset"
-            danger: true
-            onClicked: root.inputOptionsManager.resetOptions(root.animationOptions)
+        TabEnd {
+            words: "Use my config for animations"
+            keys: root.animationOptions
         }
     }
 }

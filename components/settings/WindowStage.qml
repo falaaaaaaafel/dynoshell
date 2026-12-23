@@ -1,31 +1,35 @@
 import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
 import "../layout"
+import "../data/WindowPicture.js" as WindowPicture
+import "../theme/ThemeTints.js" as ThemeTints
 
-// The picture at the top of the Windows tabs (R53): a small desktop with
-// tiled windows drawn with the gaps, border, rounding, dimming and layout
-// that are set now. play() acts a change out once (a new window arrives in
+// The picture at the top of the Windows tabs (R53, R70): a small desktop with
+// windows drawn as Hyprland draws them with the settings that count now.
+// "tiles" shows the whole screen scaled down, with the gaps and the layout;
+// "zoom" shows two windows in their real size, for the border, shadow, glow,
+// blur and tab bar. play() acts a change out once (a new window arrives in
 // the chosen animation style), then everything rests.
 Rectangle {
     id: root
 
     required property var settings
 
-    // What the settings say now.
-    property int gapsIn: 5
-    property int gapsOut: 20
-    property int borderSize: 1
-    property int rounding: 0
-    property bool accentBorder: false
-    property bool dim: false
-    property real dimStrength: 0.5
-    property real inactiveOpacity: 1
-    property string layout: "dwindle"
-    property string masterOrientation: "left"
-    property real masterSize: 0.55
+    // InputOptionsManager.effective, and what theme colours are made from.
+    required property var effective
+    property var context: ({})
+
+    property string scene: "tiles"
+    // Tabs on the windows (Groups tab).
+    property bool grouped: false
+    // The windows are drawn see-through, so the blur behind them shows.
+    property bool glassy: false
+    // A floating window in the middle.
+    property bool floating: false
+
     property string animation: "hyprland"
     property int speed: 5
-    // A floating window in the middle (Window rules tab).
-    property bool floating: false
 
     readonly property bool boxedByItself: true
     readonly property bool skippedBySearch: true
@@ -34,8 +38,26 @@ Rectangle {
     readonly property bool motionOn: root.settings.motion.global.motionEnabled
     readonly property color accent: root.colors.accent
 
+    // Pixels in the picture for one on the screen.
+    readonly property real k: root.scene === "zoom" ? 1 : 0.4
+
+    function number(key, fallback) {
+        const v = root.effective[key]
+        return typeof v === "number" ? v : fallback
+    }
+
+    function shade(text) {
+        const c = Qt.color(ThemeTints.hexOf(text, root.context) || "#000000")
+        return Qt.rgba(c.r, c.g, c.b, ThemeTints.opacityOf(text, root.context))
+    }
+
+    function shades(key) {
+        const v = root.effective[key]
+        return v && v.colours ? v.colours.map(root.shade) : [root.shade("black")]
+    }
+
     width: parent ? parent.width : 400
-    height: 170
+    height: 180
     radius: 18
     clip: true
     // The shared backdrop (R56) paints the face; the border stays on top.
@@ -50,8 +72,6 @@ Rectangle {
         radius: root.radius
     }
 
-    // The desktop: a screen inside the card, scaled down 1:4.
-    readonly property real k: 0.25
     property real arrive: 1
 
     function play() {
@@ -73,137 +93,407 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    // One window. `focused` decides the colours, as in Hyprland.
+    component PictureWindow: Item {
+        id: win
+
+        property bool focused: false
+        property bool newest: false
+        property string label: ""
+
+        readonly property real edge: root.number("borderSize", 1) * root.k
+        readonly property real drawnEdge: root.number("borderSize", 1) > 0 ? Math.max(root.scene === "zoom" ? 0 : 0.75, win.edge) : 0
+        readonly property real corner: root.number("rounding", 0) * root.k
+        readonly property real power: root.number("roundingPower", 2)
+        readonly property real clear: root.glassy ? 0.55 : root.number(win.focused ? "activeOpacity" : "inactiveOpacity", 1)
+        readonly property var edgeShades: root.shades(root.grouped ? (win.focused ? "groupBorderActive" : "groupBorderInactive") : win.focused ? "borderActive" : "borderInactive")
+        readonly property real edgeAngle: {
+            const v = root.effective[root.grouped ? (win.focused ? "groupBorderActive" : "groupBorderInactive") : win.focused ? "borderActive" : "borderInactive"]
+            return v && v.angle ? v.angle : 0
+        }
+        readonly property string body: WindowPicture.outline(0, 0, win.width, win.height, win.corner, win.power)
+        readonly property string frame: WindowPicture.outline(-win.drawnEdge, -win.drawnEdge, win.width + win.drawnEdge * 2, win.height + win.drawnEdge * 2,
+            win.corner > 0 ? win.corner + win.drawnEdge : 0, win.power)
+
+        // How the newest window arrives.
+        readonly property real a: win.newest ? root.arrive : 1
+        readonly property string style: root.animation
+
+        opacity: style === "fade" || style === "popin" || style === "hyprland" || style === "gnomed" ? a : 1
+        scale: style === "popin" || style === "hyprland" ? 0.8 + 0.2 * a : 1
+        transform: [
+            Translate { x: win.style === "slide" ? (1 - win.a) * screen.width * 0.5 : 0 },
+            Scale { origin.y: win.height / 2; yScale: win.style === "gnomed" ? Math.max(0.05, win.a) : 1 }
+        ]
+
+        RectangularShadow {
+            readonly property real reach: root.number("shadowRange", 4) * root.k
+            readonly property real grow: root.number("shadowScale", 1)
+
+            anchors.centerIn: parent
+            anchors.horizontalCenterOffset: root.number("shadowX", 0) * root.k
+            anchors.verticalCenterOffset: root.number("shadowY", 0) * root.k
+            width: (win.width + win.drawnEdge * 2) * grow
+            height: (win.height + win.drawnEdge * 2) * grow
+            visible: root.effective.windowShadow !== false
+            radius: win.corner + win.drawnEdge
+            blur: root.effective.shadowSharp === true ? 0 : reach * 1.6
+            spread: root.effective.shadowSharp === true ? reach : reach * (0.5 - root.number("shadowPower", 3) * 0.1)
+            color: root.shades(win.focused ? "shadowColours" : "shadowColoursInactive")[0]
+        }
+
+        // What is behind a see-through window: the wallpaper, blurred.
+        Item {
+            id: glass
+
+            anchors.fill: parent
+            visible: win.clear < 1 && root.effective.windowBlur !== false
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: 1
+                blurMax: Math.max(2, Math.min(64, root.number("blurSize", 8) * Math.pow(2, root.number("blurPasses", 1)) * root.k * 0.6))
+                saturation: root.number("blurVibrancy", 0.17)
+                brightness: (root.number("blurBrightness", 0.82) - 1) * 0.6
+                contrast: (root.number("blurContrast", 0.89) - 1) * 0.6
+                maskEnabled: true
+                maskSource: glassMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
+
+            ShaderEffectSource {
+                anchors.fill: parent
+                sourceItem: glass.visible ? wallpaper : null
+                sourceRect: Qt.rect(win.x, win.y, win.width, win.height)
+            }
+        }
+
+        Item {
+            id: glassMask
+
+            anchors.fill: parent
+            visible: false
+            layer.enabled: glass.visible
+
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath { strokeWidth: -1; fillColor: "white"; PathSvg { path: win.body } }
+            }
+        }
+
+        // The window's own face.
+        Shape {
+            anchors.fill: parent
+            opacity: win.clear
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillColor: root.settings.isDarkAppearance ? "#26262b" : "#fbfbfd"
+                PathSvg { path: win.body }
+            }
+        }
+
+        // Title bar dots and lines of text, so it reads as a window.
+        Row {
+            x: 8
+            y: root.scene === "zoom" ? 9 : 5
+            spacing: root.scene === "zoom" ? 5 : 3
+            Repeater {
+                model: 3
+                Rectangle {
+                    width: root.scene === "zoom" ? 8 : 4
+                    height: width
+                    radius: width / 2
+                    color: Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.35)
+                }
+            }
+        }
+
+        Column {
+            readonly property real line: root.scene === "zoom" ? 5 : 3
+
+            x: 8
+            y: line === 5 ? 28 : 14
+            spacing: line
+            Repeater {
+                model: Math.max(0, Math.floor((win.height - (root.scene === "zoom" ? 36 : 18)) / (root.scene === "zoom" ? 11 : 7)))
+                Rectangle {
+                    required property int index
+                    width: Math.max(0, win.width - 16) * (index % 3 === 2 ? 0.55 : 0.85)
+                    height: root.scene === "zoom" ? 5 : 3
+                    radius: height / 2
+                    color: Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.12)
+                }
+            }
+        }
+
+        // The glow along the inside of the edge.
+        Repeater {
+            model: root.effective.windowGlow === true ? 6 : 0
+
+            Shape {
+                id: ring
+
+                required property int index
+                readonly property real reach: Math.max(1, root.number("glowRange", 10) * root.k)
+                readonly property color light: root.shades(win.focused ? "glowColours" : "glowColoursInactive")[0]
+
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: ring.reach / 6 + 0.5
+                    fillColor: "transparent"
+                    strokeColor: Qt.rgba(ring.light.r, ring.light.g, ring.light.b, ring.light.a * Math.pow(1 - ring.index / 6, 1.6))
+                    PathSvg {
+                        readonly property real inset: ring.reach * (ring.index + 0.5) / 6
+                        path: WindowPicture.outline(inset, inset, win.width - inset * 2, win.height - inset * 2, Math.max(0, win.corner - inset), win.power)
+                    }
+                }
+            }
+        }
+
+        // The border: the frame's outline with the window cut out of it.
+        Shape {
+            anchors.fill: parent
+            visible: win.drawnEdge > 0
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: -1
+                fillRule: ShapePath.OddEvenFill
+                fillGradient: LinearGradient {
+                    readonly property var line: WindowPicture.gradientLine(win.width, win.height, win.edgeAngle)
+                    x1: line.x1; y1: line.y1; x2: line.x2; y2: line.y2
+                    stops: edgeStops.list
+                }
+                PathSvg { path: win.frame + win.body }
+            }
+        }
+
+        QtObject {
+            id: edgeStops
+
+            property list<GradientStop> list
+            readonly property var shades: win.edgeShades
+
+            function rebuild() {
+                const old = Array.from(list)
+                list = shades.map((c, i) => stopMaker.createObject(win, { position: shades.length === 1 ? 0 : i / (shades.length - 1), color: c }))
+                old.forEach(s => s.destroy())
+            }
+
+            onShadesChanged: rebuild()
+            Component.onCompleted: rebuild()
+        }
+
+        // Dim on the windows without focus.
+        Shape {
+            anchors.fill: parent
+            visible: root.effective.dimInactive === true && !win.focused
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillColor: Qt.rgba(0, 0, 0, root.number("dimStrength", 0.5))
+                PathSvg { path: win.body }
+            }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            visible: win.label !== ""
+            textFormat: Text.PlainText
+            text: win.label
+            color: root.colors.text
+            font.family: root.settings.fontFamily
+            font.pixelSize: 10
+            font.weight: Font.DemiBold
+        }
+
+        // The tabs of a group, above the window.
+        Row {
+            id: tabs
+
+            readonly property real tall: Math.min(40, root.number("barHeight", 14))
+            readonly property real line: root.number("barLine", 3)
+            readonly property bool filled: root.effective.barGradients === true
+            readonly property bool titled: root.effective.groupTitles !== false
+
+            visible: root.grouped && root.effective.groupBar !== false
+            y: -height - win.drawnEdge - root.number("barGapsOut", 2)
+            x: 0
+            width: win.width
+            height: line + (filled || titled ? tall + root.number("barLineGap", 0) : 0)
+            spacing: root.number("barGapsIn", 2)
+
+            Repeater {
+                model: ["Mail", "Notes", "Music"]
+
+                Item {
+                    id: tab
+
+                    required property string modelData
+                    required property int index
+                    readonly property color shade: root.shades(index === 0 && win.focused ? "barColourActive" : "barColourInactive")[0]
+                    readonly property string ink: root.effective[index === 0 ? "barTextColour" : "barTextColourInactive"] || "white"
+
+                    width: (tabs.width - tabs.spacing * 2) / 3
+                    height: tabs.height
+
+                    Rectangle {
+                        visible: tabs.filled
+                        width: parent.width
+                        height: tabs.tall
+                        radius: root.number("barFillRounding", 2)
+                        color: tab.shade
+                    }
+
+                    Text {
+                        visible: tabs.titled
+                        y: (tabs.tall - height) / 2 + root.number("barTextOffset", 0)
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        textFormat: Text.PlainText
+                        text: tab.modelData
+                        elide: Text.ElideRight
+                        color: root.shade(tab.ink)
+                        font.family: root.effective.barFont || root.settings.fontFamily
+                        font.pixelSize: Math.max(5, root.number("barFontSize", 8))
+                        font.weight: root.number(tab.index === 0 ? "barWeightActive" : "barWeightInactive", 400)
+                    }
+
+                    Rectangle {
+                        y: parent.height - height
+                        width: parent.width
+                        height: tabs.line
+                        radius: Math.min(height / 2, root.number("barRounding", 1))
+                        color: tab.shade
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: stopMaker
+        GradientStop {}
+    }
+
+    // The desktop: a screen inside the card.
+    Item {
         id: screen
 
         x: 18
         y: 16
         width: parent.width - 36 - 40
         height: parent.height - 32
-        radius: 10
         clip: true
-        gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.30) }
-            GradientStop { position: 1; color: Qt.rgba(root.accent.r * 0.4, root.accent.g * 0.4, root.accent.b * 0.6, 0.45) }
-        }
 
-        readonly property real outer: Math.max(2, root.gapsOut * root.k * 1.6)
-        readonly property real inner: Math.max(1, root.gapsIn * root.k * 1.6)
-
-        // The tiles: [x, y, w, h] in 0..1 of the usable area.
-        readonly property var tiles: {
-            if (root.layout === "master") {
-                const m = root.masterSize
-                const o = root.masterOrientation
-                if (o === "right") return [[1 - m, 0, m, 1], [0, 0, 1 - m, 0.5], [0, 0.5, 1 - m, 0.5]]
-                if (o === "top") return [[0, 0, 1, m], [0, m, 0.5, 1 - m], [0.5, m, 0.5, 1 - m]]
-                if (o === "bottom") return [[0, 1 - m, 1, m], [0, 0, 0.5, 1 - m], [0.5, 0, 0.5, 1 - m]]
-                if (o === "center") return [[(1 - m) / 2, 0, m, 1], [0, 0, (1 - m) / 2, 1], [(1 + m) / 2, 0, (1 - m) / 2, 1]]
-                return [[0, 0, m, 1], [m, 0, 1 - m, 0.5], [m, 0.5, 1 - m, 0.5]]
-            }
-            return [[0, 0, 0.5, 1], [0.5, 0, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]]
-        }
-
-        Repeater {
-            model: screen.tiles.length
-
-            Rectangle {
-                id: tile
-
-                required property int index
-
-                readonly property var t: screen.tiles[index]
-                readonly property bool focused: index === 0
-                readonly property bool newest: index === screen.tiles.length - 1
-                readonly property real areaW: screen.width - screen.outer * 2
-                readonly property real areaH: screen.height - screen.outer * 2
-                readonly property real baseX: screen.outer + t[0] * areaW + (t[0] > 0 ? screen.inner / 2 : 0)
-                readonly property real baseY: screen.outer + t[1] * areaH + (t[1] > 0 ? screen.inner / 2 : 0)
-                readonly property real baseW: t[2] * areaW - (t[0] > 0 ? screen.inner / 2 : 0) - (t[0] + t[2] < 0.999 ? screen.inner / 2 : 0)
-                readonly property real baseH: t[3] * areaH - (t[1] > 0 ? screen.inner / 2 : 0) - (t[1] + t[3] < 0.999 ? screen.inner / 2 : 0)
-
-                // How the newest window arrives.
-                readonly property real a: newest ? root.arrive : 1
-                readonly property string style: root.animation
-
-                x: baseX + (style === "slide" ? (1 - a) * screen.width * 0.5 : 0)
-                y: baseY + (style === "gnomed" ? (1 - a) * baseH * 0.5 : 0)
-                width: baseW
-                height: baseH
-                scale: style === "popin" || style === "hyprland" ? 0.8 + 0.2 * a : 1
-                transform: Scale {
-                    origin.y: tile.height / 2
-                    yScale: tile.style === "gnomed" ? Math.max(0.05, tile.a) : 1
-                }
-                opacity: (style === "fade" || style === "popin" || style === "hyprland" || style === "gnomed" ? a : 1)
-                    * (focused ? 1 : root.inactiveOpacity)
-
-                radius: root.rounding * root.k * 1.6
-                antialiasing: true
-                color: root.settings.isDarkAppearance ? "#26262b" : "#fbfbfd"
-                border.width: Math.max(root.borderSize > 0 ? 1 : 0, root.borderSize * root.k * 1.6)
-                border.color: focused
-                    ? (root.accentBorder ? root.accent : Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.55))
-                    : Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.18)
-
-                // Title bar dots and lines, so it reads as a window.
-                Row {
-                    x: 6
-                    y: 5
-                    spacing: 3
-                    Repeater {
-                        model: 3
-                        Rectangle { width: 4; height: 4; radius: 2; color: Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.35) }
-                    }
-                }
-
-                Column {
-                    x: 6
-                    y: 14
-                    spacing: 3
-                    Repeater {
-                        model: Math.max(0, Math.floor((tile.height - 18) / 7))
-                        Rectangle {
-                            required property int index
-                            width: (tile.width - 12) * (index % 3 === 2 ? 0.55 : 0.85)
-                            height: 3
-                            radius: 1.5
-                            color: Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.12)
-                        }
-                    }
-                }
-
-                // Dim on the windows without focus.
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    visible: root.dim && !tile.focused
-                    color: Qt.rgba(0, 0, 0, root.dimStrength)
-                }
-            }
-        }
-
-        // A floating window over the tiles (Window rules tab).
         Rectangle {
-            visible: root.floating
-            width: screen.width * 0.36
-            height: screen.height * 0.5
-            x: (screen.width - width) / 2
-            y: (screen.height - height) / 2 + (1 - root.arrive) * 12
-            opacity: root.arrive
-            radius: root.rounding * root.k * 1.6 + 2
-            color: root.settings.isDarkAppearance ? "#303038" : "#ffffff"
-            border.width: 1
-            border.color: root.accent
+            id: wallpaper
 
-            Text {
-                anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: "Floating"
-                color: root.colors.text
-                font.family: root.settings.fontFamily
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
+            anchors.fill: parent
+            radius: 10
+            clip: true
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.rgba(root.accent.r * 0.75 + 0.2, root.accent.g * 0.75 + 0.2, root.accent.b * 0.75 + 0.2, 1) }
+                GradientStop { position: 1; color: Qt.rgba(root.accent.r * 0.5, root.accent.g * 0.45, root.accent.b * 0.65 + 0.1, 1) }
+            }
+
+            // Shapes with hard edges, so blur and see-through show.
+            Repeater {
+                model: [[0.12, 0.72, 0.34, 0.5], [0.5, 0.16, 0.22, 0.38], [0.74, 0.8, 0.42, 0.3], [0.92, 0.2, 0.2, 0.55]]
+                Rectangle {
+                    required property var modelData
+                    readonly property real across: wallpaper.height * modelData[2] * 2
+                    x: wallpaper.width * modelData[0] - across / 2
+                    y: wallpaper.height * modelData[1] - across / 2
+                    width: across
+                    height: across
+                    radius: across / 2
+                    color: Qt.rgba(1, 1, 1, modelData[3] * 0.45)
+                }
+            }
+        }
+
+        // ---- The whole screen, scaled down ----
+        Item {
+            id: desk
+
+            anchors.fill: parent
+            visible: root.scene !== "zoom"
+
+            readonly property real inner: Math.max(0.5, root.number("gapsIn", 5) * root.k)
+            // Hyprland puts the inner gap on every side of every window.
+            function outer(side) {
+                return Math.max(1, root.number("gapsOut" + side, root.number("gapsOut", 20)) * root.k)
+            }
+            readonly property real edgeLeft: desk.outer("Left")
+            readonly property real edgeTop: desk.outer("Top")
+            readonly property real areaW: desk.width - desk.edgeLeft - desk.outer("Right")
+            readonly property real areaH: desk.height - desk.edgeTop - desk.outer("Bottom")
+
+            readonly property var tiles: WindowPicture.tiles(root.effective.windowLayout, {
+                side: root.effective.masterOrientation,
+                size: root.number("masterSize", 0.55),
+                columnWidth: root.number("scrollColumnWidth", 0.5),
+                ratio: root.number("dwindleRatio", 1) / 2
+            })
+
+            Repeater {
+                model: desk.tiles.length
+
+                PictureWindow {
+                    required property int index
+
+                    readonly property var t: desk.tiles[index]
+                    readonly property real gapL: t[0] > 0.001 ? desk.inner : 0
+                    readonly property real gapT: t[1] > 0.001 ? desk.inner : 0
+                    readonly property real gapR: t[0] + t[2] < 0.999 ? desk.inner : 0
+                    readonly property real gapB: t[1] + t[3] < 0.999 ? desk.inner : 0
+
+                    focused: index === 0
+                    newest: index === desk.tiles.length - 1
+                    x: desk.edgeLeft + t[0] * desk.areaW + gapL + drawnEdge
+                    y: desk.edgeTop + t[1] * desk.areaH + gapT + drawnEdge
+                    width: Math.max(4, t[2] * desk.areaW - gapL - gapR - drawnEdge * 2)
+                    height: Math.max(4, t[3] * desk.areaH - gapT - gapB - drawnEdge * 2)
+                }
+            }
+
+            PictureWindow {
+                visible: root.floating
+                focused: true
+                label: "Floating"
+                width: desk.width * 0.36
+                height: desk.height * 0.5
+                x: (desk.width - width) / 2
+                y: (desk.height - height) / 2
+            }
+        }
+
+        // ---- Two windows in their real size ----
+        Item {
+            anchors.fill: parent
+            visible: root.scene === "zoom"
+
+            PictureWindow {
+                x: parent.width * 0.09
+                y: root.grouped ? 42 : 22
+                width: parent.width * 0.36
+                height: parent.height - y - 24
+            }
+
+            PictureWindow {
+                focused: true
+                newest: true
+                x: parent.width * 0.53
+                y: root.grouped ? 42 : 22
+                width: parent.width * 0.38
+                height: parent.height - y - 24
             }
         }
     }
@@ -237,20 +527,16 @@ Rectangle {
         }
     }
 
-    // A change acts itself out once (several changes at once play once).
+    // A change of the layout or the animation acts itself out once (several
+    // changes at once play once). A slider that is being dragged does not:
+    // the picture follows it directly.
     Timer {
         id: changed
         interval: 0
         onTriggered: root.play()
     }
 
-    onGapsInChanged: changed.restart()
-    onGapsOutChanged: changed.restart()
-    onBorderSizeChanged: changed.restart()
-    onRoundingChanged: changed.restart()
-    onLayoutChanged: changed.restart()
-    onMasterOrientationChanged: changed.restart()
-    onAnimationChanged: changed.restart()
-    onSpeedChanged: changed.restart()
-    onFloatingChanged: changed.restart()
+    readonly property string acted: [root.effective.windowLayout, root.effective.masterOrientation, root.animation, root.speed, root.floating].join()
+
+    onActedChanged: changed.restart()
 }
