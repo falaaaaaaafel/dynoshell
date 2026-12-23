@@ -1,9 +1,11 @@
 import QtQuick
+import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/InputSettings.js" as InputSettings
 import "../data/PointerTools.js" as PointerTools
 import "../data/WindowAnimations.js" as WindowAnimations
+import "../data/WindowModes.js" as WindowModes
 import "../data/WindowPlaces.js" as WindowPlaces
 import "../data/WindowRules.js" as WindowRules
 import "../data/WindowStyles.js" as WindowStyles
@@ -106,6 +108,36 @@ Item {
     onColourContextChanged: {
         if (InputSettings.followsTheme(root.values))
             root.scheduleApply()
+    }
+
+    // Gaming and Power saver (WindowModeManager.qml) turn effects off for a
+    // while. They are laid over the options in Hyprland and taken off again,
+    // never stored or written to the Lua file.
+    property var modeManager: null
+    readonly property var modeOverrides: root.ready && root.modeManager !== null ? root.modeManager.overrides : ({})
+    readonly property string modeWanted: WindowModes.key(root.modeOverrides)
+    // What Hyprland was told last: the overrides, and WindowModes.key of them.
+    property var modeLaid: ({})
+    property string modeSent: ""
+
+    onModeWantedChanged: root.sendMode()
+
+    // Only between two batches: one that waits or runs sends the mode itself, or calls this at its end.
+    function sendMode() {
+        if (!root.ready || root.modeWanted === root.modeSent || root.step !== null || root.phase !== "" || applyTimer.running || reader.running)
+            return
+
+        root.failures = []
+        root.queue = [{ command: ["hyprctl", "eval", WindowModes.lua(root.modeOverrides)], label: "mode" }]
+        root.modeLaid = root.modeOverrides
+        root.modeSent = root.modeWanted
+        root.runNext()
+    }
+
+    // Effects that are off must not stay off without DynoShell.
+    Component.onDestruction: {
+        if (root.modeSent !== "")
+            Quickshell.execDetached(["hyprctl", "eval", WindowModes.offLua()])
     }
 
     // "" normally; "clearing" while the Lua file is written before a reload,
@@ -274,10 +306,11 @@ Item {
         if (!root.ready || root.configDirectory === "")
             return
 
-        if (root.step !== null || (reader.running && root.currentKbOptions() === null)) {
+        if (root.step !== null || (reader.running && (root.currentKbOptions() === null || root.modeWanted !== root.modeSent))) {
             // Something is running, or Hyprland's own kb_options (and its
             // limits, read together) are still being read for the first
-            // time: try again when it is done.
+            // time, or a mode would change what is being read: try again
+            // when it is done.
             applyTimer.restart()
             return
         }
@@ -343,7 +376,16 @@ Item {
         root.appliedValues = InputSettings.parse(root.optionsText)
 
         const kb = root.currentKbOptions()
-        const lua = InputSettings.configLua(root.values, kb, root.hyprInfo, root.colourContext)
+        let lua = InputSettings.configLua(root.values, kb, root.hyprInfo, root.colourContext)
+
+        // The options belong under a mode that is on: off, changed, on again
+        // in one go, so nothing of it is seen.
+        if (root.modeSent !== "" || root.modeWanted !== "") {
+            lua = [WindowModes.offLua(), lua, root.modeWanted !== "" ? WindowModes.onLua(root.modeOverrides) : ""].filter(t => t !== "").join("\n")
+            root.modeLaid = root.modeOverrides
+            root.modeSent = root.modeWanted
+        }
+
         const devices = InputSettings.deviceLua(root.values)
         const steps = [{ label: "write", text: root.luaText(kb) }]
 
@@ -389,11 +431,21 @@ Item {
         }
 
         if (root.queue.length === 0) {
-            const onlyFile = root.step !== null && root.step.label === "write"
+            const label = root.step !== null ? root.step.label : ""
+            const onlyFile = label === "write"
 
             root.step = null
             root.busy = false
             root.phase = ""
+
+            // A mode came or went: nothing the person did.
+            if (label === "mode") {
+                if (root.failures.length > 0)
+                    root.report(root.failureText(), true)
+
+                root.sendMode()
+                return
+            }
 
             if (root.failures.length > 0)
                 root.report(root.failureText(), true)
@@ -407,6 +459,7 @@ Item {
                     root.readOpen()
             }
 
+            root.sendMode()
             return
         }
 
@@ -563,6 +616,7 @@ Item {
     // `fresh` marks a read that was started after a reload; one that was
     // already running (started before it) is read again.
     property bool readerFresh: false
+    property bool everRead: false
 
     function startReader(fresh) {
         if (!root.ready || reader.running)
@@ -570,10 +624,11 @@ Item {
 
         root.readerFresh = fresh
 
+        // The first read also ends a mode that was left on when DynoShell was stopped.
         reader.command = [
             "sh",
             "-c",
-            "for o in \"$@\"; do hyprctl -j getoption \"$o\" 2>/dev/null | tr -d '\\n'; echo; done;"
+            (root.everRead ? "" : "hyprctl eval '" + WindowModes.offLua() + "' >/dev/null 2>&1; ") + "for o in \"$@\"; do hyprctl -j getoption \"$o\" 2>/dev/null | tr -d '\\n'; echo; done;"
                 + " echo " + InputSettings.DESCRIPTIONS_MARK + "; hyprctl descriptions 2>/dev/null || :",
             "dynoshell"
         ].concat(root.optionNames)
@@ -618,7 +673,18 @@ Item {
                 if (read.info !== null)
                     root.hyprInfo = read.info
 
+                // While a mode is on, what it turned off is not what counts.
+                if (root.phase !== "reading") {
+                    for (const name of WindowModes.names(root.modeLaid)) {
+                        if (root.hyprValues[name] !== undefined)
+                            read.values[name] = root.hyprValues[name]
+                        else
+                            delete read.values[name]
+                    }
+                }
+
                 root.hyprValues = read.values
+                root.everRead = true
             }
 
             if (root.phase === "reading") {
@@ -627,6 +693,8 @@ Item {
                 root.step = null
                 root.busy = false
                 root.writeAndEval()
+            } else {
+                root.sendMode()
             }
         }
     }
@@ -880,6 +948,12 @@ Item {
 
             if (!root.ready || event.name !== "configreloaded")
                 return
+
+            // A reload also ends a mode; it is laid over the new values.
+            if (root.step === null) {
+                root.modeSent = ""
+                root.modeLaid = ({})
+            }
 
             root.refresh()
 

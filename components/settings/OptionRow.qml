@@ -87,7 +87,7 @@ Item {
             minimum: WindowOptions.sliderMin(root.option, root.info, root.now) * times
             maximum: WindowOptions.sliderMax(root.option, root.info, root.now) * times
             stepSize: (root.option.step || 1) * times
-            decimals: root.option.percent || !root.option.step ? 0 : root.option.decimals || (root.option.step < 0.1 ? 2 : 1)
+            decimals: root.option.percent || !root.option.step || root.option.step >= 1 ? 0 : root.option.decimals || (root.option.step < 0.1 ? 2 : 1)
             unit: root.option.percent ? " %" : root.option.unit || ""
             onValueEdited: next => root.edited(next / times)
         }

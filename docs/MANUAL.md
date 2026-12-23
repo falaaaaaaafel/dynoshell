@@ -1859,7 +1859,7 @@ A list of the icons you changed one at a time, with what each one uses now. Clic
 
 ### Settings > Windows
 
-This page sets how Hyprland draws, places and handles your windows: complete styles, gaps, borders, corners, shadows, glow, blur, tiling layouts, floating windows, focus, workspaces, groups, single workspaces and screens, window rules and window animations. Open it from **Look > Windows** in the sidebar.
+This page sets how Hyprland draws, places and handles your windows: complete styles, gaps, borders, corners, shadows, glow, blur, tiling layouts, floating windows, focus, workspaces, groups, single workspaces and screens, window rules, window animations, and effects that go off by themselves. Open it from **Look > Windows** in the sidebar.
 
 Each control shows the value Hyprland uses now. Only what you change here is kept; everything else stays as your `hyprland.lua` says. An arrow appears beside a row you changed: it gives that one option back to your own config. The tables name Hyprland's own default, which counts when your config says nothing.
 
@@ -2568,6 +2568,40 @@ Bars, launchers, notifications and menus are not windows but "layers", with rule
 | Turning colours | The border turns; The shadow turns (Hyprland 0.56); The glow turns (Hyprland 0.56) |
 
 **The border turns** (Borders tab), **The shadow turns** and **The glow turns** (Shadow & glow tab) let the colours of a gradient run around the window: **Never**, **Once, when it gets the focus** or **All the time**, with the seconds one turn takes. While they turn all the time, the screen is drawn all the time, which uses more power.
+
+#### Automatic tab
+
+Effects can go off by themselves while they are in the way, and come back afterwards. Your settings stay as they are; nothing of it is written into the file that Hyprland loads. While a mode is on, the other tabs say so at the top.
+
+**Gaming**: everything for the app in front.
+
+| Option | What it does | Default |
+|---|---|---|
+| Gaming now | Turns it on by hand, until you turn it off or DynoShell restarts. It also says why the mode is on. | Off |
+| When an app is fullscreen | Ends as soon as it is not on a screen any more. A maximised window does not count. | Off |
+| Which apps | Choices: **Every app**, **Games only**. Games are apps from Steam, Wine and gamescope, and those that call themselves a game. | Every app |
+| More games | Parts of app names, with commas between them. | Empty |
+
+**Power saver**: less work for the graphics card, so the battery lasts longer.
+
+| Option | What it does | Default |
+|---|---|---|
+| Power saver now | Turns it on by hand, until you turn it off or DynoShell restarts. It also says why the mode is on. | Off |
+| On battery power | On or off. | Off |
+| When the battery is below | Slider from 0 % to 95 %. Only while it is not charging. 0 is never. | 0 % |
+| With the Power Saver profile | Settings > Power can turn that profile on by itself. | Off |
+
+**What Gaming does** and **What Power saver does** each have these switches:
+
+| Option | What it does | Default |
+|---|---|---|
+| No blur | The most work for the graphics card. | On |
+| No shadow and glow | On or off. | On |
+| No animations | Living borders, wobble and motion blur too. | On |
+| Nothing see-through or dimmed | On or off. | Off |
+| No gaps and round corners | For windows beside a game, or a small screen. | Off |
+
+You can bind both to a key: `qs ipc call windows gaming` and `qs ipc call windows saver` turn them on and off by hand.
 
 #### How to
 

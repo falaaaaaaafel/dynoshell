@@ -2,6 +2,7 @@
 .import "WindowOptions.js" as WindowOptions
 .import "WindowRules.js" as WindowRules
 .import "WindowAnimations.js" as WindowAnimations
+.import "WindowModes.js" as WindowModes
 .import "WindowPlaces.js" as WindowPlaces
 .import "WindowStyles.js" as WindowStyles
 
@@ -116,6 +117,8 @@ var BLOCKS = [
     { key: "places", clean: function (raw) { return WindowPlaces.cleanPlaces(raw) } },
     { key: "layerRules", clean: function (raw) { return WindowRules.cleanRules("layer", raw) } },
     { key: "windowRules", clean: function (raw) { return WindowRules.cleanRules("window", raw) } },
+    // When effects are turned off for a while (WindowModes.js): never part of the Lua file.
+    { key: "modes", clean: function (raw) { return WindowModes.cleanModes(raw) } },
     // Looks (WindowStyles.js): the person's own, and the one before the last change of style.
     { key: "styles", clean: function (raw, all) { return WindowStyles.cleanStyles(raw, function (look) { return cleanLook(look, all) }) } },
     { key: "styleBefore", keepEmpty: true, clean: function (raw, all) { return isObject(raw) ? WindowStyles.lookOf(cleanLook(raw, all)) : undefined } }

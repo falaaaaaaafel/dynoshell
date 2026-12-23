@@ -343,6 +343,20 @@ PanelWindow {
         }
     }
 
+    //   qs ipc call windows gaming   (effects off for a game, or back on)
+    //   qs ipc call windows saver
+    IpcHandler {
+        target: "windows"
+
+        function gaming(): void {
+            windowModes.toggle("gaming")
+        }
+
+        function saver(): void {
+            windowModes.toggle("saver")
+        }
+    }
+
     // =================================
     // PERSISTENT USER PREFERENCES
     // =================================
@@ -634,8 +648,22 @@ PanelWindow {
         shadowOpacity: appSettings.shadowSettings.color.a
         shaderDirectory: Quickshell.shellPath("assets/shaders")
 
+        modeManager: windowModes
+
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
+    }
+
+    // Settings > Windows, Automatic: Gaming and Power saver.
+    WindowModeManager {
+        id: windowModes
+
+        modes: inputOptionsBackend.values.modes || {}
+        ready: inputOptionsBackend.ready
+
+        onBattery: powerBackend.runningOnBattery
+        percent: powerBackend.batteryPercentage
+        saverProfile: powerBackend.activeMode === "eco"
     }
 
     DisplayManager {

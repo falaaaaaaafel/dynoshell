@@ -22,7 +22,7 @@ Column {
     width: parent ? parent.width : 400
     spacing: 14
 
-    readonly property var tabs: [{ id: "styles", label: "Styles" }, { id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "workspaces", label: "Workspaces" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }]
+    readonly property var tabs: [{ id: "styles", label: "Styles" }, { id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "workspaces", label: "Workspaces" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }, { id: "automatic", label: "Automatic" }]
     property string currentTab: "styles"
 
     readonly property bool hasOptions: root.inputOptionsManager !== null
@@ -162,6 +162,20 @@ Column {
         settings: root.settings
         visible: !root.hasOptions
         text: "Window settings need DynoShell's Hyprland options service, which is not running in this window."
+    }
+
+    // The controls show the settings, not what a mode has turned off for now.
+    SettingsBanner {
+        readonly property var modes: root.hasOptions && root.inputOptionsManager.modeManager !== null ? root.inputOptionsManager.modeManager.active : []
+
+        settings: root.settings
+        visible: modes.length > 0 && root.currentTab !== "automatic"
+        tone: "info"
+        icon: "bolt"
+        heading: modes.map(m => m.label).join(" and ") + (modes.length > 1 ? " are on" : " is on")
+        detail: modes.map(m => m.why).join(" ") + " Some effects are off until it ends."
+        secondaryLabel: "Show"
+        onSecondaryClicked: root.currentTab = "automatic"
     }
 
     // =================================
@@ -722,5 +736,21 @@ Column {
             words: "Use my config for animations"
             keys: root.animationKeys
         }
+    }
+
+    // =================================
+    // AUTOMATIC
+    // =================================
+
+    SettingsTabPane {
+        tab: "automatic"
+
+        WindowModeList {
+            visible: root.hasOptions
+            settings: root.settings
+            manager: root.inputOptionsManager
+        }
+
+        StatusLine {}
     }
 }
