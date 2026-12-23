@@ -109,7 +109,7 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 - **Accessibility and window management** (new in 1.0): screen zoom with a shortcut, larger and bold text in
   Settings, colour filters for colour blindness, greyscale and invert, the Island flashing for notifications, key
   repeat and reduced motion on one page. A Windows page sets gaps, borders, corners, blur, dim, the tiling layout,
-  window rules in plain words and window animations; only what you change is sent, and "Use my config" hands it back.
+  window rules made by picking an open app, panel rules, animation curves you can draw; only what you change is sent, and "Use my config" hands it back.
 - **Keyboard practice** (new in 1.0): remap Caps Lock, Alt, Super and Ctrl with built-in options, a key tester, a
   typing speed test with your last 20 results as a chart, and a cheat sheet of every shortcut you can filter by
   holding a modifier. Every Settings page opens with a small picture that plays once when you change something.

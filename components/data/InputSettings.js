@@ -1,5 +1,7 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
+.import "WindowRules.js" as WindowRules
+.import "WindowAnimations.js" as WindowAnimations
 
 // Keyboard, mouse and touchpad options that DynoShell can set in Hyprland.
 // Pure data and functions, unit-tested.
@@ -85,13 +87,14 @@ var SHELL_OPTIONS = [
     // Windows: animations. "hyprland" leaves Hyprland's own animation alone.
     { key: "windowAnimation", type: "choice", oneOf: ["hyprland", "popin", "slide", "gnomed", "fade", "off"], def: "hyprland" },
     { key: "workspaceAnimation", type: "choice", oneOf: ["hyprland", "slide", "slidevert", "fade", "off"], def: "hyprland" },
-    { key: "animationSpeed", type: "int", min: 1, max: 20, def: 5 }
+    { key: "animationSpeed", type: "int", min: 1, max: 20, def: 5 },
+    // The id of a curve of WindowAnimations.js for the two choices above.
+    { key: "animationCurve", type: "text", def: "dynoshell" }
 ]
 
-// Keys whose change can only be undone by a Hyprland reload: an animation or
-// a window rule, once set at run time, stays until Hyprland reads its config
-// again.
-var RELOAD_KEYS = ["windowAnimation", "workspaceAnimation", "animationSpeed", "colourFilter", "windowRules"]
+// Keys whose every change needs a Hyprland reload. (Animations and rules need
+// one only when something is taken away: see needsReload.)
+var RELOAD_KEYS = ["colourFilter"]
 
 // The colour filters and their shader files (in DynoShell's shaders folder).
 var COLOUR_FILTERS = {
@@ -102,9 +105,15 @@ var COLOUR_FILTERS = {
     tritan: "tritan.frag"
 }
 
-// Window rules: an app (its window class) and what happens to its windows.
-var RULE_ACTIONS = ["float", "center", "workspace", "opacity", "pin", "no-blur"]
-var MAX_RULES = 20
+// Settings that are a list or a table of their own, each kept by its module:
+// what is left of a stored value. An empty one is not stored. In this order, because
+// animations refer to curves (`all`: what was read so far).
+var BLOCKS = [
+    { key: "curves", clean: function (raw) { return WindowAnimations.cleanCurves(raw) } },
+    { key: "animations", clean: function (raw, all) { return WindowAnimations.cleanEntries(raw, all.curves) } },
+    { key: "layerRules", clean: function (raw) { return WindowRules.cleanRules("layer", raw) } },
+    { key: "windowRules", clean: function (raw) { return WindowRules.cleanRules("window", raw) } }
+]
 
 var GESTURE_KEYS = ["gestureFingers", "gestureSwipe", "gestureUp", "gestureDown", "gesturePinch"]
 
@@ -131,7 +140,7 @@ var KB_GROUPS = [
     { key: "layoutSwitch", prefix: "grp:", choices: { off: "", altshift: "grp:alt_shift_toggle", ctrlshift: "grp:ctrl_shift_toggle", winspace: "grp:win_space_toggle", caps: "grp:caps_toggle" }, def: "off" }
 ]
 
-var MAX_JSON = 65536
+var MAX_JSON = 131072
 
 function optionFor(key) {
     var all = OPTIONS.concat(SHELL_OPTIONS)
@@ -163,7 +172,7 @@ function keys() {
     return OPTIONS.map(function (o) { return o.key })
         .concat(KB_GROUPS.map(function (g) { return g.key }))
         .concat(SHELL_OPTIONS.map(function (o) { return o.key }))
-        .concat(["devices", "windowRules"])
+        .concat(["devices"]).concat(BLOCKS.map(function (b) { return b.key }))
 }
 
 // A cursor theme name as it can be handed to `hyprctl setcursor`: a folder
@@ -263,154 +272,63 @@ function parse(text) {
     if (Object.keys(devices).length > 0)
         out.devices = devices
 
-    var rules = cleanRules(data.windowRules)
+    BLOCKS.forEach(function (block) {
+        var v = has(data, block.key) ? block.clean(data[block.key], out) : undefined
 
-    if (rules.length > 0)
-        out.windowRules = rules
+        if (!isEmpty(v))
+            out[block.key] = v
+    })
 
     return out
 }
 
 // ---------------------------------------------------------------------------
-// Window rules
+// Lists and tables
 
-// A window class as apps report it ("firefox", "org.gnome.Nautilus").
-function validAppClass(text) {
-    return typeof text === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(text)
+function isEmpty(value) {
+    return value === undefined || value === null || (Array.isArray(value) ? value.length : Object.keys(value).length) === 0
 }
 
-// One rule, cleaned: { app, action, value } or null. `value` is a workspace
-// number (1..10) for "workspace", an opacity (0.3..1) for "opacity", else true.
-function cleanRule(raw) {
-    if (raw === null || typeof raw !== "object" || Array.isArray(raw))
-        return null
+// A copy of the values with one of BLOCKS replaced (cleaned). Nothing left
+// removes it.
+function withBlock(values, key, raw) {
+    var next = withoutValue(values, key)
+    var block = BLOCKS.filter(function (b) { return b.key === key })[0]
+    var clean = block ? block.clean(raw, next) : undefined
 
-    if (!validAppClass(raw.app) || RULE_ACTIONS.indexOf(raw.action) < 0)
-        return null
+    if (!isEmpty(clean))
+        next[key] = clean
 
-    var value = true
-
-    if (raw.action === "workspace") {
-        if (typeof raw.value !== "number" || !isFinite(raw.value))
-            return null
-        value = Math.max(1, Math.min(10, Math.round(raw.value)))
-    } else if (raw.action === "opacity") {
-        if (typeof raw.value !== "number" || !isFinite(raw.value))
-            return null
-        value = Math.round(Math.max(0.3, Math.min(1, raw.value)) * 100) / 100
-    }
-
-    return { app: raw.app, action: raw.action, value: value }
-}
-
-// A list of valid rules, without repeats (the same app and action once: the
-// last one wins), at most MAX_RULES.
-function cleanRules(raw) {
-    if (!Array.isArray(raw))
-        return []
-
-    var out = []
-
-    raw.forEach(function (item) {
-        var rule = cleanRule(item)
-
-        if (rule === null)
-            return
-
-        out = out.filter(function (r) { return !(r.app === rule.app && r.action === rule.action) })
-        out.push(rule)
-    })
-
-    return out.slice(0, MAX_RULES)
-}
-
-// A copy of the values with the rule list replaced (cleaned). An empty list
-// removes the entry.
-function withRules(values, rules) {
-    var next = withoutValue(values, "windowRules")
-    var clean = cleanRules(rules)
-
-    if (clean.length > 0)
-        next.windowRules = clean
+    // Animations with a curve that is gone get another one.
+    if (key === "curves" && next.animations !== undefined)
+        next.animations = WindowAnimations.cleanEntries(next.animations, next.curves)
 
     return next
 }
 
-// "org.gnome.Nautilus" -> "^(org\\.gnome\\.Nautilus)$" (dots escaped for the regex).
-function classPattern(app) {
-    return "^(" + String(app).replace(/\./g, "\\.") + ")$"
+// The Lua lines beside hl.config: animations, then rules for panels and windows.
+function windowLua(values, info, context) {
+    var v = values || {}
+
+    return WindowAnimations.lua(v, info)
+        .concat(WindowRules.rulesLua("layer", v.layerRules, info, context))
+        .concat(WindowRules.rulesLua("window", v.windowRules, info, context))
 }
 
-// The Lua lines for the rules: one named hl.window_rule each.
-function rulesLua(values) {
-    var rules = values && Array.isArray(values.windowRules) ? cleanRules(values.windowRules) : []
+// What animations and rules leave in the running Hyprland (see needsReload).
+function traces(values) {
+    return WindowAnimations.traces(values)
+        .concat(WindowRules.traces("layer", values.layerRules))
+        .concat(WindowRules.traces("window", values.windowRules))
+}
 
-    return rules.map(function (r, i) {
-        var effect = r.action === "workspace" ? "workspace = " + luaString(String(r.value))
-            : r.action === "opacity" ? "opacity = " + luaString(String(r.value))
-            : r.action === "no-blur" ? "no_blur = true"
-            // Hyprland centres and pins floating windows only.
-            : r.action === "center" || r.action === "pin" ? "float = true, " + r.action + " = true"
-            : r.action + " = true"
-
-        return "hl.window_rule({ name = " + luaString("dynoshell-rule-" + (i + 1))
-            + ", match = { class = " + luaString(classPattern(r.app)) + " }, " + effect + " })"
-    })
+// True when a colour in the values changes with the theme.
+function followsTheme(values) {
+    return WindowOptions.followsTheme(values) || WindowRules.followsTheme(values ? values.windowRules : [])
 }
 
 // ---------------------------------------------------------------------------
-// Window animations, border colour and the colour filter
-
-// Hyprland's own animation styles for each choice.
-var WINDOW_STYLES = { popin: "popin 80%", slide: "slide", gnomed: "gnomed" }
-var WORKSPACE_STYLES = { slide: "slide", slidevert: "slidevert", fade: "fade" }
-
-// Each animation with its parts. A part that hyprland.lua sets itself (the
-// example config of Hyprland sets most) no longer follows its parent, so the
-// parts are always set too.
-var WINDOW_LEAVES = ["windows", "windowsIn", "windowsOut", "windowsMove"]
-var FADE_LEAVES = ["fade", "fadeIn", "fadeOut"]
-var WORKSPACE_LEAVES = ["workspaces", "workspacesIn", "workspacesOut"]
-
-function animationLua(values) {
-    var v = values || {}
-    var speed = has(v, "animationSpeed") ? v.animationSpeed : 5
-    var lines = []
-    var curve = false
-
-    function on(leaf, style) {
-        if (!curve) {
-            lines.push("hl.curve(\"dynoshell\", { type = \"bezier\", points = { { 0.05, 0.9 }, { 0.1, 1.05 } } })")
-            curve = true
-        }
-
-        lines.push("hl.animation({ leaf = " + luaString(leaf) + ", enabled = true, speed = " + speed
-            + ", bezier = \"dynoshell\"" + (style ? ", style = " + luaString(style) : "") + " })")
-    }
-
-    function off(leaves) {
-        leaves.forEach(function (leaf) { lines.push("hl.animation({ leaf = " + luaString(leaf) + ", enabled = false })") })
-    }
-
-    var w = has(v, "windowAnimation") ? v.windowAnimation : "hyprland"
-
-    // "fade": windows only fade in and out (no movement); "off": not even that.
-    if (w === "off" || w === "fade")
-        off(WINDOW_LEAVES)
-    if (w === "off")
-        off(FADE_LEAVES)
-    else if (w !== "hyprland" && w !== "fade")
-        WINDOW_LEAVES.forEach(function (leaf) { on(leaf, WINDOW_STYLES[w]) })
-
-    var ws = has(v, "workspaceAnimation") ? v.workspaceAnimation : "hyprland"
-
-    if (ws === "off")
-        off(WORKSPACE_LEAVES)
-    else if (ws !== "hyprland")
-        WORKSPACE_LEAVES.forEach(function (leaf) { on(leaf, WORKSPACE_STYLES[ws]) })
-
-    return lines
-}
+// The colour filter
 
 // The shader file for the chosen colour filter, or "" (none).
 function filterShader(values, shaderDir) {
@@ -538,6 +456,12 @@ function needsReload(before, after) {
         return true
 
     if (RELOAD_KEYS.some(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]) }))
+        return true
+
+    // Animations and rules: a new value is simply sent, what is gone is not.
+    var left = traces(b)
+
+    if (traces(a).some(function (thing) { return left.indexOf(thing) < 0 }))
         return true
 
     var da = a.devices || {}
@@ -878,8 +802,7 @@ function fileText(values, currentKbOptions, ipcPrefix, extras) {
     section("-- Mice and touchpads with their own settings", devices)
     section("-- Touchpad gestures (pcall: a clash with your own gestures is skipped)", gestures)
     section("-- Cursor theme and size (used from the next login)", cursor)
-    section("-- Window and workspace animations", animationLua(values))
-    section("-- Window rules", rulesLua(values))
+    section("-- Animations, and rules for panels and windows", windowLua(values, more.info, more.context))
     section("-- Colour filter (Settings > Accessibility)", filterLua(values, more.shaderDir))
 
     return [
@@ -941,6 +864,9 @@ function hyprNames() {
 
 // The line between the getoption answers and the descriptions in one read.
 var DESCRIPTIONS_MARK = "@descriptions"
+
+// Between the answers of several hyprctl commands run together.
+var PART_MARK = "@dynoshell-next-answer"
 
 // One read of Hyprland -> { values: { hyprName: value }, info }. `info` is null
 // when the descriptions could not be read.
@@ -1069,17 +995,4 @@ function zoomToggleTarget(values, effective) {
         return 1
     var level = values && typeof values.zoomLevel === "number" ? values.zoomLevel : 2
     return Math.max(1.5, Math.min(5, level))
-}
-
-// What a window rule does, in words, for the Windows page list (R53).
-function ruleLabel(rule) {
-    var r = cleanRule(rule)
-    if (r === null)
-        return ""
-    if (r.action === "float") return "Opens floating"
-    if (r.action === "center") return "Opens floating in the centre"
-    if (r.action === "workspace") return "Opens on workspace " + r.value
-    if (r.action === "opacity") return "Opacity " + Math.round(r.value * 100) + " %"
-    if (r.action === "pin") return "Floats on every workspace"
-    return "No blur behind it"
 }

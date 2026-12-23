@@ -3,7 +3,8 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/InputSettings.js" as InputSettings
 import "../data/PointerTools.js" as PointerTools
-import "../data/WindowOptions.js" as WindowOptions
+import "../data/WindowAnimations.js" as WindowAnimations
+import "../data/WindowRules.js" as WindowRules
 
 // Keyboard, mouse and touchpad options (Settings > Keyboard, Mouse & Touchpad).
 //
@@ -101,7 +102,7 @@ Item {
 
     // A new theme colour repaints the borders and shadows that follow it.
     onColourContextChanged: {
-        if (WindowOptions.followsTheme(root.values))
+        if (InputSettings.followsTheme(root.values))
             root.scheduleApply()
     }
 
@@ -123,16 +124,43 @@ Item {
     // =================================
 
     function setOption(key, value) {
-        const next = InputSettings.withValue(root.values, key, value)
+        return root.store(InputSettings.withValue(root.values, key, value))
+    }
 
-        if (InputSettings.serialize(next) === InputSettings.serialize(root.values))
+    // Settings > Windows: one of the lists or tables of InputSettings.BLOCKS
+    // (window rules, animations, own curves, ...) as a whole.
+    function setBlock(key, value) {
+        return root.store(InputSettings.withBlock(root.values, key, value))
+    }
+
+    // Several options at once, as { key: value }.
+    function setOptions(changes) {
+        let next = root.values
+
+        for (const key of Object.keys(changes))
+            next = InputSettings.withValue(next, key, changes[key])
+
+        return root.store(next)
+    }
+
+    // Keeps the new values and sends them, if anything changed.
+    function store(next) {
+        const text = InputSettings.serialize(next)
+
+        if (text === InputSettings.serialize(root.values))
             return false
 
-        // A changed gesture replaces the old one, which only a reload removes.
+        // A longer text would be refused as a whole the next time it is read.
+        if (text.length > InputSettings.MAX_JSON) {
+            root.report("Too many settings to keep. Remove a rule or a style first.", true)
+            return false
+        }
+
+        // Some things only leave Hyprland with a reload (InputSettings.needsReload).
         if (InputSettings.needsReload(root.values, next))
             root.reloadPending = true
 
-        root.optionsEdited(InputSettings.serialize(next))
+        root.optionsEdited(text)
         root.scheduleApply()
 
         return true
@@ -172,32 +200,9 @@ Item {
         return true
     }
 
-    // Settings > Windows: the whole list of window rules at once. A rule
-    // that changed or went away only leaves Hyprland after a reload.
-    function setWindowRules(rules) {
-        const next = InputSettings.withRules(root.values, rules)
-
-        if (InputSettings.serialize(next) === InputSettings.serialize(root.values))
-            return false
-
-        root.reloadPending = true
-        root.optionsEdited(InputSettings.serialize(next))
-        root.scheduleApply()
-
-        return true
-    }
-
     // Own settings of one mouse or touchpad (by Hyprland's device name).
     function setDeviceOption(name, key, value) {
-        const next = InputSettings.withDeviceValue(root.values, name, key, value)
-
-        if (InputSettings.serialize(next) === InputSettings.serialize(root.values))
-            return false
-
-        root.optionsEdited(InputSettings.serialize(next))
-        root.scheduleApply()
-
-        return true
+        return root.store(InputSettings.withDeviceValue(root.values, name, key, value))
     }
 
     // The device follows the general settings again.
@@ -330,8 +335,7 @@ Item {
         const devices = InputSettings.deviceLua(root.values)
         const steps = [{ label: "write", text: root.luaText(kb) }]
 
-        const windowLines = InputSettings.animationLua(root.values)
-            .concat(InputSettings.rulesLua(root.values))
+        const windowLines = InputSettings.windowLua(root.values, root.hyprInfo, root.colourContext)
             .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
 
         if (lua !== "")
@@ -384,8 +388,12 @@ Item {
             else
                 root.report(onlyFile ? "Saved." : "Applied.", false)
 
-            if (!onlyFile)
+            if (!onlyFile) {
                 root.refresh()
+
+                if (root.openRead)
+                    root.readOpen()
+            }
 
             return
         }
@@ -612,6 +620,61 @@ Item {
     }
 
     // =================================
+    // WHAT IS OPEN
+    // =================================
+
+    // For Settings > Windows, read when the page asks: the apps and panels
+    // that are open (to make a rule from), and the animations that count now.
+    property var openApps: []
+    property var openLayers: []
+    property var liveAnimations: ({})
+    property bool openRead: false
+
+    // Set by the page while it shows them: then they are read again whenever
+    // Hyprland says that something opened, closed or changed.
+    property bool watchOpen: false
+    readonly property var openEvents: ["openwindow", "closewindow", "windowtitlev2", "movewindowv2", "changefloatingmode", "fullscreen", "openlayer", "closelayer"]
+
+    onWatchOpenChanged: {
+        if (root.watchOpen)
+            root.readOpen()
+    }
+
+    // Events come in bursts, and one that comes while reading counts too.
+    Timer {
+        id: openAgain
+
+        interval: 300
+        onTriggered: openReader.running ? openAgain.restart() : root.readOpen()
+    }
+
+    function readOpen() {
+        if (!root.ready || openReader.running)
+            return
+
+        openReader.running = true
+    }
+
+    Process {
+        id: openReader
+
+        command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j layers; echo \"$1\"; hyprctl -j animations", "dynoshell", InputSettings.PART_MARK]
+
+        stdout: StdioCollector {
+            id: openOutput
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const parts = exitCode === 0 ? openOutput.text.split(InputSettings.PART_MARK) : []
+
+            root.openApps = WindowRules.openApps(parts[0] || "")
+            root.openLayers = WindowRules.openLayers(parts[1] || "")
+            root.liveAnimations = WindowAnimations.parseLive(parts[2] || "")
+            root.openRead = true
+        }
+    }
+
+    // =================================
     // MICE AND TOUCHPADS
     // =================================
 
@@ -794,6 +857,9 @@ Item {
         target: Hyprland
 
         function onRawEvent(event) {
+            if (root.watchOpen && root.openEvents.indexOf(event.name) >= 0)
+                openAgain.restart()
+
             if (!root.ready || event.name !== "configreloaded")
                 return
 

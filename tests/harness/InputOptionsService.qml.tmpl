@@ -320,7 +320,7 @@ Item {
               detail: String(FakeSystem.hyprFileAtReload[stage.luaPath]) }) },
 
         { label: "R70: a removed window rule is gone from the file before the reload too", wait: 1500,
-          run: () => { mgr.setWindowRules([{ app: "mpv", action: "float" }, { app: "imv", action: "pin" }]); later.act = () => mgr.setWindowRules([{ app: "imv", action: "pin" }]); later.start() },
+          run: () => { mgr.setBlock("windowRules", [{ app: "mpv", action: "float" }, { app: "imv", action: "pin" }]); later.act = () => mgr.setBlock("windowRules", [{ app: "imv", action: "pin" }]); later.start() },
           check: () => ({ ok: FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("mpv") < 0 && FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("imv") > 0
                   && stage.lastEval().indexOf("mpv") < 0, detail: String(FakeSystem.hyprFileAtReload[stage.luaPath]) }) },
 
@@ -338,7 +338,7 @@ Item {
               FakeSystem.hyprEvalFails = lua => lua.indexOf("repeat_rate = 77") > 0
                   ? "error: " + lua + ":1: error setting 'input.repeat_rate': value 77 is more than the maximum of 50" : ""
               stage.marks = stage.evals().length
-              mgr.setOption("repeatRate", 77); mgr.accentColour = "#112233"; mgr.setOption("borderActive", { colours: ["theme"], angle: 0 }); mgr.setWindowRules([{ app: "foot", action: "float", value: true }]) },
+              mgr.setOption("repeatRate", 77); mgr.accentColour = "#112233"; mgr.setOption("borderActive", { colours: ["theme"], angle: 0 }); mgr.setBlock("windowRules", [{ app: "foot", action: "float", value: true }]) },
           check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("(error setting 'input.repeat_rate': value 77 is more than the maximum of 50)") > 0
                   && stage.since().some(e => e.indexOf("active_border") > 0) && stage.since().some(e => e.indexOf("hl.window_rule") >= 0)
                   && !mgr.busy && mgr.step === null && mgr.queue.length === 0, detail: mgr.status + " / " + stage.since().join(" | ") }) },
@@ -378,6 +378,40 @@ Item {
           run: () => { stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length > stage.marks, detail: "" + (FakeSystem.fileWrites - stage.writeMark) }) },
 
+        { label: "R70: dragging a slider of a rule sends the rule again and never reloads Hyprland", wait: 900,
+          run: () => {
+              mgr.setBlock("windowRules", [{ match: { app: "mpv" }, set: { mode: "float", opacity: 90 } }])
+              stage.reloadMark = FakeSystem.hyprReloads; stage.marks = stage.evals().length
+              later.act = () => { for (const n of [80, 70, 60]) mgr.setBlock("windowRules", [{ match: { app: "mpv" }, set: { mode: "float", opacity: n } }]) }
+              later.interval = 400; later.start() },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark && stage.since().filter(e => e.indexOf('opacity = "0.6"') > 0).length === 1
+                  && !stage.since().some(e => e.indexOf('opacity = "0.8"') > 0), detail: stage.since().join(" | ") }) },
+
+        { label: "R70: own curves and animations are written before the rules, each curve once", wait: 700,
+          run: () => { mgr.setBlock("curves", [{ id: "own-1", name: "Mine", type: "spring", mass: 1, stiffness: 200, damping: 9 }])
+              mgr.setBlock("animations", { windowsIn: { on: true, speed: 4, curve: "own-1", style: "popin", amount: 60 }, windowsMove: { on: true, speed: 4, curve: "own-1" }, shadowangle: { on: true, speed: 50, curve: "linear", style: "loop" } }) },
+          check: () => { const f = stage.file(); return { ok: f.split('hl.curve("dynoshell-own-1"').length === 2 && f.indexOf('style = "popin 60%"') > f.indexOf("hl.curve(")
+                  && f.indexOf("hl.window_rule") > f.indexOf('leaf = "windowsMove"') && f.indexOf("shadowangle") < 0 && !mgr.statusIsError, detail: f } } },
+
+        { label: "R70: what is open is only read while a page asks for it", wait: 700,
+          run: () => { FakeSystem.hyprClients = [{ class: "mpv", title: "a.mkv" }, { class: "mpv", title: "b.mkv" }]; FakeSystem.hyprLayers = { "DP-1": { levels: { "2": [{ namespace: "waybar" }] } } }
+              Hyprland.rawEvent({ name: "openwindow" }) },
+          check: () => ({ ok: !mgr.openRead && mgr.openApps.length === 0, detail: JSON.stringify(mgr.openApps) }) },
+
+        { label: "R70: ... then the apps, panels and animations are there", wait: 300,
+          run: () => { FakeSystem.hyprAnimations = [[{ name: "windowsIn", overridden: true, bezier: "x", enabled: true, speed: 3, style: "slide" }], [{ name: "x", X0: 0.1, Y0: 0.2, X1: 0.3, Y1: 0.4 }]]; mgr.watchOpen = true },
+          check: () => ({ ok: mgr.openRead && mgr.openApps.length === 1 && mgr.openApps[0].count === 2 && mgr.openLayers[0].layer === "waybar" && mgr.liveAnimations.windowsIn.curve === "bezier(0.1,0.2,0.3,0.4)",
+              detail: JSON.stringify([mgr.openApps, mgr.openLayers, mgr.liveAnimations]) }) },
+
+        { label: "R70: ... and read again once for a burst of events", wait: 900,
+          run: () => { FakeSystem.hyprClients = [{ class: "foot", title: "x" }]; stage.logMark = FakeSystem.log.length; for (const n of ["openwindow", "windowtitlev2", "workspacev2", "closewindow"]) Hyprland.rawEvent({ name: n }) },
+          check: () => ({ ok: mgr.openApps.length === 1 && mgr.openApps[0].app === "foot" && FakeSystem.log.slice(stage.logMark).filter(l => String(l).indexOf("hyprctl -j clients") >= 0).length === 1,
+              detail: FakeSystem.log.slice(stage.logMark).join(" | ") }) },
+
+        { label: "R70: more than the settings file can hold is refused, and nothing is lost", wait: 400,
+          run: () => { mgr.watchOpen = false; stage.before = mgr.optionsText; stage.kept = mgr.store({ windowRules: "x".repeat(140000) }) },
+          check: () => ({ ok: !stage.kept && mgr.optionsText === stage.before && Object.keys(mgr.values).length > 0 && mgr.statusIsError && mgr.status.indexOf("Too many settings") === 0, detail: mgr.status }) },
+
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },
@@ -388,6 +422,9 @@ Item {
     ]
 
     property int drag: 0
+    property int logMark: 0
+    property string before: ""
+    property bool kept: false
     Timer {
         id: drag
         interval: 40
