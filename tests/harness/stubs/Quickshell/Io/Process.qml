@@ -17,7 +17,7 @@ QtObject {
 
     signal exited(int exitCode, int exitStatus)
 
-    function signal(number) { FakeSystem.stop(root) }
+    function signal(number) { FakeSystem.signal(root, number) }
     function startDetached() { FakeSystem.log.push("detached:" + command.join(" ")) }
 
     // Like Quickshell's startProcessIfReady: a process with no command yet
