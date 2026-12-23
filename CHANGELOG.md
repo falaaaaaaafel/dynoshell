@@ -46,7 +46,8 @@ made keeps its sound.
 - **A screen recording with the microphone could not be stopped** (R69): wf-recorder sometimes ignores the stop
   request, and every later click on the tile only asked again. Now the tile dims while the video is finished (extra
   clicks do nothing); if wf-recorder has not finished after 5 seconds it is asked to quit (SIGTERM), and 2 seconds
-  later ended (SIGKILL). Recordings are saved as **MKV** (`recording-DATE-TIME.mkv`, was `.mp4`), which stays
+  later ended (SIGKILL). With the microphone wf-recorder never finishes by itself (its PulseAudio reader does not
+  end), so it is ended after 2 + 1 seconds, logged as info and announced as **Recording saved**. Recordings are saved as **MKV** (`recording-DATE-TIME.mkv`, was `.mp4`), which stays
   playable even after a forced stop. A notification says **Recording saved** with the file name, or **Recording
   stopped** after a forced stop; a missing `notify-send` is logged.
 - **Battery fill turned black on the dark pill** when the shell took its colours from the album artwork (R67). The
@@ -142,7 +143,8 @@ made keeps its sound.
 ### Tests
 - `recording.test.cjs`: the saved file is found in the script's output, and the saved and forced-stop notices.
   `toggles_service_test.py` (R69): a recorder that ignores SIGINT gets SIGTERM, one that ignores both gets SIGKILL,
-  a second press while stopping sends nothing, and each stop shows its notice; it fails on the old code.
+  a second press while stopping sends nothing, each stop shows its notice, and a recording with the microphone is
+  ended sooner without a warning; it fails on the old code.
 - `ringtones.test.cjs`: every ringtone and alert sound is listed and present, ids unique, groups complete, grouped
   lists and search, `ring:` and `alert:` tones, paths and names, the First Light default, ringtones refused where
   they do not belong. `sound_service_test.py` (23 checks): a ringtone preview plays its file and can be stopped, a

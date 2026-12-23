@@ -717,8 +717,10 @@ Click the Wi-Fi or Bluetooth card again to close its details. Closing the Contro
    saved** with the file name. MKV plays in most video players (mpv, VLC, Celluloid) and editors; to get an MP4 file,
    run `ffmpeg -i recording.mkv -c copy recording.mp4`.
 
-If the recorder does not finish within 5 seconds (this can happen with the microphone on), DynoShell stops it
-itself and the notification says **Recording stopped**. The video is still saved; the last second may be missing.
+With the microphone on, wf-recorder never finishes by itself (a limit of wf-recorder), so DynoShell ends it after
+about 3 seconds; the notification still says **Recording saved**. Without the microphone, if the recorder has not
+finished within 5 seconds, DynoShell stops it and the notification says **Recording stopped**. Either way the video
+is saved; the last second may be missing.
 
 You cannot change the microphone setting while recording. The box then says: "Stop the current recording before
 changing this setting."

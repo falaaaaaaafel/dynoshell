@@ -20,11 +20,12 @@ function fileName(path) {
     return parts[parts.length - 1]
 }
 
-// forced: wf-recorder ignored the stop request and had to be ended.
-function noticeCommand(path, forced) {
+// forced: wf-recorder ignored the stop request and had to be ended. With the
+// microphone that always happens (a wf-recorder limit), so it is no warning.
+function noticeCommand(path, forced, withMic) {
     var name = fileName(path)
     var where = name !== "" ? name : "the recordings folder"
-    if (forced)
+    if (forced && !withMic)
         return ["notify-send", "--app-name=DynoShell", "--urgency=normal", "--icon=media-record",
                 "Recording stopped", "The recorder did not finish by itself, so it was stopped. Saved as " + where
                 + "; the last second may be missing."]

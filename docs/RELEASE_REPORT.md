@@ -41,8 +41,8 @@ Run this on your own computer after updating to the newest `main`. Stop at the f
    "Stopped." Escape again closes Spotlight.
 8. Plug in headphones (or switch output in the Control Centre): no volume tick plays.
 9. Right click **Screen Recording**, turn on **Microphone**, click **Done**. Click the tile, record about 10 seconds,
-   then click it again: the tile dims, and within 7 seconds the dot goes away and a notification says **Recording
-   saved** (or **Recording stopped**). The `.mkv` file in `~/Videos/ScreenRecordings` plays with sound.
+   then click it again: the tile dims, and within about 3 seconds the dot goes away and a notification says
+   **Recording saved**. The `.mkv` file in `~/Videos/ScreenRecordings` plays with sound.
 
 If all nine are fine, publish with the commands at the end of this file.
 

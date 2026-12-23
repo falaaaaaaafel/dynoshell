@@ -32,14 +32,20 @@ Item {
     // A recorder that keeps running until signalled and printed where it writes.
     property int recMark: 0
     property bool stoppingSeen: false
-    function startRecorder(ignored) {
+    function startRecorder(ignored, mic) {
+        fakeSettings.controlCentreRecordingMicEnabled = !!mic
         FakeSystem.handler = cmd => cmd[0] === "bash" && String(cmd[2]).indexOf("wf-recorder") >= 0
-            ? { hold: true, out: "/home/me/Videos/ScreenRecordings/recording-20261223-101500.mkv\n" } : null
+            ? { hold: true, out: "/home/me/Videos/ScreenRecordings/recording-20261223-101500.mkv\n" }
+            : cmd[0] === "pactl" && cmd[1] === "get-default-source" ? { out: "alsa_input.mic\n" } : null
         FakeSystem.ignoredSignals = ignored
         recMark = FakeSystem.signalLog.length
         if ("recordingStopGraceMs" in mgr) {      // absent before R69: the test then shows the hang
             mgr.recordingStopGraceMs = 40
             mgr.recordingKillGraceMs = 40
+        }
+        if ("recordingMicStopGraceMs" in mgr) {
+            mgr.recordingMicStopGraceMs = 40
+            mgr.recordingMicKillGraceMs = 40
         }
         mgr.beginRecording()
     }
@@ -104,7 +110,10 @@ Item {
         { name: "recording-ignores-sigint-gets-sigterm", run: () => pressStop() },
         { name: "recording-starts-very-deaf", run: () => startRecorder([2, 15]) },
         { name: "recording-ignores-sigterm", run: () => pressStop() },
-        { name: "recording-gets-sigkill", run: () => {} }
+        { name: "recording-gets-sigkill", run: () => {} },
+        { name: "recording-starts-with-mic", run: () => startRecorder([2, 15], true) },
+        { name: "recording-mic-stops", run: () => pressStop() },
+        { name: "recording-mic-ended", run: () => {} }
     ]
 
     property int index: -1
