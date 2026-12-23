@@ -220,6 +220,7 @@ QtObject {
     readonly property bool quickToggleScreenshotBusy: quickToggleService.screenshotBusy
 
     readonly property bool quickToggleRecordingActive: quickToggleService.recordingActive
+    readonly property bool quickToggleRecordingStopping: quickToggleService.recordingStopping
 
     readonly property int quickToggleRecordingCountdown: quickToggleService.recordingCountdown
 

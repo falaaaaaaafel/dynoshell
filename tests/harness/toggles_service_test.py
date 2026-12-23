@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the real QuickToggleManager (DND schedule, Caffeine auto-stop) against a
+"""Runs the real QuickToggleManager (DND schedule, Caffeine auto-stop, stopping a recording) against a
 fake system (stubs/Quickshell/Io). usage: toggles_service_test.py [--python PY]"""
 from __future__ import annotations
 
@@ -70,11 +70,32 @@ def main() -> int:
     expect("caffeine-manual-off-cancels-timer", caffeine=True, timerRunning=True)
     expect("caffeine-manual-off-done", caffeine=False, timerRunning=False)
 
-    if len(steps) != 16:
-        problems.append(f"only {len(steps)}/16 steps reported")
+    saved = "Recording saved Saved as recording-20261223-101500.mkv."
+    forced = "Recording stopped The recorder did not finish by itself"
+    expect("recording-starts", recActive=True, recStopping=False, sigs=[])
+    expect("recording-stops-on-sigint", recActive=False, stoppingSeen=True, sigs=[2])
+    if saved not in steps.get("recording-stops-on-sigint", {}).get("notice", ""):
+        problems.append("recording-stops-on-sigint: no 'Recording saved' notice with the file name")
+    expect("recording-starts-deaf", recActive=True, sigs=[])
+    expect("recording-ignores-sigint-gets-sigterm", recActive=False, stoppingSeen=True, sigs=[2, 15])
+    if forced not in steps.get("recording-ignores-sigint-gets-sigterm", {}).get("notice", ""):
+        problems.append("recording-ignores-sigint-gets-sigterm: no forced-stop notice")
+    expect("recording-starts-very-deaf", recActive=True, sigs=[])
+    expect("recording-gets-sigkill", recActive=False, recStopping=False, sigs=[2, 15, 9])
+
+    # A forced stop is reported, never hidden: these warnings must appear, nothing else.
+    expected = ["did not stop within", "ignored SIGTERM; ending it with SIGKILL"]
+    for text in expected:
+        if not any("Screen Recording" in w and text in w for w in warnings):
+            problems.append(f"missing warning: {text}")
+    warnings = [w for w in warnings if not ("Screen Recording" in w and any(t in w for t in expected))]
+
+    total = 23
+    if len(steps) != total:
+        problems.append(f"only {len(steps)}/{total} steps reported")
     problems += [f"qt warning: {w[:160]}" for w in warnings]
 
-    print(f"{'FAIL' if problems else 'ok  '} toggles-service: {len(steps)}/16 steps")
+    print(f"{'FAIL' if problems else 'ok  '} toggles-service: {len(steps)}/{total} steps")
     for problem in problems:
         print("       -", problem)
     return 1 if problems else 0
