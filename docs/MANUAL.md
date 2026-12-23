@@ -711,8 +711,14 @@ Click the Wi-Fi or Bluetooth card again to close its details. Closing the Contro
 2. Click the **Screen Recording** tile. A 3-second countdown runs on the tile. Click again during the countdown to
    cancel.
 3. Recording starts. The tile is highlighted and an orange dot appears on the Island.
-4. To stop, click the tile again (or use the "Screen recording" shortcut or `ipc call toggles recording`).
-5. The video is saved as `~/Videos/ScreenRecordings/recording-DATE-TIME.mp4`.
+4. To stop, click the tile again (or use the "Screen recording" shortcut or `ipc call toggles recording`). The tile
+   dims while the video is being finished; more clicks then do nothing.
+5. The video is saved as `~/Videos/ScreenRecordings/recording-DATE-TIME.mkv`, and a notification says **Recording
+   saved** with the file name. MKV plays in most video players (mpv, VLC, Celluloid) and editors; to get an MP4 file,
+   run `ffmpeg -i recording.mkv -c copy recording.mp4`.
+
+If the recorder does not finish within 5 seconds (this can happen with the microphone on), DynoShell stops it
+itself and the notification says **Recording stopped**. The video is still saved; the last second may be missing.
 
 You cannot change the microphone setting while recording. The box then says: "Stop the current recording before
 changing this setting."

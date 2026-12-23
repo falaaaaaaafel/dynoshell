@@ -43,6 +43,9 @@ Item {
         case "screenshot":
             return manager.quickToggleScreenshotBusy
 
+        case "recording":
+            return manager.quickToggleRecordingStopping
+
         default:
             return false
         }

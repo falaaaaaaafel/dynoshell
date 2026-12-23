@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell.Io
 import "../data/DndSchedule.js" as DndSchedule
+import "../data/Recording.js" as Recording
 
 QtObject {
     id: root
@@ -22,23 +23,75 @@ QtObject {
 
     property int recordingCountdown: 0
 
+    // wf-recorder can ignore the stop request (most often with the microphone on).
+    // After this long it is asked to quit (SIGTERM), then ended (SIGKILL).
+    property int recordingStopGraceMs: 5000
+    property int recordingKillGraceMs: 2000
+    property bool recordingForced: false
+
     property var recordingProcess: Process {
+
+        stdout: StdioCollector {
+            id: recordingOutput
+        }
 
         stderr: StdioCollector {
             id: recordingError
         }
 
         onExited: (exitCode, exitStatus) => {
+            root.recordingStopTimer.stop()
 
-            if (
-                !root.recordingStopRequested
-                && exitCode !== 0
-            ) {
+            if (!root.recordingStopRequested && exitCode !== 0) {
                 root.reportError("Screen Recording", String(recordingError.text))
+            } else {
+                root.showRecordingNotice(Recording.noticeCommand(
+                    Recording.savedPath(recordingOutput.text), root.recordingForced))
             }
 
             root.recordingStopRequested = false
+            root.recordingForced = false
         }
+    }
+
+    property var recordingStopTimer: Timer {
+        repeat: false
+        onTriggered: {
+            if (!root.recordingProcess.running)
+                return
+            if (root.recordingForced) {
+                root.reportError("Screen Recording", "wf-recorder ignored SIGTERM; ending it with SIGKILL.")
+                root.recordingProcess.signal(9)
+                return
+            }
+            root.recordingForced = true
+            root.reportError("Screen Recording", "wf-recorder did not stop within "
+                + root.recordingStopGraceMs + " ms; asking it to quit.")
+            root.recordingProcess.signal(15)
+            interval = root.recordingKillGraceMs
+            start()
+        }
+    }
+
+    property var recordingNoticeProcess: Process {
+        stderr: StdioCollector {
+            id: recordingNoticeError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 127)
+                root.reportError("Screen Recording", "notify-send is not installed, so the saved-recording notice cannot be shown.")
+            else if (exitCode !== 0)
+                root.reportError("Screen Recording", "The saved-recording notice could not be shown: "
+                    + (String(recordingNoticeError.text || "").trim() || "notify-send failed."))
+        }
+    }
+
+    function showRecordingNotice(command) {
+        if (recordingNoticeProcess.running)
+            return
+        recordingNoticeProcess.command = command
+        recordingNoticeProcess.running = true
     }
 
 
@@ -109,6 +162,9 @@ QtObject {
     readonly property bool screenshotBusy: screenshotProcess.running
 
     readonly property bool recordingActive: recordingProcess.running
+
+    // Stop was pressed and wf-recorder is still finishing the file.
+    readonly property bool recordingStopping: recordingStopRequested && recordingProcess.running
 
     readonly property bool recordingMicEnabled: settings.controlCentreRecordingMicEnabled
 
@@ -284,12 +340,15 @@ QtObject {
             return
         }
 
-        // Stop active recording.
+        // Stop active recording. A second press while it finishes does nothing.
         if (recordingProcess.running) {
+            if (recordingStopRequested)
+                return
             recordingStopRequested = true
-
+            recordingForced = false
             recordingProcess.signal(root.settings.controlCentreRecordingStopSignal)
-
+            recordingStopTimer.interval = root.recordingStopGraceMs
+            recordingStopTimer.start()
             return
         }
 

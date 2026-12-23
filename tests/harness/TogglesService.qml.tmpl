@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Io
 import "project/components/services"
 
-// Drives the REAL QuickToggleManager (DND schedule, Caffeine auto-stop)
+// Drives the REAL QuickToggleManager (DND schedule, Caffeine auto-stop, stopping a recording)
 // against the fake system in stubs/Quickshell/Io.
 Item {
     id: stage
@@ -25,6 +25,32 @@ Item {
         property int caffeineAutoStopMinutes: 0
         property bool controlCentreRecordingMicEnabled: false
         property int controlCentreRecordingStopSignal: 2
+        property string controlCentreRecordingDirectory: "/home/me/Videos/ScreenRecordings"
+        property var controlCentreRecordingCommand: ["bash", "-c", "exec wf-recorder"]
+    }
+
+    // A recorder that keeps running until signalled and printed where it writes.
+    property int recMark: 0
+    property bool stoppingSeen: false
+    function startRecorder(ignored) {
+        FakeSystem.handler = cmd => cmd[0] === "bash" && String(cmd[2]).indexOf("wf-recorder") >= 0
+            ? { hold: true, out: "/home/me/Videos/ScreenRecordings/recording-20261223-101500.mkv\n" } : null
+        FakeSystem.ignoredSignals = ignored
+        recMark = FakeSystem.signalLog.length
+        if ("recordingStopGraceMs" in mgr) {      // absent before R69: the test then shows the hang
+            mgr.recordingStopGraceMs = 40
+            mgr.recordingKillGraceMs = 40
+        }
+        mgr.beginRecording()
+    }
+    function pressStop() {
+        mgr.toggleRecording()
+        stoppingSeen = !!mgr.recordingStopping
+        mgr.toggleRecording()      // a second press while it finishes changes nothing
+    }
+    function lastNotice() {
+        const notices = FakeSystem.log.filter(l => l.indexOf("notify-send") === 0)
+        return notices.length ? notices[notices.length - 1] : ""
     }
 
     QuickToggleManager { id: mgr; settings: fakeSettings }
@@ -37,7 +63,9 @@ Item {
         console.log("RESULT " + JSON.stringify({
             label: label, dndOn: FakeSystem.dndOn, dndEnabled: mgr.dndEnabled, toggles: toggles(),
             caffeine: mgr.caffeineEnabled, timerRunning: mgr.caffeineAutoStopTimer.running,
-            timerInterval: mgr.caffeineAutoStopTimer.interval, engaged: mgr.scheduleTurnedDndOn
+            timerInterval: mgr.caffeineAutoStopTimer.interval, engaged: mgr.scheduleTurnedDndOn,
+            recActive: mgr.recordingActive, recStopping: !!mgr.recordingStopping, stoppingSeen: stoppingSeen,
+            sigs: FakeSystem.signalLog.slice(recMark), notice: lastNotice()
         }))
     }
 
@@ -68,7 +96,15 @@ Item {
         { name: "caffeine-auto-stop-armed", run: () => { fakeSettings.caffeineAutoStopMinutes = 30; mgr.toggleCaffeine() } },
         { name: "caffeine-auto-stop-fires", run: () => mgr.caffeineAutoStopTimer.triggered() },
         { name: "caffeine-manual-off-cancels-timer", run: () => { mgr.toggleCaffeine() } },
-        { name: "caffeine-manual-off-done", run: () => mgr.toggleCaffeine() }
+        { name: "caffeine-manual-off-done", run: () => mgr.toggleCaffeine() },
+
+        { name: "recording-starts", run: () => startRecorder([]) },
+        { name: "recording-stops-on-sigint", run: () => pressStop() },
+        { name: "recording-starts-deaf", run: () => startRecorder([2]) },
+        { name: "recording-ignores-sigint-gets-sigterm", run: () => pressStop() },
+        { name: "recording-starts-very-deaf", run: () => startRecorder([2, 15]) },
+        { name: "recording-ignores-sigterm", run: () => pressStop() },
+        { name: "recording-gets-sigkill", run: () => {} }
     ]
 
     property int index: -1
