@@ -6,6 +6,7 @@ import "../data/PointerTools.js" as PointerTools
 import "../data/WindowAnimations.js" as WindowAnimations
 import "../data/WindowPlaces.js" as WindowPlaces
 import "../data/WindowRules.js" as WindowRules
+import "../data/WindowStyles.js" as WindowStyles
 
 // Keyboard, mouse and touchpad options (Settings > Keyboard, Mouse & Touchpad).
 //
@@ -177,6 +178,16 @@ Item {
         root.scheduleApply()
 
         return true
+    }
+
+    // A complete look for windows (WindowStyles.js); {} is the person's own
+    // config. The one before is kept, so putting that on takes it back.
+    function putLook(look) {
+        return root.store(InputSettings.parse(InputSettings.serialize(WindowStyles.applied(root.values, look))))
+    }
+
+    function saveLook(name) {
+        return root.store(InputSettings.parse(InputSettings.serialize(WindowStyles.saved(root.values, name, root.effective))))
     }
 
     // Back to the person's own config for a list of options (one page's worth).

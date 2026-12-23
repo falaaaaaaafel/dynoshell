@@ -261,38 +261,13 @@ Rectangle {
             }
         }
 
-        // The border: the frame's outline with the window cut out of it.
-        Shape {
+        WindowEdge {
             anchors.fill: parent
             visible: win.drawnEdge > 0
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeWidth: -1
-                fillRule: ShapePath.OddEvenFill
-                fillGradient: LinearGradient {
-                    readonly property var line: WindowPicture.gradientLine(win.width, win.height, win.edgeAngle)
-                    x1: line.x1; y1: line.y1; x2: line.x2; y2: line.y2
-                    stops: edgeStops.list
-                }
-                PathSvg { path: win.frame + win.body }
-            }
-        }
-
-        QtObject {
-            id: edgeStops
-
-            property list<GradientStop> list
-            readonly property var shades: win.edgeShades
-
-            function rebuild() {
-                const old = Array.from(list)
-                list = shades.map((c, i) => stopMaker.createObject(win, { position: shades.length === 1 ? 0 : i / (shades.length - 1), color: c }))
-                old.forEach(s => s.destroy())
-            }
-
-            onShadesChanged: rebuild()
-            Component.onCompleted: rebuild()
+            frame: win.frame
+            body: win.body
+            shades: win.edgeShades
+            angle: win.edgeAngle
         }
 
         // Dim on the windows without focus.
@@ -380,11 +355,6 @@ Rectangle {
                 }
             }
         }
-    }
-
-    Component {
-        id: stopMaker
-        GradientStop {}
     }
 
     // The desktop: a screen inside the card.

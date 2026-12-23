@@ -3,6 +3,7 @@
 .import "WindowRules.js" as WindowRules
 .import "WindowAnimations.js" as WindowAnimations
 .import "WindowPlaces.js" as WindowPlaces
+.import "WindowStyles.js" as WindowStyles
 
 // Keyboard, mouse and touchpad options that DynoShell can set in Hyprland.
 // Pure data and functions, unit-tested.
@@ -114,7 +115,10 @@ var BLOCKS = [
     { key: "animations", clean: function (raw, all) { return WindowAnimations.cleanEntries(raw, all.curves) } },
     { key: "places", clean: function (raw) { return WindowPlaces.cleanPlaces(raw) } },
     { key: "layerRules", clean: function (raw) { return WindowRules.cleanRules("layer", raw) } },
-    { key: "windowRules", clean: function (raw) { return WindowRules.cleanRules("window", raw) } }
+    { key: "windowRules", clean: function (raw) { return WindowRules.cleanRules("window", raw) } },
+    // Looks (WindowStyles.js): the person's own, and the one before the last change of style.
+    { key: "styles", clean: function (raw, all) { return WindowStyles.cleanStyles(raw, function (look) { return cleanLook(look, all) }) } },
+    { key: "styleBefore", keepEmpty: true, clean: function (raw, all) { return isObject(raw) ? WindowStyles.lookOf(cleanLook(raw, all)) : undefined } }
 ]
 
 var GESTURE_KEYS = ["gestureFingers", "gestureSwipe", "gestureUp", "gestureDown", "gesturePinch"]
@@ -277,9 +281,35 @@ function parse(text) {
     BLOCKS.forEach(function (block) {
         var v = has(data, block.key) ? block.clean(data[block.key], out) : undefined
 
-        if (!isEmpty(v))
+        if (v !== undefined && (block.keepEmpty || !isEmpty(v)))
             out[block.key] = v
     })
+
+    return out
+}
+
+function isObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value)
+}
+
+// The valid options and animations of a stored look.
+function cleanLook(raw, all) {
+    var out = {}
+
+    if (!isObject(raw))
+        return out
+
+    OPTIONS.concat(SHELL_OPTIONS).forEach(function (o) {
+        var v = has(raw, o.key) ? clean(o, raw[o.key]) : undefined
+
+        if (v !== undefined)
+            out[o.key] = v
+    })
+
+    var animations = WindowAnimations.cleanEntries(raw.animations, all ? all.curves : [])
+
+    if (!isEmpty(animations))
+        out.animations = animations
 
     return out
 }
@@ -298,7 +328,7 @@ function withBlock(values, key, raw) {
     var block = BLOCKS.filter(function (b) { return b.key === key })[0]
     var clean = block ? block.clean(raw, next) : undefined
 
-    if (!isEmpty(clean))
+    if (clean !== undefined && (block.keepEmpty || !isEmpty(clean)))
         next[key] = clean
 
     // Animations with a curve that is gone get another one.
@@ -464,6 +494,10 @@ function needsReload(before, after) {
         return true
 
     if (RELOAD_KEYS.some(function (k) { return JSON.stringify(a[k]) !== JSON.stringify(b[k]) }))
+        return true
+
+    // An option that is gone goes back to the person's own config.
+    if (Object.keys(a).some(function (k) { return !has(b, k) && optionFor(k) !== null && optionFor(k).hypr !== undefined }))
         return true
 
     // Animations and rules: a new value is simply sent, what is gone is not.

@@ -1859,7 +1859,7 @@ A list of the icons you changed one at a time, with what each one uses now. Clic
 
 ### Settings > Windows
 
-This page sets how Hyprland draws, places and handles your windows: gaps, borders, corners, shadows, glow, blur, tiling layouts, floating windows, focus, workspaces, groups, single workspaces and screens, window rules and window animations. Open it from **Look > Windows** in the sidebar.
+This page sets how Hyprland draws, places and handles your windows: complete styles, gaps, borders, corners, shadows, glow, blur, tiling layouts, floating windows, focus, workspaces, groups, single workspaces and screens, window rules and window animations. Open it from **Look > Windows** in the sidebar.
 
 Each control shows the value Hyprland uses now. Only what you change here is kept; everything else stays as your `hyprland.lua` says. An arrow appears beside a row you changed: it gives that one option back to your own config. The tables name Hyprland's own default, which counts when your config says nothing.
 
@@ -1871,6 +1871,41 @@ Each control shows the value Hyprland uses now. Only what you change here is kep
 **Colours.** A border, shadow or glow colour is black, white, any colour of your own, or a theme colour: the accent, lighter, darker, the two neighbour hues or the opposite hue. Theme colours change with the accent. Each colour has its own opacity. Where Hyprland takes a gradient you can pick one of 15 ready-made ones (Rainbow, Sunset, Aurora, Neon, ...) or build your own from up to ten colours and an angle. A window shadow can also be **Same as DynoShell's shadow**, and has a tint slider from black to the full colour.
 
 ![The Windows page in dark mode, Look tab](images/settings-windows-dark.png)
+
+#### Styles tab
+
+One click sets gaps, borders, corners, shadow, glow, blur and animations together. The layout, workspaces, rules and how windows behave stay as they are. Rest the pointer on a style to see it in the picture at the top; two arrows beside its name mean that its border colours run around the window.
+
+| Style | What it looks like |
+|---|---|
+| DynoShell | Theme colours on borders and shadows. |
+| Like macOS | A deep soft shadow and a hairline. |
+| Like GNOME | Calm and round, without blur. |
+| Like Windows 11 | Small corners, a thin accent line. |
+| Like a phone | Very round squircles without a border. |
+| Minimal | Edge to edge, one thin line. |
+| Classic tiling | Square, plain and at once. |
+| Gaming | Nothing that costs a frame. |
+| Glass | See-through with strong blur and a bright edge. |
+| Frost | Milky glass in cold colours. |
+| Neon | Glowing pink and blue that run around the window. |
+| Rainbow | Every colour, always turning. |
+| Aurora | Green, blue and violet with northern lights in the blur. |
+| Sunset | Orange to magenta, with a warm shadow. |
+| Cosy | Lots of room, thick borders, soft shadows. |
+| Jelly | Wobbles while it moves. |
+| Comic | Thick black lines and a hard shadow. |
+| Focus | Everything but the window you use steps back. |
+| Black and white | No colour at all. |
+
+| Control | What it does |
+|---|---|
+| Mix a new style | Puts parts of several styles together at random. |
+| Back to the look before | Puts on what was there before the last style, changes of your own included. Click again for the style. |
+| Keep this look | Saves the look you have now under a name, up to 12 of them. They stand as pictures under **Your styles**. |
+| Use my config for the whole look | Takes the whole look away again, so your `hyprland.lua` decides. |
+
+A style is a starting point: change any option on the other tabs afterwards. A style that needs a newer Hyprland says so; everything else of it still works.
 
 #### Look tab
 

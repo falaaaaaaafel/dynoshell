@@ -862,6 +862,12 @@ PREFS_PROPS
         return stage.collect(win.pageItem, o => o.ruleEdited !== undefined && o.title === title)[0] || null
     }
 
+    property string optionsBefore: ""
+
+    function styleTile(name) {
+        return stage.collect(win.pageItem, o => o.look !== undefined && o.name === name)[0] || null
+    }
+
     function placeRow(at) {
         return stage.collect(win.pageItem, o => o.placeEdited !== undefined && o.at === at)[0] || null
     }
@@ -3075,7 +3081,7 @@ PREFS_PROPS
             return { ok: deep === "deep40black" && glow === "glow0theme" && mine === "" && row.value === "soft", detail: [deep, glow, mine].join("/") } } },
         // ---- R53 Windows ----------------------------------------------------
         { name: "R53: Windows: a gap change sends and keeps only that option", wait: 400, run: () => {
-            win.openPage("windows")
+            win.openPage("windows"); win.showTab("look")
             stage.mark = Object.keys(JSON.parse(inputOptions.optionsText)).length
             win.findItem(win.pageItem, "Gaps between windows").valueEdited(12)
             return { ok: true, detail: "" } } },
@@ -3267,6 +3273,51 @@ PREFS_PROPS
             blur.control.valueEdited(true)
             const r = JSON.parse(inputOptions.optionsText).layerRules
             return { ok: wallpaper === null && JSON.stringify(r) === '[{"match":{"layer":"waybar"},"set":{"blur":true}}]', detail: JSON.stringify(r) } } },
+        // R70: complete looks with one click.
+        { name: "R70: Styles: one click puts a whole look on and marks it", wait: 500, run: () => {
+            win.openPage("windows"); win.showTab("styles")
+            stage.optionsBefore = inputOptions.optionsText
+            inputOptions.setOption("gapsIn", 9)
+            const tile = stage.collect(win.pageItem, o => o.look !== undefined && o.name === "Like macOS")[0]
+            const before = tile.selected
+            stage.collect(tile, o => o.containsMouse !== undefined)[0].clicked(null)
+            const v = inputOptions.values
+            return { ok: !before && stage.styleTile("Like macOS").selected && v.gapsIn === 6 && v.shadowRange === 45 && v.styleBefore.gapsIn === 9, detail: inputOptions.optionsText } } },
+        { name: "R70: ... Hyprland gets it; the look under the pointer is in the picture", run: () => {
+            const picture = stage.collect(win.pageItem, o => o.scene !== undefined && o.alone !== undefined && o.visible)[0]
+            const now = picture.effective.rounding
+            const neon = stage.styleTile("Neon")
+            neon.forceActiveFocus()
+            const shown = picture.effective.borderActive.colours.join()
+            stage.styleTile("Jelly").forceActiveFocus()
+            const next = picture.effective.rounding
+            stage.styleTile("Jelly").focus = false
+            return { ok: FakeSystem.hyprEvals.some(l => l.indexOf("gaps_in = 6") > 0) && now === 12 && shown === "#FF00E5,#00F0FF" && next === 28 && picture.effective.rounding === 12 && neon.turning,
+                detail: [now, shown, next, picture.effective.rounding].join("/") } } },
+        { name: "R70: ... \"Back to the look before\" brings the old values back, and again the new", wait: 600, run: () => {
+            const button = stage.collect(win.pageItem, o => o.label === "Back to the look before")[0]
+            button.clicked()
+            const old = inputOptions.values.gapsIn + "/" + inputOptions.values.shadowRange + "/" + stage.styleTile("Like macOS").selected
+            button.clicked()
+            return { ok: old === "9/undefined/false" && inputOptions.values.gapsIn === 6 && stage.styleTile("Like macOS").selected, detail: old } } },
+        { name: "R70: ... the look is kept under a name, put on again and removed", wait: 600, run: () => {
+            inputOptions.setOption("gapsIn", 1)
+            const field = stage.rowOf("Keep this look")
+            stage.collect(field, o => o.cursorPosition !== undefined && o.text !== undefined)[0].text = "Tight"
+            stage.collect(win.pageItem, o => o.label === "Save style")[0].clicked()
+            const kept = stage.styleTile("Tight") !== null && stage.styleTile("Tight").selected && field.typedText === ""
+            stage.styleTile("Neon").picked()
+            stage.styleTile("Tight").picked()
+            const again = inputOptions.values.gapsIn === 1 && inputOptions.values.shadowRange === 45
+            stage.styleTile("Tight").removed()
+            return { ok: kept && again && stage.styleTile("Tight") === null && inputOptions.values.styles === undefined && inputOptions.values.gapsIn === 1, detail: kept + "/" + again } } },
+        { name: "R70: ... a mixed one is complete, and \"Use my config\" takes the look away", wait: 600, run: () => {
+            stage.collect(win.pageItem, o => o.label === "Mix a new style")[0].clicked()
+            const mixed = inputOptions.values.rounding !== undefined && inputOptions.values.animationCurve !== undefined
+            stage.collect(win.pageItem, o => o.label === "Use my config for the whole look")[0].clicked()
+            const gone = inputOptions.values.rounding === undefined && inputOptions.values.styleBefore.rounding !== undefined
+            inputOptions.optionsEdited(stage.optionsBefore)
+            return { ok: mixed && gone && inputOptions.optionsText === stage.optionsBefore, detail: mixed + "/" + gone } } },
         // R70: settings of one workspace, one screen, the scratchpad.
         { name: "R70: Workspaces: the open ones, the screens and the scratchpads are listed", wait: 500, run: () => {
             inputOptions.setBlock("layerRules", [])
