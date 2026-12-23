@@ -1262,7 +1262,9 @@ QtObject {
     readonly property string controlCentreRecordingScript:
         "set -euo pipefail\n"
         + "mkdir -p -- \"$OUTPUT_DIR\"\n"
-        + "output=\"$OUTPUT_DIR/recording-$(date +%Y%m%d-%H%M%S).mp4\"\n"
+        // MKV stays playable when the recorder has to be ended by force.
+        + "output=\"$OUTPUT_DIR/recording-$(date +%Y%m%d-%H%M%S).mkv\"\n"
+        + "printf '%s\\n' \"$output\"\n"
         + "args=(-f \"$output\")\n"
         + "if [[ \"${RECORD_MIC:-0}\" == \"1\" ]]; then\n"
         + "    args+=(\"--audio=${RECORDING_AUDIO_SOURCE}\")\n"
