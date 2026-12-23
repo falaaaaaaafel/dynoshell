@@ -296,6 +296,70 @@ Item {
                   && FakeSystem.themeReadArgs.join(" ") === "Zeta /home/u/.icons/Zeta/cursors/left_ptr 28 548",
               detail: JSON.stringify(FakeSystem.themeReadArgs) + "/" + mgr.cursorThemes.length }) },
 
+        // ---- R70: what did not work on a real Hyprland (0.57.2) ----
+        { label: "R70: a switch that is off in Hyprland is shown off, and the limits are Hyprland's", wait: 900,
+          run: () => {
+              mgr.resetAll()
+              FakeSystem.hyprOptions = { "input:kb_options": '{"str":""}', "input:touchpad:tap-to-click": '{"option": "input:touchpad:tap-to-click", "bool": false, "set": true }' }
+              FakeSystem.hyprDescribed = { "decoration:blur:enabled": [false], "decoration:rounding": [45, 0, 100], "decoration:dim_inactive": [true],
+                  "general:layout": ["scrolling"], "general:gaps_in": ["7 7 7 7"], "decoration:shadow:enabled": [false] }
+              mgr.refresh() },
+          check: () => ({ ok: mgr.effective.touchpadTapToClick === false && mgr.effective.windowBlur === false && mgr.effective.windowShadow === false
+                  && mgr.effective.dimInactive === true && mgr.effective.rounding === 45 && mgr.effective.windowLayout === "scrolling" && mgr.effective.gapsIn === 7
+                  && mgr.hyprInfo["decoration:rounding"].max === 100, detail: JSON.stringify(mgr.hyprValues) }) },
+
+        { label: "R70: a value above 20 px of rounding is sent to a Hyprland that takes it", wait: 700,
+          run: () => { mgr.setOption("rounding", 64) },
+          check: () => ({ ok: stage.lastEval() === "hl.config({ decoration = { rounding = 64 } })" && !mgr.statusIsError, detail: stage.lastEval() }) },
+
+        { label: "R70: the file is already without the option when Hyprland reloads (hyprland.lua loads it)", wait: 900,
+          run: () => { mgr.setOption("gapsIn", 11); stage.reloadMark = FakeSystem.hyprReloads; mgr.resetOption("rounding") },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("rounding") < 0
+                  && FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("gaps_in = 11") > 0 && stage.file().indexOf("rounding") < 0 && !mgr.statusIsError,
+              detail: String(FakeSystem.hyprFileAtReload[stage.luaPath]) }) },
+
+        { label: "R70: a removed window rule is gone from the file before the reload too", wait: 1500,
+          run: () => { mgr.setWindowRules([{ app: "mpv", action: "float" }, { app: "imv", action: "pin" }]); later.act = () => mgr.setWindowRules([{ app: "imv", action: "pin" }]); later.start() },
+          check: () => ({ ok: FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("mpv") < 0 && FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("imv") > 0
+                  && stage.lastEval().indexOf("mpv") < 0, detail: String(FakeSystem.hyprFileAtReload[stage.luaPath]) }) },
+
+        { label: "R70: the file written before a reload leaves kb_options out, so the person's own come back", wait: 900,
+          run: () => {
+              mgr.setOption("composeKey", "ralt"); mgr.setOption("capsLock", "escape")
+              FakeSystem.hyprOptions = { "input:kb_options": '{"str":"caps:escape,compose:ralt"}' }
+              FakeSystem.hyprOptionsAfterReload = { "input:kb_options": '{"str":"ctrl:nocaps"}' }
+              mgr.resetOption("capsLock") },
+          check: () => ({ ok: FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("kb_options") < 0 && stage.file().indexOf('kb_options = "ctrl:nocaps,compose:ralt"') > 0,
+              detail: stage.file() }) },
+
+        { label: "R70: one refused step does not stop the ones after it, and says what Hyprland said", wait: 900,
+          run: () => {
+              FakeSystem.hyprEvalFails = lua => lua.indexOf("repeat_rate = 77") > 0
+                  ? "error: " + lua + ":1: error setting 'input.repeat_rate': value 77 is more than the maximum of 50" : ""
+              stage.marks = stage.evals().length
+              mgr.setOption("repeatRate", 77); mgr.setOption("borderAccent", true); mgr.accentColour = "#112233" },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("(error setting 'input.repeat_rate': value 77 is more than the maximum of 50)") > 0
+                  && stage.since().some(e => e.indexOf("active_border") > 0) && stage.since().some(e => e.indexOf("hl.window_rule") >= 0)
+                  && !mgr.busy && mgr.step === null && mgr.queue.length === 0, detail: mgr.status + " / " + stage.since().join(" | ") }) },
+
+        { label: "R70: an option this Hyprland does not have is not sent and not written", wait: 700,
+          run: () => { FakeSystem.hyprEvalFails = null; mgr.setOption("masterSize", 0.6); mgr.setOption("repeatRate", 40) },
+          check: () => ({ ok: mgr.values.masterSize === 0.6 && stage.file().indexOf("mfact") < 0 && !stage.since().some(e => e.indexOf("mfact") > 0) && !mgr.statusIsError,
+              detail: stage.file() }) },
+
+        { label: "R70: a settings file that cannot be written is said, and Hyprland still gets the change", wait: 700,
+          run: () => { FakeSystem.saveFails = true; stage.marks = stage.evals().length; mgr.setOption("gapsIn", 13) },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("could not be written") > 0 && stage.since().some(e => e.indexOf("gaps_in = 13") > 0) && !mgr.busy,
+              detail: mgr.status }) },
+
+        { label: "R70: the next change writes the file again", wait: 700,
+          run: () => { FakeSystem.saveFails = false; mgr.setOption("gapsIn", 14) },
+          check: () => ({ ok: !mgr.statusIsError && stage.file().indexOf("gaps_in = 14") > 0, detail: mgr.status }) },
+
+        { label: "R70: applying the same values again does not write the same file again", wait: 700,
+          run: () => { stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length > stage.marks, detail: "" + (FakeSystem.fileWrites - stage.writeMark) }) },
+
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },
@@ -315,6 +379,14 @@ Item {
             mgr.setOption("repeatRate", 40 + stage.drag)
             if (stage.drag >= 5) stop()
         }
+    }
+
+    // A second action a while after the first one of a step.
+    Timer {
+        id: later
+        property var act: null
+        interval: 700
+        onTriggered: act()
     }
 
     property var res: []

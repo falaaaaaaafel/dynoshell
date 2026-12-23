@@ -66,6 +66,10 @@ Item {
     readonly property var values: InputSettings.parse(root.optionsText)
     property var hyprValues: ({})
 
+    // What the running Hyprland has and allows, from `hyprctl descriptions`:
+    // { hyprName: { type, value, def, min, max } }, or null while unknown.
+    property var hyprInfo: null
+
     // What a control shows.
     readonly property var effective: InputSettings.effective(root.values, root.hyprValues)
 
@@ -93,10 +97,18 @@ Item {
             root.scheduleApply()
     }
 
-    // "" normally; "reloading" while Hyprland reloads and "reading" while the
-    // values are read again afterwards. After a reload what Hyprland holds is
-    // the person's own config again, so the Lua is built only from that.
+    // "" normally; "clearing" while the Lua file is written before a reload,
+    // "reloading" while Hyprland reloads and "reading" while the values are
+    // read again afterwards. After a reload what Hyprland holds is the
+    // person's own config again, so the Lua is built only from that.
     property string phase: ""
+
+    // What this batch could not do ([{ label, message }]). One refused step
+    // does not stop the others.
+    property var failures: []
+
+    // What luaFile holds; the same text is not written twice.
+    property string writtenText: ""
 
     // =================================
     // EDITING
@@ -238,21 +250,40 @@ Item {
             return
 
         if (root.step !== null || (reader.running && root.currentKbOptions() === null)) {
-            // Something is running, or Hyprland's own kb_options are still
-            // being read for the first time: try again when it is done.
+            // Something is running, or Hyprland's own kb_options (and its
+            // limits, read together) are still being read for the first
+            // time: try again when it is done.
             applyTimer.restart()
             return
         }
 
+        root.failures = []
+
         if (root.reloadPending) {
             root.reloadPending = false
-            root.phase = "reloading"
-            root.queue = [{ command: ["hyprctl", "reload"], label: "reload" }]
+
+            // The file first: hyprland.lua usually loads it, and the reload
+            // must not bring back what was just removed. Without kb_options:
+            // what Hyprland has now may be DynoShell's own choice, so the
+            // person's are read after the reload and written then.
+            root.phase = "clearing"
+            root.queue = [
+                { label: "write", text: root.luaText(null) },
+                { command: ["hyprctl", "reload"], label: "reload" }
+            ]
             root.runNext()
             return
         }
 
         root.writeAndEval()
+    }
+
+    function luaText(kb) {
+        return InputSettings.fileText(root.values, kb, root.ipcPrefix, {
+            accent: root.accentColour,
+            shaderDir: root.shaderDirectory,
+            info: root.hyprInfo
+        })
     }
 
     // The options that were last sent. A change made from outside this
@@ -287,17 +318,14 @@ Item {
         root.appliedValues = InputSettings.parse(root.optionsText)
 
         const kb = root.currentKbOptions()
-        const lua = InputSettings.configLua(root.values, kb)
+        const lua = InputSettings.configLua(root.values, kb, root.hyprInfo)
         const devices = InputSettings.deviceLua(root.values)
-        const steps = []
+        const steps = [{ label: "write", text: root.luaText(kb) }]
 
-        const extras = { accent: root.accentColour, shaderDir: root.shaderDirectory }
         const windowLines = InputSettings.borderLua(root.values, root.accentColour)
             .concat(InputSettings.animationLua(root.values))
             .concat(InputSettings.rulesLua(root.values))
             .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
-
-        luaFile.setText(InputSettings.fileText(root.values, kb, root.ipcPrefix, extras))
 
         if (lua !== "")
             steps.push({ command: ["hyprctl", "eval", lua], label: "eval" })
@@ -322,11 +350,6 @@ Item {
             root.cursorWasSet = InputSettings.cursorChoice(root.values, "", 24) !== null
         }
 
-        if (steps.length === 0) {
-            root.report("Saved.", false)
-            return
-        }
-
         root.queue = steps
         root.runNext()
     }
@@ -343,10 +366,20 @@ Item {
         }
 
         if (root.queue.length === 0) {
+            const onlyFile = root.step !== null && root.step.label === "write"
+
             root.step = null
             root.busy = false
-            root.report("Applied.", false)
-            root.refresh()
+            root.phase = ""
+
+            if (root.failures.length > 0)
+                root.report(root.failureText(), true)
+            else
+                root.report(onlyFile ? "Saved." : "Applied.", false)
+
+            if (!onlyFile)
+                root.refresh()
+
             return
         }
 
@@ -356,28 +389,62 @@ Item {
         root.step = next
         root.busy = true
 
+        if (next.label === "write") {
+            if (next.text === root.writtenText) {
+                root.runNext()
+                return
+            }
+
+            watchdog.restart()
+            luaFile.setText(next.text)
+            return
+        }
+
+        if (next.label === "reload")
+            root.phase = "reloading"
+
         runner.command = next.command
         runner.running = true
         watchdog.restart()
     }
 
-    function stepFailed(message) {
+    // One step did not work. The next ones still run, unless Hyprland does
+    // not answer at all (`giveUp`) or did not reload.
+    function stepFailed(message, giveUp) {
         const label = root.step !== null ? root.step.label : ""
+
+        watchdog.stop()
+        root.failures = root.failures.concat([{ label: label, message: message }])
+
+        if (!giveUp && label !== "reload") {
+            root.runNext()
+            return
+        }
 
         root.queue = []
         root.step = null
         root.busy = false
         root.phase = ""
-        watchdog.stop()
+        root.report(root.failureText(), true)
+    }
 
-        if (label === "gesture")
-            root.report(message + " A gesture in your hyprland.lua probably uses the same fingers and direction"
-                + " (for example a \"swipe\" gesture). Turn that one off there, then reload Hyprland.", true)
-        else if (label === "cursor")
-            root.report(message + " The cursor theme may not be installed for Hyprland. The choice is saved.", true)
-        else
-            root.report(message
-                + " The choice is saved. It needs Hyprland 0.55+ with a Lua config. Press the button again once Hyprland answers.", true)
+    // The first thing that went wrong, and what to do about it.
+    function failureText() {
+        const first = root.failures[0]
+        const rest = root.failures.length > 1 ? " (" + (root.failures.length - 1) + " more did not work either.)" : ""
+
+        if (first.label === "gesture")
+            return first.message + " A gesture in your hyprland.lua probably uses the same fingers and direction"
+                + " (for example a \"swipe\" gesture). Turn that one off there, then reload Hyprland." + rest
+
+        if (first.label === "cursor")
+            return first.message + " The cursor theme may not be installed for Hyprland. The choice is saved." + rest
+
+        if (first.label === "write")
+            return first.message + " The change works until Hyprland restarts. Check that " + root.configDirectory + " can be written." + rest
+
+        return first.message
+            + " The choice is saved. It needs Hyprland 0.55+ with a Lua config. Press the button again once Hyprland answers." + rest
     }
 
     function report(text, isError) {
@@ -405,10 +472,9 @@ Item {
 
             // A failed eval can still exit 0: the reply decides.
             if (exitCode !== 0 || output.indexOf("ok") !== 0) {
-                root.stepFailed(
-                    "Hyprland did not accept the change"
-                    + (output !== "" ? " (" + output.slice(0, 80) + ")." : ".")
-                )
+                const why = InputSettings.errorText(output)
+
+                root.stepFailed("Hyprland did not accept the change" + (why !== "" ? " (" + why + ")." : "."), false)
                 return
             }
 
@@ -427,7 +493,7 @@ Item {
                 return
 
             // Give up first, then stop the programs (their exit is then ignored).
-            root.stepFailed("Hyprland did not answer in time.")
+            root.stepFailed(root.step.label === "write" ? "The settings file was not written in time." : "Hyprland did not answer in time.", true)
             runner.running = false
             reader.running = false
         }
@@ -439,6 +505,22 @@ Item {
         path: root.luaFilePath
 
         atomicWrites: true
+
+        onSaved: {
+            if (root.step === null || root.step.label !== "write")
+                return
+
+            watchdog.stop()
+            root.writtenText = root.step.text
+            root.runNext()
+        }
+
+        onSaveFailed: error => {
+            root.writtenText = ""
+
+            if (root.step !== null && root.step.label === "write")
+                root.stepFailed("The settings file could not be written (error " + error + ").", false)
+        }
     }
 
     // =================================
@@ -464,7 +546,8 @@ Item {
         reader.command = [
             "sh",
             "-c",
-            "for o in \"$@\"; do hyprctl -j getoption \"$o\" 2>/dev/null | tr -d '\\n'; echo; done",
+            "for o in \"$@\"; do hyprctl -j getoption \"$o\" 2>/dev/null | tr -d '\\n'; echo; done;"
+                + " echo " + InputSettings.DESCRIPTIONS_MARK + "; hyprctl descriptions 2>/dev/null || :",
             "dynoshell"
         ].concat(root.optionNames)
 
@@ -501,8 +584,15 @@ Item {
 
             // A read that was stopped (the watchdog) or failed leaves the
             // values as they were rather than storing a partial snapshot.
-            if (exitCode === 0)
-                root.hyprValues = InputSettings.parseSnapshot(readerOutput.text, root.optionNames)
+            if (exitCode === 0) {
+                const read = InputSettings.parseReading(readerOutput.text, root.optionNames)
+
+                // An answer without the descriptions keeps the limits known so far.
+                if (read.info !== null)
+                    root.hyprInfo = read.info
+
+                root.hyprValues = read.values
+            }
 
             if (root.phase === "reading") {
                 watchdog.stop()

@@ -71,6 +71,10 @@ QtObject {
     }
 
     function setText(text) {
+        if (FakeSystem.saveFails) {
+            Qt.callLater(() => root.saveFailed(3))   // FileViewError.PermissionDenied
+            return
+        }
         const next = Object.assign({}, FakeSystem.files)
         next[path] = String(text)
         FakeSystem.files = next

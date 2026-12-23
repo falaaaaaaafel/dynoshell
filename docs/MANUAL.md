@@ -1865,7 +1865,7 @@ Each control shows the value Hyprland uses now. Only what you change here is kep
 | Gaps between windows | Slider from 0 px to 60 px. The space between tiled windows. | Your Hyprland setting (5 px) |
 | Gaps at the screen edge | Slider from 0 px to 100 px. The space between windows and the edge of the screen. | Your Hyprland setting (20 px) |
 | Border width | Slider from 0 px to 20 px. | Your Hyprland setting (1 px) |
-| Rounded corners | Slider from 0 px to 20 px. How round the window corners are. | Your Hyprland setting (0 px) |
+| Rounded corners | Slider from 0 px to the most your Hyprland allows: 100 px from version 0.57, 20 px before. How round the window corners are. | Your Hyprland setting (0 px) |
 | Accent colour border | The focused window's border takes DynoShell's accent colour and follows it when the accent changes. | Off |
 
 **Effects**
@@ -1885,7 +1885,7 @@ Each control shows the value Hyprland uses now. Only what you change here is kep
 
 | Option | What it does | Default |
 |---|---|---|
-| Layout | **Dwindle**: each new window splits the space of the focused one. **Master**: one big window, the others stacked beside it. | Your Hyprland setting (Dwindle) |
+| Layout | **Dwindle**: each new window splits the space of the focused one. **Master**: one big window, the others stacked beside it. **Scrolling**: windows stand in columns on a strip that scrolls sideways. **Monocle**: every window fills the screen, one behind the other. A Lua layout from your own config is shown by its name. | Your Hyprland setting (Dwindle) |
 | Keep the split direction | A split stays side by side or stacked even when the window changes size. Dwindle only. | Your Hyprland setting (Off) |
 | Split where the mouse is | A new window opens on the side of the focused window the pointer is on. Dwindle only. | Your Hyprland setting (Off) |
 | New windows open | Choices: **Where the mouse is**, **Left or top**, **Right or bottom**. Dwindle only. | Your Hyprland setting (Where the mouse is) |
@@ -1905,13 +1905,13 @@ Each control shows the value Hyprland uses now. Only what you change here is kep
 
 #### Window rules tab
 
-Simple rules for one app at a time. The app is named by its window class, as `hyprctl clients` shows it (for example `firefox` or `org.gnome.Nautilus`).
+Simple rules for one app at a time. The app is named by its window class, as `hyprctl clients` shows it (for example `firefox` or `org.gnome.Nautilus`). A rule counts for windows opened after it.
 
 | Option | What it does | Default |
 |---|---|---|
 | Your rules (list) | Each rule you added, with the app name and what happens (for example "Opens on workspace 2"). Each row has a **Remove** button. The heading reads "No rules yet" while the list is empty. | No rules |
 | App (window class) | Type the window class of the app, for example `firefox`. Pressing Enter adds the rule. | Empty |
-| What happens | Choices: **Open floating**, **Open in the centre**, **Open on a workspace**, **See-through**, **Show on every workspace**, **No blur behind it**. | Open floating |
+| What happens | Choices: **Open floating**, **Open floating in the centre**, **Open on a workspace**, **See-through**, **Float on every workspace**, **No blur behind it**. | Open floating |
 | Workspace | Slider from 1 to 10. Only works when **What happens** is **Open on a workspace**. | 2 |
 | Opacity | Slider from 30 % to 100 %, in steps of 5 %. Only works when **What happens** is **See-through**. | 90 % |
 | Add rule (button) | Adds the rule. Works once the app name is valid. You can have up to 20 rules. | – |

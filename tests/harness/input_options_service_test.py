@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 47
+EXPECTED_CHECKS = 57
 
 
 def main() -> int:
@@ -38,7 +38,7 @@ def main() -> int:
         (work / "project").symlink_to(PROJECT)
         (work / "Test.qml").write_text((HERE / "InputOptionsService.qml.tmpl").read_text())
         proc = subprocess.run(
-            [args.python, str(HERE / "qt_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "40"],
+            [args.python, str(HERE / "qt_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "60"],
             capture_output=True, text=True, timeout=180)
     finally:
         shutil.rmtree(work, ignore_errors=True)

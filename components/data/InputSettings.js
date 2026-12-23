@@ -1,4 +1,5 @@
 .pragma library
+.import "WindowOptions.js" as WindowOptions
 
 // Keyboard, mouse and touchpad options that DynoShell can set in Hyprland.
 // Pure data and functions, unit-tested.
@@ -12,7 +13,7 @@
 // is written `input = { touchpad = { tap_to_click = ... } }`.
 
 // type: bool | int | real | choice. `path` is the Lua table path.
-var OPTIONS = [
+var INPUT_OPTIONS = [
     // Keyboard
     { key: "repeatRate", path: ["input", "repeat_rate"], hypr: "input:repeat_rate", type: "int", min: 1, max: 100, def: 25 },
     { key: "repeatDelay", path: ["input", "repeat_delay"], hypr: "input:repeat_delay", type: "int", min: 100, max: 1000, def: 600 },
@@ -52,31 +53,13 @@ var OPTIONS = [
 
     // Accessibility: screen zoom around the cursor (Hyprland's `cursor:zoom_*`)
     { key: "zoomFactor", path: ["cursor", "zoom_factor"], hypr: "cursor:zoom_factor", type: "real", min: 1, max: 10, def: 1 },
-    { key: "zoomRigid", path: ["cursor", "zoom_rigid"], hypr: "cursor:zoom_rigid", type: "bool", def: false },
-
-    // Windows: look (Settings > Windows)
-    { key: "gapsIn", path: ["general", "gaps_in"], hypr: "general:gaps_in", type: "int", min: 0, max: 60, def: 5 },
-    { key: "gapsOut", path: ["general", "gaps_out"], hypr: "general:gaps_out", type: "int", min: 0, max: 100, def: 20 },
-    { key: "borderSize", path: ["general", "border_size"], hypr: "general:border_size", type: "int", min: 0, max: 20, def: 1 },
-    { key: "rounding", path: ["decoration", "rounding"], hypr: "decoration:rounding", type: "int", min: 0, max: 20, def: 0 },
-    { key: "windowBlur", path: ["decoration", "blur", "enabled"], hypr: "decoration:blur:enabled", type: "bool", def: true },
-    { key: "windowShadow", path: ["decoration", "shadow", "enabled"], hypr: "decoration:shadow:enabled", type: "bool", def: true },
-    { key: "dimInactive", path: ["decoration", "dim_inactive"], hypr: "decoration:dim_inactive", type: "bool", def: false },
-    { key: "dimStrength", path: ["decoration", "dim_strength"], hypr: "decoration:dim_strength", type: "real", min: 0.05, max: 0.9, def: 0.5 },
-    { key: "inactiveOpacity", path: ["decoration", "inactive_opacity"], hypr: "decoration:inactive_opacity", type: "real", min: 0.3, max: 1, def: 1 },
-
-    // Windows: layout and behaviour
-    { key: "windowLayout", path: ["general", "layout"], hypr: "general:layout", type: "choice", oneOf: ["dwindle", "master"], def: "dwindle" },
-    { key: "dwindlePreserveSplit", path: ["dwindle", "preserve_split"], hypr: "dwindle:preserve_split", type: "bool", def: false },
-    { key: "dwindleSmartSplit", path: ["dwindle", "smart_split"], hypr: "dwindle:smart_split", type: "bool", def: false },
-    { key: "dwindleForceSplit", path: ["dwindle", "force_split"], hypr: "dwindle:force_split", type: "int", min: 0, max: 2, def: 0 },
-    { key: "masterNewStatus", path: ["master", "new_status"], hypr: "master:new_status", type: "choice", oneOf: ["master", "slave", "inherit"], def: "slave" },
-    { key: "masterOrientation", path: ["master", "orientation"], hypr: "master:orientation", type: "choice", oneOf: ["left", "right", "top", "bottom", "center"], def: "left" },
-    { key: "masterSize", path: ["master", "mfact"], hypr: "master:mfact", type: "real", min: 0.2, max: 0.8, def: 0.55 },
-    { key: "focusOnActivate", path: ["misc", "focus_on_activate"], hypr: "misc:focus_on_activate", type: "bool", def: false },
-    { key: "resizeOnBorder", path: ["general", "resize_on_border"], hypr: "general:resize_on_border", type: "bool", def: false },
-    { key: "snapFloating", path: ["general", "snap", "enabled"], hypr: "general:snap:enabled", type: "bool", def: false }
+    { key: "zoomRigid", path: ["cursor", "zoom_rigid"], hypr: "cursor:zoom_rigid", type: "bool", def: false }
 ]
+
+// Every option that has a Hyprland name: the ones above and the window options
+// (Settings > Windows, WindowOptions.js).
+var OPTIONS = INPUT_OPTIONS.concat(WindowOptions.OPTIONS)
+
 
 // Choices DynoShell keeps itself (no Hyprland option to read back): touchpad
 // gestures and the cursor theme. Gestures are all off until turned on.
@@ -361,6 +344,8 @@ function rulesLua(values) {
         var effect = r.action === "workspace" ? "workspace = " + luaString(String(r.value))
             : r.action === "opacity" ? "opacity = " + luaString(String(r.value))
             : r.action === "no-blur" ? "no_blur = true"
+            // Hyprland centres and pins floating windows only.
+            : r.action === "center" || r.action === "pin" ? "float = true, " + r.action + " = true"
             : r.action + " = true"
 
         return "hl.window_rule({ name = " + luaString("dynoshell-rule-" + (i + 1))
@@ -374,6 +359,13 @@ function rulesLua(values) {
 // Hyprland's own animation styles for each choice.
 var WINDOW_STYLES = { popin: "popin 80%", slide: "slide", gnomed: "gnomed" }
 var WORKSPACE_STYLES = { slide: "slide", slidevert: "slidevert", fade: "fade" }
+
+// Each animation with its parts. A part that hyprland.lua sets itself (the
+// example config of Hyprland sets most) no longer follows its parent, so the
+// parts are always set too.
+var WINDOW_LEAVES = ["windows", "windowsIn", "windowsOut", "windowsMove"]
+var FADE_LEAVES = ["fade", "fadeIn", "fadeOut"]
+var WORKSPACE_LEAVES = ["workspaces", "workspacesIn", "workspacesOut"]
 
 function animationLua(values) {
     var v = values || {}
@@ -391,22 +383,26 @@ function animationLua(values) {
             + ", bezier = \"dynoshell\"" + (style ? ", style = " + luaString(style) : "") + " })")
     }
 
+    function off(leaves) {
+        leaves.forEach(function (leaf) { lines.push("hl.animation({ leaf = " + luaString(leaf) + ", enabled = false })") })
+    }
+
     var w = has(v, "windowAnimation") ? v.windowAnimation : "hyprland"
 
     // "fade": windows only fade in and out (no movement); "off": not even that.
     if (w === "off" || w === "fade")
-        lines.push("hl.animation({ leaf = \"windows\", enabled = false })")
+        off(WINDOW_LEAVES)
     if (w === "off")
-        lines.push("hl.animation({ leaf = \"fade\", enabled = false })")
+        off(FADE_LEAVES)
     else if (w !== "hyprland" && w !== "fade")
-        on("windows", WINDOW_STYLES[w])
+        WINDOW_LEAVES.forEach(function (leaf) { on(leaf, WINDOW_STYLES[w]) })
 
     var ws = has(v, "workspaceAnimation") ? v.workspaceAnimation : "hyprland"
 
     if (ws === "off")
-        lines.push("hl.animation({ leaf = \"workspaces\", enabled = false })")
+        off(WORKSPACE_LEAVES)
     else if (ws !== "hyprland")
-        on("workspaces", WORKSPACE_STYLES[ws])
+        WORKSPACE_LEAVES.forEach(function (leaf) { on(leaf, WORKSPACE_STYLES[ws]) })
 
     return lines
 }
@@ -675,6 +671,16 @@ function luaString(text) {
         .replace(/\r/g, "\\r") + "\""
 }
 
+// A stored number inside the limits of the running Hyprland.
+function fitted(option, value, info) {
+    if (option.type !== "int" && option.type !== "real")
+        return value
+
+    var range = WindowOptions.limits(option, info)
+
+    return Math.max(range.min, Math.min(range.max, value))
+}
+
 function luaValue(option, value) {
     if (option.type === "bool") return value ? "true" : "false"
     if (option.type === "choice") return luaString(value)
@@ -713,12 +719,20 @@ function nest(items) {
 }
 
 // "hl.config({ ... })" for the stored values, or "" when there is nothing to set.
-function configLua(values, currentKbOptions) {
+// `info` (WindowOptions.parseDescriptions) is what the running Hyprland has:
+// an option it does not know is left out and a number keeps to its limits, so
+// one value never makes Hyprland refuse the line or show a config error.
+function configLua(values, currentKbOptions, info) {
     var items = []
 
-    OPTIONS.forEach(function (o) {
+    INPUT_OPTIONS.forEach(function (o) {
         if (values && has(values, o.key))
             items.push({ path: o.path, text: luaValue(o, values[o.key]) })
+    })
+
+    WindowOptions.OPTIONS.forEach(function (o) {
+        if (values && has(values, o.key) && WindowOptions.supported(o, info || null))
+            items.push({ path: o.path, text: luaValue(o, fitted(o, values[o.key], info || null)) })
     })
 
     var kb = kbOptions(currentKbOptions, values)
@@ -869,11 +883,12 @@ function cursorLua(values) {
 }
 
 // The file loaded from hyprland.lua.
-// `extras`: { accent: "#RRGGBB", shaderDir: "<path>" } for the border colour
-// and the colour filter (both optional).
+// `extras`: { accent: "#RRGGBB", shaderDir: "<path>", info } for the border
+// colour, the colour filter and what the running Hyprland supports (all
+// optional).
 function fileText(values, currentKbOptions, ipcPrefix, extras) {
     var more = extras || {}
-    var lua = configLua(values, currentKbOptions)
+    var lua = configLua(values, currentKbOptions, more.info)
     var devices = deviceLua(values)
     var gestures = gestureList(values).map(function (g) { return "pcall(hl.gesture, " + gestureTable(g, ipcPrefix) + ")" })
     var cursor = cursorLua(values)
@@ -946,9 +961,36 @@ function deviceLabel(name) {
 // ---------------------------------------------------------------------------
 // Reading Hyprland's real values
 
-// Hyprland's names, for `hyprctl getoption`.
+// Hyprland's names, for `hyprctl getoption`. The window options are read in
+// one go with `hyprctl descriptions`, which also gives their limits.
 function hyprNames() {
-    return OPTIONS.map(function (o) { return o.hypr }).concat(["input:kb_options"])
+    return INPUT_OPTIONS.map(function (o) { return o.hypr }).concat(["input:kb_options"])
+}
+
+// The line between the getoption answers and the descriptions in one read.
+var DESCRIPTIONS_MARK = "@descriptions"
+
+// One read of Hyprland -> { values: { hyprName: value }, info }. `info` is null
+// when the descriptions could not be read.
+function parseReading(text, names) {
+    var all = String(text || "")
+    var at = all.indexOf(DESCRIPTIONS_MARK + "\n")
+    var info = at < 0 ? null : WindowOptions.parseDescriptions(all.slice(at + DESCRIPTIONS_MARK.length + 1))
+    var values = WindowOptions.currentValues(info)
+    var single = parseSnapshot(at < 0 ? all : all.slice(0, at), names)
+
+    Object.keys(single).forEach(function (name) { values[name] = single[name] })
+
+    return { values: values, info: info }
+}
+
+// What Hyprland answered to a refused change, in its own words: the last
+// message, without the Lua text it repeats in front of it.
+function errorText(output) {
+    var text = String(output || "").trim().replace(/^error:\s*/, "")
+    var m = /[\s\S]*:\d+: ([\s\S]+)$/.exec(text)
+
+    return (m ? m[1] : text).trim().slice(0, 160)
 }
 
 // One `hyprctl -j getoption` answer -> the value (number, text) or undefined.
@@ -964,6 +1006,7 @@ function parseGetOption(text) {
     if (data === null || typeof data !== "object")
         return undefined
 
+    if (typeof data.bool === "boolean") return data.bool
     if (typeof data.int === "number") return data.int
     if (typeof data.float === "number") return data.float
     if (typeof data.str === "string") return data.str
@@ -996,6 +1039,11 @@ function parseSnapshot(text, names) {
     return out
 }
 
+// `other`: a value outside the list (a layout written in Lua) is shown as it is.
+function readChoice(option, value) {
+    return option.other && typeof value === "string" && value !== "" ? value : clean(option, value)
+}
+
 // What a control should show: the stored value, else Hyprland's real value,
 // else Hyprland's default.
 function effective(values, hyprValues) {
@@ -1009,8 +1057,8 @@ function effective(values, hyprValues) {
             v = values[o.key]
         else if (has(hypr, o.hypr))
             v = o.type === "bool" ? hypr[o.hypr] === 1 || hypr[o.hypr] === true
-                : o.type === "choice" ? clean(o, hypr[o.hypr])
-                : clean(o, Number(hypr[o.hypr]))
+                : o.type === "choice" ? readChoice(o, hypr[o.hypr])
+                : clean(o, WindowOptions.firstNumber(hypr[o.hypr]))
 
         out[o.key] = v === undefined ? o.def : v
     })
@@ -1060,9 +1108,9 @@ function ruleLabel(rule) {
     if (r === null)
         return ""
     if (r.action === "float") return "Opens floating"
-    if (r.action === "center") return "Opens in the centre"
+    if (r.action === "center") return "Opens floating in the centre"
     if (r.action === "workspace") return "Opens on workspace " + r.value
     if (r.action === "opacity") return "Opacity " + Math.round(r.value * 100) + " %"
-    if (r.action === "pin") return "Shown on every workspace"
+    if (r.action === "pin") return "Floats on every workspace"
     return "No blur behind it"
 }

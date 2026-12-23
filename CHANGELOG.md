@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0 - unreleased
+
+### Fixed
+- **Settings > Windows showed the wrong state and lost changes** (R70), found by running the page's service against a
+  real Hyprland 0.57.2 and comparing every option with Hyprland's source:
+  - On/off settings never showed what Hyprland had: Hyprland answers them with `"bool"`, which was not read, so 22
+    switches (also on Mouse & Touchpad) showed their default. Blur looked on when it was off.
+  - **Use my config** and removing a window rule reloaded Hyprland before `input-options.lua` was written again. When
+    `hyprland.lua` loads that file, the old value came back and stayed. The file is now written first.
+  - One value that Hyprland refused stopped everything after it (border, animations, rules, gestures). The rest is
+    now still sent, and the message says what Hyprland said.
+  - **Rounded corners** stopped at 20 px. The limit is now the running Hyprland's own: 100 px from 0.57, 20 px before.
+  - **New windows open** did nothing when clicked and never showed its choice.
+  - **Layout** showed Dwindle for every layout it did not know. Scrolling and Monocle can now be picked, and a Lua
+    layout from your config is shown by its name.
+  - The rules **Open in the centre** and **Show on every workspace** did nothing: Hyprland does both for floating
+    windows only. They now also make the window float, and say so.
+  - The window and workspace animations did nothing when `hyprland.lua` sets their parts (`windowsIn`,
+    `workspacesOut`, ..., as Hyprland's example config does). The parts are now set too.
+- A settings file that cannot be written is now reported instead of being ignored.
+
 ## 1.2.0 - 2026-12-22
 
 Many more sounds, all made for DynoShell: 24 long ringtones, 24 more sound packs and a library of 60 single alert

@@ -93,6 +93,22 @@ QtObject {
     property int hyprReloads: 0           // `hyprctl reload` calls
     property var hyprOptions: ({})        // `hyprctl -j getoption` answers: "input:repeat_rate" -> JSON text
     property var hyprOptionsAfterReload: null  // when set, `hyprctl reload` replaces hyprOptions with this
+    // `hyprctl descriptions` answers: "decoration:rounding" -> [current, min, max]
+    // (min and max null when the option has none). null: the command fails.
+    property var hyprDescribed: null
+    property var hyprDescribedAfterReload: null
+    property var hyprEvalFails: null      // (lua) -> an error text, or "" to accept it
+    property var hyprFileAtReload: null   // copy of `files` when `hyprctl reload` ran
+    property bool saveFails: false        // FileView.setText cannot write
+    function descriptionsText() {
+        const quote = v => typeof v === "string" ? "\"" + v + "\"" : Array.isArray(v) ? "[" + v.join(", ") + "]" : String(v)
+        return "[\n" + Object.keys(hyprDescribed || {}).map(name => {
+            const d = hyprDescribed[name]
+            return "    {\n        \"name\": \"" + name + "\",\n        \"description\": \"x\",\n        \"default\": " + quote(d[0])
+                + ",\n        \"current\": " + quote(d[0]) + (typeof d[0] === "number" ? ",\n        \"min\": " + (d[1] === undefined ? null : d[1])
+                + ",\n        \"max\": " + (d[2] === undefined ? null : d[2]) + ",\n        \"map\": null" : "") + "\n    }"
+        }).join(",\n") + "\n]\n"
+    }
     // Mouse & Touchpad (R52): `hyprctl -j devices` mice, `hyprctl setcursor`
     // calls, a gesture that clashes with the person's own, and the cursor
     // theme scan (sh scripts) answers.
@@ -165,6 +181,11 @@ QtObject {
         hyprEvals = hyprEvals.concat([lua])
         if (gestureClash !== "" && lua.indexOf("hl.gesture({") >= 0 && lua.indexOf('direction = "' + gestureClash + '"') >= 0)
             return "error: hl.gesture: Gesture will be overshadowed by a previous gesture."
+        if (hyprEvalFails !== null) {
+            const refused = hyprEvalFails(lua)
+            if (refused !== "")
+                return refused
+        }
         if (lua.indexOf("hl.monitor(") >= 0) {
             lua.split("\n").forEach(line => applyMonitorLua(line))
             return ""
@@ -378,7 +399,7 @@ QtObject {
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
-        hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
+        hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; hyprDescribed = null; hyprDescribedAfterReload = null; hyprEvalFails = null; hyprFileAtReload = null; saveFails = false; holdReads = false; heldReads = []; layoutExit = 0
         hyprMice = []; setcursorCalls = []; gestureClash = ""; themeScanOutput = ""; themeReadOutput = ""; themeReadArgs = []
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; holding = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
@@ -560,9 +581,12 @@ QtObject {
                 return
             if (hyprExit === 0 && hyprReply === "ok") {
                 hyprReloads++
+                hyprFileAtReload = Object.assign({}, files)
                 // A reload makes Hyprland forget run-time options: it holds the person's own config again.
                 if (hyprOptionsAfterReload !== null)
                     hyprOptions = hyprOptionsAfterReload
+                if (hyprDescribedAfterReload !== null)
+                    hyprDescribed = hyprDescribedAfterReload
             }
             finish(proc, hyprExit, hyprReply + "\n")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("input.lua.tmp") >= 0) {
@@ -573,6 +597,7 @@ QtObject {
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {
             // One answer per option, in order (an unknown option gives an empty line).
             const answer = cmd.slice(4).map(name => hyprOptions[name] || "").join("\n") + "\n"
+                + (String(cmd[2]).indexOf("@descriptions") >= 0 ? "@descriptions\n" + (hyprDescribed !== null ? descriptionsText() : "") : "")
             if (holdReads)
                 heldReads.push({ proc: proc, text: answer })   // the answer is what Hyprland holds NOW
             else
