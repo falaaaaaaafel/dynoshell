@@ -17,7 +17,7 @@ for (const o of m.OPTIONS) {
     // R53: window options (Settings > Windows) in general, decoration, dwindle, master and misc.
     check(() => assert.ok(['input', 'gestures', 'cursor', 'general', 'decoration', 'dwindle', 'master', 'misc'].includes(o.path[0]), `${o.key}: section`));
     // Hyprland writes a dash where the Lua name has an underscore (`tap-to-click` / `tap_to_click`).
-    check(() => assert.equal(o.hypr.replace(/-/g, '_'), o.path.join(':'), `${o.key}: hypr name matches the Lua path`));
+    check(() => assert.equal(o.hypr.replace(/-/g, '_').replace(/\./g, ':'), o.path.join(':'), `${o.key}: hypr name matches the Lua path`));
     check(() => assert.ok(['bool', 'int', 'real', 'choice'].includes(o.type)));
     // The default is itself a valid value.
     check(() => assert.equal(m.withValue({}, o.key, o.def)[o.key], o.def, `${o.key}: default is valid`));
@@ -156,6 +156,14 @@ check(() => assert.equal(m.parseGetOption('{"option":"input:sensitivity","float"
 check(() => assert.equal(m.parseGetOption('{"option":"input:kb_options","str":"caps:escape"}'), 'caps:escape'));
 check(() => assert.equal(m.parseGetOption('{"option":"x","custom":"abc"}'), 'abc'));
 check(() => assert.equal(m.parseGetOption('{"option":"x"}'), undefined));
+// R70: Hyprland answers a switch with "bool" (checked on 0.57.2; the same in 0.55 and 0.56).
+check(() => assert.equal(m.parseGetOption('{"option": "input:numlock_by_default", "bool": true, "set": true }'), true));
+check(() => assert.equal(m.parseGetOption('{"option": "input:touchpad:tap-to-click", "bool": false, "set": false }'), false));
+check(() => assert.equal(m.parseGetOption('no such option'), undefined));
+for (const o of m.INPUT_OPTIONS.filter((x) => x.type === 'bool'))
+    for (const real of [true, false])
+        check(() => assert.equal(m.effective({}, { [o.hypr]: m.parseGetOption(JSON.stringify({ option: o.hypr, bool: real, set: true })) })[o.key], real,
+            `${o.key}: shows ${real} when Hyprland has ${real}`));
 check(() => assert.equal(m.parseGetOption('garbage'), undefined));
 check(() => assert.equal(m.parseGetOption(''), undefined));
 check(() => assert.equal(m.parseGetOption('null'), undefined));
@@ -314,8 +322,10 @@ check(() => assert.equal(m.configLua({ swipeDistance: 450, cursorHideAfter: 3, t
 // ---- R53: windows, window rules, animations, colour filter -----------------
 check(() => assert.equal(m.configLua({ gapsIn: 8, rounding: 12, windowLayout: 'master', snapFloating: true, zoomFactor: 2 }, ''),
     'hl.config({ cursor = { zoom_factor = 2 }, decoration = { rounding = 12 }, general = { gaps_in = 8, layout = "master", snap = { enabled = true } } })'));
-check(() => assert.equal(m.withValue({}, 'rounding', 99).rounding, 20, 'rounding is capped at Hyprland\'s 20'));
-check(() => assert.equal(m.withValue({}, 'windowLayout', 'scrolling').windowLayout, undefined, 'unknown layout refused'));
+// R70: Hyprland 0.57 rounds up to 100 px (20 before; configLua keeps to what the running one takes).
+check(() => assert.equal(m.withValue({}, 'rounding', 999).rounding, 100, 'rounding is capped at Hyprland\'s 100'));
+check(() => assert.equal(m.withValue({}, 'windowLayout', 'scrolling').windowLayout, 'scrolling'));
+check(() => assert.equal(m.withValue({}, 'windowLayout', 'spiral').windowLayout, undefined, 'unknown layout refused'));
 check(() => assert.equal(m.withValue({}, 'zoomFactor', 0.5).zoomFactor, 1));
 // Gaps are read back from Hyprland's "css" answer.
 check(() => assert.equal(m.parseGetOption('{"option":"general:gaps_in","css":"8 8 8 8","set":true}'), 8));
@@ -347,20 +357,28 @@ check(() => assert.deepEqual(plain(m.rulesLua({ windowRules: [
     'hl.window_rule({ name = "dynoshell-rule-2", match = { class = "^(mpv)$" }, no_blur = true })',
     'hl.window_rule({ name = "dynoshell-rule-3", match = { class = "^(feh)$" }, opacity = "0.85" })']));
 check(() => assert.deepEqual(plain(m.rulesLua({})), []));
+// R70: Hyprland centres and pins only floating windows, so these rules also float.
+check(() => assert.deepEqual(plain(m.rulesLua({ windowRules: [{ app: 'mpv', action: 'center' }, { app: 'mpv', action: 'pin' }] })), [
+    'hl.window_rule({ name = "dynoshell-rule-1", match = { class = "^(mpv)$" }, float = true, center = true })',
+    'hl.window_rule({ name = "dynoshell-rule-2", match = { class = "^(mpv)$" }, float = true, pin = true })']));
 
 // Animations: "hyprland" writes nothing; a style adds one curve and one animation.
 check(() => assert.deepEqual(plain(m.animationLua({})), []));
 check(() => {
     const lines = m.animationLua({ windowAnimation: 'popin', workspaceAnimation: 'slidevert', animationSpeed: 4 });
-    assert.equal(lines.length, 3);
-    assert.ok(lines[0].startsWith('hl.curve("dynoshell"'));
+    // R70: the parts too (windowsIn, ...). Hyprland's example hyprland.lua sets
+    // them, and a part that was set no longer follows "windows".
+    assert.deepEqual(plain(lines.map((l) => /^hl\.(\w+)\((?:\{ leaf = )?"(\w+)"/.exec(l).slice(1).join(' '))), ['curve dynoshell',
+        'animation windows', 'animation windowsIn', 'animation windowsOut', 'animation windowsMove',
+        'animation workspaces', 'animation workspacesIn', 'animation workspacesOut']);
     assert.equal(lines[1], 'hl.animation({ leaf = "windows", enabled = true, speed = 4, bezier = "dynoshell", style = "popin 80%" })');
-    assert.equal(lines[2], 'hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "dynoshell", style = "slidevert" })');
+    assert.equal(lines[2], 'hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, bezier = "dynoshell", style = "popin 80%" })');
+    assert.equal(lines[5], 'hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "dynoshell", style = "slidevert" })');
 });
-check(() => assert.deepEqual(plain(m.animationLua({ windowAnimation: 'fade' })), ['hl.animation({ leaf = "windows", enabled = false })']));
-check(() => assert.deepEqual(plain(m.animationLua({ windowAnimation: 'off', workspaceAnimation: 'off' })), [
-    'hl.animation({ leaf = "windows", enabled = false })', 'hl.animation({ leaf = "fade", enabled = false })',
-    'hl.animation({ leaf = "workspaces", enabled = false })']));
+const offLeaves = (values) => plain(m.animationLua(values)).map((l) => /leaf = "(\w+)", enabled = false/.exec(l)[1]);
+check(() => assert.deepEqual(offLeaves({ windowAnimation: 'fade' }), ['windows', 'windowsIn', 'windowsOut', 'windowsMove']));
+check(() => assert.deepEqual(offLeaves({ windowAnimation: 'off', workspaceAnimation: 'off' }), ['windows', 'windowsIn', 'windowsOut', 'windowsMove',
+    'fade', 'fadeIn', 'fadeOut', 'workspaces', 'workspacesIn', 'workspacesOut']));
 
 // Border colour: only when turned on and the accent is readable.
 check(() => assert.equal(m.hyprColour('#3D7BFF'), 'rgba(3d7bffee)'));
@@ -414,8 +432,18 @@ check(() => assert.equal(m.parse('{"zoomLevel": "x"}').zoomLevel, undefined));
 check(() => assert.equal(m.ruleLabel({ app: 'firefox', action: 'workspace', value: 3 }), 'Opens on workspace 3'));
 check(() => assert.equal(m.ruleLabel({ app: 'mpv', action: 'opacity', value: 0.8 }), 'Opacity 80 %'));
 check(() => assert.equal(m.ruleLabel({ app: 'pavucontrol', action: 'float' }), 'Opens floating'));
+check(() => assert.equal(m.ruleLabel({ app: 'mpv', action: 'center' }), 'Opens floating in the centre'));
+check(() => assert.equal(m.ruleLabel({ app: 'mpv', action: 'pin' }), 'Floats on every workspace'));
 check(() => assert.equal(m.ruleLabel({ app: 'x', action: 'no-blur' }), 'No blur behind it'));
 check(() => assert.equal(m.ruleLabel({ app: 'bad class!', action: 'float' }), ''));
 check(() => assert.equal(m.ruleLabel(null), ''));
+
+// R70: what Hyprland refused, in its own words, without the Lua text it repeats.
+check(() => assert.equal(m.errorText('error: hl.config({ general = { gaps_inn = 12 } })\nhl.config({ general = { border_size = 99 } }):2: error setting \'general.border_size\': value 99 is more than the maximum of 20'),
+    "error setting 'general.border_size': value 99 is more than the maximum of 20"));
+check(() => assert.equal(m.errorText('error: bad option'), 'bad option'));
+check(() => assert.equal(m.errorText('Hyprland IPC didn\'t respond in time'), "Hyprland IPC didn't respond in time"));
+check(() => assert.equal(m.errorText(''), ''));
+check(() => assert.ok(m.errorText('error: ' + 'x'.repeat(500)).length <= 160));
 
 console.log(`ok   input-settings: ${cases} cases`);

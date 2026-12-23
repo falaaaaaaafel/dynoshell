@@ -3027,6 +3027,29 @@ PREFS_PROPS
             const ok = JSON.parse(inputOptions.optionsText).windowLayout === "master"
                 && win.findItem(win.pageItem, "Big window side").enabled === true && win.findItem(win.pageItem, "Keep the split direction").enabled === false
             return { ok: ok, detail: inputOptions.optionsText } } },
+        { name: "R70: Windows: every layout can be picked and has its own words", run: () => {
+            const row = win.findItem(win.pageItem, "Layout")
+            const names = row.options.map(o => o.value).join(",")
+            row.valueEdited("scrolling")
+            const scrolling = JSON.parse(inputOptions.optionsText).windowLayout === "scrolling" && row.value === "scrolling" && row.description.indexOf("Scrolling") === 0
+            row.valueEdited("dwindle")
+            return { ok: names === "dwindle,master,scrolling,monocle" && scrolling, detail: names + "/" + row.description } } },
+        { name: "R70: Windows: a click on a side for new windows is kept and shown as chosen", run: () => {
+            const row = win.findItem(win.pageItem, "New windows open")
+            const before = row.value
+            const button = stage.collect(row, o => o.modelData !== undefined && o.modelData.value === "2" && o.selected !== undefined)[0]
+            stage.collect(button, o => o.containsMouse !== undefined)[0].clicked(null)
+            return { ok: before === "0" && JSON.parse(inputOptions.optionsText).dwindleForceSplit === 2 && row.value === "2" && button.selected === true,
+                detail: before + "/" + row.value + "/" + inputOptions.optionsText } } },
+        { name: "R70: Windows: rounding goes as far as the running Hyprland lets it", run: () => {
+            win.showTab("look")
+            const row = win.findItem(win.pageItem, "Rounded corners")
+            const unknown = row.maximum
+            inputOptions.hyprInfo = { "decoration:rounding": { type: "number", value: 4, def: 0, min: 0, max: 20 } }
+            const old = row.maximum
+            inputOptions.hyprInfo = null
+            win.showTab("layout")
+            return { ok: unknown === 100 && old === 20, detail: unknown + "/" + old } } },
         { name: "R53: Windows: a rule is added from the typed app and the chosen action", wait: 400, run: () => {
             win.openPage("windows"); win.showTab("rules")
             const field = win.findItem(win.pageItem, "App (window class)")

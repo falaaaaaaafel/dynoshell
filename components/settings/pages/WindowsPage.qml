@@ -1,6 +1,7 @@
 import QtQuick
 import ".."
 import "../../data/InputSettings.js" as InputSettings
+import "../../data/WindowOptions.js" as WindowOptions
 
 // Settings > Windows (R53): how Hyprland draws and places windows, in four
 // tabs: Look, Layout & behaviour, Window rules and Window animations.
@@ -39,6 +40,29 @@ Column {
         const v = root.effective[key]
         return typeof v === "number" ? v : fallback
     }
+
+    // How far a slider goes: what the running Hyprland allows (its rounding
+    // limit is 20 px up to 0.56 and 100 px from 0.57).
+    readonly property var hyprInfo: root.hasOptions ? root.inputOptionsManager.hyprInfo : null
+
+    function most(key) {
+        return WindowOptions.sliderMax(WindowOptions.option(key), root.hyprInfo, root.effective[key])
+    }
+
+    // The layouts, with a Lua layout of the person's own config when Hyprland uses one.
+    readonly property var layouts: {
+        const known = [{ value: "dwindle", label: "Dwindle" }, { value: "master", label: "Master" },
+                       { value: "scrolling", label: "Scrolling" }, { value: "monocle", label: "Monocle" }]
+        const now = root.effective.windowLayout || "dwindle"
+        return known.some(l => l.value === now) ? known : known.concat([{ value: now, label: now }])
+    }
+
+    readonly property var layoutWords: ({
+        dwindle: "Dwindle: each new window splits the space of the focused one.",
+        master: "Master: one big window, the others stacked beside it.",
+        scrolling: "Scrolling: windows stand in columns on a long strip that scrolls sideways.",
+        monocle: "Monocle: every window fills the screen, one behind the other."
+    })
 
     function shell(key, fallback) {
         const v = root.values[key]
@@ -140,7 +164,7 @@ Column {
                 icon: "spacing"
                 value: root.number("gapsIn", 5)
                 minimum: 0
-                maximum: 60
+                maximum: root.most("gapsIn")
                 stepSize: 1
                 unit: " px"
                 onValueEdited: next => root.set("gapsIn", Math.round(next))
@@ -152,7 +176,7 @@ Column {
                 icon: "size"
                 value: root.number("gapsOut", 20)
                 minimum: 0
-                maximum: 100
+                maximum: root.most("gapsOut")
                 stepSize: 1
                 unit: " px"
                 onValueEdited: next => root.set("gapsOut", Math.round(next))
@@ -176,7 +200,7 @@ Column {
                 icon: "appearance"
                 value: root.number("rounding", 0)
                 minimum: 0
-                maximum: 20
+                maximum: root.most("rounding")
                 stepSize: 1
                 unit: " px"
                 onValueEdited: next => root.set("rounding", Math.round(next))
@@ -295,17 +319,15 @@ Column {
                 settings: root.settings
                 title: "Layout"
                 icon: "windows"
-                description: root.effective.windowLayout === "master"
-                    ? "Master: one big window, the others stacked beside it."
-                    : "Dwindle: each new window splits the space of the focused one."
-                options: [{ value: "dwindle", label: "Dwindle" }, { value: "master", label: "Master" }]
-                value: root.effective.windowLayout === "master" ? "master" : "dwindle"
+                description: root.layoutWords[root.effective.windowLayout] || "A layout from your own Hyprland config."
+                options: root.layouts
+                value: root.effective.windowLayout || "dwindle"
                 onValueEdited: next => root.set("windowLayout", next)
             }
 
             SettingsToggle {
                 settings: root.settings
-                enabled: root.effective.windowLayout !== "master"
+                enabled: root.effective.windowLayout === "dwindle"
                 title: "Keep the split direction"
                 icon: "windows"
                 description: "A split stays side by side or stacked even when the window changes size."
@@ -315,7 +337,7 @@ Column {
 
             SettingsToggle {
                 settings: root.settings
-                enabled: root.effective.windowLayout !== "master"
+                enabled: root.effective.windowLayout === "dwindle"
                 title: "Split where the mouse is"
                 icon: "cursor"
                 description: "A new window opens on the side of the focused window the pointer is on."
@@ -325,12 +347,12 @@ Column {
 
             SettingsChoice {
                 settings: root.settings
-                enabled: root.effective.windowLayout !== "master"
+                enabled: root.effective.windowLayout === "dwindle"
                 title: "New windows open"
                 icon: "windows"
-                options: [{ value: 0, label: "Where the mouse is" }, { value: 1, label: "Left or top" }, { value: 2, label: "Right or bottom" }]
-                value: root.number("dwindleForceSplit", 0)
-                onValueEdited: next => root.set("dwindleForceSplit", next)
+                options: [{ value: "0", label: "Where the mouse is" }, { value: "1", label: "Left or top" }, { value: "2", label: "Right or bottom" }]
+                value: String(root.number("dwindleForceSplit", 0))
+                onValueEdited: next => root.set("dwindleForceSplit", Number(next))
             }
 
             SettingsChoice {
@@ -437,7 +459,7 @@ Column {
 
         SettingsTabIntro {
             settings: root.settings
-            text: "Simple rules for one app at a time. The app is its window class, as \"hyprctl clients\" shows it (for example firefox or org.gnome.Nautilus)."
+            text: "Simple rules for one app at a time. The app is its window class, as \"hyprctl clients\" shows it (for example firefox or org.gnome.Nautilus). A rule counts for windows opened after it."
         }
 
         SettingsSection {
@@ -501,10 +523,10 @@ Column {
                 icon: "windows"
                 options: [
                     { value: "float", label: "Open floating" },
-                    { value: "center", label: "Open in the centre" },
+                    { value: "center", label: "Open floating in the centre" },
                     { value: "workspace", label: "Open on a workspace" },
                     { value: "opacity", label: "See-through" },
-                    { value: "pin", label: "Show on every workspace" },
+                    { value: "pin", label: "Float on every workspace" },
                     { value: "no-blur", label: "No blur behind it" }
                 ]
                 value: root.draftAction
