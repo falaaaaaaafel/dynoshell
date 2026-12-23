@@ -22,8 +22,8 @@ Column {
     width: parent ? parent.width : 400
     spacing: 14
 
-    readonly property var tabs: [{ id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "workspaces", label: "Workspaces" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }]
-    property string currentTab: "look"
+    readonly property var tabs: [{ id: "styles", label: "Styles" }, { id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "workspaces", label: "Workspaces" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }]
+    property string currentTab: "styles"
 
     readonly property bool hasOptions: root.inputOptionsManager !== null
     readonly property var effective: root.hasOptions ? root.inputOptionsManager.effective : ({})
@@ -162,6 +162,31 @@ Column {
         settings: root.settings
         visible: !root.hasOptions
         text: "Window settings need DynoShell's Hyprland options service, which is not running in this window."
+    }
+
+    // =================================
+    // STYLES
+    // =================================
+
+    SettingsTabPane {
+        tab: "styles"
+
+        Stage {
+            effective: styleList.picture || root.effective
+            animation: styleList.picture ? styleList.picture.windowAnimation : root.shell("windowAnimation", "hyprland")
+            speed: styleList.picture ? styleList.picture.animationSpeed : root.shell("animationSpeed", 5)
+            curve: WindowAnimations.curveOf(styleList.picture ? styleList.picture.animationCurve : root.shell("animationCurve", "dynoshell"), root.ownCurves) || WindowAnimations.curveOf("dynoshell", [])
+        }
+
+        WindowStyleList {
+            id: styleList
+
+            visible: root.hasOptions
+            settings: root.settings
+            manager: root.inputOptionsManager
+        }
+
+        StatusLine {}
     }
 
     // =================================

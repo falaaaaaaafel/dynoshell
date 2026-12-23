@@ -135,7 +135,7 @@ A page that checks typed text sets the field's `problem` and stores only what th
 * The Windows page (R70) is drawn from tables: `WindowOptionSections.qml` from `WindowOptions.js`, `WindowRuleList.qml`
   and `WindowRuleRow.qml` (the Window rules and Panels tabs) from `WindowRules.js`, `AnimationRow.qml` and
   `LivingColours.qml` from `WindowAnimations.js`, `WindowPlaceList.qml` and `WindowPlaceRow.qml` (Workspaces) from
-  `WindowPlaces.js`. `OptionRow.qml` turns one line of a table into the control for its
+  `WindowPlaces.js`, `WindowStyleList.qml` and `StyleTile.qml` (Styles) from `WindowStyles.js`. `OptionRow.qml` turns one line of a table into the control for its
   type with the arrow that takes the choice back. Rows inside something folded are built when it is first opened, and
   lists that are edited in place repeat over a number, so the row under the mouse is never built anew. Curves are
   drawn by `CurveGraph.qml`, picked in `CurveTiles.qml` and edited in `CurveEditor.qml`.

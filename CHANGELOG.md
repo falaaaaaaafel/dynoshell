@@ -23,6 +23,9 @@
   games and more. A rule can also look for a title, dialogs, X11 apps, video or games, says how many open windows it
   finds, and can be switched off, copied and moved. Nine ready-made rules (Picture-in-Picture, dialogs, Steam games,
   password managers, ...) are one click. Old rules are kept.
+- **Window styles** (new tab): 19 complete looks to put on with one click, among them ones like macOS, GNOME and Windows 11,
+  Minimal, Gaming, Glass, Neon and Rainbow. **Back to the look before** undoes it, **Mix a new style** makes one up, and
+  up to 12 looks of your own can be kept.
 - **Settings for one workspace, one screen or the scratchpad** (new Workspaces tab): a layout, gaps, border, corners,
   opacity and more of its own, the screen it lives on, a name, and staying when it is empty. **Edge to edge when alone**
   takes gaps, border, corners and shadow away while a window is alone or maximised.
