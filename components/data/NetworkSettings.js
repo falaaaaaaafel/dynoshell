@@ -905,18 +905,6 @@ function shouldRevert(before, after) {
     return before === "good" && after === "bad"
 }
 
-function meteredLabel(value) {
-    return value === "yes" ? "On" : "Off"
-}
-
-function macModeLabel(mode) {
-    if (mode === "random") return "Random each time"
-    if (mode === "stable") return "Fixed for this network"
-    if (mode === "permanent") return "Off (hardware address)"
-
-    return "System default"
-}
-
 function priorityChoice(priority) {
     var p = Number(priority)
 

@@ -82,19 +82,6 @@ for (const accent of ['#7C5CFF', '#FF453A', '#30D158', '#8E8E93']) {
     }
 }
 
-// gradient(): two stops, hues spread around the accent, second darker.
-const [g0, g1] = k.gradient('#0A84FF', true, 40, 0.08);
-near(k.toOklch(g0).l - k.toOklch(g1).l, 0.08, 0.02, 'second stop darker by drop');
-const spread = ((k.toOklch(g1).h - k.toOklch(g0).h) + 360) % 360;
-near(spread, 40, 4, 'hue spread');
-
-// White text on the dark-mode gradient: the header's numbers stay readable.
-for (const accent of ['#0A84FF', '#FF9F0A', '#BF5AF2', '#30D158', '#FFD60A']) {
-    const [a, b] = k.gradient(accent, true);
-    const ink = k.readable('#FFFFFF', a, 3);
-    ok(k.contrast(ink, a) >= 3, 'large text on gradient start ' + accent);
-}
-
 // wash(): a quiet tint of the surface, never far from it.
 const wash = k.wash('#1C1C1E', '#0A84FF', true, 0.04);
 near(k.toOklch(wash).l - k.toOklch('#1C1C1E').l, 0.04, 0.01, 'wash lifts the dark surface');

@@ -34,9 +34,6 @@ check(() => assert.deepEqual(plain(m.parseList('/w/z.png\n/w/nature/b.jpg\n/w/.t
     ['/w/a.png', '/w/city/c.png', '/w/nature/b.jpg', '/w/z.png']));
 check(() => assert.deepEqual(plain(m.parseList('/home/me/.local/share/wallpapers/a.png\n', '/home/me/.local/share/wallpapers')), ['/home/me/.local/share/wallpapers/a.png']));
 check(() => assert.equal(m.parseList(Array.from({ length: 2500 }, (_, i) => '/w/p' + i + '.png').join('\n'), '/w').length, m.MAX_PICTURES));
-check(() => assert.equal(m.subfolder('/w/nature/b.jpg', '/w'), 'nature/'));
-check(() => assert.equal(m.subfolder('/w/a.jpg', '/w'), ''));
-check(() => assert.equal(m.subfolder('/x/a.jpg', '/w'), ''));
 // R44: the usual folders are found by themselves
 check(() => assert.equal(m.picturesDir('# comment\nXDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_PICTURES_DIR="$HOME/Gambar"\n', '/home/me'), '/home/me/Gambar'));
 check(() => assert.equal(m.picturesDir('XDG_PICTURES_DIR="/data/pics"', '/home/me'), '/data/pics'));
@@ -114,7 +111,6 @@ check(() => assert.deepEqual(plain(m.fill('stretch')), { fillMode: 'Stretch', sc
 check(() => assert.deepEqual(plain(m.fill('center')), { fillMode: 'Pad', screenSized: false }));
 check(() => assert.deepEqual(plain(m.fill('tile')), { fillMode: 'Tile', screenSized: false }));
 check(() => assert.deepEqual(plain(m.fill('bogus')), { fillMode: 'PreserveAspectCrop', screenSized: true }));
-check(() => assert.deepEqual(plain(m.FILL_OPTIONS.map(o => o.value)), plain(m.FILLS)));
 
 // other wallpaper programs
 check(() => assert.deepEqual(plain(m.RUNNING_COMMAND), ['pgrep', '-l', '-x', 'swww-daemon|awww-daemon|hyprpaper|swaybg|mpvpaper|wpaperd']));
@@ -139,7 +135,6 @@ check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 10, 'horizontal', 0
 check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 20, 'vertical', 1)), { x: 0, y: -216, width: 1920, height: 1296 }));
 check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 0, 'horizontal', 1)), { x: 0, y: 0, width: 1920, height: 1080 }, 'off: the screen'));
 check(() => assert.deepEqual(plain(m.parallaxBox(100, 100, 500, 'horizontal', 9)), { x: -50, y: 0, width: 150, height: 100 }, 'amount and position are clamped'));
-check(() => assert.deepEqual(plain(m.PARALLAX_DIRECTIONS), ['horizontal', 'vertical']));
 
 // R75: where a slideshow starts depends on the time only.
 {

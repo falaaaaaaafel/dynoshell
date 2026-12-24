@@ -172,13 +172,6 @@ function pushSample(history, value, max) {
     return list.length > max ? list.slice(list.length - max) : list
 }
 
-// Scale for a sparkline that should not flatten on quiet traffic.
-function niceMax(values, floor) {
-    var peak = Math.max.apply(null, [floor || 1].concat(values || []))
-
-    return peak
-}
-
 function swapPercent(mem) {
     if (!mem || !(mem.swapTotal > 0))
         return null

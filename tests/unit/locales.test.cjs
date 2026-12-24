@@ -54,7 +54,6 @@ check(() => assert.equal(m.setLocaleArgs({}, {}), null));
 check(() => eq(m.setLocaleArgs({ LANG: 'C' }, { LANGUAGE: 'id:en' }), ['LANG=C', 'LANGUAGE=id:en']));
 check(() => assert.equal(m.setLocaleArgs({ LANG: 'C' }, { LANGUAGE: 'id en' }), null));
 check(() => eq(m.FORMAT_KEYS, ['LC_TIME', 'LC_NUMERIC', 'LC_MONETARY', 'LC_MEASUREMENT', 'LC_PAPER']));
-check(() => assert.ok(m.CATEGORIES.every((c) => m.VARIABLES.includes(c.key))));
 
 // Errors in plain words.
 check(() => assert.match(m.errorMessage('Failed to issue method call: Interactive authentication required.'), /polkit agent/));

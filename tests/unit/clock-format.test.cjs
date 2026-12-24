@@ -36,7 +36,6 @@ check(() => assert.equal(m.example(':', false, false), '14:15'));
 check(() => assert.equal(m.dateFormat('short'), 'ddd, dd MMM'));
 check(() => assert.equal(m.dateFormat('iso'), 'yyyy-MM-dd'));
 check(() => assert.equal(m.dateFormat('nope'), 'ddd, dd MMM'));
-check(() => assert.equal(m.DEFAULT_DATE_STYLE, m.DATE_STYLES[0].value));
 check(() => assert.equal(new Set(m.DATE_STYLES.map((s) => s.value)).size, m.DATE_STYLES.length));
 check(() => assert.equal(m.dateOptions().length, m.DATE_STYLES.length));
 // Every example is what Qt's format gives for Sunday 20 December 2026.

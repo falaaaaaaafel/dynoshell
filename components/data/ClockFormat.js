@@ -49,8 +49,6 @@ var DATE_STYLES = [
     { value: "iso", format: "yyyy-MM-dd", example: "2026-12-20" }
 ]
 
-var DEFAULT_DATE_STYLE = "short"
-
 function dateStyle(value) {
     for (var i = 0; i < DATE_STYLES.length; ++i) {
         if (DATE_STYLES[i].value === value)

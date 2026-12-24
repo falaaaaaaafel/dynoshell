@@ -441,9 +441,6 @@ check(() => assert.equal(m.priorityChoice(0), 'normal'));
 check(() => assert.equal(m.priorityValue('high'), 10));
 check(() => assert.equal(m.priorityValue('low'), -10));
 check(() => assert.equal(m.priorityValue('x'), 0));
-check(() => assert.equal(m.macModeLabel('random'), 'Random each time'));
-check(() => assert.equal(m.macModeLabel(''), 'System default'));
-check(() => assert.equal(m.meteredLabel('yes'), 'On'));
 
 // ---- VPN lists ------------------------------------------------------------------------------------------------------
 

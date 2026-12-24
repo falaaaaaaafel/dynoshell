@@ -278,15 +278,3 @@ function lapNumber(sw, index) {
     if (!sw) return index + 1
     return lapCount(sw) - (sw.laps.length - 1 - index)
 }
-
-// Fastest and slowest lap indexes (only with 3 laps or more), for colour.
-function lapMarks(laps) {
-    var l = laps || []
-    if (l.length < 3) return { fastest: -1, slowest: -1 }
-    var fast = 0, slow = 0
-    for (var i = 1; i < l.length; i++) {
-        if (l[i] < l[fast]) fast = i
-        if (l[i] > l[slow]) slow = i
-    }
-    return { fastest: fast, slowest: slow }
-}

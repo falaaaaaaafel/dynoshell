@@ -224,17 +224,6 @@ function family(accent, dark, count) {
     return out
 }
 
-// A two-stop gradient around the accent: its hue turned by -spread/2 and
-// +spread/2, the second stop `drop` darker, so it reads lit from the top left.
-function gradient(accent, dark, spread, drop) {
-    var o = toOklch(accent) || { l: 0.6, c: 0.12, h: 250 }
-    var s = spread === undefined ? 40 : spread
-    var d = drop === undefined ? 0.08 : drop
-    var l = clamp(o.l, dark ? 0.45 : 0.5, dark ? 0.78 : 0.7)
-    var c = Math.max(FAMILY_MIN_C, o.c)
-    return [fromOklch(l, c, hueTurn(o.h, -s / 2)), fromOklch(l - d, c, hueTurn(o.h, s / 2))]
-}
-
 // A soft colour field for a picture's background: the accent's hue at very
 // low chroma, `lift` above (dark) or below (light) the surface's lightness.
 function wash(surface, accent, dark, lift) {

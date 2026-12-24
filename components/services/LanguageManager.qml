@@ -203,25 +203,11 @@ Item {
         return root.fcitxSetItems(Fcitx.withRemoved(root.fcitxItems, name), "Input method removed.")
     }
 
-    function fcitxMove(name, direction) {
-        const next = Fcitx.withMoved(root.fcitxItems, name, direction)
-        if (JSON.stringify(next) === JSON.stringify(root.fcitxItems))
-            return false
-        return root.fcitxSetItems(next, "Order changed.")
-    }
-
     function fcitxMoveTo(name, index) {
         const next = Fcitx.withMovedTo(root.fcitxItems, name, index)
         if (JSON.stringify(next) === JSON.stringify(root.fcitxItems))
             return false
         return root.fcitxSetItems(next, "Order changed.")
-    }
-
-    function fcitxActivate(name) {
-        if (!Fcitx.isName(name) || !root.fcitxRunning)
-            return false
-        root.fcitxCall("SetCurrentIM", "s", [name], () => root.refreshFcitx())
-        return true
     }
 
     function fcitxToggle() {

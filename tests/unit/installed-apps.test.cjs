@@ -25,10 +25,6 @@ check(() => assert.deepEqual(names(m.list(entries, ' HTOP ')), ['htop']));
 check(() => assert.deepEqual(names(m.list(entries, 'nothing')), []));
 check(() => assert.equal(m.list(entries, 'htop')[0].terminal, true));
 check(() => assert.equal(m.list(entries, 'bon')[0].command, "'/opt/bon fire/run'"));
-check(() => assert.equal(m.forCommand(entries, 'htop').id, 'htop'));
-check(() => assert.equal(m.forCommand(entries, 'env A=1 /usr/bin/firefox --kiosk').id, 'firefox'));
-check(() => assert.equal(m.forCommand(entries, 'x -y'), null));
-check(() => assert.equal(m.forCommand([], 'x'), null));
 
 // the program in a command line
 check(() => assert.equal(s.programOf('/usr/bin/nm-applet --indicator'), 'nm-applet'));

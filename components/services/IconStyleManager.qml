@@ -56,13 +56,6 @@ Item {
         return IconStyles.resolve(String(key), root.activeStyle, root.packs, root.overrides).url
     }
 
-    // Whether the icon is tinted to the theme (a picture of your own keeps
-    // its colours unless you turn tinting on).
-    function tinted(key) {
-        root.revision
-        return IconStyles.resolve(String(key), root.activeStyle, root.packs, root.overrides).tint
-    }
-
     // The icon as drawn by one style ("" for Lucide or a pack not read yet),
     // for previews.
     function sourceIn(styleId, key) {

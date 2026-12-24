@@ -298,17 +298,6 @@ Item {
         return true
     }
 
-    function resetAll() {
-        if (root.changedCount === 0)
-            return false
-
-        root.optionsEdited("{}")
-        root.reloadPending = true
-        root.scheduleApply()
-
-        return true
-    }
-
     // =================================
     // APPLYING
     // =================================

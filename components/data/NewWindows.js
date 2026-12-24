@@ -92,16 +92,6 @@ function classOf(entry) {
     return names.filter(function (n) { return n !== "" && !/[|"\\\x00-\x1f]/.test(n) }).join("|")
 }
 
-// Installed and open apps in one list, what was chosen first, then the open ones:
-// [{ app, name, icon, open, mode }]. `entries`: DesktopEntries, `open`: classes of
-// the open windows, `rules`: the window rules, `query`: what was typed.
-function appList(entries, open, rules, query) {
-    var named = rules.filter(function (r) { return !r.off && Object.keys(r.match).length === 1 && r.match.app !== undefined && r.set.mode !== undefined })
-        .map(function (r) { return r.match.app })
-
-    return chosenList(entries, open, named, function (app) { return WindowRules.modeOf(rules, app) }, query)
-}
-
 // The same for any choice per app (the title bars have one too). `named`: apps
 // with a choice, `modeFor(app)`: what it is, "" for none.
 function chosenList(entries, open, named, modeFor, query) {

@@ -186,12 +186,6 @@ Item {
           run: () => { FakeSystem.holdReads = false; FakeSystem.releaseReads(); stage.marks = stage.evals().length; mgr.setOption("capsLock", "off") },
           check: () => ({ ok: !mgr.statusIsError && stage.evals().length === stage.marks + 1 && stage.lastEval().indexOf("caps:none") > 0, detail: mgr.status + stage.lastEval() }) },
 
-        { label: "resetting everything reloads, sends no eval and empties the file", wait: 700,
-          run: () => { FakeSystem.hyprOptionsAfterReload = null; stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.resetAll() },
-          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && stage.evals().length === stage.marks && mgr.changedCount === 0
-                  && stage.file().indexOf("(nothing changed yet)") > 0 && stage.file().indexOf("hl.config") < 0 && mgr.optionsText === "{}",
-              detail: stage.file() }) },
-
         { label: "a Hyprland that refuses is reported, and the choice is kept", wait: 500,
           run: () => { FakeSystem.hyprReply = "error: bad option"; mgr.setOption("repeatDelay", 300) },
           check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("did not accept") >= 0 && mgr.values.repeatDelay === 300 && mgr.busy === false && mgr.queue.length === 0,
@@ -330,7 +324,8 @@ Item {
         // ---- R70: what did not work on a real Hyprland (0.57.2) ----
         { label: "R70: a switch that is off in Hyprland is shown off, and the limits are Hyprland's", wait: 900,
           run: () => {
-              mgr.resetAll()
+              FakeSystem.hyprOptionsAfterReload = null
+              mgr.optionsText = "{}"
               FakeSystem.hyprOptions = { "input:kb_options": '{"str":""}', "input:touchpad:tap-to-click": '{"option": "input:touchpad:tap-to-click", "bool": false, "set": true }' }
               FakeSystem.hyprDescribed = { "decoration:blur:enabled": [false], "decoration:rounding": [45, 0, 100], "decoration:dim_inactive": [true],
                   "general:layout": ["scrolling"], "general:gaps_in": ["7 7 7 7"], "decoration:shadow:enabled": [false],

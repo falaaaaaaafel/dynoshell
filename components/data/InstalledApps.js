@@ -39,24 +39,3 @@ function list(entries, query) {
         return x < y ? -1 : x > y ? 1 : 0
     })
 }
-
-// The app a command line belongs to: the one that is the same, else the one
-// with the same program. null when none is.
-function forCommand(entries, command) {
-    var program = SystemShortcuts.programOf(command)
-    var near = null
-
-    for (var i = 0; i < entries.length; ++i) {
-        var e = entries[i]
-        var line = e ? SystemShortcuts.entryCommand(e) : ""
-
-        if (line === "")
-            continue
-        if (line === command)
-            return e
-        if (near === null && e.noDisplay !== true && SystemShortcuts.programOf(line) === program)
-            near = e
-    }
-
-    return near
-}
