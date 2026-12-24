@@ -320,7 +320,8 @@ function profileNames(text) {
 // The user's own data kept in the settings file: saved profiles, alarms and typing-test results. A profile never
 // saves or applies them (applying an old profile used to bring back its old profile list, wiping the newer ones,
 // and roll back alarms), and "Reset to defaults" keeps them (R67).
-var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson"]
+// The mode to go back to after the automatic power saver is no choice of a look either (R75).
+var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson", "powerSaverPrevious"]
 
 var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "terminalApp", "environmentJson", "startupAppsJson", "adminWindowEnabled", "hyprlandConfigJson", "inputOptionsJson", "titleBarsJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
     "lockScreenEnabled", "lockBeforeSleep", "idleLockMinutes", "idleScreensOffMinutes", "idleSleepMinutes", "idleSleepOnBatteryOnly", "powerSaverOnBattery", "powerSaverBelow"])

@@ -573,7 +573,7 @@ QtObject {
     // PROCESSES
     // =================================
 
-    property var restoreProcess: Process {
+    property var restoreProcess: Command {
         id: restoreProcess
 
         stderr: StdioCollector { id: restoreError }
@@ -601,7 +601,7 @@ QtObject {
         }
     }
 
-    property var nameProcess: Process {
+    property var nameProcess: Command {
         id: nameProcess
 
         stdout: StdioCollector { id: nameOutput }

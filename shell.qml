@@ -392,7 +392,7 @@ PanelWindow {
 
     // Creates the directory and, once, copies the settings.json that older
     // builds wrote next to shell.qml. The file is opened only afterwards.
-    Process {
+    Command {
         id: configPrepare
 
         command: [
@@ -591,6 +591,7 @@ PanelWindow {
             // idle actions (all off by default).
             property bool powerSaverOnBattery: false
             property int powerSaverBelow: 0
+            property string powerSaverPrevious: ""
             property bool batteryLowNotice: false
             property int batteryLowLevel: 15
             property bool batteryFullNotice: false
@@ -895,7 +896,7 @@ PanelWindow {
             configBackend.report("Could not write " + exportFile.path + ": " + FileViewError.toString(error) + ".", true)
     }
 
-    Process {
+    Command {
         id: importReader
 
         command: ["cat", panel.configDirectory + "/import.json"]
@@ -1261,6 +1262,9 @@ PanelWindow {
 
         saverOnBattery: userPreferences.powerSaverOnBattery
         saverBelow: userPreferences.powerSaverBelow
+        saverPrevious: userPreferences.powerSaverPrevious
+        onSaverPreviousEdited: mode => userPreferences.powerSaverPrevious = mode
+        ready: panel.preferencesReady
         lowNotice: userPreferences.batteryLowNotice
         lowLevel: userPreferences.batteryLowLevel
         fullNotice: userPreferences.batteryFullNotice
@@ -1617,6 +1621,7 @@ PanelWindow {
     Connections {
         target: notificationBackend
         function onArrived(app) { soundBackend.play("notification", app) }
+        function onDaemonStarted() { quickToggleBackend.daemonStarted() }
     }
     Connections {
         target: reminderBackend
@@ -1732,6 +1737,8 @@ PanelWindow {
             panel.activePopup === "control-centre"
             || userPreferences.idleHudEnabled
             || (panel.settingsWindowOpen && settingsWindow.levelsWanted)
+        shown: panel.activePopup === "control-centre" || (panel.settingsWindowOpen && settingsWindow.levelsWanted)
+        screenCount: Quickshell.screens.length
     }
 
     // =================================

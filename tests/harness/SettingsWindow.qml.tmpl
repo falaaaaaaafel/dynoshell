@@ -1952,7 +1952,7 @@ PREFS_PROPS
             return { ok: ok, detail: prefs.wallpaperPath } } },
         { name: "R43: the slideshow runs only while chosen", run: () => {
             win.findItem(win.pageItem, "Change the picture").valueEdited("30")
-            const on = wallpapers.slideshow.running && wallpapers.slideshow.interval === 1800000
+            const on = wallpapers.slideshow.running && wallpapers.turnMs === 1800000 && wallpapers.slideshow.interval <= 300000
             win.findItem(win.pageItem, "Change the picture").valueEdited("0")
             return { ok: on && !wallpapers.slideshow.running && prefs.wallpaperSlideshowMinutes === 0, detail: on } } },
         { name: "R43: the Wallpaper page lays out its cards evenly", wait: 200, run: () => stage.insetCheck() },

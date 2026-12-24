@@ -84,8 +84,9 @@ function parseTemp(lines) {
 }
 
 // Sum of all physical-looking interfaces: loopback and the virtual links of
-// containers and bridges are skipped so traffic is not counted twice.
-var VIRTUAL = /^(lo|veth|docker|br-|virbr|ifb|tun|tap)/
+// containers, bridges, VPNs and bonds are skipped, because their traffic also
+// passes a real interface and would be counted twice.
+var VIRTUAL = /^(lo|veth|docker|podman|cni|br-|br\d|virbr|vnet|lxc|ifb|dummy|tun|tap|wg|tailscale|zt|proton|nordlynx|nordtun|mullvad|outline|ipv6leak|pvpn|bond|team|vmnet|vboxnet|waydroid)/
 function parseNet(lines) {
     var rx = 0
     var tx = 0

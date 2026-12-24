@@ -33,7 +33,7 @@ QtObject {
     property bool recordingForced: false
     property bool recordingWithMic: false
 
-    property var recordingProcess: Process {
+    property var recordingProcess: Command {
 
         stdout: StdioCollector {
             id: recordingOutput
@@ -83,7 +83,7 @@ QtObject {
         }
     }
 
-    property var recordingNoticeProcess: Process {
+    property var recordingNoticeProcess: Command {
         stderr: StdioCollector {
             id: recordingNoticeError
         }
@@ -105,7 +105,7 @@ QtObject {
     }
 
 
-    property var recordingSourceProcess: Process {
+    property var recordingSourceProcess: Command {
 
         stdout: StdioCollector {
             id: recordingSourceOutput
@@ -191,12 +191,10 @@ QtObject {
     // =================================
 
     function updateDndState(output) {
-        const activeModes = String(output)
-            .trim()
-            .split(/[\s,]+/)
+        const state = DndSchedule.state(output, root.settings.controlCentreDndMode)
 
-        root.dndEnabled = activeModes.indexOf(root.settings.controlCentreDndMode) >= 0
-
+        root.scheduleTurnedDndOn = state.bySchedule
+        root.dndEnabled = state.on
         root.dndStateChecked = true
     }
 
@@ -213,7 +211,9 @@ QtObject {
     function evaluateDndSchedule() {
         if (!root.settings.dndScheduleEnabled) {
             root.scheduleWindowWasActive = false
-            root.scheduleTurnedDndOn = false
+            // Switched off while it was at work: it takes back what it did.
+            if (root.scheduleTurnedDndOn && !root.dndBusy)
+                root.setDnd(false, false)
             return
         }
 
@@ -229,22 +229,19 @@ QtObject {
             DndSchedule.parseTime(root.settings.dndScheduleEnd)
         )
 
-        if (active === root.scheduleWindowWasActive)
-            return
-
-        if (active) {
-            if (!root.dndEnabled) {
-                root.scheduleTurnedDndOn = true
-                root.toggleDnd()
-            }
-        } else if (root.scheduleTurnedDndOn) {
-            if (root.dndEnabled)
-                root.toggleDnd()
-
-            root.scheduleTurnedDndOn = false
-        }
+        // Also when DynoShell was not there as the window ended.
+        if (!active && root.scheduleTurnedDndOn)
+            root.setDnd(false, false)
+        else if (active && !root.scheduleWindowWasActive && !root.dndEnabled)
+            root.setDnd(true, true)
 
         root.scheduleWindowWasActive = active
+    }
+
+    readonly property bool scheduleOn: root.settings.dndScheduleEnabled
+    onScheduleOnChanged: {
+        if (!root.scheduleOn)
+            root.evaluateDndSchedule()
     }
 
     property var dndScheduleTimer: Timer {
@@ -266,12 +263,24 @@ QtObject {
     }
 
     function toggleDnd() {
+        root.setDnd(!root.dndEnabled, false)
+    }
+
+    function setDnd(on, bySchedule) {
         if (root.dndBusy)
             return
 
-        root.dndToggleProcess.command = root.settings.controlCentreDndToggleCommand
+        root.dndToggleProcess.command = DndSchedule.command(root.settings.controlCentreDndMode, on, bySchedule)
 
         root.dndToggleProcess.running = true
+    }
+
+    // Mako was started again and forgot its modes; quiet stays quiet.
+    function daemonStarted() {
+        if (root.dndEnabled)
+            root.setDnd(true, root.scheduleTurnedDndOn)
+        else
+            root.refreshDndState()
     }
 
     // =================================
@@ -429,7 +438,7 @@ QtObject {
     // DND QUERY PROCESS
     // =================================
 
-    property var dndQueryProcess: Process {
+    property var dndQueryProcess: Command {
 
 
         stdout: StdioCollector {
@@ -450,7 +459,7 @@ QtObject {
     // DND TOGGLE PROCESS
     // =================================
 
-    property var dndToggleProcess: Process {
+    property var dndToggleProcess: Command {
 
 
         stderr: StdioCollector {
@@ -471,7 +480,7 @@ QtObject {
     // CAFFEINE PROCESS
     // =================================
 
-    property var caffeineProcess: Process {
+    property var caffeineProcess: Command {
 
 
         onExited: (exitCode, exitStatus) => {
@@ -495,7 +504,7 @@ QtObject {
     // A screenshot was saved (the ringtone service plays the shutter).
     signal screenshotTaken()
 
-    property var screenshotProcess: Process {
+    property var screenshotProcess: Command {
 
 
         stderr: StdioCollector {

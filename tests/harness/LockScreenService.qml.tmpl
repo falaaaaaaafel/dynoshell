@@ -578,6 +578,24 @@ PREFS_PROPS
         } },
         { wait: 60, run: () => {
             FakeSystem.log = []
+            lock.slow = true
+            actions.runAction("suspend")
+        } },
+        { wait: 60, run: () => {
+            check("lock before sleep: the lock does not cover the screens yet, so it does not sleep (R75)",
+                  lock.locked && !lock.secure && FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 0, FakeSystem.log.join(" | "))
+            lock.cover()
+        } },
+        { wait: 60, run: () => {
+            check("lock before sleep: every screen is covered, then it sleeps (R75)",
+                  FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 1 && !actions.lockWait.running, FakeSystem.log.join(" | "))
+            lock.slow = false
+            lock.compositorUnlock()
+            actions.actionFinished("suspend", true, "")
+            actions.busy = false
+        } },
+        { wait: 60, run: () => {
+            FakeSystem.log = []
             actions.lockBeforeSuspend = false
             actions.runAction("suspend")
             check("without it, suspend does not lock", !lock.locked && FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 1, FakeSystem.log.join(" | "))

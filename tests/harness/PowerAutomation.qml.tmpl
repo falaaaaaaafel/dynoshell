@@ -41,7 +41,14 @@ Item {
         powerManager: battery
         systemActions: actions
         lockScreen: lock
+        onSaverPreviousEdited: mode => auto.saverPrevious = mode
+        onBatteryLow: stage.tones++
     }
+    property int tones: 0
+
+    // DynoShell started again (R75).
+    Component { id: maker; PowerAutomation { powerManager: battery; saverOnBattery: true; ready: false; onSaverPreviousEdited: mode => saverPrevious = mode } }
+    property var again: null
 
     property int mark: 0
     function since(prefix) { return FakeSystem.log.slice(stage.mark).filter(l => l.indexOf(prefix) === 0) }
@@ -63,6 +70,23 @@ Item {
 
         { label: "saver back", run: () => { stage.plugIn() }, wait: 200, check: () => {
             stage.check("plugging in sets the previous mode back", battery.modes.join() === "eco,lite" && battery.activeMode === "lite" && !auto.saverActive, battery.modes.join()) } },
+
+        // R75: the system keeps the mode over a restart, so the saver must know what was before.
+        { label: "restart while saving", run: () => { stage.unplug(80) }, wait: 200, check: () => {
+            stage.check("the mode from before is stored while the saver is on", auto.saverPrevious === "lite" && battery.activeMode === "eco", auto.saverPrevious)
+            stage.again = maker.createObject(stage)
+            stage.again.saverPrevious = auto.saverPrevious
+            stage.again.ready = true
+            // The first one is gone: it may not answer for the new one.
+            auto.powerManager = null } },
+        { label: "restart while saving 2", run: () => { battery.modes = []; stage.plugIn() }, wait: 200, check: () => {
+            stage.check("after a restart of DynoShell plugging in still sets the previous mode back",
+                battery.activeMode === "lite" && battery.modes.join() === "lite" && stage.again.saverPrevious === "" && !stage.again.saverActive, battery.modes.join())
+            stage.again.destroy()
+            auto.saverState = { auto: false, previous: "", pending: false, settled: false }
+            auto.saverPrevious = ""
+            auto.powerManager = battery
+            battery.modes = ["eco", "lite"] } },
 
         { label: "user wins", run: () => { stage.unplug(80) }, wait: 200, check: () => {} },
         { label: "user wins 2", run: () => { battery.setMode("max") }, wait: 200, check: () => {} },
@@ -97,7 +121,8 @@ Item {
 
         { label: "critical", run: () => { stage.mark = FakeSystem.log.length; battery.batteryPercentage = 5; battery.batteryPercentage = 4 }, wait: 300, check: () => {
             const sent = stage.since("notify-send")
-            stage.check("at 5% the almost empty notice is sent, as critical", sent.length === 1 && sent[0].indexOf("--urgency=critical") >= 0, sent.join(" | ")) } },
+            stage.check("at 5% the almost empty notice is sent, as critical", sent.length === 1 && sent[0].indexOf("--urgency=critical") >= 0, sent.join(" | "))
+            stage.check("both notices play the battery tone", stage.tones === 2, stage.tones) } },
 
         { label: "full", run: () => {
             stage.mark = FakeSystem.log.length
@@ -138,6 +163,11 @@ Item {
             stage.check("sleep only on battery: plugged in, the computer stays awake", actions.runs.length === 0, actions.runs.join()) } },
         { label: "sleep battery", run: () => { stage.monitor(30).isIdle = false; stage.unplug(50); stage.monitor(30).isIdle = true }, wait: 200, check: () => {
             stage.check("on battery it goes to sleep", actions.runs.join() === "suspend", actions.runs.join()) } },
+
+        { label: "sleep unplugged later", run: () => { stage.monitor(30).isIdle = false; stage.plugIn(); actions.runs = []; stage.monitor(30).isIdle = true }, wait: 200, check: () => {
+            const before = actions.runs.length
+            stage.unplug(49)
+            stage.check("the charger pulled out while nobody is there: it goes to sleep then", before === 0 && actions.runs.join() === "suspend", before + actions.runs.join()) } },
 
         { label: "keep awake", run: () => { auto.keepAwake = true }, wait: 200, check: () => {
             stage.check("while Keep awake is on no idle monitor exists", IdleMonitors.live.length === 0, IdleMonitors.live.length) } },

@@ -84,10 +84,17 @@ function isName(name) {
     return /^[A-Za-z0-9][A-Za-z0-9_.:,-]{0,80}$/.test(String(name || ""))
 }
 
+// A group has the name a person gave it ("Work laptop"), so anything on one
+// line, but nothing that busctl would take for an option (R75).
+function isGroupName(name) {
+    var text = String(name || "")
+    return text.length <= 80 && /^[^\x00-\x1f\x7f-][^\x00-\x1f\x7f]*$/.test(text)
+}
+
 // The SetInputMethodGroupInfo call for `items` in this order; null when a
 // name is not valid. fcitx5 needs at least one entry.
 function setGroupCall(group, defaultLayout, items) {
-    if (!isName(group) && group !== "Default")
+    if (!isGroupName(group))
         return null
     if (!items || items.length === 0)
         return null

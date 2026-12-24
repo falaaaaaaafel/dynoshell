@@ -153,7 +153,7 @@ QtObject {
     }
 
     readonly property Component playerProcess: Component {
-        Process {
+        Command {
             stderr: StdioCollector { id: playerErrors }
             onExited: exitCode => {
                 if (exitCode !== 0 && exitCode !== 15) {
@@ -173,7 +173,7 @@ QtObject {
     // end, so there are three). When the playing one ends by itself, the
     // page is told nothing plays any more.
     readonly property Component previewProcess: Component {
-        Process {
+        Command {
             id: previewPlayer
             property string path: ""
             stderr: StdioCollector { id: previewErrors }
@@ -236,8 +236,10 @@ QtObject {
             return
         root.ringKey = ""
         root.ringGap.stop()
-        if (root.ringProcess.running)
+        if (root.ringProcess.running) {
+            root.ringProcess.stopped = true
             root.ringProcess.signal(15)
+        }
     }
 
     function ringVolume() {
@@ -249,7 +251,9 @@ QtObject {
     }
 
     function ringOnce() {
-        if (!root.ringing || root.player === "")
+        // The ring before is still ending: its end starts this one. (Quickshell would
+        // keep a second start for later, and play it after Stop; R75.)
+        if (!root.ringing || root.player === "" || root.ringProcess.running)
             return
         const prefs = root.preferences || {}
         const limit = Math.max(1, Number(prefs.alarmRingMinutes || 10)) * 60000
@@ -259,6 +263,7 @@ QtObject {
             return
         }
         const v = root.ringVolume()
+        root.ringProcess.stopped = false
         root.ringProcess.command = root.commandFor(root.ringPath, v)
         root.ringProcess.running = true
         root.played(root.ringEvent, root.ringPath, v)
@@ -267,12 +272,15 @@ QtObject {
     // A ring nobody answered stops after alarmRingMinutes.
     signal ringTimedOut(string key)
 
-    readonly property var ringProcess: Process {
+    readonly property var ringProcess: Command {
+        // Ended by stopRing(): not a failure of the ring that came after it.
+        property bool stopped: false
+
         stderr: StdioCollector { id: ringErrors }
         onExited: exitCode => {
             if (!root.ringing)
                 return
-            if (exitCode === 0 || exitCode === 15) {
+            if (exitCode === 0 || exitCode === 15 || root.ringProcess.stopped) {
                 root.ringFailures = 0
                 root.ringGap.restart()
                 return

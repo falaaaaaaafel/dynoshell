@@ -132,7 +132,7 @@ QtObject {
     }
 
     property Component jobTemplate: Component {
-        Process {
+        Command {
             id: call
 
             property var done: null
@@ -359,7 +359,7 @@ QtObject {
         opener.running = true
     }
 
-    property var opener: Process {
+    property var opener: Command {
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0)
                 root.say("No program opened it. The file is " + root.status.custom + ".", true)

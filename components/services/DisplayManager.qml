@@ -276,7 +276,7 @@ Item {
     // PROCESSES
     // =================================
 
-    Process {
+    Command {
         id: reader
 
         command: ["hyprctl", "-j", "monitors", "all"]
@@ -305,7 +305,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: runner
 
         property string label: ""
@@ -469,7 +469,7 @@ Item {
     property bool applyAgain: false
     property bool applyWhole: false
 
-    Process {
+    Command {
         id: applyReader
 
         command: ["hyprctl", "-j", "monitors", "all"]

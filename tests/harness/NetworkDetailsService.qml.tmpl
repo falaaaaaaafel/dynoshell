@@ -253,7 +253,7 @@ Item {
 
         { label: "start: every command is an argument list run with English output", wait: 50,
           run: () => {},
-          check: () => ({ ok: FakeSystem.nmCalls.every(c => Array.isArray(c.cmd) && c.cmd[0] === "nmcli" && c.env.LC_ALL === "C"),
+          check: () => ({ ok: FakeSystem.nmCalls.every(c => Array.isArray(c.cmd) && c.cmd[0] === "nmcli" && c.env.LC_ALL === "C.UTF-8" && c.env.LANGUAGE === ""),
               detail: JSON.stringify(FakeSystem.nmCalls.map(c => c.env)) }) },
 
         { label: "details: a Wi-Fi connection shows its settings, address, router, DNS and access point", wait: 400,

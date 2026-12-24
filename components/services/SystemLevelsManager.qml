@@ -243,7 +243,7 @@ QtObject {
     // PROCESSES
     // =================================
 
-    readonly property var volumeQuery: Process {
+    readonly property var volumeQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -285,7 +285,7 @@ QtObject {
         }
     }
 
-    readonly property var volumeSet: Process {
+    readonly property var volumeSet: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -295,7 +295,7 @@ QtObject {
         })
     }
 
-    readonly property var muteToggle: Process {
+    readonly property var muteToggle: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -322,7 +322,7 @@ QtObject {
         }
     }
 
-    readonly property var brightnessSet: Process {
+    readonly property var brightnessSet: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -332,7 +332,7 @@ QtObject {
         })
     }
 
-    readonly property var ddcDetect: Process {
+    readonly property var ddcDetect: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -350,7 +350,7 @@ QtObject {
         onExited: root.probeNextDisplay()
     }
 
-    readonly property var ddcGet: Process {
+    readonly property var ddcGet: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -375,7 +375,7 @@ QtObject {
     }
 
     // Writing to a monitor takes a while; later drags are coalesced.
-    readonly property var ddcSet: Process {
+    readonly property var ddcSet: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -384,7 +384,7 @@ QtObject {
 
     // Volume events. One read follows a burst of events (a slider drag in
     // another app emits dozens).
-    readonly property var volumeEvents: Process {
+    readonly property var volumeEvents: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -442,7 +442,7 @@ QtObject {
             root.backlightAbandoned = true
     }
 
-    readonly property var backlightEvents: Process {
+    readonly property var backlightEvents: Command {
         // The event lines are read as English text (as for every tool here).
         environment: ({ LC_ALL: "C" })
 
@@ -483,6 +483,38 @@ QtObject {
             && ((root.internalBrightnessAvailable && !root.backlightLive) || !root.volumeAvailable || !root.pactlLive)
 
         onTriggered: root.pollTick()
+    }
+
+    // The brightness and the volume are on the screen (the Control Centre or a
+    // page of Settings), and how many screens there are. The levels can be
+    // watched all the time for the Island, so that alone is no moment to look
+    // for new monitors (R75).
+    property bool shown: false
+    property int screenCount: 0
+
+    onShownChanged: {
+        if (!root.shown)
+            return
+        if (root.pactlAbandoned)
+            root.pactlFailures = 0
+        root.detectExternalDisplays(Date.now() - root.lastDdcDetect > 60000)
+    }
+
+    // A monitor needs a moment before it answers.
+    onScreenCountChanged: {
+        if (root.lastDdcDetect !== 0)
+            screensSettle.restart()
+    }
+
+    readonly property var screensSettle: Timer {
+        interval: 3000 * root.backoffScale
+
+        onTriggered: {
+            if (ddcDetect.running || ddcGet.running)
+                screensSettle.restart()
+            else
+                root.detectExternalDisplays(true)
+        }
     }
 
     onMonitoringChanged: {

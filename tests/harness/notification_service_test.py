@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 19
+TOTAL = 24
 
 
 def main() -> int:
@@ -82,6 +82,11 @@ def main() -> int:
     if before:
         expect("own-notice-is-silent", arrived=before["arrived"], history=before["history"] + 1)
         expect("other-app-after-it-is-heard", arrived=before["arrived"] + ",Mail", history=before["history"] + 2)
+    expect("replaced-shows-again", banner=True, bannerId=31, arrived="")
+    expect("same-again-stays-closed", banner=False)
+    expect("daemon-gone", history=0, started=0)
+    expect("daemon-back", history=0, started=1, newAdds=2, banner=False)
+    expect("first-of-new-daemon", history=1, started=1, banner=True, bannerId=1, arrived="Mail")
 
     if len(steps) != TOTAL:
         problems.append(f"only {len(steps)}/{TOTAL} steps reported")

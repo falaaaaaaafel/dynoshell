@@ -46,6 +46,7 @@ Item {
     }
 
     property string problem: ""
+    property string kept: ""
 
     readonly property var steps: [
         { label: "bad form", run: () => { stage.problem = m.save({ time: "later" }) }, wait: 50, check: () => {
@@ -121,7 +122,7 @@ Item {
 
         { label: "snooze and alarm", run: () => {
             fakeSounds.rings = []
-            m.snoozed = { id: "old", label: "Old", tone: "", at: stage.now() + 60000 }
+            m.snoozes = [{ id: "old", label: "Old", tone: "", at: stage.now() + 60000 }]
             m.checkedTo = stage.now()
             stage.offset += 24 * 3600000 - 2 * 60000
             m.wake() }, wait: 100, check: () => {
@@ -130,6 +131,52 @@ Item {
                 fakeSounds.rings.join(" / ") + " " + JSON.stringify(m.ringing))
             m.dismiss()
             prefs.alarmsJson = "[]" } },
+
+        // R75: only the first of two alarms of one minute rang; the other was lost (and a one-off rang the next day).
+        { label: "two at once", run: () => {
+            fakeSounds.rings = []
+            const at = stage.soon()
+            m.save({ time: at, label: "Wake up" })
+            m.save({ time: at, label: "Medicine" }) }, wait: 2600, check: () => {
+            const first = m.ringing ? m.ringing.label : ""
+            const off = m.alarms.every(a => !a.on)
+            m.snooze()
+            const second = m.ringing ? m.ringing.label : ""
+            stage.check("two alarms of the same minute ring one after the other, and both turn themselves off",
+                fakeSounds.rings.length === 2 && first === "Wake up" && second === "Medicine" && off, first + "/" + second + " " + prefs.alarmsJson) } },
+        { label: "two snoozes", run: () => { m.snooze(); stage.kept = m.snoozes.map(s => s.label).join() ; stage.offset += 9 * 60000 + 1000; fakeSounds.rings = []; m.wake() }, wait: 50, check: () => {
+            const first = m.ringing ? m.ringing.label : ""
+            m.dismiss()
+            const second = m.ringing ? m.ringing.label : ""
+            m.dismiss()
+            stage.check("both can be snoozed, and both come back", stage.kept === "Wake up,Medicine" && first === "Wake up" && second === "Medicine" && !m.ringing && !m.snoozed,
+                stage.kept + " " + first + "/" + second) } },
+        { label: "missed once", run: () => {
+            fakeSounds.rings = []
+            m.setOn(m.alarms[0].id, true)
+            stage.offset += 24 * 3600000 + 3 * 3600000
+            m.wake() }, wait: 50, check: () => {
+            stage.check("a one-off missed by hours does not ring the next day instead", fakeSounds.rings.length === 0 && !m.alarms[0].on, prefs.alarmsJson)
+            prefs.alarmsJson = "[]" } },
+        { label: "asleep", run: () => {
+            m.save({ time: stage.hhmm(stage.now() + 2 * 3600000), label: "Later" }) }, wait: 50, check: () => {
+            // The interval is all a sleeping computer leaves of the wait.
+            stage.check("the clock is looked at at least once a minute while an alarm is set", m.alarmTimer.running && m.alarmTimer.interval <= 60000, m.alarmTimer.interval)
+            m.startTimer(3600000, "Roast")
+            stage.check("... and while a timer runs", m.timerEnd.running && m.timerEnd.interval <= 60000, m.timerEnd.interval)
+            m.cancelTimer()
+            prefs.alarmsJson = "[]" } },
+        { label: "nothing set", run: () => {}, wait: 50, check: () => {
+            stage.check("without an alarm no timer runs", !m.alarmTimer.running && !m.timerEnd.running, "") } },
+        { label: "timer during an alarm", run: () => {
+            fakeSounds.rings = []
+            m.startRing({ kind: "alarm", id: "x", label: "Up", tone: "" })
+            m.startTimer(1000, "Eggs") }, wait: 1500, check: () => {
+            const first = m.ringing.label
+            m.dismiss()
+            stage.check("a timer that ends during an alarm waits for it", first === "Up" && m.ringing && m.ringing.label === "Eggs" && fakeSounds.rings.length === 2, first)
+            m.dismiss()
+            stage.check("and its end clears it", !m.ringing && m.timer === null, "") } },
 
         { label: "timer after sleep", run: () => {
             fakeSounds.rings = []

@@ -25,7 +25,7 @@ Item {
         { label: "an app already recording at start shows the dot", run: () => {
             FakeSystem.reset()
             FakeSystem.pactlSources = stage.sources
-            FakeSystem.pactlRecorders = "91\t-\t72\t53\tfloat32le 1ch 48000Hz\n"
+            FakeSystem.pactlRecorders = "91\t53\t72\tPipeWire\tfloat32le 1ch 48000Hz\n"
             stage.mgr = managerComponent.createObject(stage, {})
         }, wait: 200, check: () => {
             stage.check("an app already recording at start shows the dot",
@@ -37,13 +37,13 @@ Item {
         }, wait: 400, check: () => {
             stage.check("the recording stops: an event hides the dot", mgr.microphoneInUse === false, mgr.microphoneInUse) } },
         { label: "a visualiser on the speakers' monitor is not a microphone", run: () => {
-            FakeSystem.pactlRecorders = "92\t-\t73\t52\tfloat32le 2ch 48000Hz\n"
+            FakeSystem.pactlRecorders = "92\t52\t73\tPipeWire\tfloat32le 2ch 48000Hz\n"
             FakeSystem.emitPactl("Event 'new' on source-output #92")
         }, wait: 400, check: () => {
             stage.check("a visualiser on the speakers' monitor is not a microphone", mgr.microphoneInUse === false, mgr.microphoneInUse) } },
         { label: "a burst of events is read once; playback events are ignored", run: () => {
             FakeSystem.log = []
-            FakeSystem.pactlRecorders = "93\t-\t74\t53\tf\n"
+            FakeSystem.pactlRecorders = "93\t53\t74\tPipeWire\tf\n"
             ;["new", "change", "change", "change"].forEach(k => FakeSystem.emitPactl("Event '" + k + "' on source-output #93"))
             FakeSystem.emitPactl("Event 'change' on sink #10")
             FakeSystem.emitPactl("Event 'new' on sink-input #11")
@@ -77,7 +77,7 @@ Item {
             FakeSystem.pactlBroken = false
             stage.mgr.destroy()
             FakeSystem.reset()
-            FakeSystem.pactlRecorders = "91\t-\t72\t53\tf\n"
+            FakeSystem.pactlRecorders = "91\t53\t72\tPipeWire\tf\n"
             stage.mgr = managerComponent.createObject(stage, {})
         }, wait: 200, check: () => {
             stage.check("no sources listed: an unknown source counts as a microphone", mgr.microphoneInUse === true, mgr.microphoneInUse) } },

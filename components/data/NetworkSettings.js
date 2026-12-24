@@ -7,7 +7,7 @@
 // Every command is a list of arguments (never one string for a shell), and a
 // value only reaches a command after it was checked here. Names of settings
 // and the words nmcli accepts were read from NetworkManager's manual
-// (man/nmcli.xml); the programs are always run with LC_ALL=C, so the output
+// (man/nmcli.xml); the programs are always run with LC_ALL=C.UTF-8, so the output
 // is in English.
 
 // ---------------------------------------------------------------------------

@@ -682,7 +682,7 @@ QtObject {
     }
 
     property Component callTemplate: Component {
-        Process {
+        Command {
             id: call
 
             stdout: StdioCollector {
@@ -722,7 +722,7 @@ QtObject {
     }
 
     property Component helperTemplate: Component {
-        Process {
+        Command {
             id: helperCall
 
             property string kind: ""

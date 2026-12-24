@@ -65,7 +65,7 @@ Item {
           run: () => { FakeSystem.localeHang = true; stage.res = [mgr.setLocale({ LC_TIME: "de_DE.UTF-8" }), mgr.setLocale({ LC_TIME: "id_ID.UTF-8" })] },
           check: () => ({ ok: stage.res[0] === true && stage.res[1] === false && mgr.localeBusy && mgr.localeMessage.indexOf("password") >= 0, detail: mgr.localeMessage }) },
         { label: "locale: a refused password (no polkit agent) is explained", wait: 300,
-          run: () => { FakeSystem.localeHang = false; mgr.current.running = false; mgr.finished(mgr.current, 1, "", "Failed to issue method call: Interactive authentication required.") },
+          run: () => { FakeSystem.localeHang = false; FakeSystem.finish(mgr.current, 1, "", "Failed to issue method call: Interactive authentication required.") },
           check: () => ({ ok: !mgr.localeBusy && mgr.localeMessage.indexOf("polkit agent") >= 0, detail: mgr.localeMessage }) },
         { label: "locale: without localed the page says so and changes nothing", wait: 300,
           run: () => { FakeSystem.localeExit = 1; FakeSystem.localeError = "Failed to connect to bus: No such file or directory"; mgr.refreshLocale() },

@@ -166,6 +166,8 @@ var SCHEMA = [
     { k: "nightLightTemperature", t: "int", d: 4000, min: 1500, max: 6500 },
     { k: "powerSaverOnBattery", t: "bool", d: false },
     { k: "powerSaverBelow", t: "int", d: 0, min: 0, max: 50 },
+    // Written by DynoShell: the mode to go back to while its power saver is on.
+    { k: "powerSaverPrevious", t: "string", d: "", oneOf: ["", "lite", "max"] },
     { k: "batteryLowNotice", t: "bool", d: false },
     { k: "batteryLowLevel", t: "int", d: 15, min: 5, max: 50 },
     { k: "batteryFullNotice", t: "bool", d: false },

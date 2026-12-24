@@ -23,6 +23,10 @@ check(() => assert.deepEqual(plain(s.net), { rx: 1500, tx: 2100 }));
 
 check(() => assert.deepEqual(plain(m.parseNet(['docker0: 5 0 0 0 0 0 0 0 5 0', 'veth1: 9 0 0 0 0 0 0 0 9 0', 'eth0: 7 0 0 0 0 0 0 0 3 0'])), { rx: 7, tx: 3 }));
 
+// R75: a VPN, a bond or a container sends the same bytes over the real interface as well.
+check(() => assert.deepEqual(plain(m.parseNet(['wg0', 'tailscale0', 'proton0', 'nordlynx', 'bond0', 'podman1', 'br0', 'vnet3', 'enp3s0', 'wlp2s0', 'wwan0', 'usb0', 'eth1']
+    .map(n => n + ': 7 0 0 0 0 0 0 0 3 0'))), { rx: 35, tx: 15 }));
+
 // Missing / garbage input never throws and yields nulls
 const empty = m.parseSnapshot('');
 check(() => assert.deepEqual(plain(empty), { cpu: null, load: null, mem: null, temp: null, net: null }));

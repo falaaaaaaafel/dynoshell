@@ -185,6 +185,17 @@ check(() => assert.deepEqual(plain(m.setCardProfileCommand('', 'off')), []));
 check(() => assert.deepEqual(plain(m.setCardProfileCommand('-x', 'off')), []));
 check(() => assert.deepEqual(plain(m.setPortCommand('sink', 'alsa_output.pci', 'analog-output-headphones')), ['pactl', 'set-sink-port', 'alsa_output.pci', 'analog-output-headphones']));
 check(() => assert.deepEqual(plain(m.setPortCommand('source', 'alsa_input.pci', 'analog-input-mic')), ['pactl', 'set-source-port', 'alsa_input.pci', 'analog-input-mic']));
+// R75: ports and profiles with a name for people
+check(() => assert.deepEqual(plain(m.setPortCommand('sink', 'alsa_output.pci', '[Out] Speaker')), ['pactl', 'set-sink-port', 'alsa_output.pci', '[Out] Speaker']));
+check(() => assert.deepEqual(plain(m.setCardProfileCommand('alsa_card.pci', 'HiFi (HDMI1, HDMI2, Mic1, Speaker)')), ['pactl', 'set-card-profile', 'alsa_card.pci', 'HiFi (HDMI1, HDMI2, Mic1, Speaker)']));
+for (const bad of ['-x', 'two\nlines', '', null])
+    check(() => assert.deepEqual(plain(m.setPortCommand('sink', 'alsa_output.pci', bad)), [], JSON.stringify(bad)));
+// R75: some versions of pactl write "(null)" for a name with letters outside ASCII
+const named = (description, properties) => m.parseDevices(JSON.stringify([{ index: 1, name: 'alsa_output.usb', description, properties, ports: [], volume: {} }]), '', 'sink')[0].label;
+check(() => assert.equal(named('Speaker', { 'node.nick': 'USB' }), 'Speaker'));
+check(() => assert.equal(named('(null)', { 'device.description': '(null)', 'node.nick': 'USB', 'alsa.card_name': 'Card' }), 'USB'));
+check(() => assert.equal(named('(null)', { 'alsa.card_name': 'Card' }), 'Card'));
+check(() => assert.equal(named('(null)', {}), 'alsa_output.usb'));
 check(() => assert.deepEqual(plain(m.setPortCommand('card', 'a', 'b')), []));
 check(() => assert.deepEqual(plain(m.setPortCommand('sink', 'a', '')), []));
 check(() => assert.deepEqual(plain(m.moveStreamCommand(88, 'bluez_output.AA')), ['pactl', 'move-sink-input', '88', 'bluez_output.AA']));

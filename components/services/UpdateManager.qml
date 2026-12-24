@@ -104,7 +104,7 @@ Item {
     onLockedChanged: root.tryRestart()
     onFullscreenChanged: root.tryRestart()
 
-    readonly property var query: Process {
+    readonly property var query: Command {
         stdout: StdioCollector { id: queryOutput }
         stderr: StdioCollector { id: queryErrors }
         onExited: exitCode => {

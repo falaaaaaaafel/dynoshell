@@ -240,6 +240,11 @@ Item {
             if (!mainKeyboard && keyboards.length > 0)
                 mainKeyboard = keyboards[0]
 
+            const keymaps = {}
+            for (const keyboard of keyboards)
+                keymaps[keyboard.name] = keyboard.active_keymap || ""
+            root.keymaps = keymaps
+
             if (!mainKeyboard)
                 return
 
@@ -252,6 +257,20 @@ Item {
         } catch (error) {
             root.readLater("Keyboard detection failed", error)
         }
+    }
+
+    // The layout each keyboard has, by its name.
+    property var keymaps: ({})
+
+    // Another keyboard than the one shown sends its layout: also at a reload, or
+    // when it is connected. Only a real change is somebody who switched it, and
+    // then types on it (R75). The virtual ones belong to programs.
+    function switchedOn(keyboard, keymap) {
+        const known = root.keymaps[keyboard]
+        const next = Object.assign({}, root.keymaps)
+        next[keyboard] = keymap
+        root.keymaps = next
+        return known !== undefined && known !== keymap && !/virtual/i.test(keyboard)
     }
 
     // Hyprland says nothing while it is very busy (at a login): asked again, a
@@ -519,7 +538,7 @@ Item {
         layoutsAgain.running = true
     }
 
-    Process {
+    Command {
         id: layoutsAgain
 
         onExited: (exitCode, exitStatus) => root.refreshKeyboardState()
@@ -571,6 +590,8 @@ Item {
                 isImage:
                     mime.startsWith("image/")
                     || /^\[image/i.test(preview)
+                    // The plain list: "[[ binary data 1 MiB png 1920x1080 ]]" (R75).
+                    || /^\[\[ ?binary data .*\b(png|jpe?g|gif|bmp|webp|tiff?|avif|jxl)\b/i.test(preview)
             })
         }
 
@@ -684,7 +705,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: layoutAddProcess
 
         onExited: (exitCode, exitStatus) => {
@@ -706,7 +727,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: keyboardLayoutSwitch
 
         onExited: (exitCode, exitStatus) => {
@@ -766,15 +787,12 @@ Item {
                 .slice(separator + 1)
                 .trim()
 
-            if (
-                root.keyboardName
-                && eventKeyboard !== root.keyboardName
-            ) {
-                return
-            }
+            const switched = root.switchedOn(eventKeyboard, eventLayout)
 
-            if (!root.keyboardName)
-                root.keyboardName = eventKeyboard
+            if (root.keyboardName && eventKeyboard !== root.keyboardName && !switched)
+                return
+
+            root.keyboardName = eventKeyboard
 
             root.keyboardLayoutName = eventLayout
 
@@ -848,7 +866,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
 
         command: ClipboardRecording.watcherCommand("text")
         running: root.clipboardWatchersActive
@@ -860,7 +878,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
 
         command: ClipboardRecording.watcherCommand("image")
         running: root.clipboardWatchersActive
@@ -872,7 +890,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: clipboardSeed
 
         command: ClipboardRecording.seedCommand()
@@ -882,7 +900,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: clipboardList
 
         command: root.clipboardPlainList
@@ -895,7 +913,7 @@ Item {
 
         onExited: (exitCode, exitStatus) => {
             // Retry once with the plain list, and remember it.
-            if (exitCode !== 0 && !root.clipboardPlainList) {
+            if (exitCode !== 0 && !clipboardList.missing && !root.clipboardPlainList) {
                 root.clipboardPlainList = true
                 clipboardList.running = true
                 return
@@ -904,12 +922,14 @@ Item {
             root.clipboardLoading = false
 
             if (exitCode !== 0) {
-                root.clipboardError = "Unable to read clipboard history"
+                root.clipboardError = clipboardList.missing
+                    ? "Install cliphist to keep a clipboard history"
+                    : "Unable to read clipboard history"
             }
         }
     }
 
-    Process {
+    Command {
         id: clipboardRestore
 
         onExited: (exitCode, exitStatus) => {
@@ -920,7 +940,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: clipboardDelete
 
         onExited: (exitCode, exitStatus) => {
@@ -931,7 +951,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: clipboardWipe
 
         command: ["cliphist", "wipe"]

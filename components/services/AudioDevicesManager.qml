@@ -311,7 +311,7 @@ QtObject {
     // PROCESSES
     // =================================
 
-    readonly property var events: Process {
+    readonly property var events: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -339,7 +339,7 @@ QtObject {
         onExited: root.stopped()
     }
 
-    readonly property var infoQuery: Process {
+    readonly property var infoQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -359,7 +359,7 @@ QtObject {
         }
     }
 
-    readonly property var sinksQuery: Process {
+    readonly property var sinksQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -379,7 +379,7 @@ QtObject {
         }
     }
 
-    readonly property var sourcesQuery: Process {
+    readonly property var sourcesQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -399,7 +399,7 @@ QtObject {
         }
     }
 
-    readonly property var streamsQuery: Process {
+    readonly property var streamsQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -419,7 +419,7 @@ QtObject {
         }
     }
 
-    readonly property var cardsQuery: Process {
+    readonly property var cardsQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -457,7 +457,7 @@ QtObject {
         }
     }
 
-    readonly property var setter: Process {
+    readonly property var setter: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -475,7 +475,7 @@ QtObject {
         }
     }
 
-    readonly property var serviceQuery: Process {
+    readonly property var serviceQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -491,7 +491,7 @@ QtObject {
         }
     }
 
-    readonly property var alsaQuery: Process {
+    readonly property var alsaQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -504,7 +504,7 @@ QtObject {
         }
     }
 
-    readonly property var restarter: Process {
+    readonly property var restarter: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -532,7 +532,7 @@ QtObject {
         }
     }
 
-    readonly property var tester: Process {
+    readonly property var tester: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -547,7 +547,7 @@ QtObject {
         }
     }
 
-    readonly property var recorder: Process {
+    readonly property var recorder: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -568,7 +568,7 @@ QtObject {
         }
     }
 
-    readonly property var player: Process {
+    readonly property var player: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -585,7 +585,7 @@ QtObject {
         }
     }
 
-    readonly property var remover: Process {
+    readonly property var remover: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 

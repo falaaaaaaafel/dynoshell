@@ -600,7 +600,7 @@ Item {
         root.statusIsError = isError
     }
 
-    Process {
+    Command {
         id: runner
 
         stdout: StdioCollector {
@@ -739,7 +739,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: reader
 
         stdout: StdioCollector {
@@ -835,7 +835,7 @@ Item {
         openReader.running = true
     }
 
-    Process {
+    Command {
         id: openReader
 
         command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j layers; echo \"$1\"; hyprctl -j animations; echo \"$1\"; hyprctl -j workspaces; echo \"$1\"; hyprctl -j monitors", "dynoshell", InputSettings.PART_MARK]
@@ -871,7 +871,7 @@ Item {
         devicesReader.running = true
     }
 
-    Process {
+    Command {
         id: devicesReader
 
         command: ["hyprctl", "-j", "devices"]
@@ -980,7 +980,7 @@ Item {
         themeScanner.running = true
     }
 
-    Process {
+    Command {
         id: themeScanner
 
         stdout: StdioCollector {
@@ -1009,7 +1009,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: themeReader
 
         stdout: StdioCollector {

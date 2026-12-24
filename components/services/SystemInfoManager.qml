@@ -182,7 +182,7 @@ QtObject {
     // PROCESS
     // =================================
 
-    property var snapshotProcess: Process {
+    property var snapshotProcess: Command {
 
 
         command: ["/bin/sh", "-c", root.snapshotCommand]

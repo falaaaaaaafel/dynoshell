@@ -8,7 +8,8 @@ import "../data/ReminderModel.js" as Reminders
 //
 // Kept in <config>/reminders.json, apart from settings.json, so profiles,
 // imports and Reset never touch them. One timer waits for the next alert
-// only (at most an hour, then it plans again). An alert is a normal shell
+// only (at most a minute: the time asleep does not count for a timer, R75);
+// without a reminder nothing runs. An alert is a normal shell
 // notification (notify-send) with Snooze and Done buttons; reminders that
 // fell due while the computer was off or asleep are shown once, together.
 Item {
@@ -104,7 +105,12 @@ Item {
             waitTimer.stop()
             return
         }
-        waitTimer.interval = Reminders.waitMs(root.list, root.now())
+        const wait = Reminders.waitMs(root.list, root.now())
+        if (wait === 0) {
+            waitTimer.stop()
+            return
+        }
+        waitTimer.interval = wait
         waitTimer.restart()
     }
 
@@ -216,32 +222,15 @@ Item {
     Component {
         id: notifierTemplate
 
-        Process {
+        Command {
             id: notifier
 
             property string reminderId: ""
-            property bool exitSeen: false
-            property bool finished: false
 
             stdout: StdioCollector { id: notifierOut }
             stderr: StdioCollector { id: notifierErr }
 
-            // Runs once, after both `exited` and the stop of `running`, in
-            // whichever order they come. A program that cannot be started
-            // only stops running.
-            function wrapUp() {
-                if (notifier.finished)
-                    return
-                notifier.finished = true
-                if (!notifier.exitSeen) {
-                    root.problem = "notify-send is not installed, so reminders cannot be shown. It comes with libnotify."
-                    console.warn("[Reminders]", root.problem)
-                }
-                notifier.destroy()
-            }
-
             onExited: (exitCode, exitStatus) => {
-                notifier.exitSeen = true
                 if (exitCode === 0) {
                     if (root.problem.indexOf("notify-send") >= 0 || root.problem.indexOf("could not be shown") >= 0)
                         root.problem = ""
@@ -253,12 +242,7 @@ Item {
                         : "A reminder could not be shown: " + (String(notifierErr.text || "").trim() || "notify-send failed.")
                     console.warn("[Reminders]", root.problem)
                 }
-                Qt.callLater(notifier.wrapUp)
-            }
-
-            onRunningChanged: {
-                if (!notifier.running)
-                    Qt.callLater(notifier.wrapUp)
+                Qt.callLater(() => notifier.destroy())
             }
         }
     }

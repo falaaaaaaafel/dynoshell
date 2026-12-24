@@ -85,7 +85,7 @@ Item {
         onTriggered: root.look()
     }
 
-    Process {
+    Command {
         id: query
 
         command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j monitors", "dynoshell-modes", InputSettings.PART_MARK]

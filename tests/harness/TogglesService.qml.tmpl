@@ -17,7 +17,6 @@ Item {
         id: fakeSettings
         property string controlCentreDndMode: "do-not-disturb"
         property var controlCentreDndQueryCommand: ["makoctl", "mode"]
-        property var controlCentreDndToggleCommand: ["makoctl", "mode", "-t", "do-not-disturb"]
         property var controlCentreCaffeineCommand: ["systemd-inhibit", "--what=idle", "sleep", "infinity"]
         property bool dndScheduleEnabled: false
         property string dndScheduleStart: "22:00"
@@ -62,7 +61,7 @@ Item {
     QuickToggleManager { id: mgr; settings: fakeSettings }
 
     function toggles() {
-        return FakeSystem.log.filter(l => l.indexOf("makoctl mode -t") === 0).length
+        return FakeSystem.log.filter(l => /^makoctl mode -[ar] do-not-disturb/.test(l)).length
     }
 
     function snap(label) {
@@ -96,6 +95,20 @@ Item {
             FakeSystem.dndOn = false; mgr.refreshDndState()
             fakeSettings.dndScheduleStart = "soon"; fakeSettings.dndScheduleEnd = "later"; tick() } },
         { name: "schedule-disabled-again", run: () => { fakeSettings.dndScheduleEnabled = false; tick() } },
+
+        // R75: DynoShell starts again inside the window: what the schedule turned on, it turns off at the end.
+        { name: "restart-in-window", run: () => {
+            fakeSettings.dndScheduleStart = hhmm(-5); fakeSettings.dndScheduleEnd = hhmm(60); fakeSettings.dndScheduleEnabled = true; tick() } },
+        { name: "restart-forgets", run: () => { mgr.scheduleWindowWasActive = false; mgr.scheduleTurnedDndOn = false; mgr.dndEnabled = false; mgr.dndStateChecked = false; tick() } },
+        { name: "restart-knows-again", run: () => tick() },
+        { name: "restart-window-closes", run: () => { fakeSettings.dndScheduleStart = hhmm(120); fakeSettings.dndScheduleEnd = hhmm(180); tick() } },
+        // ... or turned off in the window: it does not leave Do Not Disturb on for ever.
+        { name: "off-in-window-start", run: () => { fakeSettings.dndScheduleStart = hhmm(-5); fakeSettings.dndScheduleEnd = hhmm(60); tick() } },
+        { name: "off-in-window", run: () => { fakeSettings.dndScheduleEnabled = false } },
+        // Mako starts again and forgets its modes.
+        { name: "mako-dnd-on", run: () => mgr.toggleDnd() },
+        { name: "mako-restarted", run: () => { FakeSystem.dndOn = false; mgr.daemonStarted() } },
+        { name: "mako-dnd-off", run: () => mgr.toggleDnd() },
 
         { name: "caffeine-no-auto-stop", run: () => { fakeSettings.caffeineAutoStopMinutes = 0; mgr.toggleCaffeine() } },
         { name: "caffeine-manual-off", run: () => mgr.toggleCaffeine() },

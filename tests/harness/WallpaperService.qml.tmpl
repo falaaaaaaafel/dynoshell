@@ -83,15 +83,41 @@ Item {
             mgr.perScreenText = JSON.stringify({ "DP-1": stage.dir + "/c-green.png" })
             const own = mgr.pathFor("DP-1"), common = mgr.pathFor("eDP-1")
             mgr.turnedOn = true
+            mgr.clock = () => new Date(1970, 0, 1).getTime() + 10
             mgr.slideshowMinutes = 5
+            const first = mgr.pathFor("eDP-1")
             const timerOn = mgr.slideshow.running && mgr.slideshow.interval === 300000
             mgr.nextPicture()
             const slide = mgr.pathFor("eDP-1")
             mgr.slideshowMinutes = 0
             stage.check("a screen's own picture wins, then the slideshow's, then the common one; the slideshow timer runs only while on",
-                own.endsWith("c-green.png") && common.endsWith("a-blue.png") && timerOn && slide.endsWith("b-red.png")
+                own.endsWith("c-green.png") && common.endsWith("a-blue.png") && timerOn && first.endsWith("a-blue.png") && slide.endsWith("b-red.png")
                 && !mgr.slideshow.running && mgr.pathFor("eDP-1").endsWith("a-blue.png"),
                 [own, common, timerOn, slide].join(",")) } },
+
+        // R75: "every day" never changed for a computer that is switched off at night.
+        { label: "... a picture for each day", check: () => {
+            const day = n => new Date(2026, 3, 1 + n, 8, 30).getTime()
+            const shown = []
+            for (let n = 0; n < 3; ++n) {
+                mgr.clock = () => day(n)
+                mgr.slideshowMinutes = 1440
+                shown.push(mgr.pathFor("eDP-1").split("/").pop())
+                mgr.slideshowMinutes = 0
+            }
+            mgr.clock = () => day(2)
+            mgr.slideshowMinutes = 1440
+            const morning = mgr.slideshowPath
+            const looks = mgr.slideshow.interval
+            mgr.tick()
+            const later = mgr.slideshowPath
+            mgr.clock = () => day(3) - 8.5 * 3600000 + 1000
+            mgr.tick()
+            const afterMidnight = mgr.slideshowPath
+            mgr.slideshowMinutes = 0
+            stage.check("a picture for each day: another one after every start, and at midnight, also after sleep",
+                shown.slice().sort().join() === "a-blue.png,b-red.png,c-green.png" && later === morning && afterMidnight !== morning && looks <= 300000,
+                [shown.join(), morning, later, afterMidnight].join(" ")) } },
 
         { label: "... shuffle and pause on battery", check: () => {
             mgr.slideshowMinutes = 5

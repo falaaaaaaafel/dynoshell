@@ -38,8 +38,24 @@ QtObject {
     property bool listed: false
     property string listProblem: ""
 
-    // The slideshow's picture (not stored: it changes too often).
+    // The slideshow's picture (not stored: it changes too often) and since when.
     property string slideshowPath: ""
+    property real changedAt: 0
+    property bool started: false
+
+    // The time source; tests replace it.
+    property var clock: function () { return Date.now() }
+
+    readonly property real turnMs: Math.max(1, root.slideshowMinutes) * 60000
+
+    function start() {
+        const now = root.clock()
+        const zone = new Date(now).getTimezoneOffset()
+        const turn = Wallpaper.turnAt(now, root.slideshowMinutes, zone)
+        root.started = true
+        root.slideshowPath = Wallpaper.startPath(root.images, turn, root.shuffle)
+        root.changedAt = turn * root.turnMs + zone * 60000
+    }
 
     // Other wallpaper programs that are running: ["swww-daemon", ...].
     property var others: []
@@ -101,6 +117,7 @@ QtObject {
     function nextPicture() {
         if (root.images.length === 0)
             return
+        root.changedAt = root.clock()
         const current = root.slideshowPath || root.path
         root.slideshowPath = root.shuffle
             ? Wallpaper.shufflePath(root.images, current, Math.random())
@@ -109,10 +126,18 @@ QtObject {
 
     onBrowsingChanged: if (root.browsing) { root.list(); root.lookForOthers(); if (root.folder === "" && !root.guessed) root.guessFolder() }
     onFolderPathChanged: if (root.browsing || root.slideshowOn) root.list()
-    onSlideshowOnChanged: if (root.slideshowOn && !root.listed) root.list()
+    onSlideshowOnChanged: {
+        root.started = false
+        if (!root.slideshowOn)
+            return
+        if (root.listed && root.images.length > 0)
+            root.start()
+        else
+            root.list()
+    }
     onTurnedOnChanged: if (root.turnedOn) root.lookForOthers()
 
-    readonly property var lister: Process {
+    readonly property var lister: Command {
         stdout: StdioCollector { id: listOutput }
         stderr: StdioCollector { id: listErrors }
 
@@ -122,6 +147,9 @@ QtObject {
             root.listProblem = exitCode !== 0 && root.images.length === 0
                 ? "The folder could not be read" + (String(listErrors.text || "").trim() !== "" ? ": " + String(listErrors.text).trim().split("\n")[0] : ".")
                 : root.images.length === 0 ? "No pictures (JPEG, PNG, WebP, BMP, GIF) in this folder or the folders inside it." : ""
+            if (root.slideshowOn && root.images.length > 0
+                    && (!root.started || root.slideshowPath !== "" && root.images.indexOf(root.slideshowPath) < 0))
+                root.start()
             if (root.listAgain) {
                 root.listAgain = false
                 Qt.callLater(root.list)
@@ -130,7 +158,7 @@ QtObject {
     }
 
     // ~/.config/user-dirs.dirs names the Pictures folder in the user's language.
-    readonly property var userDirs: Process {
+    readonly property var userDirs: Command {
         command: ["cat", "--", (root.home || "/nonexistent") + "/.config/user-dirs.dirs"]
         stdout: StdioCollector { id: userDirsOutput }
         onExited: (exitCode, exitStatus) => {
@@ -150,7 +178,7 @@ QtObject {
 
     // Missing guesses make find print an error and exit 1; what it printed
     // is still right.
-    readonly property var guesser: Process {
+    readonly property var guesser: Command {
         stdout: StdioCollector { id: guesserOutput }
         onExited: (exitCode, exitStatus) => {
             root.guessedFolder = Wallpaper.chooseFolder(String(guesserOutput.text || ""), root.guesses)
@@ -158,21 +186,30 @@ QtObject {
         }
     }
 
-    readonly property var finder: Process {
+    readonly property var finder: Command {
         command: Wallpaper.RUNNING_COMMAND
         stdout: StdioCollector { id: finderOutput }
         onExited: (exitCode, exitStatus) => root.others = Wallpaper.parseRunning(String(finderOutput.text || ""))
     }
 
-    readonly property var stopper: Process {
+    readonly property var stopper: Command {
         onExited: (exitCode, exitStatus) => root.lookForOthers()
     }
 
-    // Runs only while the slideshow is on (and, if asked, not on battery).
+    // Runs only while the slideshow is on (and, if asked, not on battery). The
+    // time asleep does not count for a timer, so for long turns it looks at the
+    // clock every five minutes.
     readonly property var slideshow: Timer {
-        interval: Math.max(1, root.slideshowMinutes) * 60000
+        interval: Math.min(root.turnMs, 300000)
         repeat: true
         running: Wallpaper.slideshowRuns(root.slideshowOn, root.images.length, root.pauseOnBattery, root.runningOnBattery)
-        onTriggered: root.nextPicture()
+        onTriggered: root.tick()
+    }
+
+    function tick() {
+        if (root.turnMs <= 300000)
+            root.nextPicture()
+        else if (root.clock() - root.changedAt >= root.turnMs)
+            root.start()
     }
 }
