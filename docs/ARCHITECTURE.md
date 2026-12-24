@@ -157,7 +157,9 @@ A page that checks typed text sets the field's `problem` and stores only what th
   that sets the look, `paint.cpp` draws title and buttons with Cairo, `titlebars.cpp` is the bar itself (place, clicks,
   drag, double click). It opens nothing: a click on the green button is an event on Hyprland's socket
   (`dynotitlebar>>menu,…`). A window with a bar has the tag `dynoshell-bar-<height>`, so placing a window in a part of
-  the screen leaves room for it. Change `VERSION` there whenever the C++ changes: it decides what is built again.
+  the screen leaves room for it. Hyprland rounds all four corners of what an app draws; `CSquareTopPass` takes the place
+  of that drawing and leaves the two below the bar square. Change `VERSION` there whenever the C++ changes: it decides
+  what is built again.
 * Keyboard round 2 (R53): `KeyTester.qml`, `TypingSpeedTest.qml` (pure logic in `components/data/TypingTest.js`,
   results in `typingResultsJson`) and `ShortcutCheatSheet.qml` (`Keybindings.cheatSheet`/`cheatFilter`); the remap
   choices are `kb_options` groups in `InputSettings.js` (`exact` groups replace only their own tokens).

@@ -21,7 +21,14 @@ Island. The app windows change only when something is chosen in Settings; the ti
 * 0.55.4 and 0.56.2 with a second, virtual screen: settings of one screen, a workspace that lives there, and the seven
   shortcuts for screens;
 * 0.57.2: styles, Gaming and Power saver, panel rules, single workspaces, nearly all shortcut actions acted out on real
-  windows, mouse buttons.
+  windows, mouse buttons;
+* the same three with the title bars built on each of them: the buttons, dragging, a double click, resizing by the top
+  edge, tabbed groups, the scratchpad, see-through and blurred windows, scale 1.6, turning them off, and unloading them
+  while a button is hovered; new windows floating, 65 % of the screen, maximised and fullscreen, with exceptions;
+* the same three with the whole desktop: Settings as a floating and as a tiled window, minimised to the pill and back,
+  the menu of a window and its places;
+* 0.55.4 and 0.57.2 with real GTK 3 and GTK 4 apps: no second bar, buttons on the left in three colours. An app that
+  asks to be minimised itself goes to the pill (GTK 4 on 0.55.4, X11 on 0.56.2 and 0.57.2).
 
 **Not tried:** the owner's own computer, a real graphics card (how blur, glow and motion blur look and what they cost), a
 second real screen, a real AZERTY keyboard.

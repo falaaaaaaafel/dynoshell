@@ -28,7 +28,9 @@
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/decorations/IHyprWindowDecoration.hpp>
+#include <hyprland/src/render/pass/Pass.hpp>
 #include <hyprland/src/render/pass/PassElement.hpp>
+#include <hyprland/src/render/pass/SurfacePassElement.hpp>
 #include <hyprland/src/xwayland/XSurface.hpp>
 #include <hyprland/src/xwayland/XWayland.hpp>
 
@@ -91,6 +93,16 @@ namespace Compat {
     };
     template struct Expose<XcbTag, &CXWM::getConnection>;
 #endif
+
+    // The elements of a pass are of a private type, so that one is left to the compiler.
+    inline auto& elementsOf(CRenderPass& pass);
+    template <auto Member>
+    struct ExposeElements {
+        friend inline auto& elementsOf(CRenderPass& pass) {
+            return pass.*Member;
+        }
+    };
+    template struct ExposeElements<&CRenderPass::m_passElements>;
 
     // The app's side of a Wayland window; empty for X11.
     inline SP<CXdgToplevel> toplevelOf(PHLWINDOW w) {
@@ -261,6 +273,7 @@ namespace Compat {
 #define DYNO_FRAME_ONLY Render::CRenderContext& frame
 #define DYNO_FRAME_AND  Render::CRenderContext& frame,
 #define DYNO_FRAME_END  , const Render::SWindowRenderPresentation&
+#define DYNO_FRAME_PASS frame
     inline PHLMONITOR monitorOf(Frame frame) { return frame.m_data.pMonitor.lock(); }
     inline void       addToPass(Frame frame, UP<IPassElement>&& element) { IHyprRenderer::addPassElement(frame, std::move(element)); }
     inline void       clearPass(const char* name) { g_pHyprRenderer->context().m_pass.removeAllOfType(name); }
@@ -268,12 +281,21 @@ namespace Compat {
     inline void       texture(Frame frame, SP<ITexture> tex, const CBox& box, float alpha) { g_pHyprOpenGL->renderTexture(frame, tex, box, {.a = alpha}); }
     inline void       scissor(Frame frame, const CBox& box) { g_pHyprOpenGL->scissor(frame, box); }
     inline void       noScissor(Frame frame) { g_pHyprOpenGL->scissor(frame, nullptr); }
+    inline SRenderData& renderData(Frame frame) { return frame.m_data; }
+    inline bool&      noFeedback(Frame frame) { return frame.m_blockSurfaceFeedback; }
+    inline void       draw(Frame frame, WP<IPassElement> element, const CRegion& damage) { g_pHyprRenderer->draw(frame, element, damage); }
+    inline void       draw(Frame frame, const CSurfacePassElement::SRenderData& surface, const CRegion& damage) { g_pHyprRenderer->draw(frame, surface, damage); }
+    // Hyprland keeps a copy of what was there before the window: any part of the
+    // window can be blurred at any time.
+    constexpr bool    BLURS_A_COPY = true;
+    inline void       blurBehind(Frame, PHLWINDOW, float, float) {}
 #else
     struct NoFrame {};
     using Frame = NoFrame;
 #define DYNO_FRAME_ONLY
 #define DYNO_FRAME_AND
 #define DYNO_FRAME_END
+#define DYNO_FRAME_PASS
     inline constexpr NoFrame frame;
     inline PHLMONITOR        monitorOf(Frame) { return g_pHyprRenderer->m_renderData.pMonitor.lock(); }
     inline void              addToPass(Frame, UP<IPassElement>&& element) {
@@ -288,5 +310,55 @@ namespace Compat {
     inline void texture(Frame, SP<ITexture> tex, const CBox& box, float alpha) { g_pHyprOpenGL->renderTexture(tex, box, {.a = alpha}); }
     inline void scissor(Frame, const CBox& box) { g_pHyprOpenGL->scissor(box); }
     inline void noScissor(Frame) { g_pHyprOpenGL->scissor(nullptr); }
+    inline SRenderData& renderData(Frame) { return g_pHyprRenderer->m_renderData; }
+    inline bool& noFeedback(Frame) { return g_pHyprRenderer->m_bBlockSurfaceFeedback; }
+    inline void draw(Frame, WP<IPassElement> element, const CRegion& damage) { g_pHyprRenderer->draw(element, damage); }
+    inline void draw(Frame, const CSurfacePassElement::SRenderData& surface, const CRegion& damage) { g_pHyprRenderer->draw(surface, damage); }
+    constexpr bool BLURS_A_COPY = false;
+    // Blurs what is on the screen now, inside the damage, as Hyprland does
+    // behind a window. `strength` makes the blur wide, `alpha` lets it be seen.
+    inline void blurBehind(Frame frame, PHLWINDOW w, float strength, float alpha) {
+        const auto MONITOR = monitorOf(frame);
+        auto&      state   = renderData(frame);
+        CRegion    damage  = state.damage.copy();
+        const auto BLURRED = g_pHyprRenderer->shouldUseNewBlurOptimizations(nullptr, w) ? MONITOR->resources()->m_blurFB->getTexture() :
+                                                                                          g_pHyprRenderer->blurMainFramebuffer(strength, &damage);
+        if (!BLURRED)
+            return;
+        damage = state.damage.copy();
+        g_pHyprRenderer->pushMonitorTransformEnabled(true);
+        g_pHyprOpenGL->renderTexture(BLURRED, CBox{{}, MONITOR->m_transformedSize}, {.damage = &damage, .a = alpha, .allowCustomUV = false, .allowDim = false, .noAA = false});
+        g_pHyprRenderer->popMonitorTransformEnabled();
+    }
 #endif
+
+    // Hyprland collects what to draw before it draws. Calls `then` when a window
+    // is in the list, to look at each element of it so far.
+    using EachElement = std::function<void(const std::function<void(UP<IPassElement>&)>&)>;
+    inline CHyprSignalListener onWindowListed(std::function<void(PHLWINDOW, const EachElement&)> then) {
+#if DYNO_HYPR >= 57
+        return Event::bus()->m_events.render.stage.listen([then](const Event::SRenderStageEvent& event) {
+            if (event.stage != RENDER_POST_WINDOW || !event.context)
+                return;
+            auto& context = event.context->get();
+            auto& pass    = IHyprRenderer::currentPass(context);
+            auto  window  = context.m_data.currentWindow.lock();
+#else
+        return Event::bus()->m_events.render.stage.listen([then](eRenderStage stage) {
+            if (stage != RENDER_POST_WINDOW)
+                return;
+#if DYNO_HYPR >= 56
+            auto& pass = g_pHyprRenderer->currentPass();
+#else
+            auto& pass = g_pHyprRenderer->m_renderPass;
+#endif
+            auto window = g_pHyprRenderer->m_renderData.currentWindow.lock();
+#endif
+            if (window)
+                then(window, [&pass](const std::function<void(UP<IPassElement>&)>& look) {
+                    for (auto& entry : elementsOf(pass))
+                        look(entry.element);
+                });
+        });
+    }
 }
