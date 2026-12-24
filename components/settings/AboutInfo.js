@@ -35,15 +35,15 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.4.0"
+var WHATS_NEW_VERSION = "1.5.0"
 
 var WHATS_NEW = [
-    { icon: "system", title: "Your whole Hyprland config", text: "Hyprland can load DynoShell's config, so everything is set here. Your old one is kept. Settings > Hyprland." },
-    { icon: "lock", title: "Safe to try", text: "You get 20 seconds to check that everything works. If you do nothing, your own config is back. One button brings it back later, too." },
-    { icon: "backup", title: "What matters comes along", text: "Your screens, keyboard layouts, environment variables and the list of login apps are copied." },
-    { icon: "apps", title: "Startup apps and environment", text: "Choose what starts when you log in, and set variables for apps and drivers. Two new tabs on the Hyprland page." },
-    { icon: "keyboard", title: "Shortcuts for apps", text: "For a terminal or any app, and the volume, brightness and media keys. Settings > Keyboard > Shortcuts." },
-    { icon: "about", title: "A place for your own lines", text: "custom.lua is loaded last, and DynoShell never writes to it." }
+    { icon: "weather", title: "A new Weather popup", text: "The sky in the colour of the weather, the next 12 hours as a ribbon, and the days as bars. Click an hour to see it at the top." },
+    { icon: "keyboard", title: "Settings by keyboard alone", text: "Tab goes to every control, Space presses, and the arrows move a slider or open the next page. A ring shows where you are." },
+    { icon: "about", title: "Many bugs fixed", text: "Alarms, displays, sound, Wi-Fi, notifications, title bars and more. The whole list is in CHANGELOG.md." },
+    { icon: "system", title: "Your settings are safer", text: "A damaged settings file is left alone, with a copy beside it. Before, the defaults were saved over it." },
+    { icon: "backup", title: "Safer updates", text: "The updater makes sure that DynoShell is running at the end, and starts it itself if need be." },
+    { icon: "notifications", title: "Bug reports in one command", text: "scripts/bug-report.sh writes one text file to send along. It hides names, networks and addresses, and sends nothing." }
 ]
 
 // Whether the page may open a link: only https links to the project's own
