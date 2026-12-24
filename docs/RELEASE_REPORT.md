@@ -1,3 +1,59 @@
+# Release report: DynoShell 1.4.0
+
+Decision: **needs the owner's short live check** (below), then publish. Everything that can run without the owner's own
+desktop passes: the full local run for 1.4.0 (`scripts/run-tests.sh --strict`) was 138 passed, 0 failed, 0 skipped.
+
+**What 1.4.0 is:** 1.3.0 plus DynoShell as the Hyprland config of the account (R73): a new page **Settings > Hyprland**
+with startup apps and environment variables, "Keep this?" with 20 seconds, a way back at any time, `custom.lua`, and
+shortcuts for a terminal, any app and the media keys. See `CHANGELOG.md`, section *1.4.0*, and the user-facing notes in
+`docs/release-notes/1.4.0.md`, which become the GitHub release text. **After an update nothing changes by itself.**
+
+**Tried in a real Hyprland (NixOS virtual machines, software rendering):**
+
+* 0.55.4 and 0.57.2 with a `hyprland.lua` of their own, from the installer's request on: the config is read,
+  DynoShell's takes its place, "Keep this?" stands on the screen; without an answer the old config, its shortcuts and
+  all settings are back, also with DynoShell frozen on purpose (0.57.2); a real click on **Keep it** (0.55.4 with more
+  than 20 seconds, that machine draws too slowly); keyboard layouts, screen, variables and login apps are copied; no
+  config error; SUPER+Return opens a terminal, also while DynoShell does not run (0.57.2); going back by command
+  (0.55.4) and from a text console (0.57.2);
+* 0.55.4: the next login starts DynoShell by itself, with the copied variables;
+* 0.56.2 with a `hyprland.conf`: DynoShell's config counts from the next login, with the layouts, screen, variables and
+  login apps of the old one; going back gives the `hyprland.conf` back at the login after that;
+* 0.57.2 without any config, installed from a text console before Hyprland ever ran, and with Hyprland's own example
+  config; removing DynoShell again.
+
+**Not tried:** the owner's own computer and config, a real graphics card (NVIDIA variables are only written, not used), a
+second real screen, a login manager other than a text console, uwsm.
+
+The machines for these tests draw a frame in seconds. That is why DynoShell now waits and asks again when Hyprland does
+not answer, and why the script itself goes back only 45 seconds after the change (DynoShell after 20 seconds of asking).
+
+The newest release on GitHub is 1.2.0. 1.3.0 is on `main` without a release: publish it before 1.4.0 is merged, or publish
+only 1.4.0, whose notes then have to name what came with 1.3.0. The 1.3.0 report follows.
+
+## Short live check for 1.4.0 (about 10 minutes)
+
+Run this on your own computer after updating. Stop at the first step that fails and report it.
+
+1. Update (README, "Update"), then open **Settings > About > DynoShell**: it says `DynoShell 1.4.0`. Your windows,
+   screens and shortcuts are as before: nothing has changed over yet.
+2. **Settings > Hyprland**: it says that Hyprland loads your own config, and where that is.
+3. Press **Use DynoShell's config**, and then **do nothing**. The question counts down from 20, and your own look and
+   shortcuts are back.
+4. Press it again. Try the mouse, SUPER+Return (a terminal), your keyboard layout, and press **Keep it**.
+5. All screens have their size, place and scale. SUPER+space opens Spotlight, SUPER+Q closes a window, Print takes a
+   screenshot, and the volume and brightness keys work.
+6. **Settings > Hyprland > Startup apps**: the apps your old config started are listed, switched off. Switch on the
+   ones you miss (a bar or a notification program is not needed).
+7. **Environment**: your variables are there. With an NVIDIA card, look at the card at the top.
+8. Log out and in again: DynoShell starts by itself, and everything is as you left it. An app that needs the admin
+   password still asks for it.
+9. **Settings > Keyboard > Shortcuts**: give an app a shortcut and press it.
+10. **Settings > Hyprland > Go back to the config from before**: your own config is back. Press **Use DynoShell's config**
+    again if you want to stay with it.
+
+If all are fine, publish with the commands at the end of this file.
+
 # Release report: DynoShell 1.3.0
 
 Decision: **needs the owner's short live check** (below), then publish. Everything that can run without the owner's own
@@ -444,6 +500,8 @@ If all eight are fine, tell Claude "live check passed", or run the publish comma
 
 ## Draft release notes
 
+1.4.0: `docs/release-notes/1.4.0.md` (plain English, everything since 1.3.0).
+
 1.3.0: `docs/release-notes/1.3.0.md` (plain English, everything since 1.2.0).
 
 1.2.0: `docs/release-notes/1.2.0.md` (plain English, everything since 1.1.0).
@@ -456,6 +514,15 @@ shown at login; a Calendar with moving analog world clocks; every popup polished
 16 icon styles with single-icon swaps and app icon themes (Settings > Look > Icons); a calm sky in the Weather
 popup; evenly spaced side pills and matching corners; a regrouped Settings app with rich pages; workspaces, privacy dots, wallpaper and the macOS-style lock
 screen.
+
+## Commands to publish 1.4.0 (only after the live check passes)
+
+One block: copy all of it into the terminal at once (fish or bash). It stops at the first command that fails. It
+needs `gh` signed in to GitHub (`gh auth status`), and the work must be on `main` first.
+
+```sh
+cd ~/dynoshell && git checkout main && git pull --ff-only && scripts/package.sh dist && gh release create v1.4.0 dist/dynoshell-1.4.0.tar.xz dist/dynoshell-1.4.0.tar.xz.sha256 --target main --title "DynoShell 1.4.0" --notes-file docs/release-notes/1.4.0.md
+```
 
 ## Commands to publish 1.3.0 (only after the live check passes)
 

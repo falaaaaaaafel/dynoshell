@@ -35,17 +35,15 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.3.0"
+var WHATS_NEW_VERSION = "1.4.0"
 
 var WHATS_NEW = [
-    { icon: "island", title: "A new shape for the Island", text: "Smooth corners like a phone's icons, or a notch at the top edge. Round is still there. Settings > Island & Popups > Shape." },
-    { icon: "appearance", title: "Shadows in colour", text: "They follow your theme, are black or white, or take a colour of your own. Settings > Appearance > Shadows." },
-    { icon: "windows", title: "Settings is an ordinary window", text: "Move it, resize it, tile it or minimise it. It opens again the way you left it." },
-    { icon: "windows", title: "Title bars like macOS", text: "For every app, with a red, a yellow and a green button. Turn them on in Settings > Window Look > Title bar." },
-    { icon: "island", title: "Window pill", text: "Left of the Island: the active window, the layout, and minimised windows. A click brings one back." },
-    { icon: "palette", title: "Over 230 window options", text: "19 complete styles, every tiling layout, how new windows open, and rules you make by picking an open app. On five pages." },
-    { icon: "keyboard", title: "Shortcuts for windows", text: "130 things for keys, mouse buttons and the wheel. None is set until you choose it." },
-    { icon: "power", title: "Gaming and Power saver", text: "Window effects go off in fullscreen games or on battery, and come back afterwards." }
+    { icon: "system", title: "Your whole Hyprland config", text: "Hyprland can load DynoShell's config, so everything is set here. Your old one is kept. Settings > Hyprland." },
+    { icon: "lock", title: "Safe to try", text: "You get 20 seconds to check that everything works. If you do nothing, your own config is back. One button brings it back later, too." },
+    { icon: "backup", title: "What matters comes along", text: "Your screens, keyboard layouts, environment variables and the list of login apps are copied." },
+    { icon: "apps", title: "Startup apps and environment", text: "Choose what starts when you log in, and set variables for apps and drivers. Two new tabs on the Hyprland page." },
+    { icon: "keyboard", title: "Shortcuts for apps", text: "For a terminal or any app, and the volume, brightness and media keys. Settings > Keyboard > Shortcuts." },
+    { icon: "about", title: "A place for your own lines", text: "custom.lua is loaded last, and DynoShell never writes to it." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

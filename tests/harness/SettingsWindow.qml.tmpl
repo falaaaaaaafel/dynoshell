@@ -4148,7 +4148,7 @@ PREFS_PROPS
             const badges = stage.collect(win.pageItem, o => String(o.objectName).indexOf("badge-") === 0 && o.visible)
             const version = badges.filter(o => o.objectName === "badge-version")[0]
             const news = stage.collect(win.pageItem, o => o.title !== undefined && o.subtitle !== undefined
-                && ["Shadows in colour", "Settings is an ordinary window", "Title bars like macOS", "Window pill", "Gaming and Power saver"].indexOf(o.title) >= 0)
+                && ["Your whole Hyprland config", "Safe to try", "What matters comes along", "Startup apps and environment", "A place for your own lines"].indexOf(o.title) >= 0)
             const ok = dev && dev.title === "falaaaaaaafel" && dev.subtitle.indexOf("github.com/falaaaaaaafel") >= 0
                 && dev.subtitle.indexOf("@") < 0 && badges.length === 7 && version
                 && version.modelData.value === (win.appVersion !== "" ? win.appVersion : "unknown") && news.length === 5
