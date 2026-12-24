@@ -224,15 +224,21 @@ QtObject {
 
         root.busy = true
         root.say("Reading the config you have now…")
-        root.refresh(() => root.script(["read"], (ok, output, error) => {
-            if (!ok || output.indexOf("@@dynoshell end") < 0)
-                return root.failed("The config you have now could not be read" + (error === "" ? "." : ": " + error))
+        root.refresh(() => {
+            // Then nobody could be asked "Keep this?" in time either.
+            if (root.status.provider === "silent")
+                return root.failed("Hyprland does not answer right now. Try it again in a moment.")
 
-            root.before = root.snapshot()
-            root.store(output, true)
-            root.say("Changing over…")
-            root.settle(root.place)
-        }))
+            root.script(["read"], (ok, output, error) => {
+                if (!ok || output.indexOf("@@dynoshell end") < 0)
+                    return root.failed("The config you have now could not be read" + (error === "" ? "." : ": " + error))
+
+                root.before = root.snapshot()
+                root.store(output, true)
+                root.say("Changing over…")
+                root.settle(root.place)
+            })
+        })
     }
 
     function place() {
@@ -246,7 +252,7 @@ QtObject {
 
             root.settle(() => root.refresh(() => {
                 // Nobody has to answer when Hyprland does not use it.
-                if (live && !root.status.loaded)
+                if (live && root.status.provider === "lua" && !root.status.loaded)
                     return root.goBack("Hyprland did not load DynoShell's config, so yours is back.")
 
                 root.busy = false
@@ -370,6 +376,11 @@ QtObject {
 
         // The installer asked for it. Once: when it cannot be done, Settings says why.
         if (root.status.request) {
+            if (root.status.provider === "silent" && root.waited < 20) {
+                root.waited++
+                later.restart()
+                return
+            }
             root.script(["unrequest"], () => root.refresh(root.reconcile))
             return root.ours ? undefined : root.takeOver()
         }
@@ -385,6 +396,14 @@ QtObject {
             root.start({})
         else if (!root.ours && root.situation !== "replaced" && root.record.started)
             root.forget()
+    }
+
+    // Hyprland is too busy to answer, right after the login for example.
+    property int waited: 0
+
+    property var later: Timer {
+        interval: 3 * root.settleMs
+        onTriggered: root.refresh(root.reconcile)
     }
 
     // The installer put the config in place while Hyprland did not run.

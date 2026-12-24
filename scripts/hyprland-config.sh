@@ -49,22 +49,44 @@ is_own() { [ -f "$main" ] && grep -Fq "$line" "$main" && ! grep -Eq '^[[:space:]
 # THE RUNNING HYPRLAND
 # =================================
 
-eval_says() { [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && hyprctl eval "$1" 2>/dev/null; }
+# Where the process of this Hyprland is in /proc; nothing when that is not known.
+process() {
+    pid=$(head -n 1 "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}/hyprland.lock" 2>/dev/null)
+    case $pid in ''|*[!0-9]*) ;; *) printf '%s' "${DYNOSHELL_PROC:-/proc}/$pid" ;; esac
+}
 
-# lua, conf (a hyprland.conf, which cannot be exchanged while it runs) or none.
+# The variable alone may be left from a session that has ended.
+runs() {
+    [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 1
+    proc=$(process)
+    [ -z "$proc" ] || [ -d "$proc" ]
+}
+
+# What Hyprland answers. While it is very busy it says nothing: asked three times.
+ask_hyprland() { # ask_hyprland <hyprctl arguments...>
+    runs || return 1
+    for pause in 1 2 0; do
+        answer=$(hyprctl "$@" 2>/dev/null) || answer=
+        case $answer in ''|"Couldn't "*) sleep "$pause" ;; *) printf '%s\n' "$answer"; return 0 ;; esac
+    done
+    return 1
+}
+
+# lua, conf (a hyprland.conf, which cannot be exchanged while it runs), silent
+# (it runs and does not answer) or none.
 provider() {
-    answer=$(eval_says 'local x = 1') || { say none; return; }
-    case $answer in
+    runs || { say none; return; }
+    case $(ask_hyprland eval 'local x = 1') in
         ok*) say lua ;;
         *'only supported with the lua'*) say conf ;;
+        '') say silent ;;
         *) say none ;;
     esac
 }
 
 # "0.54.3" when this Hyprland is too old to read a Lua config, else nothing.
 too_old() {
-    found=
-    [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || found=$(hyprctl version -j 2>/dev/null | sed -n 's/.*"\(version\|tag\)": *"v\{0,1\}\([0-9][0-9.]*\).*/\2/p' | head -n 1)
+    found=$(ask_hyprland version -j | sed -n 's/.*"\(version\|tag\)": *"v\{0,1\}\([0-9][0-9.]*\).*/\2/p' | head -n 1)
     [ -n "$found" ] || found=$(Hyprland --version 2>/dev/null | sed -n 's/^Hyprland v\{0,1\}\([0-9][0-9.]*\).*/\1/p' | head -n 1)
     printf '%s\n' "$found" | awk -F. '$1 != "" && $1 == 0 && $2 < 55 { printf "%s", $0 }'
 }
@@ -72,16 +94,15 @@ too_old() {
 # The config file someone started Hyprland with: it is read instead of ours.
 explicit() {
     [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 0
-    pid=$(head -n 1 "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.lock" 2>/dev/null)
-    case $pid in ''|*[!0-9]*) return 0 ;; esac
-    proc=${DYNOSHELL_PROC:-/proc}/$pid
+    proc=$(process)
+    [ -n "$proc" ] || return 0
     given=$(tr '\0' '\n' < "$proc/cmdline" 2>/dev/null | sed -n '/^\(--config\|-c\)$/{n;p;q;}; s/^--config=//p' | head -n 1)
     [ -n "$given" ] || given=$(tr '\0' '\n' < "$proc/environ" 2>/dev/null | sed -n 's/^HYPRLAND_CONFIG=//p' | head -n 1)
     [ -z "$given" ] || [ "$(readlink -f -- "$given")" = "$(readlink -f -- "$main")" ] || printf '%s' "$given"
 }
 
 reload() {
-    [ "$(provider)" = lua ] && hyprctl reload >/dev/null 2>&1
+    [ "$(provider)" = lua ] && ask_hyprland reload >/dev/null
     return 0
 }
 
@@ -101,7 +122,7 @@ admin_window() {
 }
 
 yes_no() { if "$@"; then printf yes; else printf no; fi; }
-loaded() { case $(eval_says 'assert(DYNOSHELL_CONFIG)') in ok*) return 0 ;; esac; return 1; }
+loaded() { case $(ask_hyprland eval 'assert(DYNOSHELL_CONFIG)') in ok*) return 0 ;; esac; return 1; }
 
 status() {
     say "main=$main"
@@ -111,8 +132,9 @@ status() {
     say "waiting=$(yes_no test -f "$notes/waiting")"
     say "request=$(yes_no test -f "$notes/request")"
     say "import=$(yes_no test -f "$notes/old")"
-    say "provider=$(provider)"
-    say "loaded=$(yes_no loaded)"
+    now=$(provider)
+    say "provider=$now"
+    if [ "$now" = lua ]; then say "loaded=$(yes_no loaded)"; else say "loaded=no"; fi
     say "explicit=$(explicit)"
     if [ -f "$main" ] || [ -L "$main" ]; then say "now=lua"
     elif [ -f "$folder/hyprland.conf" ]; then say "now=conf"
@@ -180,7 +202,7 @@ dump_kept() { case $1 in "$own"/*) ;; *) dump "$1" ;; esac; }
 ask() { # ask <name> <hyprctl arguments...>
     printf '\n@@dynoshell %s\n' "$1"
     shift
-    hyprctl "$@" 2>/dev/null
+    ask_hyprland "$@"
 }
 
 read_old() {
@@ -195,9 +217,10 @@ read_old() {
     rm -f -- "$list" "$list".*
 
     if [ "$(provider)" != none ]; then
-        ask monitors -j monitors all
+        # Without an answer it has no end, and nothing is copied from half of it.
+        ask monitors -j monitors all || return 1
         for o in kb_layout kb_variant kb_model kb_options kb_rules kb_file numlock_by_default repeat_rate repeat_delay; do
-            ask "option $o" -j getoption "input:$o"
+            ask "option $o" -j getoption "input:$o" || return 1
         done
     fi
     printf '\n@@dynoshell end\n'
@@ -251,6 +274,7 @@ take() {
     seconds=${1:-}
     case $seconds in *[!0-9]*) fail "Not a number of seconds: $seconds" ;; esac
     can_take
+    [ "$(provider)" != silent ] || fail "Hyprland does not answer right now. Try it again in a moment."
     mkdir -p -- "$notes" "$folder" || fail "Could not make $notes."
     rm -f -- "$notes/request"
 
