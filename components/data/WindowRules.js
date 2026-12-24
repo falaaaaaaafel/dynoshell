@@ -633,6 +633,8 @@ function effectsLua(kind, set, info, context, everyOne) {
             out.push(set.mode + " = true")
 
             // All new windows have a mode (NewWindows.js): not that one here.
+            if (everyOne && set.mode !== "float" && set.mode !== "tile")
+                out.push("tile = true")
             if (everyOne)
                 ["maximize", "fullscreen"].filter(function (m) { return m !== set.mode }).forEach(function (m) { out.push(m + " = false") })
         }
@@ -701,6 +703,15 @@ function effectsLua(kind, set, info, context, everyOne) {
 
 // One line per rule that is on, finds something and does something.
 // `everyOne`: all new windows open in some mode, so a rule for one says which not.
+// What a rule looks for. One that only makes an app maximised or fullscreen is
+// about its main windows: a dialog, which floats by itself, stays as it is.
+function matchOf(rule) {
+    var only = Object.keys(rule.set).length === 1 && (rule.set.mode === "maximize" || rule.set.mode === "fullscreen")
+
+    return only && has(rule.match, "app") && !has(rule.match, "floating") && !has(rule.match, "dialog")
+        ? Object.assign({ floating: "no" }, rule.match) : rule.match
+}
+
 function rulesLua(kind, rules, info, context, everyOne) {
     var lines = []
 
@@ -708,7 +719,7 @@ function rulesLua(kind, rules, info, context, everyOne) {
         if (rule.off || !works(rule))
             return
 
-        var match = matchLua(kind, rule.match)
+        var match = matchLua(kind, matchOf(rule))
         var effects = effectsLua(kind, rule.set, info, context, everyOne === true)
 
         if (match.length > 0 && effects.length > 0)
@@ -731,7 +742,7 @@ function traces(kind, rules) {
         if (rule.off || !works(rule))
             return
 
-        Object.keys(rule.match).forEach(function (key) { out.push(kind + i + " match " + key) })
+        Object.keys(matchOf(rule)).forEach(function (key) { out.push(kind + i + " match " + key) })
         Object.keys(rule.set).forEach(function (key) {
             var value = rule.set[key]
 

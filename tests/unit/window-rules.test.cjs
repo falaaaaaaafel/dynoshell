@@ -220,8 +220,12 @@ check(() => assert.equal(m.exactly(' a.b | c* '), '^(a\\.b|c.*)$'));
     check(() => assert.deepEqual(plain(m.withMode(rules, 'new', '')), rules));
 
     const line = m.rulesLua('window', code, null, {}, true)[2];
-    check(() => assert.match(line, /class = "\^\(Code\|code\)\$" \}, maximize = true, fullscreen = false \}\)$/));
-    check(() => assert.match(m.rulesLua('window', code, null, {})[2], /maximize = true \}\)$/));
+    check(() => assert.match(line, /class = "\^\(Code\|code\)\$", float = false \}, maximize = true, tile = true, fullscreen = false \}\)$/));
+    check(() => assert.match(m.rulesLua('window', code, null, {})[2], /float = false \}, maximize = true \}\)$/, 'its dialogs stay as they are'));
+    const more = plain(code);
+    more[3].set.opacity = 90;
+    check(() => assert.doesNotMatch(m.rulesLua('window', more, null, {})[2], /float = false/, 'a rule about more than that counts for all windows'));
+    check(() => assert.ok(plain(m.traces('window', code)).includes('window3 match floating') && !plain(m.traces('window', more)).includes('window3 match floating'), 'and that needs a reload'));
 }
 
 console.log(`ok   window-rules: ${cases} cases`);
