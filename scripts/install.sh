@@ -408,7 +408,7 @@ hyprland_config() {
     fi
 
     # While Hyprland runs DynoShell does it, so that it can ask "Keep this?".
-    if [[ "$(value_of provider "$status")" == lua ]]; then
+    if [[ "$(value_of provider "$status")" =~ ^(lua|silent)$ ]]; then
         if message="$(sh "$script" request 2>&1)"; then
             CONFIG_TAKEN=later
             ok "DynoShell does it when it starts, and then asks whether to keep it."
@@ -555,7 +555,11 @@ summary() {
         return
     fi
     local lines=("DynoShell $VERSION is installed." "")
-    lines+=("Start now:     qs -c dynoshell --no-duplicate")
+    if [[ "$CONFIG_TAKEN" == later ]]; then
+        lines+=("Start:         DynoShell starts now")
+    else
+        lines+=("Start now:     qs -c dynoshell --no-duplicate")
+    fi
     if [[ "$CONFIG_TAKEN" == later ]]; then
         lines+=("Hyprland:      answer \"Keep this?\" on your screen within 20 seconds")
         lines+=("Go back:       Settings > Hyprland")

@@ -40,6 +40,7 @@ def check(label: str, ok: bool, detail: object = "") -> None:
 HYPRCTL = """#!/bin/sh
 echo "$*" >> "$FAKE/calls"
 [ -f "$FAKE/provider" ] || exit 1
+[ "$(cat "$FAKE/provider")" != silent ] || { echo "Couldn't read (6)"; exit 1; }
 case "$1" in
     eval)
         [ "$(cat "$FAKE/provider")" = conf ] && { echo "eval is only supported with the lua config manager"; exit 0; }
@@ -85,7 +86,9 @@ class Home:
         if name:
             (self.fake / "provider").write_text(name)
         else:
+            # No Hyprland runs, though the variable of the last session may still be there.
             (self.fake / "provider").unlink(missing_ok=True)
+            shutil.rmtree(self.proc / "77", ignore_errors=True)
 
     def started(self, arguments: list[str], environ: str = "A=1") -> None:
         (self.proc / "77/cmdline").write_bytes(b"\0".join(a.encode() for a in ["Hyprland", *arguments]) + b"\0")
@@ -305,6 +308,18 @@ def own_file(new: "callable") -> None:
         check(f"taken with {text!r}", h.call("take").stdout.startswith("taken") and h.call("back").stdout.startswith("back"))
 
 
+def silent(new: "callable") -> None:
+    """A Hyprland that is too busy to answer: nobody could be asked "Keep this?"."""
+    h = new()
+    h.write("hypr/hyprland.lua", "-- mine\n")
+    h.provider("silent")
+    check("no answer: said so", h.status()["provider"] == "silent", h.status())
+    done = h.call("take", "25")
+    check("no answer: not taken, and said why", done.returncode != 0 and "does not answer" in done.stderr and h.main.read_text() == "-- mine\n", done)
+    check("no answer: what is read has no end", "@@dynoshell end" not in h.call("read").stdout)
+    check("no answer: the installer may still ask DynoShell for it", h.call("request").returncode == 0 and h.status()["request"] == "yes")
+
+
 def reading(new: "callable") -> None:
     h = new()
     h.write("hypr/hyprland.lua", """require("parts.binds")
@@ -410,7 +425,7 @@ def main() -> int:
 
         with ThreadPoolExecutor(4) as pool:
             for shell in ("sh", "bash"):
-                for part in (question, take_and_back, kinds, others, own_file, reading):
+                for part in (question, take_and_back, kinds, others, own_file, silent, reading):
                     pool.submit(run, part, shell)
             pool.submit(base, Path(folder))
 

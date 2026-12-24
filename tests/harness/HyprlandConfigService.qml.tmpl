@@ -81,6 +81,7 @@ Item {
             if (stage.takeFails !== "")
                 return { code: 1, err: stage.takeFails + "\n" }
             stage.model = Object.assign({}, m, { own: true, wanted: true, loaded: m.provider === "lua" && !m.deaf, waiting: cmd.length > 5, backup: "/b/1", request: false })
+            if (m.silentThen) { stage.model.provider = "silent"; stage.model.loaded = false }
             Hyprland.rawEvent({ name: "configreloaded" })
             return { code: 0, out: "taken\n" }
         }
@@ -151,9 +152,17 @@ Item {
             again.ready = true } },
         { name: "and-no-answer", manager: again, run: () => { again.goBack("") } },
 
+        // Hyprland is too busy to answer.
+        { name: "silent-is-not-taken", run: () => {
+            again.ready = false; stage.reset({ provider: "silent" }); prefs.keybindingsJson = '{"dnd":"SUPER+N"}'; prefs.hyprlandConfigJson = "{}"
+            mgr.ready = true; mgr.takeOver() } },
+        { name: "silent-installer-waits", run: () => { stage.reset({ provider: "silent", request: true }); Hyprland.rawEvent({ name: "configreloaded" }) } },
+        { name: "silent-installer-goes-on", wait: 700, run: () => { stage.model = Object.assign({}, stage.model, { provider: "lua" }) } },
+        { name: "silent-after-the-change-still-asks", wait: 700, run: () => { mgr.goBack(""); silentLater.restart() } },
+
         // The two lists.
         { name: "variables", run: () => {
-            again.ready = false; stage.reset(); prefs.environmentJson = "[]"; mgr.ready = true
+            stage.reset(); mgr.keep(); prefs.environmentJson = "[]"
             stage.note = [mgr.setVariable("A", "1", ""), mgr.setVariable("B", "$HOME/x", ""), mgr.setVariable("A", "2", ""), mgr.setVariable("C", "3", "A"), mgr.setVariable("1", "", "")]
             mgr.switchVariable("B", false) } },
         { name: "variables-removed", run: () => { mgr.switchVariable("B", true); mgr.removeVariable("C"); mgr.addNvidia() } },
@@ -163,6 +172,12 @@ Item {
         { name: "startup-apps-switched", run: () => { mgr.switchApp("waybar", true); mgr.removeApp("htop"); prefs.adminWindowEnabled = true } },
         { name: "own-lines-are-opened", run: () => { FakeSystem.log = []; mgr.openCustom() } }
     ]
+
+    Timer {
+        id: silentLater
+        interval: 250
+        onTriggered: { stage.reset({ silentThen: true }); mgr.takeOver() }
+    }
 
     function keepOnce() {
         if (!mgr.asking)

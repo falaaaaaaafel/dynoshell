@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 24
+STEPS = 28
 
 
 def main() -> int:
@@ -156,6 +156,20 @@ def main() -> int:
 
     expect("start-in-the-middle-of-the-question", asking=True, situation="own")
     expect("and-no-answer", asking=False, situation="other", bindings={"dnd": "SUPER+N"})
+
+    r = expect("silent-is-not-taken", asking=False, busy=False, isError=True, bindings={"dnd": "SUPER+N"},
+               message="Hyprland does not answer right now. Try it again in a moment.")
+    if r:
+        true("silent", "take" not in " ".join(r["asked"]) and "read" not in r["asked"], r["asked"])
+    r = expect("silent-installer-waits", asking=False, busy=False)
+    if r:
+        true("silent-installer", "unrequest" not in r["asked"], r["asked"])
+    r = expect("silent-installer-goes-on", asking=True, situation="own")
+    if r:
+        true("silent-installer", r["asked"].count("take 25") == 1, r["asked"])
+    r = expect("silent-after-the-change-still-asks", asking=True)
+    if r:
+        true("silent-after", "back" not in r["asked"], r["asked"])
 
     r = expect("variables", environment=[{"name": "C", "value": "3"}, {"name": "B", "value": "$HOME/x", "off": True}])
     if r:
