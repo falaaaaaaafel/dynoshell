@@ -103,7 +103,7 @@ Item {
     Timer {
         id: fallback
 
-        interval: 700
+        interval: 2500
         onTriggered: root.shown = root.open
     }
 

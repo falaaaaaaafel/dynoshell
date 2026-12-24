@@ -99,6 +99,8 @@ QtObject {
     property var hyprDescribedAfterReload: null
     // What is open (Settings > Windows): `hyprctl -j clients | layers | animations | workspaces | monitors`.
     property var hyprClients: []
+    // This many times that question gets no answer.
+    property int hyprBusy: 0
     property var hyprLayers: ({})
     property var hyprAnimations: [[], []]
     property var hyprOpenWorkspaces: []
@@ -644,6 +646,9 @@ QtObject {
             if (layoutExit === 0)
                 files[String(cmd[4]) + "/input.lua"] = String(cmd[6])
             finish(proc, layoutExit, "")
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0 && hyprBusy > 0) {
+            hyprBusy--
+            finish(proc, 6, "Hyprland IPC didn't respond in time\n" + cmd[4] + "\n", "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0) {
             finish(proc, 0, (cmd[3] === "dynoshell-modes" ? [hyprClients, hyprScreens] : cmd[3] === "dynoshell-windows" ? [hyprClients, hyprOpenWorkspaces] : [hyprClients, hyprLayers, hyprAnimations, hyprOpenWorkspaces, hyprScreens]).map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {

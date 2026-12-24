@@ -37,6 +37,18 @@ def check(label: str, ok: bool, detail: object = "") -> None:
 
 HYPRCTL = """#!/bin/sh
 echo "$*" >> "$FAKE/calls"
+# Too busy to answer the next question; the plugin is loaded all the same.
+if [ -f "$FAKE/busy" ]; then
+    rm -f "$FAKE/busy"
+    echo "Hyprland IPC didn't respond in time"
+    exit 6
+fi
+if [ "$1 $2" = "plugin load" ] && [ -f "$FAKE/busy-load" ]; then
+    mv "$FAKE/busy-load" "$FAKE/busy"
+    printf '%s' "$3" > "$FAKE/plugin"
+    echo "Hyprland IPC didn't respond in time"
+    exit 6
+fi
 case "$1" in
     version) cat "$FAKE/version.json" ;;
     plugin)
@@ -156,6 +168,12 @@ def titlebars(h: Home) -> None:
     check("refused again: Hyprland's words", said == ["loading", "building", "loading", "problem load no thank you"], said)
     check("that is no crash", not (h.state / "trying").exists())
     h.drop("refuse")
+
+    # Hyprland draws everything again after a plugin and answers late.
+    h.login("busy")
+    h.set("busy-load", "")
+    said = h.run("titlebars.sh", "up")
+    check("a late answer is waited for, not taken for a refusal", said == ["loading", "ready"], said)
 
     # Another version of the plugin while the old one is loaded.
     h.run("titlebars.sh", "up")
