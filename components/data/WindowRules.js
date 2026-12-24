@@ -309,6 +309,58 @@ function withPart(kind, rule, part, key, value) {
     return cleanRule(kind, next)
 }
 
+// The rule that is about this app and nothing else, or -1. The last one counts.
+function appRule(rules, app) {
+    var names = namesOf(app)
+
+    for (var i = rules.length - 1; i >= 0; --i) {
+        var m = rules[i].match
+
+        if (!rules[i].off && Object.keys(m).length === 1 && has(m, "app") && namesOf(m.app).some(function (n) { return names.indexOf(n) >= 0 }))
+            return i
+    }
+
+    return -1
+}
+
+// How this app's windows open: "" (as usual), "float", "tile", "maximize" or "fullscreen".
+function modeOf(rules, app) {
+    var at = appRule(rules, app)
+
+    return at < 0 ? "" : rules[at].set.mode || ""
+}
+
+// The rules with this app opening in another mode, beside what its rule says
+// already. Floating windows come up next to the mouse. A rule with nothing
+// left in it goes.
+function withMode(rules, app, mode) {
+    var next = JSON.parse(JSON.stringify(rules))
+    var at = appRule(next, app)
+
+    if (at < 0) {
+        if (mode === "")
+            return next
+        next.push({ match: { app: namesOf(app).join("|") }, set: {} })
+        at = next.length - 1
+    }
+
+    if (mode === "") {
+        delete next[at].set.mode
+        if (next[at].set.place === "mouse")
+            delete next[at].set.place
+    } else {
+        next[at].set.mode = mode
+        if (mode === "float" && next[at].set.place === undefined && next[at].set.exactPlace === undefined)
+            next[at].set.place = "mouse"
+    }
+
+    next[at] = cleanRule("window", next[at])
+    if (Object.keys(next[at].set).length === 0)
+        next.splice(at, 1)
+
+    return next
+}
+
 // What a row shows: the chosen value, else what it follows, else the default.
 function shownPart(table, part) {
     var out = {}
@@ -449,8 +501,13 @@ function escaped(text) {
     return String(text).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")
 }
 
+// One of these texts ("Code|code": an app goes by more than one name).
 function exactly(text) {
-    return "^(" + escaped(text) + ")$"
+    return "^(" + namesOf(text).map(escaped).join("|") + ")$"
+}
+
+function namesOf(text) {
+    return String(text).split("|").map(function (part) { return part.trim() }).filter(function (part) { return part !== "" })
 }
 
 function containing(text) {
@@ -482,6 +539,10 @@ function sizeParts(set) {
     return null
 }
 
+// Next to the mouse: how far a window stays from the edges, and from the top.
+var EDGE = 8
+var BAR_ROOM = 56
+
 // Where a floating window goes. The names are Hyprland's own (WindowTarget.cpp).
 // `size` is what the rule itself makes of it: until 0.56 `window_w` still is the
 // size from before the rule.
@@ -491,8 +552,10 @@ function placeLua(place, margin, size) {
     var across = { left: String(margin), right: "monitor_w-" + w + "-" + margin, middle: "(monitor_w-" + w + ")/2" }
     var down = { top: String(margin), bottom: "monitor_h-" + h + "-" + margin, middle: "(monitor_h-" + h + ")/2" }
 
+    // All of it on the screen, with room for a title bar above it.
     if (place === "mouse")
-        return pair("max(0,min(cursor_x-" + w + "/2,monitor_w-" + w + "))", "max(0,min(cursor_y-" + h + "/2,monitor_h-" + h + "))")
+        return pair("max(" + EDGE + ",min(cursor_x-" + w + "/2,monitor_w-" + w + "-" + EDGE + "))",
+            "max(" + BAR_ROOM + ",min(cursor_y-" + h + "/2,monitor_h-" + h + "-" + EDGE + "))")
 
     return pair(across[/left/.test(place) ? "left" : /right/.test(place) ? "right" : "middle"],
         down[/top/.test(place) ? "top" : /bottom/.test(place) ? "bottom" : "middle"])
@@ -554,7 +617,7 @@ function matchLua(kind, match) {
 
 // The effects of one rule as Lua table fields. What the running Hyprland does
 // not know is left out: one unknown field is an error message on every start.
-function effectsLua(kind, set, info, context) {
+function effectsLua(kind, set, info, context, everyOne) {
     var out = []
     var text = WindowOptions.luaString
     var table = tables(kind).effects
@@ -566,7 +629,13 @@ function effectsLua(kind, set, info, context) {
     }
 
     if (kind === "window") {
-        if (can("mode")) out.push(set.mode + " = true")
+        if (can("mode")) {
+            out.push(set.mode + " = true")
+
+            // All new windows have a mode (NewWindows.js): not that one here.
+            if (everyOne)
+                ["maximize", "fullscreen"].filter(function (m) { return m !== set.mode }).forEach(function (m) { out.push(m + " = false") })
+        }
 
         if (floats) {
             var size = sizeParts(set)
@@ -631,7 +700,8 @@ function effectsLua(kind, set, info, context) {
 }
 
 // One line per rule that is on, finds something and does something.
-function rulesLua(kind, rules, info, context) {
+// `everyOne`: all new windows open in some mode, so a rule for one says which not.
+function rulesLua(kind, rules, info, context, everyOne) {
     var lines = []
 
     cleanRules(kind, rules).forEach(function (rule, i) {
@@ -639,7 +709,7 @@ function rulesLua(kind, rules, info, context) {
             return
 
         var match = matchLua(kind, rule.match)
-        var effects = effectsLua(kind, rule.set, info, context)
+        var effects = effectsLua(kind, rule.set, info, context, everyOne === true)
 
         if (match.length > 0 && effects.length > 0)
             lines.push("hl." + (kind === "layer" ? "layer" : "window") + "_rule({ name = " + WindowOptions.luaString("dynoshell-" + (kind === "layer" ? "panel" : "rule") + "-" + (i + 1))

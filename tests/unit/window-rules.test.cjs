@@ -121,7 +121,7 @@ check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'top' }), /mo
 // With a size of its own the place is worked out from that: until 0.56 window_w is the size from before the rule.
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'bottom-right', width: 40, height: 30, margin: 30 }), /size = \{ "monitor_w\*0\.4", "monitor_h\*0\.3" \}, move = \{ "monitor_w-\(monitor_w\*0\.4\)-30", "monitor_h-\(monitor_h\*0\.3\)-30" \}/));
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'right', exactSize: '300 x 200' }), /size = \{ "300", "200" \}, move = \{ "monitor_w-\(300\)-20", "\(monitor_h-\(200\)\)\/2" \}/));
-check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'mouse', width: 50 }), /move = \{ "max\(0,min\(cursor_x-\(monitor_w\*0\.5\)\/2,monitor_w-\(monitor_w\*0\.5\)\)\)", "max\(0,min\(cursor_y-\(window_h\)\/2/));
+check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'mouse', width: 50 }), /move = \{ "max\(8,min\(cursor_x-\(monitor_w\*0\.5\)\/2,monitor_w-\(monitor_w\*0\.5\)-8\)\)", "max\(56,min\(cursor_y-\(window_h\)\/2/));
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', exactPlace: '100, -60' }), /move = \{ "100", "-60" \}/));
 check(() => assert.match(one({ app: 'a' }, { workspace: '4', quietly: true }), /workspace = "4 silent"/));
 check(() => assert.match(one({ app: 'a' }, { workspace: 'special:music' }), /workspace = "special:music"/));
@@ -194,5 +194,34 @@ check(() => assert.equal(m.usable('layer', { match: {}, set: {} }, row('ignoreAl
 check(() => assert.equal(m.usable('layer', { match: {}, set: { blur: true } }, row('ignoreAlpha', 'layer')), true));
 for (const kind of ['window', 'layer'])
     check(() => assert.equal(m.tables(kind).groups.flatMap((g) => [...m.effectsOf(kind, g.id, false), ...m.effectsOf(kind, g.id, true)]).length, m.tables(kind).effects.length));
+
+// Apps with more than one name, and how one app opens (R71) ------------------
+check(() => assert.equal(m.exactly('Code|code'), '^(Code|code)$'));
+check(() => assert.equal(m.exactly(' a.b | c* '), '^(a\\.b|c.*)$'));
+{
+    const rules = plain(m.cleanRules('window', [
+        { match: { app: 'foot' }, set: { opacity: 90 } }, { match: { app: 'foot', title: 'x' }, set: { mode: 'tile' } }, { match: { app: 'mpv' }, set: { mode: 'float' }, off: true }
+    ]));
+    const mode = (list, app) => m.modeOf(list, app);
+
+    check(() => assert.equal(mode(rules, 'foot'), '', 'the rule with a title is about something else'));
+    check(() => assert.equal(mode(rules, 'mpv'), '', 'turned off'));
+
+    const floats = plain(m.withMode(rules, 'foot', 'float'));
+    check(() => assert.deepEqual(floats[0], { match: { app: 'foot' }, set: { mode: 'float', place: 'mouse', opacity: 90 } }));
+    check(() => assert.equal(floats.length, 3));
+    check(() => assert.deepEqual(plain(m.withMode(floats, 'foot', '')), rules, 'and back'));
+
+    const code = plain(m.withMode(rules, 'Code|code', 'maximize'));
+    check(() => assert.deepEqual(code[3], { match: { app: 'Code|code' }, set: { mode: 'maximize' } }));
+    check(() => assert.equal(mode(code, 'code'), 'maximize'));
+    check(() => assert.equal(mode(code, 'cod'), ''));
+    check(() => assert.deepEqual(plain(m.withMode(code, 'code', '')), rules, 'an empty rule goes'));
+    check(() => assert.deepEqual(plain(m.withMode(rules, 'new', '')), rules));
+
+    const line = m.rulesLua('window', code, null, {}, true)[2];
+    check(() => assert.match(line, /class = "\^\(Code\|code\)\$" \}, maximize = true, fullscreen = false \}\)$/));
+    check(() => assert.match(m.rulesLua('window', code, null, {})[2], /maximize = true \}\)$/));
+}
 
 console.log(`ok   window-rules: ${cases} cases`);

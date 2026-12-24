@@ -1,6 +1,7 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
 .import "WindowRules.js" as WindowRules
+.import "NewWindows.js" as NewWindows
 .import "WindowAnimations.js" as WindowAnimations
 .import "WindowModes.js" as WindowModes
 .import "WindowPlaces.js" as WindowPlaces
@@ -117,6 +118,8 @@ var BLOCKS = [
     { key: "places", clean: function (raw) { return WindowPlaces.cleanPlaces(raw) } },
     { key: "layerRules", clean: function (raw) { return WindowRules.cleanRules("layer", raw) } },
     { key: "windowRules", clean: function (raw) { return WindowRules.cleanRules("window", raw) } },
+    // How new windows open (NewWindows.js).
+    { key: "opening", clean: function (raw) { return NewWindows.clean(raw) } },
     // When effects are turned off for a while (WindowModes.js): never part of the Lua file.
     { key: "modes", clean: function (raw) { return WindowModes.cleanModes(raw) } },
     // Looks (WindowStyles.js): the person's own, the one before the last change
@@ -352,7 +355,8 @@ function windowLua(values, info, context) {
     return WindowAnimations.lua(v, info)
         .concat(WindowRules.rulesLua("layer", v.layerRules, info, context))
         .concat(WindowPlaces.lua(v.places, info, context))
-        .concat(WindowRules.rulesLua("window", v.windowRules, info, context))
+        .concat(NewWindows.lua(v.opening))
+        .concat(WindowRules.rulesLua("window", v.windowRules, info, context, NewWindows.modeOf(v.opening) !== ""))
 }
 
 // What animations and rules leave in the running Hyprland (see needsReload).
@@ -362,8 +366,9 @@ function traces(values) {
     return WindowAnimations.traces(values)
         .concat(WindowRules.traces("layer", values.layerRules))
         .concat(WindowPlaces.traces(values.places))
+        .concat(NewWindows.traces(values.opening))
         .concat(windows)
-        .concat(windows.length > 0 ? ["window rules after " + WindowPlaces.lastLook(values.places)] : [])
+        .concat(windows.length > 0 ? ["window rules after " + (NewWindows.modeOf(values.opening) !== "" ? "new windows and " : "") + WindowPlaces.lastLook(values.places)] : [])
 }
 
 // True when a colour in the values changes with the theme.
