@@ -293,7 +293,8 @@ Inside Settings:
 - **Ctrl+F** searches all settings.
 - **Ctrl+Page Down** or **Ctrl+Tab** goes to the next page; **Ctrl+Page Up** or **Ctrl+Shift+Tab** goes to the
   previous page.
-- **Ctrl+1** to **Ctrl+9** open the first to ninth tab of a page that has tabs.
+- **Ctrl+1** to **Ctrl+9** open the first to ninth tab of a page that has tabs. **Ctrl+Shift+Page Down** and
+  **Ctrl+Shift+Page Up** go to the next and the previous tab.
 
 ![The Settings window on the Appearance page](images/settings-dark.png)
 
@@ -1508,6 +1509,7 @@ If nothing matches, the list says `No settings match "…".` Press **Escape** on
 | Ctrl+Page Down or Ctrl+Tab | Next page in the sidebar |
 | Ctrl+Page Up or Ctrl+Shift+Tab | Previous page in the sidebar |
 | Ctrl+1 … Ctrl+9 | Open the first … ninth tab of the page |
+| Ctrl+Shift+Page Down, Ctrl+Shift+Page Up | Next, previous tab of the page |
 | Tab | Move to the next control |
 | Space or Enter | Open a dropdown list |
 | Up, Down, Page Up, Page Down, Home, End | Move in an open dropdown list |
@@ -1559,6 +1561,7 @@ A few keys work everywhere in the Settings window:
 | Ctrl+Page Down or Ctrl+Tab | Go to the next page in the sidebar. |
 | Ctrl+Page Up or Ctrl+Shift+Tab | Go to the previous page in the sidebar. |
 | Ctrl+1 to Ctrl+9 | Open the first to ninth tab of the page. |
+| Ctrl+Shift+Page Down, Ctrl+Shift+Page Up | Go to the next, the previous tab of the page. |
 | Escape | Close the Settings window. |
 
 Every change is saved by itself. There is no "Save" or "Apply" button, except where this chapter says so.
@@ -1632,6 +1635,8 @@ The tab starts with a preview that plays the current motion settings.
 #### Shadows tab
 
 The tab starts with a preview that shows the shadow.
+
+![The Shadows tab in dark mode](images/settings-shadows-dark.png)
 
 | Option | What it does | Default |
 |---|---|---|
@@ -1874,6 +1879,8 @@ Each control shows the value Hyprland uses now. Only what you change here is kep
 
 #### Styles tab
 
+![The Styles tab in dark mode](images/settings-windows-styles-dark.png)
+
 One click sets gaps, borders, corners, shadow, glow, blur and animations together. The layout, workspaces, rules and how windows behave stay as they are. Rest the pointer on a style to see it in the picture at the top; two arrows beside its name mean that its border colours run around the window.
 
 | Style | What it looks like |
@@ -1902,6 +1909,7 @@ One click sets gaps, borders, corners, shadow, glow, blur and animations togethe
 |---|---|
 | Mix a new style | Puts parts of several styles together at random. |
 | Back to the look before | Puts on what was there before the last style, changes of your own included. Click again for the style. |
+| What you had set yourself | The looks you made by hand before you picked a style, the newest first (**Own look 2** is newer than **Own look 1**). The last five are kept by themselves, however many styles you try. Click one to put it on; the bin removes it. |
 | Keep this look | Saves the look you have now under a name, up to 12 of them. They stand as pictures under **Your styles**. |
 | Use my config for the whole look | Takes the whole look away again, so your `hyprland.lua` decides. |
 
@@ -2315,7 +2323,7 @@ Settings of their own for one workspace, one screen, the scratchpad, or a window
 | Edge to edge when alone | No gaps, border, round corners or shadow while only one window is on the workspace, or while one is maximised ("smart gaps"). |
 | A window on its own, A maximised window | The same in detail: the gap of each edge and how the window looks. |
 | Each workspace | One row per workspace that is open or has settings, with the windows on it. **Another workspace** takes the number or name of one that is not open. |
-| Each screen | One row per connected screen, for every workspace on it. |
+| Each screen | One row per connected screen, for every workspace on it. When a whole workspace goes to another screen, its gaps change at once; corners, border and opacity of windows that are already open change when Hyprland looks at them again (move them, or open them anew). |
 | Scratchpads | **Every scratchpad**, and one row for each open one. Bigger gaps at the screen edge make a scratchpad smaller. |
 
 An opened row has these groups:
@@ -2573,12 +2581,14 @@ Bars, launchers, notifications and menus are not windows but "layers", with rule
 
 Keys, mouse buttons and the wheel for 130 things windows can do, in 12 groups that fold out. **Nothing is set at first**, and the shortcuts in your `hyprland.lua` keep working. For DynoShell's own shortcuts see [Settings > Keyboard](#settings--keyboard), **Shortcuts** tab.
 
+![The Shortcuts tab in dark mode](images/settings-windows-shortcuts-dark.png)
+
 - **Use suggested shortcuts** fills in the 58 suggestions below. Yours stay as they are, and a suggestion whose keys are in use, by DynoShell or by your `hyprland.lua`, is left out. Its row then says what uses the keys.
 - **Remove all** takes every shortcut of this tab away, and none of DynoShell's own. **Try again** appears when Hyprland could not be reached.
 - **A field**: click it and press the keys, or type them, for example `SUPER+SHIFT+left`, and press Enter. Super, Ctrl or Alt must be among them. Escape cancels. While a field listens, Hyprland's own shortcuts wait.
 - **Mouse**: click the field, hold Super, Ctrl or Alt, and press a mouse button or turn the wheel. Typed they are `mouse-left`, `mouse-right`, `mouse-middle`, `mouse-back`, `mouse-forward`, `wheel-up` and `wheel-down`.
-- **1 to 10**: one shortcut for all ten. Press it with any number; the 0 is the tenth. Typed it is `SUPER+number`.
-- When keys are in use, the row asks before it takes them. **Use it anyway** takes them from the other shortcut; one in your `hyprland.lua` works again when you remove yours.
+- **1 to 10**: one shortcut for all ten. Press it with any number; the 0 is the tenth. Typed it is `SUPER+number`. The number keys count by their place on the keyboard, so this also works where numbers need Shift (AZERTY).
+- When keys are in use, the row asks before it takes them. **Use it anyway** takes them from the other shortcut, in every submap too. One in your `hyprland.lua` comes back after you remove yours and Hyprland reads its config again (log in again, or run `hyprctl reload`).
 - **The bin** beside a field removes that shortcut.
 
 **Go to a window.** Moves the keyboard to another window.
@@ -2591,7 +2601,7 @@ Keys, mouse buttons and the wheel for 130 things windows can do, in 12 groups th
 | Window below |  | Super + Down |
 | Next window |  | Alt + Tab |
 | Previous window |  | Shift + Alt + Tab |
-| Window used before this one |  | Super + the key above Tab |
+| Window used before this one |  | Super + Shift + Backspace |
 | Window that wants attention | The window used before this one when none does. | Super + U |
 | Next floating window |  |  |
 | Next tiled window |  |  |
@@ -2625,8 +2635,8 @@ Keys, mouse buttons and the wheel for 130 things windows can do, in 12 groups th
 | Narrower |  | Super + Ctrl + Left |
 | Taller |  | Super + Ctrl + Down |
 | Shorter |  | Super + Ctrl + Up |
-| Bigger on all sides | Floating windows keep their middle. | Super + = |
-| Smaller on all sides |  | Super + - |
+| Bigger on all sides | Floating windows keep their middle. | Super + Ctrl + Page Up |
+| Smaller on all sides |  | Super + Ctrl + Page Down |
 
 **Windows with the mouse.** Click a field, hold Super, Ctrl or Alt, and press a mouse button or turn the wheel.
 
@@ -2650,7 +2660,7 @@ Keys, mouse buttons and the wheel for 130 things windows can do, in 12 groups th
 | Maximise | Fills the screen, and panels and gaps stay. | Super + Shift + F |
 | Fullscreen inside its window | The app shows its fullscreen view, and the window keeps its size. |  |
 | Keep on every workspace | For floating windows. | Super + P |
-| Small and always on top | In the bottom right corner on every workspace. Again puts it back. | Super + Shift + P |
+| Small and always on top | In the bottom right corner on every workspace. Again puts it back where it was, in its old size. | Super + Shift + P |
 | Keep its own size in the tile |  |  |
 | Bring to the front |  |  |
 | Send to the back |  |  |
@@ -2722,7 +2732,7 @@ Keys, mouse buttons and the wheel for 130 things windows can do, in 12 groups th
 | Move it one tab on |  |  |
 | Move it one tab back |  |  |
 | Lock the group | No window joins it by itself. |  |
-| Never join a group |  |  |
+| Let no window into the group | Also not when you move one there. On and off. |  |
 
 **Go to a workspace.** On your own, or together with the window.
 
@@ -4926,6 +4936,7 @@ These always work and cannot be changed:
 | Settings | **Ctrl+Page Down**, **Ctrl+Tab** | Next page. |
 | Settings | **Ctrl+Page Up**, **Ctrl+Shift+Tab** | Previous page. |
 | Settings | **Ctrl+1** … **Ctrl+9** | Opens the first … ninth tab of the page. |
+| Settings | **Ctrl+Shift+Page Down**, **Ctrl+Shift+Page Up** | Next, previous tab of the page. |
 | Lock screen | **Enter** | Checks the password. |
 | Lock screen | **Escape** | Clears the password field, or closes a Sleep / Restart / Shut Down question. |
 
