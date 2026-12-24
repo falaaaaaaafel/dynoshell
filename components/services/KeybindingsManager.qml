@@ -345,12 +345,19 @@ QtObject {
         if (!Keybindings.evalSucceeded(exitCode, output)) {
             const detail = String(output || errorText || "").trim()
 
-            root.fail(
-                "Hyprland did not accept the shortcut"
-                + (detail ? " (" + detail + ")" : "")
-                + ". It needs Hyprland 0.55+ with a Lua config. The shortcut is saved; fix the problem and press Try again."
-            )
+            // The other shortcuts are still made; the reason is said at the end.
+            if (Keybindings.onlyThisRefused(call.command, exitCode, output) && root.queue.length > 0) {
+                root.refused = root.refused || detail
+                root.next()
+                return
+            }
 
+            root.failFor(root.refused || detail)
+            return
+        }
+
+        if (root.queue.length === 0 && root.refused !== "") {
+            root.failFor(root.refused)
             return
         }
 
@@ -363,6 +370,17 @@ QtObject {
         }
 
         root.next()
+    }
+
+    // What Hyprland said about the first shortcut it refused in this queue.
+    property string refused: ""
+
+    function failFor(detail) {
+        root.fail(
+            "Hyprland did not accept the shortcut"
+            + (detail ? " (" + detail + ")" : "")
+            + ". It needs Hyprland 0.55+ with a Lua config. The shortcut is saved; fix the problem and press Try again."
+        )
     }
 
     function sync() {
@@ -400,6 +418,7 @@ QtObject {
     // repeat) and remember that Hyprland's binds are unknown.
     function fail(message) {
         root.queue = []
+        root.refused = ""
         root.needsResync = true
         root.pending = null     // the error takes the place of a question that waits
         root.report(message, true)

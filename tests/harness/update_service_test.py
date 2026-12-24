@@ -22,7 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 14
+EXPECTED_CHECKS = 17
 # Warnings the failure steps cause on purpose; each must appear exactly once.
 EXPECTED_WARNINGS = ()
 

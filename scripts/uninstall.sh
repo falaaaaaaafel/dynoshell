@@ -58,6 +58,12 @@ if [[ -f "$TARGET/scripts/hyprland-config.sh" ]]; then
     esac
 fi
 
+# The updater's command would point at nothing.
+UPDATER_LINK="$HOME/.local/bin/dynoshell-update"
+if [[ -L "$UPDATER_LINK" && "$(readlink -- "$UPDATER_LINK")" == "$TARGET/scripts/dynoshell-update" ]]; then
+    rm -f -- "$UPDATER_LINK"
+fi
+
 mkdir -p "$BACKUP_ROOT"
 mv -- "$TARGET" "$BACKUP"
 

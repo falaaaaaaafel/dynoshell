@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/ClipboardRecording.js" as ClipboardRecording
 import "../data/Keybindings.js" as Keybindings
+import "../data/HyprEval.js" as HyprEval
 import "../data/InputSettings.js" as InputSettings
 import "../data/XkbRegistry.js" as XkbRegistry
 import "../data/LayoutMemory.js" as LayoutMemory
@@ -249,8 +250,31 @@ Item {
             keyboardLayoutCode = codeForKeymap(keyboardLayoutName)
 
         } catch (error) {
-            console.warn("[Input] Keyboard detection failed:", error)
+            root.readLater("Keyboard detection failed", error)
         }
+    }
+
+    // Hyprland says nothing while it is very busy (at a login): asked again, a
+    // few times. Until it has answered no layout is changed.
+    property int readTries: 0
+
+    function readLater(what, error) {
+        if (root.readTries >= 5) {
+            console.warn("[Input] " + what + ":", error)
+            return
+        }
+
+        if (!readAgain.running) {
+            root.readTries++
+            readAgain.restart()
+        }
+    }
+
+    Timer {
+        id: readAgain
+
+        interval: 400 * root.readTries
+        onTriggered: root.readState()
     }
 
     // kb_layout's answer; kb_variant is read next, then both become specs.
@@ -265,7 +289,7 @@ Item {
                 keyboardVariantsQuery.running = true
 
         } catch (error) {
-            console.warn("[Input] Layout configuration failed:", error)
+            root.readLater("Layout configuration failed", error)
         }
     }
 
@@ -275,13 +299,24 @@ Item {
         try {
             variants = String(JSON.parse(output).str || "")
         } catch (error) {
-            // An older Hyprland or no variant option: the layouts stand alone.
+            root.readLater("Layout variants not read", error)
+            return
         }
 
-        configuredLayouts = XkbRegistry.specsFromOptions(root.pendingLayoutOption, variants)
+        const next = XkbRegistry.specsFromOptions(root.pendingLayoutOption, variants)
+
+        root.readTries = 0
+        // The same list again is no change: the layouts of the windows stay.
+        if (JSON.stringify(next) !== JSON.stringify(root.configuredLayouts))
+            root.configuredLayouts = next
     }
 
     function refreshKeyboardState() {
+        root.readTries = 0
+        root.readState()
+    }
+
+    function readState() {
         if (!keyboardDevicesQuery.running)
             keyboardDevicesQuery.running = true
 
@@ -289,19 +324,13 @@ Item {
             keyboardLayoutsQuery.running = true
     }
 
-    // Select a specific configured layout.
+    // Select a specific configured layout: the choice of a person.
     function switchToLayout(index) {
-        if (
-            index < 0
-            || index >= configuredLayouts.length
-            || keyboardLayoutSwitch.running
-        ) {
+        if (!root.sendLayout(index))
             return false
-        }
 
-        keyboardLayoutSwitch.command = ["hyprctl", "switchxkblayout", "all", String(index)]
-
-        keyboardLayoutSwitch.running = true
+        if (root.layoutPerWindow)
+            root.layoutMemory = LayoutMemory.layoutChanged(root.layoutMemory, index)
 
         return true
     }
@@ -310,7 +339,40 @@ Item {
         if (configuredLayouts.length < 2)
             return false
 
-        return switchToLayout((activeLayoutIndex + 1) % configuredLayouts.length)
+        return switchToLayout((root.comingLayoutIndex + 1) % configuredLayouts.length)
+    }
+
+    // The last layout asked for, and the one that waits for that call (-1:
+    // none). Quick changes of window must not leave the layout of the one before.
+    property int sentLayout: -1
+    property int nextLayout: -1
+
+    // The layout there is once everything asked for is done.
+    readonly property int comingLayoutIndex: root.nextLayout >= 0 ? root.nextLayout
+        : keyboardLayoutSwitch.running || layoutEcho.running ? root.sentLayout : root.activeLayoutIndex
+
+    function sendLayout(index) {
+        if (index < 0 || index >= configuredLayouts.length)
+            return false
+
+        if (keyboardLayoutSwitch.running) {
+            root.nextLayout = index
+            return true
+        }
+
+        root.nextLayout = -1
+        root.sentLayout = index
+        keyboardLayoutSwitch.command = ["hyprctl", "switchxkblayout", "all", String(index)]
+        keyboardLayoutSwitch.running = true
+
+        return true
+    }
+
+    // Hyprland's word about a switch made here can come after the call ended.
+    Timer {
+        id: layoutEcho
+
+        interval: 250
     }
 
     // =================================
@@ -324,6 +386,13 @@ Item {
 
         if (!supported || layoutConfigBusy)
             return false
+
+        // A list made from nothing would throw away the layouts there are.
+        if (configuredLayouts.length === 0) {
+            layoutUpdateMessage = "Hyprland did not say which layouts it uses. Try it again in a moment."
+            refreshKeyboardState()
+            return false
+        }
 
         if (configuredLayouts.includes(code)) {
             layoutUpdateMessage = "Layout already added"
@@ -412,6 +481,7 @@ Item {
     function applyLayouts(nextLayouts, busyMessage, doneMessage) {
         const options = XkbRegistry.optionsFromSpecs(nextLayouts)
         pendingLayoutDone = doneMessage
+        root.pendingLayoutLua = Keybindings.layoutLua(options.layout, options.variant)
 
         layoutUpdateMessage = busyMessage
         layoutConfigBusy = true
@@ -432,6 +502,27 @@ Item {
         layoutAddProcess.running = true
 
         return true
+    }
+
+    // The layouts set in this session. A reload of Hyprland forgets them, unless
+    // DynoShell is its config, which loads input.lua.
+    property string pendingLayoutLua: ""
+    property string layoutsLua: ""
+
+    function configReloaded() {
+        if (root.layoutsLua === "" || root.settings.hyprlandOurs) {
+            root.refreshKeyboardState()
+            return
+        }
+
+        layoutsAgain.command = HyprEval.command(root.layoutsLua)
+        layoutsAgain.running = true
+    }
+
+    Process {
+        id: layoutsAgain
+
+        onExited: (exitCode, exitStatus) => root.refreshKeyboardState()
     }
 
     // =================================
@@ -600,6 +691,7 @@ Item {
             root.layoutConfigBusy = false
 
             if (exitCode === 0) {
+                root.layoutsLua = root.pendingLayoutLua
                 root.layoutUpdateMessage = root.settings.hyprlandOurs ? root.pendingLayoutDone :
                     root.pendingLayoutDone + " To keep it after a restart add  dofile(\""
                     + root.configDirectory + "/input.lua\")  to hyprland.lua."
@@ -622,6 +714,14 @@ Item {
                 console.warn("[Input] Unable to switch keyboard layout")
             }
 
+            layoutEcho.restart()
+
+            if (root.nextLayout >= 0) {
+                const next = root.nextLayout
+                Qt.callLater(() => root.sendLayout(next))
+                return
+            }
+
             root.refreshKeyboardState()
         }
     }
@@ -631,11 +731,16 @@ Item {
         target: Hyprland
 
         function onRawEvent(event) {
+            if (event.name === "configreloaded") {
+                root.configReloaded()
+                return
+            }
+
             if (root.layoutPerWindow && event.name === "activewindowv2") {
-                const result = LayoutMemory.focus(root.layoutMemory, String(event.data), root.activeLayoutIndex)
+                const result = LayoutMemory.focus(root.layoutMemory, String(event.data), root.comingLayoutIndex)
                 root.layoutMemory = result.state
-                if (result.switchTo >= 0 && result.switchTo < root.configuredLayouts.length)
-                    root.switchToLayout(result.switchTo)
+                if (result.switchTo >= 0)
+                    root.sendLayout(result.switchTo)
                 return
             }
 
@@ -675,7 +780,12 @@ Item {
 
             root.keyboardLayoutCode = root.codeForKeymap(eventLayout)
 
-            if (root.layoutPerWindow)
+            // Changed by a key of Hyprland or another program. What was asked for
+            // here is known already, and may be of the window before.
+            const asked = keyboardLayoutSwitch.running || root.nextLayout >= 0
+                || layoutEcho.running && root.activeLayoutIndex === root.sentLayout
+
+            if (root.layoutPerWindow && !asked)
                 root.layoutMemory = LayoutMemory.layoutChanged(root.layoutMemory, root.activeLayoutIndex)
         }
     }

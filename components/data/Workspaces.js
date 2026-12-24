@@ -78,7 +78,8 @@ function badgeFor(previousId, nextId, nextName) {
     var before = Number(previousId)
     var after = Number(nextId)
 
-    if (!isFinite(before) || !isFinite(after) || before === after || after <= 0)
+    // 0: Hyprland had not said yet where it was, so this is no switch.
+    if (!isFinite(before) || before === 0 || !isFinite(after) || before === after || after <= 0)
         return ""
 
     return label(nextId, nextName)

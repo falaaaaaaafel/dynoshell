@@ -153,13 +153,14 @@ Item {
 
         const previousText = Displays.serializeRules(root.rules)
         const next = Displays.withChange(root.rules, output, changes)
-        const lua = Displays.monitorLua(Displays.fullRule(before, next[output] || {}))
+        const rule = Displays.fullRule(before, next[output] || {})
+        const lua = Displays.monitorLua(rule)
 
         // A risky change is only tried until it is kept: it is saved (settings
         // and monitors.lua) by keep(), so a crash or a hard reset during the
         // countdown comes back with the last settings that were confirmed.
         if (risky) {
-            root.confirm = { output: output, previousText: previousText, next: next, revertLua: Displays.monitorLua(Displays.revertRule(before)) }
+            root.confirm = { output: output, previousText: previousText, next: next, revertLua: Displays.monitorLua(Displays.revertRule(before, rule, root.rules[output])) }
             root.secondsLeft = root.confirmSeconds
             countdown.restart()
         } else {

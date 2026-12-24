@@ -137,8 +137,11 @@ check(() => {
 check(() => assert.deepEqual(plain(m.fullRule(mons[2], {})), { output: 'HDMI-A-1', mode: 'preferred', position: 'auto', scale: 'auto', transform: 1 }));
 check(() => assert.equal(m.monitorLua(m.fullRule(mons[2], { scale: 2 })), 'hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "auto", scale = "2", transform = 1 })'));
 // revert: how it is now
-check(() => assert.deepEqual(plain(m.revertRule(mons[1])), { output: 'DP-1', mode: '2560x1440@143.97', position: '1536x0', scale: 1, transform: 0, vrr: 0, bitdepth: 10, mirror: '' }));
-check(() => assert.deepEqual(plain(m.revertRule(mons[2])), { output: 'HDMI-A-1', disabled: true }));
+check(() => assert.deepEqual(plain(m.revertRule(mons[1], { scale: 2 }, {})), { output: 'DP-1', mode: '2560x1440@143.97', position: '1536x0', scale: 1, transform: 0 },
+    'what was not tried is not spoken of: `misc.vrr = 2` of the person stays'));
+check(() => assert.equal(m.revertRule(mons[1], { scale: 2, vrr: 2 }, { vrr: 2 }).vrr, 2));
+check(() => assert.deepEqual(plain(m.revertRule(mons[1], { vrr: 1, bitdepth: 8, mirror: 'eDP-1' }, {})), { output: 'DP-1', mode: '2560x1440@143.97', position: '1536x0', scale: 1, transform: 0, vrr: 0, bitdepth: 10, mirror: '' }));
+check(() => assert.deepEqual(plain(m.revertRule(mons[2], { disabled: false }, {})), { output: 'HDMI-A-1', disabled: true }));
 check(() => assert.equal(m.canDisable(mons, 'DP-1'), true));
 check(() => assert.equal(m.canDisable([mons[1], mons[2]], 'DP-1'), false));
 check(() => assert.equal(m.canDisable([], 'DP-1'), false));

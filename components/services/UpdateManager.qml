@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Hyprland
 import "../data/UpdateModel.js" as UpdateModel
 
 // DynoShell updates (Settings > Updates), R54. All the work is done by
@@ -36,6 +35,7 @@ Item {
 
     // "Update now" was pressed but a lock or full-screen app is in the way.
     property bool restartWaiting: false
+    // An app is full screen, bound from FullscreenWatcher.
     property bool fullscreen: false
     readonly property string restartBlock: UpdateModel.restartBlock(root.locked, root.fullscreen)
 
@@ -70,7 +70,13 @@ Item {
             return
         }
         root.restartWaiting = true
-        fullscreenQuery.running = true
+        root.tryRestart()
+    }
+
+    // "At next login" was pressed and the person thinks better of it.
+    function cancelAtLogin() {
+        if (root.busy === "")
+            root.ask(UpdateModel.applyArgs("never"), "")
     }
 
     function goBack(index) {
@@ -97,30 +103,6 @@ Item {
 
     onLockedChanged: root.tryRestart()
     onFullscreenChanged: root.tryRestart()
-
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (root.restartWaiting && event && event.name === "fullscreen")
-                root.fullscreen = String(event.data) !== "0"
-        }
-    }
-
-    // The window in front: full screen or not (asked once, then events follow).
-    readonly property var fullscreenQuery: Process {
-        command: ["hyprctl", "-j", "activewindow"]
-        stdout: StdioCollector { id: windowOutput }
-        onExited: exitCode => {
-            let full = false
-            try {
-                full = exitCode === 0 && Number(JSON.parse(windowOutput.text || "{}").fullscreen || 0) > 0
-            } catch (e) {
-                full = false
-            }
-            root.fullscreen = full
-            root.tryRestart()
-        }
-    }
 
     readonly property var query: Process {
         stdout: StdioCollector { id: queryOutput }

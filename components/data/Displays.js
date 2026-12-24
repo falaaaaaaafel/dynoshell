@@ -575,12 +575,23 @@ function overlapsAny(rects, index, x, y) {
 }
 
 // What brings a display back to how it is now (`monitor` read before a
-// change): for "Keep these settings?" when the time runs out.
-function revertRule(monitor) {
+// change): for "Keep these settings?" when the time runs out. `tried` is the
+// rule that was tried and `stored` the one from before: variable refresh, 10 bit
+// and mirroring are only spoken of when that change did, because the person's
+// own config may say more about them than on or off.
+function revertRule(monitor, tried, stored) {
     if (monitor.disabled)
         return { output: monitor.name, disabled: true }
 
-    return fullRule(monitor, { vrr: monitor.vrr ? 1 : 0, bitdepth: monitor.tenBit ? 10 : 8, mirror: monitor.mirrorOf })
+    var now = { vrr: monitor.vrr ? 1 : 0, bitdepth: monitor.tenBit ? 10 : 8, mirror: monitor.mirrorOf }
+    var before = cleanRule(stored || {})
+    var back = {}
+
+    for (var key in now)
+        if (tried[key] !== undefined)
+            back[key] = before[key] !== undefined ? before[key] : now[key]
+
+    return fullRule(monitor, back)
 }
 
 // Can `output` be switched off? Not the last display that is on.

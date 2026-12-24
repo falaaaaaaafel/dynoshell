@@ -158,8 +158,9 @@ function checkArgs(channel, automatic) {
     return args.concat(["--json"])
 }
 
+// "now", "login", or "never": forget the wish for the next login.
 function applyArgs(restart) {
-    return ["--apply", "--restart", restart === "login" ? "login" : "now", "--json"]
+    return ["--apply", "--restart", restart === "login" || restart === "never" ? restart : "now", "--json"]
 }
 
 function rollbackArgs(index) {

@@ -101,6 +101,8 @@ QtObject {
     property var hyprClients: []
     // This many times that question gets no answer.
     property int hyprBusy: 0
+    // This many times a read of the options gets no answer.
+    property int hyprSilent: 0
     property var hyprLayers: ({})
     property var hyprAnimations: [[], []]
     property var hyprOpenWorkspaces: []
@@ -217,7 +219,7 @@ QtObject {
         }
         if (gestureClash !== "" && lua.indexOf("hl.gesture({") >= 0 && lua.indexOf('direction = "' + gestureClash + '"') >= 0)
             return "error: hl.gesture: Gesture will be overshadowed by a previous gesture."
-        if (hyprEvalFails !== null) {
+        if (hyprEvalFails !== null && lua.indexOf("local bad = {}") < 0) {
             const refused = hyprEvalFails(lua)
             if (refused !== "")
                 return refused
@@ -227,12 +229,17 @@ QtObject {
             return ""
         }
         // Several binds in one call: one on each line.
-        const lines = lua.split("\n").filter(l => l.indexOf("local free = function(") !== 0)
+        const lines = lua.split("\n").filter(l => l.indexOf("local free = function(") !== 0 && l.indexOf("local bad = {}") !== 0 && l.indexOf("if #bad > 0") !== 0)
         if (lines.length > 1 && lines.every(l => /^(hl\.bind\("|free\()/.test(l))) {
             const before = hyprEvals
-            lines.forEach(l => evalLua(l))
+            let bad = ""
+            for (const l of lines) {
+                const said = evalLua(l)
+                if (said !== "" && lua.indexOf("local bad = {}") < 0) { hyprEvals = before; return said }     // the rest is not run
+                bad = bad || said
+            }
             hyprEvals = before
-            return ""
+            return bad
         }
         // free({ names of a key }, { modifiers }): the names of the bind, whatever their order.
         let m = /^free\(\{ (.*) \}, \{ (.*) \}\)$/.exec(lines[0])
@@ -691,6 +698,11 @@ QtObject {
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0) {
             finish(proc, 0, (cmd[3] === "dynoshell-modes" ? [hyprClients, hyprScreens] : cmd[3] === "dynoshell-windows" ? [hyprClients, hyprOpenWorkspaces] : [hyprClients, hyprLayers, hyprAnimations, hyprOpenWorkspaces, hyprScreens]).map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {
+            if (hyprSilent > 0) {
+                hyprSilent--
+                finish(proc, 0, "\n".repeat(cmd.length - 4) + "@descriptions\n\n\n@values\n")
+                return
+            }
             // One answer per option, in order (an unknown option gives an empty line).
             const answer = cmd.slice(4).map(name => hyprOptions[name] || "").join("\n") + "\n"
                 + (String(cmd[2]).indexOf("@descriptions") >= 0 ? "@descriptions\n" + (hyprDescribed !== null ? descriptionsText() : "") : "")

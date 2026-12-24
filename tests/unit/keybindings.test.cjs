@@ -457,4 +457,35 @@ check(() => assert.equal(m.shownSpec('XF86AudioRaiseVolume'), 'Volume up key'));
 check(() => assert.equal(m.shownSpec('SUPER+XF86Launch1'), 'SUPER+Launch1 key'));
 check(() => assert.equal(m.shownSpec('SUPER+B'), 'SUPER+B'));
 
+// R75: what Hyprland gets is run by a real Lua where there is one: one bind that
+// is refused leaves the others, and is named at the end.
+{
+    const cp = require('node:child_process');
+    const lua = ['lua', 'lua5.4', 'lua5.5'].find(name => cp.spawnSync(name, ['-v']).status === 0);
+    const binds = m.parseBindings(JSON.stringify({ spotlight: 'SUPER+space', dnd: 'XF86Nonsense', weather: 'SUPER+W' }));
+    const run = (text) => cp.spawnSync(lua, ['-'], { encoding: 'utf8', input: `
+        hl = { dsp = { exec_cmd = function(c) return c end }, get_config = function() end,
+               unbind = function() end, bind = function(k) if k:find("Nonsense") then error("invalid key") end io.write(k, ";") end }
+        ${text}` });
+    const file = m.confText(binds, ['qs']);
+    const packed = m.packed(Array(5).fill(m.startupCommands(binds, ['qs'])).flat()).map(c => c[2]);
+
+    check(() => assert.ok(file.trim().split('\n').pop().startsWith('if DYNOSHELL_CONFIG then if #bad > 0')));
+    check(() => assert.equal(packed.length, 1));
+    if (lua) {
+        const own = run('DYNOSHELL_CONFIG = "/c"\n' + file), theirs = run(file + '\nio.write("after")'), many = run(packed[0]);
+        check(() => assert.equal(own.stdout, 'SUPER + space;SUPER + W;'));
+        check(() => assert.match(own.stderr, /XF86Nonsense: .*invalid key/));
+        check(() => assert.deepEqual([theirs.stdout, theirs.status], ['SUPER + space;SUPER + W;after', 0]));
+        check(() => assert.equal(many.stdout, 'SUPER + space;SUPER + W;'.repeat(5)));
+        check(() => assert.match(many.stderr, /XF86Nonsense: .*invalid key/));
+    }
+}
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 0, 'error: invalid key'), true));
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 0, 'eval is only supported with the lua config manager'), false));
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 0, ''), false));
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 4, 'error'), false));
+
+check(() => assert.equal(m.onlyThisRefused(m.liveCommands({}, { spotlight: 'SUPER+space' }, ['qs'])[0], 0, 'error: boom'), false));
+
 console.log(`Keybindings tests passed (${cases} cases).`);

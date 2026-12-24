@@ -14,7 +14,6 @@ Item {
 
     property int playerCode: 0
     property bool fullscreenAtStart: false
-    property var afterClose: null
     property var plays: []
 
     // holdPlays: players keep playing until stopped, like a long ringtone.
@@ -53,11 +52,15 @@ Item {
         SoundManager {
             preferences: stage.prefs
             capabilities: caps
+            fullscreen: watcher.item !== null && watcher.item.fullscreen
             clock: () => stage.now()
             onRingTimedOut: key => stage.timedOut = key
         }
     }
     readonly property var m: holder.item
+
+    Loader { id: watcher; active: holder.active; sourceComponent: Item { FullscreenWatcher { id: inner; settleMs: 10 }
+        readonly property bool fullscreen: inner.fullscreen } }
     property string timedOut: ""
 
     function last() { return stage.plays.length ? stage.plays[stage.plays.length - 1] : "" }
@@ -109,6 +112,7 @@ Item {
 
         { label: "fullscreen", run: () => {
             stage.plays = []
+            stage.fullscreenAtStart = true
             Hyprland.rawEvent({ name: "fullscreen", data: "1" })
             m.play("screenshot")
             m.play("timer") }, wait: 100, check: () => {
@@ -125,12 +129,10 @@ Item {
             const afterFocus = m.fullscreen
             Hyprland.rawEvent({ name: "fullscreen", data: "1" })
             Hyprland.rawEvent({ name: "closewindow", data: "5a1b2c" })
-            stage.afterClose = null
-            Qt.callLater(() => Qt.callLater(() => { stage.afterClose = m.fullscreen }))
             stage.check("focus moving to a normal window ends the full-screen quiet", afterFocus === false, "still full screen") } },
         { label: "fullscreen close", run: () => {}, wait: 100, check: () => {
-            stage.check("the full-screen window closing ends the full-screen quiet", stage.afterClose === false,
-                "after close: " + stage.afterClose) } },
+            stage.check("the full-screen window closing ends the full-screen quiet", m.fullscreen === false,
+                "after close: " + m.fullscreen) } },
 
         { label: "preview", run: () => { stage.plays = []; m.dnd = true; m.preview("pack:aurora/alarm", "alarm"); m.preview("none", "alarm") }, wait: 100, check: () => {
             stage.check("a preview in Settings plays even in Do Not Disturb; a silent tone plays nothing",

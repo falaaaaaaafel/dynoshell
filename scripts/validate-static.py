@@ -5,6 +5,7 @@ This is not a replacement for qmllint or a Quickshell runtime test.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import re
 import shutil
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 errors: list[str] = []
 warnings: list[str] = []
 
+@functools.lru_cache(maxsize=None)     # the same files are asked for again and again
 def strip_comments_and_strings(source: str) -> str:
     pattern = re.compile(
         r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'"""
@@ -238,13 +240,11 @@ for path in sorted(logo_dir.glob('*.svg')):
 
 # 15. Every component under components/ must be used by some other QML file.
 qml_sources = {path: path.read_text(encoding='utf-8', errors='replace') for path in qml_files}
+qml_words = {path: set(re.findall(r'\w+', strip_comments_and_strings(text))) for path, text in qml_sources.items()}
 for path in qml_files:
     if path.parent == ROOT:
         continue  # shell.qml / IslandSettings.qml are entry points
-    type_name = path.stem
-    pattern = re.compile(rf'\b{re.escape(type_name)}\b')
-    if not any(pattern.search(strip_comments_and_strings(text))
-               for other, text in qml_sources.items() if other != path):
+    if not any(path.stem in words for other, words in qml_words.items() if other != path):
         errors.append(f'{path.relative_to(ROOT)}: component is never instantiated (orphan file)')
 
 # 16. No duplicate import lines inside one QML file.

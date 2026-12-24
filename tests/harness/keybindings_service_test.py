@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 46
+STEPS = 49
 
 
 def main() -> int:
@@ -254,6 +254,13 @@ def main() -> int:
         problems.append(f"window-refusal: id={r['statusId']!r} status={r['status']!r}")
     binds("window-reload-binds-again", {"SUPER + F": 1, **ten})
     binds("shell-clear-all-keeps-windows", ten)
+    for label in ("one-refused-the-others-bound", "one-refused-the-others-bound (reload)"):
+        r = binds(label, {"SUPER + D": 1, "SUPER + W": 1, **ten})
+        if r and (not r["isError"] or "invalid key XF86Nonsense" not in r["status"]):
+            problems.append(f"{label}: status={r['status']!r}")
+    r = binds("refused-one-repaired", ten)
+    if r and r["isError"]:
+        problems.append(f"refused-one-repaired: status={r['status']!r}")
     binds("reload-frees-no-key-of-the-config (2)", {"SUPER + X": 1, "SUPER + Z": 1, "SUPER + F": 1, "SUPER + Y": 1, **ten})
 
     if len(steps) != STEPS:
