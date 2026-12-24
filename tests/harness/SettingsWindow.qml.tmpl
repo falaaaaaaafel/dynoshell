@@ -4438,7 +4438,7 @@ PREFS_PROPS
             return { ok: hyprConfig.busy && stage.named("configCard").busy, detail: "busy " + hyprConfig.busy } } },
         { name: "Hyprland: a Hyprland that does not load it gets its own config back, and the page says so", settle: 3000, run: () => {
             const asked = FakeSystem.configAsked.join(" | ")
-            return { ok: !hyprConfig.busy && asked.indexOf("status | read | take 25 | status | back") === 0 && stage.named("configMessage").visible
+            return { ok: !hyprConfig.busy && asked.indexOf("status | read | take 45 | status | back") === 0 && stage.named("configMessage").visible
                     && stage.named("configMessage").text.indexOf("did not load") > 0 && prefs.hyprlandConfigJson === "{}", detail: asked + " / " + hyprConfig.message } } },
         { name: "Hyprland: as DynoShell's config it shows the backup, what was left out, the way back and custom.lua", wait: 60, run: () => {
             FakeSystem.configStatus = "main=/h/.config/hypr/hyprland.lua\nown=yes\nwanted=yes\nbackup=/h/.local/state/dynoshell/backups/hyprland-1\nprovider=lua\nloaded=yes\nexplicit=\nnow=lua\ncustom=/cfg/custom.lua\nadmin=/usr/lib/hyprpolkitagent/hyprpolkitagent\nnvidia=yes\nscript=/s.sh\n"

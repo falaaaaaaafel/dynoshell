@@ -81,6 +81,7 @@ Item {
             if (stage.takeFails !== "")
                 return { code: 1, err: stage.takeFails + "\n" }
             stage.model = Object.assign({}, m, { own: true, wanted: true, loaded: m.provider === "lua" && !m.deaf, waiting: cmd.length > 5, backup: "/b/1", request: false })
+            if (m.tooSlow) Object.assign(stage.model, { own: false, wanted: false, loaded: false, waiting: false })
             if (m.silentThen) { stage.model.provider = "silent"; stage.model.loaded = false }
             Hyprland.rawEvent({ name: "configreloaded" })
             return { code: 0, out: "taken\n" }
@@ -92,7 +93,11 @@ Item {
             Hyprland.rawEvent({ name: "configreloaded" })
             return { code: 0, out: "back\n" }
         }
-        if (what === "keep") stage.model = Object.assign({}, m, { waiting: false })
+        if (what === "keep") {
+            if (!m.own)
+                return { code: 1, err: "This computer took too long, so your config from before is already back. Try it again.\n" }
+            stage.model = Object.assign({}, m, { waiting: false })
+        }
         if (what === "release") stage.model = Object.assign({}, m, { wanted: false })
         if (what === "unrequest") stage.model = Object.assign({}, m, { request: false })
         if (what === "imported") { const next = Object.assign({}, m); next["import"] = false; stage.model = next }
@@ -132,6 +137,11 @@ Item {
         { name: "not-loaded-goes-back", wait: 700, run: () => { stage.reset({ deaf: true }); mgr.takeOver() } },
         { name: "the-script-went-back-alone", wait: 700, run: () => {
             stage.reset(); mgr.askingChanged.connect(stage.guardOnce); mgr.takeOver() } },
+        // Slow computers: the script went back before the question, or before the answer.
+        { name: "back-before-the-question", wait: 700, run: () => {
+            stage.reset({ tooSlow: true }); mgr.takeOver() } },
+        { name: "kept-too-late", wait: 700, run: () => {
+            stage.reset(); mgr.askingChanged.connect(stage.lateOnce); mgr.takeOver() } },
         { name: "hyprlang-waits-for-the-login", run: () => { stage.reset({ provider: "conf", now: "conf" }); mgr.takeOver() } },
         { name: "replaced-is-only-told", run: () => {
             stage.reset({ wanted: true, backup: "/b/1" }); Hyprland.rawEvent({ name: "configreloaded" }) } },
@@ -162,7 +172,7 @@ Item {
 
         // The two lists.
         { name: "variables", run: () => {
-            stage.reset(); mgr.keep(); prefs.environmentJson = "[]"
+            mgr.keep(); stage.reset(); prefs.environmentJson = "[]"
             stage.note = [mgr.setVariable("A", "1", ""), mgr.setVariable("B", "$HOME/x", ""), mgr.setVariable("A", "2", ""), mgr.setVariable("C", "3", "A"), mgr.setVariable("1", "", "")]
             mgr.switchVariable("B", false) } },
         { name: "variables-removed", run: () => { mgr.switchVariable("B", true); mgr.removeVariable("C"); mgr.addNvidia() } },
@@ -183,6 +193,14 @@ Item {
         if (!mgr.asking)
             return
         mgr.askingChanged.disconnect(stage.keepOnce)
+        mgr.keep()
+    }
+
+    function lateOnce() {
+        if (!mgr.asking)
+            return
+        mgr.askingChanged.disconnect(stage.lateOnce)
+        stage.model = Object.assign({}, stage.model, { own: false, wanted: false, loaded: false, waiting: false })
         mgr.keep()
     }
 

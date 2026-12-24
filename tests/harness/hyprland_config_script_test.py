@@ -196,6 +196,8 @@ def kinds(new: "callable") -> None:
     done = h.call("take", HYPRLAND_INSTANCE_SIGNATURE="")
     s = h.status()
     check("no config: taken", done.returncode == 0 and s["own"] == "yes", done)
+    check("no config: no empty backup, and it says so", s["backup"] == "" and not (h.backups.exists() and list(h.backups.iterdir()))
+          and "there was none" in h.main.read_text(), s)
     done = h.call("back")
     check("no config: none again", done.returncode == 0 and not h.main.exists(), done)
 
@@ -235,6 +237,12 @@ def question(new: "callable") -> None:
     check("an earlier question does not end a later one", h.status()["own"] == "yes" and h.status()["waiting"] == "yes")
     h.call("keep")
     check("a number is needed", h.call("take", "soon").returncode != 0)
+
+    # The answer came after the script had gone back.
+    h.call("back")
+    late = h.call("keep")
+    check("too late: says so", late.returncode != 0 and "already back" in late.stderr, late)
+    check("too late: the config from before stays", h.main.read_text() == "-- mine\n" and h.status()["wanted"] == "no")
 
 
 def others(new: "callable") -> None:
