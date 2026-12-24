@@ -486,18 +486,17 @@ PREFS_PROPS
         if (!s)
             return null
         return { settle: r2(s.settle), settling: s.settling, motion: s.motionEnabled,
-                 kind: s.sky.kind, top: String(s.sky.top), radius: r2(s.radius), h: r2(s.height) }
+                 kind: s.look.scene, top: String(s.look.top), reach: r2(s.reach), h: r2(s.height) }
     }
 
-    // R67: where the place name ends against the refresh button; null while no forecast is shown.
+    // R67: where the place name ends against its popup; null while no Weather popup exists.
     function weatherHeaderState() {
         const place = findNamed(island, "weatherPlace")
-        const button = findNamed(island, "weatherRefresh")
-        if (!place || !button || !place.visible || place.width <= 0)
+        const sky = findNamed(island, "weatherSky")
+        if (!place || !sky || !place.visible || place.width <= 0)
             return null
-        return { placeRight: r2(place.mapToItem(stage, place.width, 0).x),
-                 drawnRight: r2(place.mapToItem(stage, Math.min(place.width, place.contentWidth), 0).x),
-                 buttonLeft: r2(button.mapToItem(stage, 0, 0).x), truncated: place.truncated }
+        return { drawnRight: r2(place.mapToItem(stage, Math.min(place.width, place.contentWidth), 0).x),
+                 popupRight: r2(sky.mapToItem(stage, sky.width, 0).x), truncated: place.truncated }
     }
 
     // R61: the icons on screen that show a given URL, with their load status.

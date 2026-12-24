@@ -38,8 +38,6 @@ QtObject {
 
     readonly property var calendar: resolvedPalette.calendar
 
-    readonly property var weather: resolvedPalette.weather
-
     readonly property var power: resolvedPalette.power
 
     readonly property var input: resolvedPalette.input

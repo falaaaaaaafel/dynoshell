@@ -77,6 +77,7 @@ if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "settings: window and pages" python3 -I tests/harness/settings_window_test.py --python "$QTPY"
     run "settings: keybindings page" python3 -I tests/harness/keybindings_page_test.py --python "$QTPY"
     run "control centre: media card" python3 -I tests/harness/media_card_test.py --python "$QTPY"
+    run "weather: popup" python3 -I tests/harness/weather_popup_test.py --python "$QTPY"
     run "calendar: reminders and world clocks" python3 -I tests/harness/calendar_popup_test.py --python "$QTPY"
     run "shell: starts and runs (real shell.qml)" python3 -I tests/harness/shell_start_test.py --python "$QTPY"
     run "shell: windows, their menu and the Settings window (real shell.qml)" python3 -I tests/harness/shell_windows_test.py --python "$QTPY"

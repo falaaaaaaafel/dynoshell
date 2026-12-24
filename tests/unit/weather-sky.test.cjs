@@ -4,66 +4,100 @@
 const assert = require('node:assert/strict');
 const load = require('./_load.cjs');
 
-const sky = load('components/theme/WeatherSky.js', { Oklch: 'components/theme/Oklch.js' });
+const sky = load('components/theme/WeatherSky.js');
 const ok = load('components/theme/Oklch.js');
 
 let cases = 0;
 const check = (fn) => { fn(); cases++; };
 
-// Every WMO code lands on one sky kind (the same groups as the condition text).
+// Every WMO code lands on one kind (the same groups as the condition text).
 const groups = { clear: [0], partly: [1, 2], cloudy: [3], fog: [45, 48],
                  rain: [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82],
                  snow: [71, 73, 75, 77, 85, 86], storm: [95, 96, 99] };
 for (const [k, codes] of Object.entries(groups))
     for (const c of codes) check(() => assert.equal(sky.kind(c), k, `code ${c}`));
-check(() => assert.equal(sky.kind(undefined), 'partly'));
-check(() => assert.equal(sky.kind('x'), 'partly'));
-check(() => assert.equal(sky.kind(42), 'partly'));
+for (const odd of [undefined, 'x', 42, null === 0])
+    check(() => assert.equal(sky.kind(odd), odd === false ? 'clear' : 'partly'));
 
-const hex = /^#[0-9a-f]{6}$/i;
-for (const k of sky.KINDS) {
-    const code = groups[k][0];
+// A clear night is the moon and stars, with or without a few clouds.
+check(() => assert.equal(sky.scene(0, true), 'clear'));
+check(() => assert.equal(sky.scene(0, false), 'night'));
+check(() => assert.equal(sky.scene(2, false), 'night'));
+check(() => assert.equal(sky.scene(63, false), 'rain'));
+check(() => assert.equal(sky.scene(0, undefined), 'clear'));
+
+// `under` with a "#AARRGGBB" colour at `share` of its strength on top, as the screen mixes them.
+const overlay = (colour, share, under) => {
+    const alpha = parseInt(colour.slice(1, 3), 16) / 255 * share;
+    const top = ok.parse('#' + colour.slice(3)), below = ok.parse(under);
+    return ok.toHex(top.map((v, i) => v * alpha + below[i] * (1 - alpha)));
+};
+
+const hex = /^#[0-9A-F]{6}$/i, alphaHex = /^#[0-9A-F]{8}$/i;
+for (const [k, codes] of Object.entries(groups)) {
     for (const day of [true, false]) {
-        const s = sky.sky(code, day);
-        check(() => {
-            assert.equal(s.kind, k);
-            assert.ok(hex.test(s.top) && hex.test(s.bottom), `${k} ${day} colours`);
-            // A sky: the top is darker than the bottom (light comes from the horizon).
-            assert.ok(ok.toOklch(s.top).l < ok.toOklch(s.bottom).l, `${k} ${day} top darker`);
-            // Night is darker than day.
-            if (!day) assert.ok(ok.toOklch(s.bottom).l < ok.toOklch(sky.sky(code, true).bottom).l, `${k} night darker`);
-        });
-        check(() => {
-            // White text over the sky with the computed shade reads at 4.5:1 or better.
-            for (const c of [s.top, s.bottom])
-                assert.ok(ok.contrast('#ffffff', ok.mix(c, '#000000', s.scrim)) >= 4.5, `${k} ${day} contrast`);
-            assert.ok(s.scrim >= 0 && s.scrim <= 0.9);
-            // ... and over every haze band at its strongest.
-            for (const b of s.haze)
-                for (const c of [s.top, s.bottom])
-                    assert.ok(ok.contrast('#ffffff', ok.mix(ok.mix(c, b.color, b.alpha), '#000000', s.scrim)) >= 4.5,
-                              `${k} ${day} contrast over haze`);
-        });
-        check(() => {
-            const g = s.glow;
-            assert.ok(hex.test(g.color) && g.alpha > 0 && g.alpha <= 1 && g.size > 0 && g.size < 1);
-            for (const b of s.haze) assert.ok(hex.test(b.color) && b.alpha > 0 && b.alpha <= 1 && b.w > 0 && b.h > 0);
-        });
+        for (const dark of [true, false]) {
+            const s = sky.look(codes[0], day, dark);
+            const name = `${k} ${day ? 'day' : 'night'} ${dark ? 'dark' : 'light'}`;
+            check(() => {
+                assert.equal(s.scene, sky.scene(codes[0], day));
+                assert.equal(s.index, sky.SCENES.indexOf(s.scene));
+                assert.ok(s.index >= 0, name);
+                for (const c of [s.top, s.middle, s.bottom, s.surface, s.text, s.secondaryText, s.ink]) assert.match(c, hex, name);
+                assert.match(s.veil, alphaHex);
+                assert.match(s.rail, alphaHex);
+                assert.ok(s.light > 0 && s.light <= 1, name);
+                // Light comes from the horizon.
+                assert.ok(ok.toOklch(s.top).l < ok.toOklch(s.bottom).l, `${name} top darker`);
+            });
+            check(() => {
+                // The small line under the condition ends before 0.48 of the width, where the shade
+                // still has 83% of its strength, and the sky is between its top and three quarters down.
+                const soft = s.soft.length === 9 ? overlay(s.soft, 1, s.middle) : s.soft;
+                for (const c of [s.top, s.middle, ok.mix(s.top, s.bottom, 0.75)]) {
+                    const back = overlay(s.veil, 0.83, c);
+                    assert.ok(ok.contrast(s.ink, back) >= 4.5, `${name} ink ${ok.contrast(s.ink, back).toFixed(2)}`);
+                    assert.ok(ok.contrast(soft, back) >= 4.5, `${name} soft ${ok.contrast(soft, back).toFixed(2)}`);
+                }
+            });
+            check(() => {
+                // Everything below the sky.
+                assert.ok(ok.contrast(s.text, s.surface) >= 7, `${name} text`);
+                assert.ok(ok.contrast(s.secondaryText, s.surface) >= 4.5, `${name} secondary text`);
+                assert.equal(ok.toOklch(s.surface).l > 0.9, !dark, `${name} surface follows the appearance`);
+            });
+        }
     }
 }
-check(() => assert.equal(sky.sky(0, true).haze.length, 0));         // a clear sky has no haze
-check(() => assert.equal(sky.sky(0, true).texture, 'none'));
-check(() => assert.equal(sky.sky(61, true).texture, 'rain'));
-check(() => assert.equal(sky.sky(95, false).texture, 'rain'));
-check(() => assert.equal(sky.sky(71, true).texture, 'snow'));
-// The texture is the same every time (no flicker between openings) and stays small.
-check(() => assert.deepEqual(sky.texture('rain', 30), sky.texture('rain', 30)));
-check(() => assert.equal(sky.texture('rain', 500).length, 120));
-check(() => assert.equal(sky.texture('clear', 30).length, 0));
+// A storm at night and a storm by day look alike; clouds, fog and snow get darker.
+for (const code of [3, 45, 73])
+    check(() => assert.ok(ok.toOklch(sky.look(code, false, true).bottom).l < ok.toOklch(sky.look(code, true, true).bottom).l - 0.2));
+check(() => assert.equal(sky.look(95, false, true).bottom, sky.look(95, true, true).bottom));
+
+// The icon on each piece of the ribbon stands out from it (3:1 for graphics).
+for (const scene of sky.SCENES)
+    check(() => {
+        const p = sky.piece(scene);
+        for (const c of [p.top, p.bottom]) assert.ok(ok.contrast(p.ink, c) >= 3, `${scene} ${ok.contrast(p.ink, c).toFixed(2)}`);
+    });
+
+// Colours by absolute temperature: blue when it freezes, orange when hot, the same past the ends.
 check(() => {
-    for (const t of sky.texture('rain', 60)) assert.ok(t.alpha <= 0.3 && t.length >= 8 && t.length <= 18);
-    for (const t of sky.texture('snow', 60)) assert.ok(t.size >= 1.5 && t.size <= 4 && t.x >= 0 && t.x <= 1);
+    const hue = (t) => ok.toOklch(sky.heat(t)).h;
+    assert.ok(hue(-10) > 240 && hue(34) < 60);
+    assert.ok(hue(0) > hue(12) && hue(12) > hue(24) && hue(24) > hue(34));
+    assert.equal(sky.heat(-30), sky.heat(-10));
+    assert.equal(sky.heat(50), sky.heat(34));
+    for (const odd of [NaN, undefined, 'x', Infinity]) assert.match(sky.heat(odd), hex);
 });
-check(() => { const r = sky.seeded(5); const a = [r(), r(), r()]; for (const v of a) assert.ok(v >= 0 && v < 1); });
+
+// The storm lights up twice and is dark at both ends.
+check(() => {
+    assert.equal(sky.flash(0), 0);
+    assert.equal(sky.flash(1), 0);
+    assert.equal(sky.flash(0.2), 0);
+    assert.ok(sky.flash(0.315) > 0.8 && sky.flash(0.34) < 0.2 && sky.flash(0.36) > 0.5);
+    for (const odd of [-1, 2, NaN, undefined]) assert.equal(sky.flash(odd), 0);
+});
 
 console.log(`WeatherSky tests passed (${cases} cases).`);

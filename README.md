@@ -178,7 +178,7 @@ The screenshots follow your light or dark mode on GitHub.
   <tr>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png"><img src="docs/images/dashboard-light.png" alt="System dashboard"></picture><br><sub>System dashboard</sub></td>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/notifications-dark.png"><img src="docs/images/notifications-light.png" alt="Notification centre"></picture><br><sub>Notification centre</sub></td>
-    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/weather-dark.png"><img src="docs/images/weather-light.png" alt="Weather popup"></picture><br><sub>Weather</sub></td>
+    <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/weather-dark.webp"><img src="docs/images/weather-light.webp" alt="Weather popup"></picture><br><sub>Weather</sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png"><img src="docs/images/calendar-light.png" alt="Calendar with reminders and analog world clocks"></picture><br><sub>Calendar with reminders and moving world clocks</sub></td>

@@ -110,7 +110,9 @@ preferences) and runs `makoctl invoke` for action buttons. `components/data/Dash
 snapshot for the dashboard.
 
 `WeatherManager` owns the Open-Meteo requests, caching and error states; `components/data/WeatherModel.js` builds
-URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
+URLs and parses responses, `components/data/WeatherStory.js` turns a forecast into the ribbon, the bars and the two
+sentences, and `components/theme/WeatherSky.js` holds the colours (all pure, unit-tested); `WeatherPopup` only renders.
+Its sky is one shader, `assets/ui-shaders/weather-sky.frag`, with a plain gradient under Qt's software renderer.
 
 ### DynoShell as the Hyprland config (1.4.0)
 
@@ -248,7 +250,7 @@ defaults the key is the plain theme id. `components/animations/` holds motion pr
   replaces, so the content needs no new insets, and `roundRadius` is the round corner that looks like it, for
   `RectangularShadow`. `assets/ui-shaders/corner.frag` draws it (one distance function, so the outline follows; built with
   `scripts/build-shaders.sh`, whose `built-from.txt` lets `validate-static.py` see a stale build). With round corners, and
-  with Qt's software renderer, it is a plain `Rectangle`. Surfaces filled by a path (`PopupHero`, the weather sky) use
+  with Qt's software renderer, it is a plain `Rectangle`. Surfaces filled by a path (`PopupHero`) use
   `CornerShape.path`.
 * **Notch (R72).** `IslandSettings.notchAmount` eases 0 to 1 and everything follows it: `islandTop` (the offset goes to 0),
   the surface's `hang`, `pillInset` (a resting notch is 8 px taller, the pills float centred beside it) and, on the lock

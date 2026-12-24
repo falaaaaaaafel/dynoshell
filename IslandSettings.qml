@@ -171,6 +171,9 @@ QtObject {
 
     readonly property bool isDarkAppearance: appearanceMode !== "light"
 
+    // Settings > Accessibility > Contrast, for colours that are not the theme's.
+    readonly property bool highContrast: root.preferences.contrastLevel === "high"
+
     // =================================
     // POPUP COLOR SYSTEM
     // =================================
@@ -869,7 +872,7 @@ QtObject {
 
     // Forecast options
     property int weatherForecastDays: 5
-    property int weatherHourlyItems: 6
+    property int weatherHourlyItems: 12
 
     property string weatherTemperatureUnit: root.preferences.weatherTemperatureUnit
 
@@ -883,9 +886,6 @@ QtObject {
     property int weatherPopupHeight: 448
     property int weatherPopupGap: root.preferences.popupGap
 
-    readonly property real weatherContentPadding:
-        concentricPopupPadding(weatherPopupRadius, weatherPopupOuterInset, weatherPopupWidth, weatherPopupHeight)
-    
     property int weatherPopupOuterInset: 20
     property int weatherPopupRadius: 36
 
@@ -933,8 +933,9 @@ QtObject {
         if (code === 0)
             return isDay ? "clear-day.svg" : "clear-night.svg"
 
+        // The picture of a few clouds has the sun in it.
         if (code === 1 || code === 2)
-            return "partly-cloudy.svg"
+            return isDay ? "partly-cloudy.svg" : "clear-night.svg"
 
         if (code === 3)
             return "cloudy.svg"
