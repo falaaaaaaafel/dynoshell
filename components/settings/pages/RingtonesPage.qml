@@ -304,7 +304,7 @@ Column {
             settings: root.settings
             title: "Ringtone for"
             icon: "clock"
-            description: "Long ringtones play until you answer them: for alarms, the timer and reminders. An alarm can also have a tone of its own (Alarms tab)."
+            description: "Alarms and the timer ring until you answer them. A reminder plays its ringtone once, and it stops as you answer it. An alarm can also have a tone of its own (Alarms tab)."
             options: [{ value: "alarm", label: "Alarms" }, { value: "timer", label: "Timer" }, { value: "reminder", label: "Reminders" }]
             value: root.ringFor
             onValueEdited: v => root.ringFor = v
@@ -545,13 +545,17 @@ Column {
                 objectName: "alarm-" + modelData.id
                 settings: root.settings
                 title: modelData.time + (modelData.label !== "" ? "  " + modelData.label : "")
+                readonly property real snoozedUntil: root.alarms.snoozes ? root.alarms.snoozedUntil(modelData.id) : 0
                 subtitle: Alarms.daysLabel(modelData.days)
-                    + (modelData.on ? " · rings " + Alarms.untilLabel(Alarms.nextFire(modelData, root.now) - root.now) : " · off")
+                    + (snoozedUntil > 0 ? " · snoozed, rings " + Alarms.untilLabel(snoozedUntil - root.now) : modelData.on ? " · rings " + Alarms.untilLabel(Alarms.nextFire(modelData, root.now) - root.now) : " · off")
                     + (modelData.tone !== "" ? " · " + Ringtones.toneLabel(modelData.tone) : "")
-                actions: [{ id: "toggle", label: modelData.on ? "Turn off" : "Turn on", prominent: !modelData.on },
-                          { id: "remove", label: "Remove", danger: true }]
+                actions: (snoozedUntil > 0 ? [{ id: "awake", label: "End snooze", prominent: true }] : [])
+                    .concat([{ id: "toggle", label: modelData.on ? "Turn off" : "Turn on", prominent: !modelData.on && snoozedUntil === 0 },
+                             { id: "remove", label: "Remove", danger: true }])
                 onActionTriggered: id => {
-                    if (id === "toggle")
+                    if (id === "awake")
+                        root.alarms.forget(modelData.id)
+                    else if (id === "toggle")
                         root.alarms.setOn(modelData.id, !modelData.on)
                     else
                         root.alarms.remove(modelData.id)

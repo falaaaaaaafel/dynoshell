@@ -54,7 +54,11 @@ Item {
             capabilities: caps
             fullscreen: watcher.item !== null && watcher.item.fullscreen
             clock: () => stage.now()
-            onRingTimedOut: key => stage.timedOut = key
+            onRingTimedOut: key => {
+                stage.timedOut = key
+                if (stage.ringsNext !== "")
+                    ring(stage.ringsNext, "alarm", "")
+            }
         }
     }
     readonly property var m: holder.item
@@ -62,6 +66,7 @@ Item {
     Loader { id: watcher; active: holder.active; sourceComponent: Item { FullscreenWatcher { id: inner; settleMs: 10 }
         readonly property bool fullscreen: inner.fullscreen } }
     property string timedOut: ""
+    property string ringsNext: ""
 
     function last() { return stage.plays.length ? stage.plays[stage.plays.length - 1] : "" }
     function volumeOf(line) { const v = /--volume=([0-9.]+)/.exec(line); return v ? Number(v[1]) : -1 }
@@ -182,8 +187,7 @@ Item {
             stage.failMatch = "pw-play"
             m.ring("alarm:a7", "alarm", "") }, wait: 4000, check: () => {
             stage.check("when no sound can play, the ring stops trying after three failures",
-                stage.plays.length === 3, stage.plays.length + " plays")
-            m.stopRing("alarm:a7")
+                stage.plays.length === 3 && !m.ringing, stage.plays.length + " plays")
             stage.failMatch = ""
             m.lastFailure = "" } },
 
@@ -216,6 +220,40 @@ Item {
             stage.check("a ring nobody answers stops by itself after the set minutes, and says so",
                 !m.ringing && stage.timedOut === "timer", stage.timedOut)
             stage.offset = 0 } },
+
+        // R75: the next alarm, started as the first gave up, was stopped with it.
+        { label: "timeout, next", run: () => {
+            stage.plays = []
+            stage.ringsNext = "alarm:a2"
+            m.ring("alarm:a1", "alarm", "")
+            stage.offset += 2 * 60000 }, wait: 1800, check: () => {
+            stage.check("an alarm that waited for one nobody answered rings", stage.timedOut === "alarm:a1" && m.ringKey === "alarm:a2" && stage.plays.length >= 2,
+                stage.timedOut + " " + m.ringKey + " " + stage.plays.length)
+            stage.ringsNext = ""
+            m.stopRing("alarm:a2")
+            stage.offset = 0 } },
+
+        { label: "own tone", run: () => { stage.plays = []; stage.set({ soundEventsJson: JSON.stringify({ alarm: { tone: "none" } }) }) }, wait: 700, check: () => {
+            const none = m.ring("alarm:a3", "alarm", "")
+            const own = m.ring("alarm:a3", "alarm", "pack:bells/alarm")
+            stage.check("an alarm with a tone of its own rings when the others are silent", !none && own && stage.last().endsWith("/bells/alarm.ogg"), none + " " + own + " " + stage.last())
+            m.stopRing("alarm:a3") } },
+
+        // R75: a reminder's long ringtone could not be stopped.
+        { label: "reminder", run: () => {
+            stage.plays = []
+            stage.set({ soundEventsJson: JSON.stringify({ reminder: { tone: "ring:ember" } }) })
+            m.ringForReminder() }, wait: 1600, check: () => {
+            stage.check("a reminder's ringtone plays once", stage.plays.length === 1 && stage.plays[0].endsWith("/ringtones/ember.ogg") && !m.ringing, stage.plays.join(" / ")) } },
+        { label: "reminder answered", run: () => { stage.plays = []; stage.holdPlays = true; m.ringForReminder() }, wait: 100, check: () => {
+            const was = m.ringing && m.ringProcess.running
+            m.stopRing("reminder")
+            stage.check("... and stops as it is answered", was && !m.ringing, was + " " + m.ringing) } },
+        { label: "reminder, alarm", run: () => { m.ring("alarm:a4", "alarm", ""); m.ringForReminder() }, wait: 100, check: () => {
+            stage.check("... and leaves an alarm its place", m.ringKey === "alarm:a4", m.ringKey)
+            m.stopRing("alarm:a4")
+            stage.holdPlays = false
+            stage.set({ soundEventsJson: "{}" }) } },
 
         { label: "usb", run: () => {
             stage.plays = []
@@ -270,7 +308,7 @@ Item {
             events.tapsWanted = true
             events.popupOpen = false }, check: () => {
             stage.check("each event makes its sound",
-                ear.heard.join() === "notification Mail,reminder,battery-low,screenshot,charger-on,charger-off,update-ready,ui-click", ear.heard.join()) } },
+                ear.heard.join() === "notification Mail,ring reminder,battery-low,screenshot,charger-on,charger-off,update-ready,ui-click", ear.heard.join()) } },
 
         { label: "lock", run: () => {
             ear.heard = []
@@ -278,7 +316,10 @@ Item {
                 lockNow.phase = phase
             lockNow.failures = 1
             lockNow.failures = 0 }, check: () => {
-            stage.check("a lock, an unlock and a wrong password", ear.heard.join() === "lock,unlock,wrong-password", ear.heard.join()) } },
+            stage.check("a lock, an unlock and a wrong password", ear.heard.join() === "stop reminder,lock,unlock,wrong-password", ear.heard.join()) } },
+
+        { label: "reminder over", run: () => { ear.heard = []; reminded.alertClosed(); mail.bannerPutAway() }, check: () => {
+            stage.check("a reminder that is answered, or whose banner is closed by hand, is quiet", ear.heard.join() === "stop reminder,stop reminder", ear.heard.join()) } },
 
         { label: "volume", run: () => {
             ear.heard = []
@@ -299,9 +340,11 @@ Item {
         property bool armed: false
         property var heard: []
         function play(event, app) { heard = heard.concat([app ? event + " " + app : event]) }
+        function ringForReminder() { heard = heard.concat(["ring reminder"]) }
+        function stopRing(key) { heard = heard.concat(["stop " + key]) }
     }
-    QtObject { id: mail; signal arrived(string app) }
-    QtObject { id: reminded; signal alerted() }
+    QtObject { id: mail; signal arrived(string app); signal bannerPutAway() }
+    QtObject { id: reminded; signal alerted(); signal alertClosed() }
     QtObject { id: powerNow; property bool batteryAvailable: true; property bool runningOnBattery: false }
     QtObject { id: automationNow; signal batteryLow() }
     QtObject { id: togglesNow; signal screenshotTaken() }

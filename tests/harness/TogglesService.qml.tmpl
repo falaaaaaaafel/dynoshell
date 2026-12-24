@@ -101,6 +101,8 @@ Item {
         // Mako starts again and forgets its modes.
         { name: "mako-dnd-on", run: () => mgr.toggleDnd() },
         { name: "mako-restarted", run: () => { FakeSystem.dndOn = false; mgr.daemonStarted() } },
+        // ... while a question is on its way: the change waits for it.
+        { name: "mako-restarted-busy", run: () => { FakeSystem.dndOn = false; mgr.refreshDndState(); mgr.daemonStarted() } },
         { name: "mako-dnd-off", run: () => mgr.toggleDnd() },
 
         { name: "caffeine-no-auto-stop", run: () => { fakeSettings.caffeineAutoStopMinutes = 0; mgr.toggleCaffeine() } },

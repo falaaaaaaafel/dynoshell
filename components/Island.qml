@@ -946,7 +946,7 @@ Item {
         surfaceHeight: surface.height
 
         onOpenRequested: root.toggleNotificationCentrePopup()
-        onCloseRequested: root.notificationManager.closeBanner()
+        onCloseRequested: root.notificationManager.putBannerAway()
         onActionRequested: (notificationId, actionKey) => {
             root.notificationManager.invokeAction(notificationId, actionKey)
             root.notificationManager.closeBanner()

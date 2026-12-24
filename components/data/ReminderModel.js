@@ -377,7 +377,7 @@ function missedCommand(missed, clockFormat) {
     })
     if (missed.length > 5)
         lines.push("and " + (missed.length - 5) + " more")
-    return ["notify-send", "--app-name=DynoShell", "--icon=appointment-missed", "--urgency=normal", "--",
+    return ["notify-send", "--app-name=DynoShell", "--icon=appointment-missed", "--wait", "--urgency=normal", "--",
             missed.length === 1 ? "Missed reminder" : missed.length + " missed reminders", lines.join("\n")]
 }
 

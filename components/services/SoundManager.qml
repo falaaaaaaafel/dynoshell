@@ -201,27 +201,40 @@ QtObject {
     property int ringFailures: 0
     readonly property bool ringing: root.ringKey !== ""
 
+    // Whether the tone starts again when it is over.
+    property bool ringRepeats: true
+
     // Starts (or takes over) the ring. tone "" uses the event's own choice.
     function ring(key, eventId, tone) {
         const prefs = root.preferences || {}
         const d = Ringtones.decide(eventId, root.context({}))
         root.lastReason = d.reason
-        if (!d.play && d.reason !== "")
-            return false
         const own = String(tone || "")
-        const path = own !== "" && Ringtones.cleanTone(own) !== ""
+        const hasOwn = own !== "" && Ringtones.cleanTone(own) !== ""
+        // An alarm with a tone of its own rings also when the others are silent.
+        if (!d.play && d.reason !== "" && !(hasOwn && d.reason === "silent"))
+            return false
+        const path = hasOwn
             ? Ringtones.tonePath(own, prefs.soundPack, eventId, root.soundsDir)
             : d.path
-        if (path === "")
+        if (path === "" || root.player === "")
             return false
         root.stopRing("")
         root.ringKey = String(key)
         root.ringEvent = eventId
         root.ringPath = path
+        root.ringRepeats = true
         root.ringFailures = 0
         root.ringStartedAt = root.clock()
         root.ringOnce()
         return true
+    }
+
+    // A reminder: its tone plays once, and stopRing() ends a long one. An
+    // alarm or a timer that rings is loud enough for both.
+    function ringForReminder() {
+        if (!root.ringing && root.ring("reminder", "reminder", ""))
+            root.ringRepeats = false
     }
 
     function stopRing(key) {
@@ -251,8 +264,10 @@ QtObject {
         const prefs = root.preferences || {}
         const limit = Math.max(1, Number(prefs.alarmRingMinutes || 10)) * 60000
         if (root.clock() - root.ringStartedAt > limit) {
-            root.ringTimedOut(root.ringKey)
+            // First quiet, then the word: whoever hears it may start the next ring.
+            const key = root.ringKey
             root.stopRing("")
+            root.ringTimedOut(key)
             return
         }
         const v = root.ringVolume()
@@ -272,6 +287,10 @@ QtObject {
         onExited: exitCode => {
             if (!root.ringing)
                 return
+            if (exitCode === 0 && !root.ringRepeats && !root.ringProcess.stopped) {
+                root.stopRing("")
+                return
+            }
             if (exitCode === 0 || exitCode === 15 || root.ringProcess.stopped) {
                 root.ringFailures = 0
                 root.ringGap.restart()
@@ -288,6 +307,8 @@ QtObject {
             }
             if (root.ringFailures < 3)
                 root.ringGap.restart()
+            else
+                root.stopRing("")
         }
     }
 

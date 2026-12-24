@@ -139,6 +139,8 @@ let apps = m.setAppTone('{}', ' Telegram ', 'pack:bubbles/message');
 apps = m.setAppTone(apps, 'mail', 'pack:bells/notification');
 eq(m.appTones(apps).map((a) => a.app), ['mail', 'Telegram'], 'sorted, trimmed');
 eq(m.appTone(apps, 'telegram'), 'pack:bubbles/message', 'case does not matter');
+eq(m.appTones(m.setAppTone(apps, 'telegram', 'pack:wood/message')).map((a) => a.app + ' ' + a.tone), ['mail pack:bells/notification', 'telegram pack:wood/message'],
+    'also as a new tone is saved: the old one used to win (R75)');
 apps = m.setAppTone(apps, 'Telegram', '');
 eq(m.appTones(apps).length, 1, 'empty tone removes');
 eq(m.appTones('{"x":"bad"}'), []);

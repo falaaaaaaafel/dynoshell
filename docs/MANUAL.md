@@ -1781,7 +1781,7 @@ If another wallpaper program is running at the same time, a warning box appears 
 | Set the picture for | One picture for every display, or a different one for each. Choices: **Every display**, then the name of each connected display. | Every display |
 | Picture folder | The folder that holds your wallpapers, for example `~/Pictures/Wallpapers`. Its pictures, and the pictures in the folders inside it, are shown below and used by the slideshow. The line under the field says how many pictures were found (at most the first 2000). | Empty. When the page opens, DynoShell looks for a wallpaper folder by itself (your Pictures folder, `~/Pictures/Wallpapers` and the like) and fills it in. |
 | Pictures | Small pictures (thumbnails) from the folder. Click one to use it. 18 are shown at first; click **Show more (…)** to see more. Only shown when the folder holds pictures. | – |
-| Picture file | Or type the full path of one picture, for example `~/Pictures/Wallpapers/forest.jpg`, and press Enter. | Empty |
+| Picture file | Or type the full path of one picture, for example `~/Pictures/Wallpapers/forest.jpg`, and press Enter. Empty the field to show only the **Background colour**; with one display chosen above, that display goes back to the common picture. | Empty |
 | Use the common picture here (button) | Only shown when **Set the picture for** names one display and that display has its own picture. Removes that display's own picture, so it shows the picture used for every display. | – |
 
 #### Look tab
@@ -2518,7 +2518,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | The ten pictures | Floats the window and puts it on a half, a quarter, the centre or all of the free screen, with your gaps around it. |
 | Maximise, Fullscreen, Floating | On or off. |
 | Always on top | A small window over all others, on every workspace. |
-| Move to workspace | Sends the window to another workspace and goes there with it. |
+| Move to workspace | Sends the window to another workspace. You stay where you are. |
 | Always open like this | How this app opens from now on: the same choice as on **Settings > Windows**, New windows tab. |
 | Minimise, Close | As the yellow and the red button. |
 
@@ -3331,6 +3331,7 @@ A muted app raises no banner. Its notifications are still kept in the list.
 |---|---|
 | "Mako config: checking..." | The page is still reading your Mako config. Wait a moment. |
 | "Mako config: the dynoshell mode is missing, so Mako still draws a second banner." | Click **Add to Mako config**. |
+| "Mako config: the do-not-disturb mode is missing, so Do Not Disturb hides nothing." | Click **Add to Mako config**. |
 | "Mako config: no file found, so Mako still draws a second banner." | You have no Mako config file yet. Click **Add to Mako config**. |
 | "Added to … (a backup was kept next to it) and Mako was reloaded." | It worked. The `…` is the path of your Mako config. |
 | "Could not update the Mako config: …" | The file could not be changed. The message ends with the reason. You can do it by hand: add the contents of `config/mako-dynoshell.conf` (in the DynoShell folder) to the end of `~/.config/mako/config`, then run `makoctl reload`. |
@@ -4487,7 +4488,8 @@ click to stop. Leaving the tab stops a long preview.
 
 ![Settings > Ringtones, Ringtones tab](images/settings-ringtones-list-dark.png)
 
-24 long ringtones, about 25 seconds each, that start softly and loop until you answer them. They are grouped by mood:
+24 long ringtones, about 25 seconds each, that start softly. Alarms and the timer repeat them until you answer; a
+reminder plays its ringtone once, and it stops as soon as you answer or close the reminder. They are grouped by mood:
 **Gentle**, **Bright**, **Playful**, **Dreamy**, **Groove** and **Bold**. Type in the search field to find one by
 name, mood or sound (for example "harp" or "bells").
 
@@ -4539,8 +4541,12 @@ itself off), give it an **Alarm label** and an **Alarm tone** if you like, and p
 | Snooze for | How long **Snooze** waits. | 9 min |
 | Stop ringing after | An alarm or timer that nobody answers stops ringing after this. | 10 min |
 
-Alarms also ring on the lock screen. An alarm whose time passed while the computer slept rings when it wakes, but
-only if it is at most ten minutes late; an older one is skipped, so you are not woken hours late.
+**Snooze** on a ringing alarm shows on its row here, with **End snooze**. Changing, turning off or removing an alarm
+ends its snooze too.
+
+Alarms also ring on the lock screen. An alarm whose time passed while the computer slept or was off rings when it is
+back, but only if it is at most ten minutes late; an older one is skipped, so you are not woken hours late. A one-off
+alarm that was skipped turns itself off; it does not ring a day later.
 
 #### Quiet tab
 

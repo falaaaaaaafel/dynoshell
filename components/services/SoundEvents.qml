@@ -31,10 +31,13 @@ QtObject {
         Connections {
             target: root.notifications
             function onArrived(app) { root.sounds.play("notification", app) }
+            function onBannerPutAway() { root.sounds.stopRing("reminder") }
         },
         Connections {
             target: root.reminders
-            function onAlerted() { root.sounds.play("reminder") }
+            function onAlerted() { root.sounds.ringForReminder() }
+            // Answered: a long ringtone does not play on (R75).
+            function onAlertClosed() { root.sounds.stopRing("reminder") }
         },
         Connections {
             target: root.automation
@@ -54,10 +57,12 @@ QtObject {
         Connections {
             target: root.lockScreen
             function onPhaseChanged() {
-                if (root.lockScreen.phase === "locking")
+                if (root.lockScreen.phase === "locking") {
+                    root.sounds.stopRing("reminder")
                     root.sounds.play("lock")
-                else if (root.lockScreen.phase === "unlocking")
+                } else if (root.lockScreen.phase === "unlocking") {
                     root.sounds.play("unlock")
+                }
             }
             function onFailuresChanged() {
                 if (root.lockScreen.failures > 0)

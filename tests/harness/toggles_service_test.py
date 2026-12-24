@@ -70,7 +70,8 @@ def main() -> int:
     expect("off-in-window", dndOn=False, dndEnabled=False, engaged=False, toggles=6)
     expect("mako-dnd-on", dndOn=True, dndEnabled=True, engaged=False, toggles=7)
     expect("mako-restarted", dndOn=True, dndEnabled=True, toggles=8)
-    expect("mako-dnd-off", dndOn=False, dndEnabled=False, toggles=9)
+    expect("mako-restarted-busy", dndOn=True, dndEnabled=True, toggles=9)
+    expect("mako-dnd-off", dndOn=False, dndEnabled=False, toggles=10)
     expect("caffeine-no-auto-stop", caffeine=True, timerRunning=False)
     expect("caffeine-manual-off", caffeine=False, timerRunning=False)
     expect("caffeine-auto-stop-armed", caffeine=True, timerRunning=True, timerInterval=30 * 60 * 1000)
@@ -105,7 +106,7 @@ def main() -> int:
             problems.append(f"missing warning: {text}")
     warnings = [w for w in warnings if not ("Screen Recording" in w and any(t in w for t in expected))]
 
-    total = 35
+    total = 36
     if len(steps) != total:
         problems.append(f"only {len(steps)}/{total} steps reported")
     problems += [f"qt warning: {w[:160]}" for w in warnings]

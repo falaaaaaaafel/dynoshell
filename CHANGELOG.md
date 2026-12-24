@@ -157,6 +157,26 @@
   miss a click. Hidden networks no longer show as "Unknown device".
 - Control Centre, Wi-Fi: a password that is too short is said to be so before it is sent, and a connection that is
   being made can be cancelled. The words are the same as in Settings now.
+- **An alarm could stay silent** (R75). When a timer or alarm that nobody answered gave up, the next one was stopped
+  with it, and every later one waited behind it. A ring without a sound, such as a timer whose sound is off, held them
+  up as well.
+- A snoozed alarm that was turned off, changed or removed still rang. Settings > Ringtones shows a snooze now and can
+  end it.
+- A one-off alarm whose time went by while the computer was off rang a day later, and a repeating one was missed after
+  a sleep over two of its times.
+- Alarms from imported settings could ring at once or be turned off.
+- A long ringtone for reminders could not be stopped. It ends as you answer the reminder.
+- An alarm with a tone of its own was silent when the other alarms have no sound.
+- A typed path to an OpenVPN file was imported as WireGuard.
+- Do Not Disturb could be lost when Mako restarted (R75), and Settings now says which of its two Mako modes is
+  missing.
+- On low screens the song on the lock screen covered your picture, and the date touched the pill. A long prompt ran
+  out of the password field.
+- The desktop flashed in the background colour as a wallpaper setting was changed, and Centre and Tile drew the
+  picture too big on a scaled display.
+- An emptied Picture file field brought the old picture back; now it leaves the plain colour.
+- "Show all apps" stopped at 60, another day in the calendar opened scrolled down, and a new notification tone for an
+  app was ignored when its name was typed in other letters.
 
 ## 1.4.0 - 2026-12-24
 
