@@ -371,7 +371,8 @@ local binds = {}
 hl.bind = function(keys, does)
     log[#log + 1] = "bind " .. keys
     local bind = { keys = keys, does = does }
-    function bind:remove() for i, b in ipairs(binds) do if b == self then return table.remove(binds, i) end end error("removed twice") end
+    function bind:remove() error("takes the others on that key with it") end
+    function bind:set_enabled(on) if on or self.off then error("not twice") end self.off = true end
     binds[#binds + 1] = bind
     return bind
 end
@@ -383,7 +384,7 @@ DYNOSHELL_START = "qs -c mine"
 local ok, problem = pcall(dofile, arg[1] .. "/hyprland.lua")
 print(table.concat(log, "\n"))
 print("problem: " .. tostring(ok and "none" or problem))
-for _, b in ipairs(binds) do print("left " .. b.keys .. " = " .. tostring(b.does)) end
+for _, b in ipairs(binds) do if not b.off then print("left " .. b.keys .. " = " .. tostring(b.does)) end end
 for key in pairs(DYNOSHELL_YIELDED) do print("yielded " .. key) end
 """
 
