@@ -4,11 +4,17 @@
 
 Shadows in the theme colour, title bars like macOS, Settings as an ordinary window, and window management in full: over
 230 options, complete styles, rules made from open apps, settings for single workspaces, animation curves, automatic
-modes and 130 shortcuts. Old settings keep working. After the update DynoShell's own shadow follows the theme, Settings
-is a window you can move, and a window pill stands beside the Island; your app windows stay as they are until you change
-something.
+modes and 130 shortcuts. The Island can be a squircle or a notch. Old settings keep working. After the update DynoShell's
+own shadow follows the theme, its corners are smoother, Settings is a window you can move, and a window pill stands
+beside the Island; your app windows stay as they are until you change something.
 
 ### Added
+- **The shape of the Island** (R72, new Shape tab of **Settings > Island & Popups**). **Squircle** has corners that curve
+  in slowly, like the icons of a phone; **Notch** hangs the Island from the top edge of the screen with curved shoulders,
+  and popups come down from there; **Round** is the look of before, to the pixel. It is for the Island, the pills, the
+  popups, notifications and the cards inside them; outlines and shadows follow. **Corner smoothness** goes from a circle
+  to nearly square, and **Popup corner size** makes all popups rounder or sharper at once. A picture at the top of the
+  tab shows it all while you choose.
 - **Settings is an ordinary window** (R71). It floats, follows the layout, can be dragged, resized, maximised, fullscreen,
   minimised and kept on top, and opens again the way you left it. It has its own red, yellow and green button. Asking
   for Settings brings the open window to you.
@@ -75,6 +81,8 @@ something.
 ### Changed
 - **Settings no longer covers the screen** (R71): the dark area around it is gone, and so is the × at the top right; the
   red button and Escape close it.
+- **Corners are squircles** at 60 % smoothness (R72), as large as they were. For the old look choose **Round**. Settings
+  and the lock screen keep theirs.
 - **DynoShell's shadow now follows the theme** at 70 % tint (it was black). For the old look choose **Black**. A
   shadow colour you wrote into `settings.json` by hand is kept.
 - **Accent colour border** is now **Border of the focused window** set to the theme colour. If it was on, it stays so.

@@ -1,4 +1,5 @@
 import QtQuick
+import "../../layout/CornerShape.js" as CornerShape
 
 // Small area chart for a rolling history. Scale is 0..maxValue (or the peak
 // of the data, never below `floor`, when maxValue is 0). Colours are passed in
@@ -16,10 +17,11 @@ Canvas {
 
     property int pointCount: 30
 
-    // Radius of the card's bottom corners when the chart sits on the card's
-    // bottom edge: the drawing is cut to the same rounded shape (anti-aliased,
-    // inside this one paint, so no extra layer).
+    // The card's bottom corners when the chart sits on the card's bottom edge
+    // (SmoothRectangle's corners.lower and power): the drawing is cut to the
+    // same shape (anti-aliased, inside this one paint, so no extra layer).
     property real bottomRadius: 0
+    property real cornerPower: 2
 
     readonly property real scaleMax: {
         if (root.maxValue > 0)
@@ -37,6 +39,7 @@ Canvas {
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     onBottomRadiusChanged: requestPaint()
+    onCornerPowerChanged: requestPaint()
 
     onPaint: {
         const ctx = getContext("2d")
@@ -56,10 +59,7 @@ Canvas {
         // path would be jagged in Canvas).
         const r = Math.min(root.bottomRadius, width / 2, height)
         function edgeY(x) {
-            const dx = x < r ? r - x : (x > width - r ? x - (width - r) : 0)
-            if (dx <= 0)
-                return height
-            return height - r + Math.sqrt(Math.max(0, r * r - dx * dx))
+            return height - CornerShape.edgeInset(Math.min(x, width - x), r, root.cornerPower)
         }
 
         function yOf(v, x) {

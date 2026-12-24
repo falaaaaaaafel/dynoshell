@@ -158,6 +158,17 @@ def close_fade_problems(step: dict) -> list[str]:
     return found
 
 
+def corner_problems(step: dict) -> list[str]:
+    """Popups stay loaded. The cards of a shown one follow the corners of the surface; a closed one
+    is not told about them, or all of them would be worked out at every step of a morph."""
+    if len(step["popupRadii"]) != 8:
+        return [f"{len(step['popupRadii'])} popups with corners, expected 8"]
+    return [f"the corners of {p['name']} are made from {p['radius']}, expected "
+            f"{step['surfaceRadius'] if p['visible'] else 0} ({'shown' if p['visible'] else 'closed'})"
+            for p in step["popupRadii"]
+            if abs(p["radius"] - (step["surfaceRadius"] if p["visible"] else 0)) > TOLERANCE]
+
+
 def badged(step: dict) -> bool:
     """The island is the workspace badge circle or the notification banner: the idle width and
     hover rules do not apply."""
@@ -211,9 +222,11 @@ def hover_radius_problems(steps: list[dict]) -> list[str]:
                              f"vs pill {pill}")
             if abs(surface["h"] - live["expandedH"]) > TOLERANCE:
                 found.append(f"step '{step['label']}': hovered height {surface['h']} != {live['expandedH']}")
-        elif abs(surface["r"] - pill) > TOLERANCE:
-            found.append(f"step '{step['label']}': resting surface should be a pill, radius {surface['r']} "
-                         f"vs {pill}")
+        else:
+            want = notch_of(step)[1] or pill
+            if abs(surface["r"] - want) > TOLERANCE:
+                found.append(f"step '{step['label']}': resting surface should be a pill, radius {surface['r']} "
+                             f"vs {want}")
     return found
 
 
@@ -470,6 +483,83 @@ def weather_sky_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def notch_of(step: dict) -> tuple[float, float, float]:
+    """How a resting notch differs from a resting pill (R72): how much taller it is, its corner
+    radius (None: half the height, as a pill) and how far its shoulders stick out."""
+    s = step.get("shape")
+    if s is None or s["style"] != "notch":
+        return 0, None, 0
+    return 8, s["pillHeight"] / 2, s["shoulder"]
+
+
+def shape_problems(steps: list[dict], scenario: str) -> list[str]:
+    """R72: the shape of the corners. Round is DynoShell as it was; a squircle looks as round; a
+    notch hangs from the top edge of the screen, with the pills centred beside it and clear of its
+    shoulders, and keeps room for itself above the windows."""
+    found = []
+    for step in steps:
+        s = step["shape"]
+        label = step["label"]
+
+        def expect(what, got, want, tolerance=TOLERANCE):
+            if abs(got - want) > tolerance:
+                found.append(f"step '{label}': {what} is {got}, expected {want}")
+
+        notch = s["style"] == "notch"
+        resting = not step["moduleOpen"] and step["activePopup"] == ""
+        plain = resting and not step["hovered"] and not badged(step)
+
+        expect("the notch", s["notchAmount"], 1 if notch else 0, 0.001)
+        expect("the smoothness of the surface", s["surfaceSmoothness"], s["smoothness"], 0.001)
+        expect("the hang of the surface", s["hang"], s["notchAmount"], 0.001)
+        expect("the top edge", s["y"], 0 if notch else s["topOffset"])
+        if s["style"] == "round" and s["smoothness"] != 0:
+            found.append(f"step '{label}': round corners with smoothness {s['smoothness']}")
+
+        # The same distance from the Island to the windows with every shape.
+        expect("the room above the windows", s["reserved"] - s["windowGap"] - s["expanded"],
+               (8 if notch else s["topOffset"]), 1)
+
+        if not notch and s["shoulder"] != 0:
+            found.append(f"step '{label}': a shoulder of {s['shoulder']} px without a notch")
+        if notch and not 6 <= s["shoulder"] <= 20:
+            found.append(f"step '{label}': shoulders of {s['shoulder']} px")
+        if s["lower"] + abs(s["upper"]) > s["h"] + 0.1 or s["lower"] > s["w"] / 2 + 0.1:
+            found.append(f"step '{label}': corners {s['upper']} and {s['lower']} do not fit {s['w']}x{s['h']}")
+
+        if resting and not badged(step):
+            for name in ("tray", "workspaces", "wave"):
+                pill = s[name]
+                if not pill["shown"]:
+                    # The other scenarios turn them off, or have nothing for them to show.
+                    if scenario == "shapes":
+                        found.append(f"step '{label}': the {name} pill is not shown")
+                    continue
+                expect(f"the smoothness of the {name} pill", pill["smooth"], s["smoothness"], 0.001)
+                expect(f"the top of the {name} pill", pill["y"], 4 if notch else s["topOffset"])
+            if s["workspaces"]["shown"]:
+                expect("the gap left", s["x"] - s["shoulder"] - s["workspaces"]["right"], s["gap"], 1)
+            if s["wave"]["shown"]:
+                expect("the gap right", s["wave"]["x"] - s["x"] - s["w"] - s["shoulder"], s["gap"], 1)
+        if plain:
+            expect("the resting height", s["h"], s["pillHeight"] + (8 if notch else 0))
+        if step["activePopup"] == "calendar-clock":
+            expect("the popup's radius", s["radius"], s["calendarRadius"] * s["scale"])
+            if s["style"] == "round":
+                expect("the popup's corner", s["lower"], s["calendarRadius"] * s["scale"])
+
+    if scenario == "shapes":
+        seen = {(s["shape"]["style"], s["moduleOpen"]) for s in steps}
+        if len(seen) != 6:
+            found.append(f"not every shape was seen open and closed: {sorted(seen)}")
+        scales = {s["shape"]["scale"] for s in steps if s["activePopup"] == "calendar-clock"}
+        if scales != {0.4, 1, 1.3}:
+            found.append(f"popup corner sizes seen: {sorted(scales)}")
+        if steps[-1]["shape"]["style"] != "squircle":
+            found.append("an unknown shape should be the default one")
+    return found
+
+
 def waveform_problems(steps: list[dict]) -> list[str]:
     """R50: the waveform has its own pill right of the resting island. It shows while a player is
     present (and the pill is not turned off), never while the pill module is open; it sits one gap
@@ -494,7 +584,7 @@ def waveform_problems(steps: list[dict]) -> list[str]:
             found.append(f"step '{label}': waveform bars animate while the pill is hidden")
         if not w["shown"]:
             continue
-        if abs(w["left"] - w["gap"] - w["surfaceRight"]) > 1:
+        if abs(w["left"] - w["gap"] - w["surfaceRight"] - notch_of(step)[2]) > 1:
             found.append(f"step '{label}': waveform pill starts at {w['left']}, expected {w['gap']} px right of "
                          f"the island ({w['surfaceRight']})")
         if abs(w["h"] - w["trayH"]) > 0.5:
@@ -561,7 +651,7 @@ def workspace_problems(steps: list[dict]) -> list[str]:
                              f"expected {want_c} px with {round(ph / 6)} px air")
         if w["badge"] and settled:
             size = w["badgeSize"]
-            if size != w["pillHeight"]:
+            if size != w["pillHeight"] + notch_of(step)[0]:
                 found.append(f"step '{label}': badge circle is {size} px, expected the resting island height {w['pillHeight']}")
             # R50: the number is placed exactly (no rounding to whole pixels).
             off = w["badgeInkOff"]
@@ -589,7 +679,7 @@ def workspace_problems(steps: list[dict]) -> list[str]:
         if settled and want_pill:
             if w["pillOpacity"] < 0.99:
                 found.append(f"step '{label}': workspace pill at opacity {w['pillOpacity']}")
-            if abs(w["surfaceLeft"] - w["gap"] - w["pillRight"]) > 1:
+            if abs(w["surfaceLeft"] - notch_of(step)[2] - w["gap"] - w["pillRight"]) > 1:
                 found.append(f"step '{label}': workspace pill ends at {w['pillRight']}, expected {w['gap']} px "
                              f"left of the island ({w['surfaceLeft']})")
             if w["pillH"] != w["pillHeight"]:
@@ -786,7 +876,8 @@ def main() -> int:
         if len(run["results"]) != run["steps"]:
             problems.append(f"only {len(run['results'])}/{run['steps']} steps reported")
         for step in run["results"]:
-            for text in invariant_violations(step) + reveal_problems(step) + close_fade_problems(step):
+            for text in (invariant_violations(step) + reveal_problems(step) + close_fade_problems(step)
+                         + corner_problems(step)):
                 problems.append(f"step '{step['label']}': {text}")
         if run["scenario"] == "popup-matrix":
             # The close-fade check must have seen popups mid-close, or it proved nothing.
@@ -801,6 +892,7 @@ def main() -> int:
         problems.extend(privacy_problems(run["results"]))
         problems.extend(workspace_problems(run["results"]))
         problems.extend(waveform_problems(run["results"]))
+        problems.extend(shape_problems(run["results"], run["scenario"]))
         problems.extend(tray_problems(run["results"]))
         problems.extend(weather_sky_problems(run["results"]))
         problems.extend(weather_header_problems(run["results"]))

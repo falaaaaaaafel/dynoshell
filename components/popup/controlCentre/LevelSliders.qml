@@ -1,5 +1,6 @@
 import QtQuick
 import "../../layout"
+import "../../theme"
 
 // Output volume and screen brightness. A row is dimmed and ignores input when
 // its tool (wpctl / brightnessctl) did not answer.
@@ -16,7 +17,7 @@ Item {
     readonly property int rowHeight: 34
     readonly property int minimumBrightness: 5
 
-    Rectangle {
+    SmoothRectangle {
         anchors.fill: parent
 
         radius: root.settings.popupContentRadius(
@@ -26,6 +27,7 @@ Item {
             width,
             height
         )
+        smoothness: root.settings.cornerSmoothness
 
         color: root.settings.popupColors.controlCentre.card
 

@@ -1,15 +1,16 @@
 # Release report: DynoShell 1.3.0
 
 Decision: **needs the owner's short live check** (below), then publish. Everything that can run without the owner's own
-desktop passes: the full local run for 1.3.0 (`scripts/run-tests.sh --strict`) was 130 passed, 0 failed, 0 skipped.
+desktop passes: the full local run for 1.3.0 (`scripts/run-tests.sh --strict`) was 132 passed, 0 failed, 0 skipped.
 
 **What 1.3.0 is:** 1.2.0 plus shadows in the theme colour and window management in full (R70): 234 options, styles, rules
 made from open apps, settings for single workspaces, screens and panels, animation curves, Gaming and Power saver, and
 130 shortcuts; and (R71) Settings as an ordinary window, title bars like macOS from a Hyprland plugin of DynoShell's
-own, a menu for windows, the window pill, and how new windows open. See `CHANGELOG.md`, section *1.3.0*, and the
-user-facing notes in `docs/release-notes/1.3.0.md`, which become the GitHub release text. Three things look different
-after the update: DynoShell's own shadow follows the theme, Settings is a window, and the window pill stands left of the
-Island. The app windows change only when something is chosen in Settings; the title bars are off at first.
+own, a menu for windows, the window pill, and how new windows open; and (R72) the shape of the Island: squircle, notch
+or round. See `CHANGELOG.md`, section *1.3.0*, and the
+user-facing notes in `docs/release-notes/1.3.0.md`, which become the GitHub release text. Four things look different
+after the update: DynoShell's own shadow follows the theme, its corners are squircles, Settings is a window, and the
+window pill stands left of the Island. The app windows change only when something is chosen in Settings; the title bars are off at first.
 
 **Tried in a real Hyprland (NixOS virtual machines, software rendering):**
 
@@ -27,6 +28,8 @@ Island. The app windows change only when something is chosen in Settings; the ti
   while a button is hovered; new windows floating, 65 % of the screen, maximised and fullscreen, with exceptions;
 * the same three with the whole desktop: Settings as a floating and as a tiled window, minimised to the pill and back,
   the menu of a window and its places;
+* the same three with the shapes of the Island: squircle and notch at rest and with popups open, a real click on Notch in
+  Settings (0.56.2), and the lock screen from a notch and back (0.57.2);
 * 0.55.4 and 0.57.2 with real GTK 3 and GTK 4 apps: no second bar, buttons on the left in three colours. An app that
   asks to be minimised itself goes to the pill (GTK 4 on 0.55.4, X11 on 0.56.2 and 0.57.2).
 
@@ -63,6 +66,9 @@ Run this on your own computer after updating. Stop at the first step that fails 
 15. **Windows > New windows**: choose **Floating** and open a terminal: it opens next to the mouse. Choose **Follow the
     layout** again.
 16. Turn the title bars off: the bars are gone and GTK apps have their old buttons after a restart.
+17. **Island & Popups > Shape**: click **Notch**: the Island hangs from the top edge. Open the Control Centre, close it, lock
+    the screen and unlock it. Drag **Corner smoothness** and **Popup corner size**: the picture and the Island follow. Click
+    **Round**: the Island looks as in 1.2.0. Keep the shape you like.
 
 If all are fine, publish with the commands at the end of this file.
 

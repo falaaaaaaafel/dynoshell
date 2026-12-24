@@ -1,6 +1,7 @@
 
 import QtQuick
 import "../../layout"
+import "../../theme"
 
 Item {
     id: root
@@ -68,11 +69,12 @@ Item {
     // CARD SURFACE
     // =================================
 
-    Rectangle {
+    SmoothRectangle {
 
         anchors.fill: parent
 
         radius: root.cardRadius
+        smoothness: root.settings.cornerSmoothness
 
         color: root.currentCardColor
 

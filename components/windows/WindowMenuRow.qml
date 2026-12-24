@@ -1,5 +1,6 @@
 import QtQuick
 import "../layout"
+import "../theme"
 
 // One line of the window menu (R71): an icon, what it does, a tick while it is
 // so, or an arrow when it folds out.
@@ -33,9 +34,10 @@ Item {
 
     readonly property color ink: root.danger ? root.settings.popupColors.common.error : root.settings.popupColors.common.text
 
-    Rectangle {
+    SmoothRectangle {
         anchors.fill: parent
         radius: 10
+        smoothness: root.settings.cornerSmoothness
         color: area.pressed ? root.settings.popupColors.common.pressed : area.containsMouse || root.current ? root.settings.popupColors.common.hover : "transparent"
     }
 

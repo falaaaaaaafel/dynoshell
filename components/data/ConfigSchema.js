@@ -57,6 +57,11 @@ var SCHEMA = [
     { k: "shadowOffsetX", t: "real", d: 0, min: -24, max: 24 },
     { k: "shadowOffsetY", t: "real", d: 8, min: -24, max: 24 },
 
+    // The corners of the Island, its pills and popups (R72).
+    { k: "cornerStyle", t: "string", d: "squircle", oneOf: ["round", "squircle", "notch"] },
+    { k: "cornerSmoothness", t: "int", d: 60, min: 0, max: 100 },
+    { k: "popupCornerSize", t: "int", d: 100, min: 40, max: 130 },
+
     { k: "topOffset", t: "int", d: 15, min: 8, max: 48 },
     { k: "clockSeparator", t: "string", d: ".", oneOf: [".", ":"] },
     { k: "clockHourFormat", t: "string", d: "24", oneOf: ["24", "12"] },

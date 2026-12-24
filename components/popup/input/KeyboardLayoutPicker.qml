@@ -2,6 +2,7 @@ import QtQuick
 import "../../layout"
 import "../../animations/containers"
 import ".."
+import "../../theme"
 
 MotionReveal {
     id: pickerRoot
@@ -77,11 +78,12 @@ MotionReveal {
                 }
 
                 // Search
-                Rectangle {
+                SmoothRectangle {
                     width: parent.width
                     height: 34
 
                     radius: pickerRoot.cardRadius
+                    smoothness: controller.settings.cornerSmoothness
 
                     color: controller.settings.popupColors.input.card
 
@@ -149,7 +151,7 @@ MotionReveal {
 
                         model: controller.addableLayouts
 
-                        delegate: Rectangle {
+                        delegate: SmoothRectangle {
                             id: layoutOption
 
                             required property var modelData
@@ -158,6 +160,7 @@ MotionReveal {
                             height: 42
 
                             radius: pickerRoot.cardRadius
+                            smoothness: controller.settings.cornerSmoothness
 
                             color: optionHover.hovered
                                 ? controller.settings.popupColors.input.hover

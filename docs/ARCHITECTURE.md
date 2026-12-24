@@ -31,7 +31,7 @@ declared in `shell.qml` override matching tokens.
 | `components/island/IslandMorphController.qml` | Animates the shared surface from its current to its target size/radius; reports completion |
 | `components/island/IslandSurface.qml` | Draws the surface, input region and shadow |
 | `components/island/IslandPopupLayer.qml` | One clipped viewport per popup, inside the island's window |
-| `components/island/PopupViewport.qml` | One popup's clipped area below the module row; fades the content out at the start of a close |
+| `components/island/PopupViewport.qml` | One popup's clipped area below the module row; fades the content out at the start of a close; gives the popup the corners of the surface (`surfaceRadius`) only while it is shown, so closed popups, which stay loaded, do no work during a morph |
 | `components/island/IslandHoverLayer.qml` | Hover/pointer tracking for the compact bar |
 
 ### Popup lifecycle
@@ -219,6 +219,19 @@ defaults the key is the plain theme id. `components/animations/` holds motion pr
 
 ## Island shape and reveal
 
+* **Corners (R72).** `SmoothRectangle.qml` (`components/theme/`) stands in for `Rectangle` in the island, the pills, the
+  popups and their cards: `radius` means the same, `smoothness` makes a squircle of it (a superellipse of exponent 2 to
+  4.5) and `hang` a notch with concave shoulders. The geometry is pure and unit-tested (`components/layout/CornerShape.js`):
+  a squircle reaches further along the edges so that it cuts off as much at the diagonal as the round corner it
+  replaces, so the content needs no new insets, and `roundRadius` is the round corner that looks like it, for
+  `RectangularShadow`. `assets/ui-shaders/corner.frag` draws it (one distance function, so the outline follows; built with
+  `scripts/build-shaders.sh`, whose `built-from.txt` lets `validate-static.py` see a stale build). With round corners, and
+  with Qt's software renderer, it is a plain `Rectangle`. Surfaces filled by a path (`PopupHero`, the weather sky) use
+  `CornerShape.path`.
+* **Notch (R72).** `IslandSettings.notchAmount` eases 0 to 1 and everything follows it: `islandTop` (the offset goes to 0),
+  the surface's `hang`, `pillInset` (a resting notch is 8 px taller, the pills float centred beside it) and, on the lock
+  screen, the pill that starts as a notch (`lockY`, `lockH` in `LockMotion.pillRect`). The pills keep clear of the shoulders
+  (`Island.pillsLeftEnd`, `pillsRightStart`); the shadow's rectangle starts above the screen, so no shadow shows there.
 * **Reveal.** The pill-module viewport is clipped to the current surface and `PillModule` fades in with
   `LayoutMath.revealWindow(morphProgress, 0.35)` (smoothstep), so content never shows outside a growing island yet is
   complete when the spring first reaches its target (about 110 ms of a 430 ms settle).

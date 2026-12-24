@@ -2,6 +2,7 @@
 import QtQuick
 import "../../layout"
 import ".."
+import "../../theme"
 
 Item {
 
@@ -65,7 +66,7 @@ Item {
                 }
             }
 
-            Rectangle {
+            SmoothRectangle {
 
                 width: 48
                 height: 26
@@ -74,6 +75,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
 
                 radius: controller.cardRadius
+                smoothness: controller.settings.cornerSmoothness
 
                 color: clearHover.hovered
                     ? controller.settings.popupColors.input.hover
@@ -103,11 +105,12 @@ Item {
         }
 
         // Search
-        Rectangle {
+        SmoothRectangle {
             width: parent.width
             height: 34
 
             radius: controller.cardRadius
+            smoothness: controller.settings.cornerSmoothness
 
             color: controller.settings.popupColors.input.card
 
@@ -208,7 +211,7 @@ Item {
 
                     model: controller.filteredClipboardItems
 
-                    delegate: Rectangle {
+                    delegate: SmoothRectangle {
                         id: clipboardItem
 
                         required property var modelData
@@ -217,6 +220,7 @@ Item {
                         height: 55
 
                         radius: controller.cardRadius
+                        smoothness: controller.settings.cornerSmoothness
 
                         color: clipboardHover.hovered
                             ? controller.settings.popupColors.input.hover
@@ -230,12 +234,13 @@ Item {
 
                             spacing: 9
 
-                            Rectangle {
+                            SmoothRectangle {
                                 width: 34
                                 height: 34
 
                                 // Concentric with its row (10 px in from the row edge).
                                 radius: controller.settings.rowRadius(clipboardItem.radius, 10)
+                                smoothness: controller.settings.cornerSmoothness
 
                                 color: controller.settings.popupColors.input.hover
 

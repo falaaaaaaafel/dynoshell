@@ -4,6 +4,7 @@ import "../../layout"
 import "../../animations"
 import ".."
 import "../../theme/Oklch.js" as Oklch
+import "../../theme"
 
 Item {
     id: pageRoot
@@ -74,6 +75,7 @@ Item {
             accent: controller.settings.popupColors.input.accent
             // Concentric with the popup's corner, less the content padding.
             radius: controller.cardRadius
+            smoothness: controller.settings.cornerSmoothness
 
             Row {
                 anchors.fill: parent
@@ -82,11 +84,12 @@ Item {
                 spacing: 14
 
                 // The layout's code on a frosted key cap.
-                Rectangle {
+                SmoothRectangle {
                     width: 58
                     height: 58
 
                     radius: controller.settings.rowRadius(activeCard.radius, 16)
+                    smoothness: controller.settings.cornerSmoothness
 
                     color: activeCard.chip
                     border.width: 1
@@ -173,7 +176,7 @@ Item {
         Repeater {
             model: controller.inputManager.configuredLayouts
 
-            delegate: Rectangle {
+            delegate: SmoothRectangle {
                 id: layoutItem
 
                 required property string modelData
@@ -183,6 +186,7 @@ Item {
                 height: 50
 
                 radius: controller.cardRadius
+                smoothness: controller.settings.cornerSmoothness
 
                 readonly property bool selected:
                 index === controller.inputManager.activeLayoutIndex
@@ -273,11 +277,12 @@ Item {
         }
 
         // ADD KEYBOARD INPUT
-        Rectangle {
+        SmoothRectangle {
             width: parent.width
             height: 38
 
             radius: controller.cardRadius
+            smoothness: controller.settings.cornerSmoothness
 
             color: controller.settings.popupColors.input.card
 

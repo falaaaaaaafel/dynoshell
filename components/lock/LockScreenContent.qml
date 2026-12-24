@@ -68,6 +68,9 @@ Item {
     // The lock shrinks from where the Island was; the unlock grows back into
     // its resting shape.
     readonly property var pill: LockMotion.pillRect(u > 0 ? island : islandFrom, island, frame.pill)
+    // The Island's own corners (Settings > Island > Shape) turn into the round
+    // ones of the lock pill on the way, and back.
+    readonly property real islandShape: Math.max(0, Math.min(1, 1 - frame.pill))
     readonly property string fontFamily: settings.fontFamily
     readonly property bool hasIsland: showIsland && island && island.w > 0 && island.h > 0
 
@@ -650,10 +653,10 @@ Item {
         height: islandPill.height
 
         shadowSettings: root.shadowStyle
-        cornerRadius: islandPill.radius
+        cornerRadius: islandPill.roundRadius
     }
 
-    Rectangle {
+    SmoothRectangle {
         id: islandPill
 
         visible: root.hasIsland
@@ -663,6 +666,8 @@ Item {
         width: root.pill.w
         height: root.pill.h
         radius: root.pill.r
+        smoothness: root.settings.cornerSmoothness * root.islandShape
+        hang: root.settings.notchAmount * root.islandShape
 
         color: root.pillSurface
         border.width: 1
@@ -671,7 +676,7 @@ Item {
         // The Island as it looked (its clock and logo) fades out while it
         // turns into the lock pill, and fades back in as the unlock ends, so
         // the pill hands over to the real Island without an empty moment.
-        // Cut to the pill's round shape (a plain clip would leave square
+        // Cut to the pill's shape (a plain clip would leave square
         // corners of desktop around it).
         Item {
             id: islandContent
@@ -704,14 +709,15 @@ Item {
             }
         }
 
-        Rectangle {
+        SmoothRectangle {
             id: islandContentMask
 
             anchors.fill: parent
 
             radius: islandPill.radius
+            smoothness: islandPill.smoothness
+            hang: islandPill.hang
             color: "white"
-            antialiasing: true
 
             visible: false
             layer.enabled: true
@@ -721,7 +727,7 @@ Item {
         LockPadlock {
             anchors.centerIn: parent
 
-            size: Math.round(root.island.h * 0.5)
+            size: Math.round((root.island.lockH || root.island.h) * 0.5)
             closed: root.frame.shackle
             color: root.pillSymbol
             holeColor: root.pillSurface

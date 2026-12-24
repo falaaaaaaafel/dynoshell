@@ -1,5 +1,6 @@
 import QtQuick
 import "../layout"
+import "../theme"
 
 // One line of the tray menu: an optional check or radio mark, an icon, the
 // label, and a chevron for a submenu (or a back chevron on the Back row).
@@ -21,9 +22,10 @@ Item {
 
     opacity: root.enabled ? 1 : 0.4
 
-    Rectangle {
+    SmoothRectangle {
         anchors.fill: parent
         radius: 10
+        smoothness: root.settings.cornerSmoothness
         color: tap.pressed && root.enabled
             ? root.settings.popupColors.common.pressed
             : root.hovered ? root.settings.popupColors.common.hover : "transparent"

@@ -92,7 +92,7 @@ PREFS_PROPS
         workspaceBadge: stage.wsBadge
 
         x: (stage.width - width) / 2
-        y: appSettings.topOffset
+        y: appSettings.islandTop
     }
 
     // Stand-in for IdleTransientManager (level HUD / mini media).
@@ -153,6 +153,8 @@ PREFS_PROPS
             workspaces: workspaceState(),
             notif: notificationState(),
             wave: waveformState(),
+            shape: shapeState(),
+            popupRadii: popupRadii(), surfaceRadius: r2(findSurface().radius),
             weatherSky: weatherSkyState(),
             weatherHeader: weatherHeaderState(),
             icons: iconState(),
@@ -400,6 +402,37 @@ PREFS_PROPS
 
     // The island's shared surface (the shape that morphs).
     function findSurface() { return island.surfaceShapeItem }
+
+    // The shape of the surface and where the pills beside it stand (R72).
+    // What each popup makes the corners of its cards from.
+    function popupRadii() {
+        const layer = findLayer()
+        const radii = []
+        for (let i = 0; layer && i < layer.children.length; ++i) {
+            const p = layer.children[i]
+            if (p.surfaceRadius !== undefined)
+                radii.push({ name: zNames[String(p.z)], visible: p.visible, radius: r2(p.surfaceRadius) })
+        }
+        return radii
+    }
+
+    function shapeState() {
+        const s = findSurface()
+        const at = item => item.mapToItem(stage, 0, 0)
+        const pill = item => ({ x: r2(at(item).x), right: r2(at(item).x + item.width), y: r2(at(item).y), h: r2(item.height),
+                                shown: item.visible && item.opacity > 0.99, smooth: r2(item.children.find(c => c.smoothness !== undefined).smoothness) })
+        return { style: appSettings.cornerStyle, notchAmount: r2(appSettings.notchAmount),
+                 smoothness: r2(appSettings.cornerSmoothness), surfaceSmoothness: r2(s.smoothness),
+                 hang: r2(s.hang), shoulder: r2(s.shoulder), lower: r2(s.corners.lower), upper: r2(s.corners.upper),
+                 roundRadius: r2(s.roundRadius), radius: r2(s.radius),
+                 x: r2(at(s).x), y: r2(at(s).y), w: r2(s.width), h: r2(s.height),
+                 topOffset: appSettings.topOffset, reserved: appSettings.idleReservedTopHeight,
+                 windowGap: appSettings.idleWindowGap - appSettings.idleWorkspaceTopGapCompensation,
+                 expanded: appSettings.expandedHeight, pillHeight: appSettings.pillHeight,
+                 calendarRadius: appSettings.calendarPopupRadius, scale: r2(appSettings.popupCornerScale),
+                 tray: pill(island.systemTrayInputRegion), workspaces: pill(island.workspacePillItem),
+                 wave: pill(island.waveformPillItem), gap: appSettings.systemTrayGap }
+    }
 
     // The waveform pill right of the island, and the notification pill right of it.
     function waveformState() {

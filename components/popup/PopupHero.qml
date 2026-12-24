@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import "../layout/CornerShape.js" as CornerShape
 import "../theme/Oklch.js" as Oklch
 
 // The coloured header card of a popup (R56): a diagonal gradient in the
@@ -15,6 +16,9 @@ Item {
     property color accent: "#0A84FF"
     property real radius: 18
 
+    // The corners of Settings > Island > Shape, as in SmoothRectangle.
+    property real smoothness: 0
+
     readonly property var tones: Oklch.hero(root.accent)
     readonly property color ink: root.tones.ink
     readonly property color inkSoft: root.tones.inkSoft
@@ -24,6 +28,11 @@ Item {
     readonly property real rimWidth: 1
 
     readonly property real reach: Math.max(root.width, root.height)
+
+    readonly property string outline: CornerShape.path(0, 0, root.width, root.height, root.radius, root.smoothness)
+    readonly property string innerOutline: CornerShape.path(root.rimWidth, root.rimWidth,
+                                                            root.width - 2 * root.rimWidth, root.height - 2 * root.rimWidth,
+                                                            Math.max(0, root.radius - root.rimWidth), root.smoothness)
 
     default property alias content: contentItem.data
 
@@ -40,7 +49,7 @@ Item {
                 GradientStop { position: 0; color: root.tones.top }
                 GradientStop { position: 1; color: root.tones.bottom }
             }
-            PathRectangle { width: root.width; height: root.height; radius: root.radius }
+            PathSvg { path: root.outline }
         }
 
         // A soft light falling from above the top-left corner.
@@ -53,7 +62,7 @@ Item {
                 GradientStop { position: 0; color: root.tones.light }
                 GradientStop { position: 1; color: "transparent" }
             }
-            PathRectangle { width: root.width; height: root.height; radius: root.radius }
+            PathSvg { path: root.outline }
         }
 
         // The second hue glowing in the bottom-right corner.
@@ -66,7 +75,7 @@ Item {
                 GradientStop { position: 0; color: root.tones.glow }
                 GradientStop { position: 1; color: "transparent" }
             }
-            PathRectangle { width: root.width; height: root.height; radius: root.radius }
+            PathSvg { path: root.outline }
         }
 
         // The rim: the ring between the edge and a concentric inner edge,
@@ -80,13 +89,8 @@ Item {
                 GradientStop { position: 0; color: root.tones.rim }
                 GradientStop { position: 1; color: "transparent" }
             }
-            PathRectangle { width: root.width; height: root.height; radius: root.radius }
-            PathRectangle {
-                x: root.rimWidth; y: root.rimWidth
-                width: root.width - 2 * root.rimWidth
-                height: root.height - 2 * root.rimWidth
-                radius: Math.max(0, root.radius - root.rimWidth)
-            }
+            PathSvg { path: root.outline }
+            PathSvg { path: root.innerOutline }
         }
     }
 

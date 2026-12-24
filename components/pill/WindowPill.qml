@@ -87,15 +87,16 @@ Item {
         z: -1
 
         shadowSettings: root.settings.shadowSettings
-        cornerRadius: surface.radius
+        cornerRadius: surface.roundRadius
     }
 
-    Rectangle {
+    SmoothRectangle {
         id: surface
 
         anchors.fill: parent
 
         radius: root.settings.capsuleRadius(width, height)
+        smoothness: root.settings.cornerSmoothness
         color: root.settings.idleColors.surfaceColor
 
         border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0

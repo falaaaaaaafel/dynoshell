@@ -3,6 +3,7 @@ import QtQuick
 import "../animations"
 import "../animations/containers"
 import "controlCentre"
+import "../theme"
 
 Item {
     id: root
@@ -78,7 +79,7 @@ Item {
                 root.closeAnimationFinished()
         }
 
-        Rectangle {
+        SmoothRectangle {
             id: dialogSurface
 
             width: Math.min(
@@ -98,6 +99,7 @@ Item {
                     width,
                     height
                 )
+            smoothness: root.settings.cornerSmoothness
 
             color: root.settings.popupColors.controlCentre.elevated
 
