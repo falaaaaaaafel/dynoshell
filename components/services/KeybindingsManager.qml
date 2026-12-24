@@ -32,7 +32,7 @@ import "../data/Keybindings.js" as Keybindings
 // keys; "Use suggested" and "Clear all" act on one of the two kinds.
 //
 // Clashes: a shortcut that another action or the person's own Hyprland config
-// (read from `hyprctl -j binds` when a capture starts) already uses is not
+// (read from `hyprctl binds` when a capture starts) already uses is not
 // taken at once; `pending` holds it until the person confirms or cancels.
 QtObject {
     id: root
@@ -336,7 +336,10 @@ QtObject {
 
         if (root.queue.length === 0 && root.needsResync) {
             root.needsResync = false
-            root.report("Shortcuts applied.", false)
+
+            // A question that waits keeps its words.
+            if (root.pending === null)
+                root.report("Shortcuts applied.", false)
         }
 
         root.next()
@@ -378,6 +381,7 @@ QtObject {
     function fail(message) {
         root.queue = []
         root.needsResync = true
+        root.pending = null     // the error takes the place of a question that waits
         root.report(message, true)
     }
 
@@ -429,7 +433,7 @@ QtObject {
     }
 
     function readForeign() {
-        root.helper("binds", ["hyprctl", "-j", "binds"])
+        root.helper("binds", Keybindings.BINDS_COMMAND)
     }
 
     function helper(kind, command) {

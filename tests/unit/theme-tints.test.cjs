@@ -85,6 +85,18 @@ for (const raw of ['ee1a1a1a', 'ff33ccff', '66ffff00', '00000000'])
         near(parseInt(text.slice(11, 13), 16), parseInt(raw.slice(0, 2), 16), 1);
     });
 
+// ---- another source for the same colour ----------------------------------------
+{
+    const context = { accent: '#3A7BD5', shadowOpacity: 0.6 };
+    const same = (a, b) => assert.equal(m.hyprColour(a, context), m.hyprColour(b, context));
+    check(() => { const own = m.withBase('theme~70/80', 'own', context); assert.match(own, /^#[0-9A-F]{6}~70\/80$/i); same(own, 'theme~70/80'); });
+    check(() => same(m.withBase('#FF0000~40', 'own', context), '#FF0000~40'));
+    check(() => assert.equal(m.withBase('#FF0000~40/50', 'theme', context), 'theme~40/50'));
+    check(() => assert.equal(m.withBase('theme~70/80', 'dynoshell', context), 'dynoshell'));
+    check(() => assert.equal(m.opacityOf(m.withBase('dynoshell', 'theme', context), context), 0.6, 'as opaque as it was'));
+    check(() => assert.equal(m.cleanSpec(m.withBase('nonsense', 'own', {})) !== '', true));
+}
+
 // ---- ready-made gradients ----------------------------------------------------
 for (const g of m.GRADIENTS) {
     check(() => assert.ok(g.label && g.colours.length >= 1 && g.colours.length <= 10 && g.angle >= 0 && g.angle < 360, g.id));

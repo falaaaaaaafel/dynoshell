@@ -100,6 +100,12 @@ Item {
         { name: "removal-while-broken-is-not-lost", run: () => {
             FakeSystem.hyprReply = "error: x"; mgr.setBinding("power", "") } },
         { name: "clear-all-after-failure", run: () => { FakeSystem.hyprReply = "ok"; mgr.clearAll() } },
+        // The buttons of a question never stand below other words.
+        { name: "question-outlives-a-resync", run: () => {
+            mgr.needsResync = true; mgr.setBinding("calendar", "SUPER+K"); mgr.setBinding("weather", "SUPER+K") } },
+        { name: "failure-ends-the-question", run: () => {
+            FakeSystem.hyprReply = "error: x"; mgr.setBinding("dnd", "SUPER+J"); mgr.setBinding("weather", "SUPER+K") } },
+        { name: "clear-all-after-question", run: () => { FakeSystem.hyprReply = "ok"; mgr.clearAll() } },
 
         // A hyprctl that never answers must not block later changes.
         { name: "hang-is-given-up", wait: 900, run: () => {

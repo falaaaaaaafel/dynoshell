@@ -8,7 +8,9 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const load = require('./_load.cjs');
 
 const m = load('components/data/WindowOptions.js');
@@ -159,6 +161,34 @@ check(() => {
     assert.deepEqual(plain(read), { values: { 'input:repeat_rate': 30 }, info: null });
 });
 
+// Hyprland 0.55 and 0.56 do not say the real value in their descriptions
+// (this answer is from 0.55.4, with other values set than it says there).
+check(() => {
+    const told = fs.readFileSync(path.join(__dirname, 'fixtures/hyprctl-reading-0.55.4.txt'), 'utf8');
+    const read = s.parseReading('{"int":30}\n' + s.DESCRIPTIONS_MARK + '\n' + told, ['input:repeat_rate']);
+    const now = s.effective({}, read.values);
+
+    assert.equal(read.info['decoration:active_opacity'].value, 0, 'what the descriptions say');
+    assert.equal(now.activeOpacity, 0.9);
+    assert.deepEqual([now.gapsIn, now.gapsOut, now.gapsOutTop, now.borderSize, now.rounding, now.windowBlur, now.shadowX, now.shadowY], [7, 8, 40, 3, 12, true, 3, 4]);
+    assert.deepEqual(plain(now.borderActive), { colours: ['#33CCFF/93', '#00FF99/93'], angle: 45 });
+    assert.deepEqual(plain(now.shadowColours.colours), ['#1A1A1A/50'], 'a colour comes as a number there');
+    assert.equal(now.swallowClass, '^(foo\\.bar)$');
+    assert.equal(read.values['group:groupbar:font_weight_active'], '400', 'no answer: what the descriptions say');
+    assert.equal(read.info['general:border_size'].max, 20);
+    assert.ok(!('decoration:motion_blur:enabled' in read.values));
+});
+check(() => assert.deepEqual(plain(m.answeredValues(undefined, null)), {}));
+check(() => assert.deepEqual(plain(m.answeredValues('no such option\n\n{"option": "a:b", "int": 3, "set": false }', null)), { 'a:b': 3 }));
+const asks = m.valuesCommand().match(/getoption [a-z0-9_:.]+/g).map((t) => t.slice(10));
+check(() => assert.deepEqual([...new Set(m.OPTIONS.map((o) => o.hypr))].sort(), [...asks].sort(), 'every option once'));
+check(() => assert.notEqual(('[[BATCH]]j/' + m.valuesCommand().slice(20, -1).replace(/;\s*/g, ';j/')).length % 1023, 0));
+
+// The keyboard and mouse options keep to the limits of the running Hyprland too.
+check(() => assert.equal(s.configLua({ mouseScrollSpeed: 4 }, null, { 'input:scroll_factor': { type: 'number', min: 0, max: 2 } }), 'hl.config({ input = { scroll_factor = 2 } })'));
+check(() => assert.equal(s.configLua({ mouseScrollSpeed: 4 }, null, { 'input:scroll_factor': { type: 'number', min: 0, max: 100 } }), 'hl.config({ input = { scroll_factor = 4 } })'));
+check(() => assert.equal(s.configLua({ mouseScrollSpeed: 4 }, null, null), 'hl.config({ input = { scroll_factor = 4 } })'));
+
 // ---- every kind of value ------------------------------------------------------
 const opt = (key) => m.option(key);
 const ctx = { accent: '#4F8CFF', shadow: '#102030', shadowOpacity: 0.5 };
@@ -167,10 +197,8 @@ const lua = (values, version, context) => s.configLua(values, null, version ? in
 // Gaps: one number for all sides, and each side on its own.
 check(() => assert.equal(lua({ gapsOut: 12 }), 'hl.config({ general = { gaps_out = 12 } })'));
 check(() => assert.equal(lua({ gapsOut: 12, gapsOutTop: 60 }), 'hl.config({ general = { gaps_out = { bottom = 12, left = 12, right = 12, top = 60 } } })'));
-check(() => assert.equal(lua({ gapsInX: 9 }), 'hl.config({ general = { gaps_in = { bottom = 5, left = 9, right = 9, top = 5 } } })', "the other sides keep Hyprland's default"));
 check(() => {
     const read = { 'general:gaps_out': { type: 'text', value: '40 8 8 8', def: '20 20 20 20', min: null, max: null } };
-    assert.equal(s.configLua({ gapsOutLeft: 3 }, null, read), 'hl.config({ general = { gaps_out = { bottom = 8, left = 3, right = 8, top = 40 } } })', "the other sides keep the person's own");
     const now = s.effective({ gapsOutTop: 40 }, m.currentValues(read));
     assert.deepEqual([now.gapsOut, now.gapsOutTop, now.gapsOutLeft], [8, 40, 8], 'a side of its own is not shown as the gap of all sides');
 });
@@ -178,9 +206,7 @@ check(() => assert.equal(s.effective({ gapsOut: 30 }, {}).gapsOutTop, 30, 'a sid
 check(() => assert.equal(s.effective({}, { 'general:gaps_in': '7 9 7 9' }).gapsInY, 7));
 
 // An offset: both numbers go together.
-check(() => assert.equal(lua({ shadowY: 6 }), 'hl.config({ decoration = { shadow = { offset = { 0, 6 } } } })'));
-check(() => assert.equal(s.configLua({ shadowY: 6 }, null, { 'decoration:shadow:offset': { type: 'vec2', value: [-4, 2], def: [0, 0], min: null, max: null } }),
-    'hl.config({ decoration = { shadow = { offset = { -4, 6 } } } })'));
+check(() => assert.equal(lua({ shadowX: -4, shadowY: 6 }), 'hl.config({ decoration = { shadow = { offset = { -4, 6 } } } })'));
 check(() => assert.equal(s.effective({}, { 'decoration:shadow:offset': [-4, 2] }).shadowX, -4));
 check(() => assert.equal(m.sliderMin(opt('shadowX'), info, 0), -40));
 check(() => assert.equal(m.sliderMin(opt('shadowX'), info, -90), -90));
@@ -250,5 +276,37 @@ for (const [serie, version] of Object.entries(series))
         const items = m.luaItems(all, infoOf(version), ctx);
         assert.equal(items.length, new Set(m.OPTIONS.filter((o) => !o.since || Number(serie.slice(2)) >= Number(o.since.slice(2))).map((o) => o.hypr)).size);
     });
+
+// Hyprland has one value for several rows (gaps, an offset). What was not
+// chosen is whatever Hyprland has when the Lua runs, so it is never a number
+// of ours: real Lua runs it against a Hyprland that says what it has.
+const has = (name) => { try { return execFileSync('sh', ['-c', `command -v ${name}`]).toString().trim() !== ''; } catch (e) { return false; } };
+check(() => assert.match(lua({ gapsInX: 9 }), /hl\.get_config\("general\.gaps_in"\)/));
+check(() => assert.match(lua({ shadowY: 6 }), /hl\.get_config\("decoration\.shadow\.offset"\)/));
+if (has('lua')) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'window-options-'));
+    const run = (values, own) => {
+        const file = path.join(dir, 'part.lua');
+        fs.writeFileSync(file, `
+            local own = ${own}
+            hl = { get_config = function(k) return own end, config = function(t)
+                local v = t.general and (t.general.gaps_out or t.general.gaps_in) or t.decoration and t.decoration.shadow.offset or t.layout.single_window_aspect_ratio
+                print(v.top or v[1], v.right or v[2], v.bottom or 0, v.left or 0) end }
+            ${lua(values)}`);
+        return execFileSync('lua', [file]).toString().trim().split(/\s+/).map(Number);
+    };
+    const sides = '{ top = 1, right = 2, bottom = 3, left = 4 }';
+    try {
+        check(() => assert.deepEqual(run({ gapsInX: 9 }, sides), [1, 9, 3, 9]));
+        check(() => assert.deepEqual(run({ gapsOutTop: 50, gapsOutLeft: 0 }, sides), [50, 2, 3, 0]));
+        check(() => assert.deepEqual(run({ gapsOutTop: 1, gapsOutRight: 2, gapsOutBottom: 3, gapsOutLeft: 5 }, 'nil'), [1, 2, 3, 5]));
+        check(() => assert.deepEqual(run({ gapsOutTop: 50 }, 'nil'), [50, 20, 20, 20], "not known: Hyprland's default"));
+        check(() => assert.deepEqual(run({ shadowY: 6 }, '{ x = -4, y = 2 }'), [-4, 6, 0, 0]));
+        check(() => assert.deepEqual(run({ shadowX: 6 }, 'nil'), [6, 0, 0, 0]));
+        check(() => assert.deepEqual(run({ singleRatioH: 9 }, '{ x = 16, y = 10 }'), [16, 9, 0, 0]));
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+}
 
 console.log(`ok   window-options: ${cases} cases`);

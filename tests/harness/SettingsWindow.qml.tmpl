@@ -9,6 +9,7 @@ import "project/components/services"
 import "project/components/settings"
 import "project/components/theme/PaletteCatalog.js" as PaletteCatalog
 import "project/components/theme/AccentGenerator.js" as AccentGenerator
+import "project/components/theme/ThemeTints.js" as ThemeTints
 import "project/components/data/UpdateModel.js" as UpdateModel
 import "project/components/data/TimeDate.js" as TimeDate
 
@@ -834,6 +835,8 @@ PREFS_PROPS
             for (const child of container.children) {
                 if (!child.visible || child.height <= 0 || String(child).indexOf("QQuickRepeater") === 0) continue
                 if (child.isSettingsTabPane === true || child.holdsSettingsRows === true) { walk(child); continue }
+                // Like SettingsBoxedLists: a list that is loaded counts as the page's own rows.
+                if (child.item && child.item.holdsSettingsRows === true) { walk(child.item); continue }
                 const kind = win.boxedLists.kindOf(child)
                 const rows = kind === "row" ? [child] : kind === "group" ? child.children.filter(c => c.visible && c.height > 0) : []
                 for (const r of rows) {
@@ -871,6 +874,10 @@ PREFS_PROPS
     }
 
     property string optionsBefore: ""
+    property var kept: null
+
+    function ruleRows() { return stage.collect(win.pageItem, o => o.ruleEdited !== undefined) }
+    function inputOf(row) { return stage.collect(row, o => o.cursorPosition !== undefined && o.text !== undefined)[0] }
 
     function styleTile(name) {
         return stage.collect(win.pageItem, o => o.look !== undefined && o.name === name)[0] || null
@@ -3354,8 +3361,16 @@ PREFS_PROPS
             const mixed = inputOptions.values.rounding !== undefined && inputOptions.values.animationCurve !== undefined
             stage.collect(win.pageItem, o => o.label === "Use my config for the whole look")[0].clicked()
             const gone = inputOptions.values.rounding === undefined && inputOptions.values.styleBefore.rounding !== undefined
+            return { ok: mixed && gone, detail: mixed + "/" + gone } } },
+        { name: "R70: ... what was set by hand before the first style is still there, to put on or to remove", wait: 500, run: () => {
+            const mine = stage.styleTile("Own look 1")
+            const listed = mine !== null && mine.visible && mine.removable && !mine.selected && inputOptions.values.stylePast.length === 1
+            if (mine) mine.picked()
+            const again = inputOptions.values.gapsIn + "/" + inputOptions.values.rounding
+            if (mine) stage.styleTile("Own look 1").removed()
+            const removed = inputOptions.values.stylePast === undefined && stage.styleTile("Own look 1") === null
             inputOptions.optionsEdited(stage.optionsBefore)
-            return { ok: mixed && gone && inputOptions.optionsText === stage.optionsBefore, detail: mixed + "/" + gone } } },
+            return { ok: listed && again === "9/undefined" && removed && inputOptions.optionsText === stage.optionsBefore, detail: [listed, again, removed].join() } } },
         // R70: settings of one workspace, one screen, the scratchpad.
         { name: "R70: Workspaces: the open ones, the screens and the scratchpads are listed", wait: 500, run: () => {
             inputOptions.setBlock("layerRules", [])
@@ -3367,7 +3382,7 @@ PREFS_PROPS
         { name: "R70: ... in order, saying what is on them", run: () => {
             const rows = stage.collect(win.pageItem, o => o.at !== undefined && o.placeEdited !== undefined)
             const said = rows.map(r => r.title + ": " + r.description).join(" | ")
-            rows.find(r => r.at === "workspace:2").expanded = true
+            rows.find(r => r.at === "workspace:2").setExpanded(true)
             return { ok: said === "A window on its own: The only tiled window on its workspace | A maximised window: It fills the workspace, but the bar stays | Workspace 1: 3 windows on DP-1 | Workspace 2: 1 window on DP-1 | DP-1: DELL, 3840 × 2160 | Every scratchpad: As everywhere | Scratchpad magic: 1 window on DP-1", detail: said } } },
         { name: "R70: ... a layout chosen for one is kept, sent and drawn in the picture", wait: 600, run: () => {
             const row = stage.placeRow("workspace:2")
@@ -3514,7 +3529,7 @@ PREFS_PROPS
             keybindings.setBinding("win-workspace", "ALT+6")
             return { ok: refused && keybindings.specFor("win-workspace") === "ALT+number", detail: keybindings.status } } },
         { name: "R70: ... the bin in a row takes one away, \"Remove all\" only those for windows", wait: 500, run: () => {
-            const ten = (FakeSystem.hyprBinds["ALT + 1"] || []).length === 1 && (FakeSystem.hyprBinds["ALT + 0"] || []).length === 1 && (FakeSystem.hyprBinds["SUPER + 1"] || []).length === 0
+            const ten = (FakeSystem.hyprBinds["ALT + code:10"] || []).length === 1 && (FakeSystem.hyprBinds["ALT + code:19"] || []).length === 1 && (FakeSystem.hyprBinds["SUPER + code:10"] || []).length === 0
             const row = win.findItem(win.pageItem, "Window on the left")
             stage.collect(row, o => o.icon === "trash" && o.clicked !== undefined)[0].clicked()
             const one = keybindings.specFor("win-focus-left") === ""
@@ -3781,6 +3796,151 @@ PREFS_PROPS
             return { ok: !!ok, detail: JSON.stringify(alarms.alarms) + " " + (row ? row.subtitle : "-") } } },
 
         // ---- R65 About: the developer, the badges, what's new ---------------
+        // R70: what a second look at the Windows page found, with real clicks, typing and drags.
+        { name: "R70: three rules", wait: 500, run: () => {
+            stage.optionsBefore = inputOptions.optionsText
+            win.openPage("windows"); win.showTab("rules")
+            inputOptions.setBlock("windowRules", [{ match: { app: "foot" }, set: { mode: "float" } }, { match: { app: "mpv" }, set: { mode: "float" } }, { match: { app: "third" }, set: { noBlur: true } }])
+            return { ok: stage.ruleRows().length === 3, detail: "" } } },
+        { name: "R70: ... a real click on the switch in a rule's row turns the rule off", wait: 500, run: () => {
+            const toggle = stage.collect(stage.ruleRows()[0], o => o.words !== undefined && o.valueEdited !== undefined)[0]
+            const p = toggle.mapToItem(null, toggle.width / 2, toggle.height / 2)
+            const before = inputOptions.values.windowRules[0].off === undefined
+            stage.clickRequested(p.x, p.y)
+            return { ok: before, detail: p.x + "," + p.y } } },
+        { name: "R70: ... and does not fold the rule open", run: () => {
+            const row = stage.ruleRows()[0]
+            const off = inputOptions.values.windowRules[0].off === true
+            row.setExpanded(true); row.setExpanded(false)
+            return { ok: off && !row.expanded, detail: JSON.stringify(inputOptions.values.windowRules[0]) } } },
+        { name: "R70: ... a text that is being typed is kept in its rule when the rule moves down", wait: 500, run: () => {
+            stage.ruleRows()[0].setExpanded(true)
+            const input = stage.inputOf(stage.collect(stage.ruleRows()[0], o => o.title === "Name of this rule")[0])
+            input.forceActiveFocus()
+            input.text = "Terminal"
+            stage.collect(stage.ruleRows()[0], o => o.label === "Move down")[0].clicked()
+            const names = inputOptions.values.windowRules.map(r => r.match.app + ":" + (r.name || ""))
+            const open = stage.ruleRows().map(r => r.expanded).join()
+            return { ok: names.join() === "mpv:,foot:Terminal,third:" && open === "false,true,false", detail: names.join() + " " + open } } },
+        { name: "R70: ... and when it is duplicated", wait: 500, run: () => {
+            const input = stage.inputOf(stage.collect(stage.ruleRows()[1], o => o.title === "Name of this rule")[0])
+            input.forceActiveFocus()
+            input.text = "Console"
+            stage.collect(stage.ruleRows()[1], o => o.label === "Duplicate")[0].clicked()
+            const names = inputOptions.values.windowRules.map(r => r.match.app + ":" + (r.name || ""))
+            const open = stage.ruleRows().map(r => r.expanded).join()
+            return { ok: names.length === 4 && names[1] === "foot:Console" && names[2].indexOf("foot:Console") === 0 && open === "false,false,true,false", detail: names.join() + " " + open } } },
+        { name: "R70: ... \"Edit rule\" opens a rule that was folded away by hand", wait: 500, run: () => {
+            const list = stage.collect(win.pageItem, o => o.openRule !== undefined && o.visible)[0]
+            stage.collect(stage.ruleRows()[2].header, o => o.containsMouse !== undefined && o.width === stage.ruleRows()[2].header.width)[0].clicked(null)
+            const closed = stage.ruleRows().every(r => !r.expanded)
+            list.openRule = 2
+            return { ok: closed && stage.ruleRows()[2].expanded, detail: closed + "/" + stage.ruleRows().map(r => r.expanded).join() } } },
+        { name: "R70: ... \"Which windows\" of a new rule stays open while its lines are filled in", wait: 500, run: () => {
+            inputOptions.setBlock("windowRules", [])
+            stage.collect(win.pageItem, o => o.label === "Rule without an app")[0].clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R70: ... also after the first line", run: () => {
+            const group = stage.expander(stage.ruleRows()[0], "Which windows")
+            const before = group.expanded
+            stage.collect(group, o => o.option !== undefined && o.edited !== undefined && o.option.key === "title")[0].control.valueEdited("Volume")
+            return { ok: before && group.expanded && inputOptions.values.windowRules[0].match.title === "Volume", detail: before + "/" + group.expanded } } },
+        { name: "R70: workspaces: a row that is being edited stays when another workspace opens", wait: 700, run: () => {
+            inputOptions.setBlock("windowRules", [])
+            FakeSystem.hyprOpenWorkspaces = [{ id: 2, name: "2", monitor: "DP-1", windows: 1 }, { id: 4, name: "4", monitor: "DP-1", windows: 3 }]
+            win.showTab("workspaces")
+            inputOptions.readOpen()
+            return { ok: true, detail: "" } } },
+        { name: "R70: ... (typing its name)", wait: 1000, run: () => {
+            const row = stage.placeRow("workspace:4")
+            row.setExpanded(true)
+            stage.collect(row, o => o.isSettingsExpander === true && o !== row).forEach(g => g.setExpanded(true))
+            const input = stage.inputOf(stage.collect(row, o => o.option !== undefined && o.edited !== undefined && o.option.key === "label")[0])
+            input.forceActiveFocus()
+            input.text = "Mai"
+            FakeSystem.hyprOpenWorkspaces = FakeSystem.hyprOpenWorkspaces.concat([{ id: 3, name: "3", monitor: "DP-1", windows: 1 }])
+            Hyprland.rawEvent({ name: "createworkspacev2", data: "3,3" })
+            stage.kept = input
+            return { ok: input.activeFocus, detail: "" } } },
+        { name: "R70: ... and the new one stands between them", run: () => {
+            const at = stage.collect(win.pageItem, o => o.at !== undefined && o.placeEdited !== undefined).sort((a, b) => a.mapToItem(win.pageItem, 0, 0).y - b.mapToItem(win.pageItem, 0, 0).y).map(r => r.at).filter(a => a.indexOf("workspace:") === 0).join()
+            const kept = stage.kept !== null && stage.kept.text === "Mai" && stage.kept.activeFocus
+            return { ok: kept && at === "workspace:2,workspace:3,workspace:4" && stage.placeRow("workspace:4").expanded, detail: kept + " " + at } } },
+        { name: "R70: ... a row folded away by hand opens again when its number is typed", run: () => {
+            const row = stage.placeRow("workspace:4")
+            row.setExpanded(false)
+            const closed = !row.expanded
+            stage.inputOf(stage.rowOf("Another workspace")).text = "4"
+            stage.collect(win.pageItem, o => o.label === "Set up workspace")[0].clicked()
+            return { ok: closed && stage.placeRow("workspace:4").expanded, detail: closed + "/" + stage.placeRow("workspace:4").expanded } } },
+        { name: "R70: the end of a slider stays while its value is dragged back from far away", wait: 500, run: () => {
+            win.showTab("look")
+            inputOptions.setOption("gapsOut", 300)
+            const row = win.findItem(win.pageItem, "Gaps at the screen edge")
+            const track = stage.collect(row, o => o.preventStealing === true)[0]
+            const seen = [0.5, 0.503, 0.6, 1].map(f => { row.updateFromPosition(track.width * f); return Math.round(row.value) })
+            return { ok: seen[0] === 150 && Math.abs(seen[1] - 151) <= 1 && seen[2] === 180 && seen[3] === 300, detail: seen.join() } } },
+        { name: "R70: colours: the way through the sources never changes the colour by itself", run: () => {
+            inputOptions.resetOption("gapsOut")
+            win.showTab("shadow")
+            stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === "shadowColours")[0].control.setExpanded(true)
+            const pick = stage.collect(win.pageItem, o => o.sources !== undefined && o.likeShell === true && o.choose !== undefined)[0]
+            if (!pick) return { ok: false, detail: "no colour with DynoShell's shadow" }
+            const now = () => ThemeTints.hyprColour(pick.value, pick.context)
+            const set = text => inputOptions.setOption("shadowColours", { colours: [text], angle: 0 })
+            set("theme~70/80")
+            const before = now()
+            pick.lastCustom = ""
+            pick.choose("custom")
+            const own = now()
+            pick.choose("dynoshell")
+            const same = pick.value
+            const strength = pick.shownOpacity
+            pick.choose("theme")
+            const after = pick.shownOpacity
+            inputOptions.resetOption("shadowColours")
+            return { ok: own === before && same === "dynoshell" && Math.abs(after - strength) < 0.01, detail: [before, own, same, strength, after].join(" ") } } },
+        { name: "R70: colour rows are dimmed while they do nothing, and say what they need", run: () => {
+            const op = o => { let all = 1; for (let p = o; p; p = p.parent) all *= p.opacity; return all }
+            inputOptions.setOption("windowShadow", false)
+            const row = stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === "shadowColours")[0]
+            const off = op(row.control.header)
+            inputOptions.setOption("windowShadow", true)
+            const on = op(row.control.header)
+            inputOptions.resetOption("windowShadow")
+            const info = inputOptions.hyprInfo
+            inputOptions.hyprInfo = { "decoration:blur:enabled": { type: "bool", value: true, def: true, min: null, max: null } }
+            win.showTab("blur")
+            const tint = stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === "acrylicTint")[0]
+            const said = tint.control.description
+            inputOptions.hyprInfo = info
+            return { ok: Math.abs(off - 0.45) < 0.01 && on === 1 && said.indexOf("Needs Hyprland 0.57 or newer.") === 0, detail: [off, on, said].join(" / ") } } },
+        { name: "R70: the time and the curve wait for a style to go with", run: () => {
+            inputOptions.resetOptions(["windowAnimation", "workspaceAnimation", "animationSpeed", "animationCurve"])
+            win.showTab("animations")
+            const speed = win.findItem(win.pageItem, "Window animation speed")
+            const tiles = stage.collect(win.pageItem, o => o.own !== undefined && o.picked !== undefined)[0]
+            const waits = !speed.enabled && !tiles.enabled && speed.description.indexOf("Choose how windows") === 0
+            inputOptions.setOption("workspaceAnimation", "fade")
+            const counts = speed.enabled && tiles.enabled
+            inputOptions.setOption("workspaceAnimation", "off")
+            const off = speed.enabled
+            inputOptions.resetOption("workspaceAnimation")
+            return { ok: waits && counts && !off, detail: [waits, counts, off].join() } } },
+        { name: "R70: Ctrl+Shift+Page Down and Up go through the tabs, all of them", run: () => {
+            const ids = win.pageTabs.map(t => t.id)
+            win.showTab(ids[0])
+            const seen = ids.map(() => { win.stepTab(1); return win.pageItem.currentTab })
+            win.stepTab(-1)
+            return { ok: seen.join() === ids.slice(1).concat([ids[0]]).join() && win.pageItem.currentTab === ids[ids.length - 1], detail: seen.join() } } },
+        { name: "R70: what is open is no longer watched once the page is left", wait: 600, run: () => {
+            win.showTab("rules")
+            const watched = inputOptions.watchOpen
+            win.openPage("sound")
+            return { ok: watched && !inputOptions.watchOpen, detail: watched + "/" + inputOptions.watchOpen } } },
+        { name: "R70: ... and the settings are as they were", run: () => {
+            inputOptions.optionsEdited(stage.optionsBefore)
+            return { ok: !inputOptions.watchOpen && inputOptions.optionsText === stage.optionsBefore, detail: "" } } },
         { name: "R65: About names the developer, shows seven badges and what is new", run: () => {
             win.openPage("about")
             win.showTab("dynoshell")

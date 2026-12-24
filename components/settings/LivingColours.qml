@@ -16,8 +16,8 @@ Column {
     property var gradient: null
 
     readonly property var leaf: WindowAnimations.leaf(root.leafId)
-    readonly property var entry: WindowAnimations.shown(root.leafId, root.manager.values, root.manager.liveAnimations)
-    readonly property string missing: WindowOptions.missing(root.leaf, root.manager.hyprInfo)
+    readonly property var entry: WindowAnimations.shown(root.leafId, root.manager ? root.manager.values : ({}), root.manager ? root.manager.liveAnimations : ({}))
+    readonly property string missing: WindowOptions.missing(root.leaf, root.manager ? root.manager.hyprInfo : null)
     readonly property string choice: !root.entry.own ? "config" : !root.entry.on ? "off" : root.entry.style
     readonly property bool plain: root.gradient !== null && root.gradient.colours !== undefined && root.gradient.colours.length < 2
 

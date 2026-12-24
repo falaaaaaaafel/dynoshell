@@ -21,10 +21,15 @@ Column {
     // SettingsBoxedLists draws its cards around the rows inside.
     readonly property bool holdsSettingsRows: true
 
-    // The rule that is folded out. Kept here: the rows are made anew when a
-    // rule is added, moved or removed.
+    // The rule that is folded out.
     property int openRule: -1
     property bool showAll: false
+
+    // Before the rules change places: a text that is still being typed is
+    // stored first, in the rule it was typed for.
+    function finishTyping() {
+        root.forceActiveFocus()
+    }
 
     function store(next) {
         root.manager.setBlock(root.key, next)
@@ -35,6 +40,7 @@ Column {
     }
 
     function add(match) {
+        root.finishTyping()
         root.openRule = root.rules.length
         root.store(root.rules.concat([{ match: match, set: {} }]))
     }
@@ -45,6 +51,7 @@ Column {
     }
 
     function addReady(ready) {
+        root.finishTyping()
         const missing = WindowRules.cleanRules(root.kind, WindowRules.readyRules(ready)).filter(rule => !root.rules.some(r => JSON.stringify(r.match) === JSON.stringify(rule.match)))
         root.store(root.rules.concat(missing))
     }
@@ -65,8 +72,9 @@ Column {
         width: parent.width
 
         Repeater {
-            // By number, so that a rule being edited is not built anew.
-            model: root.rules.length
+            model: KeyedRows {
+                keys: root.rules.map((rule, i) => String(i))
+            }
 
             WindowRuleRow {
                 id: ruleRow
@@ -80,24 +88,23 @@ Column {
                 place: index
                 count: root.rules.length
 
+                ownerDecides: true
                 expanded: root.openRule === index
-                onExpandedChanged: {
-                    if (expanded)
-                        root.openRule = index
-                    else if (root.openRule === index)
-                        root.openRule = -1
-                }
+                onToggled: open => root.openRule = open ? index : -1
 
                 onRuleEdited: next => root.change(index, next)
                 onMoveRequested: by => {
+                    root.finishTyping()
                     root.openRule = index + by
                     root.store(WindowRules.moved(root.rules, index, index + by))
                 }
                 onCopyRequested: {
+                    root.finishTyping()
                     root.openRule = index + 1
                     root.store(WindowRules.copied(root.rules, index))
                 }
                 onRemoveRequested: {
+                    root.finishTyping()
                     root.openRule = -1
                     root.store(root.rules.filter((r, i) => i !== index))
                 }

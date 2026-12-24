@@ -472,13 +472,27 @@ function workspaceText(text) {
     return /^[0-9]+$/.test(text) || text === "special" || text.indexOf("special:") === 0 ? text : "name:" + text
 }
 
+// The size a rule gives a floating window, as [width, height], or null.
+function sizeParts(set) {
+    if (has(set, "exactSize"))
+        return set.exactSize.split(/ ?[x×] ?/)
+    if (has(set, "width") || has(set, "height"))
+        return [has(set, "width") ? "monitor_w*" + set.width / 100 : "window_w", has(set, "height") ? "monitor_h*" + set.height / 100 : "window_h"]
+
+    return null
+}
+
 // Where a floating window goes. The names are Hyprland's own (WindowTarget.cpp).
-function placeLua(place, margin) {
-    var across = { left: String(margin), right: "monitor_w-window_w-" + margin, middle: "(monitor_w-window_w)/2" }
-    var down = { top: String(margin), bottom: "monitor_h-window_h-" + margin, middle: "(monitor_h-window_h)/2" }
+// `size` is what the rule itself makes of it: until 0.56 `window_w` still is the
+// size from before the rule.
+function placeLua(place, margin, size) {
+    var w = size ? "(" + size[0] + ")" : "window_w"
+    var h = size ? "(" + size[1] + ")" : "window_h"
+    var across = { left: String(margin), right: "monitor_w-" + w + "-" + margin, middle: "(monitor_w-" + w + ")/2" }
+    var down = { top: String(margin), bottom: "monitor_h-" + h + "-" + margin, middle: "(monitor_h-" + h + ")/2" }
 
     if (place === "mouse")
-        return pair("max(0,min(cursor_x-window_w/2,monitor_w-window_w))", "max(0,min(cursor_y-window_h/2,monitor_h-window_h))")
+        return pair("max(0,min(cursor_x-" + w + "/2,monitor_w-" + w + "))", "max(0,min(cursor_y-" + h + "/2,monitor_h-" + h + "))")
 
     return pair(across[/left/.test(place) ? "left" : /right/.test(place) ? "right" : "middle"],
         down[/top/.test(place) ? "top" : /bottom/.test(place) ? "bottom" : "middle"])
@@ -526,7 +540,8 @@ function matchLua(kind, match) {
     if (has(match, "app")) out.push("class = " + text(exactly(match.app)))
     if (has(match, "title")) out.push("title = " + text(containing(match.title)))
     if (has(match, "firstTitle")) out.push("initial_title = " + text(containing(match.firstTitle)))
-    if (has(match, "workspace")) out.push("workspace = " + text(workspaceText(match.workspace)))
+    // Any scratchpad: until 0.56 the word "special" itself finds none.
+    if (has(match, "workspace")) out.push("workspace = " + text(match.workspace === "special" ? "s[true]" : workspaceText(match.workspace)))
     Object.keys(FLAGS).forEach(function (key) {
         if (has(match, key))
             out.push(FLAGS[key] + " = " + (match[key] === "yes" ? "true" : "false"))
@@ -554,10 +569,10 @@ function effectsLua(kind, set, info, context) {
         if (can("mode")) out.push(set.mode + " = true")
 
         if (floats) {
-            if (can("exactSize"))
-                out.push("size = " + sizeLua(set.exactSize))
-            else if (can("width") || can("height"))
-                out.push("size = " + pair(has(set, "width") ? "monitor_w*" + set.width / 100 : "window_w", has(set, "height") ? "monitor_h*" + set.height / 100 : "window_h"))
+            var size = sizeParts(set)
+
+            if (size !== null)
+                out.push("size = " + pair(size[0], size[1]))
 
             if (can("exactPlace")) {
                 var at = set.exactPlace.split(/ ?, ?/)
@@ -565,7 +580,7 @@ function effectsLua(kind, set, info, context) {
             } else if (set.place === "center")
                 out.push("center = true")
             else if (can("place"))
-                out.push("move = " + placeLua(set.place, shown.margin))
+                out.push("move = " + placeLua(set.place, shown.margin, size))
 
             if (can("pin")) out.push("pin = true")
         }

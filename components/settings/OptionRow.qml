@@ -27,6 +27,19 @@ Item {
     signal edited(var next)
     signal undone()
 
+    // A slider goes further than usual for a value past its end. That end
+    // stays while the value comes back, or it would run away under the pointer.
+    property var most: root.now
+    property var least: root.now
+
+    onNowChanged: {
+        if (typeof root.now !== "number")
+            return
+
+        root.most = typeof root.most === "number" ? Math.max(root.most, root.now) : root.now
+        root.least = typeof root.least === "number" ? Math.min(root.least, root.now) : root.now
+    }
+
     // The control itself, for tests.
     readonly property alias control: loader.item
 
@@ -84,8 +97,8 @@ Item {
             icon: root.option.icon
             description: root.note
             value: Number(root.now) * times
-            minimum: WindowOptions.sliderMin(root.option, root.info, root.now) * times
-            maximum: WindowOptions.sliderMax(root.option, root.info, root.now) * times
+            minimum: WindowOptions.sliderMin(root.option, root.info, root.least) * times
+            maximum: WindowOptions.sliderMax(root.option, root.info, root.most) * times
             stepSize: (root.option.step || 1) * times
             decimals: root.option.percent || !root.option.step || root.option.step >= 1 ? 0 : root.option.decimals || (root.option.step < 0.1 ? 2 : 1)
             unit: root.option.percent ? " %" : root.option.unit || ""
@@ -136,6 +149,7 @@ Item {
         SettingsColour {
             settings: root.settings
             title: root.option.title
+            hint: root.note
             value: root.now || "white"
             context: root.context
             seeThrough: true

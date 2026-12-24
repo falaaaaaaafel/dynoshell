@@ -1,4 +1,5 @@
 .pragma library
+.import "HyprEval.js" as HyprEval
 .import "WindowShortcuts.js" as WindowShortcuts
 
 // Keyboard shortcuts for shell actions. A shortcut is stored as text such as
@@ -48,6 +49,7 @@ var NAMED_KEYS = {
     minus: "minus", equal: "equal", print: "Print",
     backspace: "BackSpace", delete: "Delete", home: "Home", end: "End",
     pageup: "Prior", pagedown: "Next", prior: "Prior", next: "Next",
+    page_up: "Prior", page_down: "Next",
     semicolon: "semicolon", apostrophe: "apostrophe", backslash: "backslash",
     bracketleft: "bracketleft", bracketright: "bracketright",
     number: "number"
@@ -438,14 +440,39 @@ function luaString(text) {
     }) + '"'
 }
 
-// "SUPER+SHIFT+space" -> "SUPER + SHIFT + space". Hyprland compares the key
-// text exactly when unbinding, and both calls use this same text.
+// Hyprland 0.55 has the two names of the wheel the other way round (0.55 also is
+// the last one without motion blur).
+function wheelLua(up) {
+    return "(hl.get_config(\"decoration.motion_blur.enabled\") == nil and \"" + MOUSE_KEYS[up ? "wheel-down" : "wheel-up"]
+        + "\" or \"" + MOUSE_KEYS[up ? "wheel-up" : "wheel-down"] + "\")"
+}
+
+// The names a key can have in a bind, as Lua; the first is the one DynoShell
+// uses. A digit is bound by its place on the keyboard: where digits need Shift
+// (AZERTY, Czech) no key is called "1".
+function keyNamesLua(key) {
+    var digit = DIGITS.indexOf(key)
+
+    if (digit >= 0)
+        return [luaString("code:" + (10 + digit)), luaString(key)]
+    if (key === "wheel-up" || key === "wheel-down")
+        return [wheelLua(key === "wheel-up")]
+    if (key === "Prior" || key === "Next")
+        return [luaString(key), luaString(key === "Prior" ? "Page_Up" : "Page_Down")]
+
+    return [luaString(MOUSE_KEYS[key] || key)]
+}
+
+// "SUPER+SHIFT+space" -> "SUPER + SHIFT + space", as Lua.
 function luaKeys(spec) {
-    return spec.split("+").map(function (p) { return MOUSE_KEYS[p] || p }).join(" + ")
+    var mods = spec.split("+").slice(0, -1).map(function (m) { return m + " + " }).join("")
+    var name = keyNamesLua(keyOf(spec))[0]
+
+    return name.charAt(0) === "\"" ? luaString(mods + JSON.parse(name)) : luaString(mods) + " .. " + name
 }
 
 // Every bind DynoShell makes carries this description, so the shell can tell
-// its own binds from the person's in `hyprctl -j binds` (Hyprland only keeps
+// its own binds from the person's in `hyprctl binds` (Hyprland only keeps
 // an opaque reference to a Lua dispatcher, so the command cannot be read back).
 var DESCRIPTION_PREFIX = "DynoShell: "
 
@@ -461,13 +488,24 @@ function bindLua(id, spec, prefix) {
         var does = command !== "" ? "hl.dsp.exec_cmd(" + luaString(command) + ")" : WindowShortcuts.dispatcherLua(a, i + 1)
         var name = a.numbers ? a.label.replace("1 to 10", String(i + 1)) : a.label
 
-        return "hl.bind(" + luaString(luaKeys(keys)) + ", " + does
+        return "hl.bind(" + luaKeys(keys) + ", " + does
             + ", { description = " + luaString(DESCRIPTION_PREFIX + name) + (a.window ? WindowShortcuts.flagsLua(a) : "") + " })"
     }).join("\n")
 }
 
+// hl.unbind finds a bind by the text it was made with. hyprland.lua may say
+// "SHIFT + SUPER + Q" or "WIN + Q", so every order and every name is unbound:
+// free({ names of the key }, { modifiers }).
+var FREE_LUA = "local free = function(keys, mods) "
+    + "local names = { SUPER = { \"SUPER\", \"WIN\", \"LOGO\", \"MOD4\", \"META\" }, SHIFT = { \"SHIFT\" }, CTRL = { \"CTRL\", \"CONTROL\" }, ALT = { \"ALT\", \"MOD1\" } } "
+    + "local function go(text, left) if #left == 0 then for _, key in ipairs(keys) do hl.unbind(text .. key) end return end "
+    + "for i = 1, #left do local rest = {} for j = 1, #left do if j ~= i then rest[#rest + 1] = left[j] end end "
+    + "for _, name in ipairs(names[left[i]]) do go(text .. name .. \" + \", rest) end end end go(\"\", mods) end"
+
 function unbindLua(spec) {
-    return eachSpec(spec).map(function (keys) { return "hl.unbind(" + luaString(luaKeys(keys)) + ")" }).join("\n")
+    return eachSpec(spec).map(function (keys) {
+        return "free({ " + keyNamesLua(keyOf(keys)).join(", ") + " }, { " + keys.split("+").slice(0, -1).map(luaString).join(", ") + " })"
+    }).join("\n")
 }
 
 // Content of keybinds.lua, loaded from hyprland.lua.
@@ -488,7 +526,7 @@ function confText(bindings, prefix) {
 // hyprctl calls that bring a running Hyprland from `previous` to `next`.
 // `hyprctl eval` runs Lua; `hyprctl keyword` does not work with a Lua config.
 function evalCommand(lua) {
-    return ["hyprctl", "eval", lua]
+    return HyprEval.command(/^free\(/m.test(lua) ? FREE_LUA + "\n" + lua : lua)
 }
 
 // All unbinds come first: hl.unbind removes every earlier bind of that key,
@@ -584,8 +622,8 @@ function packed(commands) {
     }
 
     commands.forEach(function (c) {
-        var more = c[2].split("\n")
-        if (lines.length + more.length > LINES_PER_CALL)
+        var more = c[2].split("\n").filter(function (line) { return line.trim() !== FREE_LUA })
+        if (lines.length + more.length >= LINES_PER_CALL)   // one is for FREE_LUA
             flush()
         lines = lines.concat(more)
     })
@@ -662,8 +700,9 @@ var HYPR_MODS = { SHIFT: 1, CTRL: 4, ALT: 8, SUPER: 64 }
 var HYPR_OTHER_MODS = 2 | 16 | 32 | 128
 
 // "SUPER+SHIFT+Q" from a modmask and key text, or "" when the bind cannot be
-// written as a shortcut (no key text, a keycode bind, other modifiers).
-function specFromHypr(modmask, key) {
+// written as a shortcut (no key text, other modifiers, the keycode of a key
+// that is no digit).
+function specFromHypr(modmask, key, keycode) {
     var mask = Number(modmask) || 0
 
     if ((mask & HYPR_OTHER_MODS) !== 0)
@@ -678,6 +717,9 @@ function specFromHypr(modmask, key) {
 
     var keyText = String(key || "").trim()
 
+    if (keyText === "" && keycode >= 10 && keycode <= 19)
+        keyText = DIGITS[keycode - 10]
+
     for (var name in MOUSE_KEYS)
         if (MOUSE_KEYS[name] === keyText)
             keyText = name
@@ -688,37 +730,66 @@ function specFromHypr(modmask, key) {
     return normalizeSpec(mods.concat([keyText]).join("+"))
 }
 
-// The person's own Hyprland shortcuts, from `hyprctl -j binds`, as
-// { spec: label }. Left out: DynoShell's binds (by description, and any key
-// DynoShell binds itself: it unbinds that key anyway), catch-all binds, and
-// binds of other submaps (they do not fire in the normal mode).
-// The label is the bind's description, or its dispatcher when Hyprland can
-// name it, or "".
-function foreignBinds(jsonText, ownBindings) {
+// Reads Hyprland's binds twice in one call: as JSON, then as text.
+var BINDS_COMMAND = ["hyprctl", "--batch", "j/binds;binds"]
+
+// The list of binds in the answer to BINDS_COMMAND (or to `hyprctl -j binds`).
+// The JSON of Hyprland 0.55 and 0.56 has neither the key nor the code of a bind
+// on "code:11"; the text, in the same order, does have it.
+function readBinds(output) {
+    var text = String(output || "")
+    // No string in the JSON holds a real line break, so this is its end.
+    var end = text.indexOf("\n}]")
     var list
 
     try {
-        list = JSON.parse(String(jsonText || ""))
+        list = JSON.parse(end < 0 ? text : text.slice(0, end + 3))
     } catch (e) {
-        return {}
+        return []
     }
 
-    var out = {}
-
     if (!Array.isArray(list))
-        return out
+        return []
 
+    var entry = /^bind\w*\n(?:\tflags: .*\n)?\tmodmask: \d+\n\tsubmap: .*\n\tkey: (.*)\n\tkeycode: /gm
+    var written = end < 0 ? "" : text.slice(end + 3)
+    var keys = []
+    var found
+
+    while ((found = entry.exec(written)) !== null)
+        keys.push(found[1])
+
+    if (keys.length !== list.length)
+        return list
+
+    return list.map(function (b, i) {
+        var code = b && !b.key && !b.keycode ? /code:(\d+)\s*$/i.exec(keys[i]) : null
+
+        return code ? Object.assign({}, b, { keycode: Number(code[1]) }) : b
+    })
+}
+
+// The person's own Hyprland shortcuts, from the answer to BINDS_COMMAND, as
+// { spec: label }. Left out: DynoShell's binds (by description, and any key
+// DynoShell binds itself: it unbinds that key anyway) and catch-all binds.
+// A bind of a submap counts too: hl.unbind takes the key out of every submap.
+// The label is the bind's description, or its dispatcher when Hyprland can
+// name it, or "".
+function foreignBinds(output, ownBindings) {
+    var out = {}
     var own = {}
 
     Object.keys(specSet(ownBindings || {})).forEach(function (s) {
         eachSpec(s).forEach(function (one) { own[one] = true })
     })
 
-    list.forEach(function (b) {
+    readBinds(output).forEach(function (b) {
         if (!b || typeof b !== "object" || b.catch_all === true)
             return
 
-        if (String(b.submap || "") !== "" && b.submap_universal !== true)
+        var submap = String(b.submap || "")
+
+        if (submap === CAPTURE_SUBMAP)
             return
 
         var description = String(b.description || "")
@@ -726,7 +797,11 @@ function foreignBinds(jsonText, ownBindings) {
         if (description.indexOf(DESCRIPTION_PREFIX.trim()) === 0)
             return
 
-        var spec = specFromHypr(b.modmask, b.key)
+        var spec = specFromHypr(b.modmask, b.key, Number(b.keycode) || 0)
+
+        // Hyprland 0.55 (it does not know allow_input_capture) turns the wheel's names around.
+        if (b.allow_input_capture === undefined && /wheel-/.test(spec))
+            spec = /wheel-up$/.test(spec) ? spec.replace(/up$/, "down") : spec.replace(/down$/, "up")
 
         if (spec === "" || own[spec] || Object.prototype.hasOwnProperty.call(out, spec))
             return
@@ -734,13 +809,18 @@ function foreignBinds(jsonText, ownBindings) {
         var dispatcher = String(b.dispatcher || "")
         var label = description
 
-        // With a Lua config: "HL.Dispatcher(close)" and a number, or "function: 0x...".
+        // With a Lua config: "HL.Dispatcher(close)" and a number, or
+        // "function: 0x...", or (0.55, 0.56) only "__lua" and a number.
         var named = /^HL\.Dispatcher\((.+)\)$/.exec(dispatcher)
 
         if (label === "" && named)
             label = named[1].replace(/_/g, " ")
-        else if (label === "" && dispatcher !== "" && !/^function\b/.test(dispatcher))
+        else if (label === "" && dispatcher !== "" && !/^(function\b|__lua$)/.test(dispatcher))
             label = dispatcher + (b.arg ? " " + String(b.arg) : "")
+
+        // Hyprland writes this true or false as text.
+        if (submap !== "" && String(b.submap_universal) !== "true")
+            label = (label !== "" ? label + ", " : "") + "in the submap " + submap
 
         out[spec] = label.length > 60 ? label.slice(0, 57) + "..." : label
     })
@@ -787,12 +867,12 @@ var QT_SHIFTED = {
 }
 
 // Returns "" for a lone modifier or an unsupported key. `scan` (optional) is
-// the key's place on the keyboard: 10 to 19 are the digits in every layout, so
-// SHIFT with a digit is known where it does not give the US symbol.
+// the key's place on the keyboard: 10 to 19 are the digits in every layout, also
+// where they need Shift or give another symbol with it.
 function specFromQtKey(key, modifiers, scan) {
     var name = ""
 
-    if ((modifiers & QT_MODS.SHIFT) && scan >= 10 && scan <= 19 && !(key >= 0x41 && key <= 0x5a))
+    if (scan >= 10 && scan <= 19 && !(key >= 0x41 && key <= 0x5a))
         name = DIGITS[scan - 10]
     else if (key >= 0x41 && key <= 0x5a)
         name = String.fromCharCode(key)

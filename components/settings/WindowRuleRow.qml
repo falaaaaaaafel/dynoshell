@@ -75,7 +75,8 @@ SettingsExpander {
                 hint: root.found < 0 ? "Every line that is filled in must fit."
                     : root.found === 0 ? "Finds nothing that is open now."
                     : "Finds " + root.found + (root.kind === "layer" ? (root.found === 1 ? " open panel now." : " open panels now.") : (root.found === 1 ? " open window now." : " open windows now."))
-                expanded: Object.keys(root.rule.match).length === 0
+                // Open for a rule that is new, and not shut by its first line.
+                Component.onCompleted: expanded = Object.keys(root.rule.match).length === 0
             }
 
             Repeater {

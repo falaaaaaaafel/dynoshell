@@ -12,9 +12,13 @@
 // part of a look and stay as they are.
 //
 // What was there before is kept once (`styleBefore`), so a click takes the
-// person back. Own looks are kept in `styles` as { id, name, values }.
+// person back. A look that was set by hand cannot be picked again like a style,
+// so the last few of those are kept for good (`stylePast`, newest first);
+// `stylePut` tells what a style put on, unchanged, from a look set by hand.
+// Own looks are kept in `styles` as { id, name, values }.
 
 var MAX_STYLES = 12
+var MAX_PAST = 5
 var MAX_NAME = 30
 
 // The sections of WindowOptions.js that make up a look.
@@ -155,25 +159,60 @@ function withLook(values, look) {
     return out
 }
 
-// The same text for the same look, whatever the order of its keys.
+// The same text for the same look, whatever the order of its keys. (A list
+// that came out of a Repeater's model has a length but is no Array.)
 function same(value) {
-    if (Array.isArray(value))
-        return "[" + value.map(same).join() + "]"
+    if (value && typeof value === "object" && typeof value.length === "number")
+        return "[" + Array.prototype.map.call(value, same).join() + "]"
     if (value !== null && typeof value === "object")
         return "{" + Object.keys(value).sort().map(function (key) { return key + ":" + same(value[key]) }).join() + "}"
 
     return JSON.stringify(value)
 }
 
+// A short text that stands for one look (FNV-1a).
+function mark(look) {
+    var text = same(look)
+    var hash = 0x811c9dc5
+
+    for (var i = 0; i < text.length; ++i)
+        hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
+
+    return (hash >>> 0).toString(16)
+}
+
 // All values with a look put on, and the one before kept for the way back.
 function applied(values, look) {
     var before = lookOf(values)
     var out = withLook(values, look)
+    var past = values && values.stylePast || []
 
-    if (same(before) !== same(lookOf(out)))
-        out.styleBefore = before
+    if (same(before) === same(lookOf(out)))
+        return out
+
+    out.styleBefore = before
+    if (Object.keys(before).length > 0 && current(values) === "" && mark(before) !== values.stylePut)
+        out.stylePast = [before].concat(past.filter(function (l) { return same(l) !== same(before) })).slice(0, MAX_PAST)
+    out.stylePut = mark(lookOf(out))
 
     return out
+}
+
+// What was set by hand, as tiles: the oldest is number 1, so a name stays.
+function pastStyles(values) {
+    var past = values && values.stylePast || []
+
+    return past.map(function (look, i) { return { id: "past-" + i, name: "Own look " + (past.length - i), values: look } })
+}
+
+function withoutPast(values, index) {
+    return (values.stylePast || []).filter(function (l, i) { return i !== index })
+}
+
+// `cleanLook` is given by InputSettings.js.
+function cleanPast(raw, cleanLook) {
+    return (Array.isArray(raw) ? raw : []).filter(function (l) { return l !== null && typeof l === "object" && !Array.isArray(l) })
+        .map(function (l) { return lookOf(cleanLook(l)) }).filter(function (l) { return Object.keys(l).length > 0 }).slice(0, MAX_PAST)
 }
 
 // The look before; a second time brings the newer one back.
