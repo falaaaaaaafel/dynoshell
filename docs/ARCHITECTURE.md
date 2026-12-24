@@ -54,27 +54,29 @@ declared in `shell.qml` override matching tokens.
 
 ### Popup lifecycle
 
-Every popup has an `<name>PopupOpen` input (bound from `panel.activePopup`) and a `<name>Closing` flag.
+`shell.qml` owns one string, `panel.activePopup` (the module id of the open popup, or `""`), and one function that
+changes it, `togglePopup(id)`: the module row, the pills, shortcuts and IPC all end there. The Island follows it in
+`followActivePopup()` and keeps two references, `openPopup` and `closingPopup`, so at most one popup is open.
 
-1. **Open:** `popupOpenStateChanged(id, true)` clears every `*Closing` flag and stops the close timer. The
-   new popup replaces the previous one immediately.
-2. **Close:** `popupOpenStateChanged(id, false)` marks that popup *closing* (its viewport keeps rendering
-   while the surface morphs back) and, if the pointer is outside the island, restarts the close timer.
+1. **Open:** the new popup becomes `openPopup`, a popup that was still closing is gone at once, and the close timer
+   stops.
+2. **Close:** the popup becomes `closingPopup` (it keeps rendering while the surface morphs back) and, if the
+   pointer is outside the island, the close timer restarts.
 3. **Settle:** when the morph finishes, `finishSurfaceMorph()` calls `clearSettledPopupClosingStates()`, which
-   ends the closing state of every popup that is not open.
+   ends the closing state.
 
 `popupSurfaceInputActive` (= any popup open or closing) keeps the input region on the popup surface.
 
-### Geometry of the open popup
+### One description per popup
 
-`activePopupSpec` is the single place that maps "which popup is open" to `{ contentWidth, outerInset, height,
-radius }` (or `null`). `activePopupContentWidth`, `activePopupOuterInset`, `targetSurfaceHeight` and
-`targetSurfaceRadius` read from it. `popupReservations` lists, per popup, the width and height the window must
-reserve; `reservedSurfaceWidth` / `reservedIslandHeight` take the maximum over it.
+Each popup is one `IslandPopup` object in `Island.qml`: its module id, its size, gap, margin and corners. What follows
+from them (how wide the surface becomes, how much smaller the popup is drawn on a low screen, how much room the window
+keeps free) is worked out there once, for all popups the same way. `targetSurfaceWidth`, `targetSurfaceHeight` and
+`targetSurfaceRadius` read `openPopup`; `reservedSurfaceWidth` and `reservedIslandHeight` take the maximum over
+`popups`.
 
-Adding a popup therefore still touches: its `*PopupOpen` / `*Closing` properties, `activePopupSpec`,
-`popupReservations`, `markPopupClosing` / `clearSettledPopupClosingStates`, a viewport in `IslandPopupLayer`,
-and the routing in `shell.qml`. A data-driven popup registry would collapse this.
+To add a popup: an `IslandPopup` (and its place in the `popups` list), a `PopupViewport` with the popup itself in
+`IslandPopupLayer`, and its name in `data/IpcRoutes.js`.
 
 ## Services (`components/services/`)
 

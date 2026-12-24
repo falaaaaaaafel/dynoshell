@@ -146,6 +146,8 @@
   view (R75).
 - Screenshots and recordings go to your own Pictures and Videos folder when the system names them in another language;
   before, a second `Pictures` folder was made beside `Gambar` (R75).
+- The window pill can be clicked where it is drawn, also after the Island has moved (for example to the top edge as a
+  notch): its click area was the only one that was not worked out again (R75).
 
 ## 1.4.0 - 2026-12-24
 

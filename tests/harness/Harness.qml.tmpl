@@ -72,14 +72,7 @@ PREFS_PROPS
         controlCentreService: ccM
         notificationManager: notifM
 
-        dashboardPopupOpen: stage.activePopup === "dashboard"
-        spotlightPopupOpen: stage.activePopup === "spotlight"
-        calendarPopupOpen: stage.activePopup === "calendar-clock"
-        weatherPopupOpen: stage.activePopup === "weather"
-        powerPopupOpen: stage.activePopup === "power-management"
-        inputPopupOpen: stage.activePopup === "input-keyboard"
-        controlCentrePopupOpen: stage.activePopup === "control-centre"
-        notificationsPopupOpen: stage.activePopup === "notifications"
+        activePopup: stage.activePopup
 
         // The notification centre pill and the banner ask for their popup.
         onModuleRequested: requestedId => stage.request(requestedId)
@@ -119,9 +112,12 @@ PREFS_PROPS
         return null
     }
 
-    readonly property var zNames: ({ "8": "dashboard", "9": "spotlight", "3": "calendar",
-                                     "4": "weather", "5": "power", "6": "input", "7": "controlCentre",
-                                     "10": "notifications" })
+    // Which popup a viewport shows ("" for anything else in the layer).
+    function popupName(viewport) {
+        for (const name of ["dashboard", "spotlight", "calendar", "weather", "power", "input", "controlCentre", "notifications"])
+            if (viewport.popup !== undefined && viewport.popup === island[name + "Popup"]) return name
+        return ""
+    }
 
     function snap(label) {
         const layer = findLayer()
@@ -130,8 +126,8 @@ PREFS_PROPS
         if (layer) {
             for (let i = 0; i < layer.children.length; ++i) {
                 const v = layer.children[i]
-                const n = zNames[String(v.z)]
-                if (!n) continue
+                const n = popupName(v)
+                if (n === "") continue
                 vps[n] = { visible: v.visible, enabled: v.enabled,
                            x: r2(v.x), y: r2(v.y), w: r2(v.width), h: r2(v.height) }
             }
@@ -173,10 +169,11 @@ PREFS_PROPS
             island: { w: r2(island.implicitWidth), h: r2(island.implicitHeight) },
             target: { w: r2(island.targetSurfaceWidth), h: r2(island.targetSurfaceHeight),
                       r: r2(island.targetSurfaceRadius) },
-            closing: { dashboard: island.dashboardClosing, spotlight: island.spotlightClosing,
-                       calendar: island.calendarClosing, weather: island.weatherClosing,
-                       power: island.powerClosing, input: island.inputClosing,
-                       controlCentre: island.controlCentreClosing },
+            closing: { dashboard: island.dashboardPopup.closing, spotlight: island.spotlightPopup.closing,
+                       calendar: island.calendarPopup.closing, weather: island.weatherPopup.closing,
+                       power: island.powerPopup.closing, input: island.inputPopup.closing,
+                       controlCentre: island.controlCentrePopup.closing,
+                       notifications: island.notificationsPopup.closing },
             activeModuleId: island.activeModuleId,
             live: { mode: island.idleTransient ? island.idleTransient.mode : "",
                     mediaVisible: island.idleTransient ? island.idleTransient.mediaVisible : false,
@@ -411,7 +408,7 @@ PREFS_PROPS
         for (let i = 0; layer && i < layer.children.length; ++i) {
             const p = layer.children[i]
             if (p.surfaceRadius !== undefined)
-                radii.push({ name: zNames[String(p.z)], visible: p.visible, radius: r2(p.surfaceRadius) })
+                radii.push({ name: popupName(p), visible: p.visible, radius: r2(p.surfaceRadius) })
         }
         return radii
     }
@@ -549,7 +546,7 @@ PREFS_PROPS
                  bannerMaxLines: maxTextLines(b),
                  idleContentOpacity: r2(island.idleContentItem.opacity),
                  popupH: layer ? r2(layer.notificationsContentHeight) : -1,
-                 popupOpen: island.notificationsPopupOpen,
+                 popupOpen: island.notificationsPopup.open,
                  pillHeight: appSettings.pillHeight, moduleHeight: appSettings.moduleHeight,
                  gap: appSettings.notificationsPopupGap, inset: appSettings.notificationsPopupOuterInset,
                  count: notifM.notificationCount, flashes: island.visualAlertCount,
@@ -604,9 +601,7 @@ PREFS_PROPS
         const s = island.surfaceInputRegion
         return [r2(s.width), r2(s.height), r2(s.radius), island.contentMode,
                 r2(appSettings.mediaAccentStrength), String(appSettings.popupColors.common.accent),
-                island.dashboardClosing, island.spotlightClosing, island.calendarClosing,
-                island.weatherClosing, island.powerClosing, island.inputClosing,
-                island.controlCentreClosing].join("|")
+                island.closingPopup ? island.closingPopup.moduleId : ""].join("|")
     }
 
     // Same routing rules as shell.qml onModuleRequested.
@@ -769,7 +764,7 @@ PREFS_PROPS
             for (let i = 0; i < layer.children.length; ++i) {
                 const p = layer.children[i]
                 if (p.fading && p.visible)
-                    fades.push({ name: zNames[String(p.z)], fh: r2(p.height),
+                    fades.push({ name: popupName(p), fh: r2(p.height),
                                  ch: r2(p.contentHeight), fo: r2(p.contentOpacity) })
             }
         if (samples.length < 80)
