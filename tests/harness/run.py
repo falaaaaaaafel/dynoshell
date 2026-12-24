@@ -112,6 +112,8 @@ def invariant_violations(step: dict) -> list[str]:
     stale = [name for name, closing in step["closing"].items() if closing]
     if stale:
         found.append("stale closing flags: " + ", ".join(stale))
+    if len(step["viewports"]) != 8:
+        found.append(f"only {len(step['viewports'])} of 8 popup viewports found: the checks on them prove nothing")
     visible = [name for name, vp in step["viewports"].items() if vp["visible"]]
     if len(visible) > 1:
         found.append("several popup viewports visible: " + ", ".join(visible))

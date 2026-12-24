@@ -9,35 +9,37 @@ import QtQuick
 Item {
     id: root
 
-    required property bool open
-    required property bool closing
-    required property var motion
-
-    // The island surface it is cut from, and where in it the popup starts:
-    // `gap` below the module row, `bottomInset` above the surface's bottom
-    // edge. Horizontally it is centred on the surface; `width` is the
-    // popup's own.
+    // The Island, its surface, and the popup that lives here.
+    required property var island
     required property var surfaceItem
-    required property real moduleHeight
-    property real gap: 0
-    property real bottomInset: 0
+    required property IslandPopup popup
+
+    readonly property var motion: island.settings.motion.global
 
     // Below 1 the popup is drawn smaller, for a screen that is too low for it
     // (Island.popupFit). It is laid out in `innerWidth` and then scaled.
-    property real fit: 1
+    readonly property real fit: popup.fit
     readonly property real innerWidth: width / fit
+
+    // From the edge of the popup, as it is laid out, to the surface's.
+    readonly property real sideInset: popup.horizontalInset / fit
+
+    // The popup takes no clicks until there is room for all of it.
+    property bool waitsForRoom: false
 
     // There is room for all of a popup of this height.
     function holds(popupHeight) {
         return height >= popupHeight * fit - 1
     }
 
-    // Open, or still closing.
-    readonly property bool shown: open || closing
-
+    // Below the module row, centred on the surface, which grows around it.
     x: surfaceItem.x + (surfaceItem.width - width) / 2
-    y: moduleHeight + gap
-    height: Math.max(0, surfaceItem.height - y - bottomInset)
+    y: island.settings.moduleHeight + popup.gap
+    width: popup.viewportWidth
+    height: Math.max(0, surfaceItem.height - y - popup.outerInset)
+
+    visible: island.moduleOpen && (popup.open || popup.closing)
+    enabled: popup.open && (!waitsForRoom || holds(popup.contentHeight))
 
     // What the popup makes the corners of its cards from. Popups stay loaded, so
     // a closed one must not work them out again at every step of the Island's
@@ -46,7 +48,7 @@ Item {
 
     default property alias content: body.data
 
-    readonly property bool fading: closing && !open
+    readonly property bool fading: popup.closing
 
     // For tests: how far the content has faded, and how tall it is.
     readonly property real contentOpacity: body.opacity

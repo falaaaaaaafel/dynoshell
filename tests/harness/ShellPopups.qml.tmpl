@@ -175,16 +175,16 @@ Item {
             ipc("island").close()
 
             // ---- a low screen: 1366 x 768 at 125 %
-            check("enough room: popups have their full size", island.calendarFit === 1 && island.controlCentreFit === 1, island.calendarFit)
+            check("enough room: popups have their full size", island.calendarPopup.fit === 1 && island.controlCentrePopup.fit === 1, island.calendarPopup.fit)
             island.screenHeight = 614
             ipc("island").toggle("calendar") } },
         { wait: 1200, run: () => {
             const surface = island.surfaceInputRegion
-            check("a low screen: the Calendar fits", island.calendarFit < 1 && bottomOf(surface) <= 614 && bottomOf(surface) > 560, bottomOf(surface) + " " + island.calendarFit)
+            check("a low screen: the Calendar fits", island.calendarPopup.fit < 1 && bottomOf(surface) <= 614 && bottomOf(surface) > 560, bottomOf(surface) + " " + island.calendarPopup.fit)
             const calendar = has("openEditor", "dayItems")
             check("all of it is inside, and it can be used", Math.abs(bottomOf(calendar) - bottomOf(surface)) < 21 && calendar.parent.parent.enabled, bottomOf(calendar) + " " + bottomOf(surface))
             check("over the whole width", Math.abs(calendar.mapToItem(null, calendar.width, 0).x - calendar.mapToItem(null, 0, 0).x - surface.width) < 41,
-                  calendar.width * island.calendarFit + " in " + surface.width)
+                  calendar.width * island.calendarPopup.fit + " in " + surface.width)
             ipc("island").toggle("control-centre") } },
         { wait: 1200, run: () => {
             check("and so does the Control Centre", bottomOf(island.surfaceInputRegion) <= 614 && bottomOf(centre) <= bottomOf(island.surfaceInputRegion) + 1, bottomOf(centre) + " " + bottomOf(island.surfaceInputRegion))

@@ -94,10 +94,6 @@ Item {
     property bool systemTrayReady: true
     property bool systemTrayRevealPending: false
 
-    // The notification centre opens out of the island like every popup.
-    property bool notificationsPopupOpen: false
-    property bool notificationsClosing: false
-
     // A new notification: the resting island grows into a banner card.
     readonly property var bannerNotification: notificationManager ? notificationManager.bannerNotification : null
 
@@ -114,9 +110,6 @@ Item {
 
     property string contentMode: "idle"
 
-    property bool controlCentrePopupOpen: false
-    property bool controlCentreClosing: false
-
     readonly property bool wifiPasswordDialogOpen:
     popupLayer.wifiPasswordDialogOpen
 
@@ -127,11 +120,6 @@ Item {
     }
 
     property bool surfaceSyncReady: false
-
-    property bool calendarClosing: false
-
-    // Calendar state
-    property bool calendarPopupOpen: false
 
     // Exposed input regions for shell.qml.
     property alias surfaceInputRegion: surface
@@ -176,106 +164,132 @@ Item {
 
     property alias moduleHoverInputRegion: hoverLayer.moduleInputRegion
 
-    // Weather state
-    property bool weatherPopupOpen: false
-    property bool weatherClosing: false
-
-    // Power Management state
-    property bool powerPopupOpen: false
-    property bool powerClosing: false
-
-    // Input & Keyboard state
-    property bool inputPopupOpen: false
-    property bool inputClosing: false
-
     // =================================
-    // SYSTEM DASHBOARD
+    // POPUPS
     // =================================
 
-    property bool dashboardPopupOpen: false
-    property bool dashboardClosing: false
+    // The popup that is asked for, by its module id ("" = none). shell.qml
+    // sets it; the Island opens and closes accordingly.
+    property string activePopup: ""
 
-    // =================================
-    // SPOTLIGHT
-    // =================================
+    readonly property IslandPopup dashboardPopup: IslandPopup {
+        island: root
+        moduleId: "dashboard"
+        barModuleId: "system-info"
+        contentWidth: settings.dashboardPopupWidth
+        contentHeight: settings.dashboardPopupHeight
+        gap: settings.dashboardPopupGap
+        outerInset: settings.dashboardPopupOuterInset
+        cornerRadius: settings.dashboardPopupRadius
+    }
 
-    property bool spotlightPopupOpen: false
-    property bool spotlightClosing: false
+    readonly property IslandPopup spotlightPopup: IslandPopup {
+        island: root
+        moduleId: "spotlight"
+        barModuleId: "system-info"
+        contentWidth: settings.spotlightPopupMatchModuleWidth ? 0 : settings.spotlightPopupWidth
+        contentHeight: settings.spotlightPopupHeight
+        gap: settings.spotlightPopupGap
+        outerInset: settings.spotlightPopupOuterInset
+        cornerRadius: settings.spotlightPopupRadius
+    }
 
-    // =================================
-    // POPUP STATE AGGREGATES
-    // =================================
+    readonly property IslandPopup calendarPopup: IslandPopup {
+        island: root
+        moduleId: "calendar-clock"
+        contentWidth: settings.calendarPopupWidth
+        contentHeight: settings.calendarPopupHeight
+        gap: settings.calendarPopupGap
+        outerInset: settings.calendarPopupOuterInset
+        cornerRadius: settings.calendarPopupRadius
+    }
 
-    // At most one popup is open at a time (shell.qml routes a single
-    // activePopup); a popup that was just closed stays "closing" until
-    // the surface morph settles.
+    readonly property IslandPopup weatherPopup: IslandPopup {
+        island: root
+        moduleId: "weather"
+        contentWidth: settings.weatherPopupWidth
+        contentHeight: settings.weatherPopupHeight
+        gap: settings.weatherPopupGap
+        outerInset: settings.weatherPopupOuterInset
+        cornerRadius: settings.weatherPopupRadius
+    }
 
-    readonly property bool anyPopupOpen:
-        dashboardPopupOpen
-        || spotlightPopupOpen
-        || calendarPopupOpen
-        || weatherPopupOpen
-        || powerPopupOpen
-        || inputPopupOpen
-        || controlCentrePopupOpen
-        || notificationsPopupOpen
+    readonly property IslandPopup powerPopup: IslandPopup {
+        island: root
+        moduleId: "power-management"
+        contentWidth: settings.powerPopupWidth
+        contentHeight: settings.powerPopupHeight
+        gap: settings.powerPopupGap
+        outerInset: settings.powerPopupOuterInset
+        cornerRadius: settings.powerPopupRadius
+    }
 
-    readonly property bool anyPopupClosing:
-        dashboardClosing
-        || spotlightClosing
-        || calendarClosing
-        || weatherClosing
-        || powerClosing
-        || inputClosing
-        || controlCentreClosing
-        || notificationsClosing
+    readonly property IslandPopup inputPopup: IslandPopup {
+        island: root
+        moduleId: "input-keyboard"
+        contentWidth: settings.inputPopupWidth
+        contentHeight: settings.inputPopupHeight
+        gap: settings.inputPopupGap
+        outerInset: settings.inputPopupOuterInset
+        cornerRadius: settings.inputPopupRadius
+    }
+
+    // It grows while a dialog or the list of networks is open in it.
+    readonly property IslandPopup controlCentrePopup: IslandPopup {
+        island: root
+        moduleId: "control-centre"
+        contentWidth: settings.controlCentreWidth
+        contentHeight: popupLayer.controlCentreContentTargetHeight
+        greatestHeight:
+            settings.controlCentreHeight
+            + settings.controlCentrePowerActionSize
+            + settings.controlCentreSectionSpacing
+            + settings.controlCentreConnectivityDetailsHeight
+            + settings.controlCentreSectionSpacing
+        gap: settings.controlCentreGap
+        outerInset: settings.controlCentreOuterInset
+        cornerRadius: settings.controlCentreRadius
+    }
+
+    // As tall as its list.
+    readonly property IslandPopup notificationsPopup: IslandPopup {
+        island: root
+        moduleId: "notifications"
+        barModuleId: ""
+        contentWidth: settings.notificationsPopupWidth
+        contentHeight: popupLayer.notificationsContentHeight
+        greatestHeight: popupLayer.notificationsMaximumHeight
+        gap: settings.notificationsPopupGap
+        outerInset: settings.notificationsPopupOuterInset
+        cornerRadius: settings.notificationsPopupRadius
+    }
+
+    readonly property var popups: [
+        dashboardPopup, spotlightPopup, calendarPopup, weatherPopup,
+        powerPopup, inputPopup, controlCentrePopup, notificationsPopup
+    ]
+
+    // At most one is open. The one that was closed last stays "closing" until
+    // the surface has settled, unless another opens first and takes its place.
+    property IslandPopup openPopup: null
+    property IslandPopup closingPopup: null
+
+    readonly property bool anyPopupOpen: openPopup !== null
+    readonly property bool anyPopupClosing: closingPopup !== null
 
     // The expanded Surface is needed for pointer input
     // only while a popup is opening, active or closing.
     readonly property bool popupSurfaceInputActive: anyPopupOpen || anyPopupClosing
 
     readonly property string activeModuleId: {
+        const popup = openPopup || closingPopup
 
-        // Currently open popup.
-        if (dashboardPopupOpen || spotlightPopupOpen)
-            return "system-info"
-
-        if (dashboardClosing || spotlightClosing)
-            return "system-info"
-
-        if (controlCentrePopupOpen)
-            return "control-centre"
-
-        if (calendarPopupOpen)
-            return "calendar-clock"
-
-        if (weatherPopupOpen)
-            return "weather"
-
-        if (powerPopupOpen)
-            return "power-management"
-
-        if (inputPopupOpen)
-            return "input-keyboard"
-
-        // Closing popup.
-        if (controlCentreClosing)
-            return "control-centre"
-
-        if (calendarClosing)
-            return "calendar-clock"
-
-        if (weatherClosing)
-            return "weather"
-
-        if (powerClosing)
-            return "power-management"
-
-        if (inputClosing)
-            return "input-keyboard"
-
-        return ""
+        return popup ? popup.barModuleId : ""
     }
+
+    // How wide the module row and the surface are, for the popups.
+    readonly property real moduleRowWidth: pillModule.implicitWidth
+    readonly property real surfaceWidth: surface.width
 
     // =================================
     // UNIFIED POINTER STATE
@@ -314,108 +328,16 @@ Item {
         ? settings.hoveredHeight
         : settings.restingHeight
 
-    
-    // =================================
-    // ACTIVE POPUP SPEC
-    // =================================
-
-    // Geometry contract of the popup that is currently open, or null while
-    // none is. Every popup supplies the same four numbers, so the surface
-    // width, height and radius below do not need a branch per popup:
-    //   contentWidth - natural width of the popup content
-    //   outerInset   - equal margin between popup and surface edge
-    //   height       - surface height while the popup is open
-    //   radius       - popup corner radius setting (0 = plain pill radius)
-    readonly property var activePopupSpec: {
-        if (dashboardPopupOpen) {
-            return {
-                contentWidth: settings.dashboardPopupWidth,
-                outerInset: settings.dashboardPopupOuterInset,
-                height: dashboardExpandedHeight,
-                radius: settings.dashboardPopupRadius
-            }
-        }
-
-        if (spotlightPopupOpen) {
-            return {
-                contentWidth: spotlightPopupViewportWidth,
-                outerInset: settings.spotlightPopupOuterInset,
-                height: spotlightExpandedHeight,
-                radius: settings.spotlightPopupRadius
-            }
-        }
-
-        if (controlCentrePopupOpen) {
-            return {
-                contentWidth: settings.controlCentreWidth,
-                outerInset: settings.controlCentreOuterInset,
-                height: controlCentreExpandedHeight,
-                radius: settings.controlCentreRadius
-            }
-        }
-
-        if (calendarPopupOpen) {
-            return {
-                contentWidth: settings.calendarPopupWidth,
-                outerInset: settings.calendarPopupOuterInset,
-                height: calendarExpandedHeight,
-                radius: settings.calendarPopupRadius
-            }
-        }
-
-        if (weatherPopupOpen) {
-            return {
-                contentWidth: settings.weatherPopupWidth,
-                outerInset: settings.weatherPopupOuterInset,
-                height: weatherExpandedHeight,
-                radius: settings.weatherPopupRadius
-            }
-        }
-
-        if (powerPopupOpen) {
-            return {
-                contentWidth: settings.powerPopupWidth,
-                outerInset: settings.powerPopupOuterInset,
-                height: powerExpandedHeight,
-                radius: settings.powerPopupRadius
-            }
-        }
-
-        if (inputPopupOpen) {
-            return {
-                contentWidth: settings.inputPopupWidth,
-                outerInset: settings.inputPopupOuterInset,
-                height: inputExpandedHeight,
-                radius: settings.inputPopupRadius
-            }
-        }
-
-        if (notificationsPopupOpen) {
-            return {
-                contentWidth: settings.notificationsPopupWidth,
-                outerInset: settings.notificationsPopupOuterInset,
-                height: notificationsExpandedHeight,
-                radius: settings.notificationsPopupRadius
-            }
-        }
-
-        return null
-    }
-
-    readonly property real activePopupContentWidth: activePopupSpec ? activePopupSpec.contentWidth : 0
-
-    readonly property real activePopupOuterInset: activePopupSpec ? activePopupSpec.outerInset : 0
 
     // Natural content width or popup width,
     // whichever is larger.
-    readonly property real moduleContentWidth: Math.max(pillModule.implicitWidth, activePopupContentWidth)
+    readonly property real moduleContentWidth: openPopup ? openPopup.viewportWidth : moduleRowWidth
 
     // Shared surface always includes equal
     // horizontal margins around its content.
     readonly property real targetSurfaceWidth:
         moduleOpen
-        ? moduleContentWidth
-            + activePopupOuterInset * 2
+        ? moduleContentWidth + (openPopup ? openPopup.outerInset * 2 : 0)
         : idleTargetWidth
 
     // =================================
@@ -437,158 +359,10 @@ Item {
         return Math.max(0.5, Math.min(1, room / popupHeight))
     }
 
-    readonly property real dashboardFit: popupFit(settings.dashboardPopupHeight, settings.dashboardPopupGap, dashboardPopupSideInset)
-    readonly property real spotlightFit: popupFit(settings.spotlightPopupHeight, settings.spotlightPopupGap, spotlightPopupSideInset)
-    readonly property real calendarFit: popupFit(settings.calendarPopupHeight, settings.calendarPopupGap, calendarPopupSideInset)
-    readonly property real weatherFit: popupFit(settings.weatherPopupHeight, settings.weatherPopupGap, weatherPopupSideInset)
-    readonly property real powerFit: popupFit(settings.powerPopupHeight, settings.powerPopupGap, powerPopupSideInset)
-    readonly property real inputFit: popupFit(settings.inputPopupHeight, settings.inputPopupGap, inputPopupSideInset)
-    readonly property real controlCentreFit: popupFit(popupLayer.controlCentreContentTargetHeight, settings.controlCentreGap, settings.controlCentreOuterInset)
-    readonly property real notificationsFit: popupFit(popupLayer.notificationsContentHeight, settings.notificationsPopupGap, settings.notificationsPopupOuterInset)
-
-    // =================================
-    // SYSTEM DASHBOARD GEOMETRY
-    // =================================
-
-    readonly property real dashboardPopupViewportWidth: Math.max(settings.dashboardPopupWidth, pillModule.implicitWidth)
-
-    // Stable vertical/bottom inset.
-    readonly property real dashboardPopupSideInset: settings.dashboardPopupOuterInset
-
-    // Horizontal inset follows the actual rendered surface.
-    readonly property real dashboardPopupHorizontalInset: Math.max(0, (surface.width - dashboardPopupViewportWidth) / 2)
-
-    readonly property real dashboardExpandedHeight:
-        settings.moduleHeight
-        + settings.dashboardPopupGap
-        + settings.dashboardPopupHeight * dashboardFit
-        + dashboardPopupSideInset
-
-    // =================================
-    // SPOTLIGHT GEOMETRY
-    // =================================
-
-   readonly property real spotlightPopupViewportWidth:
-        settings.spotlightPopupMatchModuleWidth
-        ? pillModule.implicitWidth
-        : Math.max(settings.spotlightPopupWidth, pillModule.implicitWidth)
-
-    readonly property real spotlightPopupSideInset: settings.spotlightPopupOuterInset
-
-    readonly property real spotlightPopupHorizontalInset: Math.max(0, (surface.width - spotlightPopupViewportWidth) / 2)
-
-    readonly property real spotlightExpandedHeight:
-        settings.moduleHeight
-        + settings.spotlightPopupGap
-        + settings.spotlightPopupHeight * spotlightFit
-        + spotlightPopupSideInset
-    
-    // =================================
-    // CALENDAR GEOMETRY
-    // =================================
-
-    readonly property real calendarViewportWidth: Math.max(settings.calendarPopupWidth, pillModule.implicitWidth)
-
-    // Stable bottom inset for the entire popup lifecycle.
-    readonly property real calendarPopupSideInset: settings.calendarPopupOuterInset
-
-    // Actual horizontal inset follows the animated surface.
-    readonly property real calendarPopupHorizontalInset: Math.max(0, (surface.width - calendarViewportWidth) / 2)
-
-    readonly property real calendarExpandedHeight:
-        settings.moduleHeight
-        + settings.calendarPopupGap
-        + settings.calendarPopupHeight * calendarFit
-        + calendarPopupSideInset
-
-    // =================================
-    // WEATHER GEOMETRY
-    // =================================
-
-    readonly property real weatherPopupViewportWidth:
-    Math.max(settings.weatherPopupWidth, pillModule.implicitWidth)
-
-    readonly property real weatherPopupSideInset: settings.weatherPopupOuterInset
-
-    readonly property real weatherPopupHorizontalInset: Math.max(0, (surface.width - weatherPopupViewportWidth) / 2)
-
-    readonly property real weatherExpandedHeight:
-        settings.moduleHeight
-        + settings.weatherPopupGap
-        + settings.weatherPopupHeight * weatherFit
-        + weatherPopupSideInset
-
-    // =================================
-    // POWER GEOMETRY
-    // =================================
-    readonly property real powerPopupViewportWidth: Math.max(settings.powerPopupWidth, pillModule.implicitWidth)
-
-    readonly property real powerPopupSideInset:
-    settings.powerPopupOuterInset
-
-    readonly property real powerPopupHorizontalInset: Math.max(0, (surface.width - powerPopupViewportWidth) / 2)
-
-    readonly property real powerExpandedHeight:
-        settings.moduleHeight
-        + settings.powerPopupGap
-        + settings.powerPopupHeight * powerFit
-        + powerPopupSideInset
-
-    // =================================
-    // INPUT POPUP GEOMETRY
-    // =================================
-    readonly property real inputPopupViewportWidth: Math.max(settings.inputPopupWidth, pillModule.implicitWidth)
-
-    readonly property real inputPopupSideInset:
-    settings.inputPopupOuterInset
-
-    readonly property real inputPopupHorizontalInset: Math.max(0, (surface.width - inputPopupViewportWidth) / 2)
-
-    readonly property real inputExpandedHeight:
-        settings.moduleHeight
-        + settings.inputPopupGap
-        + settings.inputPopupHeight * inputFit
-        + inputPopupSideInset   
-
-    // =================================
-    // CONTROL CENTRE GEOMETRY
-    // =================================
-
-    readonly property real controlCentreViewportWidth: Math.max(settings.controlCentreWidth, pillModule.implicitWidth)
-
-    readonly property real controlCentreExpandedHeight:
-        settings.moduleHeight
-        + settings.controlCentreGap
-        + popupLayer.controlCentreContentTargetHeight * controlCentreFit
-        + settings.controlCentreOuterInset
-
-    readonly property real controlCentreMaximumHeight:
-        settings.controlCentreHeight
-        + settings.controlCentrePowerActionSize
-        + settings.controlCentreSectionSpacing
-        + settings.controlCentreConnectivityDetailsHeight
-        + settings.controlCentreSectionSpacing
-
-    // =================================
-    // NOTIFICATION CENTRE GEOMETRY
-    // =================================
-
-    readonly property real notificationsViewportWidth:
-        Math.max(settings.notificationsPopupWidth, pillModule.implicitWidth)
-
-    readonly property real notificationsPopupHorizontalInset:
-        Math.max(0, (surface.width - notificationsViewportWidth) / 2)
-
-    readonly property real notificationsExpandedHeight:
-        settings.moduleHeight
-        + settings.notificationsPopupGap
-        + popupLayer.notificationsContentHeight * notificationsFit
-        + settings.notificationsPopupOuterInset
-
     // Surface height
     readonly property real targetSurfaceHeight:
         moduleOpen
-        ? (activePopupSpec ? activePopupSpec.height : settings.moduleHeight)
+        ? (openPopup ? openPopup.surfaceHeight : settings.moduleHeight)
         : idleTargetHeight
 
     // =================================
@@ -601,7 +375,7 @@ Item {
 
         const targetHeight = Math.max(0, root.targetSurfaceHeight)
 
-        const popupRadius = root.moduleOpen && root.activePopupSpec ? root.activePopupSpec.radius : 0
+        const popupRadius = root.moduleOpen && root.openPopup ? root.openPopup.cornerRadius : 0
 
         // Popup surface radius.
         if (popupRadius > 0) {
@@ -658,91 +432,18 @@ Item {
     // STABLE ROOT SIZE
     // =================================
 
-    function expandedSurfaceWidth(contentWidth, outerInset) {
-        return Math.max(pillModule.implicitWidth, contentWidth) + Math.max(0, outerInset) * 2
-    }
-
-    // Static sizing of every popup. The window reserves the largest of
-    // them up front, so opening a popup never resizes the window.
-    readonly property var popupReservations: [
-        {
-            width: settings.dashboardPopupWidth,
-            height: settings.dashboardPopupHeight,
-            gap: settings.dashboardPopupGap,
-            outerInset: settings.dashboardPopupOuterInset
-        },
-        {
-            width: settings.spotlightPopupWidth,
-            height: settings.spotlightPopupHeight,
-            gap: settings.spotlightPopupGap,
-            outerInset: settings.spotlightPopupOuterInset
-        },
-        {
-            width: settings.calendarPopupWidth,
-            height: settings.calendarPopupHeight,
-            gap: settings.calendarPopupGap,
-            outerInset: settings.calendarPopupOuterInset
-        },
-        {
-            width: settings.weatherPopupWidth,
-            height: settings.weatherPopupHeight,
-            gap: settings.weatherPopupGap,
-            outerInset: settings.weatherPopupOuterInset
-        },
-        {
-            width: settings.powerPopupWidth,
-            height: settings.powerPopupHeight,
-            gap: settings.powerPopupGap,
-            outerInset: settings.powerPopupOuterInset
-        },
-        {
-            width: settings.inputPopupWidth,
-            height: settings.inputPopupHeight,
-            gap: settings.inputPopupGap,
-            outerInset: settings.inputPopupOuterInset
-        },
-        {
-            width: settings.controlCentreWidth,
-            height: controlCentreMaximumHeight,
-            gap: settings.controlCentreGap,
-            outerInset: settings.controlCentreOuterInset
-        },
-        {
-            width: settings.notificationsPopupWidth,
-            height: popupLayer.notificationsMaximumHeight,
-            gap: settings.notificationsPopupGap,
-            outerInset: settings.notificationsPopupOuterInset
-        }
-    ]
-
+    // The window keeps the largest popup's room free up front, so opening one
+    // never resizes the window.
     readonly property real reservedSurfaceWidth:
-        popupReservations.reduce(
-            (widest, popup) => Math.max(widest, expandedSurfaceWidth(popup.width, popup.outerInset)),
-            Math.max(pillModule.implicitWidth, settings.notificationBannerWidth)
-        )
+        popups.reduce((widest, popup) => Math.max(widest, popup.reservedWidth),
+                      Math.max(moduleRowWidth, settings.notificationBannerWidth))
 
     implicitWidth: Math.max(idleHitWidth, moduleHitWidth, reservedSurfaceWidth + settings.hoverAreaPaddingX * 2)
 
-    // =================================
-    // POPUP HEIGHT RESERVATION
-    // =================================
-
-    function popupReservationHeight(
-        popupHeight,
-        popupGap,
-        outerInset
-    ) {
-        return settings.moduleHeight
-            + popupGap
-            + popupHeight * popupFit(popupHeight, popupGap, Math.max(0, outerInset))
-            + Math.max(0, outerInset)
-    }
-
     readonly property real reservedIslandHeight:
-        popupReservations.reduce(
-            (tallest, popup) => Math.max(tallest, popupReservationHeight(popup.height, popup.gap, popup.outerInset)),
-            Math.max(idleHitHeight, moduleHitHeight, banner.maximumHeight)
-        ) + settings.hoverAreaPaddingY
+        popups.reduce((tallest, popup) => Math.max(tallest, popup.reservedHeight),
+                      Math.max(idleHitHeight, moduleHitHeight, banner.maximumHeight))
+        + settings.hoverAreaPaddingY
 
     implicitHeight: reservedIslandHeight
 
@@ -1237,10 +938,10 @@ Item {
     // The pill on the right of the island opens and closes the notification
     // centre; shell.qml routes it like every other popup.
     function toggleNotificationCentrePopup() {
-        if (!notificationsPopupOpen && !notificationManager.hasNotifications)
+        if (!notificationsPopup.open && !notificationManager.hasNotifications)
             return
 
-        if (!notificationsPopupOpen) {
+        if (!notificationsPopup.open) {
             notificationManager.closeBanner()
 
             if (!moduleOpen)
@@ -1251,7 +952,7 @@ Item {
     }
 
     function closeNotificationCentrePopup() {
-        if (notificationsPopupOpen)
+        if (notificationsPopup.open)
             moduleRequested("notifications")
     }
 
@@ -1260,19 +961,6 @@ Item {
         notificationManager.clearAll()
     }
 
-    // =================================
-    // RESET POPUP CLOSING STATES
-    // =================================
-
-    // The popups, by the prefix of their <id>PopupOpen and <id>Closing properties.
-    readonly property var popupIds: ["dashboard", "spotlight", "calendar", "weather", "power", "input", "controlCentre", "notifications"]
-
-    // Ends every popup exit transition at once.
-    function resetPopupClosingStates() {
-        for (const id of popupIds)
-            root[id + "Closing"] = false
-    }
-    
     function openModules() {
         if (moduleOpen)
             return
@@ -1359,57 +1047,36 @@ Item {
     // POPUP LIFECYCLE
     // =================================
 
-    // Every popup follows the same lifecycle:
-    //  - opening: retire every "closing" state (a newly opened popup
-    //    always replaces the previous one at once) and keep the
-    //    module open;
-    //  - closing: mark that popup "closing" so its viewport can play
-    //    the exit transition, and collapse the module after the usual
-    //    delay when the pointer is outside the island.
-    function popupOpenStateChanged(popupId, isOpen) {
-        if (isOpen) {
-            resetPopupClosingStates()
+    // Opening keeps the module open, and a popup that was still closing is gone
+    // at once. Closing leaves the popup "closing", so that it can fade out while
+    // the surface shrinks, and collapses the module after the usual delay when
+    // the pointer is outside the island.
+    function followActivePopup() {
+        const wanted = popups.find(popup => popup.moduleId === activePopup) || null
+
+        if (wanted === openPopup)
+            return
+
+        if (wanted) {
+            openPopup = wanted
+            closingPopup = null
             closeTimer.stop()
             return
         }
 
-        if (!moduleOpen)
-            return
+        closingPopup = moduleOpen ? openPopup : null
+        openPopup = null
 
-        markPopupClosing(popupId)
-
-        if (!pointerWithinInteractiveArea)
+        if (moduleOpen && !pointerWithinInteractiveArea)
             closeTimer.restart()
     }
 
-    function markPopupClosing(popupId) {
-        if (popupIds.indexOf(popupId) >= 0)
-            root[popupId + "Closing"] = true
-    }
+    onActivePopupChanged: followActivePopup()
 
-    // Called when a morph settles: popups that are no longer open have
-    // finished leaving, so their "closing" state ends.
+    // Called when a morph settles.
     function clearSettledPopupClosingStates() {
-        for (const id of popupIds)
-            if (!root[id + "PopupOpen"])
-                root[id + "Closing"] = false
+        closingPopup = null
     }
-
-    onDashboardPopupOpenChanged: popupOpenStateChanged("dashboard", dashboardPopupOpen)
-
-    onSpotlightPopupOpenChanged: popupOpenStateChanged("spotlight", spotlightPopupOpen)
-
-    onCalendarPopupOpenChanged: popupOpenStateChanged("calendar", calendarPopupOpen)
-
-    onWeatherPopupOpenChanged: popupOpenStateChanged("weather", weatherPopupOpen)
-
-    onPowerPopupOpenChanged: popupOpenStateChanged("power", powerPopupOpen)
-
-    onInputPopupOpenChanged: popupOpenStateChanged("input", inputPopupOpen)
-
-    onControlCentrePopupOpenChanged: popupOpenStateChanged("controlCentre", controlCentrePopupOpen)
-
-    onNotificationsPopupOpenChanged: popupOpenStateChanged("notifications", notificationsPopupOpen)
 
     onBannerShownChanged: morphController.scheduleSurfaceSync()
     onBannerTargetHeightChanged: morphController.scheduleSurfaceSync()
@@ -1458,6 +1125,8 @@ Item {
     // =================================
 
     Component.onCompleted: {
+        followActivePopup()
+
         morphController.morphFromWidth = targetSurfaceWidth
         morphController.morphToWidth = targetSurfaceWidth
 

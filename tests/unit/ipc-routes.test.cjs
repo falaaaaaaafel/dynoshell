@@ -17,11 +17,13 @@ assert.equal(m.resolvePopup('input'), 'input-keyboard');
 for (const bad of ['', 'nope', 'settings', 'constructor', '__proto__', 'toString', undefined, null])
     assert.equal(m.resolvePopup(bad), '', `resolvePopup(${bad})`);
 
-// Every target id must be one shell.qml actually routes.
-const shell = fs.readFileSync(path.join(__dirname, '../../shell.qml'), 'utf8');
-for (const name of names) {
-    const id = m.resolvePopup(name);
-    assert.ok(shell.includes(`"${id}"`), `shell.qml does not mention module id "${id}"`);
-}
+// Every target id must be a popup the Island has, and the other way round.
+const island = fs.readFileSync(path.join(__dirname, '../../components/Island.qml'), 'utf8');
+const ids = [...island.matchAll(/^\s+moduleId: "([^"]+)"$/gm)].map((match) => match[1]);
+assert.deepEqual(ids.sort(), names.map((name) => m.resolvePopup(name)).sort());
+for (const id of ids)
+    assert.equal(m.isPopup(id), true, id);
+for (const bad of ['settings', 'system-info', 'calendar', '', undefined])
+    assert.equal(m.isPopup(bad), false, `isPopup(${bad})`);
 
 console.log(`IpcRoutes tests passed (${names.length} popups).`);

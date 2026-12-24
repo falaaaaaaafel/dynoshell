@@ -21,6 +21,11 @@ function resolvePopup(name) {
     return Object.prototype.hasOwnProperty.call(popups, key) ? popups[key] : ""
 }
 
+// Whether a module id is one of the popups.
+function isPopup(moduleId) {
+    return names().some(function (name) { return popups[name] === moduleId })
+}
+
 function names() {
     return Object.keys(popups)
 }

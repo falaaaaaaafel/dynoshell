@@ -93,6 +93,18 @@ PanelWindow {
         }
     }
 
+    // Opens a popup, or closes it when it is the open one: the module row, the
+    // pills, shortcuts and IPC all come here. The module row opens with it,
+    // because without it the popup cannot show, yet would still grab the pointer.
+    function togglePopup(id) {
+        const opening = panel.activePopup !== id
+
+        if (opening && !island.moduleOpen)
+            island.openModules()
+
+        panel.activePopup = opening ? id : ""
+    }
+
     function closePopup() {
         panel.activePopup = ""
         island.closeModules()
@@ -129,140 +141,42 @@ PanelWindow {
     // WINDOW INPUT MASK
     // =================================
 
+    // The window takes clicks only where one of these is; everywhere else they
+    // go to the application below.
     mask: Region {
+        id: inputMask
 
-        intersection: Intersection.Combine
+        // While a popup opens, is open or closes: the whole surface.
+        Region { item: island.popupSurfaceInputActive ? island.surfaceInputRegion : null }
 
-        // =================================
-        // SHARED SURFACE
-        // =================================
+        // The resting island, or the module row.
+        Region { item: !island.moduleOpen ? island.idleHoverInputRegion : null }
 
-        Region {
-            id: surfaceMaskRegion
+        Region { item: island.moduleOpen ? island.moduleHoverInputRegion : null }
 
-            item: island.popupSurfaceInputActive ? island.surfaceInputRegion : null
+        // The pills beside the resting island.
+        Region { item: island.workspacePillShown ? island.workspacePillItem : null }
 
-            intersection: Intersection.Combine
-        }
+        Region { item: island.windowPillShown ? island.windowPillItem : null }
 
-        // =================================
-        // IDLE INPUT
-        // =================================
+        Region { item: island.clockPillShown ? island.clockPillItem : null }
 
-        Region {
-            id: idleHoverMaskRegion
-
-            item: !island.moduleOpen ? island.idleHoverInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // PILL MODULE INPUT
-        // =================================
+        Region { item: island.waveformPillShown ? island.waveformPillItem : null }
 
         Region {
-            id: moduleHoverMaskRegion
-
-            item: island.moduleOpen ? island.moduleHoverInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // SYSTEM TRAY INPUT
-        // =================================
-
-        Region {
-            id: systemTrayMaskRegion
-
-            item: !island.moduleOpen
-                && island.systemTrayReady
-                && island.systemTrayHasItems
-                ? island.systemTrayInputRegion
-                : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // WORKSPACE PILL INPUT
-        // =================================
-
-        Region {
-            id: workspaceMaskRegion
-
-            item: island.workspacePillShown ? island.workspacePillItem : null
-
-            intersection: Intersection.Combine
+            item: !island.moduleOpen && island.systemTrayReady && island.systemTrayHasItems
+                ? island.systemTrayInputRegion : null
         }
 
         Region {
-            id: windowPillMaskRegion
-
-            item: island.windowPillShown ? island.windowPillItem : null
-
-            intersection: Intersection.Combine
+            item: !island.moduleOpen && island.systemTrayReady && island.notificationCentreHasNotifications
+                ? island.notificationCentreInputRegion : null
         }
 
-        // =================================
-        // WAVEFORM PILL INPUT
-        // =================================
+        // The menu of a tray icon, and a notification banner.
+        Region { item: island.trayMenuOpen ? island.trayMenuInputRegion : null }
 
-        Region {
-            id: clockPillMaskRegion
-
-            item: island.clockPillShown ? island.clockPillItem : null
-
-            intersection: Intersection.Combine
-        }
-
-        Region {
-            id: waveformMaskRegion
-
-            item: island.waveformPillShown ? island.waveformPillItem : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // TRAY MENU INPUT
-        // =================================
-
-        Region {
-            item: island.trayMenuOpen ? island.trayMenuInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // NOTIFICATION BANNER INPUT
-        // =================================
-
-        Region {
-            id: bannerMaskRegion
-
-            item: island.bannerShown ? island.bannerInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // NOTIFICATION CENTRE INPUT
-        // =================================
-
-        Region {
-            id: notificationCentreMaskRegion
-
-            item:
-                !island.moduleOpen
-                && island.systemTrayReady
-                && island.notificationCentreHasNotifications
-                ? island.notificationCentreInputRegion
-                : null
-
-            intersection: Intersection.Combine
-        }
+        Region { item: island.bannerShown ? island.bannerInputRegion : null }
     }
 
     // =================================
@@ -293,10 +207,7 @@ PanelWindow {
                 return
             }
 
-            if (!island.moduleOpen)
-                island.openModules()
-
-            panel.activePopup = panel.activePopup === id ? "" : id
+            panel.togglePopup(id)
         }
 
         function close(): void {
@@ -984,8 +895,7 @@ PanelWindow {
         updateAttention: updateBackend.attention
         commandManager: commandBackend
         applicationManager: applicationBackend
-        dashboardPopupOpen: panel.activePopup === "dashboard"
-        spotlightPopupOpen: panel.activePopup === "spotlight"
+        activePopup: panel.activePopup
         powerManager: powerBackend
         inputManager: inputService
         weatherManager: weatherBackend
@@ -1016,19 +926,6 @@ PanelWindow {
             windowMenu.openAt(kind, address, at.x + screen.x, at.y + screen.y)
         }
 
-        // Connect Calendar state.
-        calendarPopupOpen: panel.activePopup === "calendar-clock"
-
-        weatherPopupOpen: panel.activePopup === "weather"
-
-        powerPopupOpen: panel.activePopup === "power-management"
-
-        inputPopupOpen: panel.activePopup === "input-keyboard"
-
-        controlCentrePopupOpen: panel.activePopup === "control-centre"
-
-        notificationsPopupOpen: panel.activePopup === "notifications"
-
         anchors.horizontalCenter: parent.horizontalCenter
 
         y: appSettings.islandTop
@@ -1049,50 +946,10 @@ PanelWindow {
                 return
             }    
 
-            // =================================
-            // DASHBOARD AND SPOTLIGHT
-            // =================================
-
-            if (
-                targetId === "dashboard"
-                || targetId === "spotlight"
-                || targetId === "notifications"
-            ) {
-
-                // Dashboard can be launched directly
-                // from Idle, before PillModule is open.
-                if (!island.moduleOpen)
-                    island.openModules()
-
-                panel.activePopup = panel.activePopup === targetId ? "" : targetId
-
-                return
-            }
-
-            // =================================
-            // EXISTING POPUPS
-            // =================================
-
-            if (
-                targetId === "calendar-clock"
-                || targetId === "weather"
-                || targetId === "power-management"
-                || targetId === "input-keyboard"
-                || targetId === "control-centre"
-            ) {
-
-                // These can also be asked for while the module is closed (the
-                // waveform pill, a shortcut, IPC). Without the module open the
-                // popup cannot show, yet it would still grab the pointer.
-                if (!island.moduleOpen && panel.activePopup !== targetId)
-                    island.openModules()
-
-                panel.activePopup = panel.activePopup === targetId ? "" : targetId
-
-                return
-            }
-
-            console.warn("[Shell] Unknown module requested:", requestedId)
+            if (IpcRoutes.isPopup(targetId))
+                panel.togglePopup(targetId)
+            else
+                console.warn("[Shell] Unknown module requested:", requestedId)
         }
     }
 
@@ -1149,121 +1006,26 @@ PanelWindow {
     }
 
     // =================================
-    // ISLAND PARENT POSITION TRACKING
+    // WINDOW INPUT MASK: FOLLOWING THE ISLAND
     // =================================
+
+    // Quickshell hears of a region's own item (another one, moved, resized) but
+    // not of what that item sits in. So when the Island moves, or the parts in
+    // it have changed places, the mask is worked out again, all of it: a list of
+    // regions here had forgotten the window pill (R75).
+    function refreshInputMask() {
+        inputMask.changed()
+    }
 
     Connections {
         target: island
 
-        function onXChanged() {
-            surfaceMaskRegion.changed()
-            idleHoverMaskRegion.changed()
-            moduleHoverMaskRegion.changed()
-            systemTrayMaskRegion.changed()
-            workspaceMaskRegion.changed()
-            waveformMaskRegion.changed()
-            clockPillMaskRegion.changed()
-            notificationCentreMaskRegion.changed()
-        }
-
-        function onYChanged() {
-            surfaceMaskRegion.changed()
-            idleHoverMaskRegion.changed()
-            moduleHoverMaskRegion.changed()
-            systemTrayMaskRegion.changed()
-            workspaceMaskRegion.changed()
-            waveformMaskRegion.changed()
-            clockPillMaskRegion.changed()
-            notificationCentreMaskRegion.changed()
-        }
-
-        // Notification pill visibility changes.
-        function onSystemTrayReadyChanged() {
-            Qt.callLater(() => {
-                notificationCentreMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-                workspaceMaskRegion.changed()
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-            })
-        }
-
-        function onNotificationCentreHasNotificationsChanged() {
-            Qt.callLater(() => {
-                notificationCentreMaskRegion.changed()
-            })
-        }
-
-        // The workspace pill appears or goes; the tray moves with it.
-        function onWorkspacePillShownChanged() {
-            Qt.callLater(() => {
-                workspaceMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-            })
-        }
-
-        // The clock pill appears, goes or widens (ringing); the pills right of it move.
-        function onClockPillShownChanged() {
-            Qt.callLater(() => {
-                clockPillMaskRegion.changed()
-                waveformMaskRegion.changed()
-                notificationCentreMaskRegion.changed()
-            })
-        }
-
-        function onClockPillWidthChanged() {
-            clockPillMaskRegion.changed()
-            waveformMaskRegion.changed()
-            notificationCentreMaskRegion.changed()
-        }
-
-        // The waveform pill appears or goes; the notification pill moves with it.
-        function onWaveformPillShownChanged() {
-            Qt.callLater(() => {
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-                notificationCentreMaskRegion.changed()
-            })
-        }
-
-        // Interaction ownership changes.
-        function onModuleOpenChanged() {
-            Qt.callLater(() => {
-                idleHoverMaskRegion.changed()
-                moduleHoverMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-                workspaceMaskRegion.changed()
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-                notificationCentreMaskRegion.changed()
-                bannerMaskRegion.changed()
-            })
-        }
-
-        // Update geometry only after Island morph completes.
-        function onSurfaceMorphFinished() {
-            Qt.callLater(() => {
-                notificationCentreMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-                workspaceMaskRegion.changed()
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-                bannerMaskRegion.changed()
-            })
-        }
-
-        function onBannerShownChanged() {
-            Qt.callLater(() => bannerMaskRegion.changed())
-        }
-    }
-
-    // The banner's input region follows the island as it grows and shrinks.
-    Connections {
-        target: notificationBackend
-
-        function onBannerVisibleChanged() {
-            Qt.callLater(() => bannerMaskRegion.changed())
-        }
+        function onXChanged() { panel.refreshInputMask() }
+        function onYChanged() { panel.refreshInputMask() }
+        function onModuleOpenChanged() { Qt.callLater(panel.refreshInputMask) }
+        function onSystemTrayReadyChanged() { Qt.callLater(panel.refreshInputMask) }
+        function onSurfaceMorphFinished() { Qt.callLater(panel.refreshInputMask) }
+        function onBannerShownChanged() { Qt.callLater(panel.refreshInputMask) }
     }
 
     PowerManager {

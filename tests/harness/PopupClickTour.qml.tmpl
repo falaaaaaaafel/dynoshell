@@ -40,8 +40,8 @@ Item {
 
     // The viewport of the open popup.
     function openViewport() {
-        return findWith(shell, o => o.surfaceItem !== undefined && o.closing !== undefined
-                         && o.open === true && o.visible === true && o.gap !== undefined)
+        return findWith(shell, o => o.surfaceItem !== undefined && o.innerWidth !== undefined
+                         && o.popup && o.popup.open === true && o.visible === true)
     }
 
     function shown(item) {

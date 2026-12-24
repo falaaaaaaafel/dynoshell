@@ -126,32 +126,30 @@ icon_root = ROOT / 'assets' / 'icons'
 if (icon_root / 'light').exists():
     errors.append('assets/icons/light/: icons are tinted at runtime; remove the light copies')
 
-# 8. Check popup viewport geometry: width-derived insets must never size height.
-# Each viewport's height comes from PopupViewport (surface height minus its
-# `y` and `bottomInset`); the inset given to it must be the vertical one.
-layer_path = ROOT / 'components' / 'island' / 'IslandPopupLayer.qml'
-layer_text = layer_path.read_text(encoding='utf-8', errors='replace')
+# 8. Popup geometry: every popup of the Island has a viewport that is given
+# that same popup, and a height comes from the surface minus the popup's own
+# margin, never from an inset that follows the width.
+layer_text = (ROOT / 'components' / 'island' / 'IslandPopupLayer.qml').read_text(encoding='utf-8', errors='replace')
 viewport_text = (ROOT / 'components' / 'island' / 'PopupViewport.qml').read_text(encoding='utf-8', errors='replace')
-if not re.search(r'height\s*:\s*Math\.max\(\s*0\s*,\s*surfaceItem\.height\s*-\s*y\s*-\s*bottomInset\s*\)', viewport_text):
-    errors.append('PopupViewport.qml: height must be the surface height minus y and bottomInset')
-for popup in ('dashboard', 'spotlight', 'calendar', 'weather', 'power', 'input'):
-    marker = f'id: {popup}Viewport'
-    start = layer_text.find(marker)
+island_text = (ROOT / 'components' / 'Island.qml').read_text(encoding='utf-8', errors='replace')
+if not re.search(r'height\s*:\s*Math\.max\(\s*0\s*,\s*surfaceItem\.height\s*-\s*y\s*-\s*popup\.outerInset\s*\)', viewport_text):
+    errors.append('PopupViewport.qml: height must be the surface height minus y and the popup\'s outerInset')
+island_popups = re.findall(r'^    readonly property IslandPopup (\w+)Popup: IslandPopup \{(.*?)^    \}', island_text, re.M | re.S)
+if len(island_popups) < 8:
+    errors.append('Island.qml: cannot find its popups')
+for popup, body in island_popups:
+    if not re.search(r'^\s*outerInset\s*:\s*settings\.\w+OuterInset$', body, re.M):
+        errors.append(f'Island.qml: {popup}Popup needs its own outerInset from the settings')
+    if not re.search(rf'\b{popup}Popup\b', island_text[island_text.index('readonly property var popups: ['):][:400]):
+        errors.append(f'Island.qml: {popup}Popup is not in the list of popups')
+    start = layer_text.find(f'id: {popup}Viewport')
     if start < 0:
         errors.append(f'IslandPopupLayer.qml: missing {popup}Viewport')
         continue
     next_item = layer_text.find('\n    // =================================', start)
     block = layer_text[start: next_item if next_item >= 0 else len(layer_text)]
-    inset_match = re.search(r'^\s*bottomInset\s*:\s*(.+)$', block, re.M)
-    if not inset_match:
-        errors.append(f'IslandPopupLayer.qml: cannot inspect {popup}Viewport bottomInset binding')
-        continue
-    inset_binding = inset_match.group(1)
-    if f'{popup}PopupSideInset' not in inset_binding:
-        errors.append(f'IslandPopupLayer.qml: {popup}Viewport height must use vertical SideInset')
-    if f'{popup}PopupHorizontalInset' in inset_binding:
-        errors.append(f'IslandPopupLayer.qml: {popup}Viewport height incorrectly uses HorizontalInset')
-    # The viewport itself must not override the height PopupViewport computes.
+    if not re.search(rf'^        popup\s*:\s*controller\.{popup}Popup$', block, re.M):
+        errors.append(f'IslandPopupLayer.qml: {popup}Viewport is not given {popup}Popup')
     if re.search(r'^        height\s*:', block, re.M):
         errors.append(f'IslandPopupLayer.qml: {popup}Viewport overrides the height PopupViewport computes')
 
