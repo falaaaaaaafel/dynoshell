@@ -20,6 +20,8 @@ SettingsExpander {
     property bool seeThrough: false
     // Offers DynoShell's own shadow colour too.
     property bool likeShell: false
+    // What the row does, said before the name of the colour.
+    property string hint: ""
 
     signal valueEdited(string nextValue)
 
@@ -57,14 +59,18 @@ SettingsExpander {
             root.valueEdited(text)
     }
 
+    // Another colour, as strong and as see-through as the one before.
     function choose(id) {
-        root.edit("base", id === "custom" ? (root.lastCustom || String(ThemeTints.hexOf(root.value, root.context) || "#4F8CFF")) : id)
+        const next = ThemeTints.withBase(root.value, id === "custom" ? root.lastCustom || "own" : id, root.context)
+
+        if (next !== root.value)
+            root.valueEdited(next)
     }
 
     icon: "palette"
-    description: root.sourceLabel + (root.custom ? " " + root.parts.base : "")
-        + (root.tintable && root.parts.base !== "black" ? ", " + root.parts.tint + " % tint" : "")
-        + (root.seeThrough ? ", " + root.parts.opacity + " % opaque" : "")
+    description: (root.hint !== "" ? root.hint + " " : "") + root.sourceLabel + (root.custom ? " " + root.parts.base : "")
+        + (root.tintable && root.parts.base !== "black" && root.parts.base !== "dynoshell" ? ", " + root.parts.tint + " % tint" : "")
+        + (root.seeThrough ? ", " + Math.round(root.shownOpacity * 100) + " % opaque" : "")
 
     headerExtra: Rectangle {
         width: 40
@@ -200,6 +206,7 @@ SettingsExpander {
                 visible: root.seeThrough
                 settings: root.settings
                 title: "Colour opacity"
+                description: root.parts.base === "dynoshell" ? "Of the shadow's own: 100 % is as strong as DynoShell's." : ""
                 value: root.parts.opacity
                 minimum: 0
                 maximum: 100

@@ -15,6 +15,8 @@ Flow {
     // A row of its own in a card, not a line of buttons between cards.
     readonly property string title: "Curve"
 
+    opacity: enabled ? 1 : 0.45
+
     width: parent ? parent.width : 400
     spacing: 8
     topPadding: 8

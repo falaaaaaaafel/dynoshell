@@ -111,11 +111,17 @@ check(() => assert.equal(one({ app: 'org.gnome.Nautilus' }, { mode: 'float' }), 
 check(() => assert.equal(one({ app: 'steam_app_*' }, { immediate: true }), 'hl.window_rule({ name = "dynoshell-rule-1", match = { class = "^(steam_app_.*)$" }, immediate = true })'));
 check(() => assert.match(one({ title: 'Picture (in) Picture' }, { mode: 'float' }), /match = \{ title = "\(\?i\)\.\*Picture \\\\\(in\\\\\) Picture\.\*" \}/));
 check(() => assert.match(one({ workspace: 'mail', floating: 'yes', dialog: 'no' }, { mode: 'float' }), /match = \{ workspace = "name:mail", float = true, modal = false \}/));
-check(() => assert.match(one({ workspace: 'special' }, { mode: 'float' }), /workspace = "special"/));
+// Any scratchpad. (The word "special" only finds the one without a name, and until 0.56 not even that.)
+check(() => assert.match(one({ workspace: 'special' }, { mode: 'float' }), /workspace = "s\[true\]"/));
+check(() => assert.match(one({ workspace: 'special:music' }, { mode: 'float' }), /workspace = "special:music"/));
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', width: 50 }), /size = \{ "monitor_w\*0.5", "window_h" \}/));
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', width: 50, exactSize: '1280 x 720' }), /size = \{ "1280", "720" \}/));
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'bottom-right', margin: 30 }), /move = \{ "monitor_w-window_w-30", "monitor_h-window_h-30" \}/));
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'top' }), /move = \{ "\(monitor_w-window_w\)\/2", "20" \}/));
+// With a size of its own the place is worked out from that: until 0.56 window_w is the size from before the rule.
+check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'bottom-right', width: 40, height: 30, margin: 30 }), /size = \{ "monitor_w\*0\.4", "monitor_h\*0\.3" \}, move = \{ "monitor_w-\(monitor_w\*0\.4\)-30", "monitor_h-\(monitor_h\*0\.3\)-30" \}/));
+check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'right', exactSize: '300 x 200' }), /size = \{ "300", "200" \}, move = \{ "monitor_w-\(300\)-20", "\(monitor_h-\(200\)\)\/2" \}/));
+check(() => assert.match(one({ app: 'a' }, { mode: 'float', place: 'mouse', width: 50 }), /move = \{ "max\(0,min\(cursor_x-\(monitor_w\*0\.5\)\/2,monitor_w-\(monitor_w\*0\.5\)\)\)", "max\(0,min\(cursor_y-\(window_h\)\/2/));
 check(() => assert.match(one({ app: 'a' }, { mode: 'float', exactPlace: '100, -60' }), /move = \{ "100", "-60" \}/));
 check(() => assert.match(one({ app: 'a' }, { workspace: '4', quietly: true }), /workspace = "4 silent"/));
 check(() => assert.match(one({ app: 'a' }, { workspace: 'special:music' }), /workspace = "special:music"/));

@@ -82,22 +82,23 @@ function layoutLua(layouts) {
 
 // Floats the window and gives it a part of the screen: inside the space that
 // panels keep free (Hyprland 0.56+ says how much), with the outer gap at the
-// screen's edge, the inner gap between two parts, and the border inside.
+// screen's edge, the inner gap between two parts (each side has its own), and
+// the border inside.
 function placeLua(at) {
     var x = at[0], y = at[1], w = at[2], h = at[3]
-    var inner = function (yes) { return yes ? " + i" : "" }
-    var minus = function (yes) { return yes ? " - i" : "" }
+    var inner = function (yes, side) { return yes ? " + i." + side : "" }
+    var minus = function (yes, side) { return yes ? " - i." + side : "" }
     var last = function (from, size) { return from + size > 0.999 }
 
     return "local w = hl.get_active_window() if not w then return end "
         + "local m = w.monitor or hl.get_active_monitor() local r = m.reserved or {} "
-        + "local function gap(k) local v = hl.get_config(k) if type(v) == \"table\" then v = v.top end return tonumber(v) or 0 end "
-        + "local g, i, b = gap(\"general.gaps_out\"), gap(\"general.gaps_in\"), gap(\"general.border_size\") "
+        + "local function gaps(k) local v = hl.get_config(k) if type(v) == \"table\" then return v end v = tonumber(v) or 0 return { top = v, right = v, bottom = v, left = v } end "
+        + "local o, i, b = gaps(\"general.gaps_out\"), gaps(\"general.gaps_in\"), tonumber(hl.get_config(\"general.border_size\")) or 0 "
         + "local W, H = m.width / m.scale, m.height / m.scale if m.transform % 2 == 1 then W, H = H, W end "
-        + "local X, Y = m.x + (r.left or 0) + g, m.y + (r.top or 0) + g "
-        + "W, H = W - (r.left or 0) - (r.right or 0) - 2 * g, H - (r.top or 0) - (r.bottom or 0) - 2 * g "
-        + "local x1, y1 = X + W * " + num(x) + inner(x > 0.001) + ", Y + H * " + num(y) + inner(y > 0.001) + " "
-        + "local x2, y2 = X + W * " + num(x + w) + minus(!last(x, w)) + ", Y + H * " + num(y + h) + minus(!last(y, h)) + " "
+        + "local X, Y = m.x + (r.left or 0) + o.left, m.y + (r.top or 0) + o.top "
+        + "W, H = W - (r.left or 0) - (r.right or 0) - o.left - o.right, H - (r.top or 0) - (r.bottom or 0) - o.top - o.bottom "
+        + "local x1, y1 = X + W * " + num(x) + inner(x > 0.001, "left") + ", Y + H * " + num(y) + inner(y > 0.001, "top") + " "
+        + "local x2, y2 = X + W * " + num(x + w) + minus(!last(x, w), "right") + ", Y + H * " + num(y + h) + minus(!last(y, h), "bottom") + " "
         + "hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0 })) "
         + "hl.dispatch(hl.dsp.window.float({ action = \"enable\" })) "
         + "hl.dispatch(hl.dsp.window.resize({ x = math.floor(x2 - x1 - 2 * b), y = math.floor(y2 - y1 - 2 * b) })) "
@@ -107,6 +108,21 @@ function placeLua(at) {
 function num(v) {
     return String(Math.round(v * 10000) / 10000)
 }
+
+// Small in a corner, and back to what it was. The tag says which windows are
+// small through this (not every pinned one is); what one was before is kept
+// until Hyprland reloads its config, and it is tiled when that is not known.
+var SMALL_TAG = "dynoshell-small"
+var SMALL_LUA = "local p = hl.get_active_window() if not p then return end DYNOSHELL_SMALL = DYNOSHELL_SMALL or {} "
+    + "local small = false for _, t in ipairs(p.tags) do small = small or t == \"" + SMALL_TAG + "\" end "
+    + "if small and p.pinned then local was = DYNOSHELL_SMALL[p.address] or {} DYNOSHELL_SMALL[p.address] = nil "
+    + "hl.dispatch(hl.dsp.window.tag({ tag = \"-" + SMALL_TAG + "\" })) "
+    + "if not was.pinned then hl.dispatch(hl.dsp.window.pin({ action = \"disable\" })) end "
+    + "if was.x then hl.dispatch(hl.dsp.window.resize({ x = was.w, y = was.h })) hl.dispatch(hl.dsp.window.move({ x = was.x, y = was.y })) "
+    + "else hl.dispatch(hl.dsp.window.float({ action = \"disable\" })) end return end "
+    + "DYNOSHELL_SMALL[p.address] = p.floating and { x = p.at.x, y = p.at.y, w = p.size.x, h = p.size.y, pinned = p.pinned } or {} "
+    + "if not small then hl.dispatch(hl.dsp.window.tag({ tag = \"+" + SMALL_TAG + "\" })) end "
+    + placeLua([0.7, 0.7, 0.3, 0.3]) + " hl.dispatch(hl.dsp.window.pin({ action = \"enable\" }))"
 
 // The next tiling layout for this workspace, until Hyprland reloads its config.
 var NEXT_LAYOUT_LUA = WORKSPACE_LUA
@@ -141,8 +157,10 @@ add("focus", sides(function (d) {
 }).concat([
     { id: "win-next", label: "Next window", run: "hl.dispatch(hl.dsp.window.cycle_next({ next = true })) hl.dispatch(hl.dsp.window.bring_to_top())", repeating: true, suggested: "ALT+Tab" },
     { id: "win-previous", label: "Previous window", run: "hl.dispatch(hl.dsp.window.cycle_next({ next = false })) hl.dispatch(hl.dsp.window.bring_to_top())", repeating: true, suggested: "SHIFT+ALT+Tab" },
-    { id: "win-last", label: "Window used before this one", dsp: "hl.dsp.focus({ last = true })", suggested: "SUPER+grave" },
-    { id: "win-urgent", label: "Window that wants attention", dsp: "hl.dsp.focus({ urgent_or_last = true })", suggested: "SUPER+U", help: "The window used before this one when none does." },
+    { id: "win-last", label: "Window used before this one", dsp: "hl.dsp.focus({ last = true })", suggested: "SUPER+SHIFT+BackSpace" },
+    { id: "win-urgent", label: "Window that wants attention", suggested: "SUPER+U",
+      // Hyprland's own `urgent_or_last` takes the last window from the wrong end of its list.
+      run: "local w = hl.get_urgent_window() hl.dispatch(hl.dsp.focus(w and { window = w } or { last = true }))", help: "The window used before this one when none does." },
     { id: "win-next-floating", label: "Next floating window", run: "hl.dispatch(hl.dsp.window.cycle_next({ next = true, floating = true })) hl.dispatch(hl.dsp.window.bring_to_top())", repeating: true },
     { id: "win-next-tiled", label: "Next tiled window", dsp: "hl.dsp.window.cycle_next({ next = true, tiled = true })", repeating: true },
     { id: "win-focus-main", label: "Main window", layouts: { master: "focusmaster auto" }, help: "And back to the one before." }
@@ -168,8 +186,8 @@ add("size", [
     { id: "win-narrower", label: "Narrower", run: resizeLua([[-STEP, 0]]), repeating: true, suggested: "SUPER+CTRL+left" },
     { id: "win-taller", label: "Taller", run: resizeLua([[0, STEP]]), repeating: true, suggested: "SUPER+CTRL+down" },
     { id: "win-shorter", label: "Shorter", run: resizeLua([[0, -STEP]]), repeating: true, suggested: "SUPER+CTRL+up" },
-    { id: "win-bigger", label: "Bigger on all sides", run: resizeLua([[STEP, 0], [0, STEP]]), repeating: true, help: "Floating windows keep their middle.", suggested: "SUPER+equal" },
-    { id: "win-smaller", label: "Smaller on all sides", run: resizeLua([[-STEP, 0], [0, -STEP]]), repeating: true, suggested: "SUPER+minus" }
+    { id: "win-bigger", label: "Bigger on all sides", run: resizeLua([[STEP, 0], [0, STEP]]), repeating: true, help: "Floating windows keep their middle.", suggested: "SUPER+CTRL+Prior" },
+    { id: "win-smaller", label: "Smaller on all sides", run: resizeLua([[-STEP, 0], [0, -STEP]]), repeating: true, suggested: "SUPER+CTRL+Next" }
 ])
 
 add("mouse", [
@@ -177,7 +195,8 @@ add("mouse", [
     { id: "win-drag-size", label: "Resize a window", dsp: "hl.dsp.window.resize()", mouse: true, suggested: "SUPER+mouse-right" },
     // Hyprland 0.55 does not have it: there it resizes freely.
     { id: "win-drag-shape", label: "Resize and keep the shape", mouse: true,
-      dsp: "(function() local ok, d = pcall(hl.dsp.window.resize, { keep_aspect_ratio = true }) return ok and d or hl.dsp.window.resize() end)()" },
+      dsp: "(function() if hl.get_config(\"decoration.motion_blur.enabled\") == nil then return hl.dsp.window.resize() end "
+        + "local ok, d = pcall(hl.dsp.window.resize, { keep_aspect_ratio = true }) return ok and d or hl.dsp.window.resize() end)()" },
     { id: "win-wheel-next", label: "Next workspace with the wheel", dsp: "hl.dsp.focus({ workspace = \"e+1\" })", suggested: "SUPER+wheel-down" },
     { id: "win-wheel-previous", label: "Previous workspace with the wheel", dsp: "hl.dsp.focus({ workspace = \"e-1\" })", suggested: "SUPER+wheel-up" }
 ])
@@ -191,7 +210,7 @@ add("state", [
     { id: "win-maximise", label: "Maximise", dsp: "hl.dsp.window.fullscreen({ mode = \"maximized\" })", help: "Fills the screen, and panels and gaps stay.", suggested: "SUPER+SHIFT+F" },
     { id: "win-fake-fullscreen", label: "Fullscreen inside its window", dsp: "hl.dsp.window.fullscreen_state({ internal = 0, client = 2, action = \"toggle\" })", help: "The app shows its fullscreen view, and the window keeps its size." },
     { id: "win-pin", label: "Keep on every workspace", dsp: "hl.dsp.window.pin({ action = \"toggle\" })", help: "For floating windows.", suggested: "SUPER+P" },
-    { id: "win-pip", label: "Small and always on top", run: "local p = hl.get_active_window() if not p then return end if p.pinned then hl.dispatch(hl.dsp.window.pin({ action = \"disable\" })) hl.dispatch(hl.dsp.window.float({ action = \"disable\" })) return end " + placeLua([0.7, 0.7, 0.3, 0.3]) + " hl.dispatch(hl.dsp.window.pin({ action = \"enable\" }))", help: "In the bottom right corner on every workspace. Again puts it back.", suggested: "SUPER+SHIFT+P" },
+    { id: "win-pip", label: "Small and always on top", run: SMALL_LUA, help: "In the bottom right corner on every workspace. Again puts it back.", suggested: "SUPER+SHIFT+P" },
     { id: "win-pseudo", label: "Keep its own size in the tile", dsp: "hl.dsp.window.pseudo({ action = \"toggle\" })" },
     { id: "win-front", label: "Bring to the front", dsp: "hl.dsp.window.alter_zorder({ mode = \"top\" })" },
     { id: "win-back", label: "Send to the back", dsp: "hl.dsp.window.alter_zorder({ mode = \"bottom\" })" },
@@ -263,7 +282,7 @@ add("group", [
     // Until 0.56 `lock` was for every group and `lock_active` for this one;
     // 0.57 (which has get_devices) turned that around.
     { id: "win-group-lock", label: "Lock the group", dsp: "(hl.get_devices and hl.dsp.group.lock or hl.dsp.group.lock_active)()", help: "No window joins it by itself." },
-    { id: "win-group-never", label: "Never join a group", dsp: "hl.dsp.window.deny_from_group({ action = \"toggle\" })" }
+    { id: "win-group-never", label: "Let no window into the group", dsp: "hl.dsp.window.deny_from_group({ action = \"toggle\" })", help: "Also not when you move one there. On and off." }
 ]))
 
 add("workspace", [

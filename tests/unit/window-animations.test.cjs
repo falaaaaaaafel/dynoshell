@@ -90,7 +90,24 @@ check(() => assert.equal(m.shown('windowsIn', {}, null).speed, 8));
 // Changing one part keeps what Hyprland did for the others.
 const changed = m.withPart({}, live, 'windowsIn', 'speed', 2);
 check(() => assert.deepEqual(plain(changed), { windowsIn: { on: true, speed: 2, curve: 'spring:easy', style: 'popin', amount: 87 } }));
-check(() => assert.deepEqual(plain(m.lua({ animations: changed })), ['pcall(hl.animation, { leaf = "windowsIn", enabled = true, speed = 2, spring = "easy", style = "popin 87%" })']));
+check(() => assert.deepEqual(plain(m.lua({ animations: changed })), ['hl.animation({ leaf = "windowsIn", enabled = true, speed = 2, spring = "easy", style = "popin 87%" })']));
+// DynoShell's own springs and curves are read back as what they are: kept by
+// Hyprland's name, the line would fail once nothing else uses the spring.
+check(() => {
+    const answer = (bezier) => m.parseLive(JSON.stringify([[{ name: 'windowsIn', overridden: true, bezier, enabled: true, speed: 5, style: 'popin 80%' }], [{ name: 'dynoshell-own-3', X0: 0, Y0: 0, X1: 1, Y1: 1 }]]));
+    const quick = { windowAnimation: 'popin', animationCurve: 'spring-bouncy' };
+    const now = answer('spring:dynoshell-spring-bouncy');
+    assert.equal(now.windowsIn.curve, 'spring-bouncy');
+    const own = m.withPart(quick, now, 'windowsIn', 'style', 'slide');
+    assert.equal(own.windowsIn.curve, 'spring-bouncy');
+    const lines = plain(m.lua({ windowAnimation: 'popin', animationCurve: 'smooth', animations: own }));
+    assert.ok(lines.some((l) => l.startsWith('hl.curve("dynoshell-spring-bouncy", ')) && lines.some((l) => l.includes('leaf = "windowsIn"') && l.includes('spring = "dynoshell-spring-bouncy"')), lines.join('\n'));
+    assert.equal(answer('dynoshell-own-3').windowsIn.curve, 'own-3');
+    const curves = [{ id: 'own-4', name: 'Hop', type: 'spring', mass: 1, stiffness: 100, damping: 8 }];
+    assert.equal(m.withPart({ curves }, answer('spring:dynoshell-own-4'), 'windowsIn', 'speed', 3).windowsIn.curve, 'own-4');
+    // A name that was kept all the same counts as no curve.
+    assert.equal(m.curveOf('spring:dynoshell-spring-bouncy', []), null);
+});
 check(() => assert.deepEqual(plain(m.withPart({ animations: changed }, live, 'windowsIn', 'style', 'slide')).windowsIn, { on: true, speed: 2, curve: 'spring:easy', style: 'slide' }));
 check(() => assert.deepEqual(plain(m.withPart({ animations: changed }, live, 'fadeIn', 'on', false)).fadeIn, { on: false }));
 check(() => assert.equal(m.withPart({}, {}, 'borderangle', 'style', 'loop').borderangle.on, true));
@@ -114,7 +131,7 @@ check(() => assert.deepEqual(plain(m.lua(null)), []));
 check(() => assert.deepEqual(plain(m.lua({ curves: [{ id: 'own-1', name: 'J', type: 'spring', mass: 1, stiffness: 200, damping: 9 }], animations: {
     windowsIn: { on: true, speed: 4, curve: 'own-1', style: 'popin', amount: 60 }, fadeOut: { on: false }, workspacesIn: { on: true, speed: 3, curve: 'bezier(0.1,0.2,0.3,0.4)', style: 'slidefade', amount: 20 },
     borderangle: { on: true, speed: 50, curve: 'linear', style: 'loop' } } })), [
-    'hl.curve("dynoshell-own-1", { type = "spring", mass = 1, stiffness = 200, damping = 9 })',
+    'hl.curve("dynoshell-own-1", { type = "spring", mass = 1, stiffness = 200, damping = 9, dampening = 9 })',
     'hl.curve("dynoshell-config-2", { type = "bezier", points = { { 0.1, 0.2 }, { 0.3, 0.4 } } })',
     'hl.curve("dynoshell-linear", { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })',
     'hl.animation({ leaf = "windowsIn", enabled = true, speed = 4, spring = "dynoshell-own-1", style = "popin 60%" })',

@@ -47,6 +47,16 @@ Column {
         value: root.visible && ["borders", "shadow", "workspaces", "rules", "panels", "animations"].indexOf(root.currentTab) >= 0
     }
 
+    Component.onDestruction: {
+        if (root.inputOptionsManager)
+            root.inputOptionsManager.watchOpen = false
+    }
+
+    // The time and the curve belong to the two styles above them. Hyprland's
+    // own animations keep theirs.
+    readonly property bool animates: ["windowAnimation", "workspaceAnimation"].some(key => ["hyprland", "off"].indexOf(root.shell(key, "hyprland")) < 0)
+    readonly property string animatesHint: "Choose how windows or workspaces move first (above)."
+
     function shell(key, fallback) {
         const v = root.values[key]
         return v !== undefined ? v : fallback
@@ -553,8 +563,8 @@ Column {
                 settings: root.settings
                 title: "Window animation speed"
                 icon: "timer"
-                description: root.chosenCurve !== null && root.chosenCurve.type === "spring" ? "A spring takes its own time." : "How long it takes. Higher is slower."
-                enabled: root.chosenCurve === null || root.chosenCurve.type !== "spring"
+                description: !root.animates ? root.animatesHint : root.chosenCurve !== null && root.chosenCurve.type === "spring" ? "A spring takes its own time." : "How long it takes. Higher is slower."
+                enabled: root.animates && (root.chosenCurve === null || root.chosenCurve.type !== "spring")
                 value: root.shell("animationSpeed", 5) / 10
                 minimum: 0.1
                 maximum: 2
@@ -573,11 +583,12 @@ Column {
             settings: root.settings
             heading: "Choose a curve"
             icon: "wind"
-            description: "How the movement starts and ends, for the two choices above. A curve past the upper line overshoots."
+            description: root.animates ? "How the movement starts and ends, for the two choices above. A curve past the upper line overshoots." : root.animatesHint
         }
 
         CurveTiles {
             visible: root.hasOptions
+            enabled: root.animates
             settings: root.settings
             own: root.ownCurves
             value: root.shell("animationCurve", "dynoshell")
@@ -615,13 +626,9 @@ Column {
                     description: curveRow.curve.type === "spring"
                         ? "Spring, takes " + (WindowAnimations.milliseconds(curveRow.curve, 0) / 1000).toFixed(1) + " s"
                         : "Curve " + curveRow.curve.points.join(", ")
+                    ownerDecides: true
                     expanded: root.openCurve === index
-                    onExpandedChanged: {
-                        if (expanded)
-                            root.openCurve = index
-                        else if (root.openCurve === index)
-                            root.openCurve = -1
-                    }
+                    onToggled: open => root.openCurve = open ? index : -1
 
                     headerExtra: CurveGraph {
                         width: 54

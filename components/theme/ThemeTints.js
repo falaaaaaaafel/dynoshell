@@ -100,6 +100,22 @@ function withPart(text, part, value) {
     return specText(parts)
 }
 
+// The same colour from another source, with its tint and opacity: "own" makes
+// an own colour of what the source is now. DynoShell's shadow is taken as it
+// is, and what comes after it is as opaque as it was.
+function withBase(text, base, context) {
+    var parts = parseSpec(text) || { base: "theme", tint: 100, opacity: 100 }
+
+    if (base === "dynoshell")
+        return base
+
+    return specText({
+        base: base === "own" ? hexOf(parts.base, context) || "#4F8CFF" : base,
+        tint: parts.tint,
+        opacity: opacityOf(text, context) * 100
+    })
+}
+
 function followsTheme(text) {
     var parts = parseSpec(text)
 

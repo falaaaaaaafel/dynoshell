@@ -68,6 +68,12 @@ check(() => assert.equal(m.shown('workspace:3', { gapsOut: 4 }, effective).gapsO
 check(() => assert.equal(m.shown('workspace:3', {}, {}).gapsOut, 20));
 check(() => assert.deepEqual(plain(m.withPart('workspace:3', {}, 'gapsOutTop', 0, effective)), { gapsOutTop: 0, gapsOutBottom: 20, gapsOutLeft: 20, gapsOutRight: 20 }, 'the other edges stay as they were'));
 check(() => assert.deepEqual(plain(m.withPart('workspace:3', { gapsOut: 4 }, 'gapsOutTop', 0, effective)), { gapsOut: 4, gapsOutTop: 0 }));
+const edges = m.withPart('workspace:3', {}, 'gapsOutLeft', 0, effective);
+check(() => assert.deepEqual(plain(m.withPart('workspace:3', edges, 'gapsOutLeft', undefined, effective)), {}, 'the last edge taken back: as everywhere'));
+check(() => assert.deepEqual(plain(m.withPart('workspace:3', m.withPart('workspace:3', edges, 'gapsOutBottom', 7, effective), 'gapsOutLeft', undefined, effective)),
+    { gapsOutTop: 30, gapsOutBottom: 7, gapsOutLeft: 20, gapsOutRight: 20 }));
+check(() => assert.deepEqual(plain(m.withPart('workspace:3', { gapsOut: 5, gapsOutTop: 50 }, 'gapsOut', undefined, effective)),
+    { gapsOutTop: 50, gapsOutBottom: 20, gapsOutLeft: 20, gapsOutRight: 20 }, 'the edges that followed it are as everywhere again'));
 check(() => assert.deepEqual(plain(m.withPart('workspace:3', { gapsOut: 4 }, 'gapsOut', undefined, effective)), {}));
 check(() => assert.deepEqual(plain(m.withPart('workspace:3', {}, 'borderInactive', { colours: ['black'], angle: 0 }, effective)), { borderActive: { colours: ['#FF0000'], angle: 0 }, borderInactive: { colours: ['black'], angle: 0 } }));
 check(() => assert.deepEqual(plain(m.withPart('workspace:3', { screen: 'DP-1', first: true, keep: true }, 'screen', '', effective)), { keep: true }));

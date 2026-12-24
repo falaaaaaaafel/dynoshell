@@ -1,5 +1,6 @@
 .pragma library
 .import "../theme/ThemeTints.js" as ThemeTints
+.import "HyprEval.js" as HyprEval
 
 // Window options of Hyprland that Settings > Windows can set: what each one is
 // called there, and how its real value and limits are read. Pure data and
@@ -691,6 +692,39 @@ function parseDescriptions(text) {
     return found ? out : null
 }
 
+// What every window option is set to, in one call. Hyprland 0.55 and 0.56 say
+// "current" in their descriptions, but it is not the real value there (a
+// number is 0 or the default, a switch is off; 0.57 has it right), so the
+// value is asked for by name as well.
+function valuesCommand() {
+    var names = OPTIONS.map(function (o) { return o.hypr })
+        .filter(function (name, i, all) { return all.indexOf(name) === i })
+
+    var text = names.map(function (name) { return "getoption " + name }).join(" ; ")
+
+    return "hyprctl -j --batch \"" + HyprEval.pad(text, "[[BATCH]]j/" + text.replace(/;\s*/g, ";j/")) + "\""
+}
+
+// The answers: one line for each option Hyprland has, read by its name. A
+// colour comes as a number here and as hexadecimal text in the descriptions.
+function answeredValues(text, info) {
+    var out = {}
+
+    String(text || "").split("\n").forEach(function (line) {
+        var m = /^\{"option": "([^"]+)", "[a-z0-9_]+": (.*), "set": (?:true|false) \}\s*$/.exec(line)
+        var read = m ? readValue(m[2]) : null
+
+        if (read === null)
+            return
+
+        var known = info ? info[m[1]] : undefined
+
+        out[m[1]] = read.type === "number" && known !== undefined && known.type === "text" ? read.value.toString(16) : read.value
+    })
+
+    return out
+}
+
 // The current values alone: { "decoration:rounding": 12 }.
 function currentValues(info) {
     var out = {}
@@ -980,24 +1014,37 @@ function takesGradient(o, info) {
     return o.gradientSince === undefined
 }
 
-function partLua(o, values, info) {
-    var raw = info && has(info, o.hypr) ? info[o.hypr].value : undefined
+// An option that Hyprland knows as one value and that has several rows here
+// (gaps, an offset). What was not chosen stays as Hyprland has it when the Lua
+// runs: in the settings file that is what hyprland.lua says, and it is right
+// too when a value was just taken back or a mode is on.
+function partLua(o, values) {
     var parts = partsOf(o.hypr)
+    var now = "hl.get_config(" + luaString(o.path.join(".")) + ")"
 
-    if (o.part === "x" || o.part === "y")
-        return "{ " + parts.map(function (part) {
-            var v = has(values, part.key) ? values[part.key] : fromHyprland(part, raw, values)
-            return v === undefined ? part.def : v
-        }).join(", ") + " }"
+    if (o.part === "x" || o.part === "y") {
+        var texts = parts.map(function (part) { return has(values, part.key) ? String(values[part.key]) : "v." + part.part })
+        var all = "{ " + texts.join(", ") + " }"
 
-    // Gaps: the gap of all sides, else what Hyprland has, then each side set on its own.
+        return parts.every(function (part) { return has(values, part.key) }) ? all
+            : "(function(v) v = type(v) == \"table\" and v or { x = " + parts[0].def + ", y = " + parts[1].def + " } return " + all + " end)(" + now + ")"
+    }
+
+    // Gaps: the gap of all sides, then each side set on its own.
     var whole = parts[0]
     var alone = parts.filter(function (part) { return part.part === "sides" && has(values, part.key) })
-    var sides = has(values, whole.key) ? sidesOf(values[whole.key]) : sidesOf(raw) || sidesOf(whole.def)
+    var sides = sidesOf(has(values, whole.key) ? values[whole.key] : whole.def)
+    var chosen = {}
 
     alone.forEach(function (part) {
-        part.sides.forEach(function (side) { sides[side] = values[part.key] })
+        part.sides.forEach(function (side) { chosen[side] = values[part.key] })
     })
+
+    if (!has(values, whole.key) && Object.keys(chosen).length < 4)
+        return "(function(v) v = type(v) == \"table\" and v or { bottom = " + sides.bottom + ", left = " + sides.left + ", right = " + sides.right + ", top = " + sides.top + " } "
+            + Object.keys(chosen).sort().map(function (side) { return "v." + side + " = " + chosen[side] }).join(" ") + " return v end)(" + now + ")"
+
+    Object.keys(chosen).forEach(function (side) { sides[side] = chosen[side] })
 
     if (sides.top === sides.right && sides.top === sides.bottom && sides.top === sides.left)
         return String(sides.top)
@@ -1032,7 +1079,7 @@ function luaItems(values, info, context) {
             return
 
         var split = partsOf(o.hypr).length > 1
-        var text = split ? partLua(o, values, info || null) : valueLua(o, values[o.key], info || null, context)
+        var text = split ? partLua(o, values) : valueLua(o, values[o.key], info || null, context)
 
         if (split)
             done[o.hypr] = true

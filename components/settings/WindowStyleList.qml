@@ -12,7 +12,8 @@ Column {
 
     readonly property var values: root.manager ? root.manager.values : ({})
     readonly property var own: root.values.styles || []
-    readonly property string current: WindowStyles.current(root.values)
+    readonly property var past: root.visible ? WindowStyles.pastStyles(root.values) : []
+    readonly property string current: root.visible ? WindowStyles.current(root.values) : ""
 
     // The look under the pointer as the big picture shows it, or null.
     property var picture: null
@@ -28,6 +29,7 @@ Column {
 
         required property var styles
         property bool mine: false
+        signal removed(int index)
         // As many equal tiles as fit, so the right edge lines up.
         readonly property int perRow: Math.max(2, Math.floor((tiles.width + tiles.spacing) / 166))
 
@@ -44,6 +46,7 @@ Column {
                 id: tile
 
                 required property var modelData
+                required property int index
                 readonly property var values: tiles.mine ? tile.modelData.values : WindowStyles.valuesOf(tile.modelData)
 
                 width: Math.floor((tiles.width - tiles.spacing * (tiles.perRow - 1)) / tiles.perRow)
@@ -69,7 +72,7 @@ Column {
                         root.picture = null
                 }
                 onPicked: root.manager.putLook(tile.values)
-                onRemoved: root.manager.setBlock("styles", root.own.filter(s => s.id !== tile.modelData.id))
+                onRemoved: tiles.removed(tile.index)
             }
         }
     }
@@ -106,6 +109,21 @@ Column {
 
     SettingsSection {
         settings: root.settings
+        visible: root.past.length > 0
+        heading: "What you had set yourself"
+        icon: "clock"
+        description: "The looks you made by hand before you picked a style. The last five are kept."
+    }
+
+    Tiles {
+        visible: root.past.length > 0
+        styles: root.past
+        mine: true
+        onRemoved: index => root.manager.setBlock("stylePast", WindowStyles.withoutPast(root.values, index))
+    }
+
+    SettingsSection {
+        settings: root.settings
         heading: "Your styles"
         icon: "user"
         description: "Keep the look you have now, and come back to it with one click."
@@ -115,6 +133,7 @@ Column {
         visible: root.own.length > 0
         styles: root.own
         mine: true
+        onRemoved: index => root.manager.setBlock("styles", root.own.filter((s, i) => i !== index))
     }
 
     Column {

@@ -257,7 +257,7 @@ Item {
 
         for (let p = item.parent; p && p !== pageLoader.item; p = p.parent) {
             if (p.isSettingsExpander === true && !p.expanded) {
-                p.expanded = true
+                p.setExpanded(true)
                 opened = true
             }
         }
@@ -389,6 +389,26 @@ Item {
         sequences: ["Ctrl+PgUp", "Ctrl+Shift+Tab", "Ctrl+Backtab"]
         enabled: root.open && root.visible
         onActivated: root.openPage(Catalog.neighbourPage(root.currentPage, -1))
+    }
+
+    // The next or previous tab of the page, round and round.
+    function stepTab(by) {
+        const ids = root.pageTabs.map(t => t.id)
+
+        if (ids.length > 0)
+            root.showTab(ids[(ids.indexOf(pageLoader.item.currentTab) + by + ids.length) % ids.length])
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+PgDown"
+        enabled: root.open && root.visible
+        onActivated: root.stepTab(1)
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+PgUp"
+        enabled: root.open && root.visible
+        onActivated: root.stepTab(-1)
     }
 
     // Ctrl+1 ... Ctrl+9 open the page's first ... ninth tab.

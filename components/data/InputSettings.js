@@ -119,9 +119,12 @@ var BLOCKS = [
     { key: "windowRules", clean: function (raw) { return WindowRules.cleanRules("window", raw) } },
     // When effects are turned off for a while (WindowModes.js): never part of the Lua file.
     { key: "modes", clean: function (raw) { return WindowModes.cleanModes(raw) } },
-    // Looks (WindowStyles.js): the person's own, and the one before the last change of style.
+    // Looks (WindowStyles.js): the person's own, the one before the last change
+    // of style, those that were set by hand, and a mark of the last one put on.
     { key: "styles", clean: function (raw, all) { return WindowStyles.cleanStyles(raw, function (look) { return cleanLook(look, all) }) } },
-    { key: "styleBefore", keepEmpty: true, clean: function (raw, all) { return isObject(raw) ? WindowStyles.lookOf(cleanLook(raw, all)) : undefined } }
+    { key: "styleBefore", keepEmpty: true, clean: function (raw, all) { return isObject(raw) ? WindowStyles.lookOf(cleanLook(raw, all)) : undefined } },
+    { key: "stylePast", clean: function (raw, all) { return WindowStyles.cleanPast(raw, function (look) { return cleanLook(look, all) }) } },
+    { key: "stylePut", clean: function (raw) { return typeof raw === "string" && /^[0-9a-f]{1,8}$/.test(raw) ? raw : undefined } }
 ]
 
 var GESTURE_KEYS = ["gestureFingers", "gestureSwipe", "gestureUp", "gestureDown", "gesturePinch"]
@@ -625,10 +628,13 @@ function luaString(text) {
     return WindowOptions.luaString(text)
 }
 
-function luaValue(option, value) {
+function luaValue(option, value, info) {
     if (option.type === "bool") return value ? "true" : "false"
     if (option.type === "choice") return luaString(value)
-    return String(value)
+
+    var range = WindowOptions.limits(option, info || null)
+
+    return String(Math.max(range.min, Math.min(range.max, value)))
 }
 
 // A nested Lua table as text, from [{ path, text }]. Keys are sorted so the
@@ -672,7 +678,7 @@ function configLua(values, currentKbOptions, info, context) {
 
     INPUT_OPTIONS.forEach(function (o) {
         if (values && has(values, o.key))
-            items.push({ path: o.path, text: luaValue(o, values[o.key]) })
+            items.push({ path: o.path, text: luaValue(o, values[o.key], info) })
     })
 
     items = items.concat(WindowOptions.luaItems(values, info || null, context || {}))
@@ -902,13 +908,17 @@ function deviceLabel(name) {
 // Reading Hyprland's real values
 
 // Hyprland's names, for `hyprctl getoption`. The window options are read in
-// one go with `hyprctl descriptions`, which also gives their limits.
+// one go (WindowOptions.valuesCommand), and `hyprctl descriptions` gives their
+// limits.
 function hyprNames() {
     return INPUT_OPTIONS.map(function (o) { return o.hypr }).concat(["input:kb_options"])
 }
 
 // The line between the getoption answers and the descriptions in one read.
 var DESCRIPTIONS_MARK = "@descriptions"
+
+// Between the descriptions and the values of the window options.
+var VALUES_MARK = "@values"
 
 // Between the answers of several hyprctl commands run together.
 var PART_MARK = "@dynoshell-next-answer"
@@ -918,8 +928,13 @@ var PART_MARK = "@dynoshell-next-answer"
 function parseReading(text, names) {
     var all = String(text || "")
     var at = all.indexOf(DESCRIPTIONS_MARK + "\n")
-    var info = at < 0 ? null : WindowOptions.parseDescriptions(all.slice(at + DESCRIPTIONS_MARK.length + 1))
+    var rest = (at < 0 ? "" : all.slice(at + DESCRIPTIONS_MARK.length + 1)).split("\n" + VALUES_MARK + "\n")
+    var info = at < 0 ? null : WindowOptions.parseDescriptions(rest[0])
     var values = WindowOptions.currentValues(info)
+    var answered = WindowOptions.answeredValues(rest[1], info)
+
+    Object.keys(answered).forEach(function (name) { values[name] = answered[name] })
+
     var single = parseSnapshot(at < 0 ? all : all.slice(0, at), names)
 
     Object.keys(single).forEach(function (name) { values[name] = single[name] })

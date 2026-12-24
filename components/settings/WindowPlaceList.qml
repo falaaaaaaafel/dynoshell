@@ -55,25 +55,28 @@ Column {
         visible: list.rows.length > 0
 
         Repeater {
-            // By number, so that a row being edited is not built anew.
-            model: root.manager ? list.rows.length : 0
+            // A workspace that opens or closes leaves the other rows alone.
+            model: KeyedRows {
+                keys: root.manager ? list.rows : []
+            }
 
             WindowPlaceRow {
                 id: row
 
-                required property int index
+                required property string key
 
                 settings: root.settings
                 manager: root.manager
-                at: list.rows[index] || list.kind + ":"
+                at: row.key
                 chosen: WindowPlaces.setOf(root.places, row.at)
                 about: list.about(row.at)
 
+                ownerDecides: true
                 expanded: root.openAt === row.at
-                onExpandedChanged: {
-                    if (expanded)
+                onToggled: open => {
+                    if (open)
                         root.open(row.at)
-                    else if (root.openAt === row.at)
+                    else
                         root.openAt = ""
                 }
 

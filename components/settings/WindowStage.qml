@@ -21,6 +21,9 @@ Rectangle {
     required property var effective
     property var context: ({})
 
+    // A picture on a tab that is not shown is not drawn anew at each change.
+    readonly property var drawn: root.visible ? root.effective : ({})
+
     property string scene: "tiles"
     // Tabs on the windows (Groups tab).
     property bool grouped: false
@@ -47,7 +50,7 @@ Rectangle {
     readonly property real k: root.scene === "zoom" ? 1 : 0.4
 
     function number(key, fallback) {
-        const v = root.effective[key]
+        const v = root.drawn[key]
         return typeof v === "number" ? v : fallback
     }
 
@@ -57,7 +60,7 @@ Rectangle {
     }
 
     function shades(key) {
-        const v = root.effective[key]
+        const v = root.drawn[key]
         return v && v.colours ? v.colours.map(root.shade) : [root.shade("black")]
     }
 
@@ -114,7 +117,7 @@ Rectangle {
         readonly property real clear: root.glassy ? 0.55 : root.number(win.focused ? "activeOpacity" : "inactiveOpacity", 1)
         readonly property var edgeShades: root.shades(root.grouped ? (win.focused ? "groupBorderActive" : "groupBorderInactive") : win.focused ? "borderActive" : "borderInactive")
         readonly property real edgeAngle: {
-            const v = root.effective[root.grouped ? (win.focused ? "groupBorderActive" : "groupBorderInactive") : win.focused ? "borderActive" : "borderInactive"]
+            const v = root.drawn[root.grouped ? (win.focused ? "groupBorderActive" : "groupBorderInactive") : win.focused ? "borderActive" : "borderInactive"]
             return v && v.angle ? v.angle : 0
         }
         readonly property string body: WindowPicture.outline(0, 0, win.width, win.height, win.corner, win.power)
@@ -141,10 +144,10 @@ Rectangle {
             anchors.verticalCenterOffset: root.number("shadowY", 0) * root.k
             width: (win.width + win.drawnEdge * 2) * grow
             height: (win.height + win.drawnEdge * 2) * grow
-            visible: root.effective.windowShadow !== false
+            visible: root.drawn.windowShadow !== false
             radius: win.corner + win.drawnEdge
-            blur: root.effective.shadowSharp === true ? 0 : reach * 1.6
-            spread: root.effective.shadowSharp === true ? reach : reach * (0.5 - root.number("shadowPower", 3) * 0.1)
+            blur: root.drawn.shadowSharp === true ? 0 : reach * 1.6
+            spread: root.drawn.shadowSharp === true ? reach : reach * (0.5 - root.number("shadowPower", 3) * 0.1)
             color: root.shades(win.focused ? "shadowColours" : "shadowColoursInactive")[0]
         }
 
@@ -153,7 +156,7 @@ Rectangle {
             id: glass
 
             anchors.fill: parent
-            visible: win.clear < 1 && root.effective.windowBlur !== false
+            visible: win.clear < 1 && root.drawn.windowBlur !== false
             layer.enabled: visible
             layer.effect: MultiEffect {
                 autoPaddingEnabled: false
@@ -238,7 +241,7 @@ Rectangle {
 
         // The glow along the inside of the edge.
         Repeater {
-            model: root.effective.windowGlow === true ? 6 : 0
+            model: root.drawn.windowGlow === true ? 6 : 0
 
             Shape {
                 id: ring
@@ -273,7 +276,7 @@ Rectangle {
         // Dim on the windows without focus.
         Shape {
             anchors.fill: parent
-            visible: root.effective.dimInactive === true && !win.focused
+            visible: root.drawn.dimInactive === true && !win.focused
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: -1
@@ -299,10 +302,10 @@ Rectangle {
 
             readonly property real tall: Math.min(40, root.number("barHeight", 14))
             readonly property real line: root.number("barLine", 3)
-            readonly property bool filled: root.effective.barGradients === true
-            readonly property bool titled: root.effective.groupTitles !== false
+            readonly property bool filled: root.drawn.barGradients === true
+            readonly property bool titled: root.drawn.groupTitles !== false
 
-            visible: root.grouped && root.effective.groupBar !== false
+            visible: root.grouped && root.drawn.groupBar !== false
             y: -height - win.drawnEdge - root.number("barGapsOut", 2)
             x: 0
             width: win.width
@@ -318,7 +321,7 @@ Rectangle {
                     required property string modelData
                     required property int index
                     readonly property color shade: root.shades(index === 0 && win.focused ? "barColourActive" : "barColourInactive")[0]
-                    readonly property string ink: root.effective[index === 0 ? "barTextColour" : "barTextColourInactive"] || "white"
+                    readonly property string ink: root.drawn[index === 0 ? "barTextColour" : "barTextColourInactive"] || "white"
 
                     width: (tabs.width - tabs.spacing * 2) / 3
                     height: tabs.height
@@ -340,7 +343,7 @@ Rectangle {
                         text: tab.modelData
                         elide: Text.ElideRight
                         color: root.shade(tab.ink)
-                        font.family: root.effective.barFont || root.settings.fontFamily
+                        font.family: root.drawn.barFont || root.settings.fontFamily
                         font.pixelSize: Math.max(5, root.number("barFontSize", 8))
                         font.weight: root.number(tab.index === 0 ? "barWeightActive" : "barWeightInactive", 400)
                     }
@@ -413,8 +416,8 @@ Rectangle {
             readonly property real areaW: desk.width - desk.edgeLeft - desk.outer("Right")
             readonly property real areaH: desk.height - desk.edgeTop - desk.outer("Bottom")
 
-            readonly property var tiles: root.alone ? [[0, 0, 1, 1]] : WindowPicture.tiles(root.effective.windowLayout, {
-                side: root.effective.masterOrientation,
+            readonly property var tiles: root.alone ? [[0, 0, 1, 1]] : WindowPicture.tiles(root.drawn.windowLayout, {
+                side: root.drawn.masterOrientation,
                 size: root.number("masterSize", 0.55),
                 columnWidth: root.number("scrollColumnWidth", 0.5),
                 ratio: root.number("dwindleRatio", 1) / 2

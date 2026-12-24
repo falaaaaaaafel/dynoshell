@@ -57,16 +57,16 @@ const bind = (id, spec) => k.bindLua(id, spec, ['qs', '-c', 'dynoshell']);
 check(() => assert.equal(bind('win-close', 'SUPER+Q'), 'hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "DynoShell: Close" })'));
 check(() => assert.equal(bind('win-nudge-up', 'SUPER+CTRL+up'), 'hl.bind("SUPER + CTRL + up", hl.dsp.window.move({ x = 0, y = -40, relative = true }), { description = "DynoShell: Nudge a floating window up", repeating = true })'));
 check(() => assert.equal(bind('win-drag', 'SUPER+mouse-left'), 'hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { description = "DynoShell: Move a window", mouse = true })'));
-// Turning the wheel down is mouse_down (src/keybinds/Manager.cpp).
-check(() => assert.match(bind('win-wheel-next', 'SUPER+wheel-down'), /^hl\.bind\("SUPER \+ mouse_down", /));
+// Turning the wheel down is mouse_down (src/keybinds/Manager.cpp), in 0.55 mouse_up.
+check(() => assert.ok(bind('win-wheel-next', 'SUPER+wheel-down').startsWith('hl.bind("SUPER + " .. (hl.get_config("decoration.motion_blur.enabled") == nil and "mouse_up" or "mouse_down"), ')));
 check(() => assert.equal(bind('win-gaming', 'SUPER+SHIFT+G'), 'hl.bind("SUPER + SHIFT + G", hl.dsp.exec_cmd("qs -c dynoshell ipc call windows gaming"), { description = "DynoShell: Gaming mode" })'));
 check(() => assert.match(bind('win-reload', 'SUPER+R'), /hl\.dsp\.exec_cmd\("hyprctl reload"\)/));
 
 // One shortcut for ten numbers; 0 is the tenth.
 const ten = bind('win-to-workspace', 'SUPER+SHIFT+number').split('\n');
 check(() => assert.equal(ten.length, 10));
-check(() => assert.equal(ten[0], 'hl.bind("SUPER + SHIFT + 1", hl.dsp.window.move({ workspace = 1 }), { description = "DynoShell: Take the window to workspace 1" })'));
-check(() => assert.match(ten[9], /^hl\.bind\("SUPER \+ SHIFT \+ 0", hl\.dsp\.window\.move\(\{ workspace = 10 \}\)/));
+check(() => assert.equal(ten[0], 'hl.bind("SUPER + SHIFT + code:10", hl.dsp.window.move({ workspace = 1 }), { description = "DynoShell: Take the window to workspace 1" })'));
+check(() => assert.match(ten[9], /^hl\.bind\("SUPER \+ SHIFT \+ code:19", hl\.dsp\.window\.move\(\{ workspace = 10 \}\)/));
 check(() => assert.equal(k.unbindLua('SUPER+number').split('\n').length, 10));
 check(() => assert.match(bind('win-group-number', 'ALT+number').split('\n')[2], /size >= 3 then hl\.dispatch\(hl\.dsp\.group\.active\(\{ index = 3 \}\)\)/));
 
@@ -91,11 +91,14 @@ try {
         check(() => execFileSync('luac', ['-p', path.join(dir, 'all.lua')]));
 
     if (which('lua')) {
+        const run = (name, text) => { const file = path.join(dir, name); fs.writeFileSync(file, text); return execFileSync('lua', [file]).toString().trim(); };
+        // One gap for all sides, or [top, right, bottom, left].
+        const sides = gap => { const [t, r, b, l] = Array.isArray(gap) ? gap : [gap, gap, gap, gap]; return `{ top = ${t}, right = ${r}, bottom = ${b}, left = ${l} }`; };
         const place = (at, monitor, gaps) => {
             const file = path.join(dir, 'place.lua');
             fs.writeFileSync(file, `
                 local size, at
-                local conf = { ["general.gaps_out"] = { top = ${gaps[0]} }, ["general.gaps_in"] = { top = ${gaps[1]} }, ["general.border_size"] = ${gaps[2]} }
+                local conf = { ["general.gaps_out"] = ${sides(gaps[0])}, ["general.gaps_in"] = ${sides(gaps[1])}, ["general.border_size"] = ${gaps[2]} }
                 hl = {
                     get_config = function(k) return conf[k] end,
                     get_active_window = function() return { monitor = ${monitor} } end,
@@ -133,9 +136,51 @@ try {
         check(() => assert.deepEqual(place([0, 0, 0.5, 1], screen, [18, 11, 3]), [21, 21, 605, 758]));
         check(() => assert.deepEqual(place([0.5, 0, 0.5, 1], screen, [18, 11, 3]), [654, 21, 605, 758]));
         check(() => assert.deepEqual(place([0, 0.5, 1, 0.5], screen, [18, 11, 3]), [21, 414, 1238, 365]));
+        // Every side has its own gap: 20 at the top, 5 elsewhere, and 4 and 6 between two.
+        check(() => assert.deepEqual(place([0, 0, 0.5, 1], screen, [[20, 5, 5, 5], [0, 4, 0, 6], 0]), [5, 20, 631, 775]));
+        check(() => assert.deepEqual(place([0.5, 0, 0.5, 1], screen, [[20, 5, 5, 5], [0, 4, 0, 6], 0]), [646, 20, 629, 775]));
         // A bar at the top, a scaled screen right of another one, and one that is turned.
         check(() => assert.deepEqual(place([0, 0, 1, 1], '{ x = 1920, y = 0, width = 3840, height = 2160, scale = 2, transform = 0, reserved = { top = 40, bottom = 0, left = 0, right = 0 } }', [10, 5, 2]), [1932, 52, 1896, 1016]));
         check(() => assert.deepEqual(place([0, 0, 1, 1], '{ x = 0, y = 0, width = 1920, height = 1080, scale = 1, transform = 1 }', [0, 0, 0]), [0, 0, 1080, 1920]));
+
+        // hyprland.lua may write a bind in any order and with other names: all are taken away.
+        const freed = spec => new Set(run('free.lua', `hl = { unbind = function(t) print((t:gsub("%s", ""):lower())) end }
+            ${k.FREE_LUA}
+            ${k.unbindLua(spec)}`).split('\n'));
+        check(() => assert.deepEqual([...freed('SUPER+Q')].sort(), ['logo+q', 'meta+q', 'mod4+q', 'super+q', 'win+q']));
+        check(() => { const all = freed('SUPER+SHIFT+CTRL+2');
+            assert.equal(all.size, 6 * 5 * 2 * 2);
+            for (const t of ['super+shift+ctrl+code:11', 'shift+super+ctrl+2', 'control+win+shift+2']) assert.ok(all.has(t), t); });
+
+        // "Small and always on top" only puts back what it made small itself.
+        const small = (before, reload) => run('small.lua', `
+            local win = { address = "0x1", tags = {}, floating = ${before.floating}, pinned = ${!!before.pinned}, at = { x = 50, y = 60 }, size = { x = 500, y = 400 }, monitor = ${screen} }
+            local W = {}
+            hl = {
+                get_config = function(k) return k == "general.border_size" and 0 or ${sides(0)} end,
+                get_active_window = function() return win end,
+                dispatch = function(d) if d then d() end end,
+                dsp = { window = {
+                    fullscreen_state = function() end,
+                    float = function(t) return function() win.floating = t.action == "enable" end end,
+                    pin = function(t) return function() win.pinned = t.action == "enable" end end,
+                    resize = function(t) return function() win.size = t end end,
+                    move = function(t) return function() win.at = t end end,
+                    tag = function(t) return function() if t.tag:sub(1, 1) == "+" then win.tags = { t.tag:sub(2) } else win.tags = {} end end end } }
+            }
+            local function say() io.write(win.at.x, ",", win.at.y, " ", win.size.x, "x", win.size.y, " ", tostring(win.floating), " ", tostring(win.pinned), " ", #win.tags, "|") end
+            local press = ${w.dispatcherLua(w.action('win-pip'))}
+            press() say() ${reload ? 'DYNOSHELL_SMALL = nil' : ''} press() say()`);
+        check(() => assert.equal(small({ floating: false }), '896,560 384x240 true true 1|896,560 384x240 false false 0|'));
+        check(() => assert.equal(small({ floating: true }), '896,560 384x240 true true 1|50,60 500x400 true false 0|'));
+        check(() => assert.equal(small({ floating: true, pinned: true }), '896,560 384x240 true true 1|50,60 500x400 true true 0|'));
+        check(() => assert.match(small({ floating: true }, true), /false false 0\|$/));
+
+        // Hyprland's own "urgent or last" goes to an old window when none is urgent.
+        const urgent = there => run('urgent.lua', `hl = { get_urgent_window = function() return ${there} end, dispatch = print, dsp = { focus = function(t) return tostring(t.window) .. " " .. tostring(t.last) end } }
+            ;(${w.dispatcherLua(w.action('win-urgent'))})()`);
+        check(() => assert.equal(urgent('"w"'), 'w nil'));
+        check(() => assert.equal(urgent('nil'), 'nil true'));
     }
 } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -207,21 +252,24 @@ check(() => {
     const few = k.packed(commands);
     assert.ok(few.length <= 6, `${few.length} calls`);
     assert.ok(few.every(c => c[0] === 'hyprctl' && c[1] === 'eval' && c[2].split('\n').length <= 60));
-    assert.equal(few.map(c => c[2]).join('\n'), commands.map(c => c[2]).join('\n'));
+    // The same lines in the same order; the function they call once in each call.
+    const lines = list => list.map(c => c[2]).join('\n').split('\n').filter(l => l.trim() !== k.FREE_LUA).map(l => l.trim()).join('\n');
+    assert.equal(lines(few), lines(commands));
+    assert.ok(few.every(c => c[2].split(k.FREE_LUA).length === (/^free\(/m.test(c[2]) ? 2 : 1)));
 });
 check(() => assert.equal(k.packed(k.startupCommands({ dnd: 'SUPER+N' }, ['qs'])).length, 2));
 // From one shortcut for ten to a single one of them: all unbinds come first.
 check(() => {
     const lines = k.liveCommands({ 'win-workspace': 'SUPER+number' }, { dnd: 'SUPER+3' }, ['qs']).map(c => c[2]).join('\n').split('\n');
-    assert.equal(lines.filter(l => l.startsWith('hl.unbind')).length, 11);
-    assert.match(lines[lines.length - 1], /^hl\.bind\("SUPER \+ 3"/);
+    assert.equal(lines.filter(l => l.startsWith('free(')).length, 11);
+    assert.match(lines[lines.length - 1], /^hl\.bind\("SUPER \+ code:12"/);
 });
 
 // Reading what Hyprland has ---------------------------------------------------
 check(() => {
     const binds = JSON.stringify([
         { modmask: 64, key: 'mouse:272', mouse: true, submap: '', dispatcher: 'HL.Dispatcher(drag)', arg: '1' },
-        { modmask: 64, key: 'mouse_up', submap: '', dispatcher: 'HL.Dispatcher(toggle_special)', arg: '2' },
+        { modmask: 64, key: 'mouse_up', submap: '', allow_input_capture: false, dispatcher: 'HL.Dispatcher(toggle_special)', arg: '2' },
         { modmask: 64, key: '1', submap: '', description: 'DynoShell: Workspace 1', dispatcher: 'x' },
         { modmask: 64, key: '2', submap: '', dispatcher: 'HL.Dispatcher(focus)', arg: '3' }]);
     // The names of a Lua config, without Hyprland's own number.

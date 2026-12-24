@@ -71,6 +71,33 @@ check(() => assert.deepEqual(plain(m.lookOf(m.applied(first, first.styleBefore))
 check(() => assert.equal(m.current({}), ''));
 check(() => assert.equal(m.current({ ...on, gapsIn: 1 }), '', 'a changed style is no longer that style'));
 
+// A look that was set by hand stays, however many styles are tried after it.
+const looks = (v) => plain((v.stylePast || []).map((l) => l.gapsIn));
+const neon = m.valuesOf(m.STYLES.find((s) => s.id === 'neon'));
+check(() => assert.deepEqual(looks(on), [9]));
+let tried = stored(m.applied(on, neon));
+check(() => assert.equal(m.current({ ...tried.styleBefore }), 'gnome'));
+check(() => assert.deepEqual(looks(tried), [9], 'a style that is on unchanged can be picked again'));
+let turn = 0;
+for (let i = 0; i < 9; i++) tried = stored(m.applied(tried, m.mixed(() => (turn = (turn + 0.37) % 1))));
+check(() => assert.deepEqual(looks(tried), [9], 'a mixed one that nobody touched is no look of the person'));
+check(() => assert.equal(m.same(m.lookOf(stored(m.applied(tried, tried.stylePast[0])))), m.same(m.lookOf(mine))));
+// Changed by hand it is one; the way back and forth adds none.
+const changed = stored(m.applied({ ...on, gapsIn: 1 }, neon));
+check(() => assert.deepEqual(looks(changed), [1, 9]));
+check(() => assert.deepEqual(looks(stored(m.applied(changed, changed.styleBefore))), [1, 9]));
+check(() => assert.deepEqual(looks(stored(m.applied(m.withLook(changed, m.lookOf(mine)), gnome))).length, 2, 'the same look is kept once'));
+check(() => assert.equal(m.applied({}, gnome).stylePast, undefined, 'nothing was set by hand'));
+let many = on;
+for (let i = 20; i < 30; i++) many = stored(m.applied({ ...many, gapsIn: i }, i % 2 ? gnome : neon));
+check(() => assert.deepEqual(looks(many), [29, 28, 27, 26, 25]));
+check(() => assert.deepEqual(plain(m.pastStyles(changed).map((s) => [s.id, s.name])), [['past-0', 'Own look 2'], ['past-1', 'Own look 1']]));
+check(() => assert.equal(m.same({ a: { length: 2, 0: 'x', 1: 5 } }), m.same({ a: ['x', 5] }), 'a list out of QML counts as a list'));
+check(() => assert.deepEqual(plain(m.withoutPast(changed, 0).map((l) => l.gapsIn)), [9]));
+check(() => assert.equal(stored({ stylePast: [3, null, {}, { nope: 1 }], stylePut: 'x y' }).stylePast, undefined));
+// What a style puts on is the same after it was written and read.
+for (const style of m.STYLES) { const v = stored(m.applied({}, m.valuesOf(style))); check(() => assert.equal(v.stylePut, m.mark(m.lookOf(v)), style.id)); }
+
 // Hyprland has to reload when something leaves the values, not for new ones.
 check(() => assert.equal(I.needsReload({}, first), false));
 check(() => assert.equal(I.needsReload(mine, on), true));
@@ -92,6 +119,7 @@ check(() => assert.deepEqual(plain(stored({ styleBefore: { gapsIn: 900, rounding
 // Twelve full styles beside the settings still fit into what is kept.
 let full = on;
 for (let i = 0; i < m.MAX_STYLES; i++) full = m.saved({ ...full, ...m.valuesOf(m.STYLES.find((s) => s.id === 'rainbow')) }, 'A name of thirty letters here ' + i, effective);
+for (let i = 0; i < m.MAX_PAST; i++) full = m.applied({ ...full, ...m.valuesOf(m.STYLES.find((s) => s.id === 'rainbow')), gapsIn: 30 + i }, gnome);
 check(() => assert.ok(I.serialize(full).length < I.MAX_JSON / 1.5, String(I.serialize(full).length)));
 
 // ---- a mixed one ------------------------------------------------------------------------------

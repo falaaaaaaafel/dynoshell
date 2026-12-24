@@ -165,8 +165,9 @@ function styleOf(id, style) {
 var INLINE = /^bezier\((-?[0-9.]{1,6}),(-?[0-9.]{1,6}),(-?[0-9.]{1,6}),(-?[0-9.]{1,6})\)$/
 
 // "spring:easy": a spring of the person's own config. Hyprland does not tell its
-// numbers, so it is used by name and drawn like a calm one.
-var NAMED = /^spring:([A-Za-z0-9_. -]{1,40})$/
+// numbers, so it is used by name and drawn like a calm one. (DynoShell's own
+// springs have a name in Hyprland too, but are only there while they are used.)
+var NAMED = /^spring:(?!dynoshell)([A-Za-z0-9_. -]{1,40})$/
 
 function clamp(value, low, high) {
     return Math.max(low, Math.min(high, value))
@@ -443,8 +444,9 @@ function parseLive(text) {
 
         var style = String(node.style || "")
         var part = /^(.*?) ?([0-9]{1,3})%$/.exec(style)
-        var name = String(node.bezier).replace(/^dynoshell-/, "")
-        var known = curveOf(name, []) !== null && String(node.bezier).indexOf("dynoshell") === 0
+        // One of DynoShell's: "dynoshell-smooth", "dynoshell-own-1", "spring:dynoshell-spring-bouncy".
+        var name = String(node.bezier).replace(/^(spring:)?dynoshell-/, "")
+        var known = /^(spring:dynoshell-|dynoshell-own-)/.test(node.bezier) || curveOf(name, []) !== null && String(node.bezier).indexOf("dynoshell") === 0
 
         out[l.id] = { on: true, speed: Number(node.speed) || 1, curve: known ? name : beziers[node.bezier] || String(node.bezier), style: part ? part[1] : style }
         if (part)
@@ -508,9 +510,10 @@ function summaryOf(id, entry, own) {
 // ---------------------------------------------------------------------------
 // Lua
 
+// Hyprland 0.55 and 0.56 call a spring's damping "dampening".
 function curveLua(name, curve) {
     var body = curve.type === "spring"
-        ? "type = \"spring\", mass = " + curve.mass + ", stiffness = " + curve.stiffness + ", damping = " + curve.damping
+        ? "type = \"spring\", mass = " + curve.mass + ", stiffness = " + curve.stiffness + ", damping = " + curve.damping + ", dampening = " + curve.damping
         : "type = \"bezier\", points = { { " + curve.points[0] + ", " + curve.points[1] + " }, { " + curve.points[2] + ", " + curve.points[3] + " } }"
 
     return "hl.curve(" + WindowOptions.luaString(name) + ", { " + body + " })"
@@ -556,8 +559,7 @@ function lua(values, info) {
         var body = "{ leaf = " + WindowOptions.luaString(name) + ", enabled = true, speed = " + speed
             + ", " + kind + " = " + nameOf(curve) + (style ? ", style = " + WindowOptions.luaString(style) : "") + " }"
 
-        // pcall: the config may lose its spring one day; that must not become an error on every start.
-        lines.push(NAMED.test(curve) ? "pcall(hl.animation, " + body + ")" : "hl.animation(" + body + ")")
+        lines.push("hl.animation(" + body + ")")
     }
 
     function off(name) {

@@ -2,10 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../data/HyprEval.js" as HyprEval
 import "../data/InputSettings.js" as InputSettings
 import "../data/PointerTools.js" as PointerTools
 import "../data/WindowAnimations.js" as WindowAnimations
 import "../data/WindowModes.js" as WindowModes
+import "../data/WindowOptions.js" as WindowOptions
 import "../data/WindowPlaces.js" as WindowPlaces
 import "../data/WindowRules.js" as WindowRules
 import "../data/WindowStyles.js" as WindowStyles
@@ -116,11 +118,17 @@ Item {
     property var modeManager: null
     readonly property var modeOverrides: root.ready && root.modeManager !== null ? root.modeManager.overrides : ({})
     readonly property string modeWanted: WindowModes.key(root.modeOverrides)
-    // What Hyprland was told last: the overrides, and WindowModes.key of them.
+    // What Hyprland was told last: the overrides, and WindowModes.key of them
+    // ("?" when it did not take them, so it is not known what counts there).
     property var modeLaid: ({})
+    property var modeBefore: ({})
     property string modeSent: ""
+    property int modeTries: 0
 
-    onModeWantedChanged: root.sendMode()
+    onModeWantedChanged: {
+        root.modeTries = 0
+        root.sendMode()
+    }
 
     // Only between two batches: one that waits or runs sends the mode itself, or calls this at its end.
     function sendMode() {
@@ -128,16 +136,43 @@ Item {
             return
 
         root.failures = []
-        root.queue = [{ command: ["hyprctl", "eval", WindowModes.lua(root.modeOverrides)], label: "mode" }]
+        root.queue = [{ command: HyprEval.command(WindowModes.lua(root.modeOverrides)), label: "mode", mode: true }]
+        root.layMode()
+        root.runNext()
+    }
+
+    function layMode() {
+        root.modeBefore = root.modeLaid
         root.modeLaid = root.modeOverrides
         root.modeSent = root.modeWanted
-        root.runNext()
+        root.modeDoubt = false
+    }
+
+    // The step that lays a mode over the options, or takes it off, failed: it
+    // is sent again after a while, a few times, and with the next change.
+    function modeFailed() {
+        root.modeLaid = Object.assign({}, root.modeBefore, root.modeLaid)
+        root.modeSent = "?"
+
+        if (root.modeTries < 3) {
+            root.modeTries++
+            modeRetry.restart()
+        }
+    }
+
+    Timer {
+        id: modeRetry
+
+        interval: root.commandTimeoutMs / 2
+        repeat: false
+
+        onTriggered: root.sendMode()
     }
 
     // Effects that are off must not stay off without DynoShell.
     Component.onDestruction: {
         if (root.modeSent !== "")
-            Quickshell.execDetached(["hyprctl", "eval", WindowModes.offLua()])
+            Quickshell.execDetached(HyprEval.command(WindowModes.offLua()))
     }
 
     // "" normally; "clearing" while the Lua file is written before a reload,
@@ -380,10 +415,11 @@ Item {
 
         // The options belong under a mode that is on: off, changed, on again
         // in one go, so nothing of it is seen.
-        if (root.modeSent !== "" || root.modeWanted !== "") {
+        const withMode = root.modeSent !== "" || root.modeWanted !== ""
+
+        if (withMode) {
             lua = [WindowModes.offLua(), lua, root.modeWanted !== "" ? WindowModes.onLua(root.modeOverrides) : ""].filter(t => t !== "").join("\n")
-            root.modeLaid = root.modeOverrides
-            root.modeSent = root.modeWanted
+            root.layMode()
         }
 
         const devices = InputSettings.deviceLua(root.values)
@@ -393,17 +429,17 @@ Item {
             .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
 
         if (lua !== "")
-            steps.push({ command: ["hyprctl", "eval", lua], label: "eval" })
+            steps.push({ command: HyprEval.command(lua), label: "eval", mode: withMode })
 
         if (devices.length > 0)
-            steps.push({ command: ["hyprctl", "eval", devices.join("\n")], label: "devices" })
+            steps.push({ command: HyprEval.command(devices.join("\n")), label: "devices" })
 
         for (const text of InputSettings.gestureEvals(root.values, root.ipcPrefix))
-            steps.push({ command: ["hyprctl", "eval", text], label: "gesture" })
+            steps.push({ command: HyprEval.command(text), label: "gesture" })
 
         // Animations, window rules and the colour filter.
         if (windowLines.length > 0)
-            steps.push({ command: ["hyprctl", "eval", windowLines.join("\n")], label: "windows" })
+            steps.push({ command: HyprEval.command(windowLines.join("\n")), label: "windows" })
 
         let cursor = InputSettings.cursorChoice(root.values, root.sessionCursorTheme, root.sessionCursorSize)
 
@@ -438,10 +474,15 @@ Item {
             root.busy = false
             root.phase = ""
 
+            if (root.afterReload())
+                return
+
             // A mode came or went: nothing the person did.
             if (label === "mode") {
-                if (root.failures.length > 0)
+                if (root.failures.length > 0) {
                     root.report(root.failureText(), true)
+                    return
+                }
 
                 root.sendMode()
                 return
@@ -480,8 +521,11 @@ Item {
             return
         }
 
-        if (next.label === "reload")
+        if (next.label === "reload") {
             root.phase = "reloading"
+            root.ownReload = true
+            root.modeDoubt = true
+        }
 
         runner.command = next.command
         runner.running = true
@@ -496,6 +540,10 @@ Item {
         watchdog.stop()
         root.failures = root.failures.concat([{ label: label, message: message }])
 
+        // The mode, or the options together with it.
+        if (root.step !== null && root.step.mode === true)
+            root.modeFailed()
+
         if (!giveUp && label !== "reload") {
             root.runNext()
             return
@@ -506,6 +554,7 @@ Item {
         root.busy = false
         root.phase = ""
         root.report(root.failureText(), true)
+        root.afterReload()
     }
 
     // The first thing that went wrong, and what to do about it.
@@ -557,6 +606,9 @@ Item {
                 root.stepFailed("Hyprland did not accept the change" + (why !== "" ? " (" + why + ")." : "."), false)
                 return
             }
+
+            if (root.step.mode === true)
+                root.modeTries = 0
 
             root.runNext()
         }
@@ -616,7 +668,12 @@ Item {
     // `fresh` marks a read that was started after a reload; one that was
     // already running (started before it) is read again.
     property bool readerFresh: false
-    property bool everRead: false
+    property bool readAgain: false
+
+    // True when a mode may still be on in Hyprland that DynoShell does not
+    // count on: from an earlier run, or after a reload (Hyprland keeps every
+    // value when the config has a mistake in it). The next read ends it first.
+    property bool modeDoubt: true
 
     function startReader(fresh) {
         if (!root.ready || reader.running)
@@ -624,15 +681,15 @@ Item {
 
         root.readerFresh = fresh
 
-        // The first read also ends a mode that was left on when DynoShell was stopped.
         reader.command = [
             "sh",
             "-c",
-            (root.everRead ? "" : "hyprctl eval '" + WindowModes.offLua() + "' >/dev/null 2>&1; ") + "for o in \"$@\"; do hyprctl -j getoption \"$o\" 2>/dev/null | tr -d '\\n'; echo; done;"
-                + " echo " + InputSettings.DESCRIPTIONS_MARK + "; hyprctl descriptions 2>/dev/null || :",
+            (root.modeDoubt ? "hyprctl eval '" + WindowModes.offLua() + "' >/dev/null 2>&1; " : "") + "for o in \"$@\"; do hyprctl -j getoption \"$o\" 2>/dev/null | tr -d '\\n'; echo; done;"
+                + " echo " + InputSettings.DESCRIPTIONS_MARK + "; hyprctl descriptions 2>/dev/null; echo; echo " + InputSettings.VALUES_MARK + "; " + WindowOptions.valuesCommand() + " 2>/dev/null || :",
             "dynoshell"
         ].concat(root.optionNames)
 
+        root.modeDoubt = false
         reader.running = true
         readerTimeout.restart()
     }
@@ -659,14 +716,17 @@ Item {
         }
 
         onExited: (exitCode, exitStatus) => {
-            if (root.phase === "reading" && !root.readerFresh) {
-                root.startReader(true)
+            if (root.phase === "reading" && !root.readerFresh || root.readAgain) {
+                root.readAgain = false
+                root.startReader(root.phase === "reading")
                 return
             }
 
             // A read that was stopped (the watchdog) or failed leaves the
             // values as they were rather than storing a partial snapshot.
-            if (exitCode === 0) {
+            if (exitCode !== 0) {
+                root.modeDoubt = true
+            } else {
                 const read = InputSettings.parseReading(readerOutput.text, root.optionNames)
 
                 // An answer without the descriptions keeps the limits known so far.
@@ -684,7 +744,6 @@ Item {
                 }
 
                 root.hyprValues = read.values
-                root.everRead = true
             }
 
             if (root.phase === "reading") {
@@ -938,6 +997,37 @@ Item {
             root.scheduleApply()
     }
 
+    property bool ownReload: false
+    property bool reloadedMeanwhile: false
+
+    // Hyprland was reloaded by someone else: everything is read and sent again.
+    function reloaded() {
+        root.modeSent = ""
+        root.modeLaid = ({})
+        root.modeDoubt = true
+
+        if (reader.running)
+            root.readAgain = true
+        else
+            root.refresh()
+
+        if (root.changedCount > 0)
+            root.scheduleApply()
+    }
+
+    // At the end of a batch: true when there was such a reload.
+    function afterReload() {
+        const happened = root.reloadedMeanwhile
+
+        root.ownReload = false
+        root.reloadedMeanwhile = false
+
+        if (happened)
+            root.reloaded()
+
+        return happened
+    }
+
     // Hyprland discards run-time options when its config is reloaded.
     Connections {
         target: Hyprland
@@ -949,16 +1039,14 @@ Item {
             if (!root.ready || event.name !== "configreloaded")
                 return
 
-            // A reload also ends a mode; it is laid over the new values.
-            if (root.step === null) {
-                root.modeSent = ""
-                root.modeLaid = ({})
-            }
-
-            root.refresh()
-
-            if (root.changedCount > 0 && root.step === null)
-                root.scheduleApply()
+            // The reload that a batch does itself is part of it. Another one
+            // in the meantime is dealt with when the batch is done.
+            if (root.step !== null && root.ownReload)
+                root.ownReload = false
+            else if (root.step !== null)
+                root.reloadedMeanwhile = true
+            else
+                root.reloaded()
         }
     }
 }

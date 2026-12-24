@@ -52,6 +52,7 @@ Item {
     function lastEval() { return FakeSystem.hyprEvals.length ? FakeSystem.hyprEvals[FakeSystem.hyprEvals.length - 1] : "" }
 
     property int marks: 0
+    property int fails: 0
     property int reloadMark: 0
     property int writeMark: 0
 
@@ -445,6 +446,40 @@ Item {
         { label: "R70: ... and taken off with one short text", wait: 500,
           run: () => { stage.marks = stage.evals().length; modes.toggle("gaming") },
           check: () => ({ ok: stage.since().length === 1 && stage.lastEval().indexOf("dynoshell_mode = nil") > 0 && stage.lastEval().indexOf("dynoshell_mode = {}") < 0 && modes.reason("gaming") === "", detail: stage.since().join(" | ") }) },
+
+        { label: "R70: a mode that Hyprland did not take off is not forgotten: nothing it turned off counts as the person's own", wait: 500,
+          run: () => { modes.toggle("gaming"); later.act = () => { stage.fails = 2
+                  FakeSystem.hyprEvalFails = lua => lua.indexOf("if dynoshell_mode") === 0 && stage.fails-- > 0 ? "error: no answer" : ""
+                  stage.marks = stage.evals().length; modes.toggle("gaming") }
+              later.interval = 250; later.start() },
+          check: () => ({ ok: mgr.modeSent === "?" && mgr.statusIsError && mgr.modeLaid["decoration.blur.enabled"] === false, detail: mgr.modeSent + " " + mgr.status }) },
+        { label: "R70: ... and it is tried again, not for ever", wait: 900,
+          run: () => {},
+          check: () => ({ ok: stage.fails === -1 && mgr.modeSent === "" && Object.keys(mgr.modeLaid).length === 0 && mgr.modeTries === 0, detail: stage.fails + " " + mgr.modeSent + " " + stage.since().length }) },
+        { label: "R70: ... three times", wait: 1600,
+          run: () => { FakeSystem.hyprEvalFails = lua => { if (lua.indexOf("dynoshell_mode") < 0) return ""; stage.fails++; return "error: no answer" }; stage.fails = 0; modes.toggle("gaming") },
+          check: () => ({ ok: stage.fails === 4 && mgr.modeSent === "?", detail: stage.fails }) },
+        { label: "R70: ... and with the next change", wait: 700,
+          run: () => { FakeSystem.hyprEvalFails = null; stage.marks = stage.evals().length; mgr.setOption("windowBlur", false); modes.toggle("gaming") },
+          check: () => ({ ok: mgr.modeSent === "" && stage.since().some(t => t.indexOf("dynoshell_mode = nil") > 0) && !mgr.statusIsError, detail: mgr.modeSent + stage.since().join(" | ") }) },
+
+        { label: "R70: Hyprland that is reloaded while a change is being sent gets everything once more", wait: 1500,
+          run: () => { stage.fails = 0; stage.marks = stage.evals().length; stage.logMark = FakeSystem.log.length
+              FakeSystem.hyprEvalFails = lua => { if (stage.fails++ === 0) Hyprland.rawEvent({ name: "configreloaded" }); return "" }
+              mgr.setOption("windowBlur", true) },
+          check: () => ({ ok: stage.since().filter(t => t.indexOf("blur = { enabled = true") > 0).length === 2 && !mgr.busy && mgr.phase === "", detail: stage.since().join(" | ") }) },
+        { label: "R70: ... a mode that is still on (a mistake in the config keeps every value) is ended before reading", wait: 200,
+          run: () => { FakeSystem.hyprEvalFails = null },
+          check: () => ({ ok: FakeSystem.log.slice(stage.logMark).filter(l => String(l).indexOf("sh -c hyprctl eval 'if dynoshell_mode") >= 0).length === 1, detail: FakeSystem.log.slice(stage.logMark).join(" | ") }) },
+        { label: "R70: ... and the reload that takes something out is not counted as one of those", wait: 1300,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; stage.fails = 0; mgr.resetOption("windowBlur")
+              later.act = () => Hyprland.rawEvent({ name: "configreloaded" }); later.interval = 262; later.start() },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && !mgr.busy && mgr.phase === "", detail: stage.since().length + " " + (FakeSystem.hyprReloads - stage.reloadMark) }) },
+
+        { label: "R70: Hyprland 0.55 describes a value wrong: the real one is shown", wait: 500,
+          run: () => { FakeSystem.hyprDescribesOld = true; FakeSystem.hyprDescribed = Object.assign({}, FakeSystem.hyprDescribed, { "decoration:blur:enabled": [true], "decoration:rounding": [14, 0, 20], "decoration:active_opacity": [0.9, 0, 1] }); mgr.refresh() },
+          check: () => ({ ok: mgr.effective.rounding === 14 && mgr.effective.activeOpacity === 0.9 && mgr.effective.windowBlur === true && mgr.hyprInfo["decoration:rounding"].max === 20,
+              detail: [mgr.effective.rounding, mgr.effective.activeOpacity, mgr.effective.windowBlur].join() }) },
 
         { label: "R70: Gaming comes with a fullscreen app that is on a screen", wait: 900,
           run: () => { mgr.setBlock("modes", { gaming: { auto: true } }); FakeSystem.hyprScreens = [{ name: "DP-1", activeWorkspace: { id: 1, name: "1" }, specialWorkspace: { id: 0, name: "" } }]

@@ -22,6 +22,10 @@ SettingsExpander {
         root.manager.setBlock("animations", WindowAnimations.withPart(root.manager.values, root.manager.liveAnimations, root.leaf.id, part, value))
     }
 
+    // The end of the slider stays where it is while the time gets shorter.
+    property real longest: root.entry.speed / 10
+    onEntryChanged: root.longest = Math.max(root.longest, root.entry.speed / 10)
+
     function undo() {
         const next = Object.assign({}, root.manager.values.animations || {})
         delete next[root.leaf.id]
@@ -31,7 +35,6 @@ SettingsExpander {
     title: root.leaf.title
     icon: root.leaf.icon
     enabled: root.missing === ""
-    opacity: enabled ? 1 : 0.45
     description: root.missing !== "" ? root.missing
         : (root.entry.own ? "" : "As in your config: ") + (root.entry.own ? WindowAnimations.summaryOf(root.leaf.id, root.entry, root.own)
             : WindowAnimations.summaryOf(root.leaf.id, root.entry, root.own).replace(/^./, c => c.toLowerCase()))
@@ -78,7 +81,7 @@ SettingsExpander {
                 description: springy ? "A spring takes its own time: change its stiffness and damping under Own curves." : ""
                 value: root.entry.speed / 10
                 minimum: 0.1
-                maximum: Math.max(2, root.entry.speed / 10)
+                maximum: Math.max(2, root.longest)
                 stepSize: 0.05
                 decimals: 2
                 unit: " s"

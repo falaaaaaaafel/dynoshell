@@ -249,11 +249,19 @@ function withPart(at, set, key, value, effective) {
     else
         next[key] = value
 
-    if (value !== undefined && SIDES.some(function (o) { return o.key === key }) && !has(next, "gapsOut"))
+    // Without the gap of all sides, a side that was not chosen is as it is
+    // everywhere; when all four are, nothing is left to set.
+    if (SIDES.some(function (o) { return has(next, o.key) }) && !has(next, "gapsOut")) {
+        var everywhere = shown(at, {}, effective)
+
         SIDES.forEach(function (o) {
             if (!has(next, o.key))
-                next[o.key] = now[o.key]
+                next[o.key] = value === undefined ? everywhere[o.key] : now[o.key]
         })
+
+        if (value === undefined && SIDES.every(function (o) { return next[o.key] === everywhere[o.key] }))
+            SIDES.forEach(function (o) { delete next[o.key] })
+    }
 
     if (value !== undefined && key === "borderInactive" && !has(next, "borderActive"))
         next.borderActive = now.borderActive
