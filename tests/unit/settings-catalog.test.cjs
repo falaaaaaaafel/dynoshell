@@ -277,6 +277,8 @@ check(() => assert.equal(m.canonicalPage('popups'), 'island'));
 check(() => assert.equal(m.legacyTab('popups'), 'popups'));
 check(() => assert.equal(m.canonicalPage('system'), 'about'));
 check(() => assert.equal(m.legacyTab('system'), 'computer'));
+check(() => assert.equal(m.legacyTab('keybindings'), 'shortcuts'));
+check(() => assert.equal(m.legacyTab('idle'), 'idle'));
 check(() => assert.equal(m.page('popups'), null));
 check(() => assert.equal(m.page('system'), null));
 for (const id of ['island', 'controlcentre', 'notifications', 'lockscreen', 'weather'])

@@ -280,10 +280,16 @@ Item {
             return
         }
 
+        // Read again, the panel keeps what it shows until the answer is there: it
+        // folded up and opened again, and the page jumped (R75).
+        const same = root.details.uuid === uuid
+
         root.details = {
             uuid: uuid, name: known.name, kind: known.kind, device: known.device,
             loading: true, found: true,
-            profile: null, live: null, accessPoint: null
+            profile: same ? root.details.profile || null : null,
+            live: same ? root.details.live || null : null,
+            accessPoint: same ? root.details.accessPoint || null : null
         }
 
         const data = { profile: null, live: null, accessPoint: null }
@@ -778,7 +784,7 @@ Item {
     // VPN
     // =================================
 
-    function importVpn(kind, path) {
+    function importVpn(kind, path, added) {
         if (root.applying)
             return false
 
@@ -794,9 +800,11 @@ Item {
         root.applying = true
 
         return root.run(command, null, imported => {
-            if (imported.ok)
+            if (imported.ok) {
                 root.report("VPN added.", false)
-            else
+                if (added)
+                    added()
+            } else
                 root.reportFailure(imported, "The file could not be imported.")
 
             root.applying = false

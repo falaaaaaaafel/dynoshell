@@ -34,6 +34,9 @@ Item {
     // Set after a time zone change, until DynoShell restarts.
     property bool zoneChanged: false
 
+    // The typed date and time were taken.
+    signal timeSet()
+
     property var zones: []
     property bool zonesLoaded: false
 
@@ -64,6 +67,8 @@ Item {
         root.zonesLoaded = true
         root.run(["timedatectl", "list-timezones", "--no-pager"], 10000, (code, out, err) => {
             root.zones = code === 0 ? TimeDate.parseZones(out) : []
+            // Asked again with the next search.
+            root.zonesLoaded = code === 0
             if (code !== 0)
                 console.warn("[Time] timedatectl list-timezones failed:", String(err).trim())
         })
@@ -109,7 +114,7 @@ Item {
             root.message = "Use a real date as YYYY-MM-DD and a time as HH:MM."
             return false
         }
-        return root.change(command, "Waiting for the administrator password…", "Date and time set.")
+        return root.change(command, "Waiting for the administrator password…", "Date and time set.", () => root.timeSet())
     }
 
     // ---- world clocks -------------------------------------------------------

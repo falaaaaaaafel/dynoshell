@@ -125,13 +125,11 @@ Column {
     Component.onCompleted: {
         if (root.hasLayouts)
             root.inputManager.loadCatalogue()
+        // Every time: something can have been installed since (R75).
         if (root.hasLanguage) {
-            if (!root.languageManager.localeLoaded)
-                root.languageManager.refreshLocale()
-            if (!root.languageManager.fcitxChecked)
-                root.languageManager.refreshFcitx()
-            if (!root.languageManager.dictionariesLoaded)
-                root.languageManager.refreshDictionaries()
+            root.languageManager.refreshLocale()
+            root.languageManager.refreshFcitx()
+            root.languageManager.refreshDictionaries()
         }
     }
 

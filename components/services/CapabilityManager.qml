@@ -56,6 +56,12 @@ QtObject {
             && root.available.indexOf(program) < 0
     }
 
+    // Looks again (Settings opened); until the answer is there the last one counts.
+    function refresh() {
+        if (!root.detectProcess.running)
+            root.detectProcess.running = true
+    }
+
     readonly property var detectProcess: Process {
         running: true
 

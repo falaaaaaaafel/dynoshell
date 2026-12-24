@@ -117,6 +117,7 @@ Item {
                 root.error = "The updater did not answer: "
                     + (String(queryErrors.text || "").trim().split("\n").pop() || "exit code " + exitCode)
             root.afterAnswer(kind)
+            root.checkChannel()
         }
     }
 
@@ -152,6 +153,21 @@ Item {
     }
 
     onAutoCheckChanged: root.planDaily()
+
+    // Another channel was chosen: look there at once, or as soon as the answer
+    // that is on its way is in. (Not when the stored settings arrive at start.)
+    property bool channelChanged: false
+    onChannelChanged: {
+        if (!root.status.ok)
+            return
+        root.channelChanged = true
+        root.checkChannel()
+    }
+
+    function checkChannel() {
+        if (root.channelChanged && root.ask(UpdateModel.checkArgs(root.channel, false), "check"))
+            root.channelChanged = false
+    }
 
     Timer {
         interval: Math.max(root.startDelay, root.startedFineDelay)

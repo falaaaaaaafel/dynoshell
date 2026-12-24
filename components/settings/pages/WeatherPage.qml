@@ -10,6 +10,15 @@ Column {
     width: parent ? parent.width : 400
     spacing: 18
 
+    // WeatherManager, or null: the page then does not say what was found.
+    property var weatherManager: null
+
+    // Looks for the place at once, so that a name that is not found, for example
+    // one in another country than the code below, is said here (R75).
+    readonly property string placeWanted: root.preferences.weatherLocationName + "|" + root.preferences.weatherCountryCode
+    onPlaceWantedChanged: if (root.weatherManager !== null) Qt.callLater(root.weatherManager.refresh, false)
+    readonly property bool notFound: root.weatherManager !== null && root.weatherManager.status === "error"
+
     // What is wrong with the typed country code; empty when it is fine.
     property string countryProblem: ""
 
@@ -62,6 +71,18 @@ Column {
             root.countryProblem = ""
             root.preferences.weatherCountryCode = nextValue.toUpperCase()
         }
+    }
+
+    SettingsHint {
+        objectName: "placeFound"
+        settings: root.settings
+        visible: text !== ""
+        text: root.weatherManager === null ? ""
+            : root.weatherManager.status === "loading" ? "Looking for the place..."
+            : !root.notFound ? (root.weatherManager.status === "ready" ? "The weather is for " + root.weatherManager.locationLabel + "." : "")
+            : root.weatherManager.errorMessage + (root.weatherManager.errorMessage === "Location not found." && root.preferences.weatherCountryCode !== ""
+                ? " The search is only in " + root.preferences.weatherCountryCode + ": change or clear the country code." : "")
+        color: root.notFound ? root.settings.popupColors.common.error : root.settings.popupColors.common.secondaryText
     }
 
     SettingsSection {

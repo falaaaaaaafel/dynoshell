@@ -17,6 +17,14 @@ Column {
     // Reset asks once more before it changes anything.
     property bool confirmingReset: false
 
+    readonly property bool replaces: root.configManager.profileNames.indexOf(profileName.typedText.trim()) >= 0
+
+    // What was done is said once; a problem stays.
+    Component.onDestruction: {
+        if (!root.configManager.statusIsError)
+            root.configManager.report("", false)
+    }
+
     function saveProfile() {
         const name = profileName.typedText.trim()
 
@@ -75,7 +83,7 @@ Column {
     SettingsHint {
         settings: root.settings
         size: 10
-        text: "A profile stores appearance, layout, motion and popup sizes. Location, muted apps and the OS logo are not included."
+        text: "A profile stores how DynoShell looks and moves: appearance, wallpaper, layout, motion, sounds and popup sizes. Your place, clocks, alarms, shortcuts, screens, quiet hours, night light, lock and battery settings stay as they are."
     }
 
     Repeater {
@@ -180,6 +188,7 @@ Column {
 
         title: "Save current settings as"
         icon: "backup"
+        description: root.replaces ? "There is a profile with this name. Saving replaces it." : ""
         placeholder: "Profile name, e.g. Work"
         maximumLength: 32
 
@@ -193,7 +202,7 @@ Column {
     SettingsButton {
         settings: root.settings
 
-        label: "Save profile"
+        label: root.replaces ? "Replace profile" : "Save profile"
         icon: "backup"
         prominent: true
         enabled: profileName.typedText.trim() !== ""
@@ -273,7 +282,7 @@ Column {
             width: parent.width
             wrapMode: Text.WordWrap
 
-            text: "Reset every setting to its default? Saved profiles and alarms are kept. Export first if you may want the current settings back."
+            text: "Reset every setting to its default? Your shortcuts, screens, startup apps, environment, app rules, window styles, curves, world clocks and wallpaper choice go too. Saved profiles and alarms are kept. Export first if you may want the current settings back."
 
             color: root.settings.popupColors.common.error
 

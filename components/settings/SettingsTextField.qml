@@ -26,7 +26,13 @@ Item {
     property bool draft: false
     readonly property alias typedText: input.text
 
+    // The cursor is in it.
+    readonly property alias editing: input.activeFocus
+
     signal valueEdited(string nextValue)
+    // Each letter: for a page whose button waits for a usable text. (Without it
+    // the button came alive only after a click elsewhere; R75.)
+    signal textTyped(string text)
     signal accepted()
 
     function clear() {
@@ -69,7 +75,10 @@ Item {
 
         x: titleIcon.visible ? titleIcon.width + 8 : 0
 
+        width: root.width - x
+
         text: root.title
+        elide: Text.ElideRight
 
         color: root.settings.popupColors.common.text
 
@@ -151,6 +160,7 @@ Item {
                     text = root.value
             }
 
+            onTextEdited: root.textTyped(text)
             onEditingFinished: commit()
             onAccepted: root.accepted()
 

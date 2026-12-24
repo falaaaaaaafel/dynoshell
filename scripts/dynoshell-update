@@ -387,6 +387,11 @@ def check(channel: str, auto: bool) -> dict:
         return save_state(result="not-due")
     if auto and metered():
         return save_state(result="skipped-metered")
+    if (old.get("prepared") or old.get("available") or {}).get("channel", channel) != channel:
+        # Another channel was chosen: what the last one had ready is not to be installed any more,
+        # also when this check finds no network.
+        shutil.rmtree(STAGED, ignore_errors=True)
+        old = save_state(available=None, prepared=None, installAtLogin=False)
     save_state(channel=channel, problem="", result="checking")
     update = find_stable(current) if channel == "stable" else find_main(current)
     if update is None:

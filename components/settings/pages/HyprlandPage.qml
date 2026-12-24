@@ -55,7 +55,13 @@ Column {
         heading: "Not in use yet"
         detail: "Hyprland loads this list when DynoShell is your Hyprland config. Until then your own config decides."
         actionLabel: "Open Config"
-        onActionClicked: root.currentTab = "config"
+        // Through the window, which goes to the top and remembers the tab.
+        onActionClicked: {
+            for (let p = root.parent; p; p = p.parent)
+                if (typeof p.goTo === "function")
+                    return p.goTo("hyprland", "", "config")
+            root.currentTab = "config"
+        }
     }
 
     // =================================

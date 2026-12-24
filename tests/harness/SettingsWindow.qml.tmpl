@@ -610,6 +610,16 @@ PREFS_PROPS
         function stopRing(k) {}
     }
 
+    // WeatherManager stand-in: what the page shows of it.
+    QtObject {
+        id: weather
+        property string status: "idle"
+        property string errorMessage: ""
+        property string locationLabel: ""
+        property int refreshes: 0
+        function refresh(force) { refreshes++ }
+    }
+
     AlarmManager { id: alarms; preferences: prefs; sounds: sounds }
 
     HyprlandConfigManager {
@@ -661,6 +671,7 @@ PREFS_PROPS
         hyprlandConfig: hyprConfig
         soundManager: sounds
         alarmManager: alarms
+        weatherManager: weather
         configDirectory: "/cfg"
         appVersion: "9.9.9"
     }
@@ -3433,8 +3444,16 @@ PREFS_PROPS
             const row = stage.collect(win.pageItem, o => o.there !== undefined && o.title === "Picture-in-Picture")[0]
             return { ok: r.length === 4 && r[3].set.pin === true && row.there && row.actions.length === 0, detail: JSON.stringify(r[3]) } } },
         { name: "R70: ... removing all rules leaves none in the file", wait: 500, run: () => {
-            stage.collect(win.pageItem, o => o.label === "Remove all rules")[0].clicked()
-            return { ok: JSON.parse(inputOptions.optionsText).windowRules === undefined, detail: inputOptions.optionsText } } },
+            // R75: it asks first, and "Keep" stands where the button was.
+            const both = stage.collect(win.pageItem, o => o.confirmed !== undefined && o.label === "Remove all rules")[0]
+            const buttons = both.children.filter(o => o.clicked !== undefined)
+            buttons[0].clicked()
+            const asked = JSON.parse(inputOptions.optionsText).windowRules !== undefined && buttons[0].label === "Keep" && buttons[1].visible
+            buttons[0].clicked()
+            const kept = JSON.parse(inputOptions.optionsText).windowRules !== undefined && !buttons[1].visible
+            buttons[0].clicked()
+            buttons[1].clicked()
+            return { ok: asked && kept && JSON.parse(inputOptions.optionsText).windowRules === undefined, detail: asked + "/" + kept + " " + inputOptions.optionsText } } },
         { name: "R70: Panels: a rule for an open panel blurs behind it; the wallpaper is not offered", wait: 500, run: () => {
             win.openPage("windowrules"); win.showTab("panels")
             const wallpaper = stage.rowTitled("dynoshell-wallpaper")
@@ -3622,16 +3641,18 @@ PREFS_PROPS
             const kept = JSON.stringify(e)
             row.valueEdited("config")
             return { ok: kept === '{"on":true,"speed":60,"curve":"linear","style":"loop"}' && inputOptions.values.animations.borderangle === undefined && row.value === "config", detail: kept } } },
-        { name: "R70: ... \"Use my config\" on the three tabs takes all of it away", wait: 500, run: () => {
+        { name: "R70: ... \"Use my config\" on the three tabs takes the choices away, and the own curves stay (R75)", wait: 500, run: () => {
             win.openPage("windowmotion")
             for (const tab of win.pageTabs.map(t => t.id)) {
                 win.showTab(tab)
                 stage.collect(win.pageItem, o => o.words !== undefined && o.reset !== undefined && o.visible)[0].reset()
             }
             const v = inputOptions.values
+            const own = v.curves ? v.curves.length : 0
+            inputOptions.setBlock("curves", [])
             win.openPage("windows"); win.showTab("layout")
             win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
-            return { ok: v.animations === undefined && v.curves === undefined && v.windowAnimation === undefined && v.animationCurve === undefined, detail: inputOptions.optionsText } } },
+            return { ok: v.animations === undefined && own === 1 && v.windowAnimation === undefined && v.animationCurve === undefined, detail: inputOptions.optionsText } } },
         // R70: shortcuts for windows.
         { name: "R70: Shortcuts: nothing is set until it is asked for", wait: 400, run: () => {
             keybindings.bindingsText = JSON.stringify({ "control-centre": "SUPER+C" })
@@ -4530,8 +4551,202 @@ PREFS_PROPS
                 FakeSystem.configStatus = text("explicit=/x/own.lua\nown=no\nwanted=no\n"); hyprConfig.refresh(); stage.hyprStep = 2
                 return { ok: false, detail: "second" }
             }
-            return { ok: stage.named("explicitCard").visible && !stage.named("nextCard").visible && !stage.named("configCard").visible, detail: hyprConfig.situation } } }
+            return { ok: stage.named("explicitCard").visible && !stage.named("nextCard").visible && !stage.named("configCard").visible, detail: hyprConfig.situation } } },
+        // ---- R75: what the audit of Settings found ----
+        { name: "R75: Wi-Fi: a saved network whose password is refused asks for the new one", wait: 300, run: () => {
+            win.openPage("wifi", "networks")
+            return { ok: true, detail: "" } } },
+        { name: "R75: Wi-Fi: ... with a box on its row", run: () => {
+            const err = stage.press("Office", "Connect")
+            const before = stage.passwordIn(stage.rowOf("Office"))
+            const quiet = !before || !before.visible
+            connectivity.calls = []
+            stage.office.connectionFailed(1)
+            const box = stage.passwordIn(stage.rowOf("Office"))
+            const shown = win.pageItem.expandedName === "Office" && box !== null && box.visible
+            if (shown) { box.text = "new password"; box.accepted() }
+            const sent = connectivity.count("connect:Office:new password")
+            stage.press("Office", "Cancel")
+            return { ok: err === "" && quiet && shown && sent === 1, detail: [err, quiet, shown, sent].join("/") } } },
+        { name: "R75: Wi-Fi: a scan keeps the rows that are still there", run: () => {
+            const row = stage.rowOf("Cafe")
+            connectivity.wifiNetworks = connectivity.wifiNetworks.slice()
+            return { ok: row !== null && stage.rowOf("Cafe") === row, detail: "" } } },
+        { name: "R75: Hidden network: what NetworkManager said stands above both cards, and the button is awake while typing", wait: 200, run: () => {
+            win.openPage("wifi", "more")
+            const name = win.findItem(win.pageItem, "Network name")
+            const join = stage.collect(win.pageItem, o => o.label === "Join hidden network" && o.clicked !== undefined)[0]
+            const box = stage.inputIn(name)
+            const quiet = stage.passwordIn(win.pageItem) !== null && !stage.passwordIn(win.pageItem).activeFocus
+            const asleep = !join.enabled
+            box.forceActiveFocus()
+            box.text = "Attic"
+            box.textEdited()
+            const awake = join.enabled
+            netDetails.status = "The hotspot could not be started."
+            netDetails.statusIsError = true
+            const said = stage.collect(win.pageItem, o => o.text === "The hotspot could not be started." && o.visible && o.textFormat !== undefined).length
+            netDetails.status = ""
+            netDetails.statusIsError = false
+            return { ok: quiet && asleep && awake && said === 1, detail: [quiet, asleep, awake, said].join("/") } } },
+        { name: "R75: Sound: a change from the server keeps the row that is dragged", wait: 500, run: () => {
+            win.openPage("sound", "apps")
+            return { ok: true, detail: "" } } },
+        { name: "R75: Sound: ... the same row, with the new volume", wait: 400, settle: 3000, run: () => {
+            const row = win.findShown(win.pageItem, "Spotify")
+            if (!row) return { ok: false, detail: "no Spotify" }
+            stage.marked = row
+            const next = stage.audioServer()
+            next.streams[0].volume = 35
+            FakeSystem.audio = next
+            audio.refresh()
+            return { ok: true, detail: "" } } },
+        { name: "R75: Sound: ... the same row, with the new volume (check)", settle: 3000, run: () => {
+            const spotify = audio.streams.find(s => s.index === 90)
+            return { ok: spotify !== undefined && spotify.volume === 35 && win.findShown(win.pageItem, "Spotify") === stage.marked, detail: JSON.stringify(spotify) } } },
+        { name: "R75: Accessibility: the balance has the sound service", run: () => {
+            win.openPage("accessibility", "hearing")
+            const ok = win.soundWanted
+            win.openPage("about")
+            return { ok: ok && !win.soundWanted, detail: "" } } },
+        { name: "R75: Date & Time: a typed time stays", wait: 500, run: () => {
+            win.openPage("datetime", "system")
+            return { ok: true, detail: "" } } },
+        { name: "R75: Date & Time: ... with automatic time off", wait: 500, run: () => {
+            const auto = win.findItem(win.pageItem, "Set the time automatically")
+            if (auto.value) auto.valueEdited(false)
+            return { ok: true, detail: "" } } },
+        { name: "R75: Date & Time: ... when the clock goes on", wait: 300, run: () => {
+            const field = win.findShown(win.pageItem, "Time to set")
+            if (!field) return { ok: false, detail: "no field" }
+            const tick = minute => win.pageItem.clock.date = new Date(2026, 11, 18, 10, minute, 0)
+            const box = stage.typeIn(field, "07:15")
+            tick(31)
+            const kept = box.text === "07:15"
+            box.editingFinished()
+            tick(32)
+            return { ok: kept && box.text === "07:15" && field.value === "07:15", detail: kept + " " + box.text + "/" + field.value } } },
+        { name: "R75: ... until it was set", run: () => {
+            timeDate.timeSet()
+            const field = win.findShown(win.pageItem, "Time to set")
+            return { ok: field.typed === "" && field.value !== "07:15", detail: field.value } } },
+        { name: "R75: Wallpaper: a path that cannot be one stays, with the reason", wait: 200, run: () => {
+            win.openPage("wallpaper")
+            const field = win.findItem(win.pageItem, "Picture file")
+            const before = prefs.wallpaperPath
+            const box = stage.typeIn(field, "forest.jpg")
+            box.editingFinished()
+            const told = field.problem !== "" && box.text === "forest.jpg" && prefs.wallpaperPath === before
+            box.text = before
+            box.editingFinished()
+            return { ok: told && field.problem === "", detail: field.problem + "/" + box.text } } },
+        { name: "R75: Appearance: the reason goes when another colour comes from elsewhere", run: () => {
+            win.openPage("appearance", "colours")
+            const field = win.findItem(win.pageItem, "Custom colour")
+            const before = prefs.customAccentColor
+            field.valueEdited("#12")
+            const told = field.problem !== ""
+            prefs.customAccentColor = "#123456"
+            const gone = field.problem === ""
+            prefs.customAccentColor = before
+            return { ok: told && gone, detail: told + "/" + gone } } },
+        { name: "R75: Notifications: an app that is heard again stays in the list", run: () => {
+            win.openPage("notifications", "muted")
+            notifications.notifications = []
+            notifications.mutedAppsText = '["Slack"]'
+            win.findItem(win.pageItem, "Slack").valueEdited(false)
+            notifications.mutedAppsText = "[]"
+            const row = win.findItem(win.pageItem, "Slack")
+            return { ok: row !== null && row.value === false, detail: "" } } },
+        { name: "R75: Island: the height of Spotlight has a control", run: () => {
+            win.openPage("island")
+            const height = win.findItem(win.pageItem, "Spotlight height")
+            const before = prefs.spotlightPopupHeight
+            height.valueEdited(620)
+            const set = prefs.spotlightPopupHeight
+            prefs.spotlightPopupHeight = before
+            return { ok: set === 620, detail: String(set) } } },
+        { name: "R75: Mouse: both rare ways of focus are told", run: () => {
+            win.openPage("pointer")
+            const names = () => win.findItem(win.pageItem, "Focus follows mouse").options.map(o => o.label).join(",")
+            return { ok: names() === "Click to focus,Follow the mouse,Scroll only", detail: names() } } },
+        { name: "R75: a slider shows as many decimals as its steps have", run: () => {
+            win.openPage("display")
+            const all = stage.collect(win.pageItem, o => o.stepSize !== undefined && o.decimals !== undefined)
+            const wrong = all.filter(o => o.stepSize < 1 && o.decimals < 1).map(o => o.title)
+            return { ok: wrong.length === 0, detail: wrong.join(",") } } },
+        { name: "R75: Weather: the page says when the place is not found, and that the search has a country", run: () => {
+            win.openPage("weather")
+            const code = prefs.weatherCountryCode
+            prefs.weatherCountryCode = "ID"
+            const hint = stage.named("placeFound")
+            weather.status = "ready"; weather.locationLabel = "Jakarta, Indonesia"
+            const found = hint.visible && hint.text === "The weather is for Jakarta, Indonesia."
+            weather.status = "error"; weather.errorMessage = "Location not found."
+            const told = hint.text === "Location not found. The search is only in ID: change or clear the country code."
+            weather.refreshes = 0
+            prefs.weatherCountryCode = ""
+            const wide = hint.text === "Location not found."
+            prefs.weatherCountryCode = code
+            weather.status = "idle"; weather.errorMessage = ""
+            return { ok: found && told && wide, detail: hint.text } } },
+        { name: "R75: Weather: ... and a changed place is looked for at once", run: () => ({ ok: weather.refreshes > 0, detail: String(weather.refreshes) }) },
+        // The keyboard reaches everything, and a ring shows where it is.
+        { name: "R75: Keyboard: Tab reaches the open page in the sidebar, and the arrows go on from it", wait: 300, run: () => {
+            win.openPage("accessibility", "vision")
+            const nav = stage.collect(win, o => o.isKeyFocus === true && o.open === true && o.visible && o.words === "Accessibility")[0]
+            if (!nav) return { ok: false, detail: "no stop" }
+            nav.forceActiveFocus()
+            stage.keyRequested(Qt.Key_Down, 0)
+            return { ok: true, detail: "" } } },
+        { name: "R75: Keyboard: ... the next page is open and the ring went along", settle: 1000, run: () => {
+            const at = win.Window.activeFocusItem
+            const ok = win.currentPage !== "accessibility" && at !== null && at.isKeyFocus === true && at.open === true
+            if (ok) stage.keyRequested(Qt.Key_Up, 0)
+            return { ok: ok, detail: win.currentPage + " " + at } } },
+        { name: "R75: Keyboard: the tabs of a page are one stop with arrows", wait: 300, settle: 1000, run: () => {
+            if (win.currentPage !== "accessibility") return { ok: false, detail: win.currentPage }
+            const tab = stage.collect(win, o => o.isKeyFocus === true && o.words === "Vision")[0]
+            const open = tab.open
+            tab.forceActiveFocus()
+            stage.keyRequested(Qt.Key_Right, 0)
+            return { ok: open, detail: "" } } },
+        { name: "R75: Keyboard: ... Right opens the next tab", settle: 1000, run: () => {
+            const at = win.Window.activeFocusItem
+            return { ok: win.pageItem.currentTab === "colour" && at !== null && at.words === "Colour & light", detail: win.pageItem.currentTab + " " + (at ? at.words : "") } } },
+        { name: "R75: Keyboard: Space flips a switch, and the page scrolls to it", wait: 300, run: () => {
+            win.openPage("notifications", "banners")
+            const row = stage.collect(win.pageItem, o => o.isKeyFocus === true && o.visible && o.role === Accessible.CheckBox).pop()
+            stage.marked = row.parent
+            while (stage.marked && stage.marked.valueEdited === undefined) stage.marked = stage.marked.parent
+            stage.markedValue = stage.marked.value
+            row.forceActiveFocus()
+            stage.keyRequested(Qt.Key_Space, 0)
+            return { ok: true, detail: stage.marked.title } } },
+        { name: "R75: Keyboard: ... flipped, in view, with a ring; Space again puts it back", wait: 300, run: () => {
+            const at = win.Window.activeFocusItem
+            const ok = stage.marked.value === !stage.markedValue && stage.visibleInView(at) && at.border.width === 2
+            stage.keyRequested(Qt.Key_Space, 0)
+            return { ok: ok, detail: stage.marked.title + " " + stage.marked.value } } },
+        { name: "R75: Keyboard: ... back", run: () => ({ ok: stage.marked.value === stage.markedValue, detail: "" }) },
+        { name: "R75: Keyboard: an arrow moves a slider one step", wait: 200, run: () => {
+            win.openPage("island")
+            const slider = win.findItem(win.pageItem, "Spotlight height")
+            const stop = stage.collect(slider, o => o.isKeyFocus === true)[0]
+            stage.marked = slider
+            stage.markedValue = slider.value
+            stop.forceActiveFocus()
+            stage.keyRequested(Qt.Key_Up, 0)
+            return { ok: true, detail: "" } } },
+        { name: "R75: Keyboard: ... up is more, and left puts it back", wait: 200, run: () => {
+            const up = stage.marked.value
+            stage.keyRequested(Qt.Key_Left, 0)
+            return { ok: up === stage.markedValue + 10, detail: up + "" } } },
+        { name: "R75: Keyboard: ... back at the start", run: () => ({ ok: stage.marked.value === stage.markedValue, detail: String(stage.marked.value) }) }
     ]
+
+    property var marked: null
+    property var markedValue: undefined
 
 
     property var entryTitles: ENTRY_TITLES

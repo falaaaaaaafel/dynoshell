@@ -315,6 +315,7 @@ Column {
 
             value: root.importPath
 
+            onTextTyped: text => root.importPath = text
             onValueEdited: nextValue => {
                 root.importPath = nextValue
                 root.importKind = NetworkSettings.vpnKindFromPath(nextValue)
@@ -348,7 +349,8 @@ Column {
 
             onClicked: {
                 root.forceActiveFocus()
-                root.detailsManager.importVpn(root.importKind, root.importPath)
+                // The path goes when the VPN is there; a wrong one stays to be corrected.
+                root.detailsManager.importVpn(root.importKind, root.importPath, () => root.importPath = "")
             }
         }
 

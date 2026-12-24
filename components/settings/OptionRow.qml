@@ -133,6 +133,7 @@ Item {
             placeholder: root.option.placeholder || ""
             maximumLength: root.option.maxLength
             value: String(root.now)
+            onValueChanged: textField.problem = ""
             onValueEdited: next => {
                 const fits = WindowOptions.clean(root.option, next) !== undefined
 

@@ -260,6 +260,7 @@ Column {
             placeholder: PaletteCatalog.DEFAULT_CUSTOM_ACCENT
             maximumLength: 7
             value: root.preferences.customAccentColor
+            onValueChanged: customField.problem = ""
 
             problem: ""
 

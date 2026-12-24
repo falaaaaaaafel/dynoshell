@@ -19,8 +19,12 @@ Column {
 
     // Applications that can be muted: the ones already muted plus the ones
     // seen in the notification history.
+    // An app that is heard again here stays in the list while the page is open,
+    // to be muted again after a wrong click (R75).
+    property var heardAgain: []
     readonly property var knownApps: root.notificationManager
-        ? NotificationModel.knownApps(root.notificationManager.mutedAppsText, root.notificationManager.notifications)
+        ? NotificationModel.knownApps(root.notificationManager.mutedAppsText,
+            root.notificationManager.notifications.concat(root.heardAgain.map(name => ({ app: name }))))
         : []
 
     // What is wrong with a typed quiet-hours time; empty when it is fine.
@@ -221,7 +225,11 @@ Column {
                 title: modelData.name
                 value: modelData.muted
 
-                onValueEdited: root.notificationManager.toggleMuteApp(modelData.name)
+                onValueEdited: {
+                    if (modelData.muted && root.heardAgain.indexOf(modelData.name) < 0)
+                        root.heardAgain = root.heardAgain.concat([modelData.name])
+                    root.notificationManager.toggleMuteApp(modelData.name)
+                }
             }
         }
     }

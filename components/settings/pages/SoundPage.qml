@@ -326,12 +326,19 @@ Column {
         }
 
         Repeater {
-            model: root.audioUsable ? root.audioService.streams : []
+            // By number: a new list of the server must not take the slider out of
+            // the hand that drags it (R75).
+            model: KeyedRows {
+                keys: root.audioUsable ? root.audioService.streams.map(s => String(s.index)) : []
+            }
 
             delegate: Item {
                 id: appRow
 
-                required property var modelData
+                required property string key
+
+                readonly property var modelData: root.audioService.streams.find(s => String(s.index) === appRow.key)
+                    || { index: -1, label: "", detail: "", muted: false, volume: 0, sink: -1 }
 
                 // For the boxed list and the window's search.
                 readonly property string title: modelData.label
@@ -435,10 +442,17 @@ Column {
         }
 
         Repeater {
-            model: root.audioUsable ? root.audioService.cards : []
+            model: KeyedRows {
+                keys: root.audioUsable ? root.audioService.cards.map(c => c.name) : []
+            }
 
             delegate: SettingsDropdown {
-                required property var modelData
+                id: cardRow
+
+                required property string key
+
+                readonly property var modelData: root.audioService.cards.find(c => c.name === cardRow.key)
+                    || { name: "", label: "", off: false, activeProfile: "", profiles: [] }
 
                 settings: root.settings
                 title: modelData.label

@@ -75,6 +75,9 @@ Item {
     // R63 Settings > Ringtones: SoundManager and AlarmManager.
     property var soundManager: null
     property var alarmManager: null
+
+    // The weather (WeatherManager), or null: Settings > Weather says whether the place was found.
+    property var weatherManager: null
     property string configDirectory: ""
 
     // False while the shell hides the window. The shell hides the window
@@ -101,7 +104,8 @@ Item {
     // True while the page that needs live volume and brightness is open, so
     // the shell watches them only then.
     readonly property bool levelsWanted: root.pageLive && (root.currentPage === "sound" || root.currentPage === "display")
-    readonly property bool soundWanted: root.pageLive && root.currentPage === "sound"
+    // Accessibility > Hearing has the balance.
+    readonly property bool soundWanted: root.pageLive && (root.currentPage === "sound" || root.currentPage === "accessibility")
     readonly property bool displayWanted: root.pageLive && root.currentPage === "display"
     readonly property bool wallpaperWanted: root.pageLive && root.currentPage === "wallpaper"
     readonly property bool dateTimeWanted: root.pageLive && root.currentPage === "datetime"
@@ -139,12 +143,55 @@ Item {
     // The item a search result asked to scroll to, until the page has loaded.
     property string pendingTarget: ""
 
-    // Opens a page by id; an old id opens the page that took over its content.
-    function openPage(id) {
+    // Opens a page by id, on `tab` if one is named; an old id opens the page
+    // that took over its content.
+    function openPage(id, tab) {
+        const name = String(id === undefined || id === null ? "" : id)
+
         root.releaseTyping()
+
+        // Also for a window that is still closed (R75).
+        if (tab) {
+            const memory = Object.assign({}, root.tabMemory)
+            memory[name] = tab
+            root.tabMemory = memory
+        }
+
         // onCurrentPageChanged swaps an old id for its page (and its tab).
-        root.currentPage = String(id === undefined || id === null ? "" : id)
+        if (root.currentPage !== name)
+            root.currentPage = name
+        else if (tab)
+            root.showTab(tab)
     }
+
+    // The keyboard went to another control: the page follows it.
+    readonly property Item keyboardItem: root.Window.activeFocusItem
+    onKeyboardItemChanged: root.keepInView(root.keyboardItem)
+
+    function keepInView(item) {
+        if (!item || item.isKeyFocus !== true)
+            return
+
+        for (const view of [pageFlick, sidebarFlick]) {
+            let p = item.parent
+            while (p && p !== view.contentItem)
+                p = p.parent
+            if (!p)
+                continue
+
+            const top = item.mapToItem(view.contentItem, 0, 0).y - 40
+            const bottom = top + item.height + 80
+
+            if (top < view.contentY)
+                view.contentY = Math.max(-view.topMargin, top)
+            else if (bottom > view.contentY + view.height)
+                view.contentY = Math.min(Math.max(-view.topMargin, view.contentHeight + view.bottomMargin - view.height), bottom - view.height)
+            return
+        }
+    }
+
+    // The page is being changed with the arrows: the ring goes along.
+    property bool pageByKeys: false
 
     // Takes keyboard focus away from any text field on the page, so a field
     // the user typed in commits its text before the page goes away, the
@@ -781,6 +828,26 @@ Item {
                                     }
                                 }
 
+                                // The open page is the one stop of the sidebar;
+                                // the arrows go on from it.
+                                KeyFocus {
+                                    id: navKeys
+
+                                    settings: root.settings
+                                    role: Accessible.PageTab
+                                    words: navItem.modelData.label
+                                    gap: 0
+                                    activeFocusOnTab: navKeys.open
+                                    onStepped: by => {
+                                        root.pageByKeys = true
+                                        root.openPage(Catalog.neighbourPage(root.currentPage, by))
+                                        root.pageByKeys = false
+                                    }
+
+                                    readonly property bool open: root.currentPage === navItem.modelData.id
+                                    onOpenChanged: if (navKeys.open && root.pageByKeys) Qt.callLater(navKeys.forceActiveFocus)
+                                }
+
                                 HoverHandler {
                                     id: navHover
                                 }
@@ -1055,6 +1122,14 @@ Item {
                 // option in its new home through this.
                 function goTo(page, title, tab) {
                     root.openResult({ page: page, title: title, top: title === "", tab: tab })
+                }
+
+                // A page brings one of its rows into view.
+                function showItem(item) {
+                    const top = item.mapToItem(pageFlick.contentItem, 0, 0).y - 12
+                    const last = Math.max(-pageFlick.topMargin, pageFlick.contentHeight + pageFlick.bottomMargin - pageFlick.height)
+
+                    pageFlick.contentY = Math.max(-pageFlick.topMargin, Math.min(last, top))
                 }
 
                 // A page opens on the tab it was left on.
@@ -1386,6 +1461,7 @@ Item {
         WeatherPage {
             settings: root.settings
             preferences: root.preferences
+            weatherManager: root.weatherManager
         }
     }
 

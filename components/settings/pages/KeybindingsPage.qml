@@ -65,23 +65,93 @@ Column {
         readonly property alias clearItem: clearButton
 
         readonly property string needs: row.modelData.needs || ""
+        // A question, a refusal and what to press stand under the field they
+        // are about, not at the top of a long page (R75).
+        readonly property bool asked: root.keybindingsManager.pending !== null && root.keybindingsManager.pending.id === row.modelData.id
+        readonly property bool listening: root.keybindingsManager.captureId === row.modelData.id
+        readonly property string said:
+            row.listening
+            ? (root.keybindingsManager.captureProblem !== "" ? root.keybindingsManager.captureProblem
+               : root.keybindingsManager.capturePaused ? "Hyprland shortcuts are paused. Press the new shortcut, or Escape to cancel."
+               : "Press the new shortcut, or Escape to cancel.")
+            : root.keybindingsManager.statusId === row.modelData.id ? root.keybindingsManager.status
+            : ""
+        readonly property bool wrong: row.listening ? root.keybindingsManager.captureProblem !== "" : root.keybindingsManager.statusIsError
+
         readonly property string note:
             row.app ? row.modelData.exec
             : row.needs !== "" && root.capabilities !== null && root.capabilities.isMissing(row.needs) ? "Needs " + row.needs + ", which is not installed."
             : ""
 
         width: root.width
-        height: row.note !== "" ? 54 : 44
+        height: line.height + (notice.visible ? notice.height + 10 : 0)
         radius: 12
 
         color: root.settings.popupColors.common.surfaceContainerHigh
+
+        Item {
+            id: line
+
+            width: parent.width
+            height: row.note !== "" ? 54 : 44
+        }
+
+        Column {
+            id: notice
+
+            // For tests.
+            objectName: "rowNotice"
+            readonly property bool asked: row.asked
+            readonly property bool listening: row.listening
+            readonly property string text: row.said
+
+            anchors.left: parent.left
+            anchors.leftMargin: 14
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.top: line.bottom
+            spacing: 8
+
+            visible: row.said !== ""
+
+            SettingsHint {
+                settings: root.settings
+                size: 10
+                text: row.said
+                color: row.wrong ? root.settings.popupColors.common.error : root.settings.popupColors.common.accent
+            }
+
+            Row {
+                visible: row.asked
+                spacing: 8
+
+                SettingsButton {
+                    objectName: row.asked ? "useAnywayButton" : ""
+
+                    settings: root.settings
+                    label: "Use it anyway"
+                    prominent: true
+
+                    onClicked: root.keybindingsManager.confirmPending()
+                }
+
+                SettingsButton {
+                    objectName: row.asked ? "cancelConflictButton" : ""
+
+                    settings: root.settings
+                    label: "Cancel"
+
+                    onClicked: root.keybindingsManager.cancelPending()
+                }
+            }
+        }
 
         Column {
             anchors.left: parent.left
             anchors.leftMargin: 14
             anchors.right: field.left
             anchors.rightMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: line.verticalCenter
 
             Text {
                 width: parent.width
@@ -119,14 +189,14 @@ Column {
 
             anchors.right: clearButton.left
             anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: line.verticalCenter
 
             settings: root.settings
             keybindingsManager: root.keybindingsManager
             action: row.modelData
 
             // A new app: press its keys.
-            Component.onCompleted: if (row.app && field.current === "") Qt.callLater(() => field.input.forceActiveFocus())
+            Component.onCompleted: if (root.adding !== null && root.adding.id === row.modelData.id && field.current === "") Qt.callLater(() => field.input.forceActiveFocus())
         }
 
         SettingsButton {
@@ -134,7 +204,7 @@ Column {
 
             anchors.right: parent.right
             anchors.rightMargin: 8
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: line.verticalCenter
 
             settings: root.settings
             label: row.app ? "Remove" : "Clear"
@@ -161,57 +231,11 @@ Column {
 
     SettingsHint {
         settings: root.settings
-        visible: root.keybindingsManager.status.length > 0 && !root.keybindingsManager.statusAboutWindows
+        // What is about one action stands in its row.
+        visible: root.keybindingsManager.status.length > 0 && ["", "shell"].indexOf(root.keybindingsManager.statusId) >= 0
         text: root.keybindingsManager.status
         color:
             root.keybindingsManager.statusIsError
-            ? root.settings.popupColors.common.error
-            : root.settings.popupColors.common.accent
-    }
-
-    // The question for a shortcut that is already used (the status line
-    // above holds the text).
-    Flow {
-        objectName: "conflictActions"
-
-        width: parent.width
-        spacing: 8
-
-        visible: root.keybindingsManager.pending !== null && !root.keybindingsManager.statusAboutWindows
-
-        SettingsButton {
-            objectName: "useAnywayButton"
-
-            settings: root.settings
-            label: "Use it anyway"
-            prominent: true
-
-            onClicked: root.keybindingsManager.confirmPending()
-        }
-
-        SettingsButton {
-            objectName: "cancelConflictButton"
-
-            settings: root.settings
-            label: "Cancel"
-
-            onClicked: root.keybindingsManager.cancelPending()
-        }
-    }
-
-    // Shown while a field listens.
-    SettingsHint {
-        settings: root.settings
-        objectName: "captureHint"
-        visible: root.keybindingsManager.captureId !== ""
-        text:
-            root.keybindingsManager.captureProblem !== ""
-            ? root.keybindingsManager.captureProblem
-            : root.keybindingsManager.capturePaused
-              ? "Hyprland shortcuts are paused. Press the new shortcut, or Escape to cancel."
-              : "Press the new shortcut, or Escape to cancel."
-        color:
-            root.keybindingsManager.captureProblem !== ""
             ? root.settings.popupColors.common.error
             : root.settings.popupColors.common.accent
     }
@@ -228,12 +252,12 @@ Column {
             onClicked: root.keybindingsManager.useSuggested()
         }
 
-        SettingsButton {
+        SettingsConfirmButton {
             settings: root.settings
             label: "Clear all"
-            danger: true
+            sure: "Clear all shortcuts"
 
-            onClicked: root.keybindingsManager.clearAll()
+            onConfirmed: root.keybindingsManager.clearAll()
         }
 
         // Shown when Hyprland did not take a change (or did not answer).
@@ -295,9 +319,17 @@ Column {
         Repeater {
             id: appRepeater
 
-            model: root.appRows
+            // A change of one app leaves the other rows as they are.
+            model: KeyedRows {
+                keys: root.appRows.map(a => a.id)
+            }
 
             delegate: ShortcutRow {
+                id: appRow
+
+                required property string key
+
+                modelData: root.appRows.find(a => a.id === appRow.key) || { id: "", label: "", exec: "" }
                 app: true
             }
         }

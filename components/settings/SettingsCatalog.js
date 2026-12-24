@@ -139,6 +139,8 @@ var LEGACY_PAGES = {
 
 // Old pages that became a tab of another page (R53): the tab they open.
 var LEGACY_TABS = {
+    idle: "idle",
+    keybindings: "shortcuts",
     animation: "motion",
     shadow: "shadows",
     popups: "popups",
@@ -267,6 +269,7 @@ var ENTRIES = [
     { page: "island", title: "Dashboard width", keywords: "size wide" },
     { page: "island", title: "Match Pill Module width", keywords: "size pill module same" },
     { page: "island", title: "Spotlight width", keywords: "size wide search launcher" },
+    { page: "island", title: "Spotlight height", keywords: "size tall search launcher results" },
     { page: "island", title: "Other popups gap", keywords: "distance spacing calendar weather notifications control centre" },
     { page: "island", title: "Notification centre width", keywords: "size wide notifications" },
     { page: "island", title: "Calendar width", keywords: "size wide calendar clock" },
@@ -285,7 +288,7 @@ var ENTRIES = [
     { page: "wifi", title: "Private Wi-Fi address", keywords: "mac address random privacy cloned hardware address wifi", top: true, tab: "networks" },
     { page: "wifi", title: "Low data mode", keywords: "metered data limit save data wifi", top: true, tab: "networks" },
     { page: "wifi", title: "Wi-Fi password", keywords: "show saved password copy key passphrase psk wifi", top: true, tab: "networks" },
-    { page: "wifi", title: "Hidden network", keywords: "join hidden ssid network name not shown wifi", top: true, tab: "networks" },
+    { page: "wifi", title: "Hidden network", keywords: "join hidden ssid network name not shown wifi", top: true, tab: "more" },
     { page: "wifi", title: "Hotspot", keywords: "personal hotspot share internet tethering access point wifi", top: true, tab: "more" },
     { page: "wifi", title: "Sort networks", keywords: "order sort strongest signal name alphabetical a to z list wifi" },
     { page: "wifi", title: "Hide weak networks", keywords: "weak signal filter hide far away list wifi" },

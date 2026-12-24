@@ -193,8 +193,11 @@ Column {
                 icon: "focus"
                 options: [
                     { value: "0", label: "Click to focus" },
-                    { value: "1", label: "Follow the mouse" }
-                ]
+                    { value: "1", label: "Follow the mouse" },
+                    { value: "2", label: "Scroll only" }
+                ].concat(root.number("focusFollowsMouse", 1) === 3 ? [{ value: "3", label: "Kept apart" }] : [])
+                description: root.number("focusFollowsMouse", 1) === 2 ? "The window under the mouse scrolls; a click gives it the keyboard."
+                    : root.number("focusFollowsMouse", 1) === 3 ? "The window under the mouse scrolls; the keyboard stays where it is, also after a click." : ""
                 value: String(root.number("focusFollowsMouse", 1))
 
                 onValueEdited: nextValue => root.change("focusFollowsMouse", Number(nextValue), null, "")

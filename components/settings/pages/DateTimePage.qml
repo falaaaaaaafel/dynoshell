@@ -28,6 +28,9 @@ Column {
     readonly property var status: root.hasService ? root.timeDate.status : ({ timezone: "", ntp: false, canNtp: false, synced: false, localRtc: false })
     readonly property var clocks: TimeDate.parseClocks(root.preferences.worldClocksJson)
 
+    // For tests.
+    readonly property alias clock: now
+
     // Only this page's preview and world clocks follow it; it ticks every
     // second only while the preview shows seconds.
     SystemClock {
@@ -271,11 +274,22 @@ Column {
             placeholder: "YYYY-MM-DD"
             maximumLength: 10
 
-            value: Qt.formatDate(now.date, "yyyy-MM-dd")
+            // What was typed stays until it is set; the running clock is held
+            // while the cursor is here (R75: the next minute wiped the text).
+            value: dateField.typed !== "" ? dateField.typed : dateField.current
             problem: dateField.typed !== "" && TimeDate.setTimeArgs(dateField.typed, "00:00").length === 0 ? "Use a real date as YYYY-MM-DD." : ""
 
             property string typed: ""
+            property string current: ""
             onValueEdited: next => dateField.typed = next.trim()
+
+            Binding {
+                target: dateField
+                property: "current"
+                value: Qt.formatDate(now.date, "yyyy-MM-dd")
+                when: !dateField.editing
+                restoreMode: Binding.RestoreNone
+            }
         }
 
         SettingsTextField {
@@ -290,11 +304,29 @@ Column {
             placeholder: "HH:MM"
             maximumLength: 8
 
-            value: Qt.formatTime(now.date, "HH:mm")
+            value: timeField.typed !== "" ? timeField.typed : timeField.current
             problem: timeField.typed !== "" && TimeDate.setTimeArgs("2026-01-01", timeField.typed).length === 0 ? "Use a time as HH:MM." : ""
 
             property string typed: ""
+            property string current: ""
             onValueEdited: next => timeField.typed = next.trim()
+
+            Binding {
+                target: timeField
+                property: "current"
+                value: Qt.formatTime(now.date, "HH:mm")
+                when: !timeField.editing
+                restoreMode: Binding.RestoreNone
+            }
+        }
+
+        Connections {
+            target: root.timeDate
+
+            function onTimeSet() {
+                dateField.typed = ""
+                timeField.typed = ""
+            }
         }
 
         Row {

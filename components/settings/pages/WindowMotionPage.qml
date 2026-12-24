@@ -261,7 +261,8 @@ WindowPage {
         WindowTabEnd {
             page: root
             words: "Use my config for the curve"
-            keys: ["animationCurve", "curves"]
+            // The own curves stay: each has its own Remove (R75).
+            keys: ["animationCurve"]
         }
     }
 

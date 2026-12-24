@@ -92,6 +92,11 @@ check(() => assert.equal(m.scaleOptions(mons[0]).length, m.DEFAULT_SCALES.length
 check(() => assert.equal(m.ROTATIONS.length, 8));
 
 // stored rules
+// R75: Hyprland names the mirrored display by its number.
+check(() => {
+    const two = m.parseMonitors(JSON.stringify([{ id: 0, name: 'eDP-1', mirrorOf: 'none' }, { id: 1, name: 'HDMI-A-1', mirrorOf: '0' }, { id: 2, name: 'DP-3', mirrorOf: '7' }]));
+    assert.deepEqual(plain(two.map((o) => [o.name, o.mirrorOf]).sort()), [['DP-3', ''], ['HDMI-A-1', 'eDP-1'], ['eDP-1', '']]);
+});
 check(() => assert.deepEqual(plain(m.parseRules('{"DP-1":{"mode":"2560x1440@143.97","scale":"1.25","transform":1,"vrr":1,"bitdepth":10,"position":"-1920x0","mirror":"","junk":5}}')),
     { 'DP-1': { mode: '2560x1440@143.97', position: '-1920x0', scale: 1.25, transform: 1, vrr: 1, bitdepth: 10, mirror: '' } }));
 check(() => assert.deepEqual(plain(m.parseRules('{"bad name":{"scale":1},"DP-2":{"mode":"evil\\"x","transform":9,"vrr":7,"bitdepth":12,"scale":9,"mirror":"a b"},"HDMI-A-1":{"disabled":true}}')),

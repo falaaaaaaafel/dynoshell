@@ -1555,8 +1555,9 @@ If nothing matches, the list says `No settings match "…".` Press **Escape** on
 | Ctrl+Page Up or Ctrl+Shift+Tab | Previous page in the sidebar |
 | Ctrl+1 … Ctrl+9 | Open the first … ninth tab of the page |
 | Ctrl+Shift+Page Down, Ctrl+Shift+Page Up | Next, previous tab of the page |
-| Tab | Move to the next control |
-| Space or Enter | Open a dropdown list |
+| Tab, Shift+Tab | Move to the next, previous control. A ring shows where you are |
+| Space or Enter | Press the button, flip the switch, pick the choice, open the dropdown list |
+| Arrow keys | Move a slider one step; on the sidebar or the tabs, go to the next page or tab |
 | Up, Down, Page Up, Page Down, Home, End | Move in an open dropdown list |
 | A few letters | Jump to an entry in a long dropdown list (for example the font list) |
 | Escape | Close a dropdown, clear the search, or close Settings |
@@ -2535,7 +2536,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | Double click on the bar | **Maximises the window**, **Minimises the window** or **Does nothing**. | Maximises the window |
 | Match apps with their own bar | See below. | On |
 | Apps with another title bar | A list of all apps: no title bar, always one, or other colours for one of them. | As usual |
-| Usual title bars again (button) | Takes back every choice on this tab, except whether the bars are on. | – |
+| Usual title bars again (button) | Takes back every choice on this tab, except whether the bars are on. Asks first: **Forget my title bars** does it, **Keep** cancels. | – |
 
 **Apps that draw their own title bar** (GNOME apps, many GTK apps, Firefox, Chrome, VS Code) get no second one. With **Match apps with their own bar** on, the buttons of GTK apps move to the same side and get the same three colours. Firefox and Chrome move their buttons too when they show them; VS Code and others decide for themselves. The minimise button of these apps works too: the window goes into the window pill (Hyprland alone does nothing with it). DynoShell keeps a copy of your GTK settings and puts them back when you turn this off. An app that is already open changes when it is started again.
 
@@ -2829,7 +2830,7 @@ A rule says what happens to the windows of one app, or to all windows with a cer
 | Another app | For an app that is not open: its window class, as `hyprctl clients` shows it. `*` stands for anything, so `steam_app_*` finds every Steam game. **Add rule** adds it. |
 | Rule without an app (button) | A rule that looks for something else, such as a title, dialogs or X11 apps. |
 | Ready-made rules | See below. **Add** puts them with your rules, where you can change them. |
-| Remove all rules (button) | Deletes every rule. |
+| Remove all rules (button) | Deletes every rule. Asks first; **Keep** cancels. |
 
 An opened rule has these groups. A row you change gets an arrow, which takes it out of the rule again. **Duplicate**, **Move up**, **Move down** and **Remove rule** stand below them.
 
@@ -3167,6 +3168,7 @@ How the popups sit around the Island. The tab starts with a preview.
 | Dashboard width | Slider from 360 px to 640 px, in steps of 10 px. | 460 px |
 | Match Pill Module width | Spotlight uses the same width as the active Pill Module. | On |
 | Spotlight width | Slider from 420 px to 800 px, in steps of 10 px. Only works while **Match Pill Module width** is off. | 560 px |
+| Spotlight height | Slider from 360 px to 900 px, in steps of 10 px. A lower screen shows it a little smaller. | 500 px |
 | Notification centre width | Slider from 340 px to 520 px, in steps of 10 px. | 400 px |
 | Calendar width | Slider from 340 px to 460 px, in steps of 10 px. | 360 px |
 | Weather width | Slider from 340 px to 460 px, in steps of 10 px. | 360 px |
@@ -3456,7 +3458,8 @@ The page itself only checks the country code. Problems with the location show up
 |---|---|---|
 | ""…" is not a two-letter country code, for example DE or US. Leave it empty to search worldwide." | Under Country code | Type exactly two letters, or clear the field. |
 | "Set a location in Settings > Weather." | Weather popup | The Location field is empty. Type a town. |
-| "Location not found." or "Unable to find the location." | Weather popup | Check the spelling of the town. Try another country code, or clear it to search worldwide. |
+| "Location not found." or "Unable to find the location." | Under Country code, and the Weather popup | Check the spelling of the town. Try another country code, or clear it to search worldwide. |
+| "The weather is for …." | Under Country code | The place that was found. If it is another one with the same name, type its country code. |
 | "Network connection failed." | Weather popup | The computer is offline. Check your Wi-Fi or cable. |
 | "The weather service did not answer in time." | Weather popup | The service is slow or down. Try again later. |
 | "Unable to load weather forecast.", "Weather data is incomplete." or "Invalid weather response." | Weather popup | The service sent back an error or bad data. Try again later. |
@@ -3595,7 +3598,7 @@ The hidden network form and the hotspot need NetworkManager's `nmcli` program.
 | "Wi-Fi is switched off" / "Switched off by a hardware switch or a key on this computer. Switch it on there first." | Look for a Wi-Fi switch or a key with an aerial symbol (often with Fn). Also check **Airplane mode** on the Network page. |
 | "No other networks found. Press Scan for networks to look again." | Press **Scan for networks**. Move closer to the router. |
 | "Enter the password." / "A WPA password has at least 8 characters." / "A WPA password has at most 63 characters." / "A WEP key has 5 or 13 characters, or 10 or 26 hex digits." | The password is too short, too long or empty. Type it again. |
-| "The password was not accepted. Check it and try again." | The password is wrong. Press **Show** and check capital letters. |
+| "The password was not accepted. Check it and try again." | The password is wrong. Press **Show** and check capital letters. For a saved network the box opens by itself: type the new password. |
 | "Authentication timed out." / "The connection failed." / "Could not connect." | Try again. Move closer to the router. |
 | "The Wi-Fi adapter disconnected." / "The network is no longer in range." | The network went away. Wait, then press **Scan for networks**. |
 | "Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running." | Install the NetworkManager package and start its service. |
@@ -4069,13 +4072,13 @@ The **Remap keys** options (Caps Lock, Alt and Super, Ctrl) work in every app an
 |---|---|---|
 | **All shortcuts at a glance** (cheat sheet) | Every shortcut in one place, DynoShell's own and the ones in your Hyprland config. Click the sheet and hold a modifier key, or tap a modifier chip, to see only the shortcuts that use it. | — |
 | **Use suggested** (button) | Sets the suggested shortcuts: Spotlight SUPER+space, Control Centre SUPER+C, System dashboard SUPER+D, Emoji and clipboard SUPER+period. It skips keys your Hyprland config already uses. | — |
-| **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. | — |
+| **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. Asks first: **Clear all shortcuts** does it, **Keep** cancels. | — |
 | Which terminal | What the **Open a terminal** shortcut starts. **Automatic** takes the first one you have. | Automatic |
 | Open an app with a shortcut | Press **Add an app**, pick it, then press the keys. | None |
 | Media and brightness keys | The volume, microphone, brightness, play, next and previous keys do what is printed on them. They also work on the lock screen. | Off; on when DynoShell is your Hyprland config |
 | **Try again** (button) | Sends all shortcuts to Hyprland again. Only shown when Hyprland did not take a change. | — |
 | Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen, Open a terminal. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
-| **Use it anyway** / **Cancel** (buttons) | Shown when the keys are already used by another action or your Hyprland config. | — |
+| **Use it anyway** / **Cancel** (buttons) | Shown in the row of the shortcut when the keys are already used by another action or your Hyprland config. | — |
 
 A shortcut needs SUPER, CTRL or ALT. While a field listens, Hyprland's own shortcuts are paused, so keys like SUPER+Q reach the field. Escape cancels.
 
@@ -4158,7 +4161,7 @@ Most tabs have a moving picture at the top. Press its round **Play** button to s
 |---|---|---|
 | **Mouse speed** (slider) | Left is slower, right is faster. −1.0 to 1.0, steps of 0.1. Zero is Hyprland's normal speed. | Your Hyprland setting (normally 0) |
 | **Mouse acceleration** (choice) | **Adaptive** goes further when you move fast. **Flat (none)** moves the same for every speed (good for games). | Your Hyprland setting (normally Adaptive) |
-| **Focus follows mouse** (choice) | **Click to focus** or **Follow the mouse** (the window under the pointer gets the keys). | Your Hyprland setting (normally Follow the mouse) |
+| **Focus follows mouse** (choice) | **Click to focus**, **Follow the mouse** (the window under the pointer gets the keys) or **Scroll only** (it scrolls; a click gives it the keys). | Your Hyprland setting (normally Follow the mouse) |
 | **Mouse scroll speed** (slider) | How far one turn of the wheel scrolls. 0.1x to 5.0x, steps of 0.1. | Your Hyprland setting (normally 1.0x) |
 | **Natural scrolling (mouse)** (toggle) | Content follows the wheel, like on a phone. | Your Hyprland setting (normally off) |
 | **Left-handed mouse** (toggle) | Swaps the left and right buttons. | Your Hyprland setting (normally off) |
@@ -4863,18 +4866,19 @@ This page has no tabs. The line at the top says where your settings are stored:
 | Option | What it does | Default |
 |---|---|---|
 | Picture | Shows a settings file going from this computer to a backup. | — |
-| **Profiles** | A profile stores appearance, layout, motion and popup sizes. | |
+| **Profiles** | A profile stores how DynoShell looks and moves: appearance, wallpaper, layout, motion, sounds and popup sizes. | |
 | (one row per profile) | The profile's name. **Apply** loads it. **Delete** asks once more: **Delete profile** removes it, **Keep** cancels. | No profiles yet. |
 | Save current settings as | Type a name for a new profile, 1 to 32 characters, for example `Work`. | Empty |
-| Save profile | Button. Saves the current settings under that name. Enter does the same. | — |
+| Save profile | Button. Saves the current settings under that name. Enter does the same. It says **Replace profile** when there is one with this name. | — |
 | **Backup** | | |
 | Export | Writes your settings to `~/.config/dynoshell/export.json`. Saved profiles are not included. | — |
 | Import | Reads `~/.config/dynoshell/import.json` and uses the settings in it. Your saved profiles are kept. | — |
-| Reset to defaults | Asks once more: "Reset every setting to its default? Saved profiles are kept. Export first if you may want the current settings back." **Reset everything** does it; **Cancel** stops. | — |
+| Reset to defaults | Asks once more: "Reset every setting to its default? Your shortcuts, screens, startup apps, environment, app rules, window styles, curves, world clocks and wallpaper choice go too. Saved profiles and alarms are kept. Export first if you may want the current settings back." **Reset everything** does it; **Cancel** stops. | — |
 
 **What a profile leaves out.** The weather location, muted apps and the OS logo are not in a profile. Shortcuts,
 Hyprland input options, display settings, per-display wallpapers, the lock screen switches and the idle and power
-options are not in a profile either. So applying a "look" profile never turns your lock screen off.
+options are not in a profile either, nor are the clipboard, the update channel, clocks and alarms, quiet hours, the
+night light and the battery notices. So applying a "look" profile never turns your lock screen off.
 
 #### How to
 
@@ -4906,7 +4910,7 @@ options are not in a profile either. So applying a "look" profile never turns yo
 | The file is not valid JSON. | `import.json` is damaged or not a settings file. |
 | Unexpected file content. / This is not a DynoShell settings file. | The file is not a DynoShell export. |
 | The file was written by a newer DynoShell (schema …). | Update DynoShell first, then import. |
-| Imported … changed setting(s), … problem(s) were corrected. | The import worked. Some values were out of range and were set to safe values. |
+| Imported … changed setting(s); … that this version does not know or take were left out or corrected. | The import worked. Settings of another version were left out, and values out of range were set to safe ones. |
 | Could not write …/export.json: … | The export file could not be written. Check that the folder is writable. |
 | Use 1 to 32 characters for the profile name. | Pick a shorter name. |
 | There is no room for another profile. Delete one first. | Delete a profile you do not need. |
@@ -5019,7 +5023,7 @@ From top to bottom:
 | Status line | The result of your last change, or a question. | — |
 | Use it anyway / Cancel | Shown when the keys are already taken. **Use it anyway** takes them; **Cancel** keeps things as they were. | — |
 | Use suggested | Gives the suggested shortcut to each action that has one (see the table below). Shortcuts you set for other actions stay. | — |
-| Clear all | Removes every DynoShell shortcut. | — |
+| Clear all | Removes every DynoShell shortcut. Asks first; **Keep** cancels. | — |
 | Try again | Shown only when Hyprland did not take a change. Binds everything again. | — |
 | (one row per action) | The action's name, a field with its shortcut, and **Clear**. An empty field says "Not set". | Not set |
 

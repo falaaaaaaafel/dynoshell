@@ -133,6 +133,12 @@ Item {
             stage.check("Go back runs only for a listed version, detached",
                 stage.execs().length === 1 && stage.execs()[0] === "exec:fake-update --rollback 1 --json" && m.busy === "rollback", JSON.stringify(stage.execs())) } },
 
+        { label: "another channel", run: () => { stage.fresh(Object.assign({ checkedAt: Date.now() / 1000 - 60 }, stage.ready)) }, wait: 400, check: () => { stage.calls = [] } },
+        { label: "another channel 2", run: () => { prefs.updateChannel = "main"; prefs.updateChannel = "stable"; prefs.updateChannel = "main" }, wait: 400, check: () => {
+            stage.check("R75: another channel is looked at at once, the last one chosen, never two at a time",
+                stage.calls.length >= 1 && stage.calls.length <= 2 && stage.calls[stage.calls.length - 1] === "--channel main --json" && m.busy === "" && !m.channelChanged, stage.calls.join("|"))
+            prefs.updateChannel = "stable" } },
+
         { label: "broken", run: () => { stage.broken = true; stage.fresh({}) }, wait: 400, check: () => {
             stage.check("an updater that fails is shown, not hidden", m.error.indexOf("no space left") >= 0 && m.busy === "", m.error)
             stage.broken = false } }

@@ -87,6 +87,18 @@ PREFS_PROPS
 
     function findRetry() { return findNamed("retryButton") }
 
+    // What a row says under its field (R75: it was at the top of the page).
+    function notice(test) {
+        for (const rows of [page.rows, page.terminalRows, page.appRowsShown, page.keyRows])
+            for (let i = 0; i < rows.count; ++i) {
+                const found = Array.from(rows.itemAt(i).children).find(c => c.objectName === "rowNotice" && c.visible && test(c))
+                if (found)
+                    return { id: rows.itemAt(i).modelData.id, text: found.text, inside: found.y + found.height <= rows.itemAt(i).height }
+            }
+        return null
+    }
+    property var firstRow: null
+
     function snap(label) {
         const fields = {}
         for (let i = 0; i < page.rows.count; ++i) {
@@ -117,9 +129,12 @@ PREFS_PROPS
             hyprBinds: Object.keys(FakeSystem.hyprBinds).length,
             submap: FakeSystem.hyprSubmap,
             pending: mgr.pending,
-            conflictVisible: findNamed("conflictActions").visible,
-            hintVisible: findNamed("captureHint").visible,
-            hint: findNamed("captureHint").text
+            conflictVisible: notice(n => n.asked) !== null,
+            hintVisible: notice(n => n.listening) !== null,
+            hint: (notice(n => n.listening) || { text: "" }).text,
+            said: notice(n => true),
+            listeningAt: notice(n => n.listening),
+            sameRow: stage.firstRow !== null && rowOf(stage.firefox) === stage.firstRow
         }))
     }
 
@@ -176,6 +191,13 @@ PREFS_PROPS
         { name: "picked-app-listens", run: () => { keyRequested(keyReturn, 0) } },
         { name: "app-gets-its-keys", run: () => { keyRequested(0x42, metaMod) } },
         { name: "app-keys-clash-asks", run: () => { mgr.setBinding("weather", "SUPER+B") } },
+        { name: "a-second-app-is-added", run: () => {
+            mgr.cancelPending()
+            stage.firstRow = rowOf(stage.firefox)
+            const picker = findNamed("appPicker"); picker.visible = true
+            picker.command.text = "/opt/second"; picker.typed() } },
+        { name: "changing-one-app-leaves-the-other", run: () => { keyRequested(keyEscape, 0); mgr.setBinding(stage.firefox, "SUPER+G") } },
+        { name: "second-app-is-removed", run: () => { clickItem(rowOf("run:second:/opt/second").clearItem) } },
         { name: "app-is-removed", run: () => { mgr.cancelPending(); clickItem(rowOf(stage.firefox).clearItem) } },
         { name: "typed-command-is-added", run: () => {
             const picker = findNamed("appPicker"); picker.visible = true

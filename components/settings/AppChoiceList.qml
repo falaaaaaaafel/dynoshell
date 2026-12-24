@@ -43,7 +43,27 @@ Column {
     }
 
     readonly property string openText: root.openClasses.join("\n")
-    onOpenTextChanged: root.sort()
+    // An app that opens or closes waits while the pointer is on the list: the
+    // row under it would become another one (R75).
+    property bool waiting: false
+    onOpenTextChanged: {
+        if (pointer.hovered)
+            root.waiting = true
+        else
+            root.sort()
+    }
+
+    HoverHandler {
+        id: pointer
+
+        onHoveredChanged: {
+            if (pointer.hovered || !root.waiting)
+                return
+            root.waiting = false
+            root.sort()
+        }
+    }
+
     onVisibleChanged: root.sort()
     Component.onCompleted: root.sort()
 
