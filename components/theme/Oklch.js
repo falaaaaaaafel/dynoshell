@@ -316,32 +316,6 @@ function hero(accent) {
     }
 }
 
-// ---- temperature -------------------------------------------------------------
-
-// A temperature's colour, by hue stops on the Celsius scale (blue when it
-// freezes, green when mild, orange when warm, red when hot), interpolated
-// linearly between stops, at the family lightness of the mode so every
-// temperature reads equally bright.
-var HEAT_STOPS = [[-10, 265], [0, 240], [10, 200], [18, 150], [24, 95], [30, 55], [38, 25]]
-
-function heatHue(celsius) {
-    var t = Number(celsius)
-    if (isNaN(t))
-        return HEAT_STOPS[3][1]
-    if (t <= HEAT_STOPS[0][0])
-        return HEAT_STOPS[0][1]
-    for (var i = 1; i < HEAT_STOPS.length; i++) {
-        var a = HEAT_STOPS[i - 1], b = HEAT_STOPS[i]
-        if (t <= b[0])
-            return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])
-    }
-    return HEAT_STOPS[HEAT_STOPS.length - 1][1]
-}
-
-function heat(celsius, dark) {
-    return fromOklch(dark ? FAMILY_L.dark : FAMILY_L.light + 0.06, 0.15, heatHue(celsius))
-}
-
 // ---- backdrops ---------------------------------------------------------------
 
 // Glow colours for a backdrop: analogous hues (the accent and its neighbours

@@ -465,19 +465,22 @@ def icon_style_problems(steps: list[dict]) -> list[str]:
 
 
 def weather_sky_problems(steps: list[dict]) -> list[str]:
-    """R60: the Weather hero is a drawn sky. While the popup is open it is at rest by the end of a
-    step (it settles in once, in half a second, and then nothing moves); with motion turned off it
-    never animates; its corner is concentric with the popup's (at least 4 px)."""
+    """R74: the Weather popup's sky moves only while the popup is open, and never with motion turned
+    off; its upper corners are those of the popup (at least 4 px). How long it moves, and that it then
+    rests, is in weather_popup_test.py."""
     found = []
     for step in steps:
         s = step.get("weatherSky")
-        if not s or step.get("activePopup") != "weather":
+        if not s:
             continue
         label = step["label"]
-        if s["settling"] or s["settle"] != 1:
-            found.append(f"step '{label}': the weather sky is still moving (settle {s['settle']})")
-        if s["radius"] < 4:
-            found.append(f"step '{label}': the weather sky's corner is {s['radius']} px, expected at least 4")
+        if step.get("activePopup") != "weather" or not s["motion"]:
+            if s["settling"] or s["settle"] != 1:
+                found.append(f"step '{label}': the weather sky moves unasked (settle {s['settle']})")
+        if step.get("activePopup") != "weather":
+            continue
+        if s["reach"] < 4:
+            found.append(f"step '{label}': the weather sky's corner is {s['reach']} px, expected at least 4")
         if not s["kind"]:
             found.append(f"step '{label}': the weather sky has no kind")
     return found
@@ -830,23 +833,16 @@ def accent_problems(steps: list[dict]) -> list[str]:
 
 
 def weather_header_problems(steps: list[dict]) -> list[str]:
-    """R67: a long place name in the Weather header stops short of the refresh button."""
+    """R67: a long place name in the Weather popup is cut short before the popup's edge."""
     found = []
-    seen = False
     for step in steps:
         h = step.get("weatherHeader")
-        if not h:
-            continue
-        seen = True
-        if h["drawnRight"] > h["buttonLeft"] + 0.5 or h["placeRight"] > h["buttonLeft"] + 0.5:
-            found.append(f"step '{step['label']}': the place name reaches x={h['drawnRight']} "
-                         f"under the refresh button at x={h['buttonLeft']}")
-    if any(s["label"] == "weather-long-place" for s in steps):
-        long_step = next(s for s in steps if s["label"] == "weather-long-place")
-        if not long_step.get("weatherHeader"):
-            found.append("step 'weather-long-place': no forecast header shown")
-        elif not long_step["weatherHeader"]["truncated"]:
-            found.append("step 'weather-long-place': the long place name is not cut short")
+        if h and step.get("activePopup") == "weather" and h["drawnRight"] > h["popupRight"] - 20:
+            found.append(f"step '{step['label']}': the place name reaches x={h['drawnRight']}, "
+                         f"the popup ends at x={h['popupRight']}")
+    long_step = next((s for s in steps if s["label"] == "weather-long-place"), None)
+    if long_step and not (long_step.get("weatherHeader") or {}).get("truncated"):
+        found.append("step 'weather-long-place': the long place name is not cut short")
     return found
 
 

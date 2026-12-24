@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0 - unreleased
+
+### Changed
+- **A new Weather popup** (R74). The sky fills the top from edge to edge and melts into a surface in the colour of the
+  weather, in light and dark mode: slate blue in the rain, violet in a storm, navy at night. Sun rays, stars, clouds,
+  fog, rain or snow move for five seconds as the popup opens, then everything is still. The next **12 hours** are a
+  ribbon of small skies, and **a click on an hour** shows that hour at the top with its chance of rain. The next days
+  are bars on one scale, coloured by temperature, with a dot for now. One short sentence sums up the hours ("Rain
+  easing around 18:00") and one the days ("Dry again from Saturday"). A refresh that fails says so and keeps the
+  forecast. The width setting works as before.
+
+### Fixed
+- A night with a few clouds showed the icon with a sun in it.
+
 ## 1.4.0 - 2026-12-24
 
 DynoShell can be your whole Hyprland config. It never happens by itself: a first install asks, and after an update

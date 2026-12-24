@@ -146,26 +146,6 @@ ok(k.toOklch(k.hero('#0A84FF').top).c >= 0.11, 'a coloured accent gives a vivid 
 }
 console.log(`Oklch hero tests passed (${checks} checks).`);
 
-// heat(): hue falls as the temperature rises; equal lightness for every value.
-{
-    let prev = Infinity;
-    for (let t = -20; t <= 45; t += 0.5) {
-        const h = k.heatHue(t);
-        ok(h <= prev + 1e-9, 'hue never rises with temperature at ' + t);
-        prev = h;
-    }
-    near(k.heatHue(0), 240, 1e-9, 'freezing is blue');
-    near(k.heatHue(-40), 265, 1e-9, 'colder than the scale');
-    near(k.heatHue(50), 25, 1e-9, 'hotter than the scale');
-    near(k.heatHue(14), 175, 1e-9, 'between stops: linear');
-    near(k.heatHue('x'), 150, 1e-9, 'unknown: mild');
-    for (const dark of [true, false]) {
-        const ls = [-5, 5, 15, 22, 28, 36].map((t) => k.toOklch(k.heat(t, dark)).l);
-        for (const l of ls) near(l, ls[0], 0.02, 'equal lightness ' + dark);
-    }
-}
-console.log(`Oklch heat tests passed (${checks} checks).`);
-
 // glows(): neighbours of the accent's hue, never more than 80 degrees away.
 {
     const diff = (x, y) => Math.abs(((x - y) % 360 + 540) % 360 - 180);

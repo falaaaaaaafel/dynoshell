@@ -919,19 +919,26 @@ account or key is needed.
 - Click the Island, then the **weather icon** in the pill bar.
 - From a terminal: `qs -c dynoshell ipc call island toggle weather`
 
-![The Weather popup with current conditions, hourly and 5-day forecast](images/weather-dark.png)
+![The Weather popup on a rainy afternoon: the sky with the weather now, the next hours as a ribbon and five days as bars](images/weather-dark.webp)
 
 #### What you see
 
-1. **Header:** your location (by default "Jakarta, Indonesia") and a **refresh** button.
-2. **Now:** a soft sky that matches the weather and the time of day (blue by day, deep navy at night, grey when
-   overcast, violet in a storm, with faint rain streaks or snow dots), the temperature in large thin figures, a
-   description (for example "Partly cloudy"), and a line with "Feels" temperature · humidity · wind speed. The sky
-   settles in once as the popup opens, then stays still.
-3. **Hourly forecast:** the next 6 hours, each with the time, an icon and the temperature.
-4. **5-day forecast:** one row per day: the day, an icon, the lowest temperature, a coloured bar from low to high, and
-   the highest temperature.
-5. **"Weather data by Open-Meteo"** at the bottom.
+The popup takes its colours from the weather, not from your theme: slate blue in the rain, bright blue on a clear day,
+violet in a storm, deep navy at night. The part below the sky is light or dark, as you chose in **Settings >
+Appearance**.
+
+1. **The sky:** your location (by default "Jakarta, Indonesia"), the temperature in large thin figures, the weather
+   in words (for example "Partly cloudy") and a line with "Feels" temperature · humidity · wind speed. Behind it the
+   sky moves for five seconds as the popup opens: sun rays or stars turn, clouds and fog drift, rain or snow falls,
+   and a storm flashes twice. Then it stays still. With motion turned off it does not move at all.
+2. **The next 12 hours:** one sentence, for example "Rain easing around 18:00", and a ribbon with a piece of sky for
+   each change of weather. Every other hour has its temperature and time below. **Click an hour** to see that hour at
+   the top: its temperature, its weather and the chance of rain. A small mark shows which hour you see.
+3. **The next 5 days:** one sentence, for example "Dry again from Saturday", and a column for each day: the weather,
+   the highest temperature, a bar and the lowest temperature. All bars share one scale, so a warmer day stands higher.
+   Their colour is the temperature itself: blue when it freezes, yellow when it is mild, orange when it is hot. The
+   dot on today's bar is the temperature now.
+4. **"Weather data by Open-Meteo"** and a **refresh** button at the bottom.
 
 #### How to set your location and units
 
@@ -942,13 +949,16 @@ account or key is needed.
 
 #### How to refresh
 
-The forecast is kept for 30 minutes. To get a new one sooner, click the **refresh** button in the header.
+The forecast is kept for 30 minutes. To get a new one sooner, click the **refresh** button at the bottom. It
+also goes back to the weather now.
+
+If a refresh fails, the older forecast stays, and the line at the bottom says "Not updated" with the reason.
 
 #### If something goes wrong
 
-While loading, the popup shows **Loading the forecast** and your location. If it fails, it shows **Weather
-unavailable**, the reason, a **Try again** button, and "Check that you are online, or set your location in
-Settings." The reasons are:
+While loading, the popup shows **Loading the forecast** and your location. Without any forecast to show it says
+**Weather unavailable**, the reason, and "Check that you are online, or set your location in Settings.", with a
+**Try again** button. The reasons are:
 
 | Message | What to do |
 |---|---|
