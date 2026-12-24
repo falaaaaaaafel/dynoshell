@@ -72,7 +72,26 @@ Item {
             console.log("RESULT " + JSON.stringify({ name: name, tinted: icon ? icon.tintEnabled : null }))
             p.destroy()
         }
-        // Later: nobody listens yet while this is being made.
-        Qt.callLater(() => root.finished())
+        drawn.start()
+    }
+
+    // R75: the track was drawn under the whole battery, and its soft edge showed as a pale outline around the fill.
+    // The edge left of the level must look like the fill alone: the same shape next to it, in the fill's colour.
+    Rectangle {
+        id: sheet
+        width: 120; height: 60; color: "#000000"
+        BatteryIcon { id: charging; settings: s; x: 4; y: 4; height: 28; percent: 70; charging: true; darkSurface: true; showPercent: false }
+        Item {
+            x: 64; y: 4; width: charging.bodyWidth * 0.7; height: 28; clip: true
+            Rectangle { width: charging.bodyWidth; height: 28; radius: charging.bodyRadius; color: charging.fillColor; antialiasing: true }
+        }
+    }
+    Timer {
+        id: drawn
+        interval: 300
+        onTriggered: sheet.grabToImage(result => {
+            result.saveToFile("@SHEET@")
+            root.finished()
+        })
     }
 }

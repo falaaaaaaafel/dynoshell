@@ -136,6 +136,7 @@
 - Settings > Weather says which place was found, and that the country code limits the search when none was.
 - An app that is no longer muted vanished from the list at once when it had no notification left.
 - The colour filter and the zoom show the size of their steps.
+- A pale outline around the battery in the pill bar is gone (R75).
 
 ## 1.4.0 - 2026-12-24
 

@@ -83,19 +83,31 @@ Item {
     // The terminal is filled only when the battery is full.
     readonly property bool terminalFilled: root.available && root.percent >= 100
 
-    // The body, in the track colour.
-    Rectangle {
-        width: root.bodyWidth
+    // The body, in the track colour: only right of the fill, because its soft
+    // edge would show as a pale outline around it.
+    Item {
+        x: fill.width
+        width: root.bodyWidth - x
         height: root.height
 
-        radius: root.bodyRadius
-        color: root.trackColor
+        clip: true
 
-        antialiasing: true
+        Rectangle {
+            x: -parent.x
+            width: root.bodyWidth
+            height: root.height
+
+            radius: root.bodyRadius
+            color: root.trackColor
+
+            antialiasing: true
+        }
     }
 
     // The fill: the body cut at the level.
     Item {
+        id: fill
+
         width: root.available ? root.bodyWidth * root.level : 0
         height: root.height
 

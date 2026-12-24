@@ -1152,6 +1152,7 @@ Item {
             settings: root.settings
             timeSource: systemClock
             inputManager: root.inputManager
+            powerManager: root.powerManager
             activeModuleId: root.activeModuleId
 
             mediaPresent: !!root.idleTransient && root.idleTransient.mediaVisible

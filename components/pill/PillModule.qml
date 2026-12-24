@@ -1,5 +1,3 @@
-import Quickshell
-import Quickshell.Services.UPower
 import QtQuick
 import "../layout"
 import "../media"
@@ -10,6 +8,7 @@ Item {
     required property var settings
     required property var timeSource
     required property var inputManager
+    required property var powerManager
 
     // Currently active popup module.
     property string activeModuleId: ""
@@ -31,54 +30,6 @@ Item {
     readonly property alias recordingDot: recordingDot
 
     signal moduleRequested(string moduleId)
-
-    // =================================
-    // BATTERY INFORMATION
-    // =================================
-
-    // Physical battery fallback.
-    readonly property var physicalBattery: {
-        const devices = UPower.devices.values
-
-        return devices.find(device =>
-            device
-            && device.isLaptopBattery
-            && device.isPresent
-            && device.ready
-        ) ?? null
-    }
-
-    // Prefer UPower's aggregate display device.
-    readonly property var battery: {
-        const display = UPower.displayDevice
-
-        // A desktop's display device is "ready" but holds no battery (it
-        // showed a red 0 %); only a present battery counts (R53).
-        if (display && display.ready && display.isPresent)
-            return display
-
-        return physicalBattery
-    }
-
-    readonly property bool batteryAvailable: battery !== null && battery !== undefined && battery.ready
-
-    // Normalize battery percentage.
-    function normalizeBatteryPercentage(value) {
-        const raw = Number(value)
-
-        if (!Number.isFinite(raw) || raw < 0)
-            return -1
-
-        const percentage = raw <= 1
-            ? raw * 100
-            : raw
-
-        return Math.max(0, Math.min(100, Math.round(percentage)))
-    }
-
-    readonly property int batteryPercentage: batteryAvailable ? normalizeBatteryPercentage(battery.percentage) : -1
-
-    readonly property bool batteryCharging: batteryAvailable && battery.state === UPowerDeviceState.Charging
 
     // =================================
     // MODULE DIMENSIONS
@@ -199,8 +150,8 @@ Item {
                     height: batteryButton.batteryHeight
                     numberPixelSize: batteryButton.glyphHeight * 29 / 46
 
-                    percent: root.batteryPercentage
-                    charging: root.batteryCharging
+                    percent: root.powerManager ? root.powerManager.batteryPercentage : -1
+                    charging: !!root.powerManager && root.powerManager.chargeMode === "charging"
                     tintColor: batteryButton.iconColor
                     // The pill's text follows the appearance mode; album-artwork tinting must not flip the fill.
                     darkSurface: root.settings.isDarkAppearance
