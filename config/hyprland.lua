@@ -77,12 +77,14 @@ local function remember(keys, bind)
     table.insert(shortcuts[key], { keys = keys, bind = bind })
 end
 
+-- Switched off and not removed: Hyprland 0.56 removes every bind on that key,
+-- yours too, and all the number keys at once.
 -- DYNOSHELL_YIELDED: DynoShell does not free these keys while it runs either
 -- (FREE_LUA in Keybindings.js).
 local function yield(keys)
     local key = plain(keys)
     for _, one in ipairs(shortcuts[key] or {}) do
-        one.bind:remove()
+        one.bind:set_enabled(false)
         DYNOSHELL_YIELDED[(one.keys:gsub("%s", ""):upper())] = true
         DYNOSHELL_YIELDED[(tostring(keys):gsub("%s", ""):upper())] = true
     end
