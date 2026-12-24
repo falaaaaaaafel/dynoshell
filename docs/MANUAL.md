@@ -135,7 +135,7 @@ You need these three things. Without them DynoShell does not run.
 
 | You need | Notes |
 |---|---|
-| Hyprland **0.55 or newer**, set up with the **Lua** config file (`~/.config/hypr/hyprland.lua`) | The older `hyprland.conf` format is not supported. |
+| Hyprland **0.55 or newer**, with the **Lua** config file (`~/.config/hypr/hyprland.lua`) | No Lua config, or still an old `hyprland.conf`? Let DynoShell be your Hyprland config: the installer asks, and **Settings > Hyprland** offers it later. Your old file is kept. |
 | Quickshell **0.3.x**, built for Qt **6.12** | Quickshell gives you the `qs` command. |
 | A Wayland session | DynoShell shows one Island, on the main screen. Several monitors are not supported yet. |
 
@@ -397,7 +397,9 @@ config you had before is put back first.
 
 - **"Quickshell (qs) was not found."** Install Quickshell (a build that matches your Qt version), then run the
   installer again.
-- **"Found hyprland.conf but no hyprland.lua."** DynoShell works only with the Lua config of Hyprland 0.55+.
+- **Shortcuts and window settings do nothing, and you have a `hyprland.conf`.** DynoShell needs the Lua config of
+  Hyprland 0.55 or newer. Open **Settings > Hyprland** and press **Use DynoShell's config**, then log out and in again.
+  Your old file is kept, and you can go back to it.
 - **Every notification shows twice.** Mako still draws its own banner. Run the installer again and answer yes to the
   Mako question, or use **Settings > Notifications > Hide Mako's own banners**.
 - **DynoShell crashes or stops after a system update.** Quickshell is built for one exact Qt version. After Qt is
@@ -5400,8 +5402,8 @@ hl.on("hyprland.start", function () hl.exec_cmd("qs -c dynoshell --no-duplicate"
 Check the exact names against the Hyprland wiki for your version; they changed during the 0.5x series.
 
 **Which systems does DynoShell work on?**
-It needs Hyprland 0.55 or newer with the **Lua** config (`hyprland.lua`), Quickshell 0.3.x and Qt 6.12. The old
-`hyprland.conf` format is not supported. It is developed on CachyOS (Arch). Fedora, Ubuntu, Debian, openSUSE, other
+It needs Hyprland 0.55 or newer with the **Lua** config (`hyprland.lua`), Quickshell 0.3.x and Qt 6.12. If you
+have an old `hyprland.conf`, DynoShell can be your Hyprland config instead (**Settings > Hyprland**). It is developed on CachyOS (Arch). Fedora, Ubuntu, Debian, openSUSE, other
 compositors, GNOME, KDE and ARM64 are not tested. X11 is not supported.
 
 **DynoShell crashes after a system upgrade.**
