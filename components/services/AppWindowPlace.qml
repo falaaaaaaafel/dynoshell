@@ -103,7 +103,8 @@ Item {
     Timer {
         id: fallback
 
-        interval: 2500
+        // hyprctl itself gives up after five seconds.
+        interval: 6000
         onTriggered: root.shown = root.open
     }
 

@@ -171,6 +171,15 @@ namespace Compat {
 #endif
     }
 
+    // The window's top edge follows the pointer until the button is let go.
+    inline void resizeFromTop(PHLWINDOW w) {
+#if DYNO_HYPR >= 56
+        g_layoutManager->beginDragTarget(w->layoutTarget(), MBIND_RESIZE, Layout::CORNER_TOP);
+#else
+        g_layoutManager->beginDragTarget(w->layoutTarget(), MBIND_RESIZE);
+#endif
+    }
+
     // ---- Hyprland's sockets --------------------------------------------------
     inline void postEvent(const std::string& name, const std::string& data) {
 #if DYNO_HYPR >= 57
