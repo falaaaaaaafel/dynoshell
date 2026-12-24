@@ -50,6 +50,14 @@ Item {
 
     signal workspaceRequested(int workspaceId)
 
+    // For the window pill (R71): WindowManager and WindowModeManager.
+    property var windowManager: null
+    property var windowModes: null
+
+    // The menu under a part of that pill, at a point of this item.
+    signal windowMenuRequested(string kind, string address, real x, real y)
+    signal windowRestoreRequested(string address)
+
     readonly property bool workspaceBadgeShown:
         settings.workspaceBadgeEnabled && workspaceBadge !== "" && !moduleOpen && !bannerShown
 
@@ -150,6 +158,10 @@ Item {
     // The workspace pill left of the resting island.
     readonly property alias workspacePillItem: workspacePill
     readonly property bool workspacePillShown: workspacePill.enabled
+
+    // The window pill, between that one and the island.
+    readonly property alias windowPillItem: windowPill
+    readonly property bool windowPillShown: windowPill.enabled
 
     // The clock pill (timer, stopwatch, ringing alarm) right of the resting island.
     readonly property alias clockPillItem: clockPill
@@ -833,7 +845,9 @@ Item {
                 // Keep Idle hover separate from the pill on its left (the
                 // workspaces, or else the System Tray).
                 hoverLeftInset:
-                    workspacePill.enabled
+                    windowPill.enabled
+                    ? Math.max(0, windowPill.x + windowPill.width - idle.x)
+                    : workspacePill.enabled
                     ? Math.max(0, workspacePill.x + workspacePill.width - idle.x)
                     : systemTrayPill.hasItems
                     && systemTrayPill.enabled
@@ -855,6 +869,7 @@ Item {
         tapBlocked: systemTrayPill.pointerHovered
             || notificationCentrePill.pointerHovered
             || workspacePill.pointerHovered
+            || windowPill.pointerHovered
             || waveformPill.pointerHovered
             || clockPill.pointerHovered
 
@@ -897,11 +912,43 @@ Item {
         items: root.workspaceItems
         shown: root.settings.workspacePillEnabled && root.workspacesShown
 
-        // Directly left of Idle; the System Tray goes left of it.
-        x: surface.x - root.settings.systemTrayGap - width
+        // Left of Idle, or of the window pill; the System Tray goes left of it.
+        x: (windowPill.enabled ? windowPill.x : surface.x) - root.settings.systemTrayGap - width
         y: surface.y
 
         onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
+    }
+
+    // =================================
+    // WINDOW PILL
+    // =================================
+
+    WindowPill {
+        id: windowPill
+
+        settings: root.settings
+        moduleOpen: root.moduleOpen
+        systemTrayReady: root.systemTrayReady
+
+        manager: root.windowManager
+        modeManager: root.windowModes
+
+        shown: root.settings.windowPillEnabled
+        stateShown: root.settings.windowPillState
+        layoutShown: root.settings.windowPillLayout
+        modeShown: root.settings.windowPillMode
+        minimisedShown: root.settings.windowPillMinimised
+
+        // Directly left of Idle.
+        x: surface.x - root.settings.systemTrayGap - width
+        y: surface.y
+
+        onMenuRequested: (kind, address, item) => {
+            const at = item.mapToItem(root, kind === "window" ? item.width / 2 + 10 : item.width / 2, item.height)
+            root.windowMenuRequested(kind, address, at.x, at.y)
+        }
+
+        onRestoreRequested: address => root.windowRestoreRequested(address)
     }
 
     // =================================
@@ -918,8 +965,8 @@ Item {
         systemTrayReady: root.systemTrayReady
 
         // Follow the actual rendered Idle surface, left of the workspace
-        // pill when that is shown.
-        x: (workspacePill.enabled ? workspacePill.x : surface.x) - root.settings.systemTrayGap - width
+        // and window pills when they are shown.
+        x: (workspacePill.enabled ? workspacePill.x : windowPill.enabled ? windowPill.x : surface.x) - root.settings.systemTrayGap - width
 
         // Keep the top edge aligned with Idle.
         y: surface.y

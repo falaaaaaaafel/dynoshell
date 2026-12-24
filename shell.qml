@@ -12,14 +12,24 @@ import "components/popup"
 import "components/notifications"
 import "components/lock"
 import "components/wallpaper"
+import "components/windows"
 import "components/data/IpcRoutes.js" as IpcRoutes
 import "components/data/TimeDate.js" as TimeDate
+import "components/data/TitleBars.js" as TitleBars
 
 
 PanelWindow {
     id: panel
 
     property bool settingsWindowOpen: false
+
+    // Open already: it comes to this workspace and to the front.
+    function openSettings() {
+        if (panel.settingsWindowOpen)
+            settingsPlace.show()
+        else
+            panel.settingsWindowOpen = true
+    }
 
     // Active popup state
     property string activePopup: ""
@@ -74,16 +84,13 @@ PanelWindow {
     // While a popup is open DynoShell owns the pointer and the keyboard: no
     // application receives clicks or keys. The first click outside DynoShell's
     // windows closes the popups and hands input back to the active
-    // application (that click is consumed by the compositor). The Settings
-    // window is full screen and closes on its own backdrop, so it is left out.
+    // application (that click is consumed by the compositor).
     PopupInputGrab {
 
         windows: [panel]
         exclusiveKeyboard: panel.keyboardExclusive
 
-        wanted:
-            !panel.settingsWindowOpen
-            && (panel.activePopup !== "" || island.wifiPasswordDialogOpen || island.trayMenuOpen)
+        wanted: panel.activePopup !== "" || island.wifiPasswordDialogOpen || island.trayMenuOpen
 
         onDismissed: {
             island.closeTrayMenu()
@@ -162,6 +169,14 @@ PanelWindow {
             id: workspaceMaskRegion
 
             item: island.workspacePillShown ? island.workspacePillItem : null
+
+            intersection: Intersection.Combine
+        }
+
+        Region {
+            id: windowPillMaskRegion
+
+            item: island.windowPillShown ? island.windowPillItem : null
 
             intersection: Intersection.Combine
         }
@@ -266,7 +281,7 @@ PanelWindow {
         }
 
         function settings(): void {
-            panel.settingsWindowOpen = true
+            panel.openSettings()
         }
     }
 
@@ -536,6 +551,8 @@ PanelWindow {
             property string profilesJson: "{}"
             property string keybindingsJson: "{}"
             property string inputOptionsJson: "{}"
+            property string titleBarsJson: "{}"
+            property string settingsWindowJson: "{}"
 
             // Settings > Display: changed monitors (output -> rule) and the night light.
             property string displaySettingsJson: "{}"
@@ -581,6 +598,11 @@ PanelWindow {
             property bool waveformPillEnabled: true
             property bool workspacePillEnabled: true
             property bool workspaceBadgeEnabled: true
+            property bool windowPillEnabled: true
+            property bool windowPillState: true
+            property bool windowPillLayout: true
+            property bool windowPillMode: true
+            property bool windowPillMinimised: true
             property bool systemTrayEnabled: true
             property bool privacyDotsEnabled: true
             property bool chargeIndicatorEnabled: true
@@ -894,6 +916,16 @@ PanelWindow {
         workspaceBadge: workspaceBackend.badge
         onWorkspaceRequested: workspaceId => workspaceBackend.activate(workspaceId)
 
+        // The window pill.
+        windowManager: windowBackend
+        windowModes: windowModes
+        onWindowRestoreRequested: address => windowBackend.run(address, "restore")
+        onWindowMenuRequested: (kind, address, x, y) => {
+            const at = island.mapToItem(null, x, y)
+            const screen = panel.screen || Quickshell.screens[0]
+            windowMenu.openAt(kind, address, at.x + screen.x, at.y + screen.y)
+        }
+
         // Connect Calendar state.
         calendarPopupOpen: panel.activePopup === "calendar-clock"
 
@@ -920,7 +952,7 @@ PanelWindow {
 
             if (targetId === "settings") {
 
-                panel.settingsWindowOpen = true
+                panel.openSettings()
 
                 return
             }    
@@ -1226,31 +1258,69 @@ PanelWindow {
     }
 
     // =================================
-    // DYNAMIC ISLAND SETTINGS WINDOW
+    // WINDOWS (R71)
     // =================================
 
-    PanelWindow {
+    // The open windows and what can be done with one of them.
+    WindowManager {
+        id: windowBackend
 
+        wanted: settingsPlace.shown || panel.settingsWindowOpen || appSettings.windowPillEnabled || windowMenu.open
+        minimises: appSettings.windowPillEnabled && appSettings.windowPillMinimised
+
+        // The green button of a title bar.
+        onMenuRequested: (address, x, y) => windowMenu.openAt("window", address, x, y)
+    }
+
+    WindowMenuLayer {
+        id: windowMenu
+
+        settings: appSettings
+        manager: windowBackend
+        optionsManager: inputOptionsBackend
+        modeManager: windowModes
+
+        onSettingsRequested: (page, tab) => {
+            settingsWindow.openPage(page)
+            settingsWindow.showTab(tab)
+            panel.openSettings()
+        }
+    }
+
+    // =================================
+    // SETTINGS WINDOW
+    // =================================
+
+    // An ordinary window: it can float, follow the layout, be maximised or
+    // fullscreen, and opens again as it was closed.
+    AppWindowPlace {
+        id: settingsPlace
+
+        manager: windowBackend
+        title: settingsFrame.title
+        open: panel.settingsWindowOpen
+        stored: userPreferences.settingsWindowJson
         screen: panel.screen
 
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
+        onStoreRequested: text => userPreferences.settingsWindowJson = text
+    }
 
-        visible: panel.settingsWindowOpen
+    FloatingWindow {
+        id: settingsFrame
 
-        color: "transparent"
+        title: "DynoShell Settings"
+        visible: settingsPlace.shown
 
-        surfaceFormat.opaque: false
+        implicitWidth: settingsPlace.normal.width
+        implicitHeight: settingsPlace.normal.height
+        minimumSize: settingsPlace.smallest
 
-        exclusionMode: ExclusionMode.Ignore
+        color: appSettings.popupColors.common.surfaceContainer
 
-        WlrLayershell.layer: WlrLayer.Overlay
-
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        // Closed by Hyprland (a shortcut, a rule, its title bar).
+        onClosed: panel.settingsWindowOpen = false
+        onWidthChanged: settingsPlace.look()
+        onHeightChanged: settingsPlace.look()
 
         // Escape closes the Settings window.
         Shortcut {
@@ -1258,6 +1328,10 @@ PanelWindow {
             enabled: panel.settingsWindowOpen
 
             onActivated: panel.settingsWindowOpen = false
+        }
+
+        HoverHandler {
+            onHoveredChanged: settingsPlace.look()
         }
 
         SettingsWindow {
@@ -1294,9 +1368,19 @@ PanelWindow {
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
+            windowActive: settingsWindow.Window.active
+            titleBar: TitleBars.values(userPreferences.titleBarsJson)
+
             onImportRequested: importReader.running = true
 
             onCloseRequested: panel.settingsWindowOpen = false
+            onMinimiseRequested: windowBackend.run(settingsPlace.address, "minimise")
+            onMaximiseRequested: windowBackend.run(settingsPlace.address, "maximise")
+            onMoveRequested: settingsFrame.startSystemMove()
+            onMenuRequested: (x, y) => {
+                if (settingsPlace.client)
+                    windowMenu.openAt("window", settingsPlace.address, settingsPlace.client.x + x, settingsPlace.client.y + y)
+            }
         }
     }
 
@@ -1377,7 +1461,7 @@ PanelWindow {
             }
 
             // The Island and the bubbles beside it, as the desktop copy shows them.
-            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem,
+            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem, island.windowPillItem,
                            island.waveformPillItem, island.clockPillItem]
                 .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
                 .map(item => {

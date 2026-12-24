@@ -1,0 +1,159 @@
+import QtQuick
+import Quickshell.Hyprland
+import Quickshell.Io
+import "../data/HyprEval.js" as HyprEval
+import "../data/WindowActions.js" as WindowActions
+
+// The windows Hyprland has open and what can be done with one of them (R71):
+// for the window pill, the menu of the green title bar button and the Settings
+// window. The rules and the Lua are in WindowActions.js.
+//
+// The list is read with `hyprctl` when Hyprland says that something changed,
+// and only while someone needs it (`wanted`): nothing is polled.
+Item {
+    id: root
+
+    width: 0
+    height: 0
+    visible: false
+
+    // Someone shows the windows (the pill, the menu, the Settings window).
+    property bool wanted: false
+
+    // An app's own minimise button hides its window: only while there is a
+    // place to get it back from (the pill).
+    property bool minimises: false
+
+    property var windows: []
+    property string workspacesText: ""
+
+    readonly property var focused: Hyprland.focusedWorkspace
+    readonly property var focusedPlace: root.focused ? { name: String(root.focused.name), "id": root.focused.id } : null
+
+    readonly property var active: WindowActions.active(root.windows, root.focusedPlace)
+    readonly property var minimised: WindowActions.minimised(root.windows)
+
+    // The tiling layout of the workspace that is shown ("" until read).
+    readonly property string layout: root.focusedPlace ? WindowActions.layoutOf(root.workspacesText, root.focusedPlace.id) : ""
+
+    // The menu of a window was asked for on its title bar: where its button is,
+    // in Hyprland's coordinates.
+    signal menuRequested(string address, real x, real y)
+
+    // Read after everything that was going on.
+    signal refreshed()
+
+    function byAddress(address) {
+        return WindowActions.byAddress(root.windows, address)
+    }
+
+    // One of the things of WindowActions.lua().
+    function run(address, what) {
+        const lua = WindowActions.lua(address, what)
+
+        if (lua === "")
+            return false
+
+        root.send(lua)
+        return true
+    }
+
+    // `hyprctl eval`, one after the other.
+    property var queue: []
+
+    function send(lua) {
+        root.queue = root.queue.concat([lua])
+        root.next()
+    }
+
+    function next() {
+        if (runner.running || root.queue.length === 0)
+            return
+
+        const lua = root.queue[0]
+        root.queue = root.queue.slice(1)
+        runner.command = HyprEval.command(lua)
+        runner.running = true
+    }
+
+    Process {
+        id: runner
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                console.warn("[WindowManager] hyprctl eval failed")
+            root.next()
+            again.restart()
+        }
+    }
+
+    function refresh() {
+        if (!root.wanted)
+            return
+        if (reader.running)
+            again.restart()
+        else
+            reader.running = true
+    }
+
+    onWantedChanged: root.refresh()
+    Component.onCompleted: root.refresh()
+
+    // Events come in bursts.
+    Timer {
+        id: again
+
+        interval: 60
+        onTriggered: root.refresh()
+    }
+
+    Process {
+        id: reader
+
+        readonly property string mark: "@@dynoshell@@"
+
+        command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j workspaces", "dynoshell-windows", reader.mark]
+
+        stdout: StdioCollector {
+            id: output
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const parts = exitCode === 0 ? output.text.split(reader.mark) : []
+
+            root.workspacesText = parts[1] || ""
+            root.windows = WindowActions.windows(parts[0] || "")
+            root.refreshed()
+        }
+    }
+
+    readonly property var events: ["activewindowv2", "openwindow", "closewindow", "movewindowv2", "changefloatingmode", "fullscreen", "pin",
+        "workspacev2", "focusedmonv2", "activespecialv2", "moveworkspacev2", "createworkspacev2", "configreloaded"]
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            if (root.events.indexOf(event.name) >= 0) {
+                if (root.wanted)
+                    again.restart()
+                return
+            }
+
+            // "0x5581,1": the app's own minimise button.
+            if (event.name === "minimized" && root.minimises) {
+                const parts = String(event.data).split(",")
+                if (parts[1] === "1")
+                    root.run(parts[0], "minimise")
+                return
+            }
+
+            // "menu,0x5581,100,200" from DynoShell's title bars.
+            if (event.name === "dynotitlebar") {
+                const parts = String(event.data).split(",")
+                if (parts[0] === "menu" && WindowActions.address(parts[1]) !== "")
+                    root.menuRequested(WindowActions.address(parts[1]), Number(parts[2]) || 0, Number(parts[3]) || 0)
+            }
+        }
+    }
+}

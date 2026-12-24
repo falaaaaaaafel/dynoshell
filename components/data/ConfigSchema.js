@@ -105,6 +105,12 @@ var SCHEMA = [
     { k: "waveformPillEnabled", t: "bool", d: true },
     { k: "workspacePillEnabled", t: "bool", d: true },
     { k: "workspaceBadgeEnabled", t: "bool", d: true },
+    // R71 the pill about windows, left of the island, and what it shows.
+    { k: "windowPillEnabled", t: "bool", d: true },
+    { k: "windowPillState", t: "bool", d: true },
+    { k: "windowPillLayout", t: "bool", d: true },
+    { k: "windowPillMode", t: "bool", d: true },
+    { k: "windowPillMinimised", t: "bool", d: true },
     { k: "systemTrayEnabled", t: "bool", d: true },
     { k: "privacyDotsEnabled", t: "bool", d: true },
     { k: "chargeIndicatorEnabled", t: "bool", d: true },
@@ -137,6 +143,9 @@ var SCHEMA = [
     { k: "mediaAccentEnabled", t: "bool", d: true },
     { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 131072 },
+    // R71 title bars (TitleBars.js) and where the Settings window was (WindowMemory.js).
+    { k: "titleBarsJson", t: "string", d: "{}", maxLength: 16384 },
+    { k: "settingsWindowJson", t: "string", d: "{}", maxLength: 512 },
     { k: "displaySettingsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "nightLightEnabled", t: "bool", d: false },
     { k: "nightLightMode", t: "string", d: "always", oneOf: ["always", "schedule"] },

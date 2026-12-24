@@ -5,6 +5,7 @@ import "../theme"
 import "../popup"
 import "pages"
 import "SettingsCatalog.js" as Catalog
+import "../data/TitleBars.js" as TitleBars
 
 // The Settings window: a sidebar of grouped pages with a search box, and the
 // page that is open. Which pages exist, their order and what search finds
@@ -77,7 +78,19 @@ Item {
     // around this item, so this item's own `visible` does not change then.
     property bool open: true
 
+    // The window around this (R71): whether it is the active one, and the look
+    // of its buttons ({ side, button, gap, grey } of TitleBars.js).
+    property bool windowActive: true
+    property var titleBar: TitleBars.values("{}")
+
     signal closeRequested()
+    signal minimiseRequested()
+    signal maximiseRequested()
+    // The person drags the window by its title bar.
+    signal moveRequested()
+    // The window's menu, at a point of this item.
+    signal menuRequested(real x, real y)
+
     signal importRequested()
 
     property string currentPage: Catalog.pageIds()[0]
@@ -470,42 +483,59 @@ Item {
     readonly property real mainContentX: mainSurfaceX + root.settings.settingsPageInset
 
     // =================================
-    // BACKDROP
+    // TITLE BAR (R71)
     // =================================
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#99000000"
+    // The window draws its own: the three buttons, and the free space beside
+    // them and beside the page's name moves the window.
+    readonly property real barHeight: 46
+    readonly property bool lightsRight: root.titleBar.side === "right"
+
+    component Mover: MouseArea {
+        height: root.barHeight
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+        property point from
+        property bool moving: false
+
+        onPressed: mouse => {
+            from = Qt.point(mouse.x, mouse.y)
+            moving = false
+            root.releaseTyping()
+        }
+
+        onPositionChanged: mouse => {
+            if (!moving && (mouse.buttons & Qt.LeftButton) && Math.hypot(mouse.x - from.x, mouse.y - from.y) > 6) {
+                moving = true
+                root.moveRequested()
+            }
+        }
+
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton)
+                root.askForMenu(this, mouse.x, mouse.y)
+        }
+
+        onDoubleClicked: mouse => {
+            if (mouse.button === Qt.LeftButton)
+                root.maximiseRequested()
+        }
     }
 
-    MouseArea {
-        anchors.fill: parent
-
-        onClicked: root.closeRequested()
-    }
-
-    GlobalShadow {
-        anchors.fill: card
-
-        shadowSettings: root.settings.shadowSettings
-
-        cornerRadius: card.radius
+    function askForMenu(item, x, y) {
+        const at = item.mapToItem(root, x, y)
+        root.menuRequested(at.x, at.y)
     }
 
     // =================================
     // SETTINGS WINDOW
     // =================================
 
+    // The whole window. Hyprland gives it its corners, border and shadow.
     Rectangle {
         id: card
 
-        width: Math.min(920, Math.max(320, root.width - 48))
-
-        height: Math.min(660, Math.max(420, root.height - 48))
-
-        anchors.centerIn: parent
-
-        radius: root.settings.settingsWindowRadius
+        anchors.fill: parent
 
         color: root.settings.popupColors.common.surfaceContainer
 
@@ -519,7 +549,7 @@ Item {
 
             height: card.height - root.innerInset * 2
 
-            radius: root.settings.concentricRadius(card.radius, root.innerInset, width, height)
+            radius: root.settings.concentricRadius(root.settings.settingsWindowRadius, root.innerInset, width, height)
 
             color: root.settings.popupColors.common.surface
         }
@@ -542,41 +572,65 @@ Item {
             width: root.settings.settingsSidebarWidth
             height: card.height - root.innerInset * 2
 
-            radius: root.settings.concentricRadius(card.radius, root.innerInset, width, height)
+            radius: root.settings.concentricRadius(root.settings.settingsWindowRadius, root.innerInset, width, height)
 
             color: root.settings.popupColors.common.surfaceContainerHigh
         }
 
         // =================================
-        // SIDEBAR TITLE
+        // BUTTONS AND TITLE
         // =================================
 
-        Text {
-            textFormat: Text.PlainText
-            x: root.innerInset + 14
-            y: 25
+        Mover {
+            objectName: "sidebarMover"
+            x: root.innerInset
+            y: root.innerInset
+            width: root.settings.settingsSidebarWidth
+        }
 
-            text: "DynoShell"
+        Mover {
+            objectName: "headerMover"
+            x: mainSurface.x
+            y: root.innerInset
+            width: mainSurface.width
+            height: 70
+        }
 
-            color: root.settings.popupColors.common.text
+        TrafficLights {
+            id: lights
 
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(16)
-            font.weight: Font.DemiBold
+            objectName: "trafficLights"
+
+            x: root.lightsRight
+                ? mainSurface.x + mainSurface.width - root.settings.settingsPageInset - width
+                : root.innerInset + 16
+            y: root.innerInset + (root.barHeight - height) / 2
+
+            button: root.titleBar.button
+            gap: root.titleBar.gap
+            greyIdle: root.titleBar.grey
+            active: root.windowActive
+
+            onCloseRequested: root.closeRequested()
+            onMinimiseRequested: root.minimiseRequested()
+            onMenuRequested: root.askForMenu(lights, lights.width - lights.button / 2, lights.height + 6)
         }
 
         Text {
             textFormat: Text.PlainText
+            x: root.lightsRight ? root.innerInset + 14 : lights.x + lights.width + 12
+            width: sidebarSurface.x + sidebarSurface.width - x - 10
+            anchors.verticalCenter: lights.verticalCenter
+
+            text: "DynoShell"
+            elide: Text.ElideRight
+
+            color: root.settings.popupColors.common.text
+            opacity: root.windowActive ? 1 : 0.6
+
             font.family: root.settings.fontFamily
-            x: root.innerInset + 14
-            y: 49
-
-            text: "System Settings"
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
+            font.pixelSize: root.settings.textSize(14)
+            font.weight: Font.DemiBold
         }
 
         // =================================
@@ -587,7 +641,7 @@ Item {
             id: searchField
 
             x: root.innerInset + 12
-            y: 76
+            y: root.innerInset + root.barHeight
             width: root.settings.settingsSidebarWidth - 24
 
             settings: root.settings
@@ -612,7 +666,7 @@ Item {
             layer.effect: sidebarFlickEdgeMask.effect
 
             x: root.innerInset + 12
-            y: 120
+            y: searchField.y + searchField.height + 12
             width: root.settings.settingsSidebarWidth - 24
             height: card.height - y - root.innerInset - 8
 
@@ -929,45 +983,6 @@ Item {
             current: root.pageTab
 
             onPicked: id => root.showTab(id)
-        }
-
-        // =================================
-        // CLOSE BUTTON
-        // =================================
-
-        Rectangle {
-
-            width: 34
-            height: 34
-
-            radius: 17
-
-            x: mainSurface.x + mainSurface.width - root.settings.settingsPageInset - width
-
-            y: root.innerInset + 8
-
-            color: closeHover.hovered ? root.settings.popupColors.common.hover : "transparent"
-
-            AdaptiveIcon {
-                anchors.centerIn: parent
-                width: 16
-                height: 16
-                settings: root.settings
-                source: root.settings.inputIconSource("close")
-                tintColor: root.settings.popupColors.common.text
-            }
-
-            HoverHandler {
-                id: closeHover
-            }
-
-            MouseArea {
-                anchors.fill: parent
-
-                cursorShape: Qt.PointingHandCursor
-
-                onClicked: root.closeRequested()
-            }
         }
 
         // =================================
