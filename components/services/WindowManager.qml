@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/HyprEval.js" as HyprEval
 import "../data/WindowActions.js" as WindowActions
+import "../data/WindowShortcuts.js" as WindowShortcuts
 
 // The windows Hyprland has open and what can be done with one of them (R71):
 // for the window pill, the menu of the green title bar button and the Settings
@@ -23,6 +24,20 @@ Item {
     // An app's own minimise button hides its window: only while there is a
     // place to get it back from (the pill).
     property bool minimises: false
+
+    // DynoShell's own strip at the top: its screen and height. Places like
+    // "Left half" need them on Hyprland 0.55 (WindowShortcuts.reservedLua).
+    property string stripScreen: ""
+    property int stripHeight: 0
+    readonly property string stripLua: WindowShortcuts.reservedLua(root.stripScreen, root.stripHeight)
+
+    property bool ready: false
+    onStripLuaChanged: root.tellStrip()
+
+    function tellStrip() {
+        if (root.ready && root.stripLua !== "")
+            root.send(root.stripLua)
+    }
 
     property var windows: []
     property string workspacesText: ""
@@ -97,7 +112,11 @@ Item {
     }
 
     onWantedChanged: root.refresh()
-    Component.onCompleted: root.refresh()
+    Component.onCompleted: {
+        root.ready = true
+        root.tellStrip()
+        root.refresh()
+    }
 
     // Events come in bursts.
     Timer {
@@ -154,6 +173,10 @@ Item {
         target: Hyprland
 
         function onRawEvent(event) {
+            // The new config starts with a new Lua.
+            if (event.name === "configreloaded")
+                root.tellStrip()
+
             if (root.events.indexOf(event.name) >= 0) {
                 if (root.wanted)
                     again.restart()

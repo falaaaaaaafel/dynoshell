@@ -106,6 +106,14 @@ Item {
             check("nothing is minimised", p.minimised.length === 0, p.minimised.length)
             const workspace = findWith(o => o.workspaceRequested !== undefined && o.indicator !== undefined)
             check("it stands left of the island, the workspace pill left of it", p.x + p.width < shell.width / 2 && workspace !== null, p.x + "+" + p.width)
+            // Hyprland 0.55 cannot be asked for it: places like "Left half" would go behind the Island.
+            const told = FakeSystem.hyprEvals.filter(lua => lua.indexOf("DYNOSHELL_RESERVED = ") >= 0)
+            check("Hyprland is told what the Island's strip keeps free", told.length === 1 && /\] = \{ top = [1-9]\d+ \} \}/.test(told[0]), JSON.stringify(told))
+            markNow()
+            Hyprland.rawEvent({ name: "configreloaded", data: "" })
+        } },
+        { wait: 400, run: () => {
+            check("and again after it read its config", sent().indexOf("DYNOSHELL_RESERVED = ") >= 0, sent())
             clickItem(inPill("layoutPart"))
         } },
         { wait: 400, run: () => {
