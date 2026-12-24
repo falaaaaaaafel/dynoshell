@@ -224,6 +224,8 @@ Column {
         }
 
         SettingsTextField {
+            id: pictureField
+
             settings: root.settings
             visible: root.usable
 
@@ -234,10 +236,15 @@ Column {
             maximumLength: 1024
 
             value: root.currentPath
-            problem: value !== "" && Wallpaper.cleanPath(value) === "" && Wallpaper.expandHome(value, root.wallpaperManager ? root.wallpaperManager.home : "") === ""
-                ? "Use a full path, for example ~/Pictures/forest.jpg." : ""
+            onValueChanged: pictureField.problem = ""
 
-            onValueEdited: next => root.choose(Wallpaper.expandHome(next, root.wallpaperManager.home))
+            // A path that cannot be one stays, with the reason (it went without a word; R75).
+            onValueEdited: next => {
+                const path = Wallpaper.expandHome(next, root.wallpaperManager.home)
+
+                pictureField.problem = next === "" || Wallpaper.cleanPath(path) !== "" ? "" : "Use a full path, for example ~/Pictures/forest.jpg."
+                root.choose(path)
+            }
         }
 
         Row {

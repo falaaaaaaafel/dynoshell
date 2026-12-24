@@ -44,8 +44,10 @@ Item {
         spacing: 4
 
         Text {
+            width: parent.width
             textFormat: Text.PlainText
             text: root.title
+            wrapMode: Text.WordWrap
 
             color: root.settings.popupColors.common.text
 
@@ -96,6 +98,19 @@ Item {
             Behavior on x {
                 enabled: root.settings.motion.global.motionEnabled
                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
+        }
+
+        KeyFocus {
+            settings: root.settings
+            role: Accessible.CheckBox
+            rising: true
+            words: root.title
+            Accessible.checked: root.value
+            onActivated: root.valueEdited(!root.value)
+            onStepped: by => {
+                if (root.value !== (by > 0))
+                    root.valueEdited(by > 0)
             }
         }
 

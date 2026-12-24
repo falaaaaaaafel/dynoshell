@@ -93,9 +93,13 @@ Column {
 
         activeFocusOnTab: true
 
+        // Escape is a key to test here, not the way out of Settings (R75).
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape
+
         Keys.onPressed: event => {
             root.press(event.key, event.text, event.modifiers, event.isAutoRepeat)
-            event.accepted = true
+            // Shift+Tab is the way out for someone without a pointer.
+            event.accepted = event.key !== Qt.Key_Backtab
         }
         Keys.onReleased: event => {
             root.release(event.key, event.isAutoRepeat)

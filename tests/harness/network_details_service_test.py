@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 59
+EXPECTED_CHECKS = 60
 
 
 def main() -> int:

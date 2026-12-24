@@ -257,9 +257,12 @@ check(() => {
     const few = k.packed(commands);
     assert.ok(few.length <= 6, `${few.length} calls`);
     assert.ok(few.every(c => c[0] === 'hyprctl' && c[1] === 'eval' && c[2].split('\n').length <= 60));
-    // The same lines in the same order; the function they call once in each call.
-    const lines = list => list.map(c => c[2]).join('\n').split('\n').filter(l => l.trim() !== k.FREE_LUA).map(l => l.trim()).join('\n');
+    // The same lines in the same order; the function they call once in each call,
+    // and what keeps a refused key from stopping the others around each (R75).
+    const once = [k.FREE_LUA, k.TRY_LUA, k.BAD_LUA];
+    const lines = list => list.map(c => c[2]).join('\n').split('\n').filter(l => !once.includes(l.trim())).map(l => l.trim()).join('\n');
     assert.equal(lines(few), lines(commands));
+    assert.ok(few.filter(c => c[2].includes('hl.bind("')).every(c => c[2].split(k.TRY_LUA).length === 2 && c[2].split(k.BAD_LUA).length === 2));
     assert.ok(few.every(c => c[2].split(k.FREE_LUA).length === (/^free\(/m.test(c[2]) ? 2 : 1)));
 });
 check(() => assert.equal(k.packed(k.startupCommands({ dnd: 'SUPER+N' }, ['qs'])).length, 2));

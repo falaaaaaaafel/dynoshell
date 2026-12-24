@@ -116,6 +116,17 @@ function parseMonitors(jsonText) {
         })
     }
 
+    // Hyprland names the mirrored display by its number (R75: the choice stood
+    // on nothing, and taking a change back mirrored a display called "0").
+    out.forEach(function (m) {
+        var source = /^\d+$/.test(m.mirrorOf) ? out.find(function (o) { return o.id === Number(m.mirrorOf) }) : null
+
+        if (source)
+            m.mirrorOf = source.name
+        else if (m.mirrorOf !== "" && !safeName(m.mirrorOf) || /^\d+$/.test(m.mirrorOf))
+            m.mirrorOf = ""
+    })
+
     out.sort(function (a, b) { return a.disabled - b.disabled || a.x - b.x || a.y - b.y || a.name.localeCompare(b.name) })
     return out
 }

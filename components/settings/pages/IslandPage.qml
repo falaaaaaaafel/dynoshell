@@ -511,6 +511,21 @@ Column {
         SettingsSlider {
             settings: root.settings
 
+            title: "Spotlight height"
+            icon: "search"
+            value: root.preferences.spotlightPopupHeight
+            minimum: 360
+            maximum: 900
+            stepSize: 10
+            unit: " px"
+
+            onValueEdited: value =>
+                root.preferences.spotlightPopupHeight = Math.round(value)
+        }
+
+        SettingsSlider {
+            settings: root.settings
+
             title: "Notification centre width"
             icon: "notifications"
             value: root.preferences.notificationsPopupWidth

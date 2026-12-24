@@ -5,6 +5,11 @@
 ### Added
 - **`scripts/bug-report.sh`** writes one text file about a computer and the DynoShell on it, to send along with a bug
   report. It only reads, sends nothing and hides names, networks, places, addresses and serial numbers.
+- **Settings can be used with the keyboard alone** (R75). Tab reaches every button, switch, choice, slider, tab and
+  page, a ring shows where you are, Space presses, and the arrows move a slider or go to the next tab or page.
+- Settings > Island > Popups has the height of Spotlight.
+- Settings > Mouse & Touchpad can also set Hyprland's way of scrolling the window under the mouse without giving it
+  the keyboard.
 
 ### Changed
 - **A new Weather popup** (R74). The sky fills the top from edge to edge and melts into a surface in the colour of the
@@ -102,6 +107,35 @@
 - A button on a notification left its banner up. The Enter key of the number block works in Spotlight, which opens at
   the top of its list again.
 - Why the dashboard could not read the system was written below its edge.
+- **A saved Wi-Fi network whose password had changed could not be joined** (R75): nothing asked for the new one. The
+  box opens on its row now.
+- **"Use my config for the curve" deleted all your own curves** (R75). "Remove all rules", "Usual title bars again"
+  and "Clear all" for the shortcuts now ask first.
+- **Lists were built again under the hand** (R75): the volume of an app jumped back while it was dragged, and the rows
+  of Wi-Fi and Bluetooth jumped during a search. The rows stay now, and so does the list of apps while the pointer is
+  on it.
+- A typed date or time was wiped when the minute changed, and stayed after it was set.
+- The balance under Accessibility > Hearing was missing until the Sound page had been open.
+- **A "look" profile also changed habits** (R75), for example it switched the recording of copied items on again.
+  Profiles leave out the clipboard, update channel, clocks, alarms, quiet hours, night light and battery notices now,
+  also those saved before. Saving over a profile says so, and "Reset to defaults" names everything that goes.
+- **Another update channel left the update of the last one ready to be installed** (R75). It is dropped, and the new
+  channel is looked at at once.
+- The panel of a connection folded up and opened again each time it was read, and buttons beside a text field needed a
+  click elsewhere first.
+- The question about a shortcut that is taken, and what is wrong with one, stood at the top of the page. It stands in
+  the row of the shortcut now. Changing one app's shortcut no longer makes another one listen.
+- **A mirrored display was not shown as one** (R75), and taking a change back could mirror a display that does not
+  exist.
+- Escape in the key tester and the typing test closed Settings, and long titles ran under their values.
+- "Settings..." in the menu of a window opened the wrong tab, and searching for "hidden network" too.
+- A programme, input method or dictionary installed while DynoShell ran was not seen until the next login. Opening
+  Settings looks again.
+- Messages: a wrong wallpaper path vanished without a word, "Applied." stayed on other tabs, an error stayed after the
+  value was right, and what became of the hotspot stood under the hidden network.
+- Settings > Weather says which place was found, and that the country code limits the search when none was.
+- An app that is no longer muted vanished from the list at once when it had no notification left.
+- The colour filter and the zoom show the size of their steps.
 
 ## 1.4.0 - 2026-12-24
 

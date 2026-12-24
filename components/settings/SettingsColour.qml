@@ -180,6 +180,7 @@ SettingsExpander {
                 placeholder: "#4F8CFF"
                 maximumLength: 7
                 value: root.custom ? root.parts.base : ""
+                onValueChanged: hexField.problem = ""
                 onValueEdited: next => {
                     const text = String(next).trim()
                     const hex = (text.charAt(0) === "#" ? text : "#" + text).toUpperCase()

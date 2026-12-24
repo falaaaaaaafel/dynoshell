@@ -329,6 +329,19 @@ if [ -f {root}/hypr-ok ]; then echo ok; (qs -c dynoshell --no-duplicate) >/dev/n
     check("a wrong SHA-256 is refused", "SHA-256" in state.get("problem", ""), str(state.get("problem")))
     check("nothing ready after a wrong SHA-256", not state.get("prepared"))
     check("matching archive hash", sums.read_text().split()[0] == hashlib.sha256(archive.read_bytes()).hexdigest())
+    # R75: what the other channel had ready is gone as soon as this one is looked at, also without an answer.
+    commit("G: ready on main", lambda: (sh(["git", "reset", "-q", "--soft", commit_e], cwd=work, env=env),
+                                        (work / "CHANGES-TEST.txt").write_text("g\n")))
+    state, _ = update("--channel", "main")
+    was_ready = bool(state.get("prepared"))
+    update("--apply", "--restart", "login")
+    env["DYNOSHELL_UPDATE_TEST_RELEASES"] = (release / "no-such-file.json").as_uri()
+    state, _ = update("--channel", "stable")
+    env["DYNOSHELL_UPDATE_TEST_RELEASES"] = releases.as_uri()
+    check("another channel drops what the last one had ready, and its wish for the next login",
+          was_ready and state.get("result") == "problem" and not state.get("prepared") and not state.get("available")
+          and state.get("installAtLogin") is False, f"{was_ready} {state}")
+
     publish(sums)
     state, proc = update("--channel", "stable")
     check("a matching release is ready", state.get("result") == "ready" and (state.get("available") or {}).get("version") == "9.0.0",

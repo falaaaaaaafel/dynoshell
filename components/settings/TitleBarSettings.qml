@@ -137,12 +137,12 @@ Column {
     }
 
     // Under the rows, as on the other tabs.
-    SettingsButton {
+    SettingsConfirmButton {
         settings: root.settings
         label: "Usual title bars again"
+        sure: "Forget my title bars"
         icon: "reset"
-        danger: true
         enabled: Object.keys(root.chosen).some(k => k !== "on")
-        onClicked: root.preferences.titleBarsJson = root.values.on ? '{"on":true}' : "{}"
+        onConfirmed: root.preferences.titleBarsJson = root.values.on ? '{"on":true}' : "{}"
     }
 }

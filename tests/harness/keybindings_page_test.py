@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 37
+STEPS = 40
 
 
 def preference_lines() -> str:
@@ -131,6 +131,9 @@ def main() -> int:
         problems.append("clash-capture: the field kept focus")
     if r and r["submap"] != "":
         problems.append(f"clash-capture: Hyprland was left in submap {r['submap']!r}")
+    # R75: the question stands in the row it is about, and only there.
+    if r and not (r["said"] and r["said"]["id"] == "spotlight" and r["said"]["inside"] and r["said"]["text"] == r["status"]):
+        problems.append(f"clash-capture: the question is not in its row: {r['said']}")
     r = field("use-it-anyway-moves-the-key", "spotlight", "SUPER+C")
     field("use-it-anyway-moves-the-key", "control-centre", "")
     if r and (r["conflictVisible"] or r["pending"] is not None):
@@ -139,6 +142,8 @@ def main() -> int:
     r = get("listening-pauses-hyprland")
     if r and (r["submap"] != "dynoshell-capture" or not r["hintVisible"] or "paused" not in r["hint"]):
         problems.append(f"listening: submap={r['submap']!r} hint={r['hintVisible']} {r['hint']!r}")
+    if r and not (r["listeningAt"] and r["listeningAt"]["id"] == "weather" and r["listeningAt"]["inside"]):
+        problems.append(f"listening: the hint is not in its row: {r['listeningAt']}")
     r = field("user-bind-asks", "weather", "")
     if r and (not r["pending"] or r["pending"].get("kind") != "hyprland" or not r["conflictVisible"]
               or "your Hyprland config (killactive)" not in r["status"]):
@@ -171,6 +176,8 @@ def main() -> int:
     r = field("invalid-text-reverts", "weather", "")
     if r and not r["isError"]:
         problems.append("invalid-text: no error was reported")
+    if r and not (r["said"] and r["said"]["id"] == "weather"):
+        problems.append(f"invalid-text: the reason is not in its row: {r['said']}")
 
     r = get("focused-field-follows-clear")
     if r and r["focusedId"] != "calendar":
@@ -202,8 +209,15 @@ def main() -> int:
     r = get("app-keys-clash-asks")
     if r and "already used by Firefox" not in r["status"]:
         problems.append(f"app-clash: {r['status']!r}")
+    second = "run:second:/opt/second"
+    r = get("a-second-app-is-added")
+    if r and (r["more"].get(second) != ["", True, "/opt/second"] or r["more"][firefox][:2] != ["SUPER+B", False]):
+        problems.append(f"second-app: {r['more'].get(second)} {r['more'].get(firefox)}")
+    r = get("changing-one-app-leaves-the-other")
+    if r and (r["more"][firefox][:2] != ["SUPER+G", False] or r["more"].get(second, ["", False])[1] or r["submap"] != "" or not r["sameRow"]):
+        problems.append(f"changing-one-app: {r['more'].get(firefox)} {r['more'].get(second)} submap={r['submap']!r} same={r['sameRow']}")
     r = get("app-is-removed")
-    if r and (firefox in r["more"] or firefox in r["stored"] or "SUPER + B" in r["binds"]):
+    if r and (firefox in r["more"] or firefox in r["stored"] or "SUPER + G" in r["binds"]):
         problems.append(f"app-removed: {r['more'].get(firefox)} {r['stored']}")
     r = get("typed-command-is-added")
     if r and r["more"].get(tool) != ["", True, "/opt/tool --go"]:

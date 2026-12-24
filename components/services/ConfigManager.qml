@@ -178,7 +178,7 @@ QtObject {
         root.report(
             "Imported " + count + " changed setting(s)"
             + (result.problems.length > 0
-                ? ", " + result.problems.length + " problem(s) were corrected."
+                ? "; " + result.problems.length + " that this version does not know or take were left out or corrected."
                 : "."),
             false
         )

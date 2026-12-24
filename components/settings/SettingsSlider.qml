@@ -15,7 +15,9 @@ Item {
     property string icon: ""
     property string unit: ""
     property real stepSize: 1
-    property int decimals: 0
+    // As many as the steps have.
+    property int decimals: root.stepSize >= 1 || root.stepSize <= 0 ? 0
+        : Math.min(3, (String(Number(root.stepSize.toFixed(3))).split(".")[1] || "").length)
 
     signal valueEdited(real nextValue)
 
@@ -61,6 +63,14 @@ Item {
         root.valueEdited(Number(nextValue.toFixed(3)))
     }
 
+    // One step with the keyboard, counted from where the value is.
+    function step(by) {
+        const next = Math.max(root.minimum, Math.min(root.maximum, root.value + by * root.stepSize))
+
+        if (next !== root.value)
+            root.valueEdited(Number(next.toFixed(3)))
+    }
+
     SettingsRowIcon {
         id: iconTile
 
@@ -89,9 +99,12 @@ Item {
 
                 textFormat: Text.PlainText
                 anchors.left: parent.left
+                anchors.right: valueText.left
+                anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: root.title
+                elide: Text.ElideRight
 
                 color: root.settings.popupColors.common.text
 
@@ -101,6 +114,8 @@ Item {
             }
 
             Text {
+                id: valueText
+
                 textFormat: Text.PlainText
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -165,6 +180,14 @@ Item {
                 y: 5
 
                 color: root.settings.popupColors.common.accent
+
+                KeyFocus {
+                    settings: root.settings
+                    role: Accessible.Slider
+                    rising: true
+                    words: root.title
+                    onStepped: by => root.step(by)
+                }
             }
 
             MouseArea {

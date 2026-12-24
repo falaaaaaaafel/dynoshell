@@ -25,12 +25,12 @@ Column {
     property string security: "wpa"
     property bool submitted: false
 
-    readonly property string nameProblem: root.networkName === "" ? "" : NetworkSettings.ssidProblem(root.networkName)
+    readonly property string nameProblem: root.networkName.trim() === "" ? "" : NetworkSettings.ssidProblem(root.networkName.trim())
 
     function join() {
         root.forceActiveFocus()
 
-        if (root.manager.joinHidden(root.networkName, root.security === "wpa", root.security === "wpa" ? password.text : "", root.device))
+        if (root.manager.joinHidden(root.networkName.trim(), root.security === "wpa", root.security === "wpa" ? password.text : "", root.device))
             root.submitted = true
     }
 
@@ -60,6 +60,7 @@ Column {
 
         value: root.networkName
 
+        onTextTyped: text => root.networkName = text
         onValueEdited: nextValue => root.networkName = nextValue
     }
 
@@ -93,6 +94,7 @@ Column {
         visible: root.security === "wpa"
 
         placeholder: "Wi-Fi password"
+        takesFocus: false
 
         onSubmitted: root.join()
     }
@@ -102,17 +104,8 @@ Column {
 
         label: root.manager.applying ? "Connecting..." : "Join hidden network"
         prominent: true
-        enabled: !root.manager.applying && root.networkName !== "" && root.nameProblem === ""
+        enabled: !root.manager.applying && root.networkName.trim() !== "" && root.nameProblem === ""
 
         onClicked: root.join()
-    }
-
-    SettingsHint {
-        settings: root.settings
-        visible: root.manager.status !== "" && !root.manager.applying
-        text: root.manager.status
-        color: root.manager.statusIsError
-            ? root.settings.popupColors.common.error
-            : root.settings.popupColors.common.accent
     }
 }

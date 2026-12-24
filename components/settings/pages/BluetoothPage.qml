@@ -9,12 +9,12 @@ Column {
     id: root
 
     component DeviceRow: BluetoothDeviceRow {
-        required property string modelData
+        required property string key
 
         visible: device !== null
         settings: root.settings
         manager: root.connectivityManager
-        device: root.deviceFor(modelData)
+        device: root.deviceFor(key)
     }
 
     required property var settings
@@ -81,7 +81,8 @@ Column {
     }
 
     // Like the Wi-Fi page, the lists only change shape when the set of
-    // devices changes, so a button the user is about to press does not move.
+    // devices changes, so a button the user is about to press does not move, and
+    // the other rows stay as they are (an open name field, open details).
     property var connectedKeys: []
     property var pairedKeys: []
     property var nearbyKeys: []
@@ -236,7 +237,7 @@ Column {
             visible: root.connectedKeys.length > 0
 
             Repeater {
-                model: root.connectedKeys
+                model: KeyedRows { keys: root.connectedKeys }
 
                 DeviceRow {}
             }
@@ -257,7 +258,7 @@ Column {
             visible: root.pairedKeys.length > 0
 
             Repeater {
-                model: root.pairedKeys
+                model: KeyedRows { keys: root.pairedKeys }
 
                 DeviceRow {}
             }
@@ -284,7 +285,7 @@ Column {
             visible: root.nearbyKeys.length > 0
 
             Repeater {
-                model: root.nearbyKeys
+                model: KeyedRows { keys: root.nearbyKeys }
 
                 DeviceRow {}
             }

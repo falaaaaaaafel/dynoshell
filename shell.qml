@@ -22,6 +22,8 @@ PanelWindow {
     id: panel
 
     property bool settingsWindowOpen: false
+    // Something can have been installed since the last time.
+    onSettingsWindowOpenChanged: if (panel.settingsWindowOpen) capabilityBackend.refresh()
 
     // The preferences are read, and are the person's. Before that they are the
     // defaults: a manager that starts with those writes files for Hyprland, and
@@ -1376,8 +1378,7 @@ PanelWindow {
         modeManager: windowModes
 
         onSettingsRequested: (page, tab) => {
-            settingsWindow.openPage(page)
-            settingsWindow.showTab(tab)
+            settingsWindow.openPage(page, tab)
             panel.openSettings()
         }
     }
@@ -1469,6 +1470,7 @@ PanelWindow {
             hyprlandConfig: hyprlandConfigBackend
             soundManager: soundBackend
             alarmManager: alarmBackend
+            weatherManager: weatherBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 

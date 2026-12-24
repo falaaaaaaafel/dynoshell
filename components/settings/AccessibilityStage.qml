@@ -242,7 +242,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
-                text: root.zoom > 1.01 ? "×" + (Math.round(root.zoom * 10) / 10) : "×1"
+                text: root.zoom > 1.01 ? "×" + (Math.round(root.zoom * 100) / 100) : "×1"
                 color: root.colors.text
                 font.family: root.settings.fontFamily
                 font.pixelSize: 15

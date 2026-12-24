@@ -39,7 +39,7 @@ check(() => assert.equal(h.unlessLoaded('A', 'bf9cf968', 'x()\ny()'), 'if not (D
 check(() => assert.equal(h.unlessLoaded('A', 'bf9cf968', ''), ''));
 check(() => {
     const text = k.confText({ dnd: 'SUPER+N' }, ['qs']);
-    const [, found] = /\nDYNOSHELL_KEYS = "(\w{8})"\n$/.exec(text);
+    const [, found] = /\nDYNOSHELL_KEYS = "(\w{8})"\n/.exec(text);
     assert.equal(k.checked([k.evalCommand('one()')], text)[0][2], `if not (DYNOSHELL_CONFIG and DYNOSHELL_KEYS == "${found}") then\none()\nend`);
 });
 check(() => {

@@ -220,6 +220,8 @@ Item {
     }
     function wordsOf(prefix) { return changing().filter(c => c.indexOf(prefix) === 0) }
 
+    // How often a VPN file was taken.
+    property int added: 0
     property var res: []
     property int marks: 0
 
@@ -282,6 +284,11 @@ Item {
           run: () => { stage.begin(); mgr.openDetails(stage.uHOME); mgr.openDetails(stage.uWIRED) },
           check: () => ({ ok: mgr.details.uuid === stage.uWIRED && mgr.details.kind === "ethernet" && !mgr.details.loading
               && stage.callsSince().every(c => c.indexOf("wlan0") < 0), detail: JSON.stringify(mgr.details) + stage.callsSince().join(" | ") }) },
+
+        { label: "R75: details: read again, the panel keeps what it shows until the answer is there", wait: 400,
+          run: () => { mgr.openDetails(stage.uWIRED); stage.res = [mgr.details.loading, mgr.details.live !== null && mgr.details.profile !== null]
+                       mgr.openDetails(stage.uHOME); stage.res = stage.res.concat([mgr.details.live === null && mgr.details.profile === null]) },
+          check: () => ({ ok: stage.res.every(r => r === true) && !mgr.details.loading, detail: stage.res.join(",") }) },
 
         { label: "details: reopening Home for the changes below", wait: 400,
           run: () => { mgr.openDetails(stage.uHOME) },
@@ -523,13 +530,13 @@ Item {
           check: () => ({ ok: stage.res.every(r => r === false) && stage.callsSince().length === 0, detail: stage.callsSince().join(" | ") }) },
 
         { label: "vpn: a WireGuard file is imported and listed", wait: 600,
-          run: () => { stage.begin(); stage.res = [mgr.importVpn("wireguard", "/home/me/office.conf")] },
+          run: () => { stage.begin(); stage.added = 0; stage.res = [mgr.importVpn("wireguard", "/home/me/office.conf", () => stage.added++)] },
           check: () => ({ ok: stage.res[0] === true && stage.callsSince().some(c => c === "nmcli connection import type wireguard file /home/me/office.conf")
-              && mgr.vpns.some(v => v.name === "office") && mgr.status === "VPN added.", detail: stage.callsSince().join(" | ") }) },
+              && mgr.vpns.some(v => v.name === "office") && mgr.status === "VPN added." && stage.added === 1, detail: stage.callsSince().join(" | ") }) },
 
         { label: "vpn: a file the system cannot import is explained", wait: 500,
-          run: () => { stage.st.importFails = true; mgr.importVpn("openvpn", "/home/me/work.ovpn") },
-          check: () => { stage.st.importFails = false; return { ok: mgr.statusIsError && mgr.status.indexOf("program for this kind of VPN") >= 0 && !mgr.applying, detail: mgr.status } } },
+          run: () => { stage.st.importFails = true; mgr.importVpn("openvpn", "/home/me/work.ovpn", () => stage.added++) },
+          check: () => { stage.st.importFails = false; return { ok: mgr.statusIsError && mgr.status.indexOf("program for this kind of VPN") >= 0 && !mgr.applying && stage.added === 1, detail: mgr.status + stage.added } } },
 
         { label: "vpn: a path that is not a full path, or a wrong kind, runs nothing", wait: 100,
           run: () => { stage.begin(); stage.res = [mgr.importVpn("wireguard", "office.conf"), mgr.importVpn("wireguard", ""), mgr.importVpn("ipsec", "/a/b.conf")] },
