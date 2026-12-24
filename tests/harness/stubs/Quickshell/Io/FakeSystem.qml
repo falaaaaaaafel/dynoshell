@@ -196,6 +196,14 @@ QtObject {
             lua.split("\n").forEach(line => applyMonitorLua(line))
             return ""
         }
+        // Several binds in one call: one on each line.
+        const lines = lua.split("\n")
+        if (lines.length > 1 && lines.every(l => /^hl\.(un)?bind\("/.test(l))) {
+            const before = hyprEvals
+            lines.forEach(l => evalLua(l))
+            hyprEvals = before
+            return ""
+        }
         let m = /^hl\.unbind\("([^"]*)"\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
@@ -221,6 +229,14 @@ QtObject {
             return ""
         }
         m = /^hl\.bind\("([^"]*)", hl\.dsp\.exec_cmd\("(.*)"\)(?:, \{ description = "[^"]*" \})?\)$/.exec(lua)
+        if (m) {
+            const next = Object.assign({}, hyprBinds)
+            next[m[1]] = (next[m[1]] || []).concat([m[2]])
+            hyprBinds = next
+            return ""
+        }
+        // A shortcut for windows: a dispatcher or a function (R70).
+        m = /^hl\.bind\("([^"]*)", (.*), \{ description = "([^"]*)"(?:, (?:mouse|repeating) = true)? \}\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
             next[m[1]] = (next[m[1]] || []).concat([m[2]])

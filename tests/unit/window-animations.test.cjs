@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Settings > Windows, the Window animations tab (R70): the animations of
+// Settings > Windows, the Animations tab (R70): the animations of
 // Hyprland, the curves and their maths, and the Lua.
 
 const assert = require('node:assert/strict');

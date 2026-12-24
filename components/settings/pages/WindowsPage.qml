@@ -18,11 +18,12 @@ Column {
     required property var settings
 
     property var inputOptionsManager: null
+    property var keybindingsManager: null
 
     width: parent ? parent.width : 400
     spacing: 14
 
-    readonly property var tabs: [{ id: "styles", label: "Styles" }, { id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "workspaces", label: "Workspaces" }, { id: "rules", label: "Window rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Window animations" }, { id: "automatic", label: "Automatic" }]
+    readonly property var tabs: [{ id: "styles", label: "Styles" }, { id: "look", label: "Look" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Behaviour" }, { id: "groups", label: "Groups" }, { id: "workspaces", label: "Workspaces" }, { id: "rules", label: "Rules" }, { id: "panels", label: "Panels" }, { id: "animations", label: "Animations" }, { id: "shortcuts", label: "Shortcuts" }, { id: "automatic", label: "Automatic" }]
     property string currentTab: "styles"
 
     readonly property bool hasOptions: root.inputOptionsManager !== null
@@ -34,7 +35,7 @@ Column {
 
     readonly property var chosenCurve: WindowAnimations.curveOf(root.shell("animationCurve", "dynoshell"), root.ownCurves)
 
-    // The curve that is folded out in the Window animations tab.
+    // The curve that is folded out in the Animations tab.
     property int openCurve: -1
 
     // The lists of open apps and panels, and the animations Hyprland has now,
@@ -735,6 +736,30 @@ Column {
         TabEnd {
             words: "Use my config for animations"
             keys: root.animationKeys
+        }
+    }
+
+    // =================================
+    // SHORTCUTS
+    // =================================
+
+    SettingsTabPane {
+        tab: "shortcuts"
+
+        Loader {
+            width: parent.width
+            active: root.keybindingsManager !== null
+
+            sourceComponent: WindowShortcutList {
+                settings: root.settings
+                keybindingsManager: root.keybindingsManager
+            }
+        }
+
+        SettingsHint {
+            settings: root.settings
+            visible: root.keybindingsManager === null
+            text: "Shortcuts are not available in this window."
         }
     }
 

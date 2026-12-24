@@ -68,6 +68,8 @@ Item {
             problem: mgr.captureProblem,
             defined: mgr.captureDefined,
             foreign: mgr.foreign,
+            why: mgr.skippedWhy,
+            statusId: mgr.statusId,
             ended: stage.ended
         }))
     }
@@ -147,7 +149,20 @@ Item {
         // A previous run stopped in the middle of a capture: the next start leaves the submap.
         { name: "start-leaves-stale-capture", run: () => {
             FakeSystem.hyprBindsExit = 0; FakeSystem.hyprSubmaps = ({ "dynoshell-capture": 1 })
-            FakeSystem.hyprSubmap = "dynoshell-capture"; mgr2.ready = true } }
+            FakeSystem.hyprSubmap = "dynoshell-capture"; mgr2.ready = true } },
+
+        // Shortcuts for windows (R70) live beside the shell's own.
+        { name: "window-suggestions-in-few-calls", run: () => {
+            FakeSystem.hyprUserBinds = [{ modmask: 64, key: "left", submap: "", dispatcher: "HL.Dispatcher(focus)", arg: "3" },
+                { modmask: 64, key: "mouse:272", mouse: true, submap: "", dispatcher: "HL.Dispatcher(drag)", arg: "4" }]
+            mgr.bindingsText = '{"dnd":"SUPER+F"}'
+            stage.calls0 = evalCalls(); mgr.useSuggested("windows") } },
+        { name: "window-any-number-takes-ten", run: () => {
+            mgr.clearAll("windows"); mgr.setBinding("win-workspace", "ALT+4") } },
+        { name: "window-refusal-names-its-row", run: () => { mgr.setBinding("win-drag", "SUPER+X") } },
+        { name: "window-reload-binds-again", run: () => {
+            FakeSystem.hyprBinds = ({}); Hyprland.rawEvent({ name: "configreloaded" }) } },
+        { name: "shell-clear-all-keeps-windows", run: () => { mgr.clearAll() } }
     ]
 
     property int index: -1

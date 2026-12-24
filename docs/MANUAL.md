@@ -2391,7 +2391,7 @@ An opened row has these groups:
 
 **Use my config for workspaces** takes back every change on this tab.
 
-#### Window rules tab
+#### Rules tab
 
 A rule says what happens to the windows of one app, or to all windows with a certain title or state. One rule can do many things.
 
@@ -2522,7 +2522,7 @@ An opened rule has these groups. A row you change gets an arrow, which takes it 
 
 #### Panels tab
 
-Bars, launchers, notifications and menus are not windows but "layers", with rules of their own. The tab works like the Window rules tab: **Open panels** lists what is open now (DynoShell itself is `quickshell`), **Another panel** takes a namespace as `hyprctl layers` shows it.
+Bars, launchers, notifications and menus are not windows but "layers", with rules of their own. The tab works like the Rules tab: **Open panels** lists what is open now (DynoShell itself is `quickshell`), **Another panel** takes a namespace as `hyprctl layers` shows it.
 
 | Option | What it does |
 |---|---|
@@ -2544,7 +2544,7 @@ Bars, launchers, notifications and menus are not windows but "layers", with rule
 | Notifications | Dunst, Mako and SwayNC stay hidden when the screen is shared. |
 | Screenshot tools | No animation, so the selection never ends up in the picture. |
 
-#### Window animations tab
+#### Animations tab
 
 | Option | What it does | Default |
 |---|---|---|
@@ -2568,6 +2568,208 @@ Bars, launchers, notifications and menus are not windows but "layers", with rule
 | Turning colours | The border turns; The shadow turns (Hyprland 0.56); The glow turns (Hyprland 0.56) |
 
 **The border turns** (Borders tab), **The shadow turns** and **The glow turns** (Shadow & glow tab) let the colours of a gradient run around the window: **Never**, **Once, when it gets the focus** or **All the time**, with the seconds one turn takes. While they turn all the time, the screen is drawn all the time, which uses more power.
+
+#### Shortcuts tab
+
+Keys, mouse buttons and the wheel for 130 things windows can do, in 12 groups that fold out. **Nothing is set at first**, and the shortcuts in your `hyprland.lua` keep working. For DynoShell's own shortcuts see [Settings > Keyboard](#settings--keyboard), **Shortcuts** tab.
+
+- **Use suggested shortcuts** fills in the 58 suggestions below. Yours stay as they are, and a suggestion whose keys are in use, by DynoShell or by your `hyprland.lua`, is left out. Its row then says what uses the keys.
+- **Remove all** takes every shortcut of this tab away, and none of DynoShell's own. **Try again** appears when Hyprland could not be reached.
+- **A field**: click it and press the keys, or type them, for example `SUPER+SHIFT+left`, and press Enter. Super, Ctrl or Alt must be among them. Escape cancels. While a field listens, Hyprland's own shortcuts wait.
+- **Mouse**: click the field, hold Super, Ctrl or Alt, and press a mouse button or turn the wheel. Typed they are `mouse-left`, `mouse-right`, `mouse-middle`, `mouse-back`, `mouse-forward`, `wheel-up` and `wheel-down`.
+- **1 to 10**: one shortcut for all ten. Press it with any number; the 0 is the tenth. Typed it is `SUPER+number`.
+- When keys are in use, the row asks before it takes them. **Use it anyway** takes them from the other shortcut; one in your `hyprland.lua` works again when you remove yours.
+- **The bin** beside a field removes that shortcut.
+
+**Go to a window.** Moves the keyboard to another window.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Window on the left |  | Super + Left |
+| Window on the right |  | Super + Right |
+| Window above |  | Super + Up |
+| Window below |  | Super + Down |
+| Next window |  | Alt + Tab |
+| Previous window |  | Shift + Alt + Tab |
+| Window used before this one |  | Super + the key above Tab |
+| Window that wants attention | The window used before this one when none does. | Super + U |
+| Next floating window |  |  |
+| Next tiled window |  |  |
+| Main window | And back to the one before. |  |
+
+**Move windows.** Tiled windows change places. Floating ones go to the edge of the screen.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Move left |  | Super + Shift + Left |
+| Move right |  | Super + Shift + Right |
+| Move up |  | Super + Shift + Up |
+| Move down |  | Super + Shift + Down |
+| Swap with the window on the left |  |  |
+| Swap with the window on the right |  |  |
+| Swap with the window above |  |  |
+| Swap with the window below |  |  |
+| Swap with the next window |  |  |
+| Swap with the previous window |  |  |
+| Nudge a floating window left |  |  |
+| Nudge a floating window right |  |  |
+| Nudge a floating window up |  |  |
+| Nudge a floating window down |  |  |
+| Centre a floating window |  | Super + Shift + C |
+
+**Resize windows.** For tiled and floating windows. Holding the keys goes on.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Wider |  | Super + Ctrl + Right |
+| Narrower |  | Super + Ctrl + Left |
+| Taller |  | Super + Ctrl + Down |
+| Shorter |  | Super + Ctrl + Up |
+| Bigger on all sides | Floating windows keep their middle. | Super + = |
+| Smaller on all sides |  | Super + - |
+
+**Windows with the mouse.** Click a field, hold Super, Ctrl or Alt, and press a mouse button or turn the wheel.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Move a window |  | Super + left button |
+| Resize a window |  | Super + right button |
+| Resize and keep the shape |  |  |
+| Next workspace with the wheel |  | Super + wheel down |
+| Previous workspace with the wheel |  | Super + wheel up |
+
+**Float, fullscreen and close.** Changes the focused window.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Close |  | Super + Q |
+| Force to quit | Ends an app that hangs. Unsaved work is lost. |  |
+| Click a window to force it to quit | The next click ends that app. Escape cancels. |  |
+| Float or tile |  | Super + V |
+| Fullscreen |  | Super + F |
+| Maximise | Fills the screen, and panels and gaps stay. | Super + Shift + F |
+| Fullscreen inside its window | The app shows its fullscreen view, and the window keeps its size. |  |
+| Keep on every workspace | For floating windows. | Super + P |
+| Small and always on top | In the bottom right corner on every workspace. Again puts it back. | Super + Shift + P |
+| Keep its own size in the tile |  |  |
+| Bring to the front |  |  |
+| Send to the back |  |  |
+| Never see-through | On and off, until the window closes. |  |
+| Dim everything around it | For floating windows. |  |
+| Show frames at once | Less delay in a game. Needs Allow tearing in the Behaviour tab. |  |
+| Keep drawing in the background |  |  |
+| Hide from screen sharing | On and off, until the window closes. |  |
+| Show the terminal it hides | For apps that took the place of the terminal they started from. |  |
+
+**Place windows on the screen.** Floats the window and gives it a part of the screen, with your gaps around it.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Left half |  | Super + Alt + Left |
+| Right half |  | Super + Alt + Right |
+| Top half |  | Super + Alt + Up |
+| Bottom half |  | Super + Alt + Down |
+| Top left quarter |  |  |
+| Top right quarter |  |  |
+| Bottom left quarter |  |  |
+| Bottom right quarter |  |  |
+| Left third |  |  |
+| Middle third |  |  |
+| Right third |  |  |
+| Left two thirds |  |  |
+| Right two thirds |  |  |
+| Middle, comfortable to read |  | Super + Alt + Enter |
+| Middle, small |  |  |
+| The whole free screen |  |  |
+
+**Change the tiling layout.** Each does what fits the layout of the workspace. Where a layout has nothing like it, the keys do nothing.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Turn the split | Dwindle needs "Keep the split direction" in the Layout tab. In Master, the main window goes to the next side. | Super + J |
+| Make it the main window | In Scrolling, it gets a column of its own. | Super + Enter |
+| More room for the main side |  |  |
+| Less room for the main side |  |  |
+| Swap the two sides | In Scrolling, the column goes one place to the right. |  |
+| Next window opens on the left | Dwindle layout. |  |
+| Next window opens on the right | Dwindle layout. |  |
+| Next window opens above | Dwindle layout. |  |
+| Next window opens below | Dwindle layout. |  |
+| One more main window | Master layout. |  |
+| One main window less | Master layout. |  |
+| Every window goes one place on | Master layout. |  |
+| Next column | Scrolling layout. |  |
+| Previous column | Scrolling layout. |  |
+| Next column width | Scrolling layout. The widths are in the Layout tab. |  |
+| Fit every column on the screen | Scrolling layout. |  |
+| Take the next window into the column | Scrolling layout. |  |
+| Put the last window of the column beside it | Scrolling layout. |  |
+| Next layout for this workspace | Dwindle, Master, Scrolling, Monocle. Until Hyprland reloads its config. | Super + Shift + J |
+
+**Group windows.** Several windows in one place, like tabs.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Make or break up a group |  | Super + G |
+| Next window in the group |  | Super + Tab |
+| Previous window in the group |  | Super + Shift + Tab |
+| Window 1 to 10 of the group |  |  |
+| Join the window on the left |  |  |
+| Join the window on the right |  |  |
+| Join the window above |  |  |
+| Join the window below |  |  |
+| Take it out of the group |  |  |
+| Move it one tab on |  |  |
+| Move it one tab back |  |  |
+| Lock the group | No window joins it by itself. |  |
+| Never join a group |  |  |
+
+**Go to a workspace.** On your own, or together with the window.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Workspace 1 to 10 |  | Super + 1 to 0 |
+| Take the window to workspace 1 to 10 |  | Super + Shift + 1 to 0 |
+| Send the window to workspace 1 to 10 | You stay where you are. | Super + Alt + 1 to 0 |
+| Next workspace | Also an empty one. | Super + Page Down |
+| Previous workspace |  | Super + Page Up |
+| Next workspace with windows |  |  |
+| Previous workspace with windows |  |  |
+| Workspace used before this one |  | Super + Backspace |
+| First empty workspace |  | Super + N |
+| Take the window to the next workspace |  | Super + Shift + Page Down |
+| Take the window to the previous workspace |  | Super + Shift + Page Up |
+| Take the window to an empty workspace |  | Super + Shift + N |
+
+**Use more than one screen.** Goes to another screen, or takes a window or a workspace there.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Next screen |  | Super + O |
+| Previous screen |  |  |
+| Take the window to the next screen |  | Super + Shift + O |
+| Take the window to the previous screen |  |  |
+| Take the workspace to the next screen |  | Super + Ctrl + O |
+| Take the workspace to the previous screen |  |  |
+| Swap the workspaces of two screens | This screen and the next one. |  |
+
+**Hide windows and get them back.** The scratchpad is a workspace that slides over the others.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Show or hide the scratchpad |  | Super + S |
+| Window to the scratchpad and back |  | Super + Shift + S |
+| Hide the window | Like minimise in other desktops. | Super + H |
+| Bring back the last hidden window |  | Super + Shift + H |
+| Look at every hidden window |  |  |
+
+**Effects and Hyprland itself.** The modes of the Automatic tab, and Hyprland's config.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Gaming mode | Turns the effects off for a game. See the Automatic tab. | Super + Shift + G |
+| Power saver | See the Automatic tab. |  |
+| Reload Hyprland's config | Reads hyprland.lua again. |  |
 
 #### Automatic tab
 
@@ -2601,7 +2803,7 @@ Effects can go off by themselves while they are in the way, and come back afterw
 | Nothing see-through or dimmed | On or off. | Off |
 | No gaps and round corners | For windows beside a game, or a small screen. | Off |
 
-You can bind both to a key: `qs ipc call windows gaming` and `qs ipc call windows saver` turn them on and off by hand.
+Both can have a key: see **Effects and Hyprland itself** in the Shortcuts tab. In a script, `qs ipc call windows gaming` and `qs ipc call windows saver` turn them on and off by hand.
 
 #### How to
 
@@ -2633,7 +2835,7 @@ You can bind both to a key: `qs ipc call windows gaming` and `qs ipc call window
 
 **Always open an app as a floating window**
 
-1. Open the app, then **Settings > Windows**, **Window rules** tab.
+1. Open the app, then **Settings > Windows**, **Rules** tab.
 2. Under **Open apps**, click **New rule** beside it. The new rule opens.
 3. Click **Where it opens** and set **Opens** to **Floating**. **Place**, **Width** and **Height** say where and how big.
 4. Close the app and open it again.
@@ -2646,12 +2848,12 @@ You can bind both to a key: `qs ipc call windows gaming` and `qs ipc call window
 
 **Hide a password manager when you share your screen**
 
-1. On the **Window rules** tab, scroll to **Ready-made rules** and click **Add** beside **Password manager**.
+1. On the **Rules** tab, scroll to **Ready-made rules** and click **Add** beside **Password manager**.
 2. For another app: make a rule for it and turn on **Hide it when the screen is shared** under **Games, video and privacy**.
 
 **Draw your own animation curve**
 
-1. On the **Window animations** tab, click **New curve**.
+1. On the **Animations** tab, click **New curve**.
 2. Drag the two round handles. The ball below runs along the curve each time you let go.
 3. Click the picture of your curve under **Choose a curve** to use it for windows and workspaces, or pick it for a single animation under **One by one**.
 
@@ -3655,7 +3857,7 @@ The **Remap keys** options (Caps Lock, Alt and Super, Ctrl) work in every app an
 |---|---|---|
 | **All shortcuts at a glance** (cheat sheet) | Every shortcut in one place, DynoShell's own and the ones in your Hyprland config. Click the sheet and hold a modifier key, or tap a modifier chip, to see only the shortcuts that use it. | — |
 | **Use suggested** (button) | Sets the suggested shortcuts: Spotlight SUPER+space, Control Centre SUPER+C, System dashboard SUPER+D, Emoji and clipboard SUPER+period. It skips keys your Hyprland config already uses. | — |
-| **Clear all** (button) | Removes every DynoShell shortcut. | — |
+| **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. | — |
 | **Try again** (button) | Sends all shortcuts to Hyprland again. Only shown when Hyprland did not take a change. | — |
 | Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
 | **Use it anyway** / **Cancel** (buttons) | Shown when the keys are already used by another action or your Hyprland config. | — |

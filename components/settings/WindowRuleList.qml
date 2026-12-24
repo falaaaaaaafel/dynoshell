@@ -1,7 +1,7 @@
 import QtQuick
 import "../data/WindowRules.js" as WindowRules
 
-// The Window rules and Panels tabs of Settings > Windows (R70): the rules
+// The Rules and Panels tabs of Settings > Windows (R70): the rules
 // there are, what is open now (a click makes a rule for it), a field for the
 // rest, and ready-made rules.
 Column {

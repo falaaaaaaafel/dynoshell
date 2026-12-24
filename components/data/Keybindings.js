@@ -1,8 +1,11 @@
 .pragma library
+.import "WindowShortcuts.js" as WindowShortcuts
 
 // Keyboard shortcuts for shell actions. A shortcut is stored as text such as
 // "SUPER+SHIFT+space" and turned into Hyprland bindings that call the shell's
-// IPC (`qs ipc call ...`). Everything here is pure and unit-tested.
+// IPC (`qs ipc call ...`). Shortcuts for windows (WindowShortcuts.js, R70) are
+// stored and bound with them; those run a Hyprland dispatcher. Everything here
+// is pure and unit-tested.
 
 // Fixed command table: user text never becomes part of a command, only a
 // validated shortcut does.
@@ -30,6 +33,9 @@ var ACTIONS = [
     { id: "lock", label: "Lock screen", ipc: ["lock", "lock"], suggested: "" }
 ]
 
+// Every action that can have a shortcut: the shell's own, then those for windows.
+var ALL = ACTIONS.concat(WindowShortcuts.ACTIONS)
+
 // Example key Settings > Lock Screen shows for the lock action (never bound by itself).
 var LOCK_SHORTCUT = "SUPER+L"
 
@@ -41,19 +47,68 @@ var NAMED_KEYS = {
     comma: "comma", period: "period", slash: "slash", grave: "grave",
     minus: "minus", equal: "equal", print: "Print",
     backspace: "BackSpace", delete: "Delete", home: "Home", end: "End",
-    pageup: "Prior", pagedown: "Next", prior: "Prior", next: "Next"
+    pageup: "Prior", pagedown: "Next", prior: "Prior", next: "Next",
+    semicolon: "semicolon", apostrophe: "apostrophe", backslash: "backslash",
+    bracketleft: "bracketleft", bracketright: "bracketright",
+    number: "number"
 }
+
+// Mouse buttons and the wheel, as text -> what Hyprland calls them (Linux
+// button codes). With the wheel turned down Hyprland says mouse_down.
+var MOUSE_KEYS = {
+    "mouse-left": "mouse:272", "mouse-right": "mouse:273", "mouse-middle": "mouse:274",
+    "mouse-back": "mouse:275", "mouse-forward": "mouse:276",
+    "wheel-up": "mouse_up", "wheel-down": "mouse_down"
+}
+
+// "number" stands for the ten digit keys: one shortcut that makes ten binds
+// (WindowShortcuts.js, `numbers`). 0 is the tenth.
+var DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
 
 function actionIds() {
     return ACTIONS.map(function (a) { return a.id })
 }
 
 function action(id) {
-    for (var i = 0; i < ACTIONS.length; ++i)
-        if (ACTIONS[i].id === id)
-            return ACTIONS[i]
+    for (var i = 0; i < ALL.length; ++i)
+        if (ALL[i].id === id)
+            return ALL[i]
 
     return null
+}
+
+// The keys a shortcut really takes: "SUPER+number" takes ten.
+function eachSpec(spec) {
+    if (!/\+number$/.test(spec))
+        return spec ? [spec] : []
+
+    return DIGITS.map(function (d) { return spec.replace(/number$/, d) })
+}
+
+function keyOf(spec) {
+    return String(spec).split("+").pop()
+}
+
+// Whether this action can have these keys: "" or why not.
+function misfit(a, spec) {
+    var key = keyOf(spec)
+    var button = /^mouse-/.test(key)
+
+    if (a.numbers && key !== "number")
+        return "Hold SUPER, CTRL or ALT and press any number: it takes all ten."
+    if (!a.numbers && key === "number")
+        return "Only the actions with \"1 to 10\" take every number."
+    if (a.mouse && !button)
+        return "Hold SUPER, CTRL or ALT and press a mouse button in the field."
+    if (!a.window && MOUSE_KEYS[key])
+        return "Mouse buttons and the wheel only work for windows."
+
+    return ""
+}
+
+// What a person presses for an action: any number stands for all ten.
+function specFor(a, spec) {
+    return a.numbers && DIGITS.indexOf(keyOf(spec)) >= 0 ? spec.replace(/.$/, "number") : spec
 }
 
 // Canonical form ("SUPER+SHIFT+space"), or "" when the text is not a valid
@@ -84,6 +139,8 @@ function normalizeSpec(text) {
         key = lower.toUpperCase()
     else if (Object.prototype.hasOwnProperty.call(NAMED_KEYS, lower))
         key = NAMED_KEYS[lower]
+    else if (Object.prototype.hasOwnProperty.call(MOUSE_KEYS, lower))
+        key = lower
     else if (/^XF86[A-Za-z]+$/.test(keyPart))
         key = keyPart
     else
@@ -109,10 +166,10 @@ function parseBindings(text) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
         return out
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         if (Object.prototype.hasOwnProperty.call(raw, a.id)) {
             var spec = normalizeSpec(raw[a.id])
-            if (spec !== "")
+            if (spec !== "" && misfit(a, spec) === "")
                 out[a.id] = spec
         }
     })
@@ -123,7 +180,7 @@ function parseBindings(text) {
 function serialize(bindings) {
     var ordered = {}
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         if (bindings[a.id])
             ordered[a.id] = bindings[a.id]
     })
@@ -131,11 +188,24 @@ function serialize(bindings) {
     return JSON.stringify(ordered)
 }
 
-// Which other action already uses this shortcut ("" if none).
+// Which other action already uses this shortcut, or one of its ten ("" if none).
 function conflictWith(bindings, id, spec) {
+    var mine = eachSpec(spec)
+
     for (var other in bindings)
-        if (other !== id && bindings[other] === spec)
+        if (other !== id && eachSpec(bindings[other]).some(function (s) { return mine.indexOf(s) >= 0 }))
             return other
+
+    return ""
+}
+
+// The first of its keys that the person's own Hyprland config binds ("" if none).
+function foreignWith(foreign, spec) {
+    var mine = eachSpec(spec)
+
+    for (var i = 0; i < mine.length; ++i)
+        if (Object.prototype.hasOwnProperty.call(foreign || {}, mine[i]))
+            return mine[i]
 
     return ""
 }
@@ -177,10 +247,13 @@ function setBinding(text, id, input, options) {
         return { ok: true, text: serialize(bindings), error: "", conflict: null }
     }
 
-    var spec = normalizeSpec(raw)
+    var spec = specFor(action(id), normalizeSpec(raw))
 
     if (spec === "")
         return { ok: false, text: text, error: "Use modifiers and a key, e.g. SUPER+SHIFT+space.", conflict: null }
+
+    if (misfit(action(id), spec) !== "")
+        return { ok: false, text: text, error: misfit(action(id), spec), conflict: null }
 
     if (!hasCommandModifier(spec))
         return { ok: false, text: text, error: "Add SUPER, CTRL or ALT: a shortcut with only SHIFT would block typing capital letters.", conflict: null }
@@ -197,22 +270,24 @@ function setBinding(text, id, input, options) {
 
     // A key this action already has is not a new clash with Hyprland.
     var foreign = opts.foreign || {}
+    var theirs = foreignWith(foreign, spec)
 
     if (bindings[id] !== spec
-        && Object.prototype.hasOwnProperty.call(foreign, spec)
+        && theirs !== ""
         && clash === ""
         && opts.allowForeign !== true) {
-        var owner = String(foreign[spec] || "")
+        var owner = String(foreign[theirs] || "")
 
         return {
             ok: false,
             text: text,
-            error: spec + " is used by your Hyprland config" + (owner !== "" ? " (" + owner + ")" : "") + ".",
+            error: theirs + " is used by your Hyprland config" + (owner !== "" ? " (" + owner + ")" : "") + ".",
             conflict: { kind: "hyprland", spec: spec, label: owner }
         }
     }
 
-    if (clash !== "")
+    // A shortcut with ten keys can take keys from more than one action.
+    for (; clash !== ""; clash = conflictWith(bindings, id, spec))
         delete bindings[clash]
 
     bindings[id] = spec
@@ -242,26 +317,39 @@ function conflictQuestion(conflict, id) {
 // silently deleted shortcuts the user had set for actions without a suggestion).
 // A suggestion whose keys another kept action already uses, or that the
 // person's own Hyprland config binds (`foreign`, see foreignBinds), is skipped.
-// Returns { text, skipped: [action labels] }.
-function applySuggested(text, foreign) {
-    var taken = foreign || {}
+// `options.windows`: the shortcuts for windows instead of the shell's own; there
+// a shortcut the person chose stays.
+// Returns { text, added, skipped: [action labels], why: { action id: reason } }.
+function applySuggested(text, foreign, options) {
+    var windows = options !== undefined && options.windows === true
+    var actions = windows ? WindowShortcuts.ACTIONS : ACTIONS
     var current = parseBindings(text)
     var result = {}
     var skipped = []
+    var why = {}
+    var added = 0
 
-    ACTIONS.forEach(function (a) {
-        if (!a.suggested && current[a.id])
+    function offered(a) {
+        return a.suggested !== "" && actions.indexOf(a) >= 0 && (!windows || !current[a.id])
+    }
+
+    ALL.forEach(function (a) {
+        if (!offered(a) && current[a.id])
             result[a.id] = current[a.id]
     })
 
-    ACTIONS.forEach(function (a) {
-        if (!a.suggested)
+    ALL.forEach(function (a) {
+        if (!offered(a))
             return
 
-        var foreignClash = current[a.id] !== a.suggested && Object.prototype.hasOwnProperty.call(taken, a.suggested)
+        var theirs = current[a.id] !== a.suggested ? foreignWith(foreign, a.suggested) : ""
+        var clash = conflictWith(result, a.id, a.suggested)
 
-        if (foreignClash || conflictWith(result, a.id, a.suggested) !== "") {
+        if (theirs !== "" || clash !== "") {
             skipped.push(a.label)
+            why[a.id] = theirs !== ""
+                ? theirs + " is used by your Hyprland config" + (foreign[theirs] ? " (" + foreign[theirs] + ")" : "")
+                : a.suggested + " is used by " + action(clash).label
 
             if (current[a.id] && conflictWith(result, a.id, current[a.id]) === "")
                 result[a.id] = current[a.id]
@@ -269,10 +357,23 @@ function applySuggested(text, foreign) {
             return
         }
 
+        if (current[a.id] !== a.suggested)
+            added++
+
         result[a.id] = a.suggested
     })
 
-    return { text: serialize(result), skipped: skipped }
+    return { text: serialize(result), added: added, skipped: skipped, why: why }
+}
+
+// Takes the shortcuts of the shell, or of the windows, away.
+function cleared(text, windows) {
+    var bindings = parseBindings(text)
+    var gone = windows ? WindowShortcuts.ACTIONS : ACTIONS
+
+    gone.forEach(function (a) { delete bindings[a.id] })
+
+    return serialize(bindings)
 }
 
 function suggested() {
@@ -315,7 +416,7 @@ function ipcPrefix(shellQmlPath, configHome) {
 function ipcCommandLine(id, prefix) {
     var a = action(id)
 
-    if (!a)
+    if (!a || !a.ipc)
         return ""
 
     return (prefix || ["qs"]).concat(["ipc", "call"], a.ipc).map(shellQuote).join(" ")
@@ -340,7 +441,7 @@ function luaString(text) {
 // "SUPER+SHIFT+space" -> "SUPER + SHIFT + space". Hyprland compares the key
 // text exactly when unbinding, and both calls use this same text.
 function luaKeys(spec) {
-    return spec.split("+").join(" + ")
+    return spec.split("+").map(function (p) { return MOUSE_KEYS[p] || p }).join(" + ")
 }
 
 // Every bind DynoShell makes carries this description, so the shell can tell
@@ -348,17 +449,25 @@ function luaKeys(spec) {
 // an opaque reference to a Lua dispatcher, so the command cannot be read back).
 var DESCRIPTION_PREFIX = "DynoShell: "
 
+// One line for each key it takes (ten for "SUPER+number").
 function bindLua(id, spec, prefix) {
+    var a = action(id)
     var command = ipcCommandLine(id, prefix)
 
-    return command === ""
-        ? ""
-        : "hl.bind(" + luaString(luaKeys(spec)) + ", hl.dsp.exec_cmd(" + luaString(command)
-          + "), { description = " + luaString(DESCRIPTION_PREFIX + action(id).label) + " })"
+    if (!a || (command === "" && !a.window))
+        return ""
+
+    return eachSpec(spec).map(function (keys, i) {
+        var does = command !== "" ? "hl.dsp.exec_cmd(" + luaString(command) + ")" : WindowShortcuts.dispatcherLua(a, i + 1)
+        var name = a.numbers ? a.label.replace("1 to 10", String(i + 1)) : a.label
+
+        return "hl.bind(" + luaString(luaKeys(keys)) + ", " + does
+            + ", { description = " + luaString(DESCRIPTION_PREFIX + name) + (a.window ? WindowShortcuts.flagsLua(a) : "") + " })"
+    }).join("\n")
 }
 
 function unbindLua(spec) {
-    return "hl.unbind(" + luaString(luaKeys(spec)) + ")"
+    return eachSpec(spec).map(function (keys) { return "hl.unbind(" + luaString(luaKeys(keys)) + ")" }).join("\n")
 }
 
 // Content of keybinds.lua, loaded from hyprland.lua.
@@ -368,7 +477,7 @@ function confText(bindings, prefix) {
         "-- Load it from hyprland.lua:  dofile(\"<this file>\")"
     ]
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         if (bindings[a.id])
             lines.push(bindLua(a.id, bindings[a.id], prefix))
     })
@@ -401,7 +510,7 @@ function liveCommands(previous, next, prefix) {
         unbinds.push(evalCommand(unbindLua(spec)))
     }
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         var before = previous[a.id] || ""
         var after = next[a.id] || ""
 
@@ -423,7 +532,7 @@ function liveCommands(previous, next, prefix) {
 function startupCommands(bindings, prefix) {
     var commands = []
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         if (!bindings[a.id])
             return
 
@@ -442,7 +551,7 @@ function resyncCommands(touched, bindings, prefix) {
     var wanted = {}
     var commands = []
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         if (bindings[a.id])
             wanted[bindings[a.id]] = true
     })
@@ -455,11 +564,41 @@ function resyncCommands(touched, bindings, prefix) {
     return commands.concat(startupCommands(bindings, prefix))
 }
 
+// Many shortcuts at once (a start or a reload with every window shortcut set)
+// go in a few calls instead of one each: 60 processes take seconds, and
+// Hyprland stops one eval that runs longer than a quarter of a second. A
+// single change stays a call of its own.
+var LINES_PER_CALL = 60
+
+function packed(commands) {
+    if (commands.length <= 40)
+        return commands
+
+    var out = []
+    var lines = []
+
+    function flush() {
+        if (lines.length > 0)
+            out.push(evalCommand(lines.join("\n")))
+        lines = []
+    }
+
+    commands.forEach(function (c) {
+        var more = c[2].split("\n")
+        if (lines.length + more.length > LINES_PER_CALL)
+            flush()
+        lines = lines.concat(more)
+    })
+    flush()
+
+    return out
+}
+
 // Every shortcut in `bindings`, as a { spec: true } set.
 function specSet(bindings) {
     var out = {}
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         if (bindings[a.id])
             out[bindings[a.id]] = true
     })
@@ -539,6 +678,10 @@ function specFromHypr(modmask, key) {
 
     var keyText = String(key || "").trim()
 
+    for (var name in MOUSE_KEYS)
+        if (MOUSE_KEYS[name] === keyText)
+            keyText = name
+
     if (mods.length === 0 || keyText === "" || keyText.indexOf("+") >= 0)
         return ""
 
@@ -547,8 +690,8 @@ function specFromHypr(modmask, key) {
 
 // The person's own Hyprland shortcuts, from `hyprctl -j binds`, as
 // { spec: label }. Left out: DynoShell's binds (by description, and any key
-// DynoShell binds itself: it unbinds that key anyway), mouse and catch-all
-// binds, and binds of other submaps (they do not fire in the normal mode).
+// DynoShell binds itself: it unbinds that key anyway), catch-all binds, and
+// binds of other submaps (they do not fire in the normal mode).
 // The label is the bind's description, or its dispatcher when Hyprland can
 // name it, or "".
 function foreignBinds(jsonText, ownBindings) {
@@ -565,10 +708,14 @@ function foreignBinds(jsonText, ownBindings) {
     if (!Array.isArray(list))
         return out
 
-    var own = specSet(ownBindings || {})
+    var own = {}
+
+    Object.keys(specSet(ownBindings || {})).forEach(function (s) {
+        eachSpec(s).forEach(function (one) { own[one] = true })
+    })
 
     list.forEach(function (b) {
-        if (!b || typeof b !== "object" || b.mouse === true || b.catch_all === true)
+        if (!b || typeof b !== "object" || b.catch_all === true)
             return
 
         if (String(b.submap || "") !== "" && b.submap_universal !== true)
@@ -587,7 +734,12 @@ function foreignBinds(jsonText, ownBindings) {
         var dispatcher = String(b.dispatcher || "")
         var label = description
 
-        if (label === "" && dispatcher !== "" && !/^function\b/.test(dispatcher))
+        // With a Lua config: "HL.Dispatcher(close)" and a number, or "function: 0x...".
+        var named = /^HL\.Dispatcher\((.+)\)$/.exec(dispatcher)
+
+        if (label === "" && named)
+            label = named[1].replace(/_/g, " ")
+        else if (label === "" && dispatcher !== "" && !/^function\b/.test(dispatcher))
             label = dispatcher + (b.arg ? " " + String(b.arg) : "")
 
         out[spec] = label.length > 60 ? label.slice(0, 57) + "..." : label
@@ -619,6 +771,7 @@ var QT_NAMED = {
     0x20: "space", 0x01000004: "Return", 0x01000005: "Return", 0x01000001: "Tab", 0x01000002: "Tab",
     0x01000012: "left", 0x01000013: "up", 0x01000014: "right", 0x01000015: "down",
     0x2c: "comma", 0x2e: "period", 0x2f: "slash", 0x60: "grave", 0x2d: "minus",
+    0x3b: "semicolon", 0x27: "apostrophe", 0x5c: "backslash", 0x5b: "bracketleft", 0x5d: "bracketright",
     0x3d: "equal", 0x01000009: "Print", 0x01000000: "Escape", 0x01000003: "BackSpace",
     0x01000007: "Delete", 0x01000010: "Home", 0x01000011: "End",
     0x01000016: "Prior", 0x01000017: "Next"
@@ -629,14 +782,19 @@ var QT_NAMED = {
 // can always be typed instead on another layout.
 var QT_SHIFTED = {
     0x21: "1", 0x40: "2", 0x23: "3", 0x24: "4", 0x25: "5", 0x5e: "6", 0x26: "7", 0x2a: "8", 0x28: "9", 0x29: "0",
-    0x7e: "grave", 0x5f: "minus", 0x2b: "equal", 0x3c: "comma", 0x3e: "period", 0x3f: "slash"
+    0x7e: "grave", 0x5f: "minus", 0x2b: "equal", 0x3c: "comma", 0x3e: "period", 0x3f: "slash",
+    0x3a: "semicolon", 0x22: "apostrophe", 0x7c: "backslash", 0x7b: "bracketleft", 0x7d: "bracketright"
 }
 
-// Returns "" for a lone modifier or an unsupported key.
-function specFromQtKey(key, modifiers) {
+// Returns "" for a lone modifier or an unsupported key. `scan` (optional) is
+// the key's place on the keyboard: 10 to 19 are the digits in every layout, so
+// SHIFT with a digit is known where it does not give the US symbol.
+function specFromQtKey(key, modifiers, scan) {
     var name = ""
 
-    if (key >= 0x41 && key <= 0x5a)
+    if ((modifiers & QT_MODS.SHIFT) && scan >= 10 && scan <= 19 && !(key >= 0x41 && key <= 0x5a))
+        name = DIGITS[scan - 10]
+    else if (key >= 0x41 && key <= 0x5a)
         name = String.fromCharCode(key)
     else if (key >= 0x30 && key <= 0x39)
         name = String.fromCharCode(key)
@@ -647,9 +805,21 @@ function specFromQtKey(key, modifiers) {
     else if ((modifiers & QT_MODS.SHIFT) && Object.prototype.hasOwnProperty.call(QT_SHIFTED, key))
         name = QT_SHIFTED[key]
 
-    if (name === "")
-        return ""
+    return name === "" ? "" : specWithMods(name, modifiers)
+}
 
+// The same for a mouse button (Qt.LeftButton ...) or a turn of the wheel (up > 0).
+function specFromQtButton(button, modifiers) {
+    var name = { 1: "mouse-left", 2: "mouse-right", 4: "mouse-middle", 8: "mouse-back", 16: "mouse-forward" }[button]
+
+    return name === undefined ? "" : specWithMods(name, modifiers)
+}
+
+function specFromQtWheel(up, modifiers) {
+    return up === 0 ? "" : specWithMods(up > 0 ? "wheel-up" : "wheel-down", modifiers)
+}
+
+function specWithMods(name, modifiers) {
     var mods = []
 
     if (modifiers & QT_MODS.META) mods.push("SUPER")
@@ -675,18 +845,20 @@ function cheatSheet(bindings, foreign) {
     var seen = {}
     var own = bindings || {}
     var theirs = foreign || {}
+    var taken = {}
 
-    ACTIONS.forEach(function (a) {
+    ALL.forEach(function (a) {
         var spec = normalizeSpec(own[a.id] || "")
         if (spec === "" || seen[spec])
             return
         seen[spec] = true
+        eachSpec(spec).forEach(function (one) { taken[one] = true })
         out.push(cheatEntry(spec, a.label, "dynoshell"))
     })
 
     Object.keys(theirs).forEach(function (raw) {
         var spec = normalizeSpec(raw)
-        if (spec === "" || seen[spec])
+        if (spec === "" || seen[spec] || taken[spec])
             return
         seen[spec] = true
         out.push(cheatEntry(spec, String(theirs[raw] || "") || "Hyprland shortcut", "hyprland"))
@@ -707,7 +879,14 @@ function cheatSheet(bindings, foreign) {
 
 function cheatEntry(spec, label, source) {
     var parts = spec.split("+")
-    return { spec: spec, mods: parts.slice(0, -1), key: parts[parts.length - 1], label: label, source: source }
+    var key = parts[parts.length - 1]
+    return { spec: spec, mods: parts.slice(0, -1), key: KEY_WORDS[key] || key, label: label, source: source }
+}
+
+// Keys whose name in a shortcut says little on a sheet.
+var KEY_WORDS = {
+    number: "1 to 0", "mouse-left": "Left button", "mouse-right": "Right button", "mouse-middle": "Middle button",
+    "mouse-back": "Back button", "mouse-forward": "Forward button", "wheel-up": "Wheel up", "wheel-down": "Wheel down"
 }
 
 // The entries that use every modifier held now (an empty list holds none: all).

@@ -1168,6 +1168,7 @@ Item {
         WindowsPage {
             settings: root.settings
             inputOptionsManager: root.inputOptionsManager
+            keybindingsManager: root.keybindingsManager
         }
     }
 
