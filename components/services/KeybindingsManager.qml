@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "../data/Keybindings.js" as Keybindings
+import "../data/SystemShortcuts.js" as SystemShortcuts
 
 // Shell keyboard shortcuts for Hyprland with a Lua config (0.55+). The stored
 // text (a preference) is the source of truth. Every change is
@@ -29,7 +30,8 @@ import "../data/Keybindings.js" as Keybindings
 //
 // Shortcuts for windows (Settings > Windows > Shortcuts, WindowShortcuts.js)
 // are kept and bound together with the shell's own, so two never use the same
-// keys; "Use suggested" and "Clear all" act on one of the two kinds.
+// keys; "Use suggested" and "Clear all" act on one of the two kinds. The ones
+// that open apps, and the media keys (SystemShortcuts.js), count as the shell's.
 //
 // Clashes: a shortcut that another action or the person's own Hyprland config
 // (read from `hyprctl binds` when a capture starts) already uses is not
@@ -50,6 +52,23 @@ QtObject {
     property string configHome: ""
 
     readonly property var ipcPrefix: Keybindings.ipcPrefix(root.shellQmlPath, root.configHome)
+
+    // The terminal that "Open a terminal" opens: a program, or "" for the first
+    // that is installed.
+    property string terminal: ""
+    signal terminalEdited(string terminal)
+
+    // What a bind needs besides its keys. (No binding: it must be new already
+    // when onTerminalChanged runs.)
+    function context() {
+        return { qs: root.ipcPrefix, terminal: root.terminal }
+    }
+
+    // The terminals that are installed, once someone asked (readTerminals).
+    property var terminals: []
+
+    // The apps that have a shortcut (Keybindings.actionsOf).
+    readonly property var apps: Keybindings.actionsOf(root.bindings).filter(a => a.app === true)
 
     readonly property string luaFilePath: root.configDirectory + "/keybinds.lua"
 
@@ -256,7 +275,8 @@ QtObject {
                 result.skipped.length === 0
                 ? "Suggested shortcuts applied."
                 : "Suggested shortcuts applied, except "
-                  + result.skipped.join(", ")
+                  + result.skipped.slice(0, 5).join(", ")
+                  + (result.skipped.length > 5 ? " and " + (result.skipped.length - 5) + " more" : "")
                   + " (its keys are already used by another action or by your Hyprland config).",
                 false,
                 "shell"
@@ -355,12 +375,12 @@ QtObject {
             return
         }
 
-        confFile.setText(Keybindings.confText(root.bindings, root.ipcPrefix))
+        confFile.setText(Keybindings.confText(root.bindings, root.context()))
 
         root.touch(root.applied)
         root.touch(root.bindings)
 
-        root.run(Keybindings.liveCommands(root.applied, root.bindings, root.ipcPrefix))
+        root.run(Keybindings.liveCommands(root.applied, root.bindings, root.context()))
         root.applied = root.bindings
     }
 
@@ -530,6 +550,23 @@ QtObject {
 
     onBindingsChanged: root.sync()
 
+    // The command of the binds changed, not their keys.
+    onTerminalChanged: {
+        if (root.ready && Keybindings.actionsOf(root.bindings).some(a => root.bindings[a.id] !== undefined && (a.terminal || a.inTerminal)))
+            root.applyAll()
+    }
+
+    function readTerminals() {
+        root.terminalQuery.running = true
+    }
+
+    readonly property var terminalQuery: Process {
+        command: SystemShortcuts.INSTALLED_TERMINALS
+        stdout: StdioCollector {
+            onStreamFinished: root.terminals = this.text.split("\n").filter(t => t !== "")
+        }
+    }
+
     onReadyChanged: {
         if (!root.ready)
             return
@@ -551,14 +588,14 @@ QtObject {
 
     // Writes the file and binds everything (start, or after a reload).
     function applyAll() {
-        confFile.setText(Keybindings.confText(root.bindings, root.ipcPrefix))
+        confFile.setText(Keybindings.confText(root.bindings, root.context()))
 
         root.touch(root.bindings)
 
         // Whatever was still queued is replaced by the full set.
         root.queue = []
 
-        const commands = Keybindings.resyncCommands(root.touched, root.bindings, root.ipcPrefix)
+        const commands = Keybindings.resyncCommands(root.touched, root.bindings, root.context())
 
         if (commands.length === 0 && root.current === null) {
             // Nothing to send, so nothing can fail: the state is known.
@@ -581,6 +618,11 @@ QtObject {
                 // The reload dropped the capture submap and its Escape bind.
                 root.captureDefined = false
                 root.stopCapture()
+                // It also dropped every key DynoShell had bound. Freeing one
+                // now would take it from the config that was just loaded; only
+                // a command that is still on its way may bind an old key again.
+                if (root.current === null)
+                    root.touched = {}
                 root.applyAll()
                 return
             }

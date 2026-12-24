@@ -258,7 +258,7 @@ add("place", [
 
 add("layout", [
     { id: "win-turn", label: "Turn the split", layouts: { dwindle: "togglesplit", master: "orientationnext" }, help: "Dwindle needs \"Keep the split direction\" in the Layout tab. In Master, the main window goes to the next side.", suggested: "SUPER+J" },
-    { id: "win-main", label: "Make it the main window", layouts: { dwindle: "movetoroot", master: "swapwithmaster auto", scrolling: "promote" }, help: "In Scrolling, it gets a column of its own.", suggested: "SUPER+Return" },
+    { id: "win-main", label: "Make it the main window", layouts: { dwindle: "movetoroot", master: "swapwithmaster auto", scrolling: "promote" }, help: "In Scrolling, it gets a column of its own.", suggested: "SUPER+M" },
     { id: "win-share-more", label: "More room for the main side", layouts: { dwindle: "splitratio +0.1", master: "mfact +0.05", scrolling: "colresize +0.1" }, repeating: true },
     { id: "win-share-less", label: "Less room for the main side", layouts: { dwindle: "splitratio -0.1", master: "mfact -0.05", scrolling: "colresize -0.1" }, repeating: true },
     { id: "win-swap-sides", label: "Swap the two sides", layouts: { dwindle: "swapsplit", scrolling: "swapcol r" }, help: "In Scrolling, the column goes one place to the right." },

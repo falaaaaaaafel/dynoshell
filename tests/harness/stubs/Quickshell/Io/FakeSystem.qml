@@ -218,7 +218,7 @@ QtObject {
         // free({ names of a key }, { modifiers }): the names of the bind, whatever their order.
         let m = /^free\(\{ (.*) \}, \{ (.*) \}\)$/.exec(lines[0])
         if (m) {
-            const keys = m[1].split(", "), mods = m[2].split(", ").map(t => JSON.parse(t)).sort().join()
+            const keys = m[1].split(", "), mods = m[2].trim() === "" ? "" : m[2].split(", ").map(t => JSON.parse(t)).sort().join()
             const next = Object.assign({}, hyprBinds)
             Object.keys(next).forEach(text => {
                 const parts = (text.split(" + ")), key = parts.pop()
@@ -255,7 +255,7 @@ QtObject {
         // A shortcut for windows: a dispatcher or a function (R70).
         // The wheel's name is worked out when the line runs: `"SUPER + " .. (...)`.
         lua = lua.replace(/^hl\.bind\("([^"]*)" \.\. (\(hl\.get_config.*?\)), /, (all, mods, name) => "hl.bind(" + JSON.stringify(mods + name.replace(/"/g, "'")) + ", ")
-        m = /^hl\.bind\("([^"]*)", (.*), \{ description = "([^"]*)"(?:, (?:mouse|repeating) = true)? \}\)$/.exec(lua)
+        m = /^hl\.bind\("([^"]*)", (.*), \{ description = "([^"]*)"(?:, (?:mouse|repeating|locked) = true)* \}\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
             next[m[1]] = (next[m[1]] || []).concat([m[2]])
@@ -392,6 +392,8 @@ QtObject {
                             ["mozc", "Mozc", "Mozc", "fcitx-mozc", "あ", "ja", true],
                             ["pinyin", "Pinyin", "拼音", "fcitx-pinyin", "拼", "zh_CN", true]]
     property int fcitxSetExit: 0
+    property string configStatus: "main=/h/.config/hypr/hyprland.lua\nown=no\nwanted=no\nprovider=lua\nexplicit=\nnow=lua\n"
+    property var configAsked: []
     property string dictionaryListing: "en_US.aff\nen_US.dic\nde_DE_frami.dic\nhyph_de.dic\n"
 
     function startLanguage(proc, cmd) {
@@ -532,6 +534,13 @@ QtObject {
         }
         if (own) {
             finish(proc, own.code || 0, own.out || "", own.err || "")
+            return
+        }
+
+        // scripts/hyprland-config.sh: what `status` says, and what was asked.
+        if (cmd[0] === "env" && String(cmd[3]).indexOf("hyprland-config.sh") >= 0) {
+            configAsked = configAsked.concat([cmd.slice(4).join(" ")])
+            finish(proc, 0, cmd[4] === "status" ? configStatus : cmd[4] === "read" ? "@@dynoshell home /h\n\n@@dynoshell end\n" : "")
             return
         }
 

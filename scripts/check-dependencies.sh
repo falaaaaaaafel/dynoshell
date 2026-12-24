@@ -55,7 +55,8 @@ check_command paplay     optional "ringtones and sounds without PipeWire"
 
 printf '\nVolume and brightness\n'
 check_command wpctl      optional "Control Centre volume slider (PipeWire/WirePlumber)"
-check_command brightnessctl optional "Control Centre brightness slider (built-in panel)"
+check_command brightnessctl optional "Control Centre brightness slider and brightness keys (built-in panel)"
+check_command playerctl  optional "play, pause and track keys (Settings > Keyboard > Shortcuts)"
 check_command ddcutil optional "Control Centre brightness slider (external monitors, DDC/CI)"
 
 printf '\nUpdates\n'
