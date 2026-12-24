@@ -719,6 +719,7 @@ PREFS_PROPS
     }
 
     // ---- behaviour checks after every page has been opened ----------------
+    property real beforeMove: 0
     function visibleInView(item) {
         const y = item.mapToItem(win.pageItem, 0, 0).y
         return y >= win.pageView.contentY - 1 && y + item.height <= win.pageView.contentY + win.pageView.height + 1
@@ -1489,6 +1490,21 @@ PREFS_PROPS
             const item = win.findItem(win.pageItem, "Date spacing")
             if (!item) return { ok: false, detail: "no Date spacing item" }
             return { ok: win.pageView.contentY > 0 && stage.visibleInView(item), detail: "contentY " + win.pageView.contentY } } },
+        { name: "search: a page that moves after the scroll is followed", wait: 350, run: () => {
+            win.openPage("about")
+            win.searchBox.text = "date spacing"
+            win.openResult(win.results[0])
+            return { ok: win.currentPage === "island", detail: win.currentPage } } },
+        { name: "search: ... it moves within the first second", wait: 700, run: () => {
+            stage.beforeMove = win.pageView.contentY
+            win.pageItem.topPadding = 400
+            return { ok: stage.beforeMove > 0, detail: "contentY " + stage.beforeMove } } },
+        { name: "search: ... and the setting is still in view", wait: 100, run: () => {
+            const item = win.findItem(win.pageItem, "Date spacing")
+            const ok = stage.visibleInView(item) && win.pageView.contentY > stage.beforeMove + 100
+            const detail = stage.beforeMove + " -> " + win.pageView.contentY
+            win.pageItem.topPadding = 0
+            return { ok: ok, detail: detail } } },
         { name: "R40: a result inside a folded group opened the group", run: () => {
             const group = win.findItem(win.pageItem, "Fine-tuning")
             return { ok: group !== null && group.isSettingsExpander === true && group.expanded === true, detail: group ? String(group.expanded) : "no group" } } },

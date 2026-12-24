@@ -370,28 +370,57 @@ Item {
             return
         }
 
-        const top = found.mapToItem(pageLoader.item, 0, 0).y
-        const first = -pageFlick.topMargin
-        const limit = Math.max(first, pageFlick.contentHeight - pageFlick.height + pageFlick.bottomMargin)
-
         // The page is still growing (a tab or folded group that just opened):
         // the item lies below what is laid out so far. Try again shortly.
+        const bottom = found.mapToItem(pageLoader.item, 0, found.height).y
+
         if (root.scrollDeadline === 0)
             root.scrollDeadline = Date.now() + 3000
-        if (top + found.height > pageFlick.contentHeight + 1 && Date.now() < root.scrollDeadline) {
+        if (bottom > pageFlick.contentHeight + 1 && Date.now() < root.scrollDeadline) {
             root.pendingTarget = name
             scrollTimer.restart()
             return
         }
-        root.scrollDeadline = 0
 
-        pageFlick.contentY = Math.max(first, Math.min(limit, top - 12))
+        root.scrollToItem(found)
+        flash.restart()
+    }
+
+    // The item a search went to. On a slow computer the page can still move
+    // under it after the scroll, so the place is looked at again for a second,
+    // or three while it still moves, unless the person scrolls.
+    property Item soughtItem: null
+    property real soughtY: 0
+
+    function scrollToItem(item) {
+        const top = item.mapToItem(pageLoader.item, 0, 0).y
+        const first = -pageFlick.topMargin
+        const limit = Math.max(first, pageFlick.contentHeight - pageFlick.height + pageFlick.bottomMargin)
+        const y = Math.max(first, Math.min(limit, top - 12))
+        const moved = root.soughtItem !== item || y !== root.soughtY
+
+        pageFlick.contentY = y
 
         spot.x = 0
         spot.y = top - 4
         spot.width = pageLoader.width
-        spot.height = found.height + 8
-        flash.restart()
+        spot.height = item.height + 8
+
+        root.soughtItem = item
+        root.soughtY = y
+
+        const left = root.scrollDeadline - Date.now()
+        if (left > 2000 || (left > 0 && moved))
+            seekTimer.restart()
+        else
+            root.soughtItem = null
+    }
+
+    function seekAgain() {
+        if (root.soughtItem !== null && pageLoader.item && root.pendingTarget === "" && pageFlick.contentY === root.soughtY)
+            root.scrollToItem(root.soughtItem)
+        else
+            root.soughtItem = null
     }
 
     onCurrentPageChanged: {
@@ -521,6 +550,15 @@ Item {
         repeat: false
 
         onTriggered: root.scrollToPending()
+    }
+
+    Timer {
+        id: seekTimer
+
+        interval: 150
+        repeat: false
+
+        onTriggered: root.seekAgain()
     }
 
     readonly property real innerInset: root.settings.settingsWindowInset
