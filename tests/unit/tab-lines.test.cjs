@@ -32,4 +32,19 @@ for (const room of [300, 420, 560, 700]) {
     check(() => assert.ok(m.lines(fifteen, 2, width - 1).length > counts.length));
 }
 
+// The space beside the words: all of it where the tabs fit, and no less than it takes to save a line.
+check(() => assert.equal(m.padding([40, 40, 40], 2, 400, 28, 16), 28));
+check(() => assert.equal(m.padding([], 2, 400, 28, 16), 28));
+check(() => assert.equal(m.padding([40, 40, 40], 2, 120 + 4 + 3 * 20, 28, 16), 20, 'one line, exactly full'));
+check(() => assert.equal(m.padding([40, 40, 40], 2, 120 + 4 + 3 * 16, 28, 16), 16));
+check(() => assert.equal(m.padding([40, 40, 40], 2, 120 + 4 + 3 * 16 - 1, 28, 16), 28, 'two lines anyway: the full space'));
+for (const room of [200, 260, 300, 420, 560, 700, 1600]) {
+    const wide = (space) => fifteen.map((w) => w - 28 + space);
+    const space = m.padding(wide(0), 2, room, 28, 16);
+    const count = (s) => m.lines(wide(s), 2, room).length;
+    check(() => assert.ok(space >= 16 && space <= 28, `${space} in ${room}`));
+    check(() => assert.equal(count(space), count(16), 'as few lines as the narrowest tabs need'));
+    check(() => assert.ok(space === 28 || count(space + 1) > count(16), 'and no narrower than that takes'));
+}
+
 console.log(`ok   tab-lines: ${cases} cases`);

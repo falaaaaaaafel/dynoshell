@@ -3,6 +3,23 @@
 // How a row of tabs that is wider than its room breaks into lines (R70): as
 // few lines as fit, all about the same length. Pure functions, unit-tested.
 
+// The space beside the words of each tab: `most`, or less, down to `least`,
+// where that saves a line. A font with wide letters needs it.
+function padding(words, spacing, room, most, least) {
+    function count(space) {
+        return lines(words.map(function (w) { return w + space }), spacing, room).length
+    }
+
+    var fewest = count(least)
+
+    for (var space = most; space > least; space--) {
+        if (count(space) <= fewest)
+            return space
+    }
+
+    return least
+}
+
 // The lines that fit `room`, as counts of tabs.
 function lines(widths, spacing, room) {
     var counts = []

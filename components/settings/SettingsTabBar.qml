@@ -28,16 +28,21 @@ Item {
     readonly property int lineHeight: 26
     readonly property int gap: 2
 
-    // How wide each tab is; read again when the tabs or the font change.
-    property var widths: []
+    // How wide the words of each tab are; read again when the tabs or the font
+    // change.
+    property var words: []
+
+    // Beside them, left and right together.
+    readonly property real padding: TabLines.padding(root.words, root.gap, root.room, 28, 16)
+    readonly property var widths: root.words.map(w => w + root.padding)
 
     function measure() {
         const found = []
         for (let i = 0; i < tabItems.count; ++i) {
             const item = tabItems.itemAt(i)
-            found.push(item ? item.implicitWidth : 0)
+            found.push(item ? item.wordsWidth : 0)
         }
-        root.widths = found
+        root.words = found
     }
 
     readonly property real room: Math.max(0, root.width - 8)
@@ -74,15 +79,16 @@ Item {
                     required property var modelData
                     required property int index
 
-                    onImplicitWidthChanged: Qt.callLater(root.measure)
-
                     readonly property bool selected: modelData.id === root.current
                     // Read by the Settings tests and search.
                     readonly property string label: modelData.label
 
                     // As wide as the bold words of the open tab need, so that
                     // opening a tab never moves the others.
-                    implicitWidth: Math.ceil(boldName.advanceWidth) + 28
+                    readonly property real wordsWidth: Math.ceil(boldName.advanceWidth)
+                    onWordsWidthChanged: Qt.callLater(root.measure)
+
+                    implicitWidth: tab.wordsWidth + root.padding
                     width: implicitWidth
                     height: root.lineHeight
                     radius: height / 2
