@@ -1,8 +1,8 @@
 import QtQuick
 import "../../theme"
 
-// Live metric card: caption, large value, secondary line and a sparkline that
-// sits behind the text at the bottom of the card.
+// Live metric card: caption, large value, secondary line and a sparkline in
+// the room that is left under the text.
 SmoothRectangle {
     id: root
 
@@ -32,12 +32,18 @@ SmoothRectangle {
     clip: true
     antialiasing: true
 
+    // Under the text, never behind it: the chart is scaled to its peak, so
+    // its line would cross the last line of text again and again.
+    readonly property real chartHeight: Math.max(0, height - textBlock.y - textBlock.height - 3)
+    readonly property alias textItem: textBlock
+    readonly property alias chartItem: chart
+
     Sparkline {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        height: parent.height * 0.5
+        height: root.chartHeight
         bottomRadius: root.corners.lower
         cornerPower: root.power
 
@@ -50,11 +56,13 @@ SmoothRectangle {
     }
 
     Sparkline {
+        id: chart
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        height: parent.height * 0.5
+        height: root.chartHeight
         bottomRadius: root.corners.lower
         cornerPower: root.power
 
@@ -66,6 +74,8 @@ SmoothRectangle {
     }
 
     Column {
+        id: textBlock
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
