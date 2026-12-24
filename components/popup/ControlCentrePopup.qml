@@ -659,7 +659,13 @@ Item {
 
         visible: root.connectivityDetailsVisible
 
-        clip: true
+        // The list is cut off while it opens and closes. A dialog in it dims the
+        // whole popup, so then nothing is cut, and it lies over the tiles (R75:
+        // only a box around the list was dimmed).
+        readonly property bool dialogShown: connectivityDetails.modalDialogOpen && root.expandedSection !== ""
+
+        clip: !dialogShown
+        z: dialogShown ? 1 : 0
 
         opacity: root.expandedSection !== "" ? 1 : 0
 

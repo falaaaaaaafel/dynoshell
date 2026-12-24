@@ -192,7 +192,6 @@ QtObject {
     // SEMANTIC COLOR TOKENS
     // =================================
 
-    readonly property color surfaceContainerHighColor: colorManager.surfaceContainerHigh
 
     readonly property color surfaceOutlineColor: colorManager.surfaceOutline
 
@@ -1159,22 +1158,20 @@ QtObject {
     })
 
     // =================================
-    // POWER ACTION CONFIRMATION
+    // CONTROL CENTRE — DIALOGS
     // =================================
 
-    property int controlCentrePowerDialogMaxWidth: 320
+    property int controlCentreDialogInset: 12
+    property int controlCentreDialogContentInset: 14
+    property int controlCentreDialogSpacing: 8
 
-    property int controlCentrePowerDialogInset: 12
-    property int controlCentrePowerDialogContentInset: 14
-    property int controlCentrePowerDialogSpacing: 8
+    property int controlCentreDialogButtonWidth: 82
+    property int controlCentreDialogButtonHeight: 28
 
-    property int controlCentrePowerDialogButtonWidth: 82
-    property int controlCentrePowerDialogButtonHeight: 28
+    property int controlCentreDialogTitleFontSize: 14
+    property int controlCentreDialogFontSize: 11
 
-    property int controlCentrePowerDialogTitleFontSize: 14
-    property int controlCentrePowerDialogFontSize: 11
-
-    property real controlCentrePowerDialogBackdropOpacity: 0.76
+    property real controlCentreDialogBackdropOpacity: 0.76
 
     // =================================
     // CONTROL CENTRE — ICON ASSETS
@@ -1279,30 +1276,6 @@ QtObject {
     property int controlCentreDetailsHeaderFontSize: 15
     property int controlCentreDetailsActionsHeight: 34
     property int controlCentreDetailsContentSpacing: 8
-
-    // =================================
-    // CONNECTIVITY FORGET DIALOG
-    // =================================
-
-    property int controlCentreForgetDialogMaxWidth: 300
-    property int controlCentreForgetDialogHeight: 150
-    property int controlCentreForgetDialogHorizontalInset: 12
-    property int controlCentreForgetDialogContentInset: 14
-
-    property int controlCentreForgetDialogSpacing: 7
-
-    property int controlCentreForgetDialogTitleHeight: 20
-    property int controlCentreForgetDialogMessageHeight: 36
-    property int controlCentreForgetDialogErrorHeight: 14
-
-    property int controlCentreForgetDialogButtonWidth: 72
-    property int controlCentreForgetDialogButtonHeight: 28
-
-    property int controlCentreForgetDialogTitleFontSize: 14
-    property int controlCentreForgetDialogFontSize: 11
-    property int controlCentreForgetDialogErrorFontSize: 11
-
-    property real controlCentreForgetBackdropOpacity: 0.76
 
     property real controlCentreExpandedDimOpacity: 0.40
 

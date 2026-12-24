@@ -1,32 +1,14 @@
-
 import QtQuick
-import "../../animations"
-import "../../animations/containers"
-import ".."
-import "../../theme"
 
-Item {
+// "Shut down?" and the like: nothing that ends the session happens without it.
+ControlCentreDialog {
     id: root
 
-    required property var settings
-    required property real sharedSurfaceRadius
-
     required property string action
-    required property bool open
-    required property bool closing
     required property bool busy
-    required property string errorText
 
     signal confirmRequested()
     signal cancelRequested()
-    signal closeAnimationFinished()
-
-    visible: root.open || root.closing
-    z: 50
-
-    // =================================
-    // ACTION TEXT
-    // =================================
 
     readonly property var actionCopy: {
         const copy = root.settings.controlCentrePowerDialogCopy
@@ -34,227 +16,44 @@ Item {
         return copy[root.action] || copy.fallback
     }
 
-    readonly property string actionTitle: actionCopy.title
+    readonly property color confirmColor:
+        action === "shutdown" ? settings.popupColors.common.error
+        : action === "reboot" ? settings.popupColors.common.warning
+        : settings.popupColors.controlCentre.accent
 
-    readonly property string actionMessage: actionCopy.message
+    readonly property color confirmForeground:
+        action === "shutdown" ? settings.popupColors.common.textOnError
+        : action === "reboot" ? settings.popupColors.common.textOnWarning
+        : settings.popupColors.common.textOnAccent
 
-    readonly property string confirmLabel: actionCopy.confirm
+    card.objectName: "powerDialogCard"
 
-    readonly property color confirmColor: {
-        switch (action) {
-        case "shutdown":
-            return settings.popupColors.common.error
+    title: actionCopy.title
 
-        case "reboot":
-            return settings.popupColors.common.warning
+    closesOnOutsideClick: !busy
+    onOutsideClicked: root.cancelRequested()
 
-        default:
-            return settings.popupColors.controlCentre.accent
-        }
-    }
-
-    readonly property color confirmForeground: {
-        switch (action) {
-        case "shutdown":
-            return settings.popupColors.common.textOnError
-
-        case "reboot":
-            return settings.popupColors.common.textOnWarning
-
-        default:
-            return settings.popupColors.common.textOnAccent
-        }
-    }
-
-    // =================================
-    // BACKDROP
-    // =================================
-
-    SurfaceScrim {
-
-        z: 0
-
-        color: root.settings.popupColors.common.scrim
-
-        opacity: root.open ? root.settings.controlCentrePowerDialogBackdropOpacity : 0
-
-        Behavior on opacity {
-            enabled: root.settings.motion.global.motionEnabled
-
-            IslandTransitionAnimation {
-                id: backdropFade
-
-                settings: root.settings
-                channel: "dialog-fade"
-            }
-        }
-
-        TapHandler {
-            enabled: !root.busy
-
-            onTapped: eventPoint => {
-                // Inside the dialog, beside its buttons, is not outside (R75).
-                if (!dialogSurface.contains(dialogSurface.mapFromItem(null, eventPoint.scenePosition)))
-                    root.cancelRequested()
-            }
-        }
-    }
-
-    // =================================
-    // DIALOG REVEAL
-    // =================================
-
-    MotionReveal {
-
-        anchors.fill: parent
-        z: 1
-
+    DialogText {
         settings: root.settings
-        active: root.open
-        profile: "dialog"
-
-        externalTransitionRunning: backdropFade.running
-
-        onTransitionFinished: function(isActive) {
-            if (!isActive && root.closing)
-                root.closeAnimationFinished()
-        }
-
-        SmoothRectangle {
-            id: dialogSurface
-            objectName: "powerDialogCard"
-
-            width: Math.min(
-                root.settings.controlCentrePowerDialogMaxWidth,
-                Math.max(0, parent.width - root.settings.controlCentrePowerDialogInset * 2)
-            )
-
-            height: dialogContent.implicitHeight + root.settings.controlCentrePowerDialogContentInset * 2
-
-            anchors.centerIn: parent
-
-            radius:
-                root.settings.popupContentRadius(
-                    root.sharedSurfaceRadius,
-                    root.settings.controlCentrePowerDialogContentInset,
-                    0,
-                    width,
-                    height
-                )
-            smoothness: root.settings.cornerSmoothness
-
-            color: root.settings.popupColors.controlCentre.elevated
-
-            border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-
-            border.color: root.settings.popupColors.controlCentre.outline
-
-            // =================================
-            // CONTENT
-            // =================================
-
-            Column {
-                id: dialogContent
-
-                x: root.settings.controlCentrePowerDialogContentInset
-                y: root.settings.controlCentrePowerDialogContentInset
-
-                width: parent.width - root.settings.controlCentrePowerDialogContentInset * 2
-
-                spacing: root.settings.controlCentrePowerDialogSpacing
-
-                Text {
-                    textFormat: Text.PlainText
-                    width: parent.width
-
-                    text: root.actionTitle
-
-                    color: root.settings.popupColors.controlCentre.text
-
-                    font.family: root.settings.fontFamily
-
-                    font.pixelSize: root.settings.controlCentrePowerDialogTitleFontSize
-
-                    font.weight: Font.Medium
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    width: parent.width
-
-                    text: root.actionMessage
-
-                    color: root.settings.popupColors.controlCentre.secondaryText
-
-                    font.family: root.settings.fontFamily
-
-                    font.pixelSize: root.settings.controlCentrePowerDialogFontSize
-
-                    wrapMode: Text.WordWrap
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    width: parent.width
-                    
-                    visible: root.errorText.length > 0
-
-                    text: root.errorText
-
-                    color: root.settings.popupColors.common.error
-
-                    font.family: root.settings.fontFamily
-
-                    font.pixelSize: root.settings.controlCentrePowerDialogFontSize
-
-                    wrapMode: Text.WordWrap
-                }
-
-                // =================================
-                // BUTTONS
-                // =================================
-
-                Row {
-                    width: parent.width
-
-                    height: root.settings.controlCentrePowerDialogButtonHeight
-
-                    spacing: root.settings.controlCentrePowerDialogSpacing
-
-                    Item {
-                        width: Math.max(0, parent.width - cancelButton.width - confirmButton.width - parent.spacing * 2)
-
-                        height: 1
-                    }
-
-                    CapsuleButton {
-                        id: cancelButton
-                        width: root.settings.controlCentrePowerDialogButtonWidth
-                        height: parent.height
-                        color: root.settings.popupColors.controlCentre.card
-                        settings: root.settings
-                        text: "Cancel"
-                        textColor: root.settings.popupColors.controlCentre.text
-                        fontSize: root.settings.controlCentrePowerDialogFontSize
-                        tapEnabled: !root.busy
-                        onTapped: root.cancelRequested()
-                    }
-
-                    CapsuleButton {
-                        id: confirmButton
-                        width: root.settings.controlCentrePowerDialogButtonWidth
-                        height: parent.height
-                        color: root.busy ? root.settings.popupColors.controlCentre.card : root.confirmColor
-                        settings: root.settings
-                        text: root.busy ? "Working..." : root.confirmLabel
-                        textColor: root.busy ? root.settings.popupColors.controlCentre.text : root.confirmForeground
-                        fontSize: root.settings.controlCentrePowerDialogFontSize
-                        weight: Font.Medium
-                        tapEnabled: !root.busy
-                        onTapped: root.confirmRequested()
-                    }
-                }
-            }
-        }
+        visible: text !== ""
+        text: root.actionCopy.message
     }
+
+    buttons: [
+        DialogButton {
+            settings: root.settings
+            text: "Cancel"
+            tapEnabled: !root.busy
+            onTapped: root.cancelRequested()
+        },
+        DialogButton {
+            settings: root.settings
+            prominent: true
+            color: root.busy ? root.settings.popupColors.controlCentre.card : root.confirmColor
+            text: root.busy ? "Working..." : root.actionCopy.confirm
+            textColor: root.busy ? root.settings.popupColors.controlCentre.text : root.confirmForeground
+            tapEnabled: !root.busy
+            onTapped: root.confirmRequested()
+        }
+    ]
 }
