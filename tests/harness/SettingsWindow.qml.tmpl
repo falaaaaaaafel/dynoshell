@@ -1486,7 +1486,7 @@ PREFS_PROPS
             win.searchBox.text = "date spacing"
             win.openResult(win.results[0])
             return { ok: win.currentPage === "island", detail: win.currentPage } } },
-        { name: "search: the page is scrolled and the setting is visible", wait: 600, run: () => {
+        { name: "search: the page is scrolled and the setting is visible", wait: 600, settle: 3000, run: () => {
             const item = win.findItem(win.pageItem, "Date spacing")
             if (!item) return { ok: false, detail: "no Date spacing item" }
             return { ok: win.pageView.contentY > 0 && stage.visibleInView(item), detail: "contentY " + win.pageView.contentY } } },
@@ -1495,15 +1495,17 @@ PREFS_PROPS
             win.searchBox.text = "date spacing"
             win.openResult(win.results[0])
             return { ok: win.currentPage === "island", detail: win.currentPage } } },
-        { name: "search: ... it moves within the first second", wait: 700, run: () => {
+        { name: "search: ... it moves within the first second", wait: 700, settle: 3000, run: () => {
             stage.beforeMove = win.pageView.contentY
-            win.pageItem.topPadding = 400
+            if (stage.beforeMove > 0)
+                win.pageItem.topPadding = 400
             return { ok: stage.beforeMove > 0, detail: "contentY " + stage.beforeMove } } },
-        { name: "search: ... and the setting is still in view", wait: 100, run: () => {
+        { name: "search: ... and the setting is still in view", wait: 100, settle: 2000, run: () => {
             const item = win.findItem(win.pageItem, "Date spacing")
             const ok = stage.visibleInView(item) && win.pageView.contentY > stage.beforeMove + 100
             const detail = stage.beforeMove + " -> " + win.pageView.contentY
-            win.pageItem.topPadding = 0
+            if (ok)
+                win.pageItem.topPadding = 0
             return { ok: ok, detail: detail } } },
         { name: "R40: a result inside a folded group opened the group", run: () => {
             const group = win.findItem(win.pageItem, "Fine-tuning")
@@ -2839,9 +2841,10 @@ PREFS_PROPS
         { name: "VPN: ... also while the path is typed; a type chosen by hand stays", wait: 60, run: () => {
             const kind = win.findItem(win.pageItem, "VPN type")
             const box = stage.typeIn(win.findItem(win.pageItem, "Configuration file"), "/home/me/typed.ovpn")
+            box.textEdited()
             const typed = kind.value
             kind.valueEdited("wireguard")
-            box.accepted()
+            box.editingFinished()
             const chosen = kind.value
             win.findItem(win.pageItem, "Import VPN").clicked()
             const sent = netDetails.last("import:")

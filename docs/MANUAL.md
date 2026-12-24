@@ -4704,7 +4704,7 @@ installer asks on a first install, and after an update nothing changes until you
 | **From before** | Where the config you had is kept. |
 | "Not copied, because it is worked out by code or not connected" | Lines DynoShell could not read as a plain value. Set them here, or write them into `custom.lua`. |
 | **Go back to the config from before** | Puts your old config back, at any time. |
-| **custom.lua** > **Open** | A file for your own lines. It is loaded last, so it wins, and DynoShell never writes to it. |
+| **custom.lua** > **Open** | A file for your own lines. It is loaded last, so it wins, and DynoShell never writes to it. A key you bind there does only that: DynoShell's shortcut on the same key is left out. |
 | **Use DynoShell's again** / **Leave it** | Shown when another program (for example a set of dotfiles) has replaced `hyprland.lua`. Nothing is changed until you choose. |
 
 What is copied, and what starts fresh:
@@ -5105,6 +5105,7 @@ The actions, in screen order, and their suggested keys:
 | Use modifiers and a key, e.g. SUPER+SHIFT+space. | The typed text is not a valid shortcut. |
 | … is already used by …. Move it to …? … will then have no shortcut. | Click **Use it anyway** to move the keys, or **Cancel**. |
 | … is used by your Hyprland config (…). Use it for … anyway? Your Hyprland shortcut stops working while DynoShell uses these keys. | Click **Use it anyway** or **Cancel**. A Hyprland reload brings your own shortcut back once DynoShell no longer uses the keys. |
+| … is used by your custom.lua (…). Use it for … anyway? Take the line out of custom.lua too, or it wins again at the next login. | Click **Use it anyway**, then remove the line from `custom.lua` (**Settings > Hyprland**, **Open**). |
 | … moved from …. / … now belongs to DynoShell. | The keys were taken as you asked. |
 | Hyprland did not accept the shortcut (…). It needs Hyprland 0.55+ with a Lua config. The shortcut is saved; fix the problem and press Try again. | Check your Hyprland version and that you use `hyprland.lua`, then click **Try again**. |
 | Hyprland did not answer within … seconds. The shortcut is saved; press Try again. | Click **Try again**. |

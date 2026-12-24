@@ -467,6 +467,15 @@ check(() => assert.equal(m.shownSpec('SUPER+B'), 'SUPER+B'));
         check(() => assert.deepEqual([theirs.stdout, theirs.status], ['SUPER + space;SUPER + W;after', 0]));
         check(() => assert.equal(many.stdout, 'SUPER + space;SUPER + W;'.repeat(5)));
         check(() => assert.match(many.stderr, /XF86Nonsense: .*invalid key/));
+
+        // A key that custom.lua took over is not freed, however it is written there.
+        const freed = (before) => cp.spawnSync(lua, ['-'], { encoding: 'utf8', input:
+            `hl = { unbind = function(k) io.write(k, ";") end }\n${before}\n${m.FREE_LUA}\n${m.unbindLua('SUPER+W')}\n${m.unbindLua('SUPER+Prior')}` }).stdout.split(';');
+        const names = ['WIN + W', 'LOGO + W', 'MOD4 + W', 'META + W', 'SUPER + Prior', 'WIN + Page_Up'];
+        check(() => assert.ok(['SUPER + W', ...names].every(k => freed('').includes(k))));
+        const kept = freed('DYNOSHELL_YIELDED = { ["SUPER+W"] = true, ["WIN+W"] = true, ["SUPER+PAGE_UP"] = true }');
+        check(() => assert.deepEqual([kept.includes('SUPER + W'), kept.includes('WIN + W'), kept.includes('SUPER + Page_Up'), kept.includes('SUPER + Prior')], [false, false, false, true]));
+        check(() => assert.ok(freed('DYNOSHELL_YIELDED = { ["SUPER+W"] = true }\n' + m.TAKE_BACK_LUA).includes('SUPER + W')));
     }
 }
 check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 0, 'error: invalid key'), true));
@@ -475,5 +484,11 @@ check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'
 check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 4, 'error'), false));
 
 check(() => assert.equal(m.onlyThisRefused(m.liveCommands({}, { spotlight: 'SUPER+space' }, ['qs'])[0], 0, 'error: boom'), false));
+
+{
+    const theirs = { kind: 'hyprland', spec: 'SUPER+D', label: 'my menu' };
+    check(() => assert.match(m.conflictQuestion(theirs, 'dashboard'), /^SUPER\+D is used by your Hyprland config \(my menu\)\. .*stops working while/));
+    check(() => assert.match(m.conflictQuestion(theirs, 'dashboard', true), /^SUPER\+D is used by your custom\.lua \(my menu\)\. .*Take the line out of custom\.lua too/));
+}
 
 console.log(`Keybindings tests passed (${cases} cases).`);

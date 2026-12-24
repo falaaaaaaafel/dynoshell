@@ -367,7 +367,15 @@ local log = {}
 local function call(name) return function(...) log[#log + 1] = name; return ... end end
 hl = setmetatable({}, { __index = function(_, k) return call(k) end })
 hl.dsp = { exec_cmd = function(c) return c end, window = { close = function() return "close" end } }
-hl.bind = function(keys, does) log[#log + 1] = "bind " .. keys end
+local binds = {}
+hl.bind = function(keys, does)
+    log[#log + 1] = "bind " .. keys
+    local bind = { keys = keys, does = does }
+    function bind:remove() for i, b in ipairs(binds) do if b == self then return table.remove(binds, i) end end error("removed twice") end
+    binds[#binds + 1] = bind
+    return bind
+end
+hl.define_submap = function(name, fill) fill() end
 hl.on = function(event, run) log[#log + 1] = "on " .. event run() end
 hl.exec_cmd = function(c) log[#log + 1] = "exec " .. c:sub(1, 60) end
 DYNOSHELL_CONFIG = arg[1]
@@ -375,6 +383,8 @@ DYNOSHELL_START = "qs -c mine"
 local ok, problem = pcall(dofile, arg[1] .. "/hyprland.lua")
 print(table.concat(log, "\n"))
 print("problem: " .. tostring(ok and "none" or problem))
+for _, b in ipairs(binds) do print("left " .. b.keys .. " = " .. tostring(b.does)) end
+for key in pairs(DYNOSHELL_YIELDED) do print("yielded " .. key) end
 """
 
 
@@ -405,6 +415,23 @@ def base(folder: Path) -> None:
     check("every part, custom.lua last", re.findall(r"^part_(.*)$", out, re.M) == names, out)
     check("with shortcuts of its own there are no others", "bind " not in out, out)
     check("the password window can be off", "exec for d in" not in out, out)
+
+    # A key of your own takes the place of DynoShell's, however it is written; the same key twice
+    # is as you wrote it, and a submap has keys of its own.
+    mine = {"keybinds.lua": """DYNOSHELL_KEYS = true
+hl.bind("SUPER + D", "dashboard") hl.bind("SUPER + SHIFT + code:10", "one") hl.bind("SUPER + Prior", "previous") hl.bind("SUPER + W", "weather") hl.bind("SUPER + Q", "close")""",
+            "custom.lua": """hl.bind("super+d", "mine") hl.bind("SUPER + D", "mine too") hl.bind("shift + WIN + 1", "my one") hl.bind("MOD4 + Page_Up", "my up")
+hl.define_submap("resize", function() hl.bind("SUPER + W", "in the submap") end) hl.bind("SUPER + F9", "new")"""}
+    out = run(mine)
+    left = re.findall(r"^left (.*)$", out, re.M)
+    check("custom.lua takes a key over", "problem: none" in out and sorted(left) == sorted([
+        "super+d = mine", "SUPER + D = mine too", "shift + WIN + 1 = my one", "MOD4 + Page_Up = my up", "SUPER + W = weather",
+        "SUPER + W = in the submap", "SUPER + Q = close", "SUPER + F9 = new"]), out)
+    check("... and DynoShell knows which", set(re.findall(r"^yielded (.*)$", out, re.M)) ==
+          {"SUPER+D", "SUPER+SHIFT+CODE:10", "SHIFT+WIN+1", "SUPER+PRIOR", "MOD4+PAGE_UP"}, out)
+    out = run({"custom.lua": 'hl.bind("SUPER + Return", "kitty") error("half")'})
+    check("also the first two, and with a mistake further down", re.findall(r"^left (.*)$", out, re.M) == ["SUPER + Q = close", "SUPER + Return = kitty"]
+          and "DynoShell, custom.lua" in out, out)
 
     parts["monitors.lua"] = "this is not Lua"
     parts["custom.lua"] = "hl.part_custom() error('mine')"

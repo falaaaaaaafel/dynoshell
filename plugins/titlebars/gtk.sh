@@ -44,9 +44,9 @@ buttons_off() {
     rm -f "$state/layout" "$state/layout-ours"
 }
 
-key=gtk-decoration-layout
+key='gtk-decoration-layout'
 
-ini_line() { grep "^[[:space:]]*$key[[:space:]]*=" "$1" 2>/dev/null | tail -n 1; }
+ini_line() { grep "^[[:space:]]*${key}[[:space:]]*=" "$1" 2>/dev/null | tail -n 1; }
 ini_value() { ini_line "$1" | sed 's/^[^=]*=[[:space:]]*//'; }
 
 # Puts this line in the place of the one that is there, or right under
