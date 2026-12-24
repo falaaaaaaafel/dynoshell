@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.4.0 - 2026-12-24
+
+DynoShell can be your whole Hyprland config. It never happens by itself: a first install asks, and after an update
+nothing changes until you press a button in Settings. Your old config is kept and comes back whenever you like.
+
+### Added
+- **DynoShell as the Hyprland config** (R73, new page **Settings > Hyprland**). Hyprland then loads DynoShell's
+  `hyprland.lua` instead of yours, and screens, keyboard, shortcuts, windows, login apps and environment variables are
+  all set in Settings. Your screens, keyboard layouts and typing options, environment variables and the list of login
+  apps are copied from the config you had, `hyprland.lua` or `hyprland.conf`; what could not be read is listed.
+  Shortcuts, look and window rules start fresh.
+- **Keep this?** After the change DynoShell asks for 20 seconds. Without an answer your config is back, also when
+  DynoShell itself has stopped. **Go back to the config from before** does the same at any later time, and
+  `scripts/hyprland-config.sh back` does it from a text console.
+- **`custom.lua`** for lines of your own: loaded last, never overwritten. A mistake in one file does not keep the
+  others from loading, and Hyprland names the file.
+- **When another program replaces `hyprland.lua`** later, a card on the page says so and offers to put DynoShell's
+  back. Nothing is overwritten without that click.
+- **Startup apps** and **Environment** tabs: what starts at login, with the apps from your old config in the list but
+  switched off, and variables for apps and drivers, with the ones Hyprland asks for on NVIDIA cards.
+- **Open a terminal** and **any app** with a shortcut, and the volume, microphone, brightness and **media keys**
+  (**Settings > Keyboard > Shortcuts**). They work while DynoShell is not running, and the media keys on the lock
+  screen.
+- `install.sh --hyprland-config` and `--no-hyprland-config`, and `qs -c dynoshell ipc call hyprland use` and `back`.
+
+### Changed
+- `uninstall.sh` puts the Hyprland config from before back.
+- The suggested shortcut for **Make it the main window** is SUPER+M; SUPER+Return opens a terminal. A shortcut you
+  have set stays.
+- The hints that ask for a line in `hyprland.lua` are gone while DynoShell is the Hyprland config.
+
+### Fixed
+- After Hyprland reads its config again, DynoShell no longer switches off a shortcut of your config that has the keys
+  one of its own had before.
+
 ## 1.3.0 - 2026-12-24
 
 Shadows in the theme colour, title bars like macOS, Settings as an ordinary window, and window management in full: over

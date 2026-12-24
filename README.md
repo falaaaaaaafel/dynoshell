@@ -9,7 +9,7 @@ notification centre and a full Settings app, with light and dark themes and an a
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.3.0-brightgreen)
+![Version](https://img.shields.io/badge/version-1.4.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -109,6 +109,10 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 - **Accessibility** (new in 1.0): screen zoom with a shortcut, larger and bold text in
   Settings, colour filters for colour blindness, greyscale and invert, the Island flashing for notifications, key
   repeat and reduced motion on one page.
+- **DynoShell as your Hyprland config** (new in 1.4, only if you say yes). Screens, keyboard, shortcuts, windows, login
+  apps and environment variables are all set in Settings, with no config file to write. Your old config is kept: screens,
+  keyboard and variables are copied from it, 20 seconds show whether everything works, and one button brings it back at
+  any time. Your own lines go into `custom.lua`.
 - **Title bars like macOS for every app** (new in 1.3, off at first). Red closes, yellow minimises to a pill beside the
   Island, green opens a menu with halves, quarters, fullscreen, floating, always on top and other workspaces. DynoShell
   builds its own small Hyprland plugin for them on your computer. Settings itself is an ordinary window too: float it,
@@ -257,6 +261,9 @@ The screenshots follow your light or dark mode on GitHub.
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-workspaces-dark.png"><img src="docs/images/settings-workspaces-light.png" alt="Workspaces page with a mini desktop"></picture><br><sub>Workspaces: a layout and look of their own</sub></td>
   </tr>
   <tr>
+    <td align="center" colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-hyprland-dark.png"><img src="docs/images/settings-hyprland-light.png" width="50%" alt="Hyprland page, Config tab with the button Use DynoShell's config"></picture><br><sub>Hyprland: DynoShell as the config, startup apps, environment</sub></td>
+  </tr>
+  <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-keyboard-practice-dark.png"><img src="docs/images/settings-keyboard-practice-light.png" alt="Keyboard page, Test and practice tab with the key tester and the typing speed test"></picture><br><sub>Keyboard: key tester and typing speed test</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-popups-dark.png"><img src="docs/images/settings-popups-light.png" alt="Popups page with a picture of the popup under the Island"></picture><br><sub>Every page opens with a picture of what it sets</sub></td>
   </tr>
@@ -264,8 +271,8 @@ The screenshots follow your light or dark mode on GitHub.
 
 ## Status
 
-`1.3.0` is the current **stable** release. It adds shadows in the theme colour and window management in full to 1.2.0
-(ringtones, sound packs and alert sounds); see [the changelog](CHANGELOG.md#130---2026-12-24). Features marked
+`1.4.0` is the current **stable** release. It can be your whole Hyprland config, on top of the shadows in the theme
+colour and the window management in full of 1.3.0; see [the changelog](CHANGELOG.md#140---2026-12-24). Features marked
 *new in 1.0* were added after the 0.4.0 release candidate.
 Everything is verified by 130 groups of automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
 stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,
@@ -315,8 +322,8 @@ scripts/install.sh --yes
 qs kill -c dynoshell; hyprctl eval 'hl.exec_cmd("qs -c dynoshell --no-duplicate")'
 ```
 
-`--yes` only skips the questions; it never adds the optional extras (autostart, Mako, `hyprland.lua`) unless you pass
-their options.
+`--yes` only skips the questions; it never adds the optional extras (Hyprland config, autostart, Mako, `hyprland.lua`)
+unless you pass their options.
 
 From the first install that has it, **Settings > Updates** does all of this for you (it keeps its own private copy of
 the source in `~/.local/share/dynoshell`, so your clone is left alone). The same from a terminal:
@@ -330,7 +337,7 @@ dynoshell-update --rollback   # go back to the version before
 
 It needs `python3` (and `git` to follow the main branch).
 
-`scripts/install.sh --help` lists the opt-in extras (`--autostart`, `--mako`, `--add-to-hyprland`, `--yes`). Details are
+`scripts/install.sh --help` lists the opt-in extras (`--hyprland-config`, `--autostart`, `--mako`, `--add-to-hyprland`, `--yes`). Details are
 in [Run](#run) below.
 
 ## Documentation
@@ -362,10 +369,13 @@ based on [Lucide](https://lucide.dev) (ISC licence).
 
 ## Run
 
-Installed with the interactive installer or run from a checkout (see [Install](#install)). The installer copies the shell
-(without tests and development files), keeps a timestamped backup of the previous install and carries your `settings.json`
-over. Only if you agree (or pass the option) does it also write `~/.config/dynoshell/autostart.lua`, append the DynoShell
-sections to your Mako config (backup kept) and add one `dofile` line to `hyprland.lua` (backup kept).
+Installed with the interactive installer or run from a checkout (see [Install](#install)). The installer copies the
+shell (without tests and development files), keeps a timestamped backup of the previous install and carries your
+`settings.json` over. On a first install it asks whether DynoShell may be your Hyprland config; the old one is kept and
+comes back with one button in **Settings > Hyprland**, or in a text console with
+`sh ~/.config/quickshell/dynoshell/scripts/hyprland-config.sh back`. Only if you agree (or pass the option) does it
+also write `~/.config/dynoshell/autostart.lua`, append the DynoShell sections to your Mako config
+(backup kept) and add one `dofile` line to `hyprland.lua` (backup kept).
 
 `MacTahoe-blue` (see `//@ pragma IconTheme` in `shell.qml`) is a **system** icon theme used for tray and application
 icons. It is not bundled; install it from your distribution or change the pragma.
@@ -383,6 +393,7 @@ qs -c dynoshell ipc call island close
 qs -c dynoshell ipc call toggles caffeine        # also: dnd, screenshot, recording, darkmode
 qs -c dynoshell ipc call lock lock               # lock the screen (hyprlock while the lock screen is off)
 qs -c dynoshell ipc call pointer find            # Find my cursor: the cursor grows for a moment
+qs -c dynoshell ipc call hyprland use            # DynoShell as the Hyprland config, then "Keep this?"; also: back
 ```
 
 In Spotlight, Up and Down select a result (active after the first press); Enter opens the selected one.
@@ -398,7 +409,8 @@ DynoShell supports the Lua configuration of Hyprland 0.55+ only (`~/.config/hypr
    `hyprctl reload`), and
 2. writes `~/.config/dynoshell/keybinds.lua` (`$XDG_CONFIG_HOME` is honoured).
 
-To keep the shortcuts after a restart, add one line to `hyprland.lua`:
+When DynoShell is your Hyprland config (**Settings > Hyprland**), that is all. With a config of your own, add one line
+to `hyprland.lua` to keep the shortcuts after a restart:
 
 ```lua
 dofile(os.getenv("HOME") .. "/.config/dynoshell/keybinds.lua")
@@ -518,5 +530,6 @@ the layout with CI's fonts on your own computer, point fontconfig at a config th
 ## Known limitations
 
 - One Island for the primary screen; no per-monitor instances or hot-plug handling.
-- Hyprland with the **Lua config** only (0.55+); notifications are Mako-oriented.
+- Hyprland with the **Lua config** only (0.55+). From a `hyprland.conf`, DynoShell can take over as the config
+  (**Settings > Hyprland**). Notifications are Mako-oriented.
 - Weather uses the public Open-Meteo API (no key); it needs network access.

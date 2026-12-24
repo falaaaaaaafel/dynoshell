@@ -30,7 +30,7 @@ developers of this release candidate, so each line states where the requirement 
 
 | Component | Needed | Source of the requirement |
 |---|---|---|
-| Hyprland | 0.55 or newer, **Lua configuration** (`hyprland.lua`); hyprlang `hyprland.conf` is not supported | `hyprctl eval` / `hl.bind` / `hl.unbind` (Hyprland wiki); API names not run live |
+| Hyprland | 0.55 or newer, **Lua configuration** (`hyprland.lua`); a hyprlang `hyprland.conf` is only read once, when DynoShell takes over as the config (1.4.0) | `hyprctl eval` / `hl.bind` / `hl.unbind` (Hyprland wiki); API names not run live |
 | Quickshell | 0.3.x | development baseline |
 | Qt | 6.12.x | development baseline |
 | Mako | 1.8 or newer | `makoctl list`, `history`, `mode -a/-r`, `invoke` appear in the 1.8 man page; `list -j` is not documented there (see docs/MAKO.md) |

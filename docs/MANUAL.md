@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.0.0: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.4.0: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -85,6 +85,7 @@ light colours. Defaults are the values a fresh install starts with.
   - [Settings > Date & Time](#settings--date--time)
   - [Settings > Ringtones](#settings--ringtones)
   - [Settings > Accessibility](#settings--accessibility)
+  - [Settings > Hyprland](#settings--hyprland)
   - [Settings > Updates](#settings--updates)
   - [Settings > Backup & Reset](#settings--backup--reset)
   - [Settings > About](#settings--about)
@@ -124,7 +125,7 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.0.0** (it is written in the file `VERSION`).
+The current version is **1.4.0** (it is written in the file `VERSION`).
 
 ![DynoShell: the Island with a playing cover, the open pill bar, the System Dashboard, the notification centre and the Weather popup](images/hero-dark.png)
 
@@ -209,9 +210,11 @@ The installer works in five steps and shows a progress bar:
 2. **Installing the shell.** It copies DynoShell to `~/.config/quickshell/dynoshell`. If an older copy is there, it is
    moved to a backup folder first (nothing is deleted). It also adds the `dynoshell-update` command to
    `~/.local/bin`.
-3. **Autostart and shortcuts.** It asks: "Write `~/.config/dynoshell/autostart.lua` so DynoShell starts with
-   Hyprland?" (default: yes). If you say yes and you have a `hyprland.lua`, it asks a second question: "Add this line
-   to `hyprland.lua`? (a backup is kept)" (default: no).
+3. **Hyprland: config, autostart and shortcuts.** On a first install it asks whether DynoShell may be your Hyprland
+   config (default: yes). Your old config is kept and can come back at any time; see
+   [Settings > Hyprland](#settings--hyprland). If you say no, it asks: "Write `~/.config/dynoshell/autostart.lua` so
+   DynoShell starts with Hyprland?" (default: yes), and then "Add this line to `hyprland.lua`? (a backup is kept)"
+   (default: no). On an update it does not ask about the config.
 4. **Notifications (Mako).** If your Mako config does not have DynoShell's two sections, it warns that "without it
    every notification shows twice" and asks to add them (default: yes, a backup is kept).
 5. **Done.** A box shows how to start DynoShell, whether autostart is set up, and how to remove it again.
@@ -223,7 +226,8 @@ letter in `[Y/n]` or `[y/N]`).
 
 | Option | What it does |
 |---|---|
-| `-y`, `--yes` | Asks nothing. Every question gets its default, but none of the extras (autostart, Mako, `hyprland.lua`) is added unless you also give its option. |
+| `-y`, `--yes` | Asks nothing. Every question gets its default, but none of the extras (Hyprland config, autostart, Mako, `hyprland.lua`) is added unless you also give its option. |
+| `--hyprland-config` / `--no-hyprland-config` | Make DynoShell the Hyprland config (or do not, and do not ask). |
 | `--autostart` / `--no-autostart` | Write (or do not write) `autostart.lua`. |
 | `--mako` / `--no-mako` | Add (or do not add) the DynoShell sections to the Mako config. |
 | `--add-to-hyprland` / `--no-hyprland` | Add (or do not add) one `dofile` line to `hyprland.lua`. |
@@ -251,7 +255,9 @@ qs --path "$PWD" --no-duplicate
 
 #### Start DynoShell with Hyprland every time
 
-If you let the installer write `autostart.lua` and add its line to `hyprland.lua`, DynoShell starts by itself when
+If DynoShell is your Hyprland config (**Settings > Hyprland**), it starts by itself. Nothing more to do.
+
+With a config of your own: if you let the installer write `autostart.lua` and add its line to `hyprland.lua`, DynoShell starts by itself when
 Hyprland starts. Nothing more to do.
 
 If you said yes to `autostart.lua` but no to editing `hyprland.lua`, add this line to `~/.config/hypr/hyprland.lua`
@@ -383,7 +389,8 @@ Do this instead:
 ### Remove DynoShell
 
 Run `scripts/uninstall.sh` from the DynoShell folder. It asks first (add `--yes` to skip the question). It moves
-DynoShell to a backup instead of deleting it, and lists what it leaves behind.
+DynoShell to a backup instead of deleting it, and lists what it leaves behind. If DynoShell is your Hyprland config, the
+config you had before is put back first.
 
 ### If something goes wrong
 
@@ -1494,7 +1501,7 @@ The sidebar on the left lists every page, in seven groups. The group names are s
 | Connections | Wi-Fi, Bluetooth, Network, VPN |
 | Devices | Display, Sound, Keyboard, Mouse & Touchpad, Power |
 | General | Date & Time, Ringtones, Accessibility |
-| This computer | Updates, Backup & Reset, About |
+| This computer | Hyprland, Updates, Backup & Reset, About |
 
 Click a page to open it. The page name and a one-line summary appear at the top of the page. The sidebar scrolls
 when there are more pages than fit.
@@ -4052,8 +4059,11 @@ The **Remap keys** options (Caps Lock, Alt and Super, Ctrl) work in every app an
 | **All shortcuts at a glance** (cheat sheet) | Every shortcut in one place, DynoShell's own and the ones in your Hyprland config. Click the sheet and hold a modifier key, or tap a modifier chip, to see only the shortcuts that use it. | — |
 | **Use suggested** (button) | Sets the suggested shortcuts: Spotlight SUPER+space, Control Centre SUPER+C, System dashboard SUPER+D, Emoji and clipboard SUPER+period. It skips keys your Hyprland config already uses. | — |
 | **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. | — |
+| Which terminal | What the **Open a terminal** shortcut starts. **Automatic** takes the first one you have. | Automatic |
+| Open an app with a shortcut | Press **Add an app**, pick it, then press the keys. | None |
+| Media and brightness keys | The volume, microphone, brightness, play, next and previous keys do what is printed on them. They also work on the lock screen. | Off; on when DynoShell is your Hyprland config |
 | **Try again** (button) | Sends all shortcuts to Hyprland again. Only shown when Hyprland did not take a change. | — |
-| Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
+| Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen, Open a terminal. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
 | **Use it anyway** / **Cancel** (buttons) | Shown when the keys are already used by another action or your Hyprland config. | — |
 
 A shortcut needs SUPER, CTRL or ALT. While a field listens, Hyprland's own shortcuts are paused, so keys like SUPER+Q reach the field. Escape cancels.
@@ -4337,8 +4347,8 @@ Video players and games that keep the screen awake are respected. While Keep awa
 
 ## Settings: General and Computer
 
-This part covers the **General** group (Date & Time, Ringtones, Accessibility), the **This computer** group (Updates,
-Backup & Reset, About), and the shortcut editor on **Settings > Keyboard > Shortcuts**.
+This part covers the **General** group (Date & Time, Ringtones, Accessibility), the **This computer** group (Hyprland,
+Updates, Backup & Reset, About), and the shortcut editor on **Settings > Keyboard > Shortcuts**.
 
 ### Settings > Date & Time
 
@@ -4653,6 +4663,103 @@ pcall(dofile, "/home/yourname/.config/dynoshell/input-options.lua")
 
 (Settings > Mouse & Touchpad shows the line with your own folder.)
 
+### Settings > Hyprland
+
+DynoShell can be the config that Hyprland loads. Screens, keyboard, shortcuts, windows, login apps and environment
+variables are then all set here in Settings, and you write no config file. DynoShell does not do this by itself: the
+installer asks on a first install, and after an update nothing changes until you press the button on this page.
+
+![The Hyprland page in dark mode, Config tab, before DynoShell is the config](images/settings-hyprland-dark.png)
+
+#### Config tab
+
+| On this page | What it does |
+|---|---|
+| **Use DynoShell's config** | Puts DynoShell's `hyprland.lua` in place of yours. Yours is kept, but not loaded. |
+| **Hyprland loads** | Shown when DynoShell is the config. |
+| **Copied** | What came over from the config you had. |
+| **From before** | Where the config you had is kept. |
+| "Not copied, because it is worked out by code or not connected" | Lines DynoShell could not read as a plain value. Set them here, or write them into `custom.lua`. |
+| **Go back to the config from before** | Puts your old config back, at any time. |
+| **custom.lua** > **Open** | A file for your own lines. It is loaded last, so it wins, and DynoShell never writes to it. |
+| **Use DynoShell's again** / **Leave it** | Shown when another program (for example a set of dotfiles) has replaced `hyprland.lua`. Nothing is changed until you choose. |
+
+What is copied, and what starts fresh:
+
+| Copied from your config | Starts fresh |
+|---|---|
+| Your screens: resolution, place, scale, rotation | Shortcuts: the suggested ones and those below |
+| Keyboard layouts and typing options | The look of windows: gaps, borders, blur, animations |
+| Environment variables | Window rules and layer rules |
+| The list of login apps, all **switched off** | Everything else |
+
+The shortcuts you have right after the switch:
+
+| Keys | What they do |
+|---|---|
+| SUPER+Return | A terminal |
+| SUPER+space, SUPER+C, SUPER+D, SUPER+period | Spotlight, Control Centre, dashboard, emoji and clipboard |
+| SUPER+L, Print | Lock the screen, take a screenshot |
+| Volume, brightness and media keys | What is printed on them |
+| SUPER+Q, SUPER+arrows, SUPER+1 … 9 and others | Windows and workspaces: the suggested list on **Settings > Windows > Shortcuts** |
+
+A shortcut you had already set in DynoShell stays as it is.
+
+#### Startup apps tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Administrator password window | Starts the program that shows the password window when an app needs it. The page says when none is installed. | On |
+| Apps | What starts once when you log in. Those from your old config are in the list, switched off, so an old bar or wallpaper does not get in DynoShell's way. | Empty |
+| **Add an app** | Pick an installed app, or type a command. | — |
+
+DynoShell itself always starts. A change counts from your next login.
+
+#### Environment tab
+
+Variables that apps and drivers read when they start. **Add a variable** asks for a name and a value; `$NAME` in a
+value stands for another variable, for example `$HOME/bin:$PATH`. With an NVIDIA card a card offers the variables that
+Hyprland asks for. A change counts from your next login.
+
+#### How to
+
+**Make DynoShell your Hyprland config**
+1. Open **Settings > Hyprland** and press **Use DynoShell's config**.
+2. The screen changes, and DynoShell asks **Keep this?** Try SUPER+Return for a terminal and click around.
+3. Press **Keep it**. If you do nothing, your old config is back after 20 seconds. If the question does not appear at
+   all, wait: it is back within a minute.
+
+If you still use the old `hyprland.conf`, Hyprland cannot change over while it runs: log out and in again.
+
+**Go back to your own config**
+1. Open **Settings > Hyprland**, press **Go back to the config from before**, then **Yes, go back**.
+
+**Go back when you see no screen at all**
+1. Press Ctrl+Alt+F3 and sign in with your name and password.
+2. Run:
+   ```sh
+   sh ~/.config/quickshell/dynoshell/scripts/hyprland-config.sh back
+   ```
+3. Press Ctrl+Alt+F1 (or F2) to return, or restart the computer.
+
+**Use a line from your old config**
+1. Copy the line from the file shown at **From before**.
+2. Press **Open** next to `custom.lua`, paste it there and save. Hyprland reads it at once.
+
+#### If something goes wrong
+
+| Message | What to do |
+|---|---|
+| "This computer took too long, so your config from before is already back. Try it again." | The computer was too busy to show the question in time. Close a few apps and try again. |
+| "Nobody answered, so your config from before is back." | The question was not answered within 20 seconds. Nothing is lost; try again. |
+| "Hyprland did not load DynoShell's config, so yours is back." | Try again, or look for a mistake in `custom.lua`. |
+| "Hyprland does not answer right now. Try it again in a moment." | The computer is very busy. Wait a little and press the button again. |
+| "Hyprland was started with its own config file" | You start Hyprland with `--config` or `HYPRLAND_CONFIG`. Remove that first. |
+| "It starts after your next login" | Hyprland runs a `hyprland.conf` now. Log out and in again. |
+| A red bar from Hyprland that names a DynoShell file | That part is skipped and the rest is loaded. The usual cause is a line in `custom.lua`. |
+
+---
+
 ### Settings > Updates
 
 The version you have, the newest version on offer, what is new in it, one button to install it, and a way back.
@@ -4925,7 +5032,8 @@ The actions, in screen order, and their suggested keys:
 | Dark mode | — |
 | Find my cursor | — |
 | Zoom the screen | — |
-| Lock screen | — (never suggested, so it cannot clash with a SUPER+L your `hyprland.lua` already gives to another locker) |
+| Lock screen | — (not suggested, so it cannot clash with a SUPER+L your `hyprland.lua` already gives to another locker) |
+| Open a terminal | — |
 
 **Rules for a shortcut**
 - It needs **SUPER, CTRL or ALT**. A shortcut with only SHIFT would block typing capital letters.
@@ -5012,6 +5120,8 @@ DynoShell can be controlled with `qs ipc call` commands. **Always name DynoShell
 | `qs -c dynoshell ipc call toggles darkmode` | Switches between dark and light. |
 | `qs -c dynoshell ipc call pointer find` | "Find my cursor": the cursor grows for a moment. |
 | `qs -c dynoshell ipc call pointer zoom` | Zooms the screen in around the cursor, or back out. |
+| `qs -c dynoshell ipc call hyprland use` | Makes DynoShell the Hyprland config and asks **Keep this?** |
+| `qs -c dynoshell ipc call hyprland back` | Puts the Hyprland config from before back. |
 | `qs -c dynoshell ipc call lock lock` | Locks the screen (runs `hyprlock` while the DynoShell lock screen is off). |
 | `qs -c dynoshell ipc call lock isLocked` | Answers `true` or `false`: is the DynoShell lock screen active? |
 
@@ -5051,7 +5161,12 @@ These are the actions and the suggested shortcuts:
 | Dark mode | none |
 | Find my cursor | none |
 | Zoom the screen | none |
-| Lock screen | none (Settings > Lock Screen shows SUPER+L as an example, but never binds it by itself) |
+| Lock screen | none (Settings > Lock Screen shows SUPER+L as an example) |
+| Open a terminal | none |
+
+When DynoShell is your Hyprland config, four more are set at the start: SUPER+Return for a terminal, SUPER+L for the
+lock screen, Print for a screenshot, and the volume, brightness and media keys. See
+[Settings > Hyprland](#settings--hyprland).
 
 ![The Shortcuts tab in Settings > Keyboard](images/manual-settings-keyboard-shortcuts-dark.png)
 
@@ -5157,6 +5272,9 @@ DynoShell keeps your settings apart from the program. An update or reinstall nev
 | `input.lua` | Your keyboard layouts, for Hyprland. |
 | `input-options.lua` | Hyprland input options: mouse, touchpad, cursor, zoom, key repeat, colour filter, windows. |
 | `monitors.lua` | Your display settings, for Hyprland. |
+| `hyprland.lua` | DynoShell's Hyprland config, when it is in use (Settings > Hyprland). It loads the other files. |
+| `startup.lua`, `environment.lua` | Your login apps and environment variables, for Hyprland. |
+| `custom.lua` | Your own Hyprland lines. DynoShell never writes to it. |
 | `autostart.lua` | Written by the installer only if you agree. Starts DynoShell with Hyprland and loads `keybinds.lua`. |
 
 ### The program: `~/.config/quickshell/dynoshell/`
@@ -5171,6 +5289,7 @@ The installer copies DynoShell here. `qs -c dynoshell` runs this copy, not the f
 | `backups/dynoshell-<date>-…` | Earlier installs, moved here by the installer and the updater. Nothing is deleted. |
 | `backups/dynoshell-uninstalled-<date>-…` | The install moved away by `scripts/uninstall.sh`. |
 | `backups/settings-<date>-…` | A copy of your settings folder, taken before each update. |
+| `backups/hyprland-<date>-…` | The Hyprland config you had before DynoShell's took its place. |
 | `backups/hyprland.lua.<date>-…` | A copy of `hyprland.lua`, taken before the installer added a line to it. |
 | `update/state.json`, `update/history.json` | What the updater checked, what is ready, and the earlier versions for **Go back**. |
 
@@ -5184,7 +5303,7 @@ ready). Your own downloaded copy is never touched. The command `dynoshell-update
 | Place | What is there |
 |---|---|
 | `~/.config/mako/config` | Mako's settings. DynoShell can add two sections to it. Before that, a copy is saved as `config.dynoshell-bak.<date>`. |
-| `~/.config/hypr/hyprland.lua` | Your Hyprland settings. DynoShell only adds a line if you agree, and keeps a backup. |
+| `~/.config/hypr/hyprland.lua` | Your Hyprland settings. DynoShell adds a line or takes its place only if you agree, and keeps a backup. |
 | Your cache folder (normally `~/.cache`) | Clipboard history. The program `cliphist` stores it there, **not encrypted**. `cliphist wipe` deletes it. |
 | `$XDG_RUNTIME_DIR/dynoshell-lock-state` | Remembers that the screen is locked, so a restarted DynoShell locks again. |
 | `$XDG_RUNTIME_DIR/dynoshell-mic-test.wav` | A short recording made by the microphone test in Settings > Sound. |
@@ -5235,6 +5354,10 @@ Open **Settings > Updates** and click **Go back** next to an earlier version. Or
 Run `scripts/uninstall.sh`. It moves the program to a backup and deletes nothing. It leaves your settings, the Mako
 sections, the line in `hyprland.lua` (remove it, or Hyprland reports an error for the missing file) and your
 clipboard history. It prints the list at the end.
+
+**How do I get my old Hyprland config back?**
+Open **Settings > Hyprland** and press **Go back to the config from before**. Without a screen: press Ctrl+Alt+F3, sign
+in, and run `sh ~/.config/quickshell/dynoshell/scripts/hyprland-config.sh back`.
 
 **DynoShell does not start with Hyprland.**
 Run the installer again with `scripts/install.sh --autostart`, or add these lines to `hyprland.lua`:
@@ -5373,7 +5496,7 @@ missing program and points to Settings > Lock Screen.
 ### Shortcuts and the command line
 
 **My shortcuts are gone after a restart.**
-Add the line that loads `keybinds.lua` to `hyprland.lua` (see [the shortcut editor](#settings--keyboard--shortcuts-the-shortcut-editor)),
+If DynoShell is your Hyprland config, they load by themselves. With a config of your own, add the line that loads `keybinds.lua` to `hyprland.lua` (see [the shortcut editor](#settings--keyboard--shortcuts-the-shortcut-editor)),
 or let the installer write `autostart.lua`.
 
 **`qs ipc call …` does nothing.**

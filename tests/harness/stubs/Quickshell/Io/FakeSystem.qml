@@ -537,9 +537,20 @@ QtObject {
             return
         }
 
+        // Which terminals are installed (SystemShortcuts.INSTALLED_TERMINALS).
+        if (cmd[0] === "sh" && cmd[3] === "terminals") {
+            finish(proc, 0, "foot\nkitty\n")
+            return
+        }
+
         // scripts/hyprland-config.sh: what `status` says, and what was asked.
         if (cmd[0] === "env" && String(cmd[3]).indexOf("hyprland-config.sh") >= 0) {
             configAsked = configAsked.concat([cmd.slice(4).join(" ")])
+            // Its file is in place after `take`; whether Hyprland loaded it is up to the test.
+            if (cmd[4] === "take")
+                configStatus = configStatus.replace("own=no", "own=yes").replace("wanted=no", "wanted=yes")
+            else if (cmd[4] === "back")
+                configStatus = configStatus.replace("own=yes", "own=no").replace("wanted=yes", "wanted=no")
             finish(proc, 0, cmd[4] === "status" ? configStatus : cmd[4] === "read" ? "@@dynoshell home /h\n\n@@dynoshell end\n" : "")
             return
         }
