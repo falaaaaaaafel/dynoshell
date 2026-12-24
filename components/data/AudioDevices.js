@@ -16,8 +16,6 @@
 // Highest volume offered (PulseAudio allows boosting past 100 %).
 var MAXIMUM_PERCENT = 150
 
-var SUBSCRIBE_COMMAND = ["pactl", "subscribe"]
-
 function parseJson(text) {
     try {
         var value = JSON.parse(String(text === undefined || text === null ? "" : text))

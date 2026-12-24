@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 import "../data/TimeDate.js" as TimeDate
 
 // The system clock's time zone and network time (systemd-timedated through
@@ -148,78 +147,9 @@ Item {
 
     // ---- one command at a time ----------------------------------------------
 
-    property var queue: []
-    property var current: null
+    readonly property var commands: CommandQueue { name: "Time" }
 
     function run(command, timeout, done) {
-        root.queue = root.queue.concat([{ command: command, timeout: timeout, done: done }])
-        if (root.current === null)
-            root.next()
-    }
-
-    function next() {
-        if (root.queue.length === 0) {
-            root.current = null
-            return
-        }
-        const job = root.queue[0]
-        root.queue = root.queue.slice(1)
-        const proc = callTemplate.createObject(root, { job: job })
-        root.current = proc
-        watchdog.interval = job.timeout
-        watchdog.restart()
-        proc.command = job.command
-        proc.running = true
-    }
-
-    function finished(proc, code, out, err) {
-        if (root.current !== proc)
-            return
-        watchdog.stop()
-        root.current = null
-        const job = proc.job
-        proc.destroy(1000)
-        try {
-            job.done(code, out || "", err || "")
-        } catch (error) {
-            console.warn("[Time] A command result could not be read:", error)
-        }
-        if (root.current === null)
-            root.next()
-    }
-
-    Timer {
-        id: watchdog
-        repeat: false
-        onTriggered: {
-            const stuck = root.current
-            if (stuck === null)
-                return
-            console.warn("[Time] Command timed out: " + stuck.job.command[0])
-            root.current = null
-            stuck.running = false
-            stuck.destroy(2000)
-            try {
-                stuck.job.done(124, "", "timed out")
-            } catch (error) {
-                console.warn("[Time] A timed-out command could not be reported:", error)
-            }
-            if (root.current === null)
-                root.next()
-        }
-    }
-
-    property Component callTemplate: Component {
-        Command {
-            id: call
-
-            property var job: null
-
-            stdout: StdioCollector { id: callOut }
-            stderr: StdioCollector { id: callErr }
-
-            onExited: (exitCode, exitStatus) =>
-                root.finished(call, exitCode, callOut.text, callErr.text)
-        }
+        root.commands.run(command, timeout, done)
     }
 }

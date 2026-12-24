@@ -170,7 +170,7 @@ Item {
             srv.sinks[0].activePort = "analog-output-speaker"
             srv.streams[0].sink = 50
             FakeSystem.audio = srv
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 300, check: () => {
             const out = mgr.currentOutput
@@ -268,7 +268,7 @@ Item {
             FakeSystem.reset()
             FakeSystem.audio = stage.dummyServer()
             FakeSystem.files = { "/proc/asound/cards": " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n" }
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
@@ -301,7 +301,7 @@ Item {
             const fixed = stage.server()
             FakeSystem.audioAfterRestart = fixed
             FakeSystem.files = { "/proc/asound/cards": " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n" }
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
@@ -324,7 +324,7 @@ Item {
             srv.cards = []
             FakeSystem.audio = srv
             FakeSystem.files = { "/proc/asound/cards": " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n 1 [HDMI           ]: HDA-Intel - HDA HDMI\n" }
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
@@ -346,7 +346,7 @@ Item {
             FakeSystem.audioExit = 1
             FakeSystem.audioError = "Connection failure: Connection refused\n"
             FakeSystem.audioServices = "inactive\ninactive\ninactive\n"
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
@@ -358,7 +358,7 @@ Item {
             FakeSystem.reset()
             FakeSystem.audio = stage.server()
             FakeSystem.audioCardsExit = 1
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             stage.check("a pactl that cannot list cards still lists the devices", mgr.available && mgr.outputs.length === 2 && mgr.cards.length === 0 && mgr.diagnosis === null, mgr.problem) } },
@@ -371,7 +371,7 @@ Item {
             mgr.monitoring = true
         }, wait: 1500, check: () => {
             stage.check("a pactl subscribe that keeps dying is given up once",
-                mgr.abandoned === true && FakeSystem.pactlProcs().length === 0, mgr.failures) } }
+                mgr.events.abandoned && FakeSystem.pactlProcs().length === 0, mgr.events.failures) } }
     ]
 
     property var res: []

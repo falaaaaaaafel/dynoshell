@@ -57,6 +57,9 @@ QtObject {
     // How long the other services get to write their files.
     property int settleMs: 900
 
+    // The script only moves small files and asks Hyprland; it is given up on after this.
+    property int scriptTimeoutMs: 60000
+
     // The preferences as they were before the change that is asked about.
     property var before: null
 
@@ -112,42 +115,12 @@ QtObject {
     // THE SCRIPT
     // =================================
 
-    property var jobs: []
-    property var job: null
+    readonly property var commands: CommandQueue { name: "HyprlandConfig" }
 
     // Runs one command of the script after the other. `done(ok, output, error)`.
     function script(args, done) {
-        root.jobs = root.jobs.concat([{ command: ["env", "DYNOSHELL_RUNS=1", "sh", root.scriptPath].concat(args), done: done }])
-        root.nextJob()
-    }
-
-    function nextJob() {
-        if (root.job !== null || root.jobs.length === 0)
-            return
-
-        const next = root.jobs[0]
-        root.jobs = root.jobs.slice(1)
-        root.job = jobTemplate.createObject(root, { command: next.command, done: next.done })
-        root.job.running = true
-    }
-
-    property Component jobTemplate: Component {
-        Command {
-            id: call
-
-            property var done: null
-
-            stdout: StdioCollector { id: callOutput }
-            stderr: StdioCollector { id: callError }
-
-            onExited: (exitCode, exitStatus) => {
-                root.job = null
-                if (call.done)
-                    call.done(exitCode === 0, String(callOutput.text || ""), String(callError.text || "").trim())
-                call.destroy(100)
-                root.nextJob()
-            }
-        }
+        root.commands.run(["env", "DYNOSHELL_RUNS=1", "sh", root.scriptPath].concat(args), root.scriptTimeoutMs,
+                          (code, output, errors) => done(code === 0, output, errors.trim()))
     }
 
     function refresh(then) {

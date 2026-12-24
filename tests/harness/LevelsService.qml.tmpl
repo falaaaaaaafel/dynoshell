@@ -44,7 +44,7 @@ Item {
             pactlStarts: count("pactl subscribe"),
             pactlRunning: FakeSystem.pactlProcs().length,
             pactlLive: mgr.pactlLive,
-            pactlAbandoned: mgr.pactlAbandoned,
+            pactlAbandoned: mgr.volumeEvents.abandoned,
             backlightLive: mgr.backlightLive,
             udevRunning: FakeSystem.udevProcs().length,
             volumeAvailable: mgr.volumeAvailable,

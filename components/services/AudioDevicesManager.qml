@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../data/AudioDevices.js" as AudioDevices
-import "../data/SystemLevels.js" as SystemLevels
 
 // Sound devices for Settings > Sound & Display: which speakers or headphones
 // play and which microphone records, the microphone's level and mute, and the
@@ -75,11 +74,7 @@ QtObject {
     readonly property int maximumPercent: AudioDevices.MAXIMUM_PERCENT
 
     // `pactl subscribe` state.
-    property bool live: false
-    property int failures: 0
-    readonly property int maxFailures: 4
-    readonly property bool abandoned: failures >= maxFailures
-    property double startedAt: 0
+    readonly property bool live: root.events.live
 
     // What the running read has collected so far.
     property string infoText: ""
@@ -258,29 +253,6 @@ QtObject {
         setter.running = true
     }
 
-    function stopped() {
-        if (!root.live)
-            return
-
-        root.live = false
-
-        if (!root.monitoring)
-            return
-
-        if (Date.now() - root.startedAt > 60000)
-            root.failures = 0
-        else
-            root.failures += 1
-
-        if (root.abandoned) {
-            console.warn("[Audio] pactl subscribe keeps stopping; the device lists are no longer updated.")
-            return
-        }
-
-        restart.interval = Math.max(1, Math.round(SystemLevels.restartDelay(root.failures - 1) * root.backoffScale))
-        restart.start()
-    }
-
     function readFailed(exitCode, errorText) {
         const detail = String(errorText || "").trim()
 
@@ -304,32 +276,16 @@ QtObject {
     // PROCESSES
     // =================================
 
-    readonly property var events: Command {
-        // pactl translates its output; the parsers read the English text.
-        environment: ({ LC_ALL: "C" })
+    readonly property var events: PactlEvents {
+        wanted: root.monitoring
+        backoffScale: root.backoffScale
 
-        command: AudioDevices.SUBSCRIBE_COMMAND
-        running: root.monitoring && !root.abandoned && !restart.running
-
-        stdout: SplitParser {
-            onRead: data => {
-                if (!AudioDevices.isDeviceEvent(data))
-                    return
-
+        onLine: text => {
+            if (AudioDevices.isDeviceEvent(text))
                 debounce.restart()
-            }
         }
 
-        onRunningChanged: {
-            if (running) {
-                root.live = true
-                root.startedAt = Date.now()
-            } else {
-                root.stopped()
-            }
-        }
-
-        onExited: root.stopped()
+        onGaveUp: console.warn("[Audio] pactl subscribe keeps stopping; the device lists are no longer updated.")
     }
 
     readonly property var infoQuery: Command {
@@ -520,7 +476,7 @@ QtObject {
     readonly property var afterRestart: Timer {
         interval: 1500
         onTriggered: {
-            root.failures = 0
+            root.events.retry()
             root.refresh()
         }
     }
@@ -597,20 +553,12 @@ QtObject {
         onTriggered: root.refresh()
     }
 
-    readonly property var restart: Timer {
-        repeat: false
-    }
-
     onMonitoringChanged: {
-        if (!root.monitoring) {
-            restart.stop()
+        // (A new look at the page gives pactl a fresh chance, too.)
+        if (root.monitoring)
+            root.refresh()
+        else
             debounce.stop()
-            return
-        }
-
-        // A new look at the page gives pactl a fresh chance.
-        root.failures = 0
-        root.refresh()
     }
 
     Component.onCompleted: root.refresh()

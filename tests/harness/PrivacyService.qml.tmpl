@@ -65,14 +65,22 @@ Item {
             FakeSystem.killPactl()
         }, wait: 300, check: () => {
             stage.check("pactl that dies is restarted",
-                count("pactl subscribe") === 1 && FakeSystem.pactlProcs().length === 1 && !mgr.abandoned, FakeSystem.log.join(",")) } },
+                count("pactl subscribe") === 1 && FakeSystem.pactlProcs().length === 1 && !mgr.events.abandoned, FakeSystem.log.join(",")) } },
         { label: "a missing pactl is given up after a few tries, dot hidden", run: () => {
             FakeSystem.pactlBroken = true
             FakeSystem.killPactl()
         }, wait: 1500, check: () => {
             stage.check("a missing pactl is given up after a few tries, dot hidden",
-                mgr.abandoned && mgr.microphoneInUse === false && count("pactl subscribe") <= mgr.maxFailures + 1,
-                mgr.failures + "/" + count("pactl subscribe")) } },
+                mgr.events.abandoned && mgr.microphoneInUse === false && count("pactl subscribe") <= mgr.events.maxFailures + 1,
+                mgr.events.failures + "/" + count("pactl subscribe")) } },
+        { label: "a sound server that comes back turns the dot on again", run: () => {
+            FakeSystem.pactlBroken = false
+            FakeSystem.pactlRecorders = "91\t53\t72\tPipeWire\tf\n"
+            stage.mgr.soundServerUp = false
+            stage.mgr.soundServerUp = true
+        }, wait: 300, check: () => {
+            stage.check("a sound server that comes back turns the dot on again",
+                !mgr.events.abandoned && mgr.microphoneInUse === true && FakeSystem.pactlProcs().length === 1, mgr.events.failures) } },
         { label: "no sources listed: an unknown source counts as a microphone", run: () => {
             FakeSystem.pactlBroken = false
             stage.mgr.destroy()
