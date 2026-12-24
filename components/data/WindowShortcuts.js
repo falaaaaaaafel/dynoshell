@@ -81,8 +81,8 @@ function layoutLua(layouts) {
 }
 
 // Floats the window and gives it a part of the screen: inside the space that
-// panels keep free (Hyprland 0.56+ says how much), with the outer gap at the
-// screen's edge, the inner gap between two parts (each side has its own), and
+// panels keep free (Hyprland 0.56+ says how much; for 0.55 there is reservedLua
+// below), with the outer gap at the screen's edge, the inner gap between two parts (each side has its own), and
 // the border inside. A title bar of DynoShell stands above the window; its tag
 // (WindowActions.BAR_TAG) says how high it is.
 function placeLua(at) {
@@ -92,7 +92,7 @@ function placeLua(at) {
     var last = function (from, size) { return from + size > 0.999 }
 
     return "local w = hl.get_active_window() if not w then return end "
-        + "local m = w.monitor or hl.get_active_monitor() local r = m.reserved or {} "
+        + "local m = w.monitor or hl.get_active_monitor() local r = m.reserved or (DYNOSHELL_RESERVED or {})[m.name] or {} "
         + "local function gaps(k) local v = hl.get_config(k) if type(v) == \"table\" then return v end v = tonumber(v) or 0 return { top = v, right = v, bottom = v, left = v } end "
         + "local o, i, b = gaps(\"general.gaps_out\"), gaps(\"general.gaps_in\"), tonumber(hl.get_config(\"general.border_size\")) or 0 "
         + "local W, H = m.width / m.scale, m.height / m.scale if m.transform % 2 == 1 then W, H = H, W end "
@@ -109,6 +109,15 @@ function placeLua(at) {
 
 function num(v) {
     return String(Math.round(v * 10000) / 10000)
+}
+
+// Tells Hyprland 0.55 how much DynoShell's own strip keeps free at the top of
+// its screen: its Lua cannot ask, and a window placed there would have its
+// title bar behind the Island. Kept until Hyprland reloads its config.
+function reservedLua(screen, top) {
+    var height = Math.round(Number(top))
+
+    return /^[\w.:-]+$/.test(String(screen || "")) && height > 0 ? "DYNOSHELL_RESERVED = { [\"" + screen + "\"] = { top = " + height + " } }" : ""
 }
 
 // Small in a corner, and back to what it was. The tag says which windows are

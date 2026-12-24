@@ -1283,6 +1283,8 @@ PanelWindow {
 
         wanted: settingsPlace.shown || panel.settingsWindowOpen || appSettings.windowPillEnabled || windowMenu.open
         minimises: appSettings.windowPillEnabled && appSettings.windowPillMinimised
+        stripScreen: (panel.screen || Quickshell.screens[0] || { name: "" }).name
+        stripHeight: appSettings.idleReservedTopHeight
 
         // The green button of a title bar.
         onMenuRequested: (address, x, y) => windowMenu.openAt("window", address, x, y)

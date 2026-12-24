@@ -94,7 +94,7 @@ try {
         const run = (name, text) => { const file = path.join(dir, name); fs.writeFileSync(file, text); return execFileSync('lua', [file]).toString().trim(); };
         // One gap for all sides, or [top, right, bottom, left].
         const sides = gap => { const [t, r, b, l] = Array.isArray(gap) ? gap : [gap, gap, gap, gap]; return `{ top = ${t}, right = ${r}, bottom = ${b}, left = ${l} }`; };
-        const place = (at, monitor, gaps) => {
+        const place = (at, monitor, gaps, before = '') => {
             const file = path.join(dir, 'place.lua');
             fs.writeFileSync(file, `
                 local size, at
@@ -106,6 +106,7 @@ try {
                     dsp = { window = { fullscreen_state = function() end, float = function() end,
                         resize = function(t) size = t end, move = function(t) at = t end } }
                 }
+                ${before}
                 ;(${w.dispatcherLua({ place: at })})()
                 print(at.x, at.y, size.x, size.y)`);
             return execFileSync('lua', [file]).toString().trim().split(/\s+/).map(Number);
@@ -142,6 +143,10 @@ try {
         // A bar at the top, a scaled screen right of another one, and one that is turned.
         check(() => assert.deepEqual(place([0, 0, 1, 1], '{ x = 1920, y = 0, width = 3840, height = 2160, scale = 2, transform = 0, reserved = { top = 40, bottom = 0, left = 0, right = 0 } }', [10, 5, 2]), [1932, 52, 1896, 1016]));
         check(() => assert.deepEqual(place([0, 0, 1, 1], '{ x = 0, y = 0, width = 1920, height = 1080, scale = 1, transform = 1 }', [0, 0, 0]), [0, 0, 1080, 1920]));
+        // Hyprland 0.55 does not say what panels keep free: DynoShell's own strip is told, for its own screen.
+        const strip = name => `{ name = "${name}", x = 0, y = 0, width = 1000, height = 800, scale = 1, transform = 0 }`;
+        check(() => assert.deepEqual(place([0, 0, 1, 1], strip('DP-1'), [0, 0, 0], w.reservedLua('DP-1', 56)), [0, 56, 1000, 744]));
+        check(() => assert.deepEqual(place([0, 0, 1, 1], strip('DP-2'), [0, 0, 0], w.reservedLua('DP-1', 56)), [0, 0, 1000, 800]));
 
         // hyprland.lua may write a bind in any order and with other names: all are taken away.
         const freed = spec => new Set(run('free.lua', `hl = { unbind = function(t) print((t:gsub("%s", ""):lower())) end }
@@ -297,5 +302,10 @@ check(() => assert.equal(k.specFromQtKey(0x22, SUPER | SHIFT, 11), 'SUPER+SHIFT+
 check(() => assert.equal(k.specFromQtKey(0x3d, SUPER | SHIFT, 19), 'SUPER+SHIFT+0'));
 check(() => assert.equal(k.specFromQtKey(0x22, SUPER | SHIFT), 'SUPER+SHIFT+apostrophe'));
 check(() => assert.equal(k.specFromQtKey(0x41, SUPER | SHIFT, 38), 'SUPER+SHIFT+A'));
+
+// Told to Hyprland 0.55: only a real screen name and a real height.
+check(() => assert.equal(w.reservedLua('eDP-1', 56.4), 'DYNOSHELL_RESERVED = { ["eDP-1"] = { top = 56 } }'));
+for (const [name, top] of [['', 56], [null, 56], ['DP-1"] = os.exit()', 56], ['DP-1', 0], ['DP-1', NaN]])
+    check(() => assert.equal(w.reservedLua(name, top), '', String(name)));
 
 console.log(`ok   window-shortcuts: ${count} cases`);
