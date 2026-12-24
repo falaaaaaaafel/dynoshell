@@ -10,6 +10,10 @@ Rectangle {
 
     property string placeholder: "Search settings"
 
+    // A Settings icon name, and how much can be typed.
+    property string icon: "search"
+    property alias maximumLength: input.maximumLength
+
     // The typed text (read it, or set it to "" to clear).
     property alias text: input.text
 
@@ -46,7 +50,7 @@ Rectangle {
         height: 14
 
         settings: root.settings
-        source: root.settings.settingsIconSource("search")
+        source: root.settings.settingsIconSource(root.icon)
         tintColor: root.settings.popupColors.common.secondaryText
         tintEnabled: true
     }

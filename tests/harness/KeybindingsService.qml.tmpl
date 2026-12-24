@@ -168,7 +168,13 @@ Item {
         { name: "window-refusal-names-its-row", run: () => { mgr.setBinding("win-drag", "SUPER+X") } },
         { name: "window-reload-binds-again", run: () => {
             FakeSystem.hyprBinds = ({}); Hyprland.rawEvent({ name: "configreloaded" }) } },
-        { name: "shell-clear-all-keeps-windows", run: () => { mgr.clearAll() } }
+        { name: "shell-clear-all-keeps-windows", run: () => { mgr.clearAll() } },
+        // SUPER+X was DynoShell's for a moment. The config that is loaded now has it, and keeps it.
+        { name: "reload-frees-no-key-of-the-config", run: () => {
+            mgr.setBinding("dnd", "SUPER+Z"); mgr.setBinding("dnd", "SUPER+Y") } },
+        { name: "reload-frees-no-key-of-the-config (2)", run: () => {
+            FakeSystem.hyprBinds = ({ "SUPER + X": ["config"], "SUPER + Z": ["config"], "SUPER + F": ["config"] })
+            Hyprland.rawEvent({ name: "configreloaded" }) } }
     ]
 
     property int index: -1

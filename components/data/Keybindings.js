@@ -1,15 +1,17 @@
 .pragma library
 .import "HyprEval.js" as HyprEval
 .import "WindowShortcuts.js" as WindowShortcuts
+.import "SystemShortcuts.js" as SystemShortcuts
 
 // Keyboard shortcuts for shell actions. A shortcut is stored as text such as
 // "SUPER+SHIFT+space" and turned into Hyprland bindings that call the shell's
 // IPC (`qs ipc call ...`). Shortcuts for windows (WindowShortcuts.js, R70) are
-// stored and bound with them; those run a Hyprland dispatcher. Everything here
-// is pure and unit-tested.
+// stored and bound with them; those run a Hyprland dispatcher. So are the ones
+// that open apps and the media keys (SystemShortcuts.js), which run a command.
+// Everything here is pure and unit-tested.
 
-// Fixed command table: user text never becomes part of a command, only a
-// validated shortcut does.
+// Fixed command table: only for an app the person chose does text become a
+// command; everywhere else it is just a validated shortcut.
 var ACTIONS = [
     { id: "spotlight", label: "Spotlight", ipc: ["island", "toggle", "spotlight"], suggested: "SUPER+space" },
     { id: "control-centre", label: "Control Centre", ipc: ["island", "toggle", "control-centre"], suggested: "SUPER+C" },
@@ -34,8 +36,19 @@ var ACTIONS = [
     { id: "lock", label: "Lock screen", ipc: ["lock", "lock"], suggested: "" }
 ]
 
-// Every action that can have a shortcut: the shell's own, then those for windows.
-var ALL = ACTIONS.concat(WindowShortcuts.ACTIONS)
+// The shell's own, with apps and media keys: the ones on the Keyboard page.
+var SHELL = ACTIONS.concat(SystemShortcuts.ACTIONS)
+
+// Every action that can have a shortcut, then the ones for windows. The apps
+// that were chosen come on top: see `actionsOf`.
+var ALL = SHELL.concat(WindowShortcuts.ACTIONS)
+
+// The apps with a shortcut are only in the bindings.
+function actionsOf(bindings) {
+    return ALL.concat(Object.keys(bindings || {}).filter(SystemShortcuts.isApp).sort().map(SystemShortcuts.appAction).filter(function (a) { return a !== null }))
+}
+
+var MAX_APPS = 40
 
 // Example key Settings > Lock Screen shows for the lock action (never bound by itself).
 var LOCK_SHORTCUT = "SUPER+L"
@@ -53,6 +66,11 @@ var NAMED_KEYS = {
     semicolon: "semicolon", apostrophe: "apostrophe", backslash: "backslash",
     bracketleft: "bracketleft", bracketright: "bracketright",
     number: "number"
+}
+
+// Keys that need no modifier: nobody types with them.
+function standsAlone(key) {
+    return key === "Print" || /^XF86/.test(key)
 }
 
 // Mouse buttons and the wheel, as text -> what Hyprland calls them (Linux
@@ -76,11 +94,15 @@ function action(id) {
         if (ALL[i].id === id)
             return ALL[i]
 
-    return null
+    return SystemShortcuts.appAction(id)
 }
 
-// The keys a shortcut really takes: "SUPER+number" takes ten.
+// The keys a shortcut really takes: "SUPER+number" takes ten. Some keyboards and
+// headsets send Pause where others send Play.
 function eachSpec(spec) {
+    if (/^(.*\+)?XF86AudioPlay$/.test(spec))
+        return [spec, spec.replace(/Play$/, "Pause")]
+
     if (!/\+number$/.test(spec))
         return spec ? [spec] : []
 
@@ -118,7 +140,7 @@ function specFor(a, spec) {
 function normalizeSpec(text) {
     var parts = String(text || "").split("+").map(function (p) { return p.trim() })
 
-    if (parts.length < 2 || parts.some(function (p) { return p === "" }))
+    if (parts.some(function (p) { return p === "" }))
         return ""
 
     var keyPart = parts[parts.length - 1]
@@ -143,9 +165,12 @@ function normalizeSpec(text) {
         key = NAMED_KEYS[lower]
     else if (Object.prototype.hasOwnProperty.call(MOUSE_KEYS, lower))
         key = lower
-    else if (/^XF86[A-Za-z]+$/.test(keyPart))
+    else if (/^XF86[A-Za-z0-9]+$/.test(keyPart))
         key = keyPart
     else
+        return ""
+
+    if (mods.length === 0 && !standsAlone(key))
         return ""
 
     mods.sort(function (a, b) { return MODIFIERS.indexOf(a) - MODIFIERS.indexOf(b) })
@@ -168,7 +193,7 @@ function parseBindings(text) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
         return out
 
-    ALL.forEach(function (a) {
+    actionsOf(raw).slice(0, ALL.length + MAX_APPS).forEach(function (a) {
         if (Object.prototype.hasOwnProperty.call(raw, a.id)) {
             var spec = normalizeSpec(raw[a.id])
             if (spec !== "" && misfit(a, spec) === "")
@@ -182,7 +207,7 @@ function parseBindings(text) {
 function serialize(bindings) {
     var ordered = {}
 
-    ALL.forEach(function (a) {
+    actionsOf(bindings).forEach(function (a) {
         if (bindings[a.id])
             ordered[a.id] = bindings[a.id]
     })
@@ -225,6 +250,11 @@ function hasCommandModifier(spec) {
     return false
 }
 
+// Print and the media keys need none.
+function usable(spec) {
+    return hasCommandModifier(spec) || standsAlone(keyOf(spec))
+}
+
 // Returns { ok, text, error, conflict }; text is the new stored JSON.
 //
 // A shortcut that another DynoShell action already uses, or that the person's
@@ -244,6 +274,9 @@ function setBinding(text, id, input, options) {
     var bindings = parseBindings(text)
     var raw = String(input || "").trim()
 
+    if (raw !== "" && !bindings[id] && SystemShortcuts.isApp(id) && Object.keys(bindings).filter(SystemShortcuts.isApp).length >= MAX_APPS)
+        return { ok: false, text: text, error: MAX_APPS + " apps have a shortcut. Remove one first.", conflict: null }
+
     if (raw === "") {
         delete bindings[id]
         return { ok: true, text: serialize(bindings), error: "", conflict: null }
@@ -257,7 +290,7 @@ function setBinding(text, id, input, options) {
     if (misfit(action(id), spec) !== "")
         return { ok: false, text: text, error: misfit(action(id), spec), conflict: null }
 
-    if (!hasCommandModifier(spec))
+    if (!usable(spec))
         return { ok: false, text: text, error: "Add SUPER, CTRL or ALT: a shortcut with only SHIFT would block typing capital letters.", conflict: null }
 
     var clash = conflictWith(bindings, id, spec)
@@ -324,7 +357,7 @@ function conflictQuestion(conflict, id) {
 // Returns { text, added, skipped: [action labels], why: { action id: reason } }.
 function applySuggested(text, foreign, options) {
     var windows = options !== undefined && options.windows === true
-    var actions = windows ? WindowShortcuts.ACTIONS : ACTIONS
+    var actions = windows ? WindowShortcuts.ACTIONS : SHELL
     var current = parseBindings(text)
     var result = {}
     var skipped = []
@@ -335,7 +368,7 @@ function applySuggested(text, foreign, options) {
         return a.suggested !== "" && actions.indexOf(a) >= 0 && (!windows || !current[a.id])
     }
 
-    ALL.forEach(function (a) {
+    actionsOf(current).forEach(function (a) {
         if (!offered(a) && current[a.id])
             result[a.id] = current[a.id]
     })
@@ -371,7 +404,7 @@ function applySuggested(text, foreign, options) {
 // Takes the shortcuts of the shell, or of the windows, away.
 function cleared(text, windows) {
     var bindings = parseBindings(text)
-    var gone = windows ? WindowShortcuts.ACTIONS : ACTIONS
+    var gone = windows ? WindowShortcuts.ACTIONS : actionsOf(bindings).filter(function (a) { return !a.window })
 
     gone.forEach(function (a) { delete bindings[a.id] })
 
@@ -381,7 +414,7 @@ function cleared(text, windows) {
 function suggested() {
     var out = {}
 
-    ACTIONS.forEach(function (a) { if (a.suggested) out[a.id] = a.suggested })
+    SHELL.forEach(function (a) { if (a.suggested) out[a.id] = a.suggested })
 
     return serialize(out)
 }
@@ -414,6 +447,12 @@ function ipcPrefix(shellQmlPath, configHome) {
     return ["qs", "-p", dir]
 }
 
+// `prefix` is the qs selector alone, or { qs: selector, terminal: the terminal
+// chosen in Settings }.
+function selectorOf(prefix) {
+    return Array.isArray(prefix) ? prefix : prefix && prefix.qs ? prefix.qs : ["qs"]
+}
+
 // Full command line, quoted for the shell that Hyprland's exec_cmd uses.
 function ipcCommandLine(id, prefix) {
     var a = action(id)
@@ -421,7 +460,7 @@ function ipcCommandLine(id, prefix) {
     if (!a || !a.ipc)
         return ""
 
-    return (prefix || ["qs"]).concat(["ipc", "call"], a.ipc).map(shellQuote).join(" ")
+    return selectorOf(prefix).concat(["ipc", "call"], a.ipc).map(shellQuote).join(" ")
 }
 
 // =================================
@@ -479,7 +518,7 @@ var DESCRIPTION_PREFIX = "DynoShell: "
 // One line for each key it takes (ten for "SUPER+number").
 function bindLua(id, spec, prefix) {
     var a = action(id)
-    var command = ipcCommandLine(id, prefix)
+    var command = a && a.system ? SystemShortcuts.commandLine(a, prefix && prefix.terminal) : ipcCommandLine(id, prefix)
 
     if (!a || (command === "" && !a.window))
         return ""
@@ -489,7 +528,7 @@ function bindLua(id, spec, prefix) {
         var name = a.numbers ? a.label.replace("1 to 10", String(i + 1)) : a.label
 
         return "hl.bind(" + luaKeys(keys) + ", " + does
-            + ", { description = " + luaString(DESCRIPTION_PREFIX + name) + (a.window ? WindowShortcuts.flagsLua(a) : "") + " })"
+            + ", { description = " + luaString(DESCRIPTION_PREFIX + name) + (a.window ? WindowShortcuts.flagsLua(a) : a.system ? SystemShortcuts.flagsLua(a) : "") + " })"
     }).join("\n")
 }
 
@@ -515,10 +554,13 @@ function confText(bindings, prefix) {
         "-- Load it from hyprland.lua:  dofile(\"<this file>\")"
     ]
 
-    ALL.forEach(function (a) {
+    actionsOf(bindings).forEach(function (a) {
         if (bindings[a.id])
             lines.push(bindLua(a.id, bindings[a.id], prefix))
     })
+
+    // For config/hyprland.lua, which has a few of its own until this file is there.
+    lines.push("DYNOSHELL_KEYS = true")
 
     return lines.join("\n") + "\n"
 }
@@ -548,7 +590,7 @@ function liveCommands(previous, next, prefix) {
         unbinds.push(evalCommand(unbindLua(spec)))
     }
 
-    ALL.forEach(function (a) {
+    actionsOf(Object.assign({}, previous, next)).forEach(function (a) {
         var before = previous[a.id] || ""
         var after = next[a.id] || ""
 
@@ -570,7 +612,7 @@ function liveCommands(previous, next, prefix) {
 function startupCommands(bindings, prefix) {
     var commands = []
 
-    ALL.forEach(function (a) {
+    actionsOf(bindings).forEach(function (a) {
         if (!bindings[a.id])
             return
 
@@ -589,7 +631,7 @@ function resyncCommands(touched, bindings, prefix) {
     var wanted = {}
     var commands = []
 
-    ALL.forEach(function (a) {
+    actionsOf(bindings).forEach(function (a) {
         if (bindings[a.id])
             wanted[bindings[a.id]] = true
     })
@@ -602,14 +644,14 @@ function resyncCommands(touched, bindings, prefix) {
     return commands.concat(startupCommands(bindings, prefix))
 }
 
-// Many shortcuts at once (a start or a reload with every window shortcut set)
-// go in a few calls instead of one each: 60 processes take seconds, and
+// Many shortcuts at once (a start or a reload) go in a few calls instead of one
+// each: 60 processes take seconds, and
 // Hyprland stops one eval that runs longer than a quarter of a second. A
 // single change stays a call of its own.
 var LINES_PER_CALL = 60
 
 function packed(commands) {
-    if (commands.length <= 40)
+    if (commands.length <= 12)
         return commands
 
     var out = []
@@ -636,7 +678,7 @@ function packed(commands) {
 function specSet(bindings) {
     var out = {}
 
-    ALL.forEach(function (a) {
+    actionsOf(bindings).forEach(function (a) {
         if (bindings[a.id])
             out[bindings[a.id]] = true
     })
@@ -724,7 +766,7 @@ function specFromHypr(modmask, key, keycode) {
         if (MOUSE_KEYS[name] === keyText)
             keyText = name
 
-    if (mods.length === 0 || keyText === "" || keyText.indexOf("+") >= 0)
+    if (keyText === "" || keyText.indexOf("+") >= 0)
         return ""
 
     return normalizeSpec(mods.concat([keyText]).join("+"))
@@ -854,7 +896,13 @@ var QT_NAMED = {
     0x3b: "semicolon", 0x27: "apostrophe", 0x5c: "backslash", 0x5b: "bracketleft", 0x5d: "bracketright",
     0x3d: "equal", 0x01000009: "Print", 0x01000000: "Escape", 0x01000003: "BackSpace",
     0x01000007: "Delete", 0x01000010: "Home", 0x01000011: "End",
-    0x01000016: "Prior", 0x01000017: "Next"
+    0x01000016: "Prior", 0x01000017: "Next",
+    // Media keys, and others that open something.
+    0x01000070: "XF86AudioLowerVolume", 0x01000071: "XF86AudioMute", 0x01000072: "XF86AudioRaiseVolume",
+    0x01000080: "XF86AudioPlay", 0x01000081: "XF86AudioStop", 0x01000082: "XF86AudioPrev", 0x01000083: "XF86AudioNext",
+    0x01000085: "XF86AudioPlay", 0x01000086: "XF86AudioPlay", 0x01000113: "XF86AudioMicMute",
+    0x010000b2: "XF86MonBrightnessUp", 0x010000b3: "XF86MonBrightnessDown",
+    0x010000cb: "XF86Calculator", 0x01000090: "XF86HomePage", 0x01000092: "XF86Search", 0x010000a0: "XF86Mail", 0x010000d5: "XF86Explorer"
 }
 
 // With SHIFT held Qt reports the symbol (SHIFT+1 arrives as "!"), but Hyprland
@@ -907,9 +955,6 @@ function specWithMods(name, modifiers) {
     if (modifiers & QT_MODS.CTRL) mods.push("CTRL")
     if (modifiers & QT_MODS.ALT) mods.push("ALT")
 
-    if (mods.length === 0)
-        return ""
-
     return normalizeSpec(mods.concat([name]).join("+"))
 }
 
@@ -927,7 +972,7 @@ function cheatSheet(bindings, foreign) {
     var theirs = foreign || {}
     var taken = {}
 
-    ALL.forEach(function (a) {
+    actionsOf(own).forEach(function (a) {
         var spec = normalizeSpec(own[a.id] || "")
         if (spec === "" || seen[spec])
             return
@@ -966,7 +1011,18 @@ function cheatEntry(spec, label, source) {
 // Keys whose name in a shortcut says little on a sheet.
 var KEY_WORDS = {
     number: "1 to 0", "mouse-left": "Left button", "mouse-right": "Right button", "mouse-middle": "Middle button",
-    "mouse-back": "Back button", "mouse-forward": "Forward button", "wheel-up": "Wheel up", "wheel-down": "Wheel down"
+    "mouse-back": "Back button", "mouse-forward": "Forward button", "wheel-up": "Wheel up", "wheel-down": "Wheel down",
+    XF86AudioRaiseVolume: "Volume up", XF86AudioLowerVolume: "Volume down", XF86AudioMute: "Mute", XF86AudioMicMute: "Microphone mute",
+    XF86MonBrightnessUp: "Brightness up", XF86MonBrightnessDown: "Brightness down", XF86AudioPlay: "Play", XF86AudioPause: "Pause", XF86AudioStop: "Stop",
+    XF86AudioNext: "Next track", XF86AudioPrev: "Previous track", XF86Calculator: "Calculator", XF86HomePage: "Home page", XF86Search: "Search",
+    XF86Mail: "Mail", XF86Explorer: "File manager"
+}
+
+// A shortcut as Settings shows it: "XF86AudioMute" says little.
+function shownSpec(spec) {
+    var key = keyOf(spec)
+
+    return /^XF86/.test(key) ? spec.replace(/[^+]+$/, KEY_WORDS[key] || key.slice(4)) + " key" : spec
 }
 
 // The entries that use every modifier held now (an empty list holds none: all).

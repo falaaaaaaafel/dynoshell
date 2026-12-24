@@ -63,7 +63,7 @@ Rectangle {
         selectByMouse: true
         clip: true
 
-        color: root.settings.popupColors.common.text
+        color: shownKey.visible ? "transparent" : root.settings.popupColors.common.text
         selectionColor: root.settings.popupColors.common.accent
 
         font.family: root.settings.fontFamily
@@ -116,10 +116,11 @@ Rectangle {
         Keys.onPressed: event => {
             const spec = Keybindings.specFromQtKey(event.key, event.modifiers, event.nativeScanCode)
 
-            // Only a combination with SUPER, CTRL or ALT is a
-            // capture. Everything else is typing (a "+" arrives
-            // as Shift+"=", a capital letter as Shift+letter).
-            if (spec === "" || !Keybindings.hasCommandModifier(spec))
+            // Only a combination with SUPER, CTRL or ALT, Print or
+            // a media key is a capture. Everything else is typing
+            // (a "+" arrives as Shift+"=", a capital letter as
+            // Shift+letter).
+            if (spec === "" || !Keybindings.usable(spec))
                 return
 
             event.accepted = true
@@ -145,6 +146,25 @@ Rectangle {
                 return
 
             root.take(input.text)
+        }
+
+        // "XF86AudioMute" by its name, while nobody types.
+        Text {
+            id: shownKey
+
+            anchors.fill: parent
+            anchors.leftMargin: input.leftPadding
+            anchors.rightMargin: input.rightPadding
+
+            visible: !input.activeFocus && !input.edited && text !== input.text
+
+            verticalAlignment: Text.AlignVCenter
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+
+            text: Keybindings.shownSpec(root.current)
+            color: root.settings.popupColors.common.text
+            font: input.font
         }
 
         Text {

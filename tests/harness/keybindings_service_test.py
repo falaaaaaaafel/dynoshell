@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 41
+STEPS = 43
 
 
 def main() -> int:
@@ -152,8 +152,12 @@ def main() -> int:
         problems.append("other-events: an unrelated Hyprland event caused hyprctl calls")
     binds("reload-while-a-call-is-running", {"SUPER + space": 1})
 
+    # A terminal and the media keys (1.4.0); Play also takes Pause.
+    system = {"SUPER + Return": 1, **{f"XF86{k}": 1 for k in (
+        "AudioRaiseVolume", "AudioLowerVolume", "AudioMute", "AudioMicMute", "MonBrightnessUp", "MonBrightnessDown",
+        "AudioPlay", "AudioPause", "AudioNext", "AudioPrev")}}
     r = binds("suggested-keeps-custom-shortcuts",
-              {"SUPER + K": 1, "SUPER + space": 1, "SUPER + C": 1, "SUPER + D": 1, "SUPER + period": 1})
+              {"SUPER + K": 1, "SUPER + space": 1, "SUPER + C": 1, "SUPER + D": 1, "SUPER + period": 1, **system})
     if r:
         if r["bindings"].get("calendar") != "SUPER+K":
             problems.append(f"suggested: the custom Calendar shortcut was lost: {r['bindings']}")
@@ -176,7 +180,7 @@ def main() -> int:
         if "weather" in r["bindings"] or r["calls"] != prev_calls("user-bind-asks"):
             problems.append("user-bind-asks: the key was taken without asking")
     r = binds("user-bind-confirmed", {"SUPER + Q": 1, "SUPER + space": 1, "SUPER + C": 1, "SUPER + D": 1,
-                                      "SUPER + period": 1, "SUPER + K": 1})
+                                      "SUPER + period": 1, "SUPER + K": 1, **system})
     if r and (r["bindings"].get("weather") != "SUPER+Q" or r["pending"] is not None or "now belongs" not in r["status"]):
         problems.append(f"user-bind-confirmed: bindings={r['bindings']} status={r['status']!r}")
     r = get("capture-ends")
@@ -243,6 +247,7 @@ def main() -> int:
         problems.append(f"window-refusal: id={r['statusId']!r} status={r['status']!r}")
     binds("window-reload-binds-again", {"SUPER + F": 1, **ten})
     binds("shell-clear-all-keeps-windows", ten)
+    binds("reload-frees-no-key-of-the-config (2)", {"SUPER + X": 1, "SUPER + Z": 1, "SUPER + F": 1, "SUPER + Y": 1, **ten})
 
     if len(steps) != STEPS:
         problems.append(f"{len(steps)}/{STEPS} steps reported")

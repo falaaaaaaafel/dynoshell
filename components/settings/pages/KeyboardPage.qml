@@ -26,6 +26,8 @@ Column {
     property var inputManager: null
     property var inputOptionsManager: null
     property var languageManager: null
+    // Which programs are installed (CapabilityManager), or null.
+    property var capabilities: null
     property var keybindingsManager: null
     property string configDirectory: ""
 
@@ -680,7 +682,7 @@ Column {
             settings: root.settings
             heading: "Typing"
             icon: "text"
-            description: "Only what you change here is sent to Hyprland. Everything else stays as your hyprland.lua says."
+            description: "Only what you change here is sent to Hyprland. Everything else stays as " + (root.settings.hyprlandOurs ? "Hyprland has it." : "your hyprland.lua says.")
         }
 
         SettingsMovedLink {
@@ -949,7 +951,8 @@ Column {
         SettingsHint {
             settings: root.settings
             size: 10
-            text: "Layouts and typing options are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add these two lines to hyprland.lua (pcall keeps a missing file from breaking the config):\n\npcall(dofile, \"" + root.configDirectory + "/input.lua\")\npcall(dofile, \"" + root.configDirectory + "/input-options.lua\")"
+            text: root.settings.hyprlandOurs ? "Layouts and typing options are applied at once, and Hyprland loads them itself, also when DynoShell does not run."
+                : "Layouts and typing options are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add these two lines to hyprland.lua (pcall keeps a missing file from breaking the config):\n\npcall(dofile, \"" + root.configDirectory + "/input.lua\")\npcall(dofile, \"" + root.configDirectory + "/input-options.lua\")"
         }
 
         // =================================
@@ -1017,6 +1020,7 @@ Column {
                 settings: root.settings
                 keybindingsManager: root.keybindingsManager
                 configDirectory: root.configDirectory
+                capabilities: root.capabilities
             }
         }
     }

@@ -7,7 +7,8 @@ after Clear, Clear all and Use suggested); a captured key ends the capture; a li
 puts the fake Hyprland into the capture submap and leaves it; a clash with another action or with
 the person's Hyprland config asks (Use it anyway / Cancel); refused shortcuts (Shift only,
 invalid text) leave the old text and say why; Escape cancels; a failing
-Hyprland shows Try again. It does not prove that a real compositor delivers the keys (Hyprland
+Hyprland shows Try again; an app that is picked or typed gets a row that listens at once, and its
+keys start its command; media keys and Print need no modifier; the chosen terminal is bound again. It does not prove that a real compositor delivers the keys (Hyprland
 handles keys that it has bound before any client sees them: the capture submap is meant to stop
 that, which only a live check proves)."""
 from __future__ import annotations
@@ -24,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 24
+STEPS = 37
 
 
 def preference_lines() -> str:
@@ -183,6 +184,46 @@ def main() -> int:
     r = get("try-again-recovers")
     if r and (r["retryVisible"] or r["isError"]):
         problems.append(f"try-again: retryVisible={r['retryVisible']} status={r['status']!r}")
+
+    # Apps, the terminal and the media keys (1.4.0).
+    firefox, tool = "run:Firefox:firefox --new-window", "run:tool:/opt/tool --go"
+    r = get("add-an-app-opens-the-picker")
+    if r and (not r["pickerShown"] or r["pickerRows"] != ["Bonfire", "Firefox", "htop"]):
+        problems.append(f"picker: shown={r['pickerShown']} {r['pickerRows']}")
+    r = get("picker-finds-by-name")
+    if r and r["pickerRows"] != ["Firefox", "Bonfire"]:
+        problems.append(f"picker-search: {r['pickerRows']}")
+    r = get("picked-app-listens")
+    if r and (r["pickerShown"] or r["more"].get(firefox) != ["", True, "firefox --new-window"] or r["submap"] != "dynoshell-capture"):
+        problems.append(f"picked-app: shown={r['pickerShown']} {r['more'].get(firefox)} submap={r['submap']!r}")
+    r = get("app-gets-its-keys")
+    if r and (r["stored"].get(firefox) != "SUPER+B" or r["binds"].get("SUPER + B") != ["firefox --new-window"] or r["more"][firefox][:2] != ["SUPER+B", False]):
+        problems.append(f"app-keys: {r['stored']} {r['binds'].get('SUPER + B')} {r['more'].get(firefox)}")
+    r = get("app-keys-clash-asks")
+    if r and "already used by Firefox" not in r["status"]:
+        problems.append(f"app-clash: {r['status']!r}")
+    r = get("app-is-removed")
+    if r and (firefox in r["more"] or firefox in r["stored"] or "SUPER + B" in r["binds"]):
+        problems.append(f"app-removed: {r['more'].get(firefox)} {r['stored']}")
+    r = get("typed-command-is-added")
+    if r and r["more"].get(tool) != ["", True, "/opt/tool --go"]:
+        problems.append(f"typed-command: {r['more']}")
+    r = get("never-mind")
+    if r and (tool in r["more"] or tool in r["stored"] or r["submap"] != ""):
+        problems.append(f"never-mind: {r['more'].get(tool)} submap={r['submap']!r}")
+    r = get("a-media-key-needs-no-modifier")
+    if r and (r["stored"].get("volume-up") != "XF86AudioRaiseVolume" or "XF86AudioRaiseVolume" not in r["binds"]):
+        problems.append(f"media-key: {r['stored']} {r['status']!r}")
+    r = field("print-needs-no-modifier", "screenshot", "Print")
+    r = get("terminal-is-bound")
+    if r and "xdg-terminal-exec" not in "".join(r["binds"].get("SUPER + Return", [])):
+        problems.append(f"terminal: {r['binds'].get('SUPER + Return')}")
+    r = get("another-terminal")
+    if r and [b.startswith("for t in foot ") for b in r["binds"].get("SUPER + Return", [])] != [True]:
+        problems.append(f"another-terminal: {r['binds'].get('SUPER + Return')}")
+    r = get("missing-program-is-said")
+    if r and ("playerctl" not in r["more"]["media-play"][2] or r["more"]["volume-up"][2] != ""):
+        problems.append(f"missing-program: {r['more']}")
 
     if len(steps) != STEPS:
         problems.append(f"{len(steps)}/{STEPS} steps reported")
