@@ -600,7 +600,7 @@ Item {
             root.layoutConfigBusy = false
 
             if (exitCode === 0) {
-                root.layoutUpdateMessage =
+                root.layoutUpdateMessage = root.settings.hyprlandOurs ? root.pendingLayoutDone :
                     root.pendingLayoutDone + " To keep it after a restart add  dofile(\""
                     + root.configDirectory + "/input.lua\")  to hyprland.lua."
 

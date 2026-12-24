@@ -18,7 +18,7 @@ session by this audit (see [TESTING.md](TESTING.md)).
 | Screenshot / screen recording, DND, Caffeine, LocalSend | `QuickToggleManager` | Present; external tools required |
 | Clipboard history, emoji picker, layout picker | `InputPopup`, `InputManager` | Present |
 | Notification banner and centre | `NotificationManager` | Present; Mako only |
-| Settings window (28 pages in seven groups, with search) | `components/settings/` | Present |
+| Settings window (29 pages in seven groups, with search) | `components/settings/` | Present |
 | Persistent preferences (`~/.config/dynoshell/settings.json`): schema, migrations, validation, export/import, profiles | `shell.qml`, `ConfigManager` | Present; `FileView` I/O unverified live |
 | Keybindings page (Hyprland Lua binds via `hyprctl eval`) | `KeybindingsManager` | Present; unverified live |
 | Idle level HUD and persistent mini media player (circle artwork, waveform), pill media item, artwork palette | `IdleTransientManager`, `IdleContent`, `PillModule`, `MediaAccentExtractor` | Present; unverified live |

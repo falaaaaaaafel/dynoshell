@@ -112,6 +112,9 @@ var PAGES = [
       component: "AccessibilityPage",
       subtitle: "Zoom, larger text, colour filters, night light, visual alerts, key repeat and reduced motion." },
 
+    { id: "hyprland", group: "computer", label: "Hyprland", icon: "system",
+      component: "HyprlandPage",
+      subtitle: "DynoShell as your Hyprland config, the apps that start with it, and environment variables." },
     { id: "updates", group: "computer", label: "Updates", icon: "reset",
       component: "UpdatesPage",
       subtitle: "New versions, what is new in them, and going back." },
@@ -431,6 +434,9 @@ var ENTRIES = [
     { page: "keyboard", title: "Typing speed test", keywords: "wpm words per minute typing practice speed accuracy test chart", top: true, tab: "practice" },
     { page: "keyboard", title: "Cheat sheet", keywords: "shortcut list all shortcuts keybindings overview hyprland binds modifier super", top: true, tab: "shortcuts" },
     { page: "keyboard", title: "Keyboard shortcuts", keywords: "keybindings hotkeys bind super key spotlight dashboard control centre", top: true, tab: "shortcuts" },
+    { page: "keyboard", title: "Which terminal", keywords: "open terminal console shell kitty foot alacritty ghostty konsole shortcut", tab: "shortcuts" },
+    { page: "keyboard", title: "Open an app with a shortcut", keywords: "application launch start key bind browser files program", top: true, tab: "shortcuts" },
+    { page: "keyboard", title: "Media and brightness keys", keywords: "volume xf86 multimedia play pause next mute function fn keys", top: true, tab: "shortcuts" },
     { page: "keyboard", title: "Use suggested", keywords: "default shortcuts suggested" },
 
     // Mouse & Touchpad
@@ -542,6 +548,16 @@ var ENTRIES = [
     { page: "appearance", title: "Spread", keywords: "shadow size grow", tab: "shadows" },
     { page: "appearance", title: "Horizontal offset", keywords: "shadow x move", tab: "shadows" },
     { page: "appearance", title: "Vertical offset", keywords: "shadow y move", tab: "shadows" },
+
+    // Hyprland (1.4.0)
+    { page: "hyprland", title: "Your Hyprland config", keywords: "hyprland.lua hyprland.conf replace main own take over switch dotfiles", top: true, tab: "config" },
+    { page: "hyprland", title: "Go back to the config from before", keywords: "restore undo old hyprland.lua backup previous", top: true, tab: "config" },
+    { page: "hyprland", title: "custom.lua", keywords: "your own lines lua write edit extra config file", top: true, tab: "config" },
+    { page: "hyprland", title: "Apps that start with Hyprland", keywords: "autostart startup login exec-once launch begin", top: true, tab: "startup" },
+    { page: "hyprland", title: "Administrator password window", keywords: "polkit agent root sudo authentication hyprpolkitagent", tab: "startup" },
+    { page: "hyprland", title: "Environment variables", keywords: "env nvidia wayland qt gtk path driver electron", top: true, tab: "environment" },
+    { page: "hyprland", title: "Variable name", keywords: "environment env add new", top: true, tab: "environment" },
+    { page: "hyprland", title: "Variable value", keywords: "environment env change", top: true, tab: "environment" },
 
     // Backup & Reset
     { page: "config", title: "Profiles", keywords: "preset save apply load configuration" },

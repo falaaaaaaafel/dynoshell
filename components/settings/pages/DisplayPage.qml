@@ -341,7 +341,8 @@ Column {
         SettingsHint {
             settings: root.settings
             size: 10
-            text: "Display changes are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/monitors.lua\")  to hyprland.lua, after your own monitor lines (pcall keeps a missing file from breaking the config)."
+            text: root.settings.hyprlandOurs ? "Display changes are applied at once, and Hyprland loads them itself, also when DynoShell does not run."
+                : "Display changes are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/monitors.lua\")  to hyprland.lua, after your own monitor lines (pcall keeps a missing file from breaking the config)."
         }
     }
 }

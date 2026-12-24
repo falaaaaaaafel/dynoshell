@@ -52,7 +52,7 @@ WindowPage {
 
         SettingsTabIntro {
             settings: root.settings
-            text: "Each control shows what Hyprland uses now. Only what you change here is kept; the rest stays as your hyprland.lua says. The arrow beside a changed row gives it back to your config."
+            text: "Each control shows what Hyprland uses now. Only what you change here is kept; the rest stays as " + (root.settings.hyprlandOurs ? "DynoShell's config has it" : "your hyprland.lua says") + ". The arrow beside a changed row gives it back to " + (root.settings.hyprlandOurs ? "that." : "your config.")
         }
 
         WindowOptionSections {

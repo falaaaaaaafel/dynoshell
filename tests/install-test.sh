@@ -160,6 +160,78 @@ cp "$ROOT/scripts/package.sh" "$MINI/scripts/" && echo 9.9.9 > "$MINI/VERSION" &
 bash "$MINI/scripts/package.sh" "$WORK/pkg" >/dev/null 2>&1
 check "package from a copy inside another git folder packs its files" grep -qx 'dynoshell-9.9.9/shell.qml' <<<"$(tar -tJf "$WORK/pkg/dynoshell-9.9.9.tar.xz" 2>/dev/null)"
 
+# ---- DynoShell as the Hyprland config (1.4.0) ------------------------------
+# Answers the installer's questions in a real terminal (`script`), "" is Enter.
+answer_script() { # answer_script <name> <answers> <script> <args...>
+    local name=$1 answers=$2 file=$3
+    shift 3
+    # The answers wait in the terminal until they are read.
+    printf '%b' "$answers" | env -i HOME="$WORK/$name/home" PATH="$WORK/$name/bin:/usr/bin:/bin" LANG=C TERM=dumb SHELL=/bin/bash \
+        script -qec "bash '$ROOT/scripts/$file' $*" /dev/null
+}
+LOADER='dofile(DYNOSHELL_CONFIG .. "/hyprland.lua")'
+
+H=$(new_home config)
+mkdir -p "$H/.config/hypr"
+echo '-- mine' > "$H/.config/hypr/hyprland.lua"
+out=$(run_script config install.sh --yes --no-color 2>&1)
+check "--yes alone keeps the person's Hyprland config" test "$(cat "$H/.config/hypr/hyprland.lua")" = '-- mine'
+out=$(run_script config install.sh --yes --dry-run --hyprland-config --no-color 2>&1)
+check "a dry run only says that it would take over" grep -q "would make Hyprland load DynoShell's config" <<<"$out"
+check "a dry run leaves the Hyprland config" test "$(cat "$H/.config/hypr/hyprland.lua")" = '-- mine'
+out=$(run_script config install.sh --yes --hyprland-config --no-color 2>&1); status=$?
+check "--hyprland-config succeeds" test "$status" -eq 0
+check "--hyprland-config: Hyprland loads DynoShell's config" contains "$H/.config/hypr/hyprland.lua" "$LOADER"
+check "--hyprland-config: the base config is in place" cmp "$ROOT/config/hyprland.lua" "$H/.config/dynoshell/hyprland.lua"
+check "--hyprland-config: no autostart.lua beside it" absent "$H/.config/dynoshell/autostart.lua"
+check "--hyprland-config: the summary has the way back" grep -q 'hyprland-config.sh back' <<<"$out"
+echo '-- old base' > "$H/.config/dynoshell/hyprland.lua"
+echo '-- my lines' > "$H/.config/dynoshell/custom.lua"
+out=$(run_script config install.sh --yes --no-autostart --no-mako --no-hyprland --no-color --ascii 2>&1)
+check "an update writes DynoShell's part again" cmp "$ROOT/config/hyprland.lua" "$H/.config/dynoshell/hyprland.lua"
+check "an update leaves custom.lua alone" test "$(cat "$H/.config/dynoshell/custom.lua")" = '-- my lines'
+check "an update says that it is in use" grep -q "already loads DynoShell's config" <<<"$out"
+out=$(run_script config uninstall.sh --yes 2>&1)
+check "uninstall puts the config from before back" test "$(cat "$H/.config/hypr/hyprland.lua")" = '-- mine'
+check "uninstall says so" grep -q 'loads your config from before again' <<<"$out"
+check "uninstall leaves custom.lua" test "$(cat "$H/.config/dynoshell/custom.lua")" = '-- my lines'
+
+# While Hyprland runs, DynoShell does it itself and asks "Keep this?".
+H=$(new_home session)
+mkdir -p "$H/.config/hypr"
+echo '-- mine' > "$H/.config/hypr/hyprland.lua"
+printf '#!/bin/sh\necho "$@" >> "%s/qs.log"\n[ "$3" != ipc ]\n' "$WORK/session" > "$WORK/session/bin/qs"
+printf '#!/bin/sh\n[ "$1" = eval ] && echo ok\nexit 0\n' > "$WORK/session/bin/hyprctl"
+chmod +x "$WORK/session/bin/hyprctl"
+HYPRLAND_RUNS=(HYPRLAND_INSTANCE_SIGNATURE=x XDG_RUNTIME_DIR="$WORK/session")
+out=$(env -i "${HYPRLAND_RUNS[@]}" HOME="$H" PATH="$WORK/session/bin:/usr/bin:/bin" LANG=C bash "$ROOT/scripts/install.sh" --yes --hyprland-config --no-color </dev/null 2>&1)
+check "in a session the config waits for DynoShell" test "$(cat "$H/.config/hypr/hyprland.lua")" = '-- mine'
+check "in a session DynoShell is asked to do it" test -f "$H/.local/state/dynoshell/hyprland-config/request"
+for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q -- --no-duplicate "$WORK/session/qs.log" && break; sleep 0.2; done
+check "in a session DynoShell is started" contains "$WORK/session/qs.log" '-c dynoshell --no-duplicate'
+check "in a session the summary names the question" grep -q 'Keep this?' <<<"$out"
+
+# The question of a first install, and an upgrade without it.
+if command -v script >/dev/null 2>&1; then
+    H=$(new_home enter)
+    mkdir -p "$H/.config/hypr"
+    echo 'monitor=,preferred,auto,1' > "$H/.config/hypr/hyprland.conf"
+    out=$(answer_script enter '\nn\n' install.sh --no-color)
+    check "a first install asks" grep -q 'Make DynoShell your Hyprland config?' <<<"$out"
+    check "Enter means yes" contains "$H/.config/hypr/hyprland.lua" "$LOADER"
+    check "hyprland.conf stays where it is" contains "$H/.config/hypr/hyprland.conf" 'monitor='
+    check "with it there is no question about autostart" lacks <(echo "$out") 'autostart.lua so DynoShell starts'
+
+    H=$(new_home refuse)
+    mkdir -p "$H/.config/hypr"
+    echo '-- mine' > "$H/.config/hypr/hyprland.lua"
+    out=$(answer_script refuse 'n\nn\nn\n' install.sh --no-color)
+    check "no keeps the person's config" test "$(cat "$H/.config/hypr/hyprland.lua")" = '-- mine'
+    check "no goes on with the autostart question" grep -q 'autostart.lua so DynoShell starts' <<<"$out"
+    out=$(answer_script refuse 'n\nn\n' install.sh --no-color)
+    check "an upgrade does not ask again" lacks <(echo "$out") 'Make DynoShell your Hyprland config?'
+fi
+
 # ---- uninstall -------------------------------------------------------------
 H=$(new_home fresh)       # installed above, settings dir exists
 mkdir -p "$H/.config/dynoshell"

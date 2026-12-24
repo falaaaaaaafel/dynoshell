@@ -141,7 +141,7 @@ Column {
 
         SettingsTabIntro {
             settings: root.settings
-            text: "Only what you change here is sent to Hyprland. Everything else stays as your hyprland.lua says. Press Play to see a setting in action."
+            text: "Only what you change here is sent to Hyprland. Everything else stays as " + (root.settings.hyprlandOurs ? "Hyprland has it" : "your hyprland.lua says") + ". Press Play to see a setting in action."
         }
 
         SettingsSection {
@@ -522,7 +522,8 @@ Column {
         SettingsHint {
             settings: root.settings
             size: 10
-            text: "Options are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/input-options.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config)."
+            text: root.settings.hyprlandOurs ? "Options are applied at once, and Hyprland loads them itself, also when DynoShell does not run."
+                : "Options are applied to the running Hyprland at once (Hyprland 0.55+ with a Lua config) and again after a reload while DynoShell runs. To keep them without DynoShell running, add  pcall(dofile, \"" + root.configDirectory + "/input-options.lua\")  to hyprland.lua (pcall keeps a missing file from breaking the config)."
         }
     }
 
@@ -548,7 +549,8 @@ Column {
 
         SettingsTabIntro {
             settings: root.settings
-            text: "Every gesture is off until you choose one. If your hyprland.lua already has gestures (hl.gesture), turn those off first: two gestures on the same fingers and direction cannot both work."
+            text: root.settings.hyprlandOurs ? "Two gestures on the same fingers and direction cannot both work, so leave out those of your own custom.lua."
+                : "Every gesture is off until you choose one. If your hyprland.lua already has gestures (hl.gesture), turn those off first: two gestures on the same fingers and direction cannot both work."
         }
 
         SettingsSection {

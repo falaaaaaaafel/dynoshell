@@ -135,7 +135,8 @@ Column {
 
     SettingsTabIntro {
         settings: root.settings
-        text: "Nothing is set until you choose it, and the shortcuts in your hyprland.lua keep working. Click a field and press the keys, or type them, for example SUPER+SHIFT+left. They need Super, Ctrl or Alt."
+        text: (root.settings.hyprlandOurs ? "" : "Nothing is set until you choose it, and the shortcuts in your hyprland.lua keep working. ")
+            + "Click a field and press the keys, or type them, for example SUPER+SHIFT+left. They need Super, Ctrl or Alt."
     }
 
     Flow {

@@ -70,6 +70,8 @@ Item {
     property string appVersion: ""
     // R54 Settings > Updates.
     property var updateManager: null
+    // Settings > Hyprland (HyprlandConfigManager).
+    property var hyprlandConfig: null
     // R63 Settings > Ringtones: SoundManager and AlarmManager.
     property var soundManager: null
     property var alarmManager: null
@@ -1135,6 +1137,7 @@ Item {
         power: powerPage,
         lockscreen: lockScreenPage,
         weather: weatherPage,
+        hyprland: hyprlandPage,
         config: configPage,
         updates: updatesPage,
         about: aboutPage
@@ -1352,6 +1355,7 @@ Item {
             languageManager: root.languageManager
             inputOptionsManager: root.inputOptionsManager
             keybindingsManager: root.keybindingsManager
+            capabilities: root.capabilities
             configDirectory: root.configDirectory
         }
     }
@@ -1382,6 +1386,15 @@ Item {
         WeatherPage {
             settings: root.settings
             preferences: root.preferences
+        }
+    }
+
+    Component {
+        id: hyprlandPage
+
+        HyprlandPage {
+            settings: root.settings
+            manager: root.hyprlandConfig
         }
     }
 

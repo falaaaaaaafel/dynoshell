@@ -563,7 +563,7 @@ Item {
         const rest = root.failures.length > 1 ? " (" + (root.failures.length - 1) + " more did not work either.)" : ""
 
         if (first.label === "gesture")
-            return first.message + " A gesture in your hyprland.lua probably uses the same fingers and direction"
+            return first.message + " A gesture in your own Hyprland config probably uses the same fingers and direction"
                 + " (for example a \"swipe\" gesture). Turn that one off there, then reload Hyprland." + rest
 
         if (first.label === "cursor")

@@ -562,12 +562,19 @@ PanelWindow {
 
             property string profilesJson: "{}"
             property string keybindingsJson: "{}"
+            property string terminalApp: ""
             property string inputOptionsJson: "{}"
             property string titleBarsJson: "{}"
             property string settingsWindowJson: "{}"
 
             // Settings > Display: changed monitors (output -> rule) and the night light.
             property string displaySettingsJson: "{}"
+
+            // Settings > Hyprland (1.4.0).
+            property string environmentJson: "[]"
+            property string startupAppsJson: "[]"
+            property bool adminWindowEnabled: true
+            property string hyprlandConfigJson: "{}"
             property bool nightLightEnabled: false
             property string nightLightMode: "always"
             property string nightLightFrom: "20:00"
@@ -646,6 +653,7 @@ PanelWindow {
         id: keybindingsBackend
 
         bindingsText: userPreferences.keybindingsJson
+        terminal: userPreferences.terminalApp
 
         configDirectory: panel.configDirectory
 
@@ -657,6 +665,7 @@ PanelWindow {
 
         onBindingsEdited: text =>
             userPreferences.keybindingsJson = text
+        onTerminalEdited: terminal => userPreferences.terminalApp = terminal
     }
 
     InputOptionsManager {
@@ -728,6 +737,31 @@ PanelWindow {
 
         onRulesEdited: text =>
             userPreferences.displaySettingsJson = text
+    }
+
+    // Settings > Hyprland: DynoShell as the Hyprland config (1.4.0).
+    HyprlandConfigManager {
+        id: hyprlandConfigBackend
+
+        preferences: userPreferences
+        configDirectory: panel.configDirectory
+        scriptPath: Quickshell.shellPath("scripts/hyprland-config.sh")
+        // Once the preferences are read, not only their place known.
+        ready: appSettings.settled && !configBackend.saveBlocked
+    }
+
+    //   qs -c dynoshell ipc call hyprland use    (DynoShell's config; asks "Keep this?")
+    //   qs -c dynoshell ipc call hyprland back   (the config from before)
+    IpcHandler {
+        target: "hyprland"
+
+        function use(): void {
+            hyprlandConfigBackend.takeOver()
+        }
+
+        function back(): void {
+            hyprlandConfigBackend.goBack("")
+        }
     }
 
     // =================================
@@ -878,6 +912,7 @@ PanelWindow {
         iconStyles: iconStyleBackend
         appIcons: appIconThemeBackend
         settled: false
+        hyprlandOurs: hyprlandConfigBackend.ours
     }
 
     // App icons from an installed icon theme ("" = the system's).
@@ -1318,6 +1353,13 @@ PanelWindow {
         }
     }
 
+    // "Keep this?" after DynoShell became the Hyprland config.
+    HyprlandQuestionLayer {
+        settings: appSettings
+        manager: hyprlandConfigBackend
+        bindings: keybindingsBackend.bindings
+    }
+
     // =================================
     // SETTINGS WINDOW
     // =================================
@@ -1395,6 +1437,7 @@ PanelWindow {
             timeDateManager: timeDateBackend
             powerAutomation: powerAutomation
             updateManager: updateBackend
+            hyprlandConfig: hyprlandConfigBackend
             soundManager: soundBackend
             alarmManager: alarmBackend
             configDirectory: panel.configDirectory
