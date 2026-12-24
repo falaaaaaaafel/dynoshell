@@ -267,7 +267,7 @@ The screenshots follow your light or dark mode on GitHub.
 `1.3.0` is the current **stable** release. It adds shadows in the theme colour and window management in full to 1.2.0
 (ringtones, sound packs and alert sounds); see [the changelog](CHANGELOG.md#130---2026-12-24). Features marked
 *new in 1.0* were added after the 0.4.0 release candidate.
-Everything is verified by 123 groups of automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
+Everything is verified by 130 groups of automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
 stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,
 and a sandboxed installer test. The release is tagged only after the owner's run of the
 [live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner) on a real Hyprland session.
