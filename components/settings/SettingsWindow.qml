@@ -91,6 +91,15 @@ Item {
     readonly property bool dateTimeWanted: root.pageLive && root.currentPage === "datetime"
     readonly property bool powerWanted: root.pageLive && root.currentPage === "power"
 
+    // Open apps, panels and the animations Hyprland has now are read only while
+    // a tab shows them (WindowPage).
+    Binding {
+        target: root.inputOptionsManager
+        when: root.inputOptionsManager !== null
+        property: "watchOpen"
+        value: root.pageLive && pageLoader.item !== null && pageLoader.item.watchesOpen === true
+    }
+
     // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
     // Room the tab bar takes above the page (0 on a page without tabs).
@@ -1090,6 +1099,10 @@ Item {
         icons: iconsPage,
         island: islandPage,
         windows: windowsPage,
+        windowlook: windowLookPage,
+        windowmotion: windowMotionPage,
+        workspaces: workspacesPage,
+        windowrules: windowRulesPage,
         sound: soundPage,
         ringtones: ringtonesPage,
         display: displayPage,
@@ -1189,6 +1202,42 @@ Item {
             settings: root.settings
             inputOptionsManager: root.inputOptionsManager
             keybindingsManager: root.keybindingsManager
+        }
+    }
+
+    Component {
+        id: windowLookPage
+
+        WindowLookPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: windowMotionPage
+
+        WindowMotionPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: workspacesPage
+
+        WorkspacesPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: windowRulesPage
+
+        WindowRulesPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
         }
     }
 
