@@ -10,10 +10,10 @@
 // the config from before, the environment variables and the apps that start with
 // Hyprland, and the Lua files for both (loaded by config/hyprland.lua).
 
-// Before the question is over the script itself goes back a little later than
-// DynoShell would, in case DynoShell is what does not work.
+// The script goes back by itself, in case DynoShell is what does not work. It
+// counts from the change; the question comes later on a slow computer.
 var ANSWER_SECONDS = 20
-var GUARD_SECONDS = ANSWER_SECONDS + 5
+var GUARD_SECONDS = ANSWER_SECONDS + 25
 
 // =================================
 // THE SCRIPT'S STATUS

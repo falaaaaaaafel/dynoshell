@@ -254,6 +254,7 @@ start_command() {
 
 # Puts a copy of a config aside: hyprland.lua and hyprland.conf (a link as a link).
 put_aside() {
+    [ -e "$main" ] || [ -L "$main" ] || [ -e "$folder/hyprland.conf" ] || [ -L "$folder/hyprland.conf" ] || return 0
     aside=$backups/hyprland-$(date +%Y%m%d-%H%M%S)-$$
     mkdir -p -- "$aside" || return 1
     for f in hyprland.lua hyprland.conf; do
@@ -367,7 +368,10 @@ case $command in
     status) status ;;
     read) read_old ;;
     take) take "$@" ;;
-    keep) rm -f -- "$notes/waiting" ;;
+    keep)
+        rm -f -- "$notes/waiting"
+        is_own || fail "This computer took too long, so your config from before is already back. Try it again."
+        ;;
     back) back ;;
     refresh) is_own && write_parts ;;
     release) rm -f -- "$notes/wanted" "$notes/waiting" ;;

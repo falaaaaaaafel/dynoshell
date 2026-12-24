@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 28
+STEPS = 30
 
 
 def main() -> int:
@@ -83,7 +83,7 @@ def main() -> int:
                displays={"DP-1": {"mode": "2560x1440@144.00", "position": "0x0", "scale": 1.25, "transform": 0, "vrr": 1}},
                input={"gestureSwipe": "workspace"})
     if r:
-        true("take-over", r["asked"][:3] == ["status", "read", "take 25"], r["asked"])
+        true("take-over", r["asked"][:3] == ["status", "read", "take 45"], r["asked"])
         b = r["bindings"]
         true("take-over", b["dnd"] == "SUPER+N" and b["terminal"] == "SUPER+Return" and b["lock"] == "SUPER+L" and b["screenshot"] == "Print", b)
         true("take-over", "dnd" not in r["record"]["added"] and r["record"]["added"]["lock"] == "SUPER+L", r["record"])
@@ -130,6 +130,14 @@ def main() -> int:
     if r:
         true("alone", "back" not in r["asked"], r["asked"])
 
+    late = "This computer took too long, so your config from before is already back. Try it again."
+    r = expect("back-before-the-question", situation="other", busy=False, asking=False, environment=copied, record=untouched["record"],
+               bindings={"dnd": "SUPER+N", "lock": "CTRL+ALT+L"}, message=late)
+    if r:
+        true("too-slow", "keep" not in r["asked"], r["asked"])
+    r = expect("kept-too-late", situation="other", busy=False, asking=False, environment=copied, record=untouched["record"],
+               bindings={"dnd": "SUPER+N", "lock": "CTRL+ALT+L"}, message=late)
+
     r = expect("hyprlang-waits-for-the-login", situation="next", ours=True, busy=False, asking=False, message="")
     if r:
         true("hyprlang", "take" in r["asked"], r["asked"])
@@ -143,10 +151,10 @@ def main() -> int:
 
     r = expect("asked-by-the-installer", situation="own", asking=True)
     if r:
-        true("installer", r["asked"].count("take 25") == 1 and "unrequest" in r["asked"], r["asked"])
+        true("installer", r["asked"].count("take 45") == 1 and "unrequest" in r["asked"], r["asked"])
     r = expect("installer-refused-once", isError=True, message="No.", asking=False, busy=False)
     if r:
-        true("installer-refused", r["asked"].count("take 25") == 1, r["asked"])
+        true("installer-refused", r["asked"].count("take 45") == 1, r["asked"])
 
     r = expect("first-start-after-an-install", situation="own", asking=False, busy=False,
                displays={"DP-1": {"mode": "preferred", "vrr": 1}}, environment=[{"name": "LIBVA_DRIVER_NAME", "value": "nvidia"}])
@@ -166,7 +174,7 @@ def main() -> int:
         true("silent-installer", "unrequest" not in r["asked"], r["asked"])
     r = expect("silent-installer-goes-on", asking=True, situation="own")
     if r:
-        true("silent-installer", r["asked"].count("take 25") == 1, r["asked"])
+        true("silent-installer", r["asked"].count("take 45") == 1, r["asked"])
     r = expect("silent-after-the-change-still-asks", asking=True)
     if r:
         true("silent-after", "back" not in r["asked"], r["asked"])

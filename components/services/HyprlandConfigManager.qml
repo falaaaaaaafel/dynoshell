@@ -251,6 +251,10 @@ QtObject {
             }
 
             root.settle(() => root.refresh(() => {
+                // So slow that the script went back by itself in the meantime.
+                if (live && !root.ours)
+                    return root.goBack("This computer took too long, so your config from before is already back. Try it again.")
+
                 // Nobody has to answer when Hyprland does not use it.
                 if (live && root.status.provider === "lua" && !root.status.loaded)
                     return root.goBack("Hyprland did not load DynoShell's config, so yours is back.")
@@ -296,8 +300,14 @@ QtObject {
             return
 
         root.asking = false
-        root.before = null
-        root.script(["keep"], () => root.refresh(root.reconcile))
+        root.script(["keep"], (ok, output, error) => {
+            // Too late: the script went back by itself.
+            if (!ok)
+                return root.goBack(error)
+
+            root.before = null
+            root.refresh(root.reconcile)
+        })
         root.say("DynoShell is your Hyprland config now.")
     }
 
