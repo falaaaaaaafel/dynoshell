@@ -314,8 +314,22 @@ Item {
     // =================================
 
     function scheduleApply() {
+        root.fresh = false
+
         if (root.ready)
             applyTimer.restart()
+    }
+
+    // True while the next batch only follows a start or a reload: Hyprland has
+    // just loaded its config, and maybe exactly these options with it.
+    property bool fresh: false
+
+    function scheduleReapply() {
+        // An edit that waits is sent in any case.
+        if (!applyTimer.running)
+            root.fresh = true
+
+        applyTimer.restart()
     }
 
     // One batch for a burst of edits (a slider drag).
@@ -360,6 +374,7 @@ Item {
             // what Hyprland has now may be DynoShell's own choice, so the
             // person's are read after the reload and written then.
             root.phase = "clearing"
+            root.fresh = true
             root.queue = [
                 { label: "write", text: root.luaText(null) },
                 { command: ["hyprctl", "reload"], label: "reload" }
@@ -411,7 +426,11 @@ Item {
         root.appliedValues = InputSettings.parse(root.optionsText)
 
         const kb = root.currentKbOptions()
-        let lua = InputSettings.configLua(root.values, kb, root.hyprInfo, root.colourContext)
+        const text = root.luaText(kb)
+        const once = root.fresh ? lua => InputSettings.unlessLoaded(text, lua) : lua => lua
+        let lua = once(InputSettings.configLua(root.values, kb, root.hyprInfo, root.colourContext))
+
+        root.fresh = false
 
         // The options belong under a mode that is on: off, changed, on again
         // in one go, so nothing of it is seen.
@@ -423,7 +442,7 @@ Item {
         }
 
         const devices = InputSettings.deviceLua(root.values)
-        const steps = [{ label: "write", text: root.luaText(kb) }]
+        const steps = [{ label: "write", text: text }]
 
         const windowLines = InputSettings.windowLua(root.values, root.hyprInfo, root.colourContext)
             .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
@@ -432,14 +451,14 @@ Item {
             steps.push({ command: HyprEval.command(lua), label: "eval", mode: withMode })
 
         if (devices.length > 0)
-            steps.push({ command: HyprEval.command(devices.join("\n")), label: "devices" })
+            steps.push({ command: HyprEval.command(once(devices.join("\n"))), label: "devices" })
 
-        for (const text of InputSettings.gestureEvals(root.values, root.ipcPrefix))
-            steps.push({ command: HyprEval.command(text), label: "gesture" })
+        for (const gesture of InputSettings.gestureEvals(root.values, root.ipcPrefix))
+            steps.push({ command: HyprEval.command(once(gesture)), label: "gesture" })
 
         // Animations, window rules and the colour filter.
         if (windowLines.length > 0)
-            steps.push({ command: HyprEval.command(windowLines.join("\n")), label: "windows" })
+            steps.push({ command: HyprEval.command(once(windowLines.join("\n"))), label: "windows" })
 
         let cursor = InputSettings.cursorChoice(root.values, root.sessionCursorTheme, root.sessionCursorSize)
 
@@ -994,7 +1013,7 @@ Item {
 
         // Make the file exist and apply what is stored (after an update).
         if (root.changedCount > 0)
-            root.scheduleApply()
+            root.scheduleReapply()
     }
 
     property bool ownReload: false
@@ -1012,7 +1031,7 @@ Item {
             root.refresh()
 
         if (root.changedCount > 0)
-            root.scheduleApply()
+            root.scheduleReapply()
     }
 
     // At the end of a batch: true when there was such a reload.

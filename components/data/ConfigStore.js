@@ -204,6 +204,21 @@ function exportText(values, schema) {
     }, null, 2)
 }
 
+// Why `text` cannot be a settings file; "" when it can. An empty file holds
+// nothing that could be lost.
+function settingsProblem(text) {
+    if (String(text || "").trim() === "")
+        return ""
+
+    try {
+        var data = JSON.parse(text)
+    } catch (e) {
+        return "it is not valid JSON"
+    }
+
+    return data !== null && typeof data === "object" && !Array.isArray(data) ? "" : "it does not hold settings"
+}
+
 // Returns { ok, error, values, problems, migratedFrom }.
 function importText(text, schema, migrations) {
     var parsed

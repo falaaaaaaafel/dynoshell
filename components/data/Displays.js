@@ -1,4 +1,5 @@
 .pragma library
+.import "HyprEval.js" as HyprEval
 
 // Monitors for Settings > Display: what `hyprctl -j monitors all` reports,
 // the choices a person can make (resolution, refresh rate, scale, rotation,
@@ -9,6 +10,9 @@
 // Only what a person changed is stored, per output name, as JSON text
 // (the `displaySettingsJson` preference); everything else stays as
 // Hyprland has it.
+
+// What monitors.lua calls itself in Hyprland (HyprEval.markLine).
+var MARK = "DYNOSHELL_MONITORS"
 
 // =================================
 // READING HYPRLAND
@@ -407,6 +411,35 @@ function fullRule(monitor, rule) {
     return out
 }
 
+// The rules as they can be used now. A display that was switched off beside
+// another one has to come back when that one is unplugged (a laptop taken from
+// its desk), or no screen would be left. What is stored stays as it is.
+function usableRules(rules, monitors) {
+    var connected = (monitors || []).filter(function (m) { return !/^(HEADLESS|FALLBACK)/i.test(m.name) })
+    var left = connected.some(function (m) {
+        var rule = (rules || {})[m.name]
+        return rule ? !rule.disabled : !m.disabled
+    })
+
+    if (connected.length === 0 || left)
+        return rules
+
+    return connected.reduce(function (next, m) { return withChange(next, m.name, { disabled: null }) }, rules)
+}
+
+// The Lua that switches displays on or off after one was plugged in or
+// unplugged; "" when each is as it should be.
+function plugLua(rules, monitors) {
+    var usable = usableRules(rules, monitors)
+
+    return (monitors || []).filter(function (m) {
+        var stored = (rules || {})[m.name]
+        return stored !== undefined && stored.disabled === true && m.disabled !== ((usable[m.name] || {}).disabled === true)
+    }).map(function (m) {
+        return monitorLua(fullRule(m, usable[m.name] || {}))
+    }).join("\n")
+}
+
 function luaString(text) {
     return "\"" + String(text).replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\n/g, "\\n") + "\""
 }
@@ -463,6 +496,12 @@ function fileText(rules, monitors, path) {
         + "-- To use these settings without DynoShell running, add to hyprland.lua:\n"
         + "--   pcall(dofile, " + luaString(path) + ")\n"
         + (body !== "" ? body + "\n" : "")
+        + HyprEval.markLine(MARK, serializeRules(rules)) + "\n"
+}
+
+// The same Lua for a start or a reload: nothing when that file has done it.
+function reapplyLua(rules, monitors) {
+    return HyprEval.unlessLoaded(MARK, HyprEval.mark(serializeRules(rules)), configLua(usableRules(rules, monitors), monitors))
 }
 
 // =================================

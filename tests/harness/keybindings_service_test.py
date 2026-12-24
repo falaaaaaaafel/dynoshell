@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 43
+STEPS = 46
 
 
 def main() -> int:
@@ -83,6 +83,13 @@ def main() -> int:
     r = binds("ready-binds-once", {"SUPER + space": 1})
     if r and 'hl.bind("SUPER + space"' not in r["file"]:
         problems.append("ready: keybinds.lua was not written")
+
+    r = binds("loaded-file-is-not-bound-again", {"SUPER + space": 1})
+    if r and r["cmds"]["SUPER + space"] != ["from custom.lua"]:
+        problems.append(f"loaded: what custom.lua bound was replaced: {r['cmds']}")
+    r = binds("retry-binds-in-any-case", {"SUPER + space": 1})
+    if r and "toggle spotlight" not in r["cmds"]["SUPER + space"][0]:
+        problems.append(f"retry: nothing was bound: {r['cmds']}")
 
     binds("late-load-does-not-double-bind", {"SUPER + C": 1})      # old code left 2 binds
     binds("edit-moves-the-key", {"SUPER + SHIFT + C": 1})

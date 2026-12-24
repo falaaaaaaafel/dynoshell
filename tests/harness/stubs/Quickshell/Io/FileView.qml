@@ -79,7 +79,12 @@ QtObject {
         next[path] = String(text)
         FakeSystem.files = next
         FakeSystem.fileWrites++
-        Qt.callLater(() => root.saved())
+        // Only a blocking write is on the disk when this returns.
+        const where = path
+        const write = () => { const disk = Object.assign({}, FakeSystem.disk); disk[where] = String(text); FakeSystem.disk = disk }
+        if (blockWrites)
+            write()
+        Qt.callLater(() => { write(); root.saved() })
     }
 
     // One event loop turn later, like a real read; a Timer (not a closure)

@@ -190,4 +190,29 @@ for (const [typed, want] of [['7:30', '07:30'], [' 07:30 ', '07:30'], ['23:59', 
                              ['24:00', ''], ['7:5', ''], ['19:60', ''], ['', ''], ['seven', ''], [null, '']])
     check(() => assert.equal(m.normalTime(typed), want, JSON.stringify(typed)));
 
+// R75: a display that was switched off comes back when no other one is left.
+{
+    const panel = (disabled) => ({ name: 'eDP-1', width: 1920, height: 1200, refresh: 60, x: 0, y: 0, scale: 1.25, transform: 0, disabled });
+    const desk = { name: 'DP-1', width: 2560, height: 1440, refresh: 60, x: 0, y: 0, scale: 1, transform: 0, disabled: false };
+    const off = { 'eDP-1': { disabled: true, scale: 1.5 } };
+
+    check(() => assert.equal(m.usableRules(off, [panel(false), desk]), off));
+    check(() => assert.deepEqual(plain(m.usableRules(off, [panel(true)])), { 'eDP-1': { scale: 1.5 } }));
+    check(() => assert.deepEqual(plain(m.usableRules({ 'eDP-1': { disabled: true } }, [panel(true)])), {}));
+    check(() => assert.deepEqual(plain(m.usableRules(off, [panel(true), { ...desk, name: 'HEADLESS-2' }])), { 'eDP-1': { scale: 1.5 } }));
+    check(() => assert.deepEqual(plain(m.usableRules(off, [panel(true), { ...desk, name: 'FALLBACK' }])), { 'eDP-1': { scale: 1.5 } }));
+    // The person's own config switched the other one off: it is not a screen that is left.
+    check(() => assert.deepEqual(plain(m.usableRules(off, [panel(true), { ...desk, disabled: true }])), { 'eDP-1': { scale: 1.5 } }));
+    check(() => assert.equal(m.usableRules(off, []), off));
+    check(() => assert.equal(m.plugLua(off, [panel(true), desk]), ''));
+    check(() => assert.equal(m.plugLua(off, [panel(false)]), ''));
+    check(() => assert.equal(m.plugLua(off, [panel(false), desk]), 'hl.monitor({ output = "eDP-1", disabled = true })'));
+    check(() => assert.equal(m.plugLua(off, [panel(true)]), 'hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = "1.5", transform = 0 })'));
+    check(() => assert.equal(m.plugLua({ 'DP-1': { scale: 2 } }, [{ ...desk, disabled: true }]), '', 'only what was switched off here'));
+    // The mark is of what is stored, not of what the displays do now.
+    const mark = (monitors) => /DYNOSHELL_MONITORS = "(\w{8})"\n$/.exec(m.fileText(off, monitors, '/x'))[1];
+    check(() => assert.equal(mark([]), mark([panel(false), desk])));
+    check(() => assert.ok(m.reapplyLua(off, [panel(true)]).startsWith(`if not (DYNOSHELL_CONFIG and DYNOSHELL_MONITORS == "${mark([])}") then\nhl.monitor({ output = "eDP-1", mode`)));
+}
+
 console.log(`ok   displays: ${cases} cases`);

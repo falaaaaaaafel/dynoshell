@@ -45,6 +45,10 @@ Item {
 
     readonly property string luaPath: "/cfg/input-options.lua"
 
+    // The Lua inside HyprEval.unlessLoaded.
+    function bare(lua) { return lua.replace(/^if not \(DYNOSHELL_CONFIG[^\n]*\n([\s\S]*)\nend$/, "$1") }
+    function marked(text) { return (/^DYNOSHELL_OPTIONS = "(\w+)"$/m.exec(text) || [])[1] }
+
     function file() { return FakeSystem.files[luaPath] || "" }
     function evals() { return FakeSystem.hyprEvals }
     function since() { return FakeSystem.hyprEvals.slice(stage.marks) }
@@ -89,7 +93,7 @@ Item {
           run: () => {
               FakeSystem.hyprOptions = { "input:repeat_rate": '{"int":22,"set":false}', "input:kb_options": '{"str":"ctrl:swap_lalt_lctl"}', "input:sensitivity": '{"float":0.4}' }
               mgr.ready = true },
-          check: () => ({ ok: stage.evals().length === 1 && stage.lastEval() === "hl.config({ input = { numlock_by_default = true, repeat_rate = 30 } })"
+          check: () => ({ ok: stage.evals().length === 1 && stage.bare(stage.lastEval()) === "hl.config({ input = { numlock_by_default = true, repeat_rate = 30 } })"
                   && stage.file().indexOf("repeat_rate = 30") > 0 && FakeSystem.fileWrites === 1,
               detail: stage.evals().join("|") + "/" + FakeSystem.fileWrites }) },
 
@@ -205,6 +209,21 @@ Item {
           run: () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }); Hyprland.rawEvent({ name: "configreloaded" }) },
           check: () => ({ ok: stage.evals().length === stage.marks + 1, detail: stage.evals().length - stage.marks + " evals" }) },
 
+        { label: "R75: a reload that loaded this very file (DynoShell is the config) changes nothing: custom.lua, loaded after it, keeps the last word", wait: 700,
+          run: () => { FakeSystem.hyprGlobals = { DYNOSHELL_CONFIG: "/cfg", DYNOSHELL_OPTIONS: stage.marked(stage.file()) }; FakeSystem.hyprSkipped = 0
+              stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => ({ ok: stage.marked(stage.file()).length === 8 && stage.since().length > 0 && FakeSystem.hyprSkipped === stage.since().length && !mgr.statusIsError,
+              detail: FakeSystem.hyprSkipped + " of " + stage.since().join(" | ") }) },
+
+        { label: "R75: ... an edit is sent all the same, and changes the mark of the file", wait: 700,
+          run: () => { FakeSystem.hyprSkipped = 0; stage.before = stage.marked(stage.file()); stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 333) },
+          check: () => ({ ok: FakeSystem.hyprSkipped === 0 && stage.lastEval().indexOf("repeat_delay = 333") > 0 && stage.marked(stage.file()) !== stage.before, detail: stage.lastEval() }) },
+
+        { label: "R75: ... and an edit right after a reload is not mistaken for part of it", wait: 700,
+          run: () => { FakeSystem.hyprGlobals = { DYNOSHELL_CONFIG: "/cfg", DYNOSHELL_OPTIONS: stage.marked(stage.file()) }; stage.marks = stage.evals().length
+              Hyprland.rawEvent({ name: "configreloaded" }); mgr.setOption("repeatDelay", 320); Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => { FakeSystem.hyprGlobals = ({}); return { ok: stage.since().some(e => e.indexOf("hl.config(") === 0 && e.indexOf("repeat_delay = 320") > 0), detail: stage.since().join(" | ") } } },
+
         { label: "other Hyprland events are ignored", wait: 400,
           run: () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "workspace", data: "2" }) },
           check: () => ({ ok: stage.evals().length === stage.marks, detail: "" }) },
@@ -231,7 +250,7 @@ Item {
         { label: "turning on a gesture reloads Hyprland once and adds it (after removing a same-finger one)", wait: 900,
           run: () => { mgr.ipcPrefix = ["qs", "-c", "dynoshell"]; stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.setOption("gestureSwipe", "workspace") },
           check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1
-                  && stage.since().some(e => e === 'pcall(hl.gesture, { fingers = 3, direction = "horizontal", action = "unset" })\nhl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })')
+                  && stage.since().some(e => stage.bare(e) === 'pcall(hl.gesture, { fingers = 3, direction = "horizontal", action = "unset" })\nhl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })')
                   && stage.file().indexOf('pcall(hl.gesture, { fingers = 3, direction = "horizontal", action = "workspace" })') > 0 && !mgr.statusIsError,
               detail: stage.since().join(" | ") + "/" + mgr.status }) },
 

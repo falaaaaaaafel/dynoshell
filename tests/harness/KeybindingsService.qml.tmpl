@@ -80,6 +80,13 @@ Item {
         // Nothing is sent before the config directory is known.
         { name: "not-ready-sends-nothing", run: () => { mgr.setBinding("spotlight", "SUPER+space") } },
         { name: "ready-binds-once", run: () => { mgr.ready = true } },
+        // DynoShell is the config and Hyprland has loaded this very file: what custom.lua did after it stays.
+        { name: "loaded-file-is-not-bound-again", run: () => {
+            FakeSystem.hyprGlobals = { DYNOSHELL_CONFIG: "/cfg", DYNOSHELL_KEYS: (/^DYNOSHELL_KEYS = "(\w+)"$/m.exec(FakeSystem.files["/cfg/keybinds.lua"]) || [])[1] }
+            FakeSystem.hyprBinds = { "SUPER + space": ["from custom.lua"] }
+            Hyprland.rawEvent({ name: "configreloaded" }) } },
+        { name: "retry-binds-in-any-case", run: () => { mgr.retry() } },
+        { name: "loaded-reset", run: () => { FakeSystem.hyprGlobals = ({}) } },
         // keybinds.lua was already loaded by hyprland.lua; the shell learns its shortcuts later.
         { name: "late-load-does-not-double-bind", run: () => {
             FakeSystem.hyprBinds = { "SUPER + C": ["from keybinds.lua"], "SUPER + space": ["from keybinds.lua"] }

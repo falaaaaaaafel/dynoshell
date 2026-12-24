@@ -234,4 +234,9 @@ check(() => {
     check(() => assert.deepEqual(plain(store.USER_DATA), ['profilesJson', 'alarmsJson', 'typingResultsJson']));
 })();
 
+// A damaged settings file must never be taken for an empty one (R75).
+for (const [text, wrong] of [['', false], ['  \n', false], [undefined, false], ['{}', false], ['{"a":1}', false],
+                             ['{"a":1', true], ['{ "schemaVersion": 2, "soundVolume": 12,', true], ['[]', true], ['null', true], ['7', true], ['settings', true]])
+    check(() => assert.equal(store.settingsProblem(text) !== '', wrong, JSON.stringify(text)));
+
 console.log(`ConfigStore tests passed (${cases} cases).`);
