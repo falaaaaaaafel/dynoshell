@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 30
+STEPS = 32
 
 
 def main() -> int:
@@ -95,7 +95,12 @@ def main() -> int:
     r = expect("go-back-restores-all", situation="other", asking=False, busy=False, isError=False,
                message="Your config from before is back.", **untouched)
     if r:
-        true("go-back", r["asked"][0] == "back", r["asked"])
+        true("go-back", r["asked"][0] == "back" and r["reloads"] == 0, (r["asked"], r["reloads"]))
+
+    r = expect("waits-for-the-shortcuts", asked=[], busy=True)
+    r = expect("... until-they-are-sent", situation="other", busy=False, **untouched)
+    if r:
+        true("sent", r["asked"][0] == "back", r["asked"])
 
     r = expect("no-answer-goes-back", situation="other", asking=False, busy=False, isError=False,
                message="Nobody answered, so your config from before is back.", **untouched)
@@ -125,6 +130,10 @@ def main() -> int:
                message="Hyprland was started with its own config file (/x).", bindings={"dnd": "SUPER+N", "lock": "CTRL+ALT+L"})
     r = expect("not-loaded-goes-back", situation="other", busy=False, asking=False, environment=copied,
                message="Hyprland did not load DynoShell's config, so yours is back.")
+    # DynoShell frees its keys only after the config from before was loaded, and takes that one's
+    # keys with it: SUPER+Q of the person's own did nothing until the next login (R75).
+    for late in ("the-script-went-back-alone", "back-before-the-question", "kept-too-late"):
+        true(late, steps.get(late, {}).get("reloads") == 1, f"{steps.get(late, {}).get('reloads')} reloads, expected 1")
     r = expect("the-script-went-back-alone", situation="other", busy=False, asking=False, environment=copied, record=untouched["record"],
                message="Your config from before is back.")
     if r:

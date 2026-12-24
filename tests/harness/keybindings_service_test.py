@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 49
+STEPS = 51
 
 
 def main() -> int:
@@ -262,6 +262,15 @@ def main() -> int:
     if r and r["isError"]:
         problems.append(f"refused-one-repaired: status={r['status']!r}")
     binds("reload-frees-no-key-of-the-config (2)", {"SUPER + X": 1, "SUPER + Z": 1, "SUPER + F": 1, "SUPER + Y": 1, **ten})
+
+    r = get("key-of-custom-lua")
+    if r and "is used by your custom.lua" not in r["status"]:
+        problems.append(f"key-of-custom-lua: status={r['status']!r}")
+    r = get("key-of-custom-lua-taken-back")
+    if r:
+        said = [next((n for n, part in enumerate(r["evals"]) if want in part), -1) for want in ("DYNOSHELL_YIELDED = nil", '\nfree({ "Q" }', 'hl.bind("SUPER + Q"')]
+        if r["bindings"].get("weather") != "SUPER+Q" or -1 in said or said != sorted(said):
+            problems.append(f"key-of-custom-lua-taken-back: order={said} evals={r['evals']}")
 
     if len(steps) != STEPS:
         problems.append(f"{len(steps)}/{STEPS} steps reported")

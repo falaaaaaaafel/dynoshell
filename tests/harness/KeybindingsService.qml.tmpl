@@ -70,7 +70,8 @@ Item {
             foreign: mgr.foreign,
             why: mgr.skippedWhy,
             statusId: mgr.statusId,
-            ended: stage.ended
+            ended: stage.ended,
+            evals: FakeSystem.hyprEvals.slice(stage.evals0)
         }))
     }
 
@@ -191,8 +192,16 @@ Item {
             mgr.setBinding("dnd", "SUPER+Z"); mgr.setBinding("dnd", "SUPER+Y") } },
         { name: "reload-frees-no-key-of-the-config (2)", run: () => {
             FakeSystem.hyprBinds = ({ "SUPER + X": ["config"], "SUPER + Z": ["config"], "SUPER + F": ["config"] })
-            Hyprland.rawEvent({ name: "configreloaded" }) } }
+            Hyprland.rawEvent({ name: "configreloaded" }) } },
+        // R75: DynoShell is the Hyprland config; the key stands in custom.lua, which has the last word.
+        { name: "key-of-custom-lua", run: () => {
+            mgr.ownConfig = true; FakeSystem.hyprUserBinds = [{ modmask: 64, key: "q", submap: "", dispatcher: "killactive", arg: "" }]
+            mgr.beginCapture("weather"); stage.askSoon.start() } },
+        { name: "key-of-custom-lua-taken-back", run: () => { stage.evals0 = FakeSystem.hyprEvals.length; mgr.confirmPending() } }
     ]
+
+    property int evals0: 0
+    property var askSoon: Timer { interval: 150; onTriggered: mgr.setBinding("weather", "SUPER+Q") }
 
     property int index: -1
 

@@ -132,7 +132,11 @@ QtObject {
         })
     }
 
-    // Waits until the other services have written their files.
+    // Shortcuts are still being sent to Hyprland (KeybindingsManager).
+    property bool sending: false
+
+    // Waits until the other services have written their files and sent what
+    // they have to say.
     property var afterSettling: null
 
     function settle(then) {
@@ -144,6 +148,9 @@ QtObject {
         interval: root.settleMs
 
         onTriggered: {
+            if (root.sending)
+                return settling.restart()
+
             const then = root.afterSettling
             root.afterSettling = null
             if (then)
@@ -306,8 +313,18 @@ QtObject {
 
             root.busy = false
             root.say(words || "Your config from before is back.")
+            // It was back before, and DynoShell's keys went after that.
+            if (output.trim() !== "back")
+                reload.running = true
             root.refresh()
         }))
+    }
+
+    // DynoShell's shortcuts go while another config is loaded already. Freeing
+    // a key takes it from that config too, so it is loaded once more (R75).
+    function forgetLate() {
+        root.forget()
+        root.settle(() => reload.running = true)
     }
 
     function forget() {
@@ -378,7 +395,7 @@ QtObject {
         if (root.ours && !root.record.started)
             root.start({})
         else if (!root.ours && root.situation !== "replaced" && root.record.started)
-            root.forget()
+            root.forgetLate()
     }
 
     // Hyprland is too busy to answer, right after the login for example.
@@ -433,7 +450,7 @@ QtObject {
                 // The script went back by itself.
                 if (root.asking && root.situation !== "own") {
                     root.asking = false
-                    root.forget()
+                    root.forgetLate()
                     root.before = null
                     root.say("Your config from before is back.")
                 }

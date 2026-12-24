@@ -50,7 +50,8 @@ beside() {
 
 # This session ended the ordinary way (a logout): Hyprland takes its lock file
 # away first thing, and leaves it when it crashes.
-lock=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$session/hyprland.lock
+sessions=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr
+lock=$sessions/$session/hyprland.lock
 [ -e "$lock" ] || lock=
 left() { [ -n "$lock" ] && [ ! -e "$lock" ]; }
 
@@ -60,7 +61,11 @@ problem() { echo "problem $*"; exit 1; }
 # them in the list of what was running.
 crashed() {
     if [ -f "$state/trying" ] && [ "$(cat "$state/trying")" != "$session" ]; then
-        return 0
+        # Logged out and in again within the half minute: that session's folder
+        # is still there, and its lock file is not.
+        last=$sessions/$(cat "$state/trying")
+        [ -d "$last" ] && [ ! -e "$last/hyprland.lock" ] || return 0
+        rm -f "$state/trying"
     fi
     [ -f "$state/loaded" ] || return 1
     find "${XDG_CACHE_HOME:-$HOME/.cache}/hyprland" -maxdepth 1 -name 'hyprlandCrashReport*.txt' -newer "$state/loaded" -exec \

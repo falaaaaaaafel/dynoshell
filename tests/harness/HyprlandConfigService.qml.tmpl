@@ -89,6 +89,8 @@ Item {
         if (what === "back") {
             if (stage.backFails !== "")
                 return { code: 1, err: stage.backFails + "\n" }
+            if (!m.wanted)
+                return { code: 0, out: "not ours\n" }
             stage.model = Object.assign({}, m, { own: false, wanted: false, loaded: false, waiting: false, backup: "" })
             Hyprland.rawEvent({ name: "configreloaded" })
             return { code: 0, out: "back\n" }
@@ -111,6 +113,7 @@ Item {
             label: label,
             asked: stage.asked,
             log: FakeSystem.log.filter(l => l.indexOf("env ") !== 0),
+            reloads: FakeSystem.log.slice(stage.mark).filter(l => l === "hyprctl reload").length,
             situation: which.situation, ours: which.ours, busy: which.busy, asking: which.asking, left: which.secondsLeft,
             message: which.message, isError: which.messageIsError,
             bindings: JSON.parse(p.keybindingsJson), displays: JSON.parse(p.displaySettingsJson), environment: JSON.parse(p.environmentJson),
@@ -120,11 +123,15 @@ Item {
     }
 
     property var note: null
+    property int mark: 0
 
     property var steps: [
         { name: "start-changes-nothing", run: () => { stage.reset(); mgr.ready = true } },
         { name: "take-over-asks", run: () => { stage.asked = []; mgr.takeOver() } },
         { name: "go-back-restores-all", run: () => { stage.asked = []; mgr.goBack("") } },
+        // The keys are still being freed: only then the config from before is loaded.
+        { name: "waits-for-the-shortcuts", run: () => { mgr.takeOver(); slow.restart() } },
+        { name: "... until-they-are-sent", run: () => { mgr.sending = false } },
         { name: "no-answer-goes-back", wait: 700, run: () => { stage.asked = []; mgr.countdown.interval = 10; mgr.takeOver() } },
         { name: "keep-it", wait: 700, run: () => { mgr.countdown.interval = 1000; mgr.askingChanged.connect(stage.keepOnce); mgr.takeOver() } },
         { name: "reset-gives-the-first-shortcuts-again", run: () => { prefs.keybindingsJson = "{}"; prefs.inputOptionsJson = "{}"; prefs.hyprlandConfigJson = "{}" } },
@@ -184,6 +191,12 @@ Item {
     ]
 
     Timer {
+        id: slow
+        interval: 250
+        onTriggered: { mgr.sending = true; stage.asked = []; mgr.goBack("") }
+    }
+
+    Timer {
         id: silentLater
         interval: 250
         onTriggered: { stage.reset({ silentThen: true }); mgr.takeOver() }
@@ -226,6 +239,7 @@ Item {
     function next() {
         index++
         if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        stage.mark = FakeSystem.log.length
         steps[index].run()
         pump.interval = steps[index].wait || 400
         pump.start()

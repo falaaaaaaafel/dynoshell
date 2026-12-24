@@ -332,7 +332,8 @@ function setBinding(text, id, input, options) {
 }
 
 // The question Settings asks when a shortcut is taken (conflict from setBinding).
-function conflictQuestion(conflict, id) {
+// `ownConfig`: DynoShell is the Hyprland config, so the shortcut stands in custom.lua.
+function conflictQuestion(conflict, id, ownConfig) {
     var me = action(id)
 
     if (!conflict || !me)
@@ -341,6 +342,12 @@ function conflictQuestion(conflict, id) {
     if (conflict.kind === "action")
         return conflict.spec + " is already used by " + conflict.label + ". Move it to "
             + me.label + "? " + conflict.label + " will then have no shortcut."
+
+    if (ownConfig)
+        return conflict.spec + " is used by your custom.lua"
+            + (conflict.label ? " (" + conflict.label + ")" : "")
+            + ". Use it for " + me.label
+            + " anyway? Take the line out of custom.lua too, or it wins again at the next login."
 
     return conflict.spec + " is used by your Hyprland config"
         + (conflict.label ? " (" + conflict.label + ")" : "")
@@ -513,10 +520,11 @@ function bindLua(id, spec, prefix) {
 
 // hl.unbind finds a bind by the text it was made with. hyprland.lua may say
 // "SHIFT + SUPER + Q" or "WIN + Q", so every order and every name is unbound:
-// free({ names of the key }, { modifiers }).
-var FREE_LUA = "local free = function(keys, mods) "
+// free({ names of the key }, { modifiers }). A key that the person's custom.lua
+// has taken over (config/hyprland.lua) stays theirs.
+var FREE_LUA = "local free = function(keys, mods) local theirs = DYNOSHELL_YIELDED or {} "
     + "local names = { SUPER = { \"SUPER\", \"WIN\", \"LOGO\", \"MOD4\", \"META\" }, SHIFT = { \"SHIFT\" }, CTRL = { \"CTRL\", \"CONTROL\" }, ALT = { \"ALT\", \"MOD1\" } } "
-    + "local function go(text, left) if #left == 0 then for _, key in ipairs(keys) do hl.unbind(text .. key) end return end "
+    + "local function go(text, left) if #left == 0 then for _, key in ipairs(keys) do if not theirs[((text .. key):gsub(\"%s\", \"\"):upper())] then hl.unbind(text .. key) end end return end "
     + "for i = 1, #left do local rest = {} for j = 1, #left do if j ~= i then rest[#rest + 1] = left[j] end end "
     + "for _, name in ipairs(names[left[i]]) do go(text .. name .. \" + \", rest) end end end go(\"\", mods) end"
 
@@ -525,6 +533,9 @@ function unbindLua(spec) {
         return "free({ " + keyNamesLua(keyOf(keys)).join(", ") + " }, { " + keys.split("+").slice(0, -1).map(Quote.lua).join(", ") + " })"
     }).join("\n")
 }
+
+// "Use it anyway" on such a key.
+var TAKE_BACK_LUA = "DYNOSHELL_YIELDED = nil"
 
 // Many binds in one go: one that Hyprland refuses (a key it does not know) does
 // not keep the later ones from being made. BAD_LUA then says which one it was.

@@ -102,6 +102,9 @@ QtObject {
     // every later shortcut change).
     property int commandTimeoutMs: 8000
 
+    // DynoShell is the Hyprland config (HyprlandConfigManager).
+    property bool ownConfig: false
+
     // The person's own Hyprland shortcuts, { spec: label }, read when a
     // capture starts and before "Use suggested".
     property var foreign: ({})
@@ -176,7 +179,7 @@ QtObject {
             root.bindingsText, id, input, { foreign: root.foreign })
 
         if (result.conflict) {
-            const question = Keybindings.conflictQuestion(result.conflict, id)
+            const question = Keybindings.conflictQuestion(result.conflict, id, root.ownConfig)
 
             root.pending = {
                 id: id,
@@ -228,6 +231,9 @@ QtObject {
         )
 
         root.withoutWhy(p.id)
+
+        if (root.ownConfig && p.kind !== "action")
+            root.run([Keybindings.evalCommand(Keybindings.TAKE_BACK_LUA)])
 
         root.bindingsEdited(result.text)
         return true
@@ -314,6 +320,7 @@ QtObject {
     // The call that is running now (null when idle). Every call is its own
     // Process, so one that was given up on can never be mistaken for the next.
     property var current: null
+    readonly property bool sending: root.current !== null || root.queue.length > 0
 
     function next() {
         if (root.current !== null || root.queue.length === 0)

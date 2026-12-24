@@ -595,6 +595,7 @@ PanelWindow {
         configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
 
         ready: panel.preferencesReady
+        ownConfig: hyprlandConfigBackend.ours
 
         onBindingsEdited: text =>
             userPreferences.keybindingsJson = text
@@ -678,6 +679,7 @@ PanelWindow {
         configDirectory: panel.configDirectory
         scriptPath: Quickshell.shellPath("scripts/hyprland-config.sh")
         ready: panel.preferencesReady
+        sending: keybindingsBackend.sending
     }
 
     //   qs -c dynoshell ipc call hyprland use    (DynoShell's config; asks "Keep this?")

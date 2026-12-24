@@ -29,6 +29,68 @@ local function load(name)
     if exists(name) then part(name, function() dofile(dir .. "/" .. name) end) end
 end
 
+-- A key you bind in custom.lua does only that: the shortcut DynoShell has on
+-- the same key goes, or one press would do both.
+local shortcuts = {}
+local names = { WIN = "SUPER", LOGO = "SUPER", MOD4 = "SUPER", META = "SUPER", CONTROL = "CTRL", MOD1 = "ALT", PAGE_UP = "PRIOR", PAGE_DOWN = "NEXT" }
+
+for code = 10, 19 do names["CODE:" .. code] = tostring((code - 9) % 10) end
+
+-- "shift + WIN+q" and "SUPER + SHIFT + Q" are the same key.
+local function plain(keys)
+    local words = {}
+    for word in tostring(keys):upper():gsub("%s", ""):gmatch("[^+]+") do words[#words + 1] = names[word] or word end
+    local key = table.remove(words) or ""
+    table.sort(words)
+    return table.concat(words, "+") .. ":" .. key
+end
+
+-- Runs `run` while `bound(keys, bind)` is told of every bind it makes. A submap
+-- is left out: its keys do not get in the way of the ordinary ones.
+local function watching(bound, run)
+    local real = hl
+    local submap = false
+
+    hl = setmetatable({
+        bind = function(keys, ...)
+            local bind = real.bind(keys, ...)
+            if not submap then bound(keys, bind) end
+            return bind
+        end,
+        define_submap = function(...)
+            local before = submap
+            submap = true
+            local ok, problem = pcall(real.define_submap, ...)
+            submap = before
+            if not ok then error(problem, 0) end
+        end,
+    }, { __index = real })
+
+    local ok, problem = pcall(run)
+    hl = real
+    if not ok then error(problem, 0) end
+end
+
+local function remember(keys, bind)
+    local key = plain(keys)
+    shortcuts[key] = shortcuts[key] or {}
+    table.insert(shortcuts[key], { keys = keys, bind = bind })
+end
+
+-- DYNOSHELL_YIELDED: DynoShell does not free these keys while it runs either
+-- (FREE_LUA in Keybindings.js).
+local function yield(keys)
+    local key = plain(keys)
+    for _, one in ipairs(shortcuts[key] or {}) do
+        one.bind:remove()
+        DYNOSHELL_YIELDED[(one.keys:gsub("%s", ""):upper())] = true
+        DYNOSHELL_YIELDED[(tostring(keys):gsub("%s", ""):upper())] = true
+    end
+    shortcuts[key] = nil
+end
+
+DYNOSHELL_YIELDED = {}
+
 -- Screens ---------------------------------------------------------------------
 
 part("screens", function()
@@ -87,7 +149,9 @@ load("environment.lua")     -- Settings > Hyprland, Environment
 load("monitors.lua")        -- Settings > Display
 load("input.lua")           -- Settings > Keyboard, the languages
 load("input-options.lua")   -- Settings > Keyboard, Mouse & Touchpad, Windows
-load("keybinds.lua")        -- the shortcuts
+if exists("keybinds.lua") then  -- the shortcuts
+    part("keybinds.lua", function() watching(remember, function() dofile(dir .. "/keybinds.lua") end) end)
+end
 load("startup.lua")         -- Settings > Hyprland, Startup apps
 
 -- keybinds.lua says DYNOSHELL_KEYS. Before DynoShell has written it for the
@@ -95,8 +159,10 @@ load("startup.lua")         -- Settings > Hyprland, Startup apps
 if not DYNOSHELL_KEYS then
     part("first shortcuts", function()
         local terminal = [[for t in "$TERMINAL" xdg-terminal-exec ghostty kitty alacritty foot wezterm konsole ptyxis gnome-terminal kgx xfce4-terminal tilix terminator st urxvt xterm; do command -v "$t" >/dev/null 2>&1 && exec "$t"; done]]
-        hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal), { description = "DynoShell: Open a terminal" })
-        hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "DynoShell: Close" })
+        watching(remember, function()
+            hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal), { description = "DynoShell: Open a terminal" })
+            hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "DynoShell: Close" })
+        end)
     end)
 end
 
@@ -119,7 +185,7 @@ end)
 -- `require` and not `dofile`: Hyprland reloads by itself when the file changes.
 if exists("custom.lua") then
     package.path = dir .. "/?.lua;" .. package.path
-    part("custom.lua", function() require("custom") end)
+    part("custom.lua", function() watching(yield, function() require("custom") end) end)
 end
 
 if #problems > 0 then error(table.concat(problems, "\n"), 0) end

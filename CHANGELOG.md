@@ -177,6 +177,11 @@
 - An emptied Picture file field brought the old picture back; now it leaves the plain colour.
 - "Show all apps" stopped at 60, another day in the calendar opened scrolled down, and a new notification tone for an
   app was ignored when its name was typed in other letters.
+- Hyprland config: when DynoShell's config went back by itself on a slow computer, the shortcuts of your own config
+  that use the same keys as DynoShell stopped working until the next login.
+- Hyprland config: a key you bind in `custom.lua` does only that now. DynoShell's shortcut on the same key ran as
+  well.
+- Title bars: logging out and in again within half a minute was taken for a crash, and the bars stayed away.
 
 ## 1.4.0 - 2026-12-24
 
