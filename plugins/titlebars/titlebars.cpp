@@ -343,7 +343,7 @@ namespace {
             static auto RESIZE = CConfigValue<Config::INTEGER>("general:resize_on_border");
             if (ON == BUTTON_NONE && *RESIZE && LOCAL.y < RESIZE_EDGE) {
                 g_press = {.bar = m_self, .at = at, .dragging = true};
-                g_layoutManager->beginDragTarget(WINDOW->layoutTarget(), MBIND_RESIZE);
+                resizeFromTop(WINDOW);
                 return;
             }
 

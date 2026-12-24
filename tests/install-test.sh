@@ -164,10 +164,16 @@ check "package from a copy inside another git folder packs its files" grep -qx '
 H=$(new_home fresh)       # installed above, settings dir exists
 mkdir -p "$H/.config/dynoshell"
 echo keep > "$H/.config/dynoshell/settings.json"
+# Title bars were on (R71): the shell's own gtk.sh changed the GTK settings.
+mkdir -p "$H/.config/gtk-3.0"
+echo '/* mine */' > "$H/.config/gtk-3.0/gtk.css"
+env -i HOME="$H" PATH="$WORK/fresh/bin:/usr/bin:/bin" sh "$H/.config/quickshell/dynoshell/plugins/titlebars/gtk.sh" on close,minimize,maximize: 'button { color: red; }' >/dev/null 2>&1
+check "the title bar scripts are installed and work" grep -q dynoshell-titlebar "$H/.config/gtk-3.0/gtk.css"
 out=$(run_script fresh uninstall.sh --yes 2>&1); status=$?
 check "uninstall succeeds" test "$status" -eq 0
 check "install directory moved away" absent "$H/.config/quickshell/dynoshell"
 check "uninstall backup exists" test -f "$(find "$H/.local/state/dynoshell/backups" -maxdepth 1 -name 'dynoshell-uninstalled-*' | head -1)/shell.qml"
+check "GTK apps look as before title bars" test "$(cat "$H/.config/gtk-3.0/gtk.css")" = '/* mine */'
 check "settings are left in place" contains "$H/.config/dynoshell/settings.json" keep
 check "uninstall explains the leftovers" grep -q 'Left in place on purpose' <<<"$out"
 check "uninstall names the Mako recovery command" grep -q 'makoctl mode -r dynoshell' <<<"$out"

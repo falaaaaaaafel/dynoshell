@@ -3,7 +3,8 @@
 #   build.sh <folder for the result> [<abiHash of the Hyprland that runs>]
 # Needs g++ (15 or newer reads Hyprland's headers), pkg-config and the headers
 # that come with the hyprland package. Exit codes DynoShell tells apart:
-#   3 no compiler, 4 no Hyprland headers, 5 a Hyprland version it does not know,
+#   3 no compiler, 4 no Hyprland headers, or not those of other packages they read,
+#   5 a Hyprland version it does not know,
 #   6 the headers are of another Hyprland than the one that runs (it was updated).
 set -eu
 
@@ -47,10 +48,13 @@ flags="-std=c++26 -O2 -fPIC -fno-gnu-unique -Wall -Wno-narrowing -DDYNO_HYPR=$hy
 
 for part in options paint titlebars; do
     # shellcheck disable=SC2086,SC2090
-    "$cxx" $flags -c "$here/$part.cpp" -o "$work/$part.o" &
+    "$cxx" $flags -c "$here/$part.cpp" -o "$work/$part.o" 2> "$work/$part.log" &
 done
 # `wait` alone always succeeds, so look at what was made.
 wait
+cat "$work"/*.log >&2
+# Hyprland's headers read those of other packages (glslang).
+! grep -q 'fatal error: .*: No such file' "$work"/*.log || { echo "a header is missing" >&2; exit 4; }
 for part in options paint titlebars; do
     [ -s "$work/$part.o" ] || { echo "could not build $part" >&2; exit 1; }
 done

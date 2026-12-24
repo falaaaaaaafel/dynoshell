@@ -68,7 +68,7 @@ exit 0
 GXX = """#!/bin/sh
 # -E: the text of build.sh with the values of the installed headers.
 for a in "$@"; do [ "$a" = -E ] && { echo; cat "$FAKE/headers"; exit 0; }; done
-[ -f "$FAKE/broken" ] && { echo "error: nope" >&2; exit 1; }
+[ -s "$FAKE/broken" ] && { cat "$FAKE/broken" >&2; exit 1; }
 echo "$*" >> "$FAKE/built"
 while [ $# -gt 0 ]; do [ "$1" = -o ] && echo made > "$2"; shift; done
 exit 0
@@ -211,7 +211,9 @@ def titlebars(h: Home) -> None:
     check("no headers", h.run("titlebars.sh", "up") == ["building", "problem build 4"])
     h.drop("no-headers")
     check("no compiler", h.run("titlebars.sh", "up", CXX="g++-none") == ["building", "problem build 3"])
-    h.set("broken", "")
+    h.set("broken", "a.hpp:3:10: fatal error: glslang/b.h: No such file or directory\n")
+    check("a header of another package", h.run("titlebars.sh", "up") == ["building", "problem build 4"])
+    h.set("broken", "error: nope\n")
     check("a build that fails", h.run("titlebars.sh", "up") == ["building", "problem build 1"])
     check("its words are kept", "error: nope" in (h.state / "build.log").read_text())
     h.drop("broken")
