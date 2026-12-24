@@ -148,6 +148,9 @@
   before, a second `Pictures` folder was made beside `Gambar` (R75).
 - The window pill can be clicked where it is drawn, also after the Island has moved (for example to the top edge as a
   notch): its click area was the only one that was not worked out again (R75).
+- A question over the list of networks or devices in the Control Centre ("Forget network?", the Wi-Fi password) dims
+  the whole popup; it dimmed only a square box around the list. The boxes are as high as their text, a click beside a
+  "Forget" question closes it, and a long error is shown whole (R75).
 
 ## 1.4.0 - 2026-12-24
 

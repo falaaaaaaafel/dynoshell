@@ -273,9 +273,8 @@ Item {
             anchors.fill: parent
             z: 10
 
-            visible: (root.isWifi && root.wifiPasswordDialogVisible) || root.wifiPasswordDialogClosing
-
-            active: root.wifiPasswordDialogVisible
+            open: root.isWifi && root.wifiPasswordDialogVisible
+            closing: root.wifiPasswordDialogClosing
 
             settings: root.settings
             sharedSurfaceRadius: root.sharedSurfaceRadius

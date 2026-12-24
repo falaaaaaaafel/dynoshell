@@ -55,6 +55,7 @@ Item {
     property var input: null
     property var centre: null
     property var inputPopup: null
+    property var networks: null
 
     function press(name) { HarnessCompositor.key(island.Window.window, name) }
     function locked() {
@@ -139,6 +140,23 @@ Item {
         { wait: 600, run: () => {
             check("a click beside it does", !centre.powerActionDialogOpen && shell.activePopup === "control-centre", shell.activePopup)
 
+            // ---- a question inside the list of networks
+            networks = has("openForgetDialog", "pendingForgetNetwork")
+            centre.expandedSection = "wifi" } },
+        { wait: 700, run: () => networks.openForgetDialog({ name: "Cafe", known: true }) },
+        { wait: 600, run: () => {
+            const card = findWith(o => o.inset !== undefined && o.surfaceItem === undefined && o.visible === true && o.width > 100, networks)
+            let cut = []
+            for (let p = card; p && p.surfaceItem === undefined; p = p.parent)
+                if (p.clip === true) cut.push(p)
+            check("a question in the list of networks dims the whole popup", networks.pendingForgetNetwork !== null && cut.length === 0, cut)
+            const at = card.mapToItem(null, card.width / 2, -12)
+            HarnessCompositor.click(card.Window.window, at.x, at.y) } },
+        { wait: 600, run: () => {
+            check("a click beside that question closes it", networks.pendingForgetNetwork === null && !networks.modalDialogOpen && centre.expandedSection === "wifi",
+                  networks.modalDialogOpen + centre.expandedSection)
+            centre.expandedSection = "" } },
+        { wait: 700, run: () => {
             // ---- the volume by touchpad
             const area = findWith(o => o.objectName === "levelArea" && o.enabled)
             const at = area.mapToItem(null, area.width / 2, area.height / 2)
