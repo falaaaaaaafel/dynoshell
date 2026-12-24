@@ -1,313 +1,188 @@
+import QtQuick
+import "../../data/ConnectivityModel.js" as Model
 import "../../layout"
 import ".."
-import QtQuick
-import Quickshell.Networking
 
+// One network or device: its name, what it is doing, and its buttons.
 Item {
-    id: entry
+    id: row
 
-    required property var modelData
+    // Which one, for ConnectivityDetails (the controller).
+    required property string key
     required property var controller
 
-    width: parent.width
+    readonly property var settings: controller.settings
+    readonly property var manager: controller.manager
+    readonly property bool isWifi: controller.isWifi
+
+    // Null for a moment when it has just gone.
+    readonly property var target: controller.targetOf(key)
+
+    readonly property string security: isWifi && target ? manager.wifiSecurity(target) : ""
+    readonly property int signal: isWifi && target ? Model.signalPercent(target.signalStrength) : 0
+    readonly property bool known: target !== null && (isWifi ? target.known : target.paired) === true
+
+    readonly property string rowState:
+        target === null ? ""
+        : isWifi ? Model.wifiState(manager.networkState(target), known)
+        : Model.bluetoothState(manager.bluetoothStateWord(target), known, target.pairing === true)
+
+    readonly property bool failed: isWifi && target !== null && controller.failedWifiNetwork === target
+
+    readonly property string title:
+        target === null ? ""
+        : isWifi ? String(target.name || "")
+        : Model.deviceTitle(target.name, target.deviceName, target.address)
+
+    readonly property string status:
+        target === null ? ""
+        : isWifi ? Model.wifiShortText(rowState, security, signal, failed ? controller.wifiFailureText : "")
+        : Model.bluetoothStatusText(rowState, manager.bluetoothBattery(target))
 
-height: controller.settings.controlCentreDeviceRowHeight
+    readonly property var actions:
+        target === null ? []
+        : isWifi ? Model.wifiActions(rowState, security, known)
+        : Model.bluetoothActions(rowState)
 
-                            // Saved Wi-Fi network or paired Bluetooth device
-                            // that is not currently connected.
-                            readonly property bool canForget:
-                                !connected
-                                && (controller.isWifi
-                                    ? entry.modelData.known === true
-                                    : entry.modelData.paired === true)
+    readonly property var actionLabels: ({
+        connect: "Connect",
+        disconnect: "Disconnect",
+        cancel: "Cancel",
+        pair: "Pair",
+        forget: "Forget"
+    })
 
-                            readonly property bool connected: modelData.connected
+    height: settings.controlCentreDeviceRowHeight
+
+    Rectangle {
+        anchors.fill: parent
+
+        radius: row.settings.popupNestedInset
+        color: row.rowState === "connected" ? row.settings.popupColors.common.selected : "transparent"
+    }
 
-                            readonly property bool changing:
-                                controller.isWifi
-                                ? modelData.stateChanging
-                                : modelData.pairing
+    AdaptiveIcon {
+        id: icon
 
-                            readonly property string actionLabel: {
-                                if (controller.isWifi) {
-                                    if (modelData.state === ConnectionState.Connecting)
-                                        return "Connecting"
+        anchors.left: parent.left
+        anchors.leftMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
 
-                                    if (modelData.state === ConnectionState.Disconnecting)
-                                        return "Disconnecting"
+        width: 18
+        height: 18
 
-                                    if (connected)
-                                        return "Disconnect"
+        settings: row.settings
+        source: row.settings.controlCentreAssetIconSource(row.isWifi ? "wifi" : "device")
+        tintColor: row.settings.popupColors.controlCentre.secondaryText
+    }
 
-                                    return "Connect"
-                                }
+    Column {
+        anchors.left: icon.right
+        anchors.leftMargin: 8
+        anchors.right: bars.visible ? bars.left : buttons.left
+        anchors.rightMargin: 8
 
-                                if (connected)
-                                    return "Disconnect"
+        Text {
+            textFormat: Text.PlainText
+            width: parent.width
+            height: 20
 
-                                if (changing)
-                                    return "Pairing"
+            text: row.title
+            color: row.settings.popupColors.controlCentre.text
 
-                                return modelData.paired
-                                    ? "Connect"
-                                    : "Pair"
-                            }
+            font.family: row.settings.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.Medium
 
-                            Connections {
-                                target: controller.isWifi ? entry.modelData : null
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
 
-                                function onConnectionFailed(reason) {
-                                    if (controller.pendingWifiNetwork !== entry.modelData)
-                                        return
+        Text {
+            textFormat: Text.PlainText
+            width: parent.width
+            height: 16
 
-                                    const wasSubmittingPassword = controller.wifiPasswordSubmitting
+            text: row.status
+            color: row.failed
+                ? row.settings.popupColors.common.error
+                : row.settings.popupColors.controlCentre.secondaryText
 
-                                    controller.wifiPasswordSubmitting = false
+            font.family: row.settings.fontFamily
+            font.pixelSize: 11
 
-                                    if (reason === ConnectionFailReason.NoSecrets) {
-                                        controller.wifiPasswordDialogClosing = false
-                                        controller.wifiPasswordDialogVisible = true
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+    }
 
-                                        controller.wifiPasswordError =
-                                            wasSubmittingPassword
-                                            ? "Incorrect password. Try again."
-                                            : ""
+    Row {
+        id: bars
 
-                                        return
-                                    }
+        anchors.right: buttons.left
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
 
-                                    controller.failedWifiNetwork = entry.modelData
-                                    controller.wifiFailureText = controller.wifiFailureLabel(reason)
+        visible: row.isWifi
 
-                                    controller.closeWifiPasswordDialog()
-                                }
+        width: 18
+        height: 16
+        spacing: 2
 
-                                function onConnectedChanged() {
-                                    if (
-                                        controller.pendingWifiNetwork === entry.modelData
-                                        && entry.modelData.connected
-                                    ) {
-                                        controller.failedWifiNetwork = null
-                                        controller.wifiFailureText = ""
+        Repeater {
+            model: 4
 
-                                        controller.closeWifiPasswordDialog()
-                                    }
-                                }
-                            }
+            delegate: Rectangle {
+                required property int index
 
-                            Rectangle {
-                                anchors.fill: parent
+                anchors.verticalCenter: parent.verticalCenter
 
-                                radius: controller.settings.popupNestedInset
+                width: 3
+                height: 4 + index * 3
+                radius: 1.5
 
-                                color: entry.connected ? controller.settings.popupColors.common.selected : "transparent"
-                            }
+                color: index < Model.signalBars(row.signal)
+                    ? row.settings.popupColors.controlCentre.accent
+                    : row.settings.popupColors.controlCentre.outline
+            }
+        }
+    }
 
-                            Row {
-                                anchors.fill: parent
+    Row {
+        id: buttons
 
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
 
-                                spacing: 8
+        spacing: 4
 
-                                AdaptiveIcon {
-                                    settings: controller.settings
+        Repeater {
+            model: row.actions
 
-                                    width: 18
-                                    height: 18
+            delegate: CapsuleButton {
+                required property string modelData
 
-                                    anchors.verticalCenter: parent.verticalCenter
+                readonly property bool starts: modelData === "connect" || modelData === "pair"
 
-                                    source:
-                                        controller.settings.controlCentreAssetIconSource(
-                                            controller.isWifi
-                                            ? "wifi"
-                                            : "device"
-                                        )
+                width: modelData === "forget" ? 58 : 76
+                height: 26
 
-                                    tintColor: controller.settings.popupColors.controlCentre.secondaryText
-                                }
+                settings: row.settings
+                text: row.actionLabels[modelData]
 
-                                Column {
-                                    width: {
-                                        const actionWidth = entry.canForget ? 138 : 76
+                color: starts ? row.settings.popupColors.common.accentContainer
+                    : modelData === "forget" ? row.settings.popupColors.controlCentre.elevated
+                    : row.settings.popupColors.common.hover
+                textColor: starts
+                    ? row.settings.popupColors.common.textOnAccentContainer
+                    : row.settings.popupColors.controlCentre.text
 
-                                        return Math.max(0, parent.width - 18 - 18 - actionWidth - parent.spacing * 3)
-                                    }
+                fontSize: 11
+                weight: Font.Medium
 
-                                    height: parent.height
-
-                                    spacing: 0
-
-                                    Text {
-                                        textFormat: Text.PlainText
-                                        width: parent.width
-                                        height: 20
-
-                                        text: entry.modelData.name || "Unknown device"
-
-                                        color: controller.settings.popupColors.controlCentre.text
-
-                                        font.family: controller.settings.fontFamily
-
-                                        font.pixelSize: 11
-                                        font.weight: Font.Medium
-
-                                        verticalAlignment: Text.AlignVCenter
-
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        textFormat: Text.PlainText
-                                        width: parent.width
-                                        height: 16
-
-                                        text: {
-                                            if (controller.isWifi)
-                                                return controller.wifiNetworkStatus(entry.modelData)
-
-                                            if (entry.connected)
-                                                return "Connected"
-
-                                            if (entry.modelData.pairing)
-                                                return "Pairing..."
-
-                                            if (entry.modelData.paired)
-                                                return "Paired device"
-
-                                            return "New device"
-                                        }
-
-                                        color:
-                                            controller.isWifi
-                                            && controller.failedWifiNetwork === entry.modelData
-                                            ? controller.settings.popupColors.common.error
-                                            : controller.settings.popupColors.controlCentre.secondaryText
-
-                                        font.family: controller.settings.fontFamily
-
-                                        font.pixelSize: 11
-
-                                        verticalAlignment: Text.AlignVCenter
-
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                Row {
-
-                                    visible: controller.isWifi
-
-                                    width: 18
-                                    height: 16
-
-                                    spacing: 2
-
-                                    anchors.verticalCenter: parent.verticalCenter
-
-                                    Repeater {
-                                        model: 4
-
-                                        delegate: Rectangle {
-                                            required property int index
-
-                                            width: 3
-                                            height: 4 + index * 3
-
-                                            anchors.verticalCenter: parent.verticalCenter
-
-                                            radius: 1.5
-
-                                            color:
-                                                index < Math.ceil(
-                                                    Math.max(0, Math.min(1, entry.modelData.signalStrength)) * 4
-                                                )
-                                                ? controller.settings.popupColors.controlCentre.accent
-                                                : controller.settings.popupColors.controlCentre.outline
-                                        }
-                                    }
-                                }
-
-                                Row {
-
-                                    width: entry.canForget ? 138 : 76
-
-                                    height: 26
-                                    spacing: 4
-
-                                    anchors.verticalCenter: parent.verticalCenter
-
-                                    // CONNECT / DISCONNECT
-                                    CapsuleButton {
-                                        width: 76
-                                        height: 26
-                                        color:
-                                            entry.connected
-                                            ? controller.settings.popupColors.common.hover
-                                            : controller.settings.popupColors.common.accentContainer
-                                        opacity: entry.changing ? 0.5 : 1
-                                        settings: controller.settings
-                                        text: entry.actionLabel
-                                        textColor:
-                                            entry.connected
-                                            ? controller.settings.popupColors.controlCentre.text
-                                            : controller.settings.popupColors.common.textOnAccentContainer
-                                        fontSize: 11
-                                        weight: Font.Medium
-                                        tapEnabled: !entry.changing
-                                            && (
-                                                controller.isWifi
-                                                ? controller.manager.wifiEnabled
-                                                : controller.manager.bluetoothEnabled
-                                            )
-                                        onTapped: {
-                                            const device = entry.modelData
-
-                                            if (controller.isWifi) {
-                                                if (device.connected) {
-                                                    controller.manager.disconnectWifi(device)
-                                                } else {
-
-                                                    controller.failedWifiNetwork = null
-                                                    controller.wifiFailureText = ""
-                                                    controller.pendingWifiNetwork = device
-                                                    controller.wifiPasswordDialogVisible = false
-                                                    controller.wifiPasswordSubmitting = false
-                                                    controller.wifiPasswordError = ""
-
-                                                    controller.manager.connectWifi(device, "")
-                                                }
-                                            } else {
-                                                if (device.connected) {
-                                                    controller.manager.disconnectBluetooth(device)
-                                                } else if (device.paired) {
-                                                    controller.manager.connectBluetooth(device)
-                                                } else {
-                                                    controller.manager.pairBluetooth(device)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // FORGET
-                                    CapsuleButton {
-                                        visible: entry.canForget
-                                        width: 58
-                                        height: 26
-                                        color: controller.settings.popupColors.controlCentre.elevated
-                                        settings: controller.settings
-                                        text: "Forget"
-                                        textColor: controller.settings.popupColors.controlCentre.text
-                                        fontSize: 11
-                                        weight: Font.Medium
-                                        tapEnabled: !entry.changing
-                                        onTapped: {
-                                            controller.openForgetDialog(entry.modelData)
-                                        }
-                                    }
-                                }
-                            }
-                        
+                onTapped: row.controller.run(modelData, row.target)
+            }
+        }
+    }
 }

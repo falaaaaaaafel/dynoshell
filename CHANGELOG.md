@@ -151,6 +151,12 @@
 - A question over the list of networks or devices in the Control Centre ("Forget network?", the Wi-Fi password) dims
   the whole popup; it dimmed only a square box around the list. The boxes are as high as their text, a click beside a
   "Forget" question closes it, and a long error is shown whole (R75).
+- Control Centre, Wi-Fi: an Enterprise network that was never set up had a **Connect** button that could not work, and
+  its password box did not help. It now says where to set it up.
+- Control Centre, Wi-Fi: while signals changed, the list was built anew all the time: it jumped to its start and could
+  miss a click. Hidden networks no longer show as "Unknown device".
+- Control Centre, Wi-Fi: a password that is too short is said to be so before it is sent, and a connection that is
+  being made can be cancelled. The words are the same as in Settings now.
 
 ## 1.4.0 - 2026-12-24
 

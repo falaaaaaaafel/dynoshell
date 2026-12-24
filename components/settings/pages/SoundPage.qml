@@ -1,4 +1,5 @@
 import QtQuick
+import "../../layout"
 import ".."
 
 // Settings > Sound: output and input devices, their ports, volume, balance,

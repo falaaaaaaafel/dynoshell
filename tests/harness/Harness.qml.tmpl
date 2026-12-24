@@ -53,7 +53,8 @@ PREFS_PROPS
     PowerManagerMock { id: powerM }
     InputManagerMock { id: inputM }
     WeatherManagerMock { id: weatherM }
-    ControlCentreManagerMock { id: ccM }
+    ConnectivityManagerMock { id: connM }
+    ControlCentreManagerMock { id: ccM; connectivityService: connM }
     NotificationManagerMock { id: notifM }
     SystemInfoManagerMock { id: sysInfoM }
     CommandManagerMock { id: cmdM }

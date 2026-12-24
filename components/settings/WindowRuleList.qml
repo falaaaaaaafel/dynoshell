@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 import "../data/WindowRules.js" as WindowRules
 
 // The Rules and Panels tabs of Settings > Windows (R70): the rules

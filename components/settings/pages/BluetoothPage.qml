@@ -1,4 +1,5 @@
 import QtQuick
+import "../../layout"
 import ".."
 import "../../data/ConnectivityModel.js" as Model
 
