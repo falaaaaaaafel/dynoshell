@@ -51,11 +51,14 @@ Item {
         UpdateManager {
             preferences: prefs
             program: ["fake-update"]
+            fullscreen: watcher.fullscreen
             startDelay: 50
             startedFineDelay: 50
         }
     }
     readonly property var m: holder.item
+
+    FullscreenWatcher { id: watcher; settleMs: 20 }
 
     function fresh(answer) {
         holder.active = false
@@ -102,16 +105,25 @@ Item {
                 stage.execs().length === 1 && stage.execs()[0] === "exec:fake-update --apply --restart now --json" && !m.restartWaiting && m.busy === "install",
                 JSON.stringify(stage.execs())) } },
 
-        { label: "full screen", run: () => { stage.fresh(Object.assign({ checkedAt: Date.now() / 1000 - 60 }, stage.ready)); stage.full = true }, wait: 400, check: () => {} },
+        { label: "full screen", run: () => { stage.fresh(Object.assign({ checkedAt: Date.now() / 1000 - 60 }, stage.ready)); stage.full = true; Hyprland.rawEvent({ name: "activewindowv2", data: "5a" }) }, wait: 400, check: () => {} },
         { label: "full screen 2", run: () => { m.installNow("now") }, wait: 300, check: () => {
             stage.check("Update now with a full-screen app waits", m.restartWaiting && m.fullscreen && stage.execs().length === 0, m.restartBlock) } },
-        { label: "full screen ends", run: () => { Hyprland.rawEvent({ name: "fullscreen", data: "0" }) }, wait: 300, check: () => {
-            stage.check("leaving full screen runs the update", stage.execs().length === 1 && !m.restartWaiting, JSON.stringify(stage.execs()))
-            stage.full = false } },
+        { label: "full screen ends", run: () => { stage.full = false; Hyprland.rawEvent({ name: "fullscreen", data: "0" }) }, wait: 300, check: () => {
+            stage.check("leaving full screen runs the update", stage.execs().length === 1 && !m.restartWaiting, JSON.stringify(stage.execs())) } },
+
+        // R75: Hyprland sends no `fullscreen` event for these; the update waited for ever.
+        { label: "full screen closes", run: () => { stage.fresh(Object.assign({ checkedAt: Date.now() / 1000 - 60 }, stage.ready)); stage.full = true; Hyprland.rawEvent({ name: "fullscreen", data: "1" }) }, wait: 400,
+          check: () => { m.installNow("now"); stage.check("R75: it waits again", m.restartWaiting && stage.execs().length === 0, m.restartBlock) } },
+        { label: "full screen closes 2", run: () => { stage.full = false; FakeSystem.log = []; Hyprland.rawEvent({ name: "closewindow", data: "5a" }); Hyprland.rawEvent({ name: "activewindowv2", data: "5b" }) }, wait: 300, check: () => {
+            stage.check("R75: the full-screen window closing runs the update too, with one question to Hyprland",
+                stage.execs().length === 1 && !m.restartWaiting && FakeSystem.log.filter(l => l === "hyprctl -j activewindow").length === 1, FakeSystem.log.join(" / ")) } },
 
         { label: "at next login", run: () => { stage.fresh(Object.assign({ checkedAt: Date.now() / 1000 - 60 }, stage.ready)) }, wait: 400, check: () => {} },
         { label: "at next login 2", run: () => { stage.calls = []; m.installNow("login") }, wait: 300, check: () => {
             stage.check("At next login only records the wish", stage.calls.join("|") === "--apply --restart login --json" && stage.execs().length === 0, stage.calls.join("|")) } },
+        { label: "not at next login", run: () => { stage.fresh(Object.assign({ checkedAt: Date.now() / 1000 - 60 }, stage.ready)) }, wait: 400, check: () => { stage.calls = []; m.cancelAtLogin() } },
+        { label: "not at next login 2", run: () => {}, wait: 300, check: () => {
+            stage.check("R75: ... and the wish can be taken back", stage.calls.join("|") === "--apply --restart never --json" && stage.execs().length === 0 && m.busy === "", stage.calls.join("|")) } },
         { label: "login", run: () => { stage.fresh(Object.assign({ checkedAt: Date.now() / 1000 - 60, installAtLogin: true }, stage.ready)) }, wait: 500, check: () => {
             stage.check("at the next start the waiting update is installed",
                 stage.execs().length === 1 && stage.execs()[0] === "exec:fake-update --apply --restart now --json", JSON.stringify(stage.execs())) } },

@@ -38,7 +38,7 @@ running() { ask dynotitlebars state; }
 # DynoShell stops this script when title bars are turned off meanwhile. A shell
 # notices only between two commands, so the long ones run beside it.
 child=
-trap '[ -z "$child" ] || kill "$child" 2>/dev/null; exit 1' TERM INT HUP
+trap '[ -z "$child" ] || kill "$child" 2>/dev/null; left && rm -f "$state/trying"; exit 1' TERM INT HUP
 beside() {
     "$@" &
     child=$!
@@ -47,6 +47,12 @@ beside() {
     child=
     return "$1"
 }
+
+# This session ended the ordinary way (a logout): Hyprland takes its lock file
+# away first thing, and leaves it when it crashes.
+lock=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$session/hyprland.lock
+[ -e "$lock" ] || lock=
+left() { [ -n "$lock" ] && [ ! -e "$lock" ]; }
 
 problem() { echo "problem $*"; exit 1; }
 
@@ -102,7 +108,8 @@ up() {
 
     # Bars of another DynoShell version.
     path=$(printf '%s\n' "$now" | value path)
-    [ -z "$path" ] || hyprctl plugin unload "$path" > /dev/null 2>&1
+    # Off first: what the bars still wanted to do is done before their code goes.
+    [ -z "$path" ] || { hyprctl dynotitlebars off; hyprctl plugin unload "$path"; } > /dev/null 2>&1
 
     dir=$state/$(printf '%s' "$abi" | tr -c 'A-Za-z0-9._-' '_')-$wanted
     fresh=no
@@ -124,11 +131,17 @@ up() {
 settled() {
     [ -f "$state/trying" ] || return 0
     beside sleep "$settle"
-    [ -z "$(running | value version)" ] || rm -f "$state/trying"
+    left || [ -n "$(running | value version)" ] || return 0
+    rm -f "$state/trying"
+}
+
+# Hyprland that still answers has not crashed.
+down() {
+    [ -z "$(hyprctl dynotitlebars off 2> /dev/null)" ] || rm -f "$state/trying"
 }
 
 case "${1:-}" in
     up) up "${2:-}" ;;
-    down) hyprctl dynotitlebars off > /dev/null 2>&1; exit 0 ;;
+    down) down; exit 0 ;;
     *) echo "usage: titlebars.sh up [again] | down" >&2; exit 2 ;;
 esac

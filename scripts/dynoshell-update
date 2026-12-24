@@ -25,6 +25,7 @@ How it stays safe:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime as _dt
 import fcntl
 import hashlib
@@ -37,6 +38,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import traceback
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -48,6 +50,7 @@ DOWNLOAD_HOSTS = {"github.com", "api.github.com", "objects.githubusercontent.com
                   "release-assets.githubusercontent.com", "codeload.github.com"}
 DAY = 24 * 60 * 60
 START_GRACE = 30          # seconds the shell has to report "started fine"
+KILL_GRACE = 5            # seconds the old shell has to go away
 KEEP_VERSIONS = 3         # "Go back" offers this many earlier versions
 SELF_TEST_TIMEOUT = 600
 
@@ -73,6 +76,10 @@ if TEST:
 
 class UpdateError(Exception):
     """A problem to show the user in plain words."""
+
+
+class Busy(UpdateError):
+    """Another updater works: not a problem to remember, its state is being written by that one."""
 
 
 # ---------------------------------------------------------------------------
@@ -156,7 +163,7 @@ class Lock:
         try:
             fcntl.flock(self.handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            raise UpdateError("Another update is running; try again in a moment.")
+            raise Busy("Another update is running; try again in a moment.")
         return self
 
     def __exit__(self, *exc):
@@ -343,15 +350,18 @@ def self_test(tree: Path) -> str:
     if shutil.which("node"):
         checks += [["node", str(p.relative_to(tree))] for p in sorted((tree / "tests/unit").glob("*.test.cjs"))]
     deadline = now() + SELF_TEST_TIMEOUT
-    for cmd in checks:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(4, (os.cpu_count() or 2) - 1))) as pool:
+        results = pool.map(lambda cmd: run(cmd, cwd=tree, timeout=max(10, int(deadline - now()))), checks)
         try:
-            proc = run(cmd, cwd=tree, timeout=max(10, int(deadline - now())))
+            for cmd, proc in zip(checks, results):
+                if proc.returncode != 0:
+                    lines = [l for l in (proc.stdout + proc.stderr).splitlines() if l.strip()]
+                    raise UpdateError(f"The new version failed its self-test ({' '.join(cmd[-1:])}): "
+                                      f"{lines[-1][:200] if lines else 'no output'}. Nothing was installed.")
         except subprocess.TimeoutExpired:
             raise UpdateError("The self-test took too long; nothing was installed.")
-        if proc.returncode != 0:
-            lines = [l for l in (proc.stdout + proc.stderr).splitlines() if l.strip()]
-            raise UpdateError(f"The new version failed its self-test ({' '.join(cmd[-1:])}): "
-                              f"{lines[-1][:200] if lines else 'no output'}. Nothing was installed.")
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
     return f"{len(checks)} checks passed" + ("" if shutil.which("node") else " (unit tests skipped: Node.js not installed)")
 
 
@@ -382,18 +392,23 @@ def check(channel: str, auto: bool) -> dict:
     if update is None:
         if STAGED.exists():
             shutil.rmtree(STAGED)
-        return save_state(checkedAt=now(), available=None, prepared=None, result="up-to-date", current=current)
+        return save_state(checkedAt=now(), available=None, prepared=None, installAtLogin=False, result="up-to-date",
+                          current=current)
     failed = old.get("failed") or {}
     if failed.get("version") == update["version"] and failed.get("commit") == update["commit"]:
-        return save_state(checkedAt=now(), available=None, prepared=None, current=current, result="skipped-failed",
+        return save_state(checkedAt=now(), available=None, prepared=None, installAtLogin=False, current=current,
+                          result="skipped-failed",
                           problem=f"Version {update['version']} did not start last time, so it is not offered again. "
                                   "A newer one will be.")
     save_state(checkedAt=now(), available=update, current=current, result="preparing")
     ready = old.get("prepared") or {}
     if not (STAGED.exists() and ready.get("version") == update["version"]
             and ready.get("commit") == update["commit"] and ready.get("channel") == channel):
-        save_state(prepared=None)
+        # "At next login" stays for a newer update from the same place, once that one is ready.
+        at_login = bool(old.get("installAtLogin")) and ready.get("channel") == channel
+        save_state(prepared=None, installAtLogin=False)
         prepare(update)
+        save_state(installAtLogin=at_login)
     return save_state(result="ready")
 
 
@@ -402,16 +417,23 @@ def check(channel: str, auto: bool) -> dict:
 # ---------------------------------------------------------------------------
 
 def shell_running() -> bool:
-    return shutil.which("qs") is not None and run(["qs", "list", "-c", "dynoshell"], timeout=10).stdout.strip() != ""
+    # `qs list` also answers, with success, when nothing runs ("No running instances for ...").
+    return shutil.which("qs") is not None and \
+        re.search(r"^\s*Process ID:\s*\d+", run(["qs", "list", "-c", "dynoshell"], timeout=10).stdout, re.M) is not None
 
 
 def restart_shell() -> None:
     if shutil.which("qs"):
         run(["qs", "kill", "-c", "dynoshell"], timeout=20)
+        # --no-duplicate gives up while the old one is still on its way out.
+        deadline = now() + KILL_GRACE
+        while shell_running() and now() < deadline:
+            time.sleep(0.2)
     start = "qs -c dynoshell --no-duplicate"
     if shutil.which("hyprctl"):
         proc = run(["hyprctl", "eval", f'hl.exec_cmd("{start}")'], timeout=20)
-        if proc.returncode == 0:
+        # hyprctl exits with 0 even when Hyprland refuses (a config from before 0.55, for one): only "ok" is a yes.
+        if proc.returncode == 0 and proc.stdout.strip() == "ok":
             return
     subprocess.Popen(start.split(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
@@ -461,6 +483,8 @@ def apply(restart: str) -> dict:
         raise UpdateError("No update is ready. Check for updates first.")
     if restart == "login":
         return save_state(installAtLogin=True, result="waiting-for-login")
+    if restart == "never":
+        return save_state(installAtLogin=False, result="ready")
     previous = installed()
     settings_backup = backup_settings()
     backup = install_tree(STAGED, ready.get("commit", ""))
@@ -473,7 +497,10 @@ def apply(restart: str) -> dict:
     result = save_state(available=None, prepared=None, installAtLogin=False, current=installed(),
                         settingsBackup=settings_backup, result="installed", problem="",
                         installedAt=now())
-    if restart == "now":
+    if restart == "now" and not shell_running() and not os.environ.get("WAYLAND_DISPLAY"):
+        # Updated from a text console: there is no session it could start in, so that proves nothing.
+        print("DynoShell is not running; the new version starts with your next login.", file=sys.stderr)
+    elif restart == "now":
         print("Restarting DynoShell; waiting for it to start...", file=sys.stderr)
         restart_and_watch()
     return result
@@ -498,14 +525,21 @@ def restore(backup: str, reason: str) -> dict:
     moved = ""
     if TARGET.exists():
         moved = str(BACKUPS / f"dynoshell-{stamp()}-{os.getpid()}-left")
-        TARGET.rename(moved)
+        try:
+            shutil.move(TARGET, moved)      # the two folders may be on different disks
+        except (OSError, shutil.Error) as error:
+            shutil.rmtree(tmp, ignore_errors=True)
+            if (TARGET / "shell.qml").is_file():
+                shutil.rmtree(moved, ignore_errors=True)
+            raise UpdateError(f"Could not move the installed version away ({str(error)[:160]}); nothing was changed.")
     tmp.rename(TARGET)
     history = [h for h in read_json(UPDATE / "history.json", []) if h.get("backup") != backup]
     write_json(UPDATE / "history.json", history)
     if moved:
         remember(leaving, moved, reason)
     (UPDATE / "pending.json").unlink(missing_ok=True)
-    return save_state(current=installed(), result="rolled-back", problem="", available=None, prepared=None)
+    return save_state(current=installed(), result="rolled-back", problem="", available=None, prepared=None,
+                      installAtLogin=False)
 
 
 def rollback(index: int, do_restart: bool) -> dict:
@@ -601,7 +635,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--channel", choices=["stable", "main"])
     parser.add_argument("--auto", action="store_true")
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--restart", choices=["now", "login"], default="now")
+    parser.add_argument("--restart", choices=["now", "login", "never"], default="now")
     parser.add_argument("--no-restart", action="store_true")
     args = parser.parse_args(argv)
 
@@ -621,11 +655,24 @@ def main(argv: list[str]) -> int:
                 else:
                     channel = args.channel or state().get("channel") or "stable"
                     result = check(channel, args.auto)
-    except UpdateError as error:
-        result = save_state(problem=str(error), result="problem")
+    except Busy as error:
+        result = dict(state(), problem=str(error), result="problem")
+        report(result, args.json)
+        print(f"\n{error}", file=sys.stderr)
+        return 1
+    except Exception as error:      # noqa: BLE001 - whatever stops the updater is shown on the Updates page, not lost
+        if isinstance(error, UpdateError):
+            problem = str(error)
+        else:
+            traceback.print_exc()
+            problem = f"The updater stopped: {str(error)[:300] or type(error).__name__}"
+        try:
+            result = save_state(problem=problem, result="problem")
+        except OSError:             # a full disk: say it at least this once
+            result = dict(state(), problem=problem, result="problem")
         report(result, args.json)
         if not args.json:
-            print(f"\n{error}", file=sys.stderr)
+            print(f"\n{problem}", file=sys.stderr)
         return 1
     report(result, args.json)
     return 0

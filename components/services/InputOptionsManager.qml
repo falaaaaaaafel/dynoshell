@@ -681,7 +681,19 @@ Item {
     readonly property var optionNames: InputSettings.hyprNames()
 
     function refresh() {
+        root.readTries = 0
         root.startReader(false)
+    }
+
+    // Hyprland says nothing while it is very busy (at a login). That is no
+    // reading: what was known stays, and it is asked again a few times.
+    property int readTries: 0
+
+    Timer {
+        id: readRetry
+
+        interval: 500 * root.readTries
+        onTriggered: root.startReader(false)
     }
 
     // `fresh` marks a read that was started after a reload; one that was
@@ -741,12 +753,18 @@ Item {
                 return
             }
 
-            // A read that was stopped (the watchdog) or failed leaves the
-            // values as they were rather than storing a partial snapshot.
-            if (exitCode !== 0) {
+            const read = InputSettings.parseReading(readerOutput.text, root.optionNames)
+
+            // A read that was stopped (the watchdog), failed or got no answer
+            // leaves the values as they were rather than storing nothing.
+            if (exitCode !== 0 || Object.keys(read.values).length === 0) {
                 root.modeDoubt = true
+                if (root.phase !== "reading" && root.readTries < 4) {
+                    root.readTries++
+                    readRetry.restart()
+                }
             } else {
-                const read = InputSettings.parseReading(readerOutput.text, root.optionNames)
+                root.readTries = 0
 
                 // An answer without the descriptions keeps the limits known so far.
                 if (read.info !== null)

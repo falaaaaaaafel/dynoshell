@@ -297,7 +297,9 @@ take() {
         backup=$(put_aside) || fail "Could not copy the config from before to $backups."
     fi
 
-    write "$main" <<TEXT || fail "Could not write $main."
+    # First what there was before, then the change: the way back is known at every moment.
+    printf '%s\n' "$backup" > "$notes/wanted" || fail "Could not write to $notes. Nothing was changed."
+    write "$main" <<TEXT || { rm -f -- "$notes/wanted"; fail "Could not write $main."; }
 -- DynoShell is the Hyprland config of this account (Settings > Hyprland).
 --
 -- Your own lines go into this file, which loads last and is never overwritten:
@@ -310,7 +312,6 @@ DYNOSHELL_CONFIG = $(lua_string "$own")
 DYNOSHELL_START = $(lua_string "$(start_command)")
 $line
 TEXT
-    printf '%s\n' "$backup" > "$notes/wanted"
 
     if [ -n "$seconds" ]; then
         token=$$-$(date +%s)

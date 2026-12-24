@@ -832,6 +832,12 @@ PanelWindow {
 
         preferences: userPreferences
         locked: lockScreenManager.active
+        fullscreen: fullscreenWatcher.fullscreen
+    }
+
+    // One look at the window in front for everything that waits or stays quiet.
+    FullscreenWatcher {
+        id: fullscreenWatcher
     }
 
     NightLightManager {
@@ -1597,6 +1603,7 @@ PanelWindow {
         preferences: userPreferences
         capabilities: capabilityBackend
         dnd: controlCentreManager.quickToggleDndEnabled
+        fullscreen: fullscreenWatcher.fullscreen
     }
 
     // Alarms, the timer and the stopwatch: one timer to the next alarm only.

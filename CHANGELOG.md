@@ -29,6 +29,28 @@
 - "Reset this display" lost a change of another display that still waited for "Keep", and Hyprland could reload the
   old `monitors.lua`.
 - A display change that Hyprland refuses no longer asks to be kept.
+- **An update could leave no shell running** (R75). When Hyprland refused to start it, or the old one was still on its
+  way out, nothing started again. The updater now waits, looks at what Hyprland really answered and starts it itself
+  if need be.
+- **"At next login" could not be taken back**, and was still remembered after "Go back" or another update. There is a
+  button for it now.
+- "Update now" kept waiting when the full-screen window was closed instead of leaving full screen.
+- An update from a text console was undone after 30 seconds, because no shell could start there.
+- An update check that stopped with an unexpected error said nothing. The Updates page shows the reason now, and the
+  self-test of a downloaded update takes a few seconds instead of half a minute.
+- **A logout within half a minute of a login was taken for a crash of the title bars** (R75), and they stayed off
+  until asked for. Turning them off in that time did the same.
+- The title bars could take Hyprland down when a newer version of them was loaded.
+- **One shortcut that Hyprland refuses no longer stops the ones after it** (R75).
+- **"Remember the layout of each window" forgot every layout at the next switch** (R75). Quick changes between windows
+  could also leave the layout of the one before.
+- **Keyboard layouts were lost when Hyprland reloaded its config** (R75), without Settings noticing, for people with a
+  config of their own.
+- At a login a busy Hyprland answers nothing. The keyboard layouts and options are asked for again then, and a layout
+  added in that moment no longer replaces the ones there are.
+- "Keep these settings?" running out switched variable refresh off on a display where your own config had set it.
+- The number of a workspace no longer flashes in the Island at every start.
+- The uninstaller left the command `dynoshell-update` behind, pointing at nothing.
 
 ## 1.4.0 - 2026-12-24
 

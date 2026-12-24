@@ -193,6 +193,7 @@ check "an update leaves custom.lua alone" test "$(cat "$H/.config/dynoshell/cust
 check "an update says that it is in use" grep -q "already loads DynoShell's config" <<<"$out"
 out=$(run_script config uninstall.sh --yes 2>&1)
 check "uninstall puts the config from before back" test "$(cat "$H/.config/hypr/hyprland.lua")" = '-- mine'
+check "uninstall takes the updater command away" test ! -L "$H/.local/bin/dynoshell-update"
 check "uninstall says so" grep -q 'loads your config from before again' <<<"$out"
 check "uninstall leaves custom.lua" test "$(cat "$H/.config/dynoshell/custom.lua")" = '-- my lines'
 

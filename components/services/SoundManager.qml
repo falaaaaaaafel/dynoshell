@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/Ringtones.js" as Ringtones
 
@@ -17,7 +16,7 @@ QtObject {
     property var capabilities: null
     // Do Not Disturb, bound from the notification service.
     property bool dnd: false
-    // An app is full screen (followed through Hyprland's events).
+    // An app is full screen, bound from FullscreenWatcher.
     property bool fullscreen: false
     property var clock: function () { return Date.now() }
 
@@ -343,38 +342,6 @@ QtObject {
         onTriggered: {
             root.usbRestarts++
             root.usbEvents.running = root.usbWanted
-        }
-    }
-
-    // ---------------------------------------------------------------- full screen
-
-    readonly property var fullscreenEvents: Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (!event)
-                return
-            if (event.name === "fullscreen")
-                root.fullscreen = String(event.data) !== "0"
-            // "fullscreen" only tells of a change to a window's own state: focus moving to another window or
-            // monitor, or the full-screen window closing, has to be asked about (R67: sounds stayed quiet).
-            else if (["workspace", "workspacev2", "activewindowv2", "focusedmon", "focusedmonv2", "closewindow"]
-                     .indexOf(event.name) >= 0)
-                root.fullscreenQuery.running = true
-        }
-    }
-
-    readonly property var fullscreenQuery: Process {
-        running: true
-        command: ["hyprctl", "-j", "activewindow"]
-        stdout: StdioCollector { id: windowOutput }
-        onExited: exitCode => {
-            let full = false
-            try {
-                full = exitCode === 0 && Number(JSON.parse(windowOutput.text || "{}").fullscreen || 0) > 0
-            } catch (e) {
-                full = false
-            }
-            root.fullscreen = full
         }
     }
 }

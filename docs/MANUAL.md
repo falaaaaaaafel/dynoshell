@@ -4787,6 +4787,7 @@ This page has no tabs.
 | Status line | One line that says where things stand, for example "DynoShell is up to date." or "DynoShell 1.0.1 is ready to install." | — |
 | Update now | Installs the ready update and restarts DynoShell. Shown only when an update is ready. | — |
 | At next login | Installs the ready update the next time you log in. | — |
+| Not at next login | Shown after **At next login**: the update stays ready and waits for you. | — |
 | Check now | Looks for a new version now. Shows "Checking…" while it works. | — |
 | **This computer** | | |
 | Installed version | The version you run, with its build code in brackets when known. | — |

@@ -35,6 +35,7 @@ namespace {
 
     HANDLE                       g_handle = nullptr;
     bool                         g_on     = false; // DynoShell has said what the bars look like
+    bool                         g_leaving = false; // being unloaded: nothing may be left to run later
     Options                      g_options;
     std::vector<WP<CTitlebar>>   g_bars;
     WP<CTitlebar>                g_hovered;
@@ -156,7 +157,7 @@ namespace {
         void updateWindow(PHLWINDOW) override {
             const bool WAS = m_shown;
             decide();
-            if (WAS == m_shown)
+            if (WAS == m_shown || g_leaving)
                 return;
             m_shown = WAS; // not in the middle of Hyprland's own update
             g_pEventLoopManager->doLater([self = m_self] {
@@ -859,6 +860,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 APICALL EXPORT void PLUGIN_EXIT() {
     // Hyprland removes the bars, the command and nothing else: the listeners are
     // gone first, so no event reaches code that is no longer there.
+    g_leaving = true;
     g_listeners.clear();
     turn(false);
     clearPass(PASS);

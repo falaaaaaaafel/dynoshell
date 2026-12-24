@@ -528,6 +528,13 @@ Item {
           run: () => { stage.logMark = FakeSystem.log.length; const other = laterMaker.createObject(stage); stage.kept = other; other.modeSent = "x"; other.destroy() },
           check: () => ({ ok: FakeSystem.log.slice(stage.logMark).some(l => String(l).indexOf("exec:hyprctl eval if dynoshell_mode") === 0), detail: FakeSystem.log.slice(stage.logMark).join(" | ") }) },
 
+        { label: "R75: no answer from a busy Hyprland is no reading", wait: 250,
+          run: () => { FakeSystem.hyprOptions = { "input:repeat_rate": '{"int":33}' }; mgr.hyprValues = { "input:repeat_rate": 31 }; FakeSystem.hyprSilent = 2; mgr.refresh() },
+          check: () => ({ ok: mgr.hyprValues["input:repeat_rate"] === 31 && FakeSystem.hyprSilent === 1, detail: JSON.stringify(mgr.hyprValues) + FakeSystem.hyprSilent }) },
+        { label: "R75: ... it is asked again until it answers", wait: 2000,
+          run: () => {},
+          check: () => ({ ok: mgr.hyprValues["input:repeat_rate"] === 33 && FakeSystem.hyprSilent === 0 && mgr.readTries === 0, detail: JSON.stringify(mgr.hyprValues) + mgr.readTries }) },
+
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },

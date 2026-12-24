@@ -74,7 +74,7 @@ Column {
         SettingsButton {
             objectName: "updateNow"
             settings: root.settings
-            visible: root.available !== null && root.status.ready && !root.status.installAtLogin
+            visible: root.available !== null && root.status.ready
             prominent: true
             icon: "reset"
             label: "Update now"
@@ -89,6 +89,15 @@ Column {
             label: "At next login"
             enabled: root.busy === ""
             onClicked: root.updateManager.installNow("login")
+        }
+
+        SettingsButton {
+            objectName: "notAtLogin"
+            settings: root.settings
+            visible: root.status.installAtLogin
+            label: "Not at next login"
+            enabled: root.busy === ""
+            onClicked: root.updateManager.cancelAtLogin()
         }
 
         SettingsButton {

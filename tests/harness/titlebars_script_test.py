@@ -59,7 +59,9 @@ case "$1" in
             [ "$(cat "$FAKE/plugin")" = "$3" ] && rm -f "$FAKE/plugin"; echo ok
         fi ;;
     dynotitlebars)
+        [ -f "$FAKE/gone" ] && exit 1
         if [ ! -f "$FAKE/plugin" ]; then echo "unknown request"; exit 0; fi
+        [ "$2" = off ] && echo ok
         [ "$2" = state ] && echo "{\\"version\\": \\"$(cat "$FAKE/plugin-version")\\", \\"path\\": \\"$(cat "$FAKE/plugin")\\", \\"on\\": true, \\"windows\\": []}" ;;
 esac
 exit 0
@@ -181,7 +183,8 @@ def titlebars(h: Home) -> None:
     before = len(h.get("calls").splitlines())
     said = h.run("titlebars.sh", "up")
     calls = h.get("calls").splitlines()[before:]
-    check("bars of another version are unloaded first", any(c.startswith("plugin unload /") for c in calls), calls)
+    unload = next((i for i, c in enumerate(calls) if c.startswith("plugin unload /")), -1)
+    check("bars of another version are turned off, then unloaded", unload > 0 and calls[unload - 1] == "dynotitlebars off", calls)
     h.set("plugin-version", VERSION)
 
     # Hyprland was updated: first the files, then (after a login) the one that runs.
@@ -233,6 +236,40 @@ def titlebars(h: Home) -> None:
     check("still not at the next login", h.run("titlebars.sh", "up") == ["problem crashed"])
     said = h.run("titlebars.sh", "up", "again")
     check("until a person asks", said == ["loading", "ready"], said)
+
+    # A logout soon after a login is no crash: Hyprland takes its lock file away first.
+    def session(name: str, seconds: float) -> tuple[subprocess.Popen, Path]:
+        h.login(name)
+        lock = h.home / "run/hypr" / name / "hyprland.lock"
+        lock.parent.mkdir(parents=True)
+        lock.write_text("77\nwayland-1\n")
+        run = subprocess.Popen(["sh", str(SCRIPTS / "titlebars.sh"), "up"], stdout=subprocess.PIPE, text=True, env={
+            "PATH": f"{h.bin}:/usr/bin:/bin", "HOME": str(h.home), "FAKE": str(h.fake), "HYPRLAND_INSTANCE_SIGNATURE": name,
+            "XDG_RUNTIME_DIR": str(h.home / "run"), "DYNOSHELL_TITLEBARS_SETTLE": str(seconds)})
+        while run.stdout.readline().strip() != "ready":
+            pass
+        return run, lock
+
+    run, lock = session("out", 20)
+    marked = (h.state / "trying").exists()
+    lock.unlink()
+    run.terminate()
+    run.wait(timeout=10)
+    check("a logout within half a minute is no crash", marked and not (h.state / "trying").exists(), marked)
+    run, lock = session("out2", 0.4)
+    lock.unlink()
+    h.set("gone", "")
+    run.wait(timeout=20)
+    h.drop("gone")
+    check("... also when the script outlives the session", not (h.state / "trying").exists())
+    run, lock = session("down", 20)
+    run.terminate()
+    run.wait(timeout=10)
+    check("DynoShell ending is no reason to trust them yet", (h.state / "trying").exists())
+    h.run("titlebars.sh", "down")
+    check("turning them off while Hyprland runs: no crash either", not (h.state / "trying").exists())
+    h.login("back")
+    check("... so they start at the next login", h.run("titlebars.sh", "up")[-1] == "ready")
 
     report = h.reports / "hyprlandCrashReport77.txt"
     old = time.time() - 60
