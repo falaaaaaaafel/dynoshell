@@ -27,6 +27,7 @@ namespace {
     constexpr const char* NAME         = "DynoShell title bar";
     constexpr const char* COMMAND      = "dynotitlebars";
     constexpr const char* PASS         = "DynoTitlebar";
+    constexpr const char* PASS_WINDOW  = "DynoTitlebarWindow";
     constexpr int         DRAG_START   = 5;   // logical pixels before a press becomes a drag
     constexpr int         RESIZE_EDGE  = 4;   // the top of the bar resizes the window
 
@@ -181,7 +182,7 @@ namespace {
             return true;
         }
 
-        void     render(Frame frame, float alpha);
+        void     render(Frame frame, float alpha, bool square);
 
         // Works out again whether this window has a bar, and gives it its room.
         void refresh() {
@@ -395,6 +396,13 @@ namespace {
         SP<ITexture>              m_title;
     };
 
+    // Drawn moved or scaled, as an overview of all workspaces does: the areas
+    // below are then in the wrong place.
+    bool zoomed(Frame frame) {
+        const auto& CHANGE = renderData(frame).renderModif;
+        return CHANGE.enabled && !CHANGE.modifs.empty();
+    }
+
     class CTitlebarPass : public IPassElement {
       public:
         CTitlebarPass(WP<CTitlebar> bar, float alpha) : m_bar(bar), m_alpha(alpha) {}
@@ -402,7 +410,7 @@ namespace {
 
         std::vector<UP<IPassElement>> draw(DYNO_FRAME_ONLY) override {
             if (m_bar)
-                m_bar->render(frame, m_alpha);
+                m_bar->render(frame, m_alpha, m_square && !zoomed(frame));
             return {};
         }
         bool needsLiveBlur(DYNO_FRAME_ONLY) override {
@@ -422,9 +430,121 @@ namespace {
             return EK_CUSTOM;
         }
 
-      private:
         WP<CTitlebar> m_bar;
-        float         m_alpha = 1;
+        bool          m_square = false; // the window below has no round corners here
+
+      private:
+        float m_alpha = 1;
+    };
+
+    // Hyprland rounds all four corners of what an app draws. Below a bar the
+    // upper two are in the middle of the window, where a round corner cuts off a
+    // piece of the app (its first menu, the first letter of a terminal). This
+    // takes the place of such an element: everything as Hyprland does it, but
+    // these two corners without the rounding.
+    class CSquareTopPass : public IPassElement {
+      public:
+        CSquareTopPass(UP<IPassElement>&& original) : m_original(std::move(original)) {}
+        virtual ~CSquareTopPass() = default;
+
+        static bool fits(CSurfacePassElement& surface, PHLWINDOW window) {
+            const auto& DATA = surface.m_data;
+            if (DATA.pWindow != window || DATA.popup || DATA.dontRound || DATA.rounding <= 0 || !DATA.surface || !DATA.texture || !DATA.pMonitor)
+                return false;
+            // An app that says itself where it can be seen is left as it is.
+            if (const auto VIEW = Desktop::View::CWLSurface::fromResource(DATA.surface); VIEW && !VIEW->m_visibleRegion.empty())
+                return false;
+            // Only what begins right below the bar, and is high enough to have a middle.
+            const auto BOX = surface.getTexBox();
+            return std::abs(BOX.y - (DATA.pos.y - DATA.pMonitor->m_position.y)) < 1 && BOX.h * DATA.pMonitor->m_scale >= 2 * DATA.rounding;
+        }
+
+        std::vector<UP<IPassElement>> draw(DYNO_FRAME_ONLY) override {
+            auto&         state  = renderData(frame);
+            const CRegion DAMAGE = state.damage.copy();
+            const auto&   DATA   = surface().m_data;
+
+            CBox box = surface().getTexBox();
+            box.scale(DATA.pMonitor->m_scale).round();
+            const double              SIZE  = DATA.rounding;
+            const std::array<CBox, 2> BOXES = {CBox{box.x, box.y, SIZE, SIZE}, CBox{box.x + box.w - SIZE, box.y, SIZE, SIZE}};
+            CRegion                   corners;
+            for (const auto& one : BOXES)
+                corners.add(one);
+            corners.intersect(DAMAGE);
+
+            if (corners.empty() || zoomed(frame)) {
+                Compat::draw(frame, m_original, DAMAGE);
+                return {};
+            }
+
+            auto part      = DATA;
+            part.dontRound = true;
+            if (!BLURS_A_COPY && part.blur) {
+                // Before anything of the window is there, or it would be blurred too.
+                state.damage = corners;
+                blur(frame);
+                part.blur = false;
+            }
+
+            state.damage = DAMAGE.copy().subtract(corners);
+            if (!state.damage.empty())
+                Compat::draw(frame, m_original, state.damage.copy());
+
+            // The app has heard about this frame already.
+            const bool WAS = std::exchange(noFeedback(frame), true);
+            state.damage   = corners;
+            Compat::draw(frame, part, corners);
+            noFeedback(frame) = WAS;
+            state.damage      = DAMAGE;
+            return {};
+        }
+
+        bool needsLiveBlur(DYNO_FRAME_ONLY) override {
+            return m_original->needsLiveBlur(DYNO_FRAME_PASS);
+        }
+        bool needsPrecomputeBlur(DYNO_FRAME_ONLY) override {
+            return m_original->needsPrecomputeBlur(DYNO_FRAME_PASS);
+        }
+        void discard(DYNO_FRAME_ONLY) override {
+            m_original->discard(DYNO_FRAME_PASS);
+        }
+        bool undiscardable(DYNO_FRAME_ONLY) override {
+            return m_original->undiscardable(DYNO_FRAME_PASS);
+        }
+        bool disableSimplification(DYNO_FRAME_ONLY) override {
+            return m_original->disableSimplification(DYNO_FRAME_PASS);
+        }
+        std::optional<CBox> boundingBox(DYNO_FRAME_ONLY) override {
+            return m_original->boundingBox(DYNO_FRAME_PASS);
+        }
+        CRegion opaqueRegion(DYNO_FRAME_ONLY) override {
+            return m_original->opaqueRegion(DYNO_FRAME_PASS);
+        }
+        const char* passName() override {
+            return PASS_WINDOW;
+        }
+        ePassElementType type() override {
+            return EK_CUSTOM;
+        }
+
+      private:
+        CSurfacePassElement& surface() {
+            return *static_cast<CSurfacePassElement*>(m_original.get());
+        }
+
+        // The numbers are those of Hyprland's own drawSurface.
+        void blur(Frame frame) {
+            static auto IGNORE_OPACITY = CConfigValue<Config::INTEGER>("decoration:blur:ignore_opacity");
+            const auto& DATA           = surface().m_data;
+            const auto  VIEW           = Desktop::View::CWLSurface::fromResource(DATA.surface);
+            const float ALPHA          = DATA.alpha * DATA.fadeAlpha * (VIEW ? VIEW->m_alphaModifier : 1.F);
+            const float OVERALL        = VIEW ? VIEW->m_overallOpacity : 1.F;
+            if (DATA.surfaceCounter == 0 && (!DATA.texture->m_opaque || ALPHA < 1 || OVERALL < 1))
+                blurBehind(frame, DATA.pWindow, ALPHA, (*IGNORE_OPACITY ? DATA.fadeAlpha : ALPHA * DATA.fadeAlpha) * OVERALL);
+        }
+
+        UP<IPassElement> m_original;
     };
 
     void CTitlebar::draw(DYNO_FRAME_AND PHLMONITOR, const float& alpha DYNO_FRAME_END) {
@@ -432,7 +552,7 @@ namespace {
             addToPass(frame, makeUnique<CTitlebarPass>(m_self, alpha));
     }
 
-    void CTitlebar::render(Frame frame, float alpha) {
+    void CTitlebar::render(Frame frame, float alpha, bool square) {
         const auto WINDOW  = m_window.lock();
         const auto MONITOR = monitorOf(frame);
         if (!WINDOW || !MONITOR)
@@ -443,7 +563,7 @@ namespace {
         const double ROUNDING = rounding(WINDOW);
         const float  POWER    = roundingPower(WINDOW);
         // The bar goes on under the window, so it also shows in the window's round
-        // corners. What the window covers is cut out again, or it would show
+        // corners where it has them. What the window covers is cut out again, or it would show
         // through a see-through window.
         CBox bar = GLOBAL;
         bar.h += ROUNDING * 2 + 4;
@@ -475,7 +595,7 @@ namespace {
         glStencilFunc(GL_ALWAYS, 1, 0xFF);
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
         glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-        rect(frame, hole, CHyprColor(0, 0, 0, 0), {.round = std::max(0, ROUND - 1), .roundingPower = POWER});
+        rect(frame, hole, CHyprColor(0, 0, 0, 0), {.round = square ? 0 : std::max(0, ROUND - 1), .roundingPower = POWER});
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
@@ -540,6 +660,24 @@ namespace {
                 return bar.get();
         }
         return nullptr;
+    }
+
+    void squareTop(PHLWINDOW window, const EachElement& each) {
+        const auto* BAR = g_on ? barOf(window) : nullptr;
+        if (!BAR || !BAR->m_shown)
+            return;
+        CTitlebarPass* mine = nullptr;
+        each([&](UP<IPassElement>& element) {
+            if (element->type() == EK_CUSTOM && element->passName() == PASS) {
+                if (auto* bar = static_cast<CTitlebarPass*>(element.get()); bar->m_bar.get() == BAR)
+                    mine = bar;
+            } else if (mine && element->type() == EK_SURFACE) {
+                if (auto* surface = static_cast<CSurfacePassElement*>(element.get()); CSquareTopPass::fits(*surface, window)) {
+                    mine->m_square = mine->m_square || surface->m_data.mainSurface;
+                    element        = makeUnique<CSquareTopPass>(std::move(element));
+                }
+            }
+        });
     }
 
     void addBar(PHLWINDOW w) {
@@ -708,6 +846,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_listeners.push_back(events.input.mouse.move.listen([](Vector2D at, Event::SCallbackInfo&) { onMove(at); }));
     g_listeners.push_back(events.input.mouse.button.listen([](IPointer::SButtonEvent event, Event::SCallbackInfo&) { onButton(event); }));
 
+    g_listeners.push_back(onWindowListed(squareTop));
+
     registerCommand(handle, COMMAND, onCommand);
 
     for (const auto& w : windows())
@@ -722,6 +862,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_listeners.clear();
     turn(false);
     clearPass(PASS);
+    clearPass(PASS_WINDOW);
     refreshAll();
     g_press   = {};
     g_hovered = {};
