@@ -586,7 +586,7 @@ Column {
             settings: root.settings
             name: "The shadow of app windows"
             verb: "is set in"
-            page: "windows"
+            page: "windowlook"
             tab: "shadow"
             target: "Window shadow colour"
         }

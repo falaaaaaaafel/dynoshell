@@ -18,8 +18,8 @@ const pageFile = (p) => path.join(root, 'components/settings/pages', p.component
 // window can scroll to is the page file plus everything it embeds.
 const embedded = (p) => (p.embeds || []);
 const embedFile = (name) => path.join(root, 'components/settings/pages', name + '.qml');
-// R70: the Windows page builds its rows from lists (`tables`), which name them, and keeps
-// some of its tabs in components of their own (`parts`).
+// R70: the pages of the Windows group build their rows from lists (`tables`), which name them, and keep
+// some of their tabs in components of their own (`parts`).
 const tableFile = (name) => path.join(root, 'components/data', name + '.js');
 const partFile = (name) => path.join(root, 'components/settings', name + '.qml');
 const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile), ...(p.tables || []).map(tableFile), ...(p.parts || []).map(partFile)]
@@ -27,16 +27,24 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile), ...(p.tab
 
 // ---- structure ------------------------------------------------------------
 
-check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'shell', 'connections', 'devices', 'general', 'computer']));
+check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'windows', 'shell', 'connections', 'devices', 'general', 'computer']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 24));
+check(() => assert.equal(m.pages().length, 28));
 // R61: icon styles live on Look > Icons.
 check(() => assert.equal(m.page('icons').group, 'look'));
 check(() => assert.equal(m.search('phosphor')[0].page, 'icons'));
 check(() => assert.equal(m.search('papirus')[0].tab, 'apps'));
 check(() => assert.equal(m.search('rollback')[0].page, 'updates', 'R54: Updates page'));
 check(() => assert.equal(m.search('upgrade')[0].page, 'updates'));
-check(() => assert.equal(m.search('gaps')[0].page, 'windows', 'R53: Windows page'));
+// R71: the Windows page became a group of five, so that no page has more tabs than fit in a line.
+check(() => assert.deepEqual(plain(m.pagesInGroup('windows').map((p) => p.id)), ['windows', 'windowlook', 'windowmotion', 'workspaces', 'windowrules']));
+check(() => assert.equal(m.search('gaps')[0].page, 'windowlook'));
+check(() => assert.equal(m.search('window rule')[0].page, 'windowrules'));
+for (const [q, title, page, tab] of [['layout', 'Layout', 'windows', 'layout'], ['window shadow', 'Window shadow colour', 'windowlook', 'shadow'],
+        ['bezier', 'Curve', 'windowmotion', 'curves'], ['scratchpad', 'Every scratchpad', 'workspaces', 'places'], ['waybar', 'Other bars', 'windowrules', 'panels']]) {
+    const hit = m.search(q, 100).find((r) => r.title === title);
+    check(() => assert.ok(hit && hit.page === page && hit.tab === tab, `${q}: ${JSON.stringify(hit)}`));
+}
 check(() => assert.equal(m.search('window rule')[0].tab, 'rules'));
 check(() => assert.equal(m.page('wallpaper').group, 'look'));
 check(() => assert.equal(m.search('swww')[0].page, 'wallpaper'));
@@ -119,8 +127,11 @@ for (const p of m.pages()) {
     const source = pageSource(p);
     const titles = [...source.matchAll(/^\s*title:\s*"([^"]+)"/gm)].map((x) => x[1]);
 
+    // R71: one table can have its rows on several pages; each row then counts for the one that shows it.
+    const sharing = m.pages().filter((q) => q.id === p.id || (q.tables || []).some((t) => (p.tables || []).includes(t)));
+
     for (const title of titles)
-        check(() => assert.ok(entryKeys.has(p.id + '|' + title), `"${title}" on ${p.id} is missing from the search index`));
+        check(() => assert.ok(sharing.some((q) => entryKeys.has(q.id + '|' + title)), `"${title}" on ${p.id} is missing from the search index`));
 }
 
 // A section heading must not read like a searchable setting: the window scrolls to the first

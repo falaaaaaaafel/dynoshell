@@ -71,8 +71,8 @@ var SECTIONS = [
     { id: "keys", tab: "behaviour", heading: "Moving with the keyboard", icon: "keyboard" },
     { id: "apps", tab: "behaviour", heading: "Apps", icon: "apps" },
 
-    { id: "wsswitch", tab: "workspaces", heading: "Switching workspaces", icon: "swap" },
-    { id: "scratchpad", tab: "workspaces", heading: "Scratchpad behaviour", icon: "layers",
+    { id: "wsswitch", tab: "switching", heading: "Switching workspaces", icon: "swap" },
+    { id: "scratchpad", tab: "switching", heading: "Scratchpad behaviour", icon: "layers",
       note: "A workspace that comes down over the others (Hyprland calls it special)." },
 
     { id: "group", tab: "groups", heading: "Window groups", icon: "layers",
@@ -1128,13 +1128,16 @@ function keysOf(tab) {
     return OPTIONS.filter(function (o) { return ids.indexOf(o.section) >= 0 }).map(function (o) { return o.key })
 }
 
+// The page of the Settings window that has the tab.
+function pageOf(tab) {
+    return ["look", "borders", "shadow", "blur"].indexOf(tab) >= 0 ? "windowlook" : tab === "switching" ? "workspaces" : "windows"
+}
+
 // For the search of the Settings window (SettingsCatalog.js).
 function searchEntries() {
-    var tabs = {}
-
-    SECTIONS.forEach(function (section) { tabs[section.id] = section.tab })
-
     return OPTIONS.map(function (o) {
-        return { page: "windows", title: o.title, keywords: o.words, tab: tabs[o.section] }
+        var tab = sectionOf(o.section).tab
+
+        return { page: pageOf(tab), title: o.title, keywords: o.words, tab: tab }
     })
 }

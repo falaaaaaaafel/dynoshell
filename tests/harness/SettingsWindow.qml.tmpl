@@ -3096,7 +3096,7 @@ PREFS_PROPS
             return { ok: deep === "deep40black" && glow === "glow0theme" && mine === "" && row.value === "soft", detail: [deep, glow, mine].join("/") } } },
         // ---- R53 Windows ----------------------------------------------------
         { name: "R53: Windows: a gap change sends and keeps only that option", wait: 400, run: () => {
-            win.openPage("windows"); win.showTab("look")
+            win.openPage("windowlook"); win.showTab("look")
             stage.mark = Object.keys(JSON.parse(inputOptions.optionsText)).length
             win.findItem(win.pageItem, "Gaps between windows").valueEdited(12)
             return { ok: true, detail: "" } } },
@@ -3112,7 +3112,7 @@ PREFS_PROPS
         { name: "R53: ... gone, and Hyprland reloaded so the config decides", run: () => {
             return { ok: JSON.parse(inputOptions.optionsText).gapsIn === undefined && FakeSystem.hyprReloads > stage.mark, detail: inputOptions.optionsText } } },
         { name: "R53: Windows: Master layout shows the master options only", run: () => {
-            win.showTab("layout")
+            win.openPage("windows"); win.showTab("layout")
             win.findItem(win.pageItem, "Layout").valueEdited("master")
             const ok = JSON.parse(inputOptions.optionsText).windowLayout === "master"
                 && win.findItem(win.pageItem, "Big window side").enabled === true && win.findItem(win.pageItem, "Keep the split direction").enabled === false
@@ -3132,16 +3132,16 @@ PREFS_PROPS
             return { ok: before === "0" && JSON.parse(inputOptions.optionsText).dwindleForceSplit === 2 && row.value === "2" && button.selected === true,
                 detail: before + "/" + row.value + "/" + inputOptions.optionsText } } },
         { name: "R70: Windows: rounding goes as far as the running Hyprland lets it", run: () => {
-            win.showTab("look")
+            win.openPage("windowlook"); win.showTab("look")
             const row = win.findItem(win.pageItem, "Rounded corners")
             const unknown = row.maximum
             inputOptions.hyprInfo = { "decoration:rounding": { type: "number", value: 4, def: 0, min: 0, max: 20 } }
             const old = row.maximum
             inputOptions.hyprInfo = null
-            win.showTab("layout")
+            win.openPage("windows"); win.showTab("layout")
             return { ok: unknown === 100 && old === 20, detail: unknown + "/" + old } } },
         { name: "R70: Windows: a ready-made gradient is kept, sent as Lua and shown in the row", wait: 400, run: () => {
-            win.openPage("windows"); win.showTab("borders")
+            win.openPage("windowlook"); win.showTab("borders")
             const row = win.findItem(win.pageItem, "Border of the focused window")
             row.expanded = true
             const chip = stage.collect(row, o => o.modelData !== undefined && o.modelData.id === "aurora")[0]
@@ -3164,7 +3164,7 @@ PREFS_PROPS
             row.expanded = false
             return { ok: now.colours.join() === "theme-right,#B388FF,#112233/50" && now.angle === 200, detail: JSON.stringify(now) } } },
         { name: "R70: Windows: the arrow beside a changed row gives only that one back", wait: 500, run: () => {
-            win.showTab("look")
+            win.openPage("windowlook"); win.showTab("look")
             win.findItem(win.pageItem, "Border width").valueEdited(3)
             win.findItem(win.pageItem, "Corner shape").valueEdited(4.5)
             const undo = stage.collect(win.pageItem, o => o.label === "Use my config" && o.visible)
@@ -3174,14 +3174,14 @@ PREFS_PROPS
             return { ok: count === 2 && left.borderSize === undefined && left.roundingPower === 4.5, detail: count + "/" + JSON.stringify(left) } } },
         { name: "R70: Windows: an option the running Hyprland does not have says which version does", run: () => {
             inputOptions.hyprInfo = { "decoration:rounding": { type: "number", value: 4, def: 0, min: 0, max: 20 } }
-            win.showTab("moving")
+            win.openPage("windows"); win.showTab("moving")
             const row = win.findItem(win.pageItem, "Floating windows stay on the screen")
             const said = row.description, usable = row.enabled
             inputOptions.hyprInfo = null
             return { ok: said === "Needs Hyprland 0.57 or newer." && usable === false, detail: said + "/" + usable } } },
         { name: "R70: Windows: a row that needs another one is off until that is on", run: () => {
             const dim = () => win.findItem(win.pageItem, "Dimming")
-            win.showTab("look")
+            win.openPage("windowlook"); win.showTab("look")
             const before = dim().enabled
             win.findItem(win.pageItem, "Dim windows without focus").valueEdited(true)
             const on = dim().enabled
@@ -3194,7 +3194,7 @@ PREFS_PROPS
             const follows = win.findItem(win.pageItem, "Gap at the top edge").value
             win.findItem(win.pageItem, "Gap at the top edge").valueEdited(70)
             const v = JSON.parse(inputOptions.optionsText)
-            win.showTab("behaviour")
+            win.openPage("windows"); win.showTab("behaviour")
             win.findItem(win.pageItem, "Hide the terminal behind its app").valueEdited(true)
             const field = win.findItem(win.pageItem, "Terminals that are hidden")
             field.valueEdited('kitty" })')
@@ -3204,7 +3204,7 @@ PREFS_PROPS
             inputOptions.resetOptions(["gapsOut", "gapsOutTop", "swallow", "swallowClass", "roundingPower", "borderActive"])
             return { ok: follows === 30 && v.gapsOut === 30 && v.gapsOutTop === 70 && refused && taken, detail: [follows, v.gapsOut, v.gapsOutTop, refused, taken].join("/") } } },
         { name: "R70: Windows: the options of a layout that is not used are folded away and off", run: () => {
-            win.showTab("layout")
+            win.openPage("windows"); win.showTab("layout")
             win.findItem(win.pageItem, "Layout").valueEdited("master")
             const other = win.findItem(win.pageItem, "Column width")
             let folder = other.parent
@@ -3212,17 +3212,26 @@ PREFS_PROPS
             const ok = folder.title === "Not used by your layout" && other.enabled === false && win.findItem(win.pageItem, "Big window size").enabled === true
             win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
             return { ok: ok, detail: folder ? folder.title : "none" } } },
-        { name: "R70: tabs that do not fit one line stand on two, and all can be seen", run: () => {
+        { name: "R71: the tabs of every page of the Windows group fit one line", run: () => {
+            const lines = ["windows", "windowlook", "windowmotion", "workspaces", "windowrules"].map(id => { win.openPage(id); return win.tabBar.lines })
+            return { ok: lines.every(n => n === 1), detail: lines.join() } } },
+        { name: "R70: tabs that do not fit one line stand on two, and all can be seen", wait: 300, run: () => {
+            win.openPage("windows")
+            win.anchors.rightMargin = win.width - 640
+            return { ok: true, detail: "" } } },
+        { name: "R70: ... in a narrow window", run: () => {
             const bar = win.tabBar
             const tabs = stage.collect(bar, o => o.selected !== undefined && o.label !== undefined)
             const inside = tabs.every(t => { const p = t.mapToItem(bar, 0, 0); return p.x >= 0 && p.x + t.width <= bar.width + 0.5 && p.y + t.height <= bar.height })
             const rows = new Set(tabs.map(t => t.y)).size
-            return { ok: tabs.length === win.pageTabs.length && inside && rows === bar.lines && rows === 2 && win.tabBarRoom === bar.height + 16, detail: tabs.length + "/" + rows + "/" + win.tabBarRoom } } },
+            const room = win.tabBarRoom
+            Qt.callLater(() => win.anchors.rightMargin = 0)
+            return { ok: tabs.length === win.pageTabs.length && inside && rows === bar.lines && rows === 2 && room === bar.height + 16, detail: tabs.length + "/" + rows + "/" + room } } },
         // R70: rules with many effects, made from the open apps.
         { name: "R70: Window rules: the open apps are listed, once each", wait: 400, run: () => {
             FakeSystem.hyprClients = [{ class: "org.pulseaudio.pavucontrol", title: "Volume Control", initialTitle: "Volume Control", workspace: { name: "2" } }, { class: "foot", title: "a" }, { class: "foot", title: "b" }]
             FakeSystem.hyprLayers = { "DP-1": { levels: { "2": [{ namespace: "waybar" }, { namespace: "dynoshell-wallpaper" }] } } }
-            win.openPage("windows"); win.showTab("rules")
+            win.openPage("windowrules"); win.showTab("rules")
             return { ok: true, detail: "" } } },
         { name: "R70: ... a click on \"New rule\" makes one and opens it", wait: 400, run: () => {
             const app = stage.rowTitled("org.pulseaudio.pavucontrol")
@@ -3280,7 +3289,7 @@ PREFS_PROPS
             stage.collect(win.pageItem, o => o.label === "Remove all rules")[0].clicked()
             return { ok: JSON.parse(inputOptions.optionsText).windowRules === undefined, detail: inputOptions.optionsText } } },
         { name: "R70: Panels: a rule for an open panel blurs behind it; the wallpaper is not offered", wait: 500, run: () => {
-            win.showTab("panels")
+            win.openPage("windowrules"); win.showTab("panels")
             const wallpaper = stage.rowTitled("dynoshell-wallpaper")
             stage.rowTitled("waybar").actionTriggered("add")
             const rule = stage.ruleRow("waybar")
@@ -3300,7 +3309,7 @@ PREFS_PROPS
             return { ok: !dimmed && stage.rowOf("Which apps").enabled && JSON.stringify(inputOptions.values.modes) === '{"gaming":{"auto":true}}', detail: inputOptions.optionsText } } },
         { name: "R70: ... says why it is on, and the other tabs say so too", run: () => {
             const words = stage.rowOf("Gaming now").description
-            win.showTab("blur")
+            win.openPage("windowlook"); win.showTab("blur")
             const banner = stage.collect(win.pageItem, o => o.heading === "Gaming is on" && o.detail !== undefined)[0]
             const seen = banner !== undefined && banner.visible && banner.detail.indexOf("A game is fullscreen.") === 0
             banner.secondaryClicked()
@@ -3320,7 +3329,7 @@ PREFS_PROPS
                     && windowModes.active.length === 0, detail: words + "/" + on + "/" + kept } } },
         // R70: complete looks with one click.
         { name: "R70: Styles: one click puts a whole look on and marks it", wait: 500, run: () => {
-            win.openPage("windows"); win.showTab("styles")
+            win.openPage("windowlook"); win.showTab("styles")
             stage.optionsBefore = inputOptions.optionsText
             inputOptions.setOption("gapsIn", 9)
             const tile = stage.collect(win.pageItem, o => o.look !== undefined && o.name === "Like macOS")[0]
@@ -3376,7 +3385,7 @@ PREFS_PROPS
             inputOptions.setBlock("layerRules", [])
             FakeSystem.hyprOpenWorkspaces = [{ id: 2, name: "2", monitor: "DP-1", windows: 1 }, { id: 1, name: "1", monitor: "DP-1", windows: 3 }, { id: -99, name: "special:magic", monitor: "DP-1", windows: 1 }]
             FakeSystem.hyprScreens = [{ name: "DP-1", model: "DELL", width: 3840, height: 2160 }]
-            win.openPage("windows"); win.showTab("workspaces")
+            win.openPage("workspaces"); win.showTab("places")
             inputOptions.readOpen()
             return { ok: true, detail: "" } } },
         { name: "R70: ... in order, saying what is on them", run: () => {
@@ -3420,17 +3429,18 @@ PREFS_PROPS
             const shown = stage.rowOf("Edge to edge when alone").value
             stage.rowOf("Edge to edge when alone").valueEdited(false)
             return { ok: on === "workspace:2,alone:one,alone:full" && shown && inputOptions.values.places.length === 1, detail: on } } },
-        { name: "R70: ... \"Use my config for workspaces\" takes it all away", wait: 500, run: () => {
-            stage.collect(win.pageItem, o => o.words === "Use my config for workspaces")[0].reset()
+        { name: "R70: ... \"Use my config for workspaces and screens\" takes it all away", wait: 500, run: () => {
+            stage.collect(win.pageItem, o => o.words === "Use my config for workspaces and screens")[0].reset()
             return { ok: inputOptions.values.places === undefined, detail: inputOptions.optionsText } } },
         { name: "R70: Window animations: one click on a feel sets style, time and curve", wait: 500, run: () => {
-            win.showTab("animations")
+            win.openPage("windowmotion"); win.showTab("quick")
             stage.collect(win.pageItem, o => o.label === "Bouncy" && o.selected !== undefined)[0].clicked()
             const v = JSON.parse(inputOptions.optionsText)
             const pill = stage.collect(win.pageItem, o => o.label === "Bouncy" && o.selected !== undefined)[0]
             const speed = win.findItem(win.pageItem, "Window animation speed")
             return { ok: v.windowAnimation === "popin" && v.animationCurve === "spring-bouncy" && pill.selected && !speed.enabled, detail: inputOptions.optionsText } } },
         { name: "R70: ... a new curve opens with two handles, and dragging one is kept", wait: 700, run: () => {
+            win.showTab("curves")
             stage.collect(win.pageItem, o => o.label === "New curve")[0].clicked()
             const row = stage.collect(win.pageItem, o => o.isSettingsExpander === true && o.title === "Curve 1")[0]
             const handles = stage.collect(row, o => o.moveTo !== undefined)
@@ -3440,6 +3450,7 @@ PREFS_PROPS
             const still = stage.collect(row, o => o.moveTo !== undefined)[0] === handles[0]
             return { ok: row.expanded && handles.length === 2 && before !== JSON.stringify(after) && Math.abs(after[0] - 0.5) < 0.02 && after[1] > 1 && still, detail: before + JSON.stringify(after) } } },
         { name: "R70: ... one animation of its own takes the new curve and says so", wait: 700, run: () => {
+            win.showTab("each")
             stage.collect(win.pageItem, o => o.isSettingsExpander === true && o.title === "Windows")[0].expanded = true
             const row = stage.collect(win.pageItem, o => o.leaf !== undefined && o.entry !== undefined && o.title === "A window closes")[0]
             row.expanded = true
@@ -3456,7 +3467,7 @@ PREFS_PROPS
             const all = FakeSystem.hyprEvals.join("\n")
             return { ok: all.indexOf('hl.curve("dynoshell-own-1", { type = "bezier"') >= 0 && all.indexOf('leaf = "windowsOut", enabled = true, speed = 3.5, bezier = "dynoshell-own-1", style = "slide left"') >= 0, detail: lua } } },
         { name: "R70: Borders: the living border turns evenly, in seconds", wait: 500, run: () => {
-            win.showTab("borders")
+            win.openPage("windowlook"); win.showTab("borders")
             const row = win.findItem(win.pageItem, "The border turns")
             row.valueEdited("loop")
             win.findItem(win.pageItem, "One turn of the border takes").valueEdited(6)
@@ -3464,11 +3475,14 @@ PREFS_PROPS
             const kept = JSON.stringify(e)
             row.valueEdited("config")
             return { ok: kept === '{"on":true,"speed":60,"curve":"linear","style":"loop"}' && inputOptions.values.animations.borderangle === undefined && row.value === "config", detail: kept } } },
-        { name: "R70: ... \"Use my config for animations\" takes all of it away", wait: 500, run: () => {
-            win.showTab("animations")
-            stage.collect(win.pageItem, o => o.words === "Use my config for animations")[0].reset()
+        { name: "R70: ... \"Use my config\" on the three tabs takes all of it away", wait: 500, run: () => {
+            win.openPage("windowmotion")
+            for (const tab of win.pageTabs.map(t => t.id)) {
+                win.showTab(tab)
+                stage.collect(win.pageItem, o => o.words !== undefined && o.reset !== undefined && o.visible)[0].reset()
+            }
             const v = inputOptions.values
-            win.showTab("layout")
+            win.openPage("windows"); win.showTab("layout")
             win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
             return { ok: v.animations === undefined && v.curves === undefined && v.windowAnimation === undefined && v.animationCurve === undefined, detail: inputOptions.optionsText } } },
         // R70: shortcuts for windows.
@@ -3799,7 +3813,7 @@ PREFS_PROPS
         // R70: what a second look at the Windows page found, with real clicks, typing and drags.
         { name: "R70: three rules", wait: 500, run: () => {
             stage.optionsBefore = inputOptions.optionsText
-            win.openPage("windows"); win.showTab("rules")
+            win.openPage("windowrules"); win.showTab("rules")
             inputOptions.setBlock("windowRules", [{ match: { app: "foot" }, set: { mode: "float" } }, { match: { app: "mpv" }, set: { mode: "float" } }, { match: { app: "third" }, set: { noBlur: true } }])
             return { ok: stage.ruleRows().length === 3, detail: "" } } },
         { name: "R70: ... a real click on the switch in a rule's row turns the rule off", wait: 500, run: () => {
@@ -3848,7 +3862,7 @@ PREFS_PROPS
         { name: "R70: workspaces: a row that is being edited stays when another workspace opens", wait: 700, run: () => {
             inputOptions.setBlock("windowRules", [])
             FakeSystem.hyprOpenWorkspaces = [{ id: 2, name: "2", monitor: "DP-1", windows: 1 }, { id: 4, name: "4", monitor: "DP-1", windows: 3 }]
-            win.showTab("workspaces")
+            win.openPage("workspaces"); win.showTab("places")
             inputOptions.readOpen()
             return { ok: true, detail: "" } } },
         { name: "R70: ... (typing its name)", wait: 1000, run: () => {
@@ -3874,7 +3888,7 @@ PREFS_PROPS
             stage.collect(win.pageItem, o => o.label === "Set up workspace")[0].clicked()
             return { ok: closed && stage.placeRow("workspace:4").expanded, detail: closed + "/" + stage.placeRow("workspace:4").expanded } } },
         { name: "R70: the end of a slider stays while its value is dragged back from far away", wait: 500, run: () => {
-            win.showTab("look")
+            win.openPage("windowlook"); win.showTab("look")
             inputOptions.setOption("gapsOut", 300)
             const row = win.findItem(win.pageItem, "Gaps at the screen edge")
             const track = stage.collect(row, o => o.preventStealing === true)[0]
@@ -3882,7 +3896,7 @@ PREFS_PROPS
             return { ok: seen[0] === 150 && Math.abs(seen[1] - 151) <= 1 && seen[2] === 180 && seen[3] === 300, detail: seen.join() } } },
         { name: "R70: colours: the way through the sources never changes the colour by itself", run: () => {
             inputOptions.resetOption("gapsOut")
-            win.showTab("shadow")
+            win.openPage("windowlook"); win.showTab("shadow")
             stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === "shadowColours")[0].control.setExpanded(true)
             const pick = stage.collect(win.pageItem, o => o.sources !== undefined && o.likeShell === true && o.choose !== undefined)[0]
             if (!pick) return { ok: false, detail: "no colour with DynoShell's shadow" }
@@ -3910,14 +3924,14 @@ PREFS_PROPS
             inputOptions.resetOption("windowShadow")
             const info = inputOptions.hyprInfo
             inputOptions.hyprInfo = { "decoration:blur:enabled": { type: "bool", value: true, def: true, min: null, max: null } }
-            win.showTab("blur")
+            win.openPage("windowlook"); win.showTab("blur")
             const tint = stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === "acrylicTint")[0]
             const said = tint.control.description
             inputOptions.hyprInfo = info
             return { ok: Math.abs(off - 0.45) < 0.01 && on === 1 && said.indexOf("Needs Hyprland 0.57 or newer.") === 0, detail: [off, on, said].join(" / ") } } },
         { name: "R70: the time and the curve wait for a style to go with", run: () => {
             inputOptions.resetOptions(["windowAnimation", "workspaceAnimation", "animationSpeed", "animationCurve"])
-            win.showTab("animations")
+            win.openPage("windowmotion"); win.showTab("quick")
             const speed = win.findItem(win.pageItem, "Window animation speed")
             const tiles = stage.collect(win.pageItem, o => o.own !== undefined && o.picked !== undefined)[0]
             const waits = !speed.enabled && !tiles.enabled && speed.description.indexOf("Choose how windows") === 0
@@ -3934,7 +3948,7 @@ PREFS_PROPS
             win.stepTab(-1)
             return { ok: seen.join() === ids.slice(1).concat([ids[0]]).join() && win.pageItem.currentTab === ids[ids.length - 1], detail: seen.join() } } },
         { name: "R70: what is open is no longer watched once the page is left", wait: 600, run: () => {
-            win.showTab("rules")
+            win.openPage("windowrules"); win.showTab("rules")
             const watched = inputOptions.watchOpen
             win.openPage("sound")
             return { ok: watched && !inputOptions.watchOpen, detail: watched + "/" + inputOptions.watchOpen } } },

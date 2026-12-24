@@ -93,7 +93,15 @@ for (const o of m.OPTIONS) {
 }
 check(() => assert.equal(m.searchEntries().length, m.OPTIONS.length));
 check(() => assert.deepEqual(plain(m.searchEntries().find((e) => e.title === 'Rounded corners')),
-    { page: 'windows', title: 'Rounded corners', keywords: 'rounding radius corner round window', tab: 'look' }));
+    { page: 'windowlook', title: 'Rounded corners', keywords: 'rounding radius corner round window', tab: 'look' }));
+
+// R71: the page that search opens for a row is the one that draws its tab.
+const PAGE_FILES = { windows: 'WindowsPage', windowlook: 'WindowLookPage', workspaces: 'WorkspacesPage' };
+for (const tab of new Set(m.SECTIONS.map((section) => section.tab))) {
+    const file = require('node:path').join(__dirname, '../../components/settings/pages', PAGE_FILES[m.pageOf(tab)] + '.qml');
+    const source = require('node:fs').readFileSync(file, 'utf8');
+    check(() => assert.ok(new RegExp('WindowOptionSections \\{[^}]*tab: "' + tab + '"').test(source), tab + ' is not drawn on ' + m.pageOf(tab)));
+}
 
 check(() => assert.deepEqual(plain(m.pathOf('general:col.active_border')), ['general', 'col', 'active_border']));
 
