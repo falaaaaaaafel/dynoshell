@@ -109,8 +109,12 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 - **Accessibility** (new in 1.0): screen zoom with a shortcut, larger and bold text in
   Settings, colour filters for colour blindness, greyscale and invert, the Island flashing for notifications, key
   repeat and reduced motion on one page.
-- **Window management in full** (new in 1.3). Settings > Windows has over 230 options on 15 tabs, each with a picture of
-  what it does: gaps, corners up to Hyprland's own limit, gradient and living borders, coloured shadows, glow, blur, the
+- **Title bars like macOS for every app** (new in 1.3, off at first). Red closes, yellow minimises to a pill beside the
+  Island, green opens a menu with halves, quarters, fullscreen, floating, always on top and other workspaces. DynoShell
+  builds its own small Hyprland plugin for them on your computer. Settings itself is an ordinary window too: float it,
+  tile it, minimise it.
+- **Window management in full** (new in 1.3). A group of five Settings pages with over 230 options, each with a picture of
+  what it does: how new windows open, gaps, corners up to Hyprland's own limit, gradient and living borders, coloured shadows, glow, blur, the
   Dwindle, Master, Scrolling and Monocle layouts, focus and groups. 19 complete **styles** go on with one click and off
   again with another. **Rules** are made by picking an open app; single **workspaces** and screens, panels and the
   scratchpad have settings of their own; every animation has its curve, also one you draw; **Gaming** and **Power saver**
@@ -242,11 +246,15 @@ The screenshots follow your light or dark mode on GitHub.
   </tr>
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-accessibility-dark.png"><img src="docs/images/settings-accessibility-light.png" alt="Accessibility page, Vision tab with the zoom lens picture"></picture><br><sub>Accessibility: zoom, larger and bold text, colour filters, visual alerts</sub></td>
-    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-dark.png"><img src="docs/images/settings-windows-light.png" alt="Windows page, Look tab with a mini desktop"></picture><br><sub>Windows: over 230 options on 15 tabs, each drawn in a small desktop</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-dark.png"><img src="docs/images/settings-windows-light.png" alt="Windows page, New windows tab with a mini desktop"></picture><br><sub>Windows: how new ones open, layouts, focus, groups, shortcuts</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-styles-dark.png"><img src="docs/images/settings-windows-styles-light.png" alt="Windows page, Styles tab with ready-made looks"></picture><br><sub>Windows: complete styles with one click</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-styles-dark.png"><img src="docs/images/settings-windows-styles-light.png" alt="Window Look page, Styles tab with ready-made looks"></picture><br><sub>Window Look: complete styles with one click</sub></td>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-shadows-dark.png"><img src="docs/images/settings-shadows-light.png" alt="Appearance page, Shadows tab with a shadow in the theme colour"></picture><br><sub>Shadows in the theme colour, black, white or your own</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-window-titlebar-dark.png"><img src="docs/images/settings-window-titlebar-light.png" alt="Window Look page, Title bar tab with two windows that have red, yellow and green buttons"></picture><br><sub>Window Look: title bars like macOS for every app</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-workspaces-dark.png"><img src="docs/images/settings-workspaces-light.png" alt="Workspaces page with a mini desktop"></picture><br><sub>Workspaces: a layout and look of their own</sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-keyboard-practice-dark.png"><img src="docs/images/settings-keyboard-practice-light.png" alt="Keyboard page, Test and practice tab with the key tester and the typing speed test"></picture><br><sub>Keyboard: key tester and typing speed test</sub></td>

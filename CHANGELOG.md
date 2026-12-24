@@ -2,17 +2,35 @@
 
 ## 1.3.0 - 2026-12-24
 
-Shadows in the theme colour, and window management in full: over 230 options, complete styles, rules made from open apps,
-settings for single workspaces, animation curves, automatic modes and 130 shortcuts. Old settings keep working. Only
-DynoShell's own shadow looks different after the update; your app windows stay as they are until you change something.
+Shadows in the theme colour, title bars like macOS, Settings as an ordinary window, and window management in full: over
+230 options, complete styles, rules made from open apps, settings for single workspaces, animation curves, automatic
+modes and 130 shortcuts. Old settings keep working. After the update DynoShell's own shadow follows the theme, Settings
+is a window you can move, and a window pill stands beside the Island; your app windows stay as they are until you change
+something.
 
 ### Added
+- **Settings is an ordinary window** (R71). It floats, follows the layout, can be dragged, resized, maximised, fullscreen,
+  minimised and kept on top, and opens again the way you left it. It has its own red, yellow and green button. Asking
+  for Settings brings the open window to you.
+- **Title bars like macOS for all app windows** (R71, new Title bar tab of **Window Look**, off at first): red closes,
+  yellow minimises to the window pill, green opens a menu, a double click maximises, dragging moves. In the theme
+  colours, glass or black, with the size, side and title you choose, and other choices for single apps. DynoShell
+  builds the small Hyprland plugin behind it on your computer, for Hyprland 0.55 to 0.57, and again after an update of
+  Hyprland. GTK apps that draw their own bar get their buttons on the same side in the same colours.
+- **A menu for the window** (R71) from the green button, the window pill or a right click on the bar: halves, quarters,
+  centre, maximised, fullscreen, floating, always on top, another workspace, and **Always open like this**.
+- **Window pill** beside the Island (R71): how the active window stands, the layout of the workspace, Gaming and Power
+  saver, and the minimised windows (three app icons, dots for more, all of them under the pointer). Click a part to
+  change it, click an icon to get the window back. It and each part can be switched off.
+- **How new windows open** (R71, new New windows tab): follow the layout, floating next to the mouse, maximised or
+  fullscreen, for all apps at once, and another choice for single apps from the list of all installed ones.
 - **Coloured shadows** (R70). The shadow of the Island, the pills, the popups and Settings follows the theme colour,
   is black or white, or takes any colour of your own (**Settings > Appearance > Shadows > Shadow colour**). Theme
   colours change with the accent and come in six kinds (the accent, lighter, darker, the two neighbour hues, the
   opposite hue); **Tint strength** goes from black to the full colour. **Shadow style** has five ready-made shapes:
   Soft, Deep, Crisp, Side light and Glow.
-- **Settings > Windows has 234 window options** (R70; there were 20), on 15 tabs. New are the gap of each screen
+- **234 window options** (R70; there were 20), in a group of their own in Settings (R71): **Windows**, **Window Look**,
+  **Window Motion**, **Workspaces** and **App Rules**. New are the gap of each screen
   edge, squircle corners, the opacity of focused and fullscreen windows, **coloured window shadows** (theme colour,
   black, own colour or the same as DynoShell's) with size, fall-off, offset and sharpness, an inner **glow**, wobble
   and motion blur, everything about blur with its eleven kinds of glass, all options of the Dwindle, Master and
@@ -27,21 +45,21 @@ DynoShell's own shadow looks different after the update; your app windows stay a
   games and more. A rule can also look for a title, dialogs, X11 apps, video or games, says how many open windows it
   finds, and can be switched off, copied and moved. Nine ready-made rules (Picture-in-Picture, dialogs, Steam games,
   password managers, ...) are one click. Old rules are kept.
-- **Window styles** (new tab): 19 complete looks to put on with one click, among them ones like macOS, GNOME and Windows 11,
+- **Window styles** (new tab of **Window Look**): 19 complete looks to put on with one click, among them ones like macOS, GNOME and Windows 11,
   Minimal, Gaming, Glass, Neon and Rainbow. **Back to the look before** undoes it, **Mix a new style** makes one up, and
   up to 12 looks of your own can be kept. The last five looks you made by hand stay in the list by themselves, however
   many styles you try.
-- **Gaming and Power saver for windows** (new Automatic tab): blur, shadow, glow and animations go off while an app or a game
+- **Gaming and Power saver for windows** (new Automatic tab of **Windows**): blur, shadow, glow and animations go off while an app or a game
   is fullscreen, on battery, or by hand, and come back afterwards.
-- **Settings for one workspace, one screen or the scratchpad** (new Workspaces tab): a layout, gaps, border, corners,
+- **Settings for one workspace, one screen or the scratchpad** (new page **Workspaces**): a layout, gaps, border, corners,
   opacity and more of its own, the screen it lives on, a name, and staying when it is empty. **Edge to edge when alone**
   takes gaps, border, corners and shadow away while a window is alone or maximised.
-- **Shortcuts for windows** (new Shortcuts tab): 130 things to do with a key, a mouse button or the wheel: focus, move, swap,
+- **Shortcuts for windows** (new Shortcuts tab of **Windows**): 130 things to do with a key, a mouse button or the wheel: focus, move, swap,
   resize, float, fullscreen, halves, quarters and thirds of the screen, small and always on top, groups, every layout,
   workspaces, screens, the scratchpad, hiding a window and Gaming mode. None is set until you choose it. **Use suggested
   shortcuts** fills in 58 of them and leaves out those whose keys your `hyprland.lua` uses; its rows say what uses them.
   One shortcut with **any number** stands for the ten from 1 to 10.
-- **Panel rules** (new tab): blur behind bars, launchers, menus and DynoShell itself, dimming, animation, order, and
+- **Panel rules** (new tab of **App Rules**): blur behind bars, launchers, menus and DynoShell itself, dimming, animation, order, and
   hiding a panel when the screen is shared.
 - **Every animation of Hyprland on its own** (R70): 27 animations with on/off, time, curve and style, each acted out in
   a small picture. Eight quick choices (Calm, Snappy, Bouncy, Jelly, ...) set the most important ones at once.
@@ -54,6 +72,8 @@ DynoShell's own shadow looks different after the update; your app windows stay a
   **Ctrl+Shift+Page Up** go through all of them.
 
 ### Changed
+- **Settings no longer covers the screen** (R71): the dark area around it is gone, and so is the × at the top right; the
+  red button and Escape close it.
 - **DynoShell's shadow now follows the theme** at 70 % tint (it was black). For the old look choose **Black**. A
   shadow colour you wrote into `settings.json` by hand is kept.
 - **Accent colour border** is now **Border of the focused window** set to the theme colour. If it was on, it stays so.

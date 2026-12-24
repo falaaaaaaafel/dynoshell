@@ -218,7 +218,7 @@ add("state", [
     { id: "win-back", label: "Send to the back", dsp: "hl.dsp.window.alter_zorder({ mode = \"bottom\" })" },
     { id: "win-solid", label: "Never see-through", dsp: propLua("opaque"), help: "On and off, until the window closes." },
     { id: "win-dim-others", label: "Dim everything around it", dsp: propLua("dim_around"), help: "For floating windows." },
-    { id: "win-tearing", label: "Show frames at once", dsp: propLua("immediate"), help: "Less delay in a game. Needs Allow tearing in the Behaviour tab." },
+    { id: "win-tearing", label: "Show frames at once", dsp: propLua("immediate"), help: "Less delay in a game. Needs Allow tearing in the Focus & apps tab." },
     { id: "win-awake", label: "Keep drawing in the background", dsp: propLua("render_unfocused") },
     { id: "win-private", label: "Hide from screen sharing", dsp: propLua("no_screen_share"), help: "On and off, until the window closes." },
     { id: "win-swallow", label: "Show the terminal it hides", dsp: "hl.dsp.window.toggle_swallow()", help: "For apps that took the place of the terminal they started from." }

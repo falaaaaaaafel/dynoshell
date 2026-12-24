@@ -44,6 +44,13 @@ Third-party and bundled material
     Open-Meteo (https://open-meteo.com), CC BY 4.0, requested at run time. No
     data is bundled.
 
+* Title bar plugin (plugins/titlebars/)
+    Written for DynoShell, GPL-3.0-or-later. How a decoration takes part in
+    Hyprland's rendering was learnt from hyprbars in hyprland-plugins
+    (https://github.com/hyprwm/hyprland-plugins, BSD-3-Clause, Copyright (c)
+    2023 Hypr Development). It is built on the user's computer against
+    Hyprland's headers (BSD-3-Clause); no binary is bundled.
+
 * Runtime programs (not bundled, installed separately)
     Quickshell, Hyprland, Mako, cliphist, wl-clipboard, brightnessctl, ddcutil,
     pactl/wpctl, grim, wf-recorder and others listed in docs/COMPATIBILITY.md

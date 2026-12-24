@@ -3,11 +3,13 @@
 Decision: **needs the owner's short live check** (below), then publish. Everything that can run without the owner's own
 desktop passes: the full local run for 1.3.0 (`scripts/run-tests.sh --strict`) was 123 passed, 0 failed, 0 skipped.
 
-**What 1.3.0 is:** 1.2.0 plus shadows in the theme colour and window management in full (R70): 234 options on 15 tabs,
-styles, rules made from open apps, settings for single workspaces, screens and panels, animation curves, Gaming and
-Power saver, and 130 shortcuts (see `CHANGELOG.md`, section *1.3.0*, and the user-facing notes in
-`docs/release-notes/1.3.0.md`, which become the GitHub release text). One thing looks different after the update:
-DynoShell's own shadow follows the theme. The app windows change only when something is chosen in Settings.
+**What 1.3.0 is:** 1.2.0 plus shadows in the theme colour and window management in full (R70): 234 options, styles, rules
+made from open apps, settings for single workspaces, screens and panels, animation curves, Gaming and Power saver, and
+130 shortcuts; and (R71) Settings as an ordinary window, title bars like macOS from a Hyprland plugin of DynoShell's
+own, a menu for windows, the window pill, and how new windows open. See `CHANGELOG.md`, section *1.3.0*, and the
+user-facing notes in `docs/release-notes/1.3.0.md`, which become the GitHub release text. Three things look different
+after the update: DynoShell's own shadow follows the theme, Settings is a window, and the window pill stands left of the
+Island. The app windows change only when something is chosen in Settings; the title bars are off at first.
 
 **Tried in a real Hyprland (NixOS virtual machines, software rendering):**
 
@@ -34,19 +36,26 @@ Run this on your own computer after updating. Stop at the first step that fails 
    *What's new in 1.3.0*. Your app windows look as before.
 2. **Settings > Appearance > Shadows**: the Island's shadow has the colour of your theme. Open **Shadow colour**, click
    **Black**, then **Theme colour**. Change the accent in **Colours**: the shadow follows.
-3. **Settings > Windows > Look**: drag **Rounded corners** past 30 px: your windows follow. Click the arrow beside the
+3. **Settings > Window Look > Gaps & corners**: drag **Rounded corners** past 30 px: your windows follow. Click the arrow beside the
    row: the corners from your own config are back.
-4. **Borders**: open **Border of the focused window** and pick a gradient. The focused window shows it.
+4. **Window Look > Borders**: open **Border of the focused window** and pick a gradient. The focused window shows it.
 5. **Shadow & glow**: pick a colour for the window shadow. Then **Same as DynoShell's shadow**.
 6. **Styles**: click three styles, then **Back to the look before**: the look from step 5 is back.
-7. **Rules**: click an open app, choose **Floating**, close the app and open it again: it floats. Remove the rule.
-8. **Animations**: click **Bouncy**, open and close a window. Then **Use my config for animations**.
-9. **Shortcuts**: click **Use suggested shortcuts**. The line below says which ones were left out. Try Super + Shift +
+7. **App Rules**: click an open app, choose **Floating**, close the app and open it again: it floats. Remove the rule.
+8. **Window Motion**: click **Bouncy**, open and close a window. Then **Use my config for these movements**.
+9. **Windows > Shortcuts**: click **Use suggested shortcuts**. The line below says which ones were left out. Try Super + Shift +
    Right, Super + Alt + Left and Super + H, then Super + Shift + H. Your own shortcuts still work.
 10. **Automatic**: turn on **When an app is fullscreen** under Gaming, and make a video or game fullscreen: blur and shadow
     are off (the tab says so when you come back), and return after you leave fullscreen.
 11. Log out and in again: everything you chose is still there.
 12. With a second screen: Super + O and Super + Shift + O go there and take the window along.
+13. **Settings as a window**: drag it by its top, resize it, double-click its top, and press the yellow button: it goes to
+    the pill left of the Island. Click its icon there. Close Settings and open it again: it is where it was.
+14. **Window Look > Title bar**: turn on **Title bars on all windows**. After a minute or two every window has a bar. Try
+    red, yellow and green, drag a bar and double-click it. A GNOME app (Files) has its buttons on the left after a restart.
+15. **Windows > New windows**: choose **Floating** and open a terminal: it opens next to the mouse. Choose **Follow the
+    layout** again.
+16. Turn the title bars off: the bars are gone and GTK apps have their old buttons after a restart.
 
 If all are fine, publish with the commands at the end of this file.
 

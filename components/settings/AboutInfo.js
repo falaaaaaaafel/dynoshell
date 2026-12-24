@@ -39,8 +39,10 @@ var WHATS_NEW_VERSION = "1.3.0"
 
 var WHATS_NEW = [
     { icon: "appearance", title: "Shadows in colour", text: "They follow your theme, are black or white, or take a colour of your own. Settings > Appearance > Shadows." },
-    { icon: "windows", title: "Over 230 window options", text: "Corners, gradients, shadows, glow, blur and every tiling layout, on 15 tabs of Settings > Windows." },
-    { icon: "windows", title: "Complete window styles", text: "19 looks with one click, a way back, and up to 12 of your own." },
+    { icon: "windows", title: "Settings is an ordinary window", text: "Move it, resize it, tile it or minimise it. It opens again the way you left it." },
+    { icon: "windows", title: "Title bars like macOS", text: "For every app, with a red, a yellow and a green button. Turn them on in Settings > Window Look > Title bar." },
+    { icon: "island", title: "Window pill", text: "Left of the Island: the active window, the layout, and minimised windows. A click brings one back." },
+    { icon: "palette", title: "Over 230 window options", text: "19 complete styles, how new windows open, corners, gradients, shadows, blur and every tiling layout, on five pages." },
     { icon: "keyboard", title: "Shortcuts for windows", text: "130 things for keys, mouse buttons and the wheel. None is set until you choose it." },
     { icon: "apps", title: "Rules from open apps", text: "Pick an open app and choose what its windows do. Workspaces, screens and panels have their own settings." },
     { icon: "power", title: "Gaming and Power saver", text: "Window effects go off in fullscreen games or on battery, and come back afterwards." }

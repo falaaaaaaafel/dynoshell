@@ -107,7 +107,7 @@ WindowPage {
 
         WindowTabEnd {
             page: root
-            words: "Use my config for behaviour"
+            words: "Use my config for focus and apps"
             keys: WindowOptions.keysOf("behaviour")
         }
     }

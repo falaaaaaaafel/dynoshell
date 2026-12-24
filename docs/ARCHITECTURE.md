@@ -113,7 +113,7 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 
 ## Settings window (`components/settings/`)
 
-`SettingsWindow.qml` is only the frame: a sidebar (search box and five groups of pages), a header and a scrolling
+`SettingsWindow.qml` is only the frame: a sidebar (search box and seven groups of pages), a header and a scrolling
 page area. It knows no setting. Which pages exist, their group, icon, subtitle and what search can find is data in
 `SettingsCatalog.js` (pure, unit-tested); each page is one file in `pages/` that owns its controls
 (`required property var settings` and `preferences`, plus a service only where it needs one).
@@ -124,7 +124,8 @@ whose `Component.onDestruction` stops what it started (Wi-Fi and Bluetooth scans
 saves on Enter or when it loses focus; a click on empty page space, a page change and closing all take its focus.
 A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
 
-* Groups (R54, by what you touch): **Look** (Appearance, Wallpaper, Windows), **DynoShell** (Island & Popups,
+* Groups (R54, by what you touch): **Look** (Appearance, Wallpaper, Icons), **Windows** (R71: Windows, Window Look,
+  Window Motion, Workspaces, App Rules), **DynoShell** (Island & Popups,
   Control Centre, Notifications, Lock Screen, Weather), **Connections** (Wi-Fi, Bluetooth, Network, VPN), **Devices**
   (Display, Sound, Keyboard, Mouse & Touchpad, Power), **General** (Date & Time, Accessibility), **This computer**
   (Updates, Backup & Reset, About). No group has more than five pages (a unit test checks it). Popups is a tab of
@@ -136,11 +137,12 @@ A page that checks typed text sets the field's `problem` and stores only what th
   `PointerStage`, `IslandPartsPreview`, …) or the shared `PageStage.qml`, whose `mode` picks one small scene built
   through a `Loader` only for that page. A picture plays once when a setting changes (or on Play) and then rests;
   nothing moves while the page is only looked at. A unit test checks that every page has one.
-* The Windows page (R70) is drawn from tables: `WindowOptionSections.qml` from `WindowOptions.js`, `WindowRuleList.qml`
-  and `WindowRuleRow.qml` (the Rules and Panels tabs) from `WindowRules.js`, `AnimationRow.qml` and
+* The five window pages (R70, split in R71; `WindowPage.qml` is what they share) are drawn from tables: `WindowOptionSections.qml` from `WindowOptions.js`, `WindowRuleList.qml`
+  and `WindowRuleRow.qml` (App Rules) from `WindowRules.js`, `AnimationRow.qml` and
   `LivingColours.qml` from `WindowAnimations.js`, `WindowPlaceList.qml` and `WindowPlaceRow.qml` (Workspaces) from
   `WindowPlaces.js`, `WindowStyleList.qml` and `StyleTile.qml` (Styles) from `WindowStyles.js`,
-  `WindowShortcutList.qml` (Shortcuts, with the `ShortcutField.qml` of the Keyboard page) from `WindowShortcuts.js`,
+  `NewWindowSettings.qml` from `NewWindows.js`, `TitleBarSettings.qml` from `TitleBars.js` (both with `AppChoiceList.qml`, a
+  list of all installed apps), `WindowShortcutList.qml` (Shortcuts, with the `ShortcutField.qml` of the Keyboard page) from `WindowShortcuts.js`,
   `WindowModeList.qml` (Automatic) from `WindowModes.js`. `OptionRow.qml` turns one line of a table into the control for its
   type with the arrow that takes the choice back. Rows inside something folded are built when it is first opened, and
   lists that are edited in place repeat over a number, so the row under the mouse is never built anew. Curves are
