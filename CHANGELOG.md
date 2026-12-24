@@ -2,6 +2,10 @@
 
 ## 1.5.0 - unreleased
 
+### Added
+- **`scripts/bug-report.sh`** writes one text file about a computer and the DynoShell on it, to send along with a bug
+  report. It only reads, sends nothing and hides names, networks, places, addresses and serial numbers.
+
 ### Changed
 - **A new Weather popup** (R74). The sky fills the top from edge to edge and melts into a surface in the colour of the
   weather, in light and dark mode: slate blue in the rain, violet in a storm, navy at night. Sun rays, stars, clouds,
