@@ -50,12 +50,6 @@ check(() => assert.deepEqual(plain(m.parseBindings(m.suggested())), { spotlight:
 
 // Shell quoting and the qs selector
 const pre = ['qs', '-c', 'dynoshell'];
-check(() => assert.equal(m.shellQuote('island'), 'island'));
-check(() => assert.equal(m.shellQuote('/home/u/.config/x'), '/home/u/.config/x'));
-check(() => assert.equal(m.shellQuote('/home/u/my shell'), "'/home/u/my shell'"));
-check(() => assert.equal(m.shellQuote("it's"), "'it'\\''s'"));
-check(() => assert.equal(m.shellQuote('a;rm -rf ~'), "'a;rm -rf ~'"));
-check(() => assert.equal(m.shellQuote('$(x)'), "'$(x)'"));
 check(() => assert.deepEqual(plain(m.ipcPrefix('/home/u/.config/quickshell/dynoshell/shell.qml', '/home/u/.config')), ['qs', '-c', 'dynoshell']));
 check(() => assert.deepEqual(plain(m.ipcPrefix('/home/u/.config/quickshell/other/shell.qml', '/home/u/.config')), ['qs', '-c', 'other']));
 check(() => assert.deepEqual(plain(m.ipcPrefix('/home/u/src/dynoshell/shell.qml', '/home/u/.config')), ['qs', '-p', '/home/u/src/dynoshell']));
@@ -66,12 +60,6 @@ check(() => assert.equal(m.ipcCommandLine('dnd', ['qs', '-p', '/x/y z']), "qs -p
 check(() => assert.equal(m.ipcCommandLine('bogus', pre), ''));
 
 // Lua output
-check(() => assert.equal(m.luaString('plain'), '"plain"'));
-check(() => assert.equal(m.luaString('a"b'), '"a\\"b"'));
-check(() => assert.equal(m.luaString('a\\b'), '"a\\\\b"'));
-check(() => assert.equal(m.luaString('l1\nl2\r'), '"l1\\nl2\\r"'));
-check(() => assert.equal(m.luaString('x\u0001y'), '"x\\001y"'));
-check(() => assert.equal(m.luaString('q]]--[['), '"q]]--[["'));
 check(() => assert.equal(m.bindLua('spotlight', 'SUPER+space', pre), 'hl.bind("SUPER + space", hl.dsp.exec_cmd("qs -c dynoshell ipc call island toggle spotlight"), { description = "DynoShell: Spotlight" })'));
 check(() => assert.equal(m.bindLua('dnd', 'SUPER+SHIFT+N', pre), 'hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("qs -c dynoshell ipc call toggles dnd"), { description = "DynoShell: Do Not Disturb" })'));
 // A path with quotes and spaces is escaped for the shell first, then for Lua.

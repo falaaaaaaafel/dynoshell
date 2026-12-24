@@ -2,6 +2,7 @@
 .import "HyprEval.js" as HyprEval
 .import "WindowShortcuts.js" as WindowShortcuts
 .import "SystemShortcuts.js" as SystemShortcuts
+.import "Quote.js" as Quote
 
 // Keyboard shortcuts for shell actions. A shortcut is stored as text such as
 // "SUPER+SHIFT+space" and turned into Hyprland bindings that call the shell's
@@ -423,16 +424,6 @@ function suggested() {
 // SHELL COMMAND (which Quickshell instance receives the IPC call)
 // =================================
 
-// Single-quotes an argument for `sh -c` unless it is plainly safe.
-function shellQuote(arg) {
-    var text = String(arg)
-
-    if (/^[A-Za-z0-9_@%+=:,.\/-]+$/.test(text))
-        return text
-
-    return "'" + text.replace(/'/g, "'\\''") + "'"
-}
-
 // `qs` selector for THIS shell: an installed config (<config>/quickshell/<name>)
 // is addressed by name, anything else by path, so a shortcut never reaches a
 // different Quickshell config that happens to be called "default".
@@ -460,24 +451,12 @@ function ipcCommandLine(id, prefix) {
     if (!a || !a.ipc)
         return ""
 
-    return selectorOf(prefix).concat(["ipc", "call"], a.ipc).map(shellQuote).join(" ")
+    return selectorOf(prefix).concat(["ipc", "call"], a.ipc).map(Quote.shell).join(" ")
 }
 
 // =================================
 // HYPRLAND (Lua config, 0.55+)
 // =================================
-
-// A Lua double-quoted string literal.
-function luaString(text) {
-    return '"' + String(text).replace(/[\\"\n\r\0-\x1f\x7f]/g, function (c) {
-        if (c === "\\") return "\\\\"
-        if (c === '"') return '\\"'
-        if (c === "\n") return "\\n"
-        if (c === "\r") return "\\r"
-
-        return "\\" + ("00" + c.charCodeAt(0)).slice(-3)
-    }) + '"'
-}
 
 // Hyprland 0.55 has the two names of the wheel the other way round (0.55 also is
 // the last one without motion blur).
@@ -493,13 +472,13 @@ function keyNamesLua(key) {
     var digit = DIGITS.indexOf(key)
 
     if (digit >= 0)
-        return [luaString("code:" + (10 + digit)), luaString(key)]
+        return [Quote.lua("code:" + (10 + digit)), Quote.lua(key)]
     if (key === "wheel-up" || key === "wheel-down")
         return [wheelLua(key === "wheel-up")]
     if (key === "Prior" || key === "Next")
-        return [luaString(key), luaString(key === "Prior" ? "Page_Up" : "Page_Down")]
+        return [Quote.lua(key), Quote.lua(key === "Prior" ? "Page_Up" : "Page_Down")]
 
-    return [luaString(MOUSE_KEYS[key] || key)]
+    return [Quote.lua(MOUSE_KEYS[key] || key)]
 }
 
 // "SUPER+SHIFT+space" -> "SUPER + SHIFT + space", as Lua.
@@ -507,7 +486,7 @@ function luaKeys(spec) {
     var mods = spec.split("+").slice(0, -1).map(function (m) { return m + " + " }).join("")
     var name = keyNamesLua(keyOf(spec))[0]
 
-    return name.charAt(0) === "\"" ? luaString(mods + JSON.parse(name)) : luaString(mods) + " .. " + name
+    return name.charAt(0) === "\"" ? Quote.lua(mods + JSON.parse(name)) : Quote.lua(mods) + " .. " + name
 }
 
 // Every bind DynoShell makes carries this description, so the shell can tell
@@ -524,11 +503,11 @@ function bindLua(id, spec, prefix) {
         return ""
 
     return eachSpec(spec).map(function (keys, i) {
-        var does = command !== "" ? "hl.dsp.exec_cmd(" + luaString(command) + ")" : WindowShortcuts.dispatcherLua(a, i + 1)
+        var does = command !== "" ? "hl.dsp.exec_cmd(" + Quote.lua(command) + ")" : WindowShortcuts.dispatcherLua(a, i + 1)
         var name = a.numbers ? a.label.replace("1 to 10", String(i + 1)) : a.label
 
         return "hl.bind(" + luaKeys(keys) + ", " + does
-            + ", { description = " + luaString(DESCRIPTION_PREFIX + name) + (a.window ? WindowShortcuts.flagsLua(a) : a.system ? SystemShortcuts.flagsLua(a) : "") + " })"
+            + ", { description = " + Quote.lua(DESCRIPTION_PREFIX + name) + (a.window ? WindowShortcuts.flagsLua(a) : a.system ? SystemShortcuts.flagsLua(a) : "") + " })"
     }).join("\n")
 }
 
@@ -543,7 +522,7 @@ var FREE_LUA = "local free = function(keys, mods) "
 
 function unbindLua(spec) {
     return eachSpec(spec).map(function (keys) {
-        return "free({ " + keyNamesLua(keyOf(keys)).join(", ") + " }, { " + keys.split("+").slice(0, -1).map(luaString).join(", ") + " })"
+        return "free({ " + keyNamesLua(keyOf(keys)).join(", ") + " }, { " + keys.split("+").slice(0, -1).map(Quote.lua).join(", ") + " })"
     }).join("\n")
 }
 
@@ -744,12 +723,12 @@ function captureBeginLua(define) {
 
     if (define)
         parts.push(
-            "hl.define_submap(" + luaString(CAPTURE_SUBMAP) + ", function() "
+            "hl.define_submap(" + Quote.lua(CAPTURE_SUBMAP) + ", function() "
             + "hl.bind(\"Escape\", hl.dsp.submap(\"reset\"), { description = "
-            + luaString(DESCRIPTION_PREFIX + "leave shortcut capture") + " }) end)"
+            + Quote.lua(DESCRIPTION_PREFIX + "leave shortcut capture") + " }) end)"
         )
 
-    parts.push("hl.dispatch(hl.dsp.submap(" + luaString(CAPTURE_SUBMAP) + "))")
+    parts.push("hl.dispatch(hl.dsp.submap(" + Quote.lua(CAPTURE_SUBMAP) + "))")
     parts.push(
         "if hl.timer then hl.timer(function() if DYNOSHELL_CAPTURE == token then "
         + "hl.dispatch(hl.dsp.submap(\"reset\")) end end, { timeout = "
@@ -903,8 +882,8 @@ function foreignBinds(output, ownBindings) {
 // `variants` (optional) is kb_variant ("" clears every variant, so a variant
 // removed in Settings does not stay behind).
 function layoutLua(layouts, variants) {
-    var variantPart = variants === undefined ? "" : ", kb_variant = " + luaString(variants)
-    return "hl.config({ input = { kb_layout = " + luaString(layouts) + variantPart + " } })"
+    var variantPart = variants === undefined ? "" : ", kb_variant = " + Quote.lua(variants)
+    return "hl.config({ input = { kb_layout = " + Quote.lua(layouts) + variantPart + " } })"
 }
 
 function layoutFileText(layouts, variants) {

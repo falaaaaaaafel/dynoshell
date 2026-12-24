@@ -1,6 +1,7 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
 .import "../theme/ThemeTints.js" as ThemeTints
+.import "Quote.js" as Quote
 
 // Rules for the windows of one app, and for panels and other layers, in
 // Settings > Windows (R70). Pure data and functions, unit-tested.
@@ -511,7 +512,7 @@ function containing(text) {
 }
 
 function pair(x, y) {
-    return "{ " + WindowOptions.luaString(x) + ", " + WindowOptions.luaString(y) + " }"
+    return "{ " + Quote.lua(x) + ", " + Quote.lua(y) + " }"
 }
 
 // "1280 x 720" -> { "1280", "720" }
@@ -591,7 +592,7 @@ function opacityText(set) {
 
 function matchLua(kind, match) {
     var out = []
-    var text = WindowOptions.luaString
+    var text = Quote.lua
 
     if (kind === "layer")
         return has(match, "layer") ? ["namespace = " + text(exactly(match.layer))] : []
@@ -615,7 +616,7 @@ function matchLua(kind, match) {
 // not know is left out: one unknown field is an error message on every start.
 function effectsLua(kind, set, info, context, everyOne) {
     var out = []
-    var text = WindowOptions.luaString
+    var text = Quote.lua
     var table = tables(kind).effects
     var shown = shownPart(table, set)
     var floats = set.mode === "float"
@@ -719,7 +720,7 @@ function rulesLua(kind, rules, info, context, everyOne) {
         var effects = effectsLua(kind, rule.set, info, context, everyOne === true)
 
         if (match.length > 0 && effects.length > 0)
-            lines.push("hl." + (kind === "layer" ? "layer" : "window") + "_rule({ name = " + WindowOptions.luaString("dynoshell-" + (kind === "layer" ? "panel" : "rule") + "-" + (i + 1))
+            lines.push("hl." + (kind === "layer" ? "layer" : "window") + "_rule({ name = " + Quote.lua("dynoshell-" + (kind === "layer" ? "panel" : "rule") + "-" + (i + 1))
                 + ", match = { " + match.join(", ") + " }, " + effects.join(", ") + " })")
     })
 

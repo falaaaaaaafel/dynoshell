@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import "../data/Displays.js" as Displays
+import "../data/TimeWindow.js" as TimeWindow
 
 // Night light (Settings > Display): a warmer screen, always or from a start
 // to an end time, with hyprsunset.
@@ -48,9 +49,9 @@ Item {
         }
 
         const now = new Date()
-        root.inHours = Displays.inSchedule(now.getHours() * 60 + now.getMinutes(), root.from, root.to)
+        root.inHours = TimeWindow.contains(TimeWindow.ofDay(now), root.from, root.to)
 
-        const wait = Displays.msUntilChange(now, root.from, root.to)
+        const wait = TimeWindow.msUntilChange(now, root.from, root.to)
         if (wait < 0) {
             schedule.stop()
             return

@@ -4,6 +4,7 @@
 .import "Keybindings.js" as Keybindings
 .import "OldHyprConfig.js" as OldHyprConfig
 .import "SystemShortcuts.js" as SystemShortcuts
+.import "Quote.js" as Quote
 
 // DynoShell as the Hyprland config (1.4.0, Settings > Hyprland). Pure and
 // unit-tested: what scripts/hyprland-config.sh answers, what is taken over from
@@ -166,7 +167,7 @@ function environmentLua(list) {
         lines = lines.concat(SET_LUA)
 
     on.forEach(function (e) {
-        lines.push("set(" + Keybindings.luaString(e.name) + ", " + Keybindings.luaString(e.value) + (e.dbus ? ", true" : "") + ")")
+        lines.push("set(" + Quote.lua(e.name) + ", " + Quote.lua(e.value) + (e.dbus ? ", true" : "") + ")")
     })
 
     return lines.join("\n") + "\n"
@@ -240,7 +241,7 @@ function startupLua(list, admin, terminal) {
     if (on.length > 0) {
         lines.push("hl.on(\"hyprland.start\", function()")
         on.forEach(function (a) {
-            lines.push("    hl.exec_cmd(" + Keybindings.luaString(a.terminal ? SystemShortcuts.inTerminalLine(a.command, terminal) : a.command) + ")")
+            lines.push("    hl.exec_cmd(" + Quote.lua(a.terminal ? SystemShortcuts.inTerminalLine(a.command, terminal) : a.command) + ")")
         })
         lines.push("end)")
     }
@@ -339,7 +340,7 @@ function keptLua(keyboard) {
         else if (name === "repeat_rate" || name === "repeat_delay") {
             if (/^\d{1,5}$/.test(String(v))) fields.push(name + " = " + Number(v))
         } else
-            fields.push(name + " = " + Keybindings.luaString(v))
+            fields.push(name + " = " + Quote.lua(v))
     })
 
     return "-- Written by DynoShell: the keyboard of the Hyprland config from before.\n"

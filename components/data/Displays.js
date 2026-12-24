@@ -1,11 +1,12 @@
 .pragma library
 .import "HyprEval.js" as HyprEval
+.import "Quote.js" as Quote
 
 // Monitors for Settings > Display: what `hyprctl -j monitors all` reports,
 // the choices a person can make (resolution, refresh rate, scale, rotation,
 // position, variable refresh rate, 10-bit colour, mirroring, on/off), the
 // Hyprland Lua that applies them (`hl.monitor({...})`, field names read in
-// Hyprland's LuaBindingsConfigRules.cpp), and the night-light schedule.
+// Hyprland's LuaBindingsConfigRules.cpp), and the night light.
 //
 // Only what a person changed is stored, per output name, as JSON text
 // (the `displaySettingsJson` preference); everything else stays as
@@ -451,25 +452,21 @@ function plugLua(rules, monitors) {
     }).join("\n")
 }
 
-function luaString(text) {
-    return "\"" + String(text).replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\n/g, "\\n") + "\""
-}
-
 // One `hl.monitor({...})` call. Scale is sent as text, as Hyprland's Lua
 // config reads it ("1.25"); mode and position are text too.
 function monitorLua(rule) {
-    var fields = ["output = " + luaString(rule.output)]
+    var fields = ["output = " + Quote.lua(rule.output)]
 
     if (rule.disabled) {
         fields.push("disabled = true")
     } else {
-        if (rule.mode !== undefined) fields.push("mode = " + luaString(rule.mode))
-        if (rule.position !== undefined) fields.push("position = " + luaString(rule.position))
-        if (rule.scale !== undefined) fields.push("scale = " + luaString(String(rule.scale)))
+        if (rule.mode !== undefined) fields.push("mode = " + Quote.lua(rule.mode))
+        if (rule.position !== undefined) fields.push("position = " + Quote.lua(rule.position))
+        if (rule.scale !== undefined) fields.push("scale = " + Quote.lua(String(rule.scale)))
         if (rule.transform !== undefined) fields.push("transform = " + Number(rule.transform))
         if (rule.vrr !== undefined) fields.push("vrr = " + Number(rule.vrr))
         if (rule.bitdepth !== undefined) fields.push("bitdepth = " + Number(rule.bitdepth))
-        if (rule.mirror !== undefined) fields.push("mirror = " + luaString(rule.mirror))
+        if (rule.mirror !== undefined) fields.push("mirror = " + Quote.lua(rule.mirror))
     }
 
     return "hl.monitor({ " + fields.join(", ") + " })"
@@ -505,7 +502,7 @@ function fileText(rules, monitors, path) {
 
     return "-- Written by DynoShell (Settings > Display). Changes here are replaced.\n"
         + "-- To use these settings without DynoShell running, add to hyprland.lua:\n"
-        + "--   pcall(dofile, " + luaString(path) + ")\n"
+        + "--   pcall(dofile, " + Quote.lua(path) + ")\n"
         + (body !== "" ? body + "\n" : "")
         + HyprEval.markLine(MARK, serializeRules(rules)) + "\n"
 }
@@ -633,56 +630,6 @@ function bounds(rects) {
 
 var TEMPERATURE_MIN = 1500
 var TEMPERATURE_MAX = 6500
-var HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/
-
-// "7:30" or " 07:30 " as "07:30"; "" when it is not a time of day (R67).
-function normalTime(text) {
-    var m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(str(text))
-    if (!m) return ""
-    var t = (m[1].length === 1 ? "0" : "") + m[1] + ":" + m[2]
-    return HHMM.test(t) ? t : ""
-}
-
-function minutes(hhmm) {
-    var m = HHMM.exec(str(hhmm))
-    return m ? Number(m[1]) * 60 + Number(m[2]) : -1
-}
-
-// Is `now` (minutes after midnight) inside from..to? Over midnight works
-// (20:00..07:00). from === to means never.
-function inSchedule(now, from, to) {
-    var a = minutes(from)
-    var b = minutes(to)
-
-    if (a < 0 || b < 0 || a === b)
-        return false
-
-    return a < b ? now >= a && now < b : now >= a || now < b
-}
-
-// Milliseconds from `date` to the next start or end of the schedule (at
-// least one second, so a Timer never fires in a loop).
-function msUntilChange(date, from, to) {
-    var a = minutes(from)
-    var b = minutes(to)
-
-    if (a < 0 || b < 0 || a === b)
-        return -1
-
-    var nowMs = ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()
-    var day = 24 * 60 * 60 * 1000
-    var best = day
-
-    var edges = [a, b]
-    for (var i = 0; i < edges.length; ++i) {
-        var gap = (edges[i] * 60000 - nowMs + day) % day
-        if (gap === 0)
-            gap = day
-        best = Math.min(best, gap)
-    }
-
-    return Math.max(1000, best)
-}
 
 function clampTemperature(kelvin) {
     var k = Math.round(num(kelvin, 4000) / 100) * 100

@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell.Io
 import "../data/DndSchedule.js" as DndSchedule
+import "../data/TimeWindow.js" as TimeWindow
 import "../data/Recording.js" as Recording
 
 QtObject {
@@ -223,11 +224,7 @@ QtObject {
             return
         }
 
-        const active = DndSchedule.isActive(
-            DndSchedule.minutesOfDay(new Date()),
-            DndSchedule.parseTime(root.settings.dndScheduleStart),
-            DndSchedule.parseTime(root.settings.dndScheduleEnd)
-        )
+        const active = TimeWindow.contains(TimeWindow.ofDay(new Date()), root.settings.dndScheduleStart, root.settings.dndScheduleEnd)
 
         // Also when DynoShell was not there as the window ended.
         if (!active && root.scheduleTurnedDndOn)

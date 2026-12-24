@@ -7,6 +7,7 @@
 .import "WindowModes.js" as WindowModes
 .import "WindowPlaces.js" as WindowPlaces
 .import "WindowStyles.js" as WindowStyles
+.import "Quote.js" as Quote
 
 // Keyboard, mouse and touchpad options that DynoShell can set in Hyprland.
 // Pure data and functions, unit-tested.
@@ -393,7 +394,7 @@ function filterShader(values, shaderDir) {
 function filterLua(values, shaderDir) {
     var path = filterShader(values, shaderDir)
 
-    return path === "" ? [] : ["hl.config({ decoration = { screen_shader = " + luaString(path) + " } })"]
+    return path === "" ? [] : ["hl.config({ decoration = { screen_shader = " + Quote.lua(path) + " } })"]
 }
 
 // { name: { field: value } } with only valid names, fields and values; empty
@@ -630,13 +631,9 @@ function groupChoice(group, current) {
 // ---------------------------------------------------------------------------
 // Lua
 
-function luaString(text) {
-    return WindowOptions.luaString(text)
-}
-
 function luaValue(option, value, info) {
     if (option.type === "bool") return value ? "true" : "false"
-    if (option.type === "choice") return luaString(value)
+    if (option.type === "choice") return Quote.lua(value)
 
     var range = WindowOptions.limits(option, info || null)
 
@@ -692,7 +689,7 @@ function configLua(values, currentKbOptions, info, context) {
     var kb = kbOptions(currentKbOptions, values)
 
     if (kb !== null)
-        items.push({ path: ["input", "kb_options"], text: luaString(kb) })
+        items.push({ path: ["input", "kb_options"], text: Quote.lua(kb) })
 
     return items.length === 0 ? "" : "hl.config(" + nest(items) + ")"
 }
@@ -712,15 +709,6 @@ var GESTURE_ACTIONS = {
     "fullscreen": { action: "fullscreen" },
     "float": { action: "float" },
     "zoom": { action: "cursor_zoom", zoom_level: "2", mode: "live" }
-}
-
-function shellQuote(text) {
-    text = String(text)
-
-    if (/^[A-Za-z0-9_\/.:=@%+,-]+$/.test(text))
-        return text
-
-    return "'" + text.replace(/'/g, "'\\''") + "'"
 }
 
 // The gestures that are on: [{ fingers, direction, choice }], in a fixed order.
@@ -748,20 +736,20 @@ function gestureList(values) {
 // (e.g. ["qs", "-c", "dynoshell"]).
 function gestureTable(gesture, ipcPrefix) {
     var a = GESTURE_ACTIONS[gesture.choice]
-    var parts = ["fingers = " + gesture.fingers, "direction = " + luaString(gesture.direction)]
+    var parts = ["fingers = " + gesture.fingers, "direction = " + Quote.lua(gesture.direction)]
 
     if (!a)
         return ""
 
     if (a.popup) {
-        var command = (ipcPrefix || ["qs"]).concat(["ipc", "call", "island", "toggle", a.popup]).map(shellQuote).join(" ")
+        var command = (ipcPrefix || ["qs"]).concat(["ipc", "call", "island", "toggle", a.popup]).map(Quote.shell).join(" ")
 
-        parts.push("action = hl.dsp.exec_cmd(" + luaString(command) + ")")
+        parts.push("action = hl.dsp.exec_cmd(" + Quote.lua(command) + ")")
     } else {
-        parts.push("action = " + luaString(a.action))
+        parts.push("action = " + Quote.lua(a.action))
 
-        if (a.zoom_level) parts.push("zoom_level = " + luaString(a.zoom_level))
-        if (a.mode) parts.push("mode = " + luaString(a.mode))
+        if (a.zoom_level) parts.push("zoom_level = " + Quote.lua(a.zoom_level))
+        if (a.mode) parts.push("mode = " + Quote.lua(a.mode))
     }
 
     return "{ " + parts.join(", ") + " }"
@@ -773,7 +761,7 @@ function gestureTable(gesture, ipcPrefix) {
 // one is never "overshadowed".
 function gestureEvals(values, ipcPrefix) {
     return gestureList(values).map(function (g) {
-        return "pcall(hl.gesture, { fingers = " + g.fingers + ", direction = " + luaString(g.direction)
+        return "pcall(hl.gesture, { fingers = " + g.fingers + ", direction = " + Quote.lua(g.direction)
             + ", action = \"unset\" })\nhl.gesture(" + gestureTable(g, ipcPrefix) + ")"
     })
 }
@@ -783,7 +771,7 @@ function deviceLua(values) {
     var devices = (values && values.devices) || {}
 
     return Object.keys(devices).sort().map(function (name) {
-        var parts = ["name = " + luaString(name)]
+        var parts = ["name = " + Quote.lua(name)]
 
         DEVICE_FIELDS.forEach(function (f) {
             if (has(devices[name], f.key))
@@ -829,9 +817,9 @@ function cursorLua(values) {
         return []
 
     return [
-        "hl.env(\"XCURSOR_THEME\", " + luaString(c.theme) + ")",
+        "hl.env(\"XCURSOR_THEME\", " + Quote.lua(c.theme) + ")",
         "hl.env(\"XCURSOR_SIZE\", \"" + c.size + "\")",
-        "hl.env(\"HYPRCURSOR_THEME\", " + luaString(c.theme) + ")",
+        "hl.env(\"HYPRCURSOR_THEME\", " + Quote.lua(c.theme) + ")",
         "hl.env(\"HYPRCURSOR_SIZE\", \"" + c.size + "\")"
     ]
 }

@@ -470,7 +470,8 @@ for name in sorted(capability_names | deps_names):
 
 
 # 25. A function or value asked of a JavaScript module must exist there: QML
-# and JavaScript notice it only when the line runs, which may be a rare one (R75).
+# and JavaScript notice it only when the line runs, which may be a rare one
+# (R75). A module that is imported and not used is left over from a change.
 IMPORT_JS = re.compile(r'^\s*\.?import\s+"([^"]+\.js)"\s+as\s+(\w+)', re.M)
 module_names = {
     path.resolve(): set(re.findall(r'^(?:function\*?|var|let|const)\s+(\w+)', path.read_text(encoding='utf-8'), re.M))
@@ -484,10 +485,11 @@ for path in qml_files + js_files:
         if module not in module_names:
             errors.append(f'{path.relative_to(ROOT)}: imports {file}, which does not exist')
             continue
-        for name in sorted(set(re.findall(rf'(?<![\w.]){alias}\.(\w+)', code)) - module_names[module]):
+        asked = set(re.findall(rf'(?<![\w.]){alias}\.(\w+)', code))
+        for name in sorted(asked - module_names[module]):
             errors.append(f'{path.relative_to(ROOT)}: {alias}.{name} does not exist in {module.name}')
-
-
+        if not asked:
+            errors.append(f'{path.relative_to(ROOT)}: {alias} is imported but not used')
 
 if warnings:
     for warning in warnings:

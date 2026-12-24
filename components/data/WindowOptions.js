@@ -1,6 +1,7 @@
 .pragma library
 .import "../theme/ThemeTints.js" as ThemeTints
 .import "HyprEval.js" as HyprEval
+.import "Quote.js" as Quote
 
 // Window options of Hyprland that Settings > Windows can set: what each one is
 // called there, and how its real value and limits are read. Pure data and
@@ -984,14 +985,6 @@ function missing(o, info) {
 // ---------------------------------------------------------------------------
 // Lua
 
-function luaString(text) {
-    return "\"" + String(text)
-        .replace(/\\/g, "\\\\")
-        .replace(/"/g, "\\\"")
-        .replace(/\n/g, "\\n")
-        .replace(/\r/g, "\\r") + "\""
-}
-
 // Hyprland's text for one colour, or its table for a gradient; "" while the
 // theme's colour is not known.
 function coloursLua(gradient, context, single) {
@@ -1001,9 +994,9 @@ function coloursLua(gradient, context, single) {
         return ""
 
     if (list.length === 1 || single)
-        return luaString(list[0])
+        return Quote.lua(list[0])
 
-    return "{ angle = " + gradient.angle + ", colors = { " + list.map(luaString).join(", ") + " } }"
+    return "{ angle = " + gradient.angle + ", colors = { " + list.map(Quote.lua).join(", ") + " } }"
 }
 
 // True when Hyprland takes several colours here (shadow and glow: from 0.56).
@@ -1020,7 +1013,7 @@ function takesGradient(o, info) {
 // too when a value was just taken back or a mode is on.
 function partLua(o, values) {
     var parts = partsOf(o.hypr)
-    var now = "hl.get_config(" + luaString(o.path.join(".")) + ")"
+    var now = "hl.get_config(" + Quote.lua(o.path.join(".")) + ")"
 
     if (o.part === "x" || o.part === "y") {
         var texts = parts.map(function (part) { return has(values, part.key) ? String(values[part.key]) : "v." + part.part })
@@ -1056,9 +1049,9 @@ function valueLua(o, value, info, context) {
     if (o.type === "bool")
         return value ? "true" : "false"
     if (o.type === "choice" || o.type === "text")
-        return luaString(value)
+        return Quote.lua(value)
     if (o.type === "colour")
-        return luaString(ThemeTints.hyprColour(value, context))
+        return Quote.lua(ThemeTints.hyprColour(value, context))
     if (o.type === "colours")
         return coloursLua(value, context, !takesGradient(o, info))
 

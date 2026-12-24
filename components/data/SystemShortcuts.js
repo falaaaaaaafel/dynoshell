@@ -1,4 +1,5 @@
 .pragma library
+.import "Quote.js" as Quote
 
 // Shortcuts that open apps, and the volume, brightness and media keys of the
 // keyboard (1.4.0, Settings > Keyboard > Shortcuts). They are kept, checked and
@@ -47,10 +48,6 @@ function inGroup(group) {
 // The first that is installed; config/hyprland.lua has the same list.
 var TERMINALS = ["xdg-terminal-exec", "ghostty", "kitty", "alacritty", "foot", "wezterm", "konsole", "ptyxis", "gnome-terminal", "kgx",
     "xfce4-terminal", "tilix", "terminator", "st", "urxvt", "xterm"]
-
-function quoted(text) {
-    return /^[A-Za-z0-9_@%+=:,.\/-]+$/.test(text) ? text : "'" + String(text).replace(/'/g, "'\\''") + "'"
-}
 
 // The terminal chosen in Settings ("" is the first that is installed).
 function cleanTerminal(name) {
@@ -146,7 +143,7 @@ function entryCommand(entry) {
     var out = []
 
     for (var i = 0; i < parts.length; ++i)
-        out.push(quoted(String(parts[i])))
+        out.push(Quote.shell(String(parts[i])))
 
     return out.join(" ")
 }
