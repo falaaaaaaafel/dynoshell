@@ -127,7 +127,7 @@ DynoShell is written in QML and runs on Quickshell. You do not need to know eith
 
 The current version is **1.4.0** (it is written in the file `VERSION`).
 
-![DynoShell: the Island with a playing cover, the open pill bar, the System Dashboard, the notification centre and the Weather popup](images/hero-dark.png)
+![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
 ### What you need
 
@@ -615,7 +615,7 @@ menu.
 - From a terminal: `qs -c dynoshell ipc call island toggle control-centre`
 - With a shortcut (suggested: **SUPER+C**, after you set it in Settings > Keyboard > Shortcuts).
 
-![The Control Centre with the media card, volume and brightness, Wi-Fi and Bluetooth, and the quick buttons](images/manual-popup-control-centre-dark.png)
+![The Control Centre with the media card, volume and brightness, Wi-Fi and Bluetooth, and the quick buttons](images/manual-popup-control-centre-dark.webp)
 
 #### What you see
 
@@ -983,7 +983,7 @@ Settings.
 - From a terminal: `qs -c dynoshell ipc call island toggle dashboard`
 - With a shortcut (suggested: **SUPER+D**).
 
-![The System Dashboard](images/dashboard-dark.png)
+![The System Dashboard](images/dashboard-dark.webp)
 
 #### What you see
 
@@ -1065,7 +1065,7 @@ arrives (a visual alert).
 - Click a banner.
 - From a terminal: `qs -c dynoshell ipc call island toggle notifications`
 
-![The notification centre with notifications grouped by app](images/notifications-dark.png)
+![The notification centre with notifications grouped by app](images/notifications-dark.webp)
 
 **What you see:**
 
@@ -1129,7 +1129,7 @@ Spotlight is a search box. Use it to start apps, do quick sums and run terminal 
 
 The search field is ready for typing as soon as Spotlight opens.
 
-![Spotlight with the search field, the category chips and app results](images/manual-popup-spotlight-dark.png)
+![Spotlight with the search field and the category chips](images/manual-popup-spotlight-dark.webp)
 
 #### What you see
 
@@ -1259,9 +1259,9 @@ The clipboard history keeps what you copy (text and pictures) so you can copy it
 - Everything: click **Clear**. This happens at once, without a question.
 
 **Privacy:** recording is on by default. The history is stored **unencrypted** in your cache folder by `cliphist`.
-Copies that a password manager marks as secret are never stored. To stop recording, turn off **Settings > Control
-Centre > Record clipboard history**. If you already run your own `wl-paste --watch cliphist store`, DynoShell does not
-start a second one.
+Copies that a password manager marks as secret (the type `x-kde-passwordManagerHint`) are never stored. To stop
+recording, turn off **Settings > Control Centre > Record clipboard history**. If you already run your own
+`wl-paste --watch cliphist store`, DynoShell does not start a second one.
 
 **If something goes wrong:**
 
@@ -1302,7 +1302,7 @@ The Power popup shows your battery and lets you choose a power mode.
 - Click the Island, then the **battery** in the pill bar.
 - From a terminal: `qs -c dynoshell ipc call island toggle power`
 
-![The Power popup with the battery gauge, the three power modes and battery details](images/manual-popup-power-dark.png)
+![The Power popup with the battery gauge, the three power modes and battery details](images/manual-popup-power-dark.webp)
 
 #### What you see
 
@@ -1431,7 +1431,7 @@ Turn off **Settings > Lock Screen > Use DynoShell lock screen**. Locking then ru
 | Message | What it means |
 |---|---|
 | Incorrect password. Try again. | The password was wrong. Type it again. |
-| Too many attempts. Wait a moment, then try again. | The system paused attempts after several wrong passwords. Wait. |
+| Too many attempts. Wait a moment, then try again. | The system paused attempts after several wrong passwords (often `pam_faillock`). Wait. |
 | The password check did not answer. Try again. | The check took too long. Try again. |
 | The password check could not start. | The system's password check (PAM) could not start. |
 | The password could not be checked. | Another problem. Your system's own message may be shown instead, which says more. |

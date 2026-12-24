@@ -1,8 +1,7 @@
 # Contributing to DynoShell
 
-Thank you for helping. DynoShell is a beta that has so far been tested without a live Hyprland session, so the most
-valuable contributions right now are **bug reports from a real desktop** and **results of the live checklist** in
-[docs/RELEASE_REPORT.md](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner).
+Thank you for helping. The automated tests run without a real desktop, so the most valuable contributions are **bug
+reports from a real one** and **results of the [checklist](docs/TESTING.md#what-still-needs-a-real-desktop)**.
 
 ## Reporting a bug
 
@@ -51,6 +50,19 @@ explains what each check proves.
 - A short imperative subject, then a paragraph on *why* (the cause, not only the change).
 - Update `CHANGELOG.md` and the docs a change touches.
 - Fill in the pull request template: what changed, how it was tested (live, with mocks, or not tested), and any risk.
+
+## Publishing a release
+
+For the maintainer. `VERSION`, `CHANGELOG.md` and `docs/release-notes/X.Y.Z.md` are on `main`, CI is green, and the
+[checklist](docs/TESTING.md#what-still-needs-a-real-desktop) passed. Then, with `gh` signed in to GitHub:
+
+```sh
+git checkout main && git pull --ff-only
+scripts/package.sh dist
+gh release create vX.Y.Z dist/dynoshell-X.Y.Z.tar.xz dist/dynoshell-X.Y.Z.tar.xz.sha256 --target main --title "DynoShell X.Y.Z" --notes-file docs/release-notes/X.Y.Z.md
+```
+
+The updater needs both files: it installs a release only when the archive matches its SHA-256.
 
 ## Licence
 

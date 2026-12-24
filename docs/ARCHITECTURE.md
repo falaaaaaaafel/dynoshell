@@ -3,19 +3,37 @@
 This describes the source as it is today. Statements about behaviour at run time were verified only as far
 as [TESTING.md](TESTING.md) says.
 
+## Project map
+
+```text
+shell.qml                     Composition root: windows, services, stored preferences
+IslandSettings.qml            Design tokens; layout, motion and colour settings; the system commands
+components/Island.qml         Island state: which popup is open, target size, close timing
+components/island/            Surface, popup layer, hover layer, morph controller
+components/idle|pill|tray|notifications|media/   What the Island and the pills beside it show
+components/popup/             One file per popup, with folders for their parts
+components/settings/          The Settings window; one file per page in pages/
+components/lock|wallpaper|windows/   Lock screen, wallpaper, the menu of a window
+components/services/          All access to the system (programs, D-Bus, Quickshell's services)
+components/theme|animations/  Palettes, colour maths, motion tokens and behaviours
+components/data|layout/       Pure JavaScript with unit tests
+assets/                       Icons, OS logos, sounds, compiled shaders
+config/                       What the installer can put into the Hyprland and Mako configs
+plugins/titlebars/            The Hyprland plugin for title bars (C++)
+scripts/                      Install, update, uninstall, reports, and the tools that make assets
+tests/                        unit/ (Node) and harness/ (the real QML without a desktop)
+```
+
 ## Composition
 
 `shell.qml` is the composition root. It declares
 
 - the main `PanelWindow` that hosts the `Island` (every popup, the notification centre and the notification banner
   live inside it),
-- a workspace-reservation window and the Settings overlay window,
-- **one** instance of every shared service (`PowerManager`, `InputManager`, `SystemInfoManager`,
-  `CommandManager`, `ApplicationManager`, `ConnectivityManager`, `MediaManager`, `SystemActionsManager`,
-  `NotificationManager`, `QuickToggleManager`, `ControlCentreManager`, `ConfigManager`, `KeybindingsManager`,
-  `IdleTransientManager`, `PrivacyManager`, `WorkspaceManager`, `AudioDevicesManager`, `DisplayManager`,
-  `NightLightManager`, `WallpaperManager`, `TimeDateManager`, `PowerAutomation`, `UpdateManager`, `FullscreenWatcher`, `ReminderManager`, `SoundManager`, `AlarmManager`, `IconStyleManager`, `AppIconThemeManager`) and the `WallpaperLayer` (one background window per screen, only while
-  the wallpaper is on),
+- a window that only reserves the room above the app windows,
+- the Settings window, an ordinary app window (`FloatingWindow`),
+- **one** instance of every shared service (see [Services](#services-componentsservices)) and the `WallpaperLayer` (one
+  background window per screen, only while the wallpaper is on),
 - the persisted preferences (`FileView` + `JsonAdapter` writing `settings.json`),
 - `panel.activePopup`: a single string naming the open popup, which is why at most one popup is open at a time.
 
@@ -56,7 +74,7 @@ reserve; `reservedSurfaceWidth` / `reservedIslandHeight` take the maximum over i
 
 Adding a popup therefore still touches: its `*PopupOpen` / `*Closing` properties, `activePopupSpec`,
 `popupReservations`, `markPopupClosing` / `clearSettledPopupClosingStates`, a viewport in `IslandPopupLayer`,
-and the routing in `shell.qml`. A data-driven popup registry would collapse this (see [ROADMAP.md](ROADMAP.md)).
+and the routing in `shell.qml`. A data-driven popup registry would collapse this.
 
 ## Services (`components/services/`)
 

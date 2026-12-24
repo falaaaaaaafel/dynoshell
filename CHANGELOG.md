@@ -19,6 +19,8 @@
   are bars on one scale, coloured by temperature, with a dot for now. One short sentence sums up the hours ("Rain
   easing around 18:00") and one the days ("Dry again from Saturday"). A refresh that fails says so and keeps the
   forecast. The width setting works as before.
+- The README is short and has new pictures. Everything it said in detail is in the manual; old audit reports and
+  pictures that nothing showed are gone (R75).
 
 ### Fixed
 - A night with a few clouds showed the icon with a sun in it.
