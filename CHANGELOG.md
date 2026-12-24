@@ -75,7 +75,8 @@ beside the Island; your app windows stay as they are until you change something.
 - **An arrow beside every changed row** gives that one option back to your own Hyprland config.
 - The pictures on the Windows page draw what the settings really do: gradient borders, corner shapes, shadows, glow,
   blur, dimming, every layout and the tab bar of a group.
-- Tabs that do not fit one line in Settings now stand on two, so none is hidden. **Ctrl+Shift+Page Down** and
+- Tabs in Settings move closer together before they need a second line, which helps with fonts that have wide
+  letters. Tabs that still do not fit one line now stand on two, so none is hidden. **Ctrl+Shift+Page Down** and
   **Ctrl+Shift+Page Up** go through all of them.
 
 ### Changed
