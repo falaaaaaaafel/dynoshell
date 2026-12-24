@@ -276,6 +276,7 @@ def gtk(h: Home) -> None:
     theme.write_text("window { color: red; }\n")
     (config / "gtk-3.0").mkdir(parents=True)
     (config / "gtk-3.0/gtk.css").write_text("@define-color accent #123456;\nbutton { margin: 0; }\n")
+    (config / "gtk-3.0/settings.ini").write_text("# mine\n[Settings]\ngtk-theme-name=Pretty\ngtk-decoration-layout = :close\ngtk-font-name=Inter 11\n")
     (config / "gtk-4.0").mkdir()
     (config / "gtk-4.0/gtk.css").symlink_to("../../.themes/Pretty/gtk.css")
     before = tree(config)
@@ -283,38 +284,59 @@ def gtk(h: Home) -> None:
     h.run("gtk.sh", "off")
     check("off without on changes nothing", tree(config) == before and h.get("layout") == "appmenu:close", tree(config))
 
-    h.run("gtk.sh", "on", ours, "a { }")
+    h.run("gtk.sh", "on", ours, "a { }", "a4 { }")
     now = tree(config)
     check("the buttons move", h.get("layout") == ours, h.get("layout"))
-    check("a file of its own holds the colours", now["gtk-3.0/dynoshell-titlebar.css"] == "a { }\n" and now["gtk-4.0/dynoshell-titlebar.css"] == "a { }\n", now)
+    check("settings.ini says it too, for GTK 4 without a desktop portal", now["gtk-4.0/settings.ini"] == f"[Settings]\ngtk-decoration-layout={ours}\n", now)
+    check("one that was there keeps every other line", now["gtk-3.0/settings.ini"] == before["gtk-3.0/settings.ini"].replace(" = :close", "=" + ours), now["gtk-3.0/settings.ini"])
+    check("a file of its own holds the colours, one for GTK 3 and one for GTK 4", now["gtk-3.0/dynoshell-titlebar.css"] == "a { }\n" and now["gtk-4.0/dynoshell-titlebar.css"] == "a4 { }\n", now)
     check("gtk.css reads it first and is otherwise as it was", now["gtk-3.0/gtk.css"].startswith('@import url("dynoshell-titlebar.css");')
           and now["gtk-3.0/gtk.css"].endswith("\n" + before["gtk-3.0/gtk.css"]), now["gtk-3.0/gtk.css"])
     check("a theme's file is read, not written", f'@import url("file://{theme}");' in now["gtk-4.0/gtk.css"] and theme.read_text() == "window { color: red; }\n", now["gtk-4.0/gtk.css"])
 
-    h.run("gtk.sh", "on", ":minimize,maximize,close", "b { }")
+    h.run("gtk.sh", "on", ":minimize,maximize,close", "b { }", "b4 { }")
     now = tree(config)
     check("another choice: one import, new colours", now["gtk-3.0/gtk.css"].count("dynoshell-titlebar.css") == 1 and now["gtk-3.0/dynoshell-titlebar.css"] == "b { }\n", now)
+    check("the other side in settings.ini, once", all(now[f"gtk-{v}.0/settings.ini"].count("gtk-decoration-layout=:minimize,maximize,close\n") == 1
+          and now[f"gtk-{v}.0/settings.ini"].count("decoration-layout") == 1 for v in (3, 4)), now)
     h.run("gtk.sh", "off")
     check("off: everything is as it was", tree(config) == before and h.get("layout") == "appmenu:close", [tree(config), h.get("layout")])
     check("and nothing is left behind", not (h.home / ".local/state/dynoshell/gtk").exists())
 
-    for name in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
+    for name in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css", "gtk-3.0/settings.ini"):
         (config / name).unlink()
-    h.run("gtk.sh", "on", ours, "a { }")
+    h.run("gtk.sh", "on", ours, "a { }", "a4 { }")
     h.run("gtk.sh", "off")
-    check("without a gtk.css before there is none after", tree(config) == {}, tree(config))
+    check("without files before there are none after", tree(config) == {}, tree(config))
 
-    h.run("gtk.sh", "on", ours, "a { }")
+    h.run("gtk.sh", "on", ours, "a { }", "a4 { }")
     h.set("layout", ":close")
     (config / "gtk-4.0/gtk.css").write_text("mine { }\n")
     h.run("gtk.sh", "off")
     check("what someone changed since stays", h.get("layout") == ":close" and tree(config) == {"gtk-4.0/gtk.css": "mine { }\n"}, [h.get("layout"), tree(config)])
 
-    h.run("gtk.sh", "on", ours, "a { }")
+    h.run("gtk.sh", "on", ours, "a { }", "a4 { }")
     h.set("layout", ":close,icon")
-    h.run("gtk.sh", "on", ours, "a { }")
+    h.run("gtk.sh", "on", ours, "a { }", "a4 { }")
     h.run("gtk.sh", "off")
     check("a later change of the person is what comes back", h.get("layout") == ":close,icon", h.get("layout"))
+
+    # settings.ini: without our line, with one changed since, and a link.
+    (config / "gtk-3.0").mkdir(exist_ok=True)
+    ini, other = config / "gtk-3.0/settings.ini", config / "gtk-4.0/settings.ini"
+    ini.write_text("[Settings]\ngtk-theme-name=Pretty\n")
+    kept = h.home / "dotfiles.ini"
+    kept.write_text("[Settings]\ngtk-cursor-theme-size=24\n")
+    other.symlink_to(kept)
+    h.run("gtk.sh", "on", ours, "a { }", "a4 { }")
+    check("the line goes under [Settings]", ini.read_text() == f"[Settings]\ngtk-decoration-layout={ours}\ngtk-theme-name=Pretty\n", ini.read_text())
+    check("a linked settings.ini is left alone", other.is_symlink() and kept.read_text() == "[Settings]\ngtk-cursor-theme-size=24\n", kept.read_text())
+    h.run("gtk.sh", "off")
+    check("and comes out again", ini.read_text() == "[Settings]\ngtk-theme-name=Pretty\n", ini.read_text())
+    h.run("gtk.sh", "on", ours, "a { }", "a4 { }")
+    ini.write_text("[Settings]\ngtk-decoration-layout=:close\n")
+    h.run("gtk.sh", "off")
+    check("one changed since stays", ini.read_text() == "[Settings]\ngtk-decoration-layout=:close\n", ini.read_text())
 
 
 with tempfile.TemporaryDirectory(prefix="titlebars-test-") as one, tempfile.TemporaryDirectory(prefix="titlebars-gtk-") as two:

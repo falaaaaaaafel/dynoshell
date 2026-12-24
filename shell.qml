@@ -1282,7 +1282,7 @@ PanelWindow {
         id: windowBackend
 
         wanted: settingsPlace.shown || panel.settingsWindowOpen || appSettings.windowPillEnabled || windowMenu.open
-        minimises: appSettings.windowPillEnabled && appSettings.windowPillMinimised
+        minimises: titleBarBackend.on || (appSettings.windowPillEnabled && appSettings.windowPillMinimised)
         stripScreen: (panel.screen || Quickshell.screens[0] || { name: "" }).name
         stripHeight: appSettings.idleReservedTopHeight
 

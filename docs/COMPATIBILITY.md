@@ -61,7 +61,7 @@ just the feature listed.
 | `lspci` | GPU name in the System Dashboard |
 | `localsend` | Optional LocalSend toggle |
 | `g++`, `pkg-config` and Hyprland's headers (part of the `hyprland` package on Arch; they read those of `glslang`) | Building the title bars of app windows, only when they are turned on. Hyprland 0.55, 0.56 and 0.57 |
-| `gsettings` | The side of the window buttons in GTK apps, only while title bars are on |
+| `gsettings` | The side of the window buttons in GTK apps, only while title bars are on. GTK 4 reads it through a desktop portal; without one it reads `settings.ini`, which DynoShell writes too |
 | `python3` | Settings > Updates and `dynoshell-update` (also its self-test) |
 | `git` | Updates that follow the main branch |
 

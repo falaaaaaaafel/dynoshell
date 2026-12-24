@@ -21,8 +21,9 @@ Item {
     // Someone shows the windows (the pill, the menu, the Settings window).
     property bool wanted: false
 
-    // An app's own minimise button hides its window: only while there is a
-    // place to get it back from (the pill).
+    // A taskbar or dock may hide a window: with title bars, as their yellow
+    // button does, or while there is a pill to get it back from. (The buttons
+    // of the apps themselves are the plugin's: Hyprland says nothing of them.)
     property bool minimises: false
 
     // DynoShell's own strip at the top: its screen and height. Places like
@@ -183,7 +184,7 @@ Item {
                 return
             }
 
-            // "0x5581,1": the app's own minimise button.
+            // "5581,1": a taskbar asked for it (foreign-toplevel protocol).
             if (event.name === "minimized" && root.minimises) {
                 const parts = String(event.data).split(",")
                 if (parts[1] === "1")

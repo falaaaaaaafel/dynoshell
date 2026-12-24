@@ -107,13 +107,19 @@ for (const [, word] of loader.matchAll(/ problem ([a-z]+)/g))
 // Apps with their own bar ----------------------------------------------------------
 check(() => assert.equal(t.gtkLayout('{}'), 'close,minimize,maximize:'));
 check(() => assert.equal(t.gtkLayout('{"side":"right"}'), ':minimize,maximize,close'));
-const css = t.gtkCss('{"button":16,"gap":10}');
 const lights = fs.readFileSync(path.join(root, 'components/settings/TrafficLights.qml'), 'utf8');
-for (const colour of ['#ff5f57', '#febc2e', '#28c840'])
-    check(() => assert.ok(css.includes(colour) && lights.includes(colour), colour));
-check(() => assert.ok(css.includes('min-width: 16px') && css.includes('margin: 0 5px')));
-check(() => assert.ok(css.includes(':backdrop') && !t.gtkCss('{"grey":false}').includes(':backdrop')));
-check(() => assert.equal(css.split('{').length, css.split('}').length));
+for (const version of [3, 4]) {
+    const css = t.gtkCss('{"button":16,"gap":10}', version);
+    for (const colour of ['#ff5f57', '#febc2e', '#28c840'])
+        check(() => assert.ok(css.includes(colour) && lights.includes(colour), colour));
+    check(() => assert.ok(css.includes('min-width: 16px') && css.includes('margin: 0 5px')));
+    check(() => assert.ok(css.includes(':backdrop') && !t.gtkCss('{"grey":false}', version).includes(':backdrop')));
+    check(() => assert.equal(css.split('{').length, css.split('}').length));
+    // Each reads only what it knows: GTK 3 logs a warning for anything else.
+    check(() => assert.equal(css.includes('windowcontrols'), version === 4));
+    check(() => assert.equal(css.includes('titlebutton'), version === 3));
+    check(() => assert.equal(css.includes('-gtk-icon-size'), version === 4));
+}
 
 check(() => assert.equal(t.state('unknown request'), null));
 check(() => assert.equal(t.state('{"version":"1","on":true,"windows":[]}').on, true));

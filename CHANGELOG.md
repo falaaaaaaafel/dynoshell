@@ -16,7 +16,8 @@ something.
   yellow minimises to the window pill, green opens a menu, a double click maximises, dragging moves. In the theme
   colours, glass or black, with the size, side and title you choose, and other choices for single apps. DynoShell
   builds the small Hyprland plugin behind it on your computer, for Hyprland 0.55 to 0.57, and again after an update of
-  Hyprland. GTK apps that draw their own bar get their buttons on the same side in the same colours.
+  Hyprland. GTK apps that draw their own bar get their buttons on the same side in the same colours, and the minimise
+  buttons of all apps work.
 - **A menu for the window** (R71) from the green button, the window pill or a right click on the bar: halves, quarters,
   centre, maximised, fullscreen, floating, always on top, another workspace, and **Always open like this**.
 - **Window pill** beside the Island (R71): how the active window stands, the layout of the workspace, Gaming and Power

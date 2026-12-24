@@ -167,7 +167,7 @@ echo keep > "$H/.config/dynoshell/settings.json"
 # Title bars were on (R71): the shell's own gtk.sh changed the GTK settings.
 mkdir -p "$H/.config/gtk-3.0"
 echo '/* mine */' > "$H/.config/gtk-3.0/gtk.css"
-env -i HOME="$H" PATH="$WORK/fresh/bin:/usr/bin:/bin" sh "$H/.config/quickshell/dynoshell/plugins/titlebars/gtk.sh" on close,minimize,maximize: 'button { color: red; }' >/dev/null 2>&1
+env -i HOME="$H" PATH="$WORK/fresh/bin:/usr/bin:/bin" sh "$H/.config/quickshell/dynoshell/plugins/titlebars/gtk.sh" on close,minimize,maximize: 'button { color: red; }' 'button { color: red; }' >/dev/null 2>&1
 check "the title bar scripts are installed and work" grep -q dynoshell-titlebar "$H/.config/gtk-3.0/gtk.css"
 out=$(run_script fresh uninstall.sh --yes 2>&1); status=$?
 check "uninstall succeeds" test "$status" -eq 0

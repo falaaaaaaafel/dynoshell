@@ -92,6 +92,33 @@ namespace Compat {
     template struct Expose<XcbTag, &CXWM::getConnection>;
 #endif
 
+    // The app's side of a Wayland window; empty for X11.
+    inline SP<CXdgToplevel> toplevelOf(PHLWINDOW w) {
+        const auto SURFACE  = w->wlSurface() ? w->wlSurface()->resource() : nullptr;
+        const auto ROLE     = SURFACE ? dynamicPointerCast<CXDGSurfaceRole>(SURFACE->m_role) : nullptr;
+        const auto TOPLEVEL = ROLE && ROLE->m_xdgSurface ? ROLE->m_xdgSurface->m_toplevel.lock() : nullptr;
+        return TOPLEVEL ? TOPLEVEL.get()->*memberOf(ToplevelResourceTag{}) : nullptr;
+    }
+
+    // Hyprland tells apps that it can maximise a window, not that it can
+    // minimise one, and GTK 4 then greys that button out. With DynoShell it can.
+    // The protocol wants a configure after it; the next one (each change of the
+    // focus sends one) is enough, and an empty one would take an app's focus.
+    inline void tellMinimise(PHLWINDOW w, bool can) {
+        const auto TOPLEVEL = toplevelOf(w);
+        if (!TOPLEVEL || TOPLEVEL->version() < 5)
+            return;
+
+        wl_array all;
+        wl_array_init(&all);
+        for (const uint32_t ONE : {XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN, XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE, XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE}) {
+            if (ONE != XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE || can)
+                *static_cast<uint32_t*>(wl_array_add(&all, sizeof(uint32_t))) = ONE;
+        }
+        TOPLEVEL->sendWmCapabilities(&all);
+        wl_array_release(&all);
+    }
+
     // ---- windows -------------------------------------------------------------
     inline std::vector<PHLWINDOW> windows() {
 #if DYNO_HYPR >= 56
@@ -129,6 +156,33 @@ namespace Compat {
     inline bool        noBorder(PHLWINDOW w) { return w->m_X11DoesntWantBorders || w->isX11OverrideRedirect(); }
     inline SP<CXWaylandSurface> x11Surface(PHLWINDOW w) { return w->m_isX11 ? w->m_xwaylandSurface.lock() : nullptr; }
 #endif
+
+    // Calls `then` when the app asks to be minimised: its own yellow button, or
+    // a menu of its own. Hyprland gets to know and does nothing with it.
+    inline CHyprSignalListener onMinimiseRequest(PHLWINDOW w, std::function<void()> then) {
+#if DYNO_HYPR >= 57
+        return w->backend().m_events.stateRequest.listen([then](const Desktop::View::SBackendStateRequest& request) {
+            if (request.minimized.value_or(false))
+                then();
+        });
+#else
+        if (const auto X11 = x11Surface(w); X11) {
+            return X11->m_events.stateChanged.listen([then, ref = WP<CXWaylandSurface>{X11}] {
+                // Nobody else takes the request away again.
+                if (ref && std::exchange(ref->m_state.requestsMinimize, std::nullopt).value_or(false))
+                    then();
+            });
+        }
+        const auto SURFACE  = w->m_xdgSurface.lock();
+        const auto TOPLEVEL = SURFACE ? SURFACE->m_toplevel.lock() : nullptr;
+        if (!TOPLEVEL)
+            return nullptr;
+        return TOPLEVEL->m_events.stateChanged.listen([then, ref = WP<CXDGToplevelResource>{TOPLEVEL}] {
+            if (ref && ref->m_state.requestsMinimize.value_or(false))
+                then();
+        });
+#endif
+    }
 
     // Where the window itself is drawn right now, without its decorations.
     inline CBox box(PHLWINDOW w) {
