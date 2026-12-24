@@ -369,6 +369,7 @@ hl = setmetatable({}, { __index = function(_, k) return call(k) end })
 hl.dsp = { exec_cmd = function(c) return c end, window = { close = function() return "close" end } }
 local binds = {}
 hl.bind = function(keys, does)
+    if keys:find("^super ") then return end
     log[#log + 1] = "bind " .. keys
     local bind = { keys = keys, does = does }
     function bind:remove() error("takes the others on that key with it") end
@@ -422,7 +423,7 @@ def base(folder: Path) -> None:
     mine = {"keybinds.lua": """DYNOSHELL_KEYS = true
 hl.bind("SUPER + D", "dashboard") hl.bind("SUPER + SHIFT + code:10", "one") hl.bind("SUPER + Prior", "previous") hl.bind("SUPER + W", "weather") hl.bind("SUPER + Q", "close")""",
             "custom.lua": """hl.bind("super+d", "mine") hl.bind("SUPER + D", "mine too") hl.bind("shift + WIN + 1", "my one") hl.bind("MOD4 + Page_Up", "my up")
-hl.define_submap("resize", function() hl.bind("SUPER + W", "in the submap") end) hl.bind("SUPER + F9", "new")"""}
+hl.define_submap("resize", function() hl.bind("SUPER + W", "in the submap") end) hl.bind("SUPER + F9", "new") hl.bind("super + Q", "refused")"""}
     out = run(mine)
     left = re.findall(r"^left (.*)$", out, re.M)
     check("custom.lua takes a key over", "problem: none" in out and sorted(left) == sorted([

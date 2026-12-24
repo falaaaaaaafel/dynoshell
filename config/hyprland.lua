@@ -54,7 +54,8 @@ local function watching(bound, run)
     hl = setmetatable({
         bind = function(keys, ...)
             local bind = real.bind(keys, ...)
-            if not submap then bound(keys, bind) end
+            -- Nothing comes back for a key that Hyprland does not know.
+            if bind and not submap then bound(keys, bind) end
             return bind
         end,
         define_submap = function(...)
