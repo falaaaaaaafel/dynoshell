@@ -154,11 +154,14 @@ away. It loads what Settings writes, one `pcall` per file, and the person's `cus
   It moves the config from before into `~/.local/state/dynoshell/backups/`, follows links without changing
   what they point to, and puts back exactly what was there. The installer, the uninstaller and
   `HyprlandConfigManager` all use it.
-- **Two clocks.** DynoShell asks for 20 seconds. The script counts to 25 by itself, in case DynoShell is what
+- **Two clocks.** DynoShell asks for 20 seconds. The script counts to 45 by itself, in case DynoShell is what
   does not work with the new config.
 - **`stateOf`** (`HyprlandSetup.js`) names where things stand: `other`, `none`, `own`, `next` (a
   `hyprland.conf` still runs, so it counts from the next login), `replaced` (something else took the place:
   shown in Settings, never undone by itself) and `explicit` (Hyprland was started with `--config`).
+- **`custom.lua` has the last word, for shortcuts too.** `config/hyprland.lua` notes which binds are DynoShell's and
+  switches one off when `custom.lua` binds the same key. `DYNOSHELL_YIELDED` names those keys, and DynoShell does not
+  free them while it runs (`FREE_LUA` in `Keybindings.js`).
 - **What was added is remembered** (`hyprlandConfigJson`): going back takes away only the shortcuts that came
   along and still have the same keys.
 

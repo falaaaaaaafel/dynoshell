@@ -14,6 +14,7 @@ import "project/components/theme/ThemeTints.js" as ThemeTints
 import "project/components/data/UpdateModel.js" as UpdateModel
 import "project/components/data/TimeDate.js" as TimeDate
 import "project/components/data/TitleBars.js" as TitleBars
+import "project/components/settings/AboutInfo.js" as AboutInfo
 
 // Loads the REAL SettingsWindow with stand-in services, opens every page in
 // turn and reports what the page contains (texts, titles, heights).
@@ -4212,10 +4213,10 @@ PREFS_PROPS
             const badges = stage.collect(win.pageItem, o => String(o.objectName).indexOf("badge-") === 0 && o.visible)
             const version = badges.filter(o => o.objectName === "badge-version")[0]
             const news = stage.collect(win.pageItem, o => o.title !== undefined && o.subtitle !== undefined
-                && ["Your whole Hyprland config", "Safe to try", "What matters comes along", "Startup apps and environment", "A place for your own lines"].indexOf(o.title) >= 0)
+                && AboutInfo.WHATS_NEW.some(n => n.title === o.title && n.text === o.subtitle))
             const ok = dev && dev.title === "falaaaaaaafel" && dev.subtitle.indexOf("github.com/falaaaaaaafel") >= 0
                 && dev.subtitle.indexOf("@") < 0 && badges.length === 7 && version
-                && version.modelData.value === (win.appVersion !== "" ? win.appVersion : "unknown") && news.length === 5
+                && version.modelData.value === (win.appVersion !== "" ? win.appVersion : "unknown") && news.length === AboutInfo.WHATS_NEW.length
             return { ok: !!ok, detail: (dev ? dev.title + " | " + dev.subtitle : "no row") + " badges " + badges.length + " news " + news.length } } },
         { name: "R65: About's buttons open only the project's own GitHub pages", run: () => {
             const page = win.pageItem
