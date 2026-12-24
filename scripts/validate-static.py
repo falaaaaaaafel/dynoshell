@@ -489,6 +489,16 @@ for path in qml_files + js_files:
         if not asked:
             errors.append(f'{path.relative_to(ROOT)}: {alias} is imported but not used')
 
+# 26. The network, Bluetooth, battery, players, login and the sound server are
+# asked in components/services only (CONTRIBUTING.md). The tray pill shows the
+# tray's own items, so it reads them itself.
+for path in qml_files:
+    name = path.relative_to(ROOT).as_posix()
+    if name.startswith(('components/services/', 'tests/')) or name == 'components/tray/SystemTrayPill.qml':
+        continue
+    for module in re.findall(r'^import (Quickshell\.(?:Networking|Bluetooth|Services\.\w+))', path.read_text(encoding='utf-8'), re.M):
+        errors.append(f'{name}: imports {module}, which belongs in components/services')
+
 if warnings:
     for warning in warnings:
         print(f'WARN: {warning}')

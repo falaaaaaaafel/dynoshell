@@ -139,7 +139,7 @@ Item {
         trayMenu.close()
     }
 
-    readonly property bool systemTrayHasItems: systemTrayPill.hasItems
+    readonly property bool systemTrayHasItems: systemTrayPill.wanted
 
     property alias notificationCentreInputRegion: notificationCentrePill
 
@@ -160,7 +160,7 @@ Item {
     readonly property alias waveformPillItem: waveformPill
     readonly property bool waveformPillShown: waveformPill.enabled
 
-    readonly property bool notificationCentreHasNotifications: notificationCentrePill.hasNotifications
+    readonly property bool notificationCentreHasNotifications: notificationCentrePill.wanted
 
     property alias moduleHoverInputRegion: hoverLayer.moduleInputRegion
 
@@ -576,36 +576,11 @@ Item {
         contentHidden: root.bannerShown || banner.visible
 
         expanded: root.idleHovered
-                // Keep Idle hover separate from the pill on its left (the
-                // workspaces, or else the System Tray).
-                hoverLeftInset:
-                    windowPill.enabled
-                    ? Math.max(0, windowPill.x + windowPill.width - idle.x)
-                    : workspacePill.enabled
-                    ? Math.max(0, workspacePill.x + workspacePill.width - idle.x)
-                    : systemTrayPill.hasItems
-                    && systemTrayPill.enabled
-                    ? Math.max(0, systemTrayPill.x + systemTrayPill.width - idle.x)
-                    : 0
+        // Keep Idle hover separate from the nearest pill on each side.
+        hoverLeftInset: root.nearestLeft ? Math.max(0, root.nearestLeft.x + root.nearestLeft.width - idle.x) : 0
+        hoverRightInset: root.nearestRight ? Math.max(0, idle.x + idle.width - root.nearestRight.x) : 0
 
-                // Keep Idle hover separate from the pill on its right (the
-                // waveform, or else the notifications).
-                hoverRightInset:
-                    clockPill.enabled
-                    ? Math.max(0, idle.x + idle.width - clockPill.x)
-                    : waveformPill.enabled
-                    ? Math.max(0, idle.x + idle.width - waveformPill.x)
-                    : notificationCentrePill.hasNotifications
-                    && notificationCentrePill.enabled
-                    ? Math.max(0, idle.x + idle.width - notificationCentrePill.x)
-                    : 0
-
-        tapBlocked: systemTrayPill.pointerHovered
-            || notificationCentrePill.pointerHovered
-            || workspacePill.pointerHovered
-            || windowPill.pointerHovered
-            || waveformPill.pointerHovered
-            || clockPill.pointerHovered
+        tapBlocked: root.leftPills.concat(root.rightPills).some(pill => pill.pointerHovered)
 
         // Exact transparent container geometry.
         width: root.idleHitWidth
@@ -637,10 +612,76 @@ Item {
     // =================================
 
     // The pills stand beside the resting island: at its top edge, or centred on
-    // a notch, clear of its shoulders.
+    // a notch, clear of its shoulders. Those with nothing to show leave no gap.
     readonly property real pillsY: surface.y + settings.pillInset
     readonly property real pillsLeftEnd: surface.x - surface.shoulder
     readonly property real pillsRightStart: surface.x + surface.width + surface.shoulder
+
+    // From the island outwards.
+    readonly property var leftPills: [windowPill, workspacePill, systemTrayPill]
+    readonly property var rightPills: [clockPill, waveformPill, notificationCentrePill]
+
+    readonly property var nearestLeft: root.leftPills.find(pill => pill.enabled) ?? null
+    readonly property var nearestRight: root.rightPills.find(pill => pill.enabled) ?? null
+
+    function leftPillX(pill) {
+        const inner = root.leftPills.slice(0, root.leftPills.indexOf(pill)).reverse().find(other => other.enabled)
+
+        return (inner ? inner.x : root.pillsLeftEnd) - root.settings.systemTrayGap - pill.width
+    }
+
+    function rightPillX(pill) {
+        const inner = root.rightPills.slice(0, root.rightPills.indexOf(pill)).reverse().find(other => other.enabled)
+
+        return (inner ? inner.x + inner.width : root.pillsRightStart) + root.settings.notificationCentreGap
+    }
+
+    // =================================
+    // WHERE THE LOCK PILL STARTS AND ENDS
+    // =================================
+
+    // The surface as it is now, in the window.
+    function currentBox() {
+        const at = surface.mapToItem(null, 0, 0)
+
+        return { x: at.x, y: at.y, w: surface.width, h: surface.height, r: root.surfaceCornerRadius }
+    }
+
+    // The surface once everything is closed. The lock pill floats: a notch
+    // hands over to one where the Island of the other shapes is.
+    function restingBox() {
+        const now = root.currentBox()
+
+        return {
+            x: now.x + (now.w - root.targetSurfaceWidth) / 2,
+            y: now.y,
+            w: root.targetSurfaceWidth,
+            h: root.targetSurfaceHeight,
+            r: root.targetSurfaceRadius,
+            lockY: root.settings.topOffset,
+            lockH: root.settings.notch ? root.settings.pillHeight : 0
+        }
+    }
+
+    // The part of the window that the Island and its pills cover.
+    function coveredArea() {
+        const boxes = [surface].concat(root.leftPills, root.rightPills)
+            .filter(item => item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
+            .map(item => {
+                const at = item.mapToItem(null, 0, 0)
+                const wider = item === surface ? surface.shoulder : 0
+
+                return { left: at.x - wider, top: at.y, right: at.x + item.width + wider, bottom: at.y + item.height }
+            })
+
+        if (boxes.length === 0)
+            return { x: 0, y: 0, w: 0, h: 0 }
+
+        const x = Math.min(...boxes.map(b => b.left))
+        const y = Math.min(...boxes.map(b => b.top))
+
+        return { x: x, y: y, w: Math.max(...boxes.map(b => b.right)) - x, h: Math.max(...boxes.map(b => b.bottom)) - y }
+    }
 
     // =================================
     // WORKSPACE PILL
@@ -656,8 +697,7 @@ Item {
         items: root.workspaceItems
         shown: root.settings.workspacePillEnabled && root.workspacesShown
 
-        // Left of Idle, or of the window pill; the System Tray goes left of it.
-        x: (windowPill.enabled ? windowPill.x : root.pillsLeftEnd) - root.settings.systemTrayGap - width
+        x: root.leftPillX(workspacePill)
         y: root.pillsY
 
         onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
@@ -683,8 +723,7 @@ Item {
         modeShown: root.settings.windowPillMode
         minimisedShown: root.settings.windowPillMinimised
 
-        // Directly left of Idle.
-        x: root.pillsLeftEnd - root.settings.systemTrayGap - width
+        x: root.leftPillX(windowPill)
         y: root.pillsY
 
         onMenuRequested: (kind, address, item) => {
@@ -708,11 +747,7 @@ Item {
 
         systemTrayReady: root.systemTrayReady
 
-        // Follow the actual rendered Idle surface, left of the workspace
-        // and window pills when they are shown.
-        x: (workspacePill.enabled ? workspacePill.x : windowPill.enabled ? windowPill.x : root.pillsLeftEnd) - root.settings.systemTrayGap - width
-
-        // Keep the top edge aligned with Idle.
+        x: root.leftPillX(systemTrayPill)
         y: root.pillsY
 
         onMenuRequested: (menuHandle, anchorItem) => {
@@ -739,7 +774,7 @@ Item {
     }
 
     // =================================
-    // WAVEFORM PILL
+    // CLOCK AND WAVEFORM PILLS
     // =================================
 
     ClockPill {
@@ -750,8 +785,7 @@ Item {
         systemTrayReady: root.systemTrayReady
         alarms: root.alarmManager
 
-        // Directly right of Idle; the waveform pill goes right of it.
-        x: root.pillsRightStart + root.settings.notificationCentreGap
+        x: root.rightPillX(clockPill)
         y: root.pillsY
 
         onActivated: root.moduleRequested("calendar-clock")
@@ -768,9 +802,7 @@ Item {
             && !!root.idleTransient && root.idleTransient.mediaVisible
         mediaPlaying: !!root.idleTransient && root.idleTransient.mediaPlaying
 
-        // Right of Idle (or of the clock pill); the notification pill goes right of it.
-        x: (clockPill.enabled ? clockPill.x + clockPill.width : root.pillsRightStart)
-            + root.settings.notificationCentreGap
+        x: root.rightPillX(waveformPill)
         y: root.pillsY
 
         onActivated: root.moduleRequested("control-centre")
@@ -789,17 +821,7 @@ Item {
         moduleOpen: root.moduleOpen
         systemTrayReady: root.systemTrayReady
 
-        // Separate pill on the right of Idle, right of the waveform pill
-        // when that is shown.
-        x:
-            (waveformPill.enabled
-                ? waveformPill.x + waveformPill.width
-                : clockPill.enabled
-                ? clockPill.x + clockPill.width
-                : root.pillsRightStart)
-            + root.settings.notificationCentreGap
-
-        // Align with the top edge of Idle.
+        x: root.rightPillX(notificationCentrePill)
         y: root.pillsY
 
         onActivated: root.toggleNotificationCentrePopup()
