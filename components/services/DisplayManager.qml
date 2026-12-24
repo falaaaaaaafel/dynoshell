@@ -22,6 +22,8 @@ import "../data/HyprEval.js" as HyprEval
 //   * A Hyprland config reload discards run-time rules; the `configreloaded`
 //     event makes the manager apply the stored ones again (also when the page
 //     is closed, so the choices hold while DynoShell runs).
+//   * A display that was switched off comes back when no other one is left (a
+//     laptop taken from its desk) and goes off again with the next one.
 Item {
     id: root
 
@@ -35,7 +37,7 @@ Item {
     // JSON text of the changed displays (bound to a preference in shell.qml).
     property string rulesText: "{}"
     property string configDirectory: ""
-    // True once the config directory exists.
+    // True once the preferences are read (`rulesText` is what is stored).
     property bool ready: false
 
     property int confirmSeconds: 15
@@ -130,7 +132,9 @@ Item {
         if (root.rules[output] === undefined || root.busy)
             return false
 
-        const next = Displays.withChange(root.rules, output, { mode: null, position: null, scale: null, transform: null, vrr: null, bitdepth: null, mirror: null, disabled: null })
+        // One that still waits for an answer is kept, as with any new change.
+        const now = root.confirm !== null ? root.confirm.next : root.rules
+        const next = Displays.withChange(now, output, { mode: null, position: null, scale: null, transform: null, vrr: null, bitdepth: null, mirror: null, disabled: null })
         root.keep()
         root.store(next)
         root.run([{ command: ["hyprctl", "reload"], label: "reload" }], "Back to your Hyprland settings.")
@@ -162,7 +166,7 @@ Item {
             root.store(next)
         }
 
-        root.run([{ command: HyprEval.command(lua), label: "eval" }], risky ? "" : "Applied.")
+        root.run([{ command: HyprEval.command(lua), label: risky ? "try" : "eval" }], risky ? "" : "Applied.")
         return true
     }
 
@@ -189,15 +193,26 @@ Item {
         root.run([{ command: HyprEval.command(c.revertLua), label: "eval" }], "The previous settings are back.")
     }
 
-    // Applies every stored rule (after start, an update or a config reload).
+    // Applies every stored rule (after start, an update or a config reload),
+    // unless Hyprland has just loaded the same from monitors.lua.
     function applyAll() {
         if (!root.ready || root.changedCount === 0)
             return
 
-        const lua = Displays.configLua(root.rules, root.monitors)
+        const lua = [Displays.reapplyLua(root.rules, root.monitors), Displays.plugLua(root.rules, root.monitors)].filter(t => t !== "").join("\n")
         luaFile.setText(Displays.fileText(root.rules, root.monitors, root.luaFilePath))
         root.run([{ command: HyprEval.command(lua), label: "eval" }], "")
     }
+
+    // Displays that are switched off, now that one was plugged in or unplugged.
+    function applyPlugged() {
+        const lua = Displays.plugLua(root.rules, root.monitors)
+
+        if (lua !== "")
+            root.run([{ command: HyprEval.command(lua), label: "eval" }], "")
+    }
+
+    readonly property bool someOff: Object.keys(root.rules).some(name => root.rules[name].disabled === true)
 
     // The rules text this manager last stored (or found at start). A
     // different text arriving through `rulesText` came from outside: a
@@ -223,7 +238,7 @@ Item {
     }
 
     function runNext() {
-        if (runner.running)
+        if (runner.running || runner.abandoned)
             return
 
         if (root.queue.length === 0) {
@@ -293,16 +308,34 @@ Item {
         id: runner
 
         property string label: ""
+        // Given up on: its end says nothing any more, but the next one waits for it.
+        property bool abandoned: false
+
+        onRunningChanged: {
+            if (runner.running || !runner.abandoned)
+                return
+
+            runner.abandoned = false
+            Qt.callLater(root.runNext)
+        }
 
         stdout: StdioCollector { id: runnerOutput }
 
         onExited: (exitCode, exitStatus) => {
+            if (runner.abandoned)
+                return
+
             watchdog.stop()
 
             const output = String(runnerOutput.text || "").trim()
 
             // A failed eval can still exit 0: the reply decides.
-            if (exitCode !== 0 || (runner.label === "eval" && output.indexOf("ok") !== 0)) {
+            if (exitCode !== 0 || (runner.label !== "reload" && output.indexOf("ok") !== 0)) {
+                // Nothing changed, so there is nothing to keep or to take back.
+                if (runner.label === "try") {
+                    root.confirm = null
+                    countdown.stop()
+                }
                 root.failed("Hyprland did not accept the change" + (output !== "" ? " (" + output.slice(0, 80) + ")." : "."))
                 return
             }
@@ -316,7 +349,10 @@ Item {
 
         interval: root.commandTimeoutMs
 
+        // (A change that waits for "Keep" stays: it may have come through, and
+        // the countdown then takes it back.)
         onTriggered: {
+            runner.abandoned = true
             root.failed("Hyprland did not answer in time.")
             runner.running = false
         }
@@ -341,6 +377,8 @@ Item {
 
         path: root.luaFilePath
         atomicWrites: true
+        // A `hyprctl reload` that follows must find the new text.
+        blockWrites: true
     }
 
     Connections {
@@ -350,13 +388,24 @@ Item {
             const name = String(event.name)
 
             if (name === "configreloaded") {
-                root.applyAll()
+                root.readAndApply()
                 if (root.monitoring)
                     root.refresh()
-            } else if (root.monitoring && /^monitor(added|removed)/.test(name)) {
-                root.refresh()
+            } else if (/^monitor(added|removed)/.test(name)) {
+                if (root.monitoring)
+                    root.refresh()
+                if (root.ready && root.someOff)
+                    plugged.restart()
             }
         }
+    }
+
+    // One plug sends several events, and Hyprland arranges its screens first.
+    Timer {
+        id: plugged
+
+        interval: 300
+        onTriggered: root.readAndApply(true)
     }
 
     // Closing the page does not stop "Keep these settings?": if the screen
@@ -399,22 +448,48 @@ Item {
         if (root.ready)
             root.ownText = Displays.serializeRules(root.rules)
 
-        if (root.ready && root.changedCount > 0) {
-            startRead.running = true
-        }
+        root.readAndApply()
     }
 
+    // Reads the displays first, so that the rules are complete and say what
+    // counts now. `onlyPlugged`: nothing but the displays that are switched off.
+    function readAndApply(onlyPlugged) {
+        if (!root.ready || root.changedCount === 0)
+            return
+
+        root.applyWhole = root.applyWhole || onlyPlugged !== true
+
+        if (applyReader.running)
+            root.applyAgain = true
+        else
+            applyReader.running = true
+    }
+
+    property bool applyAgain: false
+    property bool applyWhole: false
+
     Process {
-        id: startRead
+        id: applyReader
 
         command: ["hyprctl", "-j", "monitors", "all"]
 
-        stdout: StdioCollector { id: startOutput }
+        stdout: StdioCollector { id: applyOutput }
 
         onExited: (exitCode, exitStatus) => {
+            if (root.applyAgain) {
+                root.applyAgain = false
+                Qt.callLater(root.readAndApply)
+                return
+            }
+
             if (exitCode === 0)
-                root.monitors = Displays.parseMonitors(String(startOutput.text || ""))
-            root.applyAll()
+                root.monitors = Displays.parseMonitors(String(applyOutput.text || ""))
+
+            if (root.applyWhole)
+                root.applyAll()
+            else if (exitCode === 0)
+                root.applyPlugged()
+            root.applyWhole = false
         }
     }
 }

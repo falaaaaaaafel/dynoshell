@@ -310,7 +310,7 @@ QtObject {
     }
 
     function run(commands) {
-        root.queue = root.queue.concat(Keybindings.packed(commands))
+        root.queue = root.queue.concat(commands)
         root.next()
     }
 
@@ -380,7 +380,7 @@ QtObject {
         root.touch(root.applied)
         root.touch(root.bindings)
 
-        root.run(Keybindings.liveCommands(root.applied, root.bindings, root.context()))
+        root.run(Keybindings.packed(Keybindings.liveCommands(root.applied, root.bindings, root.context())))
         root.applied = root.bindings
     }
 
@@ -572,7 +572,7 @@ QtObject {
             return
 
         // First time: unbind before bind in case a sourced file set them.
-        root.applyAll()
+        root.applyAll(true)
 
         // A previous run may have stopped in the middle of a capture.
         root.helper("check", ["hyprctl", "submap"])
@@ -586,16 +586,20 @@ QtObject {
         }
     }
 
-    // Writes the file and binds everything (start, or after a reload).
-    function applyAll() {
-        confFile.setText(Keybindings.confText(root.bindings, root.context()))
+    // Writes the file and binds everything. `fresh`: Hyprland has just loaded
+    // its config (a start, a reload), and maybe exactly this with it.
+    function applyAll(fresh) {
+        const text = Keybindings.confText(root.bindings, root.context())
+
+        confFile.setText(text)
 
         root.touch(root.bindings)
 
         // Whatever was still queued is replaced by the full set.
         root.queue = []
 
-        const commands = Keybindings.resyncCommands(root.touched, root.bindings, root.context())
+        const all = Keybindings.packed(Keybindings.resyncCommands(root.touched, root.bindings, root.context()))
+        const commands = fresh === true ? Keybindings.checked(all, text) : all
 
         if (commands.length === 0 && root.current === null) {
             // Nothing to send, so nothing can fail: the state is known.
@@ -623,7 +627,7 @@ QtObject {
                 // a command that is still on its way may bind an old key again.
                 if (root.current === null)
                     root.touched = {}
-                root.applyAll()
+                root.applyAll(true)
                 return
             }
 

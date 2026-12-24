@@ -23,6 +23,12 @@ PanelWindow {
 
     property bool settingsWindowOpen: false
 
+    // The preferences are read, and are the person's. Before that they are the
+    // defaults: a manager that starts with those writes files for Hyprland, and
+    // sends it things, that nobody chose. A settings file that cannot be read
+    // leaves those files as they are.
+    readonly property bool preferencesReady: appSettings.settled && !configBackend.saveBlocked
+
     // Open already: it comes to this workspace and to the front.
     function openSettings() {
         if (panel.settingsWindowOpen)
@@ -428,7 +434,7 @@ PanelWindow {
         onAdapterUpdated: preferencesSaveTimer.restart()
 
         onLoaded: {
-            configBackend.normalizeLoaded()
+            configBackend.fileLoaded(preferencesFile.text())
             Qt.callLater(() => appSettings.settled = true)
         }
 
@@ -660,8 +666,7 @@ PanelWindow {
         shellQmlPath: Quickshell.shellPath("shell.qml")
         configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
 
-        // Only once the config directory exists (see configPrepare).
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
 
         onBindingsEdited: text =>
             userPreferences.keybindingsJson = text
@@ -675,8 +680,7 @@ PanelWindow {
 
         configDirectory: panel.configDirectory
 
-        // Only once the config directory exists (see configPrepare).
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
 
         // Gestures that open a popup call this shell through `qs ipc`.
         ipcPrefix: keybindingsBackend.ipcPrefix
@@ -703,7 +707,7 @@ PanelWindow {
 
         readonly property var popup: appSettings.popupColors.common
 
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
         stored: userPreferences.titleBarsJson
 
         theme: ({ bar: popup.surfaceContainer, idle: popup.surface, text: popup.text, dim: popup.secondaryText,
@@ -732,8 +736,7 @@ PanelWindow {
         configDirectory: panel.configDirectory
         monitoring: panel.settingsWindowOpen && settingsWindow.displayWanted
 
-        // Only once the config directory exists (see configPrepare).
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
 
         onRulesEdited: text =>
             userPreferences.displaySettingsJson = text
@@ -746,8 +749,7 @@ PanelWindow {
         preferences: userPreferences
         configDirectory: panel.configDirectory
         scriptPath: Quickshell.shellPath("scripts/hyprland-config.sh")
-        // Once the preferences are read, not only their place known.
-        ready: appSettings.settled && !configBackend.saveBlocked
+        ready: panel.preferencesReady
     }
 
     //   qs -c dynoshell ipc call hyprland use    (DynoShell's config; asks "Keep this?")

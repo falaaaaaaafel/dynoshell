@@ -17,6 +17,18 @@
 
 ### Fixed
 - A night with a few clouds showed the icon with a sun in it.
+- **A damaged settings file was replaced by the defaults** (R75). Quickshell reads a file that is no valid JSON as "no
+  settings", and DynoShell then saved the defaults over it. It is now left alone, with a copy beside it, and so are
+  the files for Hyprland.
+- **Changed displays were set twice at every login, with two Hyprland reloads** (R75): the settings were used before
+  they had been read. Shortcuts and options for Hyprland were sent twice for the same reason.
+- **A laptop taken from its desk could be left without a screen** (R75). A display that is switched off in Settings
+  comes back when no other one is left, and goes off again when one is plugged in.
+- **`custom.lua` did not have the last word** (R75) when DynoShell is the Hyprland config: after each start and reload
+  DynoShell sent its settings once more, on top of it. It now sees that Hyprland has just loaded them.
+- "Reset this display" lost a change of another display that still waited for "Keep", and Hyprland could reload the
+  old `monitors.lua`.
+- A display change that Hyprland refuses no longer asks to be kept.
 
 ## 1.4.0 - 2026-12-24
 

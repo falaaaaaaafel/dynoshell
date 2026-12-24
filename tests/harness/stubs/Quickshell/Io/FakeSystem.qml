@@ -194,8 +194,27 @@ QtObject {
         })
     }
 
+    // Global names of Hyprland's Lua: DYNOSHELL_CONFIG while DynoShell is its
+    // config, and the marks of the files it has loaded (HyprEval.unlessLoaded).
+    property var hyprGlobals: ({})
+    property int hyprSkipped: 0           // calls that did nothing for that reason
+
+    // What `hyprctl reload` finds: like `files`, but only once it is written.
+    property var disk: ({})
+
     function evalLua(lua) {
         hyprEvals = hyprEvals.concat([lua])
+        const guard = /^if not \(DYNOSHELL_CONFIG and (\w+) == "(\w+)"\) then\n([\s\S]*)\nend ?$/.exec(lua)
+        if (guard) {
+            if (hyprGlobals.DYNOSHELL_CONFIG && hyprGlobals[guard[1]] === guard[2]) {
+                hyprSkipped++
+                return ""
+            }
+            const seen = hyprEvals
+            const answer = evalLua(guard[3])
+            hyprEvals = seen
+            return answer
+        }
         if (gestureClash !== "" && lua.indexOf("hl.gesture({") >= 0 && lua.indexOf('direction = "' + gestureClash + '"') >= 0)
             return "error: hl.gesture: Gesture will be overshadowed by a previous gesture."
         if (hyprEvalFails !== null) {
@@ -653,7 +672,7 @@ QtObject {
                 return
             if (hyprExit === 0 && hyprReply === "ok") {
                 hyprReloads++
-                hyprFileAtReload = Object.assign({}, files)
+                hyprFileAtReload = Object.assign({}, disk)
                 // A reload makes Hyprland forget run-time options: it holds the person's own config again.
                 if (hyprOptionsAfterReload !== null)
                     hyprOptions = hyprOptionsAfterReload
