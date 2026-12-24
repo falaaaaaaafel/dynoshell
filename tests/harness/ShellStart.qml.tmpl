@@ -271,6 +271,38 @@ Item {
         { wait: 2500, run: () => {
             check("a notch unlocks too", ipc("lock").isLocked() === false && !sessionLock().locked, ipc("lock").isLocked())
             findWith(o => o.notchAmount !== undefined && o.islandTop !== undefined).preferences.cornerStyle = "squircle"
+        } },
+
+        // DynoShell becomes the Hyprland config, is kept, and goes again.
+        { wait: 400, run: () => {
+            const look = findWith(o => o.hyprlandOurs !== undefined)
+            check("a start does not touch the Hyprland config", FakeSystem.configAsked.join() === "refresh,status" && look.hyprlandOurs === false && !findNamed("hyprlandQuestion").visible,
+                  FakeSystem.configAsked.join())
+            ipc("hyprland").use()
+        } },
+        { wait: 500, run: () => {
+            check("IPC hyprland use: the config from before is read before anything changes", FakeSystem.configAsked.join().indexOf("status,read") > 0 && FakeSystem.configAsked.join().indexOf("take") < 0,
+                  FakeSystem.configAsked.join())
+            FakeSystem.configStatus = "main=/h/.config/hypr/hyprland.lua\nown=yes\nwanted=yes\nwaiting=yes\nbackup=/b/1\nprovider=lua\nloaded=yes\nexplicit=\nnow=lua\n"
+        } },
+        { wait: 2500, run: () => {
+            const look = findWith(o => o.hyprlandOurs !== undefined)
+            const words = findNamed("questionWords")
+            check("\"Keep this?\" is asked", look.hyprlandOurs === true && findNamed("hyprlandQuestion").visible && words !== null && /goes back in \d+ seconds/.test(words.text), words ? words.text : "")
+            check("its shortcuts are set and shown", storedSettings().keybindingsJson.indexOf('"terminal":"SUPER+Return"') > 0 && findNamed("questionKeys").text.indexOf("SUPER+Return (terminal)") > 0,
+                  findNamed("questionKeys").text)
+            FakeSystem.configStatus = FakeSystem.configStatus.replace("waiting=yes", "waiting=no")
+            findNamed("keepButton").clicked()
+        } },
+        { wait: 400, run: () => {
+            check("Keep it: the question is gone and the script knows", !findNamed("hyprlandQuestion").visible && FakeSystem.configAsked.indexOf("keep") > 0 && FakeSystem.configAsked.indexOf("back") < 0,
+                  FakeSystem.configAsked.join())
+            FakeSystem.configStatus = FakeSystem.configStatus.replace(/yes/g, "no")
+            ipc("hyprland").back()
+        } },
+        { wait: 2500, run: () => {
+            check("IPC hyprland back: the config from before, without the shortcuts that came along", FakeSystem.configAsked.indexOf("back") > 0
+                  && findWith(o => o.hyprlandOurs !== undefined).hyprlandOurs === false && storedSettings().keybindingsJson.indexOf("SUPER+Return") < 0, storedSettings().keybindingsJson)
         } }
     ])
 

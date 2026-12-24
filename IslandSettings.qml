@@ -495,6 +495,10 @@ QtObject {
     readonly property bool notch: cornerStyle === "notch"
     property real notchAmount: notch ? 1 : 0
 
+    // Hyprland loads DynoShell's config (HyprlandConfigManager): Settings then
+    // does not ask for lines in the person's own hyprland.lua.
+    property bool hyprlandOurs: false
+
     // False until the settings file is read, so that the Island starts in its
     // shape and does not turn into it.
     property bool settled: true

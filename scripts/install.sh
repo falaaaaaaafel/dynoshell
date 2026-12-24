@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # DynoShell installer: copies the shell to ~/.config/quickshell/dynoshell and,
-# only when you agree, prepares autostart and the Mako config.
+# only when you agree, makes it your Hyprland config (or prepares autostart) and
+# prepares the Mako config.
 #
 # Nothing is deleted. An earlier install is moved to a timestamped backup, and
 # your settings (~/.config/dynoshell) are never touched by an upgrade. Your
-# Hyprland config is not edited unless you pass --add-to-hyprland (or answer
-# yes to that question); a backup is kept either way.
+# Hyprland config stays yours unless you answer yes to that question (or pass
+# --hyprland-config or --add-to-hyprland); a backup is kept either way.
 #
 # Run  scripts/install.sh --help  for the options.
 set -euo pipefail
@@ -24,6 +25,7 @@ BACKUP_ROOT="$STATE_HOME/dynoshell/backups"
 MAKO_CONFIG="$CONFIG_HOME/mako/config"
 HYPR_CONFIG="$CONFIG_HOME/hypr/hyprland.lua"
 AUTOSTART_FILE="$USER_CONFIG/autostart.lua"
+CONFIG_SCRIPT="$TARGET/scripts/hyprland-config.sh"     # takes ~/.config/hypr/hyprland.lua over, and gives it back
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$BACKUP_ROOT/dynoshell-$STAMP-$$"
 
@@ -37,6 +39,7 @@ EXCLUDES=(--exclude=./.git --exclude=./.github --exclude=./tests --exclude=./doc
 AUTOSTART=ask      # ask | yes | no : write autostart.lua
 MAKO=ask           # ask | yes | no : add the DynoShell sections to the Mako config
 HYPR=ask           # ask | yes | no : add one dofile line to hyprland.lua
+CONFIG=ask         # ask | yes | no : DynoShell becomes the Hyprland config (asked on a first install)
 ASSUME_YES=0
 DRY_RUN=0
 COLOR=auto
@@ -50,6 +53,10 @@ Usage: scripts/install.sh [options]
 
   -y, --yes               do not ask; answer every question with its default
                           (files only, plus the options given below)
+      --hyprland-config   Hyprland loads DynoShell's config instead of yours, which
+                          is kept (Settings > Hyprland puts it back)
+      --no-hyprland-config
+                          keep your own Hyprland config; the options below prepare it
       --autostart         write $AUTOSTART_FILE (start with Hyprland)
       --no-autostart
       --mako              append the DynoShell sections to the Mako config (backup kept)
@@ -67,6 +74,8 @@ EOF
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -y|--yes) ASSUME_YES=1 ;;
+        --hyprland-config) CONFIG=yes ;;
+        --no-hyprland-config) CONFIG=no ;;
         --autostart) AUTOSTART=yes ;;
         --no-autostart) AUTOSTART=no ;;
         --mako) MAKO=yes ;;
@@ -252,9 +261,10 @@ check_requirements() {
     if [[ -f "$HYPR_CONFIG" ]]; then
         ok "Hyprland Lua config: $HYPR_CONFIG"
     elif [[ -f "$CONFIG_HOME/hypr/hyprland.conf" ]]; then
-        warn "Found hyprland.conf but no hyprland.lua. DynoShell supports the Lua config (Hyprland 0.55+) only."
+        ok "Hyprland config: $CONFIG_HOME/hypr/hyprland.conf"
+        note "DynoShell needs a Lua config (Hyprland 0.55 or newer). It brings its own; see step 3."
     else
-        warn "No hyprland.lua found at $HYPR_CONFIG."
+        ok "No Hyprland config yet."
     fi
     progress "$CURRENT_STEP" "$TOTAL_STEPS"
 }
@@ -278,6 +288,9 @@ link_updater() {
     ln -s -- "$want" "$link"
     ok "Updater: dynoshell-update (in $bin)"
 }
+
+FIRST_INSTALL=1
+if [[ -e "$TARGET" ]]; then FIRST_INSTALL=0; fi
 
 STAGING=""
 cleanup() { if [[ -n "$STAGING" && -d "$STAGING" ]]; then rm -rf -- "$STAGING"; fi; }
@@ -353,8 +366,71 @@ AUTOSTART_WRITTEN=0
 HYPR_EDITED=0
 HYPR_LINE=""
 
+# DynoShell as the Hyprland config: "" (no), already, done, or later (DynoShell
+# does it as soon as it runs).
+CONFIG_TAKEN=""
+
+# value_of <key> <status text>: one line of `hyprland-config.sh status`.
+value_of() { sed -n "s/^$1=//p" <<<"$2" | head -n 1; }
+
+# Returns 0 when Hyprland loads DynoShell's config, so nothing else is needed for
+# autostart and the shortcuts.
+hyprland_config() {
+    local script="$CONFIG_SCRIPT" status now message=""
+    if [[ "$DRY_RUN" == 1 ]]; then script="$SOURCE_ROOT/scripts/hyprland-config.sh"; fi
+    status="$(sh "$script" status 2>/dev/null || true)"
+    now="$(value_of now "$status")"
+
+    if [[ "$(value_of own "$status")" == yes ]]; then
+        if [[ "$DRY_RUN" == 0 ]]; then sh "$script" refresh >/dev/null 2>&1 || true; fi
+        CONFIG_TAKEN=already
+        ok "Hyprland already loads DynoShell's config."
+        return 0
+    fi
+
+    # An upgrade changes nothing here: Settings > Hyprland has the button.
+    if [[ "$CONFIG" == ask && "$FIRST_INSTALL" == 0 ]]; then return 1; fi
+    if [[ "$CONFIG" == ask && "$INTERACTIVE" == 1 ]]; then
+        if [[ "$now" == none ]]; then
+            note "DynoShell can set up Hyprland for you: windows, screens, shortcuts and what starts with it."
+        else
+            note "Hyprland then loads DynoShell's config and no longer yours. Your screens, keyboard"
+            note "layout and environment variables are copied; shortcuts, look and rules start fresh."
+            note "Your config is kept, and Settings > Hyprland puts it back at any time."
+        fi
+    fi
+    if ! ask "Make DynoShell your Hyprland config?" y "$CONFIG"; then return 1; fi
+
+    if [[ "$DRY_RUN" == 1 ]]; then
+        note "would make Hyprland load DynoShell's config (the one you have is kept)"
+        CONFIG_TAKEN="done"
+        return 0
+    fi
+
+    # While Hyprland runs DynoShell does it, so that it can ask "Keep this?".
+    if [[ "$(value_of provider "$status")" == lua ]]; then
+        if message="$(sh "$script" request 2>&1)"; then
+            CONFIG_TAKEN=later
+            ok "DynoShell does it when it starts, and then asks whether to keep it."
+            return 0
+        fi
+    elif message="$(sh "$script" take 2>&1)"; then
+        CONFIG_TAKEN="done"
+        ok "Hyprland loads DynoShell's config from the next login."
+        return 0
+    fi
+    warn "${message:-DynoShell could not become your Hyprland config.}"
+    note "Your own config stays. Settings > Hyprland can do it later."
+    return 1
+}
+
 write_autostart() {
-    step "Autostart and shortcuts"
+    step "Hyprland: config, autostart and shortcuts"
+
+    if [[ "$CONFIG" != no ]] && hyprland_config; then
+        progress "$CURRENT_STEP" "$TOTAL_STEPS"
+        return
+    fi
 
     local keybinds="$USER_CONFIG/keybinds.lua"
     HYPR_LINE="dofile(\"$AUTOSTART_FILE\")"
@@ -462,6 +538,14 @@ configure_mako() {
     progress "$CURRENT_STEP" "$TOTAL_STEPS"
 }
 
+# DynoShell takes the Hyprland config over as soon as it runs, so it starts now.
+start_now() {
+    if [[ "$CONFIG_TAKEN" != later || "$DRY_RUN" == 1 ]]; then return; fi
+    # One that runs already is told; an older one does not know the word.
+    if qs -c dynoshell ipc call hyprland use >/dev/null 2>&1; then return; fi
+    setsid qs -c dynoshell --no-duplicate >/dev/null 2>&1 </dev/null &
+}
+
 summary() {
     step "Done"
     progress "$TOTAL_STEPS" "$TOTAL_STEPS"
@@ -472,7 +556,18 @@ summary() {
     fi
     local lines=("DynoShell $VERSION is installed." "")
     lines+=("Start now:     qs -c dynoshell --no-duplicate")
-    if [[ "$AUTOSTART_WRITTEN" == 1 ]]; then
+    if [[ "$CONFIG_TAKEN" == later ]]; then
+        lines+=("Hyprland:      answer \"Keep this?\" on your screen within 20 seconds")
+        lines+=("Go back:       Settings > Hyprland")
+    elif [[ -n "$CONFIG_TAKEN" ]]; then
+        if [[ "$CONFIG_TAKEN" == already ]]; then
+            lines+=("Hyprland:      loads DynoShell's config")
+        else
+            lines+=("Hyprland:      loads DynoShell's config from the next login")
+        fi
+        lines+=("Go back:       Settings > Hyprland, or in a text console:")
+        lines+=("               sh $CONFIG_SCRIPT back")
+    elif [[ "$AUTOSTART_WRITTEN" == 1 ]]; then
         if [[ "$HYPR_EDITED" == 1 ]]; then
             lines+=("Autostart:     enabled (loaded from hyprland.lua)")
         else
@@ -481,7 +576,7 @@ summary() {
     else
         lines+=("Autostart:     not set up (run again with --autostart)")
     fi
-    lines+=("Shortcuts:     Settings > Keyboard (loaded by autostart.lua)")
+    lines+=("Shortcuts:     Settings > Keyboard")
     if [[ "$MAKO_DONE" == 0 ]]; then lines+=("Notifications: Mako still draws a second banner until its config is updated"); fi
     lines+=("Remove:        scripts/uninstall.sh   (moves it to a backup)")
     box "${lines[@]}"
@@ -494,4 +589,5 @@ check_requirements
 install_files
 write_autostart
 configure_mako
+start_now
 summary

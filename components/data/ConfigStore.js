@@ -307,7 +307,7 @@ function profileNames(text) {
 // and roll back alarms), and "Reset to defaults" keeps them (R67).
 var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson"]
 
-var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "inputOptionsJson", "titleBarsJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
+var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "terminalApp", "environmentJson", "startupAppsJson", "adminWindowEnabled", "hyprlandConfigJson", "inputOptionsJson", "titleBarsJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
     "lockScreenEnabled", "lockBeforeSleep", "idleLockMinutes", "idleScreensOffMinutes", "idleSleepMinutes", "idleSleepOnBatteryOnly", "powerSaverOnBattery", "powerSaverBelow"])
 
 function profileValues(values, schema) {

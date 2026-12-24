@@ -29,7 +29,7 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile), ...(p.tab
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'windows', 'shell', 'connections', 'devices', 'general', 'computer']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 28));
+check(() => assert.equal(m.pages().length, 29));
 // R61: icon styles live on Look > Icons.
 check(() => assert.equal(m.page('icons').group, 'look'));
 check(() => assert.equal(m.search('phosphor')[0].page, 'icons'));

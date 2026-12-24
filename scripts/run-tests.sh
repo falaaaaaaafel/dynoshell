@@ -55,12 +55,13 @@ for test in tests/unit/*.test.cjs; do
 done
 
 run "title bars: build, load and the settings of GTK apps (temporary home)" python3 -I tests/harness/titlebars_script_test.py
+run "Hyprland config: take over, keep, go back (temporary home)" python3 -I tests/harness/hyprland_config_script_test.py
 run "updater: check, verify, install, go back (temporary home)" python3 -I tests/harness/updater_test.py
 
 if "$QTPY" -c 'import PySide6' >/dev/null 2>&1; then
     run "harness: popup scenarios" python3 -I tests/harness/run.py --python "$QTPY"
 
-    for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts language network_details lock_screen privacy workspace audio_devices display wallpaper date_time power_automation update reminder sound alarm title_bar; do
+    for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts language network_details lock_screen privacy workspace audio_devices display wallpaper date_time power_automation update reminder sound alarm title_bar hyprland_config; do
         run "service: $service" python3 -I "tests/harness/${service}_service_test.py" --python "$QTPY"
     done
 

@@ -81,6 +81,7 @@ visual component starts a process.
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
 | `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); while the Control Centre or the level HUD is active, volume follows `pactl subscribe` events (restart with backoff, falls back to a slow timer after 4 quick exits) and brightness is re-read every 4 s only if a backlight answered; coalesces slider drags; monitors are probed once |
 | `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
+| `HyprlandConfigManager` | DynoShell as the Hyprland config (1.4.0), off until the person asks: copies screens, keyboard layout, variables and login apps from the config before (`OldHyprConfig.js` reads hyprlang and Lua, `HyprlandSetup.js` decides), then runs `scripts/hyprland-config.sh take`, asks "Keep this?" and goes back without an answer. Writes `environment.lua`, `startup.lua` and `kept.lua`. See **DynoShell as the Hyprland config** below |
 | `KeybindingsManager` | Shortcuts of the shell (`Keybindings.js`) and of windows (`WindowShortcuts.js`), kept in one text so that a clash between them is always found: writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload. While a Settings field listens it puts Hyprland into the empty `dynoshell-capture` submap (Hyprland's `submap` event says when it really entered or left), reads the person's own binds with `hyprctl binds` (as JSON and as text: 0.55 and 0.56 name a `code:` bind only in the text) and keeps a clash in `pending` until the person confirms |
 | `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
 | `PrivacyManager` | Microphone-in-use flag for the red privacy dot: follows `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then reads `pactl list short sources` and `source-outputs` (`PrivacyIndicators.js`, monitor sources ignored); never polls. The orange recording dot comes from `QuickToggleManager.recordingActive` |
@@ -110,6 +111,27 @@ snapshot for the dashboard.
 
 `WeatherManager` owns the Open-Meteo requests, caching and error states; `components/data/WeatherModel.js` builds
 URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
+
+### DynoShell as the Hyprland config (1.4.0)
+
+`~/.config/hypr/hyprland.lua` is then three lines that load `~/.config/dynoshell/hyprland.lua`, a copy of
+`config/hyprland.lua`. That file works without the DynoShell folder: a broken update never takes the keys
+away. It loads what Settings writes, one `pcall` per file, and the person's `custom.lua` last:
+
+`kept.lua` (options from before that Settings has no row for) → `environment.lua` → `monitors.lua` →
+`input.lua` → `input-options.lua` → `keybinds.lua` → `startup.lua` → `custom.lua`
+
+- **Only the script touches `~/.config/hypr`** (`scripts/hyprland-config.sh`; `--help` lists its commands).
+  It moves the config from before into `~/.local/state/dynoshell/backups/`, follows links without changing
+  what they point to, and puts back exactly what was there. The installer, the uninstaller and
+  `HyprlandConfigManager` all use it.
+- **Two clocks.** DynoShell asks for 20 seconds. The script counts to 25 by itself, in case DynoShell is what
+  does not work with the new config.
+- **`stateOf`** (`HyprlandSetup.js`) names where things stand: `other`, `none`, `own`, `next` (a
+  `hyprland.conf` still runs, so it counts from the next login), `replaced` (something else took the place:
+  shown in Settings, never undone by itself) and `explicit` (Hyprland was started with `--config`).
+- **What was added is remembered** (`hyprlandConfigJson`): going back takes away only the shortcuts that came
+  along and still have the same keys.
 
 ## Settings window (`components/settings/`)
 

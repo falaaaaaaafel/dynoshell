@@ -82,7 +82,8 @@ Column {
         visible: root.on && root.wallpaperManager.others.length > 0
 
         heading: root.usable ? root.wallpaperManager.others.join(" and ") + " also draws a wallpaper" : ""
-        detail: "Both draw at the same time, so either one may cover the other. Stop it here, and remove the line that starts it from hyprland.lua so it does not come back at the next login."
+        detail: "Both draw at the same time, so either one may cover the other. Stop it here, and "
+            + (root.settings.hyprlandOurs ? "switch it off in Hyprland > Startup apps" : "remove the line that starts it from hyprland.lua") + " so it does not come back at the next login."
         actionLabel: root.usable && root.wallpaperManager.others.length > 0 ? "Stop " + root.wallpaperManager.others[0] : ""
 
         onActionClicked: root.wallpaperManager.stopOther(root.wallpaperManager.others[0])

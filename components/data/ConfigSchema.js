@@ -146,12 +146,19 @@ var SCHEMA = [
     { k: "keyboardLayoutPerWindow", t: "bool", d: false },
     { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },
-    { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
+    // 1.4.0: longer, because apps can have a shortcut (their command is in it).
+    { k: "keybindingsJson", t: "string", d: "{}", maxLength: 65536 },
+    { k: "terminalApp", t: "string", d: "", pattern: "^[A-Za-z0-9._+/-]{0,120}$" },
     { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 131072 },
     // R71 title bars (TitleBars.js) and where the Settings window was (WindowMemory.js).
     { k: "titleBarsJson", t: "string", d: "{}", maxLength: 16384 },
     { k: "settingsWindowJson", t: "string", d: "{}", maxLength: 512 },
     { k: "displaySettingsJson", t: "string", d: "{}", maxLength: 4096 },
+    // 1.4.0 DynoShell as the Hyprland config (HyprlandSetup.js).
+    { k: "environmentJson", t: "string", d: "[]", maxLength: 524288 },
+    { k: "startupAppsJson", t: "string", d: "[]", maxLength: 262144 },
+    { k: "adminWindowEnabled", t: "bool", d: true },
+    { k: "hyprlandConfigJson", t: "string", d: "{}", maxLength: 32768 },
     { k: "nightLightEnabled", t: "bool", d: false },
     { k: "nightLightMode", t: "string", d: "always", oneOf: ["always", "schedule"] },
     { k: "nightLightFrom", t: "string", d: "20:00", pattern: HHMM },

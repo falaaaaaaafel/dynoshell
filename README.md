@@ -43,7 +43,7 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 | [Input popup](docs/MANUAL.md#input-popup) | Keyboard layouts, clipboard history and emoji |
 | [Power popup](docs/MANUAL.md#power-popup) | Battery level, time left and power modes |
 | [Lock screen](docs/MANUAL.md#lock-screen) | A large clock, your picture, a password field and now playing over a blurred desktop |
-| [Settings window](docs/MANUAL.md#using-the-settings-window) | 28 pages in seven groups, search with Ctrl+F, profiles, export and import |
+| [Settings window](docs/MANUAL.md#using-the-settings-window) | 29 pages in seven groups, search with Ctrl+F, profiles, export and import |
 | [Look and Shell pages](docs/MANUAL.md#settings-look-and-shell) | Appearance, Wallpaper, Icons, Windows, Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | [Connections and Devices pages](docs/MANUAL.md#settings-connections-and-devices) | Wi-Fi, Bluetooth, Network, VPN, Display, Sound, Keyboard, Mouse & Touchpad, Power |
 | [General and Computer pages](docs/MANUAL.md#settings-general-and-computer) | Date & Time, Ringtones (sound packs, alarms, quiet hours), Accessibility, Updates, Backup & Reset, About, and the shortcut editor |
