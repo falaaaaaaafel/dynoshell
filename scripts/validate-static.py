@@ -406,7 +406,7 @@ for name in schema:
 # 13a. pactl translates its output; the services that parse it must run it
 # with LC_ALL=C, or the microphone dot and the live volume stop updating on a
 # non-English system (R53).
-for name in ('PrivacyManager', 'AudioDevicesManager', 'SystemLevelsManager'):
+for name in ('PactlEvents', 'PrivacyManager', 'AudioDevicesManager', 'SystemLevelsManager'):
     text = (ROOT / 'components' / 'services' / f'{name}.qml').read_text(encoding='utf-8')
     blocks = re.split(r'\b(?:Process|Command) \{', text)[1:]
     for index, block in enumerate(blocks, 1):

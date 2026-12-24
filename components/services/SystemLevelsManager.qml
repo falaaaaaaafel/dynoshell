@@ -55,13 +55,9 @@ QtObject {
     property int pollInterval: 4000
     property real backoffScale: 1.0         // tests shorten the restart delay
 
-    // `pactl subscribe` state. After `maxPactlFailures` quick exits in a row
-    // the event source is abandoned and volume joins the slow poll.
-    property bool pactlLive: false
-    property int pactlFailures: 0
-    readonly property int maxPactlFailures: 4
-    readonly property bool pactlAbandoned: pactlFailures >= maxPactlFailures
-    property double pactlStartedAt: 0
+    // Volume events. While none come (pactl is missing or keeps failing) the
+    // volume joins the slow poll.
+    readonly property bool pactlLive: root.volumeEvents.live
 
     // Newest value waiting for the running set command; -1 = none.
     property int pendingVolume: -1
@@ -81,29 +77,6 @@ QtObject {
         root.refreshVolume()
         root.refreshBrightness()
         root.detectExternalDisplays(false)
-    }
-
-    // The event source ended. A restart is only possible once the process is
-    // gone, and only after a growing delay, so a broken pactl cannot spin.
-    function pactlStopped() {
-        if (!root.pactlLive)
-            return
-
-        root.pactlLive = false
-
-        if (!root.monitoring)
-            return
-
-        if (Date.now() - root.pactlStartedAt > 60000)
-            root.pactlFailures = 0
-        else
-            root.pactlFailures += 1
-
-        if (!root.pactlAbandoned) {
-            pactlRestart.interval = Math.max(
-                1, Math.round(SystemLevels.restartDelay(root.pactlFailures - 1) * root.backoffScale))
-            pactlRestart.start()
-        }
     }
 
     // What the slow timer re-reads: brightness if a backlight answered and no
@@ -382,40 +355,22 @@ QtObject {
         onExited: Qt.callLater(root.flushBrightness)
     }
 
-    // Volume events. One read follows a burst of events (a slider drag in
-    // another app emits dozens).
-    readonly property var volumeEvents: Command {
-        // pactl translates its output; the parsers read the English text.
-        environment: ({ LC_ALL: "C" })
+    // One read follows a burst of events (a slider drag in another app emits
+    // dozens).
+    readonly property var volumeEvents: PactlEvents {
+        wanted: root.monitoring && root.volumeAvailable
+        backoffScale: root.backoffScale
 
-        command: SystemLevels.PACTL_SUBSCRIBE_COMMAND
-        running: root.monitoring && root.volumeAvailable && !root.pactlAbandoned && !pactlRestart.running
+        onLine: text => {
+            if (!SystemLevels.isVolumeEvent(text))
+                return
 
-        stdout: SplitParser {
-            onRead: data => {
-                if (!SystemLevels.isVolumeEvent(data))
-                    return
+            if (SystemLevels.isOutputSwitchEvent(text))
+                root.outputSwitchedAt = Date.now()
 
-                if (SystemLevels.isOutputSwitchEvent(data))
-                    root.outputSwitchedAt = Date.now()
-
-                root.pactlFailures = 0
-                volumeEventDebounce.restart()
-            }
+            root.volumeEvents.retry()
+            volumeEventDebounce.restart()
         }
-
-        onRunningChanged: {
-            if (running) {
-                root.pactlLive = true
-                root.pactlStartedAt = Date.now()
-            } else {
-                root.pactlStopped()
-            }
-        }
-
-        // `exited` and the running flag can both report the end; the first
-        // one wins (pactlLive guards the second).
-        onExited: root.pactlStopped()
     }
 
     readonly property var volumeEventDebounce: Timer {
@@ -423,10 +378,6 @@ QtObject {
         repeat: false
 
         onTriggered: root.refreshVolume()
-    }
-
-    readonly property var pactlRestart: Timer {
-        repeat: false
     }
 
     // Backlight events: one read per burst of changes (a held brightness key
@@ -495,8 +446,8 @@ QtObject {
     onShownChanged: {
         if (!root.shown)
             return
-        if (root.pactlAbandoned)
-            root.pactlFailures = 0
+        if (root.volumeEvents.abandoned)
+            root.volumeEvents.retry()
         root.detectExternalDisplays(Date.now() - root.lastDdcDetect > 60000)
     }
 
@@ -518,13 +469,10 @@ QtObject {
     }
 
     onMonitoringChanged: {
-        if (!root.monitoring) {
-            pactlRestart.stop()
+        if (!root.monitoring)
             return
-        }
 
-        // A new monitoring session gives pactl and udevadm a fresh chance.
-        root.pactlFailures = 0
+        // A new monitoring session gives udevadm a fresh chance (and pactl).
         root.backlightAbandoned = false
         root.refresh()
         root.detectExternalDisplays(Date.now() - root.lastDdcDetect > 60000)

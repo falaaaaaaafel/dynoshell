@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell.Io
 import "../data/PrivacyIndicators.js" as PrivacyIndicators
-import "../data/SystemLevels.js" as SystemLevels
 
 // Is any app recording from a microphone? Shown as a red dot on the island.
 //
@@ -9,8 +8,8 @@ import "../data/SystemLevels.js" as SystemLevels
 // recording stream starts or stops, and then the recording streams are read
 // once (`pactl list short source-outputs`, with the sources to leave out the
 // speakers' monitors). If pactl is missing or keeps exiting, the watch stops
-// after a few tries with a growing delay and the dot stays hidden; the reason
-// is logged once.
+// after a few tries (PactlEvents) and the dot stays hidden until the sound
+// server answers again; the reason is logged once.
 QtObject {
     id: root
 
@@ -22,11 +21,14 @@ QtObject {
     // Tests shorten the restart delay.
     property real backoffScale: 1.0
 
-    property bool live: false
-    property int failures: 0
-    readonly property int maxFailures: 4
-    readonly property bool abandoned: failures >= maxFailures
-    property double startedAt: 0
+    // The sound server answers (SystemLevelsManager.volumeAvailable): one that
+    // comes back gives a watch that was given up a fresh chance.
+    property bool soundServerUp: true
+
+    onSoundServerUpChanged: {
+        if (root.soundServerUp && root.events.abandoned)
+            root.events.retry()
+    }
 
     property string sourcesText: ""
 
@@ -37,58 +39,22 @@ QtObject {
         sourcesQuery.running = true
     }
 
-    function stopped() {
-        if (!root.live)
-            return
+    readonly property var events: PactlEvents {
+        wanted: root.watching
+        backoffScale: root.backoffScale
 
-        root.live = false
+        // Something may already be recording.
+        onStarted: root.refresh()
 
-        if (!root.watching)
-            return
+        onLine: text => {
+            if (PrivacyIndicators.isRecorderEvent(text))
+                debounce.restart()
+        }
 
-        if (Date.now() - root.startedAt > 60000)
-            root.failures = 0
-        else
-            root.failures += 1
-
-        if (root.abandoned) {
+        onGaveUp: {
             console.warn("[Privacy] pactl subscribe keeps stopping; the microphone dot is turned off.")
             root.microphoneInUse = false
-            return
         }
-
-        restart.interval = Math.max(1, Math.round(SystemLevels.restartDelay(root.failures - 1) * root.backoffScale))
-        restart.start()
-    }
-
-    readonly property var events: Command {
-        // pactl translates its output; the parsers read the English text.
-        environment: ({ LC_ALL: "C" })
-
-        command: PrivacyIndicators.SUBSCRIBE_COMMAND
-        running: root.watching && !root.abandoned && !restart.running
-
-        stdout: SplitParser {
-            onRead: data => {
-                if (!PrivacyIndicators.isRecorderEvent(data))
-                    return
-
-                debounce.restart()
-            }
-        }
-
-        onRunningChanged: {
-            if (running) {
-                root.live = true
-                root.startedAt = Date.now()
-                // Something may already be recording.
-                root.refresh()
-            } else {
-                root.stopped()
-            }
-        }
-
-        onExited: root.stopped()
     }
 
     readonly property var sourcesQuery: Command {
@@ -136,17 +102,8 @@ QtObject {
         onTriggered: root.refresh()
     }
 
-    readonly property var restart: Timer {
-        repeat: false
-    }
-
     onWatchingChanged: {
-        if (!root.watching) {
-            restart.stop()
+        if (!root.watching)
             root.microphoneInUse = false
-            return
-        }
-
-        root.failures = 0
     }
 }

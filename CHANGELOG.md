@@ -140,6 +140,10 @@
 - The colour filter and the zoom show the size of their steps.
 - A pale outline around the battery in the pill bar is gone (R75).
 - The CPU and network charts in the System Dashboard no longer run through the text above them (R75).
+- The microphone dot stayed off until the next login once the sound server had been away for more than a few seconds
+  (R75).
+- A search in Settings could stop beside the setting on a slow computer; the page now follows until the setting is in
+  view (R75).
 
 ## 1.4.0 - 2026-12-24
 

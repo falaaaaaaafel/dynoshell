@@ -4,7 +4,6 @@
 // matter and whether any app records from a microphone. No I/O; unit-tested
 // with Node (tests/unit/privacy-indicators.test.cjs).
 
-var SUBSCRIBE_COMMAND = ["pactl", "subscribe"]
 var SOURCES_COMMAND = ["pactl", "list", "short", "sources"]
 var RECORDERS_COMMAND = ["pactl", "list", "short", "source-outputs"]
 

@@ -1730,6 +1730,8 @@ PanelWindow {
 
     PrivacyManager {
         id: privacyBackend
+
+        soundServerUp: levelsBackend.volumeAvailable
     }
 
     // =================================

@@ -75,32 +75,14 @@ Item {
     }
 
     // `hyprctl eval`, one after the other.
-    property var queue: []
+    readonly property var commands: CommandQueue { name: "WindowManager" }
 
     function send(lua) {
-        root.queue = root.queue.concat([lua])
-        root.next()
-    }
-
-    function next() {
-        if (runner.running || root.queue.length === 0)
-            return
-
-        const lua = root.queue[0]
-        root.queue = root.queue.slice(1)
-        runner.command = HyprEval.command(lua)
-        runner.running = true
-    }
-
-    Command {
-        id: runner
-
-        onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0)
+        root.commands.run(HyprEval.command(lua), 5000, code => {
+            if (code !== 0)
                 console.warn("[WindowManager] hyprctl eval failed")
-            root.next()
             again.restart()
-        }
+        })
     }
 
     function refresh() {
