@@ -35,14 +35,15 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.2.0"
+var WHATS_NEW_VERSION = "1.3.0"
 
 var WHATS_NEW = [
-    { icon: "datetime", title: "24 ringtones", text: "Long ringtones in six moods for alarms, the timer and reminders. Alarms now ring First Light." },
-    { icon: "apps", title: "30 sound packs", text: "24 new packs in six families: mallets, keys, chimes, strings, airy and digital." },
-    { icon: "notifications", title: "60 alert sounds", text: "Single sounds for any event, from chimes to soft and digital. Settings > Ringtones > Alerts." },
-    { icon: "appearance", title: "Lists like a phone", text: "Grouped lists with a play button, a tick and a search field." },
-    { icon: "sound", title: "Made for DynoShell", text: "Every sound is original, in stereo with a little room echo." }
+    { icon: "appearance", title: "Shadows in colour", text: "They follow your theme, are black or white, or take a colour of your own. Settings > Appearance > Shadows." },
+    { icon: "windows", title: "Over 230 window options", text: "Corners, gradients, shadows, glow, blur and every tiling layout, on 15 tabs of Settings > Windows." },
+    { icon: "windows", title: "Complete window styles", text: "19 looks with one click, a way back, and up to 12 of your own." },
+    { icon: "keyboard", title: "Shortcuts for windows", text: "130 things for keys, mouse buttons and the wheel. None is set until you choose it." },
+    { icon: "apps", title: "Rules from open apps", text: "Pick an open app and choose what its windows do. Workspaces, screens and panels have their own settings." },
+    { icon: "power", title: "Gaming and Power saver", text: "Window effects go off in fullscreen games or on battery, and come back afterwards." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

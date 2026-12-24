@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.3.0 - unreleased
+## 1.3.0 - 2026-12-24
+
+Shadows in the theme colour, and window management in full: over 230 options, complete styles, rules made from open apps,
+settings for single workspaces, animation curves, automatic modes and 130 shortcuts. Old settings keep working. Only
+DynoShell's own shadow looks different after the update; your app windows stay as they are until you change something.
 
 ### Added
 - **Coloured shadows** (R70). The shadow of the Island, the pills, the popups and Settings follows the theme colour,
@@ -25,7 +29,8 @@
   password managers, ...) are one click. Old rules are kept.
 - **Window styles** (new tab): 19 complete looks to put on with one click, among them ones like macOS, GNOME and Windows 11,
   Minimal, Gaming, Glass, Neon and Rainbow. **Back to the look before** undoes it, **Mix a new style** makes one up, and
-  up to 12 looks of your own can be kept.
+  up to 12 looks of your own can be kept. The last five looks you made by hand stay in the list by themselves, however
+  many styles you try.
 - **Gaming and Power saver for windows** (new Automatic tab): blur, shadow, glow and animations go off while an app or a game
   is fullscreen, on battery, or by hand, and come back afterwards.
 - **Settings for one workspace, one screen or the scratchpad** (new Workspaces tab): a layout, gaps, border, corners,
@@ -45,7 +50,8 @@
 - **An arrow beside every changed row** gives that one option back to your own Hyprland config.
 - The pictures on the Windows page draw what the settings really do: gradient borders, corner shapes, shadows, glow,
   blur, dimming, every layout and the tab bar of a group.
-- Tabs that do not fit one line in Settings now stand on two, so none is hidden.
+- Tabs that do not fit one line in Settings now stand on two, so none is hidden. **Ctrl+Shift+Page Down** and
+  **Ctrl+Shift+Page Up** go through all of them.
 
 ### Changed
 - **DynoShell's shadow now follows the theme** at 70 % tint (it was black). For the old look choose **Black**. A
@@ -69,7 +75,15 @@
     windows only. They now also make the window float, and say so.
   - The window and workspace animations did nothing when `hyprland.lua` sets their parts (`windowsIn`,
     `workspacesOut`, ..., as Hyprland's example config does). The parts are now set too.
-- The clash question for a shortcut and the list of all shortcuts did not know the mouse shortcuts of your `hyprland.lua`.
+- **Shortcuts and your own `hyprland.lua`** (R70):
+  - **Use it anyway** did not always take the keys: with the modifiers in another order (`SHIFT + SUPER`), a key code
+    (`code:10`) or another name of the key, your shortcut and DynoShell's both ran. It is now taken however it is written.
+  - The clash question and the list of all shortcuts did not know mouse shortcuts, shortcuts on key codes, and those
+    inside a submap.
+  - Shortcuts with a number did nothing on keyboards where numbers need Shift (AZERTY). They now go by the place of the key.
+  - **Shortcuts applied.** could take the place of a question while its buttons stayed.
+- Hyprland 0.55 and 0.56 stood still for five seconds when a change sent to them happened to be exactly 1,023 bytes long
+  (or a multiple). No call has that length any more.
 - A settings file that cannot be written is now reported instead of being ignored.
 
 ## 1.2.0 - 2026-12-22
