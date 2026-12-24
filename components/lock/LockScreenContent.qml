@@ -77,6 +77,9 @@ Item {
     readonly property alias passwordField: field
 
     // For tests.
+    readonly property alias mediaCard: media
+    readonly property alias dateItem: dateText
+    readonly property alias userItem: userColumn
     readonly property alias backdropLayerItem: backdropLayer
     readonly property alias fallbackBackground: fallbackItem
     readonly property alias islandCover: islandCoverItem
@@ -320,10 +323,17 @@ Item {
     // =================================
 
     Column {
+        id: clockColumn
+
+        // At rest, below the pill. On a low screen the card would cover the
+        // user's picture, so it is left out there (R75).
+        readonly property var restingPill: root.hasIsland ? LockMotion.pillRect(root.island, root.island, 1) : null
+        readonly property real restingY: Math.max(root.height * 0.085, clockColumn.restingPill ? clockColumn.restingPill.y + clockColumn.restingPill.h + 6 : 0)
+        readonly property bool cardFits: clockColumn.restingY + dateText.height + clockText.height + 18 + media.implicitHeight + 4 <= userColumn.y
 
         anchors.horizontalCenter: parent.horizontalCenter
 
-        y: root.height * 0.085 + root.frame.clockY
+        y: clockColumn.restingY + root.frame.clockY
 
         spacing: 0
 
@@ -333,6 +343,8 @@ Item {
         visible: opacity > 0.001
 
         Text {
+            id: dateText
+
             textFormat: Text.PlainText
 
             anchors.horizontalCenter: parent.horizontalCenter
@@ -346,6 +358,8 @@ Item {
         }
 
         Text {
+            id: clockText
+
             textFormat: Text.PlainText
 
             anchors.horizontalCenter: parent.horizontalCenter
@@ -361,7 +375,7 @@ Item {
 
         Item {
             width: 1
-            height: media.hasTrack ? 18 : 0
+            height: media.visible ? 18 : 0
         }
 
         LockMediaCard {
@@ -373,7 +387,7 @@ Item {
             mediaManager: root.mediaManager
             fontFamily: root.fontFamily
 
-            visible: hasTrack
+            visible: hasTrack && clockColumn.cardFits
         }
     }
 
@@ -382,6 +396,7 @@ Item {
     // =================================
 
     Column {
+        id: userColumn
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: powerRow.top

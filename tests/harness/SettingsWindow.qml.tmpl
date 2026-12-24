@@ -1977,6 +1977,19 @@ PREFS_PROPS
             const ok = prefs.wallpaperPath === "/home/tester/Pictures/x.png"
             prefs.wallpaperPath = stage.picturesDir + "/hero-dark.png"
             return { ok: ok, detail: prefs.wallpaperPath } } },
+        { name: "R75: an emptied picture path leaves the plain colour; on one display the common picture", run: () => {
+            const field = win.findItem(win.pageItem, "Picture file")
+            const screen = wallpapers.screenNames[0]
+            win.findItem(win.pageItem, "Set the picture for").valueEdited(screen)
+            field.valueEdited(stage.picturesDir + "/island-dark.png")
+            const own = wallpapers.pathFor(screen)
+            field.valueEdited("")
+            const common = wallpapers.pathFor(screen)
+            win.findItem(win.pageItem, "Set the picture for").valueEdited("")
+            field.valueEdited("")
+            const none = prefs.wallpaperPath + wallpapers.pathFor(screen)
+            prefs.wallpaperPath = stage.picturesDir + "/hero-dark.png"
+            return { ok: own.endsWith("island-dark.png") && common.endsWith("hero-dark.png") && none === "" && prefs.wallpaperPerMonitorJson === "{}", detail: [own, common, none].join(" | ") } } },
         { name: "R43: the slideshow runs only while chosen", run: () => {
             win.findItem(win.pageItem, "Change the picture").valueEdited("30")
             const on = wallpapers.slideshow.running && wallpapers.turnMs === 1800000 && wallpapers.slideshow.interval <= 300000
@@ -2822,6 +2835,17 @@ PREFS_PROPS
             const sent = netDetails.last("import:")
             field.valueEdited("/home/me/office.conf")
             return { ok: first === "openvpn" && kind.value === "wireguard" && sent === "import:openvpn|/home/me/work.ovpn", detail: first + "/" + kind.value + "/" + sent } } },
+        // R75: typed letters are kept at once, so the type stayed WireGuard.
+        { name: "VPN: ... also while the path is typed; a type chosen by hand stays", wait: 60, run: () => {
+            const kind = win.findItem(win.pageItem, "VPN type")
+            const box = stage.typeIn(win.findItem(win.pageItem, "Configuration file"), "/home/me/typed.ovpn")
+            const typed = kind.value
+            kind.valueEdited("wireguard")
+            box.accepted()
+            const chosen = kind.value
+            win.findItem(win.pageItem, "Import VPN").clicked()
+            const sent = netDetails.last("import:")
+            return { ok: typed === "openvpn" && chosen === "wireguard" && sent === "import:wireguard|/home/me/typed.ovpn", detail: typed + "/" + chosen + "/" + sent } } },
         { name: "VPN: a path that is not a full path cannot be imported", wait: 60, run: () => {
             win.findItem(win.pageItem, "Configuration file").valueEdited("office.conf")
             const button = win.findItem(win.pageItem, "Import VPN")

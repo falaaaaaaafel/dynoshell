@@ -675,6 +675,7 @@ Item {
 
                 ListView {
                     id: reminderList
+                    objectName: "reminderList"
 
                     anchors.fill: parent
                     anchors.topMargin: 3
@@ -683,6 +684,7 @@ Item {
                     readonly property ListPlace place: ListPlace {
                         view: reminderList
                         items: root.dayItems
+                        subject: root.selectedDate.toDateString()
                     }
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentHeight > height

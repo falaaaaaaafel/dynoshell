@@ -8,8 +8,11 @@ QtObject {
 
     required property var view
     required property var items
+    // What the list is about, such as a day: another one starts at the top.
+    property string subject: ""
 
     onItemsChanged: root.apply()
+    onSubjectChanged: root.view.positionViewAtBeginning()
     Component.onCompleted: root.apply()
 
     function apply() {

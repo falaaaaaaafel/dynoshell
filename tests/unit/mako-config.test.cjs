@@ -28,6 +28,8 @@ check(() => assert.deepEqual(plain(m.parseRead('exists\n' + full)), { state: 'ok
 check(() => assert.equal(m.parseRead('exists\nfont=x\n').state, 'missing'));
 check(() => assert.match(m.parseRead('exists\nfont=x\n').missing, /mode=dynoshell[\s\S]*mode=do-not-disturb/));
 check(() => assert.doesNotMatch(m.parseRead('exists\n[mode=do-not-disturb]\n').missing, /do-not-disturb/));
+check(() => assert.match(m.missingWords(m.parseRead('exists\nfont=x\n').missing), /dynoshell mode .* second banner/));
+check(() => assert.match(m.missingWords(m.parseRead('exists\n[mode=dynoshell]\ninvisible=1\n').missing), /do-not-disturb mode .* hides nothing/));
 check(() => assert.equal(m.parseRead('absent\n').state, 'nofile'));
 check(() => assert.equal(m.parseRead('').state, 'nofile'));
 
