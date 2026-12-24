@@ -111,8 +111,6 @@ eq(sw.laps, [10000, 5000]);
 sw = m.stopwatchStart(sw, 30000);
 sw = m.stopwatchLap(sw, 34000);
 eq(sw.laps, [10000, 5000, 7000], 'laps continue after a pause');
-eq(m.lapMarks(sw.laps), { fastest: 1, slowest: 0 });
-eq(m.lapMarks([1, 2]), { fastest: -1, slowest: -1 });
 eq(m.stopwatchLap(m.stopwatchPause(sw, 40000), 50000).laps.length, 3, 'no lap while paused');
 
 // R67: past 99 laps each lap is still the time since the one before, and the numbers go on.

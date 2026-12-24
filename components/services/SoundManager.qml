@@ -38,9 +38,6 @@ QtObject {
     // Why the last event stayed quiet ("" when it played); shown in Settings.
     property string lastReason: ""
 
-    // For tests and the Settings page: every sound that starts.
-    signal played(string eventId, string path, real volume)
-
     // Start-up reads (battery, volume, lock state) are not events: the shell
     // plays sounds for changes only once this is true, four seconds in.
     property bool armed: false
@@ -114,7 +111,6 @@ QtObject {
         proc.running = true
         root.previewProc = proc
         root.previewTone = String(tone || "")
-        root.played("preview", path, volume)
         return true
     }
 
@@ -141,7 +137,6 @@ QtObject {
             return false
         proc.command = root.commandFor(path, volume)
         proc.running = true
-        root.played(eventId, path, volume)
         return true
     }
 
@@ -266,7 +261,6 @@ QtObject {
         root.ringProcess.stopped = false
         root.ringProcess.command = root.commandFor(root.ringPath, v)
         root.ringProcess.running = true
-        root.played(root.ringEvent, root.ringPath, v)
     }
 
     // A ring nobody answered stops after alarmRingMinutes.

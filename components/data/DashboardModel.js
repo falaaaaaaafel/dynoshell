@@ -112,15 +112,6 @@ function temperatureLevel(celsius) {
     return "good"
 }
 
-// Battery: low is bad. "" while there is no battery.
-function batteryLevel(percent, available) {
-    if (available !== true) return ""
-    var p = clampPercent(percent)
-    if (p <= 10) return "critical"
-    if (p <= 20) return "warning"
-    return "good"
-}
-
 // Where a temperature sits on a 30..100 °C bar (0..1); 0 when unknown.
 function temperatureFraction(celsius) {
     var t = Number(celsius)

@@ -14,8 +14,6 @@ QtObject {
     property int maximumCommandLength: 512
     property int maximumOutputLength: 32768
 
-    signal completed(int code, string output, string error)
-
     // Set by stop() until the process has ended.
     property bool stopping: false
 
@@ -129,8 +127,6 @@ QtObject {
             ) {
                 root.output = "Command completed."
             }
-
-            root.completed(root.exitCode, root.output, root.error)
         }
     }
 

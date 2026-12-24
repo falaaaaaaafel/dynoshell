@@ -441,23 +441,6 @@ Item {
         )
     }
 
-    // Moves a configured layout one place earlier (-1) or later (+1). The
-    // first layout is the one Hyprland starts with.
-    function moveKeyboardLayout(layoutCode, direction) {
-        const code = root.normalSpec(layoutCode)
-        const from = configuredLayouts.indexOf(code)
-        const to = from + (direction < 0 ? -1 : 1)
-
-        if (layoutConfigBusy || from < 0 || to < 0 || to >= configuredLayouts.length)
-            return false
-
-        const next = configuredLayouts.slice()
-        next[from] = next[to]
-        next[to] = code
-
-        return applyLayouts(next, "Moving " + layoutTitle(code), "Layout order changed.")
-    }
-
     // Moves a configured layout to place `index` (0 = first), in one change:
     // where a dragged layout is dropped in Settings.
     function moveKeyboardLayoutTo(layoutCode, index) {

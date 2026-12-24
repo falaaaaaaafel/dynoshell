@@ -343,7 +343,7 @@ for key in sorted(reserved_icons):
 # 10 MiB since R61: the packed icon styles (about 0.8 MiB of SVG text) are built in.
 # 11 MiB since R63: DynoShell's own sound packs (about 0.9 MiB of OGG, assets/sounds/) are built in.
 # 24 MiB since R66: 24 stereo ringtones (about 5.1 MiB), 24 more sound packs (about
-# 5.3 MiB) and 60 alert sounds (about 0.9 MiB), all made by scripts/make-sounds.py.
+# 20.3 MiB) and 60 alert sounds (about 0.9 MiB), all made by scripts/make-sounds.py.
 BUDGET_BYTES = 24 * 1024 * 1024
 # Caches and local notes are not part of the source.
 SKIPPED_PARTS = {'.git', '__pycache__', '.afk', 'dist'}
@@ -354,7 +354,7 @@ if total_bytes > BUDGET_BYTES:
         'did a third-party asset tree get vendored again?'
     )
 
-# 20. DynoShell's own shaders are used as the .qsb built from them, and Qt says
+# 21. DynoShell's own shaders are used as the .qsb built from them, and Qt says
 # little when one is missing or old: the shape is simply not drawn right.
 shaders_dir = ROOT / 'assets' / 'ui-shaders'
 sums_file = shaders_dir / 'built-from.txt'
@@ -367,7 +367,7 @@ for shader in sorted(shaders_dir.glob('*.frag')):
     elif built_from.get(shader.name) != hashlib.sha256(shader.read_bytes()).hexdigest():
         errors.append(f'assets/ui-shaders/{shader.name}: changed since its .qsb was built; run scripts/build-shaders.sh')
 
-# 12. ConfigSchema.js must describe exactly the JsonAdapter in shell.qml
+# 22. ConfigSchema.js must describe exactly the JsonAdapter in shell.qml
 # (names, types, defaults); every preference then has validation, reset and
 # profile support in one place.
 shell_source = (ROOT / 'shell.qml').read_text(encoding='utf-8')
@@ -413,7 +413,7 @@ for name in ('PrivacyManager', 'AudioDevicesManager', 'SystemLevelsManager'):
         if 'LC_ALL: "C"' not in block[:400]:
             errors.append(f'{name}.qml: Process #{index} does not set LC_ALL=C for its parsed output')
 
-# 13. Documentation parity: every service and every harness scenario must be
+# 23. Documentation parity: every service and every harness scenario must be
 # described, so docs do not drift from the code on later updates.
 architecture_doc = (ROOT / 'docs' / 'ARCHITECTURE.md').read_text(encoding='utf-8')
 for service in sorted((ROOT / 'components' / 'services').glob('*.qml')):
@@ -427,7 +427,7 @@ for unit_test in sorted((ROOT / 'tests' / 'unit').glob('*.test.cjs')):
     if module not in testing_doc and unit_test.name not in testing_doc:
         warnings.append(f'docs/TESTING.md does not mention {module}')
 
-# 14. Text from outside the project (notifications, SSIDs, media titles,
+# 24. Text from outside the project (notifications, SSIDs, media titles,
 # clipboard, command output) must never be parsed as rich text: every Text
 # item declares its textFormat.
 for qml_file in sorted(ROOT.rglob('*.qml')):
@@ -467,6 +467,26 @@ compat_text = (ROOT / 'docs/COMPATIBILITY.md').read_text(encoding='utf-8')
 for name in sorted(capability_names | deps_names):
     if f'`{name}`' not in compat_text:
         errors.append(f'docs/COMPATIBILITY.md does not list `{name}`')
+
+
+# 25. A function or value asked of a JavaScript module must exist there: QML
+# and JavaScript notice it only when the line runs, which may be a rare one (R75).
+IMPORT_JS = re.compile(r'^\s*\.?import\s+"([^"]+\.js)"\s+as\s+(\w+)', re.M)
+module_names = {
+    path.resolve(): set(re.findall(r'^(?:function\*?|var|let|const)\s+(\w+)', path.read_text(encoding='utf-8'), re.M))
+    for path in js_files
+}
+for path in qml_files + js_files:
+    source = path.read_text(encoding='utf-8')
+    code = re.sub(r'(^|\s)//.*$', '', IMPORT_JS.sub('', source), flags=re.M)
+    for file, alias in IMPORT_JS.findall(source):
+        module = (path.parent / file).resolve()
+        if module not in module_names:
+            errors.append(f'{path.relative_to(ROOT)}: imports {file}, which does not exist')
+            continue
+        for name in sorted(set(re.findall(rf'(?<![\w.]){alias}\.(\w+)', code)) - module_names[module]):
+            errors.append(f'{path.relative_to(ROOT)}: {alias}.{name} does not exist in {module.name}')
+
 
 
 if warnings:

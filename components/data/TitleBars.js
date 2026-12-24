@@ -70,10 +70,6 @@ function has(o, key) {
     return Object.prototype.hasOwnProperty.call(o, key)
 }
 
-function optionOf(key) {
-    return OPTIONS.filter(function (o) { return o.key === key })[0] || null
-}
-
 function rowsOf(section) {
     return OPTIONS.filter(function (o) { return o.section === section })
 }

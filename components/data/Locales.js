@@ -5,16 +5,6 @@
 // the spell-checking dictionaries on this computer. Pure and unit-tested
 // (tests/unit/locales.test.cjs); LanguageManager.qml runs the commands.
 
-// The settings localectl knows, in the order Settings shows them.
-var CATEGORIES = [
-    { key: "LANG", title: "Language", description: "Menus, windows and messages of the apps." },
-    { key: "LC_TIME", title: "Dates and times", description: "How dates and times are written." },
-    { key: "LC_NUMERIC", title: "Numbers", description: "Decimal mark and digit grouping." },
-    { key: "LC_MONETARY", title: "Currency", description: "Currency symbol and amounts." },
-    { key: "LC_MEASUREMENT", title: "Measurement", description: "Metric or imperial units." },
-    { key: "LC_PAPER", title: "Paper size", description: "A4 or Letter." }
-]
-
 // Every variable `localectl set-locale` accepts.
 var VARIABLES = ["LANG", "LANGUAGE", "LC_CTYPE", "LC_NUMERIC", "LC_TIME", "LC_COLLATE", "LC_MONETARY",
                  "LC_MESSAGES", "LC_PAPER", "LC_NAME", "LC_ADDRESS", "LC_TELEPHONE",

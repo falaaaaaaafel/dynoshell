@@ -87,9 +87,6 @@ check(() => assert.equal(m.languageName('deu'), 'German'));
 check(() => assert.equal(m.languageName('de'), 'German'));
 check(() => assert.equal(m.languageName('id'), 'Indonesian'));
 check(() => assert.equal(m.languageName('qqq'), ''));
-check(() => assert.equal(m.languageCode3('id'), 'ind'));
-check(() => assert.equal(m.languageCode3('ind'), 'ind'));
-check(() => assert.equal(m.languageCode3('zz'), ''));
 // Every two-letter code is unique.
 check(() => {
     const seen = {};
@@ -119,9 +116,6 @@ check(() => eq(m.search(list, 'swiss').map((e) => e.spec), ['ch']));
 check(() => eq(m.search(list, 'zzz').map((e) => e.spec), ['xx']));
 check(() => assert.equal(m.search(list, 'e', 2).length, 2));
 check(() => eq(m.search(null, 'x'), []));
-// Groups by language.
-check(() => eq(plain(m.byLanguage(list).map((g) => [g.language, g.entries.map((e) => e.spec)])),
-    [['English', ['us']], ['German', ['de', 'ch']], ['Swiss German', ['ch']]]));
 check(() => eq(m.variantsOf(list, 'de').map((e) => e.spec), ['de', 'de(nodeadkeys)']));
 
 

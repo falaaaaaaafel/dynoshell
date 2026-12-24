@@ -7,8 +7,6 @@
 
 var EXTENSIONS = ["jpg", "jpeg", "png", "webp", "bmp", "gif"]
 
-var FILLS = ["fill", "fit", "stretch", "center", "tile"]
-
 var FILL_OPTIONS = [
     { value: "fill", label: "Fill the screen (crop)" },
     { value: "fit", label: "Fit inside (bars)" },
@@ -104,19 +102,6 @@ function parseList(output, folder) {
 
     out.sort(function (a, b) { return key(a).localeCompare(key(b)) || a.localeCompare(b) })
     return out
-}
-
-// Where a picture is inside the folder: "" directly in it, else "nature/".
-function subfolder(path, folder) {
-    var base = cleanPath(folder)
-    var p = String(path || "")
-
-    if (base === "" || p.indexOf(base + "/") !== 0)
-        return ""
-
-    var inside = p.slice(base.length + 1)
-    var cut = inside.lastIndexOf("/")
-    return cut > 0 ? inside.slice(0, cut + 1) : ""
 }
 
 // Lists the pictures in `folder` and its folders (up to MAX_DEPTH), following
@@ -370,7 +355,6 @@ function stopCommand(name) {
 // screen's workspace changes (workspace 1 at one end, the last at the other).
 // ---------------------------------------------------------------------------
 
-var PARALLAX_DIRECTIONS = ["horizontal", "vertical"]
 var PARALLAX_DEFAULT_WORKSPACES = 10
 
 // Where workspace `id` sits on the slide, 0..1; -1 for a special workspace

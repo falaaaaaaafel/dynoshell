@@ -78,9 +78,6 @@ QtObject {
     // The action the status is about ("" when it is about all of them), and
     // why a suggestion was skipped, { action id: reason }.
     property string statusId: ""
-    // It is about shortcuts for windows: said in Settings > Windows, not on the
-    // Keyboard page.
-    readonly property bool statusAboutWindows: root.statusId === "windows" || root.statusId.indexOf("win-") === 0
     property var skippedWhy: ({})
 
     signal bindingsEdited(string text)

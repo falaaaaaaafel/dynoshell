@@ -26,10 +26,6 @@ function minutesLabel(minutes) {
     return Math.floor(m / 60) + " h " + (m % 60) + " min"
 }
 
-function validMinutes(minutes) {
-    return IDLE_CHOICES.indexOf(Number(minutes)) >= 0
-}
-
 // Dropdown options; the values are strings, as SettingsDropdown compares them.
 function idleOptions(after) {
     var options = []

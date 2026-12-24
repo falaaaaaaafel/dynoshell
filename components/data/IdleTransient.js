@@ -62,11 +62,3 @@ function mediaPresent(title) {
 function pickMode(hudActive) {
     return hudActive ? "hud" : ""
 }
-
-// Width/height of the idle surface while a mode is shown (null otherwise).
-function surfaceSize(mode, sizes) {
-    if (mode === "hud")
-        return { width: sizes.hudWidth, height: sizes.pillHeight }
-
-    return null
-}

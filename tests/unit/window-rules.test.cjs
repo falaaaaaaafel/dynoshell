@@ -91,7 +91,6 @@ check(() => assert.deepEqual(plain(m.withPart('window', { match: { app: 'mpv' },
 check(() => assert.deepEqual(plain(rule), { match: { app: 'mpv' }, set: {} }, 'the rule given is not changed'));
 check(() => assert.equal(m.shownPart(m.EFFECTS, { opacity: 70 }).opacityUnfocused, 70));
 check(() => assert.equal(m.shownPart(m.EFFECTS, {}).borderSize, 1));
-check(() => assert.equal(m.changedIn('window', { match: {}, set: { opacity: 70, rounding: 3, mode: 'float' } }, 'look'), 2));
 
 // ---- words ----------------------------------------------------------------------------
 check(() => assert.equal(m.titleOf({ match: { app: 'firefox' }, set: {} }), 'firefox'));

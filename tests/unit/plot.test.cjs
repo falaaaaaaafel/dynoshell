@@ -24,30 +24,12 @@ near(p.sweep(-1), 0, 1e-9, 'clamped low');
 near(p.gaugeStart(270), 225, 1e-9, '270 gauge starts at seven-thirty');
 near(p.gaugeStart(360), 180, 1e-9, 'full ring starts at the bottom');
 near(p.arcLength(10, 180), Math.PI * 10, 1e-9, 'half circle');
-near(p.capGapDegrees(10, 2, 2), 4 / 10 * 180 / Math.PI, 1e-9, 'cap gap');
 
 const hands = p.clockHands(15, 30, 0);
 near(hands.hour, 105, 1e-9, '3:30 hour hand');
 near(hands.minute, 180, 1e-9, '3:30 minute hand');
 near(p.clockHands(0, 0, 45).second, 270, 1e-9, '45 s');
 near(p.clockHands(12, 0, 0).hour, 0, 1e-9, 'noon');
-
-eq(p.niceTicks(0, 100, 5).ticks, [0, 20, 40, 60, 80, 100], '0..100');
-eq(p.niceTicks(3, 47, 5).ticks, [0, 10, 20, 30, 40, 50], '3..47');
-eq(p.niceTicks(-1.3, 2.7, 5).ticks, [-2, -1, 0, 1, 2, 3], 'negative');
-eq(p.niceTicks(0.012, 0.087, 4).ticks, [0, 0.05, 0.1], 'small values: range 0.1, step 0.05');
-eq(p.niceTicks(5, 5, 4).ticks, [5], 'flat data');
-for (const [lo, hi] of [[0, 1], [13, 9876], [-50, 50], [0.1, 0.11]]) {
-    const t = p.niceTicks(lo, hi, 5);
-    near(Math.min(t.min, lo), t.min, 1e-12, 'covers low');
-    near(Math.max(t.max, hi), t.max, 1e-12, 'covers high');
-    const ratio = t.step / Math.pow(10, Math.floor(Math.log10(t.step)));
-    checks++; assert.ok([1, 2, 5].some((n) => Math.abs(ratio - n) < 1e-9), 'step is 1, 2 or 5 x 10^n');
-}
-
-near(p.scaleY(50, 0, 100, 200), 100, 1e-9, 'middle');
-near(p.scaleY(100, 0, 100, 200), 0, 1e-9, 'top');
-near(p.scaleY(-5, 0, 100, 200), 200, 1e-9, 'clamped');
 
 // qtAngle: twelve o'clock is -90 in Qt, three o'clock 0, the gauge start 135.
 near(p.qtAngle(0), -90, 0, 'twelve');

@@ -128,19 +128,6 @@ function withRemoved(items, name) {
     return list.length > 0 ? list : (items || []).slice()
 }
 
-// The group with `name` one place earlier (-1) or later (+1).
-function withMoved(items, name, direction) {
-    var list = (items || []).slice()
-    var from = indexOf(list, name)
-    var to = from + (direction < 0 ? -1 : 1)
-    if (from < 0 || to < 0 || to >= list.length)
-        return list
-    var e = list[from]
-    list[from] = list[to]
-    list[to] = e
-    return list
-}
-
 // Input methods matching every word of `query` (label, native name, name,
 // language), leaving out `exclude` (names) and, unless asked for, the plain
 // keyboard layouts.

@@ -16,7 +16,6 @@ check(() => assert.equal(m.minutesLabel(15), '15 minutes'));
 check(() => assert.equal(m.minutesLabel(60), '1 hour'));
 check(() => assert.equal(m.minutesLabel(120), '2 hours'));
 check(() => assert.equal(m.minutesLabel(90), '1 h 30 min'));
-check(() => assert.ok(m.validMinutes(5) && m.validMinutes(0) && !m.validMinutes(7) && !m.validMinutes(-1)));
 check(() => {
     const options = plain(m.idleOptions('After'));
     assert.equal(options.length, m.IDLE_CHOICES.length);

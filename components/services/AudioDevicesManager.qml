@@ -52,7 +52,6 @@ QtObject {
         available: root.available, problem: root.problem, outputs: root.outputs,
         cards: root.cards, services: root.services, alsaCards: root.alsaCards
     })
-    readonly property bool onlyDummy: root.loaded && root.outputs.every(d => d.dummy)
     property bool restarting: false
     property string message: ""
 
@@ -134,12 +133,6 @@ QtObject {
             return false
         root.outputLevel = { name: output.name, volume: AudioDevices.clampPercent(percent), balance: balance }
         return true
-    }
-
-    function setOutputMuted(muted) {
-        const output = root.currentOutput
-        return output !== null
-            && root.queue("sink-mute", AudioDevices.setDeviceMuteCommand("sink", output.name, muted))
     }
 
     // -1 left only .. 1 right only, at the output's volume.

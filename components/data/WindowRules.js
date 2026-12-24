@@ -488,10 +488,6 @@ function wordsOf(table, set, most) {
     return text + (words.length > shown.length ? " and " + (words.length - shown.length) + " more" : "")
 }
 
-function changedIn(kind, rule, group) {
-    return tables(kind).effects.filter(function (o) { return o.group === group && has(rule.set, o.key) }).length
-}
-
 // ---------------------------------------------------------------------------
 // Lua
 

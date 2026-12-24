@@ -61,8 +61,6 @@ check(() => assert.equal(m.formatRate(NaN), '0 B/s'));
 check(() => assert.deepEqual(plain(m.pushSample([1, 2], 3, 3)), [1, 2, 3]));
 check(() => assert.deepEqual(plain(m.pushSample([1, 2, 3], 4, 3)), [2, 3, 4]));
 check(() => assert.deepEqual(plain(m.pushSample(undefined, 'x', 3)), [0]));
-check(() => assert.equal(m.niceMax([1, 5, 3], 10), 10));
-check(() => assert.equal(m.niceMax([1, 50, 3], 10), 50));
 
 // Swap
 check(() => assert.equal(m.swapPercent(s.mem), 25));

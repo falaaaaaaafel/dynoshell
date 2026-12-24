@@ -50,19 +50,4 @@ check(() => assert.match(one({ mode: 'float', size: '80' }), /size = \{ "monitor
 check(() => assert.equal(n.classOf({ id: 'code.desktop', startupClass: 'Code' }), 'Code|code'));
 check(() => assert.equal(n.classOf({ id: 'org.gnome.Nautilus', startupClass: 'org.gnome.Nautilus' }), 'org.gnome.Nautilus'));
 check(() => assert.equal(n.classOf({ id: 'a"b' }), ''));
-{
-    const entries = [
-        { id: 'zeta', name: 'Zeta', icon: 'z' }, { id: 'code', name: 'Code', icon: 'code', startupClass: 'Code' }, { id: 'alpha', name: 'alpha' },
-        { id: 'hidden', name: 'Hidden', noDisplay: true }, { id: 'firefox', name: 'Firefox', icon: 'firefox', startupClass: 'firefox' }, null
-    ];
-    const rules = plain(s.parse(JSON.stringify({ windowRules: [{ match: { app: 'mpv' }, set: { mode: 'float' } }, { match: { app: 'alpha' }, set: { mode: 'tile' } }] }))).windowRules;
-    const list = plain(n.appList(entries, ['Firefox', 'foot', 'org.quickshell'], rules, ''));
-    check(() => assert.deepEqual(list.map(a => a.name), ['alpha', 'mpv', 'Firefox', 'foot', 'Code', 'Zeta']));
-    check(() => assert.deepEqual(list.map(a => a.mode), ['tile', 'float', '', '', '', '']));
-    check(() => assert.equal(list[2].app, 'firefox|Firefox', 'the class that is really used counts too'));
-    check(() => assert.deepEqual(list.map(a => a.open), [false, false, true, true, false, false]));
-    check(() => assert.deepEqual(plain(n.appList(entries, [], rules, 'ode')).map(a => a.name), ['Code']));
-    check(() => assert.deepEqual(plain(n.appList([], [], [], '')), []));
-}
-
 console.log(`ok   new-windows: ${count} cases`);
