@@ -43,7 +43,7 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 | [Input popup](docs/MANUAL.md#input-popup) | Keyboard layouts, clipboard history and emoji |
 | [Power popup](docs/MANUAL.md#power-popup) | Battery level, time left and power modes |
 | [Lock screen](docs/MANUAL.md#lock-screen) | A large clock, your picture, a password field and now playing over a blurred desktop |
-| [Settings window](docs/MANUAL.md#using-the-settings-window) | 24 pages in six groups, search with Ctrl+F, profiles, export and import |
+| [Settings window](docs/MANUAL.md#using-the-settings-window) | 28 pages in seven groups, search with Ctrl+F, profiles, export and import |
 | [Look and Shell pages](docs/MANUAL.md#settings-look-and-shell) | Appearance, Wallpaper, Icons, Windows, Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | [Connections and Devices pages](docs/MANUAL.md#settings-connections-and-devices) | Wi-Fi, Bluetooth, Network, VPN, Display, Sound, Keyboard, Mouse & Touchpad, Power |
 | [General and Computer pages](docs/MANUAL.md#settings-general-and-computer) | Date & Time, Ringtones (sound packs, alarms, quiet hours), Accessibility, Updates, Backup & Reset, About, and the shortcut editor |
@@ -140,7 +140,7 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 - **Keyboard shortcuts for every action**, assigned in Settings and applied to Hyprland through `hyprctl eval`
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
-  The Settings window uses GNOME-style rounded cards in six groups (Look, DynoShell, Connections, Devices, General,
+  The Settings window uses GNOME-style rounded cards in seven groups (Look, Windows, DynoShell, Connections, Devices, General,
   This computer); Ctrl+F searches, Ctrl+Page Down / Ctrl+Page Up change page.
   Long choices are dropdowns, advanced settings fold away, keyboard layouts are reordered by dragging, and long
   pages have tabs. Sound picks the output and input device and sets each app's volume (and fixes the "Dummy Output"
