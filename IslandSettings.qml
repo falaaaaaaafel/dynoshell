@@ -310,6 +310,13 @@ QtObject {
         return themed !== "" ? themed : Quickshell.iconPath(String(name), fallback)
     }
 
+    // The icon of the app a window belongs to, from its class.
+    function windowIconUrl(app) {
+        const entry = DesktopEntries.heuristicLookup(String(app))
+
+        return root.appIconUrl(entry && entry.icon ? entry.icon : String(app), "application-x-executable")
+    }
+
     // A tray item's icon: "image://icon/<name>" can come from the chosen
     // theme; a picture the app sends stays as it is.
     function trayIconUrl(value) {
@@ -504,6 +511,11 @@ QtObject {
     // Parts around the Island that can be turned off (Settings > Island).
     property bool workspacePillEnabled: root.preferences.workspacePillEnabled
     property bool workspaceBadgeEnabled: root.preferences.workspaceBadgeEnabled
+    property bool windowPillEnabled: root.preferences.windowPillEnabled
+    property bool windowPillState: root.preferences.windowPillState
+    property bool windowPillLayout: root.preferences.windowPillLayout
+    property bool windowPillMode: root.preferences.windowPillMode
+    property bool windowPillMinimised: root.preferences.windowPillMinimised
     property bool systemTrayEnabled: root.preferences.systemTrayEnabled
     property bool privacyDotsEnabled: root.preferences.privacyDotsEnabled
     property bool chargeIndicatorEnabled: root.preferences.chargeIndicatorEnabled

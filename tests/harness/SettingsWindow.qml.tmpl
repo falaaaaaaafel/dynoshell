@@ -12,6 +12,7 @@ import "project/components/theme/AccentGenerator.js" as AccentGenerator
 import "project/components/theme/ThemeTints.js" as ThemeTints
 import "project/components/data/UpdateModel.js" as UpdateModel
 import "project/components/data/TimeDate.js" as TimeDate
+import "project/components/data/TitleBars.js" as TitleBars
 
 // Loads the REAL SettingsWindow with stand-in services, opens every page in
 // turn and reports what the page contains (texts, titles, heights).
@@ -600,7 +601,18 @@ PREFS_PROPS
 
     SettingsWindow {
         id: win
-        anchors.fill: parent
+        // The size the window has unless it was resized (nearly).
+        x: 24
+        y: 50
+        width: 852
+        height: 660
+
+        property var asked: []
+        onCloseRequested: asked = asked.concat(["close"])
+        onMinimiseRequested: asked = asked.concat(["minimise"])
+        onMaximiseRequested: asked = asked.concat(["maximise"])
+        onMoveRequested: asked = asked.concat(["move"])
+        onMenuRequested: (x, y) => asked = asked.concat(["menu " + Math.round(x) + " " + Math.round(y)])
         settings: appSettings
         preferences: prefs
         capabilities: capabilities
@@ -679,6 +691,8 @@ PREFS_PROPS
 
     property real closedHeight: -1
 
+    // The red (0), yellow (1) or green (2) button of the window.
+    function light(index) { return stage.collect(win, o => o.objectName === "light-" + index)[0] || null }
     function rowOf(name) { return win.findItem(win.pageItem, name) }
 
     // Presses a button on a list row; returns "" or what was missing.
@@ -3212,12 +3226,40 @@ PREFS_PROPS
             const ok = folder.title === "Not used by your layout" && other.enabled === false && win.findItem(win.pageItem, "Big window size").enabled === true
             win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
             return { ok: ok, detail: folder ? folder.title : "none" } } },
+        // R71: the window has a title bar of its own.
+        { name: "R71: the red button closes", wait: 200, run: () => { win.asked = []; stage.clickOn(stage.light(0)); return { ok: stage.light(0) !== null, detail: "" } } },
+        { name: "R71: ... the yellow one minimises", wait: 200, run: () => { const ok = win.asked.join() === "close"; win.asked = []; stage.clickOn(stage.light(1)); return { ok: ok, detail: win.asked.join() } } },
+        { name: "R71: ... the green one opens the menu, under itself", wait: 200, run: () => { const ok = win.asked.join() === "minimise"; win.asked = []; stage.clickOn(stage.light(2)); return { ok: ok, detail: win.asked.join() } } },
+        { name: "R71: ... (its place)", run: () => {
+            const at = stage.light(2).mapToItem(win, 6.5, 0)
+            const said = (win.asked[0] || "").split(" ").map(Number)
+            return { ok: win.asked.length === 1 && Math.abs(said[1] - at.x) < 2 && said[2] > at.y + 12 && said[2] < at.y + 30, detail: win.asked.join() + " at " + at } } },
+        { name: "R71: dragging the page's name moves the window, once", wait: 400, run: () => {
+            win.asked = []
+            stage.dragRequested(win.x + 500, win.y + 30, win.x + 560, win.y + 70)
+            return { ok: true, detail: "" } } },
+        { name: "R71: ... and a right click on it opens the menu there", wait: 300, run: () => {
+            const ok = win.asked.join() === "move"
+            const was = win.asked.join()
+            win.asked = []
+            stage.buttonRequested(win.x + 500, win.y + 30, Qt.RightButton, Qt.NoModifier)
+            return { ok: ok, detail: was } } },
+        { name: "R71: ... (its place)", run: () => { return { ok: win.asked.join() === "menu 500 30", detail: win.asked.join() } } },
+        { name: "R71: the buttons are grey in a window that is not used", wait: 100, run: () => { win.windowActive = false; return { ok: Qt.colorEqual(stage.light(0).color, "#8c808085"), detail: String(stage.light(0).color) } } },
+        { name: "R71: ... and stand on the right when title bars have them there", run: () => {
+            win.windowActive = true
+            const red = Qt.colorEqual(stage.light(0).color, "#ff5f57")
+            const left = stage.light(0).mapToItem(win, 0, 0).x
+            win.titleBar = TitleBars.values('{"side":"right"}')
+            const right = stage.light(2).mapToItem(win, 13, 0).x
+            win.titleBar = TitleBars.values("{}")
+            return { ok: red && left < 60 && right > win.width - 50 && right < win.width - 10, detail: red + " " + left + " " + right } } },
         { name: "R71: the tabs of every page of the Windows group fit one line", run: () => {
             const lines = ["windows", "windowlook", "windowmotion", "workspaces", "windowrules"].map(id => { win.openPage(id); return win.tabBar.lines })
             return { ok: lines.every(n => n === 1), detail: lines.join() } } },
         { name: "R70: tabs that do not fit one line stand on two, and all can be seen", wait: 300, run: () => {
             win.openPage("windows")
-            win.anchors.rightMargin = win.width - 640
+            win.width = 640
             return { ok: true, detail: "" } } },
         { name: "R70: ... in a narrow window", run: () => {
             const bar = win.tabBar
@@ -3225,7 +3267,7 @@ PREFS_PROPS
             const inside = tabs.every(t => { const p = t.mapToItem(bar, 0, 0); return p.x >= 0 && p.x + t.width <= bar.width + 0.5 && p.y + t.height <= bar.height })
             const rows = new Set(tabs.map(t => t.y)).size
             const room = win.tabBarRoom
-            Qt.callLater(() => win.anchors.rightMargin = 0)
+            Qt.callLater(() => win.width = 852)
             return { ok: tabs.length === win.pageTabs.length && inside && rows === bar.lines && rows === 2 && room === bar.height + 16, detail: tabs.length + "/" + rows + "/" + room } } },
         // R70: rules with many effects, made from the open apps.
         { name: "R70: Window rules: the open apps are listed, once each", wait: 400, run: () => {

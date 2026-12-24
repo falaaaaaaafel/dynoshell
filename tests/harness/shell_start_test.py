@@ -51,11 +51,11 @@ def main() -> int:
     return 1 if failed else 0
 
 
-def run_once(python: str, scale: str) -> int:
+def run_once(python: str, scale: str, template: str = "ShellStart.qml.tmpl", expected: int = EXPECTED_CHECKS, title: str = "shell-start") -> int:
     work = Path(tempfile.mkdtemp(prefix="shell-start-test-"))
     try:
         (work / "project").symlink_to(PROJECT)
-        (work / "Test.qml").write_text((HERE / "ShellStart.qml.tmpl").read_text())
+        (work / "Test.qml").write_text((HERE / template).read_text())
         proc = subprocess.run(
             [python, str(HERE / "shell_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "120"],
             capture_output=True, text=True, timeout=240,
@@ -74,8 +74,8 @@ def run_once(python: str, scale: str) -> int:
                 warnings.append(line)
 
     problems = [f"{c['label']} ({c['detail']})" for c in checks if not c["ok"]]
-    if len(checks) != EXPECTED_CHECKS:
-        problems.append(f"{len(checks)} checks reported, expected {EXPECTED_CHECKS}")
+    if len(checks) != expected:
+        problems.append(f"{len(checks)} checks reported, expected {expected}")
     if not done:
         problems.append("the scenario did not finish")
     if proc.returncode != 0:
@@ -84,12 +84,12 @@ def run_once(python: str, scale: str) -> int:
 
     passed = sum(1 for c in checks if c["ok"])
     if problems:
-        print(f"FAIL shell-start (scale {scale}): {passed}/{len(checks)} checks")
+        print(f"FAIL {title} (scale {scale}): {passed}/{len(checks)} checks")
         for problem in problems:
             print("  - " + problem)
         return 1
 
-    print(f"ok   shell-start (scale {scale}): {passed}/{len(checks)} checks, no Qt warnings")
+    print(f"ok   {title} (scale {scale}): {passed}/{len(checks)} checks, no Qt warnings")
     return 0
 
 

@@ -80,6 +80,20 @@ class Compositor(QObject):
                 QGuiApplication.sendEvent(window, QKeyEvent(kind, key, Qt.NoModifier, char))
 
 
+    @Slot(QObject, float, float)
+    def move(self, window, x, y):
+        if isinstance(window, QWindow):
+            QTest.mouseMove(window, QPoint(round(x), round(y)))
+
+    # One key by its name: "Escape", "Up", "Enter".
+    @Slot(QObject, str)
+    def key(self, window, name):
+        if not isinstance(window, QWindow):
+            print("E|key|not a window: " + str(window), flush=True)
+            return
+        QTest.keyClick(window, getattr(Qt.Key, "Key_" + name))
+
+
 compositor = Compositor()
 
 

@@ -190,6 +190,47 @@ Column {
         SettingsToggle {
             settings: root.settings
 
+            title: "Window pill"
+            icon: "windows"
+            description: "How the active window stands, the layout and the minimised windows, left of the Island. Click a part to change it."
+
+            value: root.preferences.windowPillEnabled
+
+            onValueEdited: value =>
+                root.preferences.windowPillEnabled = value
+        }
+
+        SettingsExpander {
+            settings: root.settings
+            visible: root.preferences.windowPillEnabled
+
+            title: "What the window pill shows"
+            icon: "eye"
+
+            Repeater {
+                model: [
+                    { key: "windowPillState", title: "State of the window", icon: "layers", note: "Floating, in the layout, maximised or fullscreen. A click opens the menu of the window." },
+                    { key: "windowPillLayout", title: "Layout of the workspace", icon: "layouts", note: "A click opens the list of layouts." },
+                    { key: "windowPillMode", title: "Gaming and Power saver", icon: "bolt", note: "A mark while one of them counts." },
+                    { key: "windowPillMinimised", title: "Minimised windows", icon: "apps", note: "The first three as app icons, the rest as dots; all of them under the pointer. A click brings the window back." }
+                ]
+
+                SettingsToggle {
+                    required property var modelData
+
+                    settings: root.settings
+                    title: modelData.title
+                    icon: modelData.icon
+                    description: modelData.note
+                    value: root.preferences[modelData.key]
+                    onValueEdited: value => root.preferences[modelData.key] = value
+                }
+            }
+        }
+
+        SettingsToggle {
+            settings: root.settings
+
             title: "Number on workspace switch"
             icon: "swap"
             description: "For a moment after a switch, the Island turns into the number of the new workspace."

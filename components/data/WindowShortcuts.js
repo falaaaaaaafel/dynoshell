@@ -83,7 +83,8 @@ function layoutLua(layouts) {
 // Floats the window and gives it a part of the screen: inside the space that
 // panels keep free (Hyprland 0.56+ says how much), with the outer gap at the
 // screen's edge, the inner gap between two parts (each side has its own), and
-// the border inside.
+// the border inside. A title bar of DynoShell stands above the window; its tag
+// (WindowActions.BAR_TAG) says how high it is.
 function placeLua(at) {
     var x = at[0], y = at[1], w = at[2], h = at[3]
     var inner = function (yes, side) { return yes ? " + i." + side : "" }
@@ -97,12 +98,13 @@ function placeLua(at) {
         + "local W, H = m.width / m.scale, m.height / m.scale if m.transform % 2 == 1 then W, H = H, W end "
         + "local X, Y = m.x + (r.left or 0) + o.left, m.y + (r.top or 0) + o.top "
         + "W, H = W - (r.left or 0) - (r.right or 0) - o.left - o.right, H - (r.top or 0) - (r.bottom or 0) - o.top - o.bottom "
+        + "local t = 0 for _, g in ipairs(w.tags or {}) do t = tonumber(g:match(\"^dynoshell%-bar%-(%d+)\")) or t end "
         + "local x1, y1 = X + W * " + num(x) + inner(x > 0.001, "left") + ", Y + H * " + num(y) + inner(y > 0.001, "top") + " "
         + "local x2, y2 = X + W * " + num(x + w) + minus(!last(x, w), "right") + ", Y + H * " + num(y + h) + minus(!last(y, h), "bottom") + " "
         + "hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 0 })) "
         + "hl.dispatch(hl.dsp.window.float({ action = \"enable\" })) "
-        + "hl.dispatch(hl.dsp.window.resize({ x = math.floor(x2 - x1 - 2 * b), y = math.floor(y2 - y1 - 2 * b) })) "
-        + "hl.dispatch(hl.dsp.window.move({ x = math.floor(x1 + b), y = math.floor(y1 + b) }))"
+        + "hl.dispatch(hl.dsp.window.resize({ x = math.floor(x2 - x1 - 2 * b), y = math.floor(y2 - y1 - 2 * b - t) })) "
+        + "hl.dispatch(hl.dsp.window.move({ x = math.floor(x1 + b), y = math.floor(y1 + b + t) }))"
 }
 
 function num(v) {

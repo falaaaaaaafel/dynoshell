@@ -645,7 +645,7 @@ QtObject {
                 files[String(cmd[4]) + "/input.lua"] = String(cmd[6])
             finish(proc, layoutExit, "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0) {
-            finish(proc, 0, (cmd[3] === "dynoshell-modes" ? [hyprClients, hyprScreens] : [hyprClients, hyprLayers, hyprAnimations, hyprOpenWorkspaces, hyprScreens]).map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
+            finish(proc, 0, (cmd[3] === "dynoshell-modes" ? [hyprClients, hyprScreens] : cmd[3] === "dynoshell-windows" ? [hyprClients, hyprOpenWorkspaces] : [hyprClients, hyprLayers, hyprAnimations, hyprOpenWorkspaces, hyprScreens]).map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {
             // One answer per option, in order (an unknown option gives an empty line).
             const answer = cmd.slice(4).map(name => hyprOptions[name] || "").join("\n") + "\n"
