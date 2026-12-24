@@ -3274,8 +3274,14 @@ PREFS_PROPS
                 { id: "org.gnome.Nautilus", name: "Files", icon: "nautilus", startupClass: "" }, { id: "hidden", name: "Hidden", icon: "", noDisplay: true },
                 { id: "a1", name: "Alpha", icon: "" }, { id: "a2", name: "Beta", icon: "" }, { id: "a3", name: "Gamma", icon: "" }, { id: "a4", name: "Delta", icon: "" }, { id: "a5", name: "Zeta", icon: "" }] }
             FakeSystem.hyprClients = [{ class: "Code", title: "x" }, { class: "foot", title: "a" }]
+            // As the first time: nothing chosen, and no tab to come back to.
+            stage.optionsBefore = inputOptions.optionsText
+            inputOptions.optionsEdited("{}")
+            win.openPage("appearance")
+            win.tabMemory = ({})
             win.openPage("windows")
-            return { ok: win.pageItem.currentTab === "new", detail: win.pageItem.currentTab } } },
+            Hyprland.rawEvent({ name: "openwindow", data: "1" })
+            return { ok: win.pageItem.currentTab === "new" && win.pageTabs[0].id === "new", detail: win.pageItem.currentTab } } },
         { name: "R71: ... every app follows the layout until something is chosen", wait: 400, run: () => {
             const row = win.findItem(win.pageItem, "How new windows open")
             const ok = row.value === "" && !win.findItem(win.pageItem, "Size of floating windows").enabled && inputOptions.optionsText === "{}"
@@ -3306,7 +3312,9 @@ PREFS_PROPS
             stage.collect(win.pageItem, o => o.objectName === "appSearch" && o.visible)[0].text = ""
             list.picked("code", "")
             win.findItem(win.pageItem, "How new windows open").valueEdited("")
-            return { ok: ok && inputOptions.optionsText === "{}", detail: list.shown.length + " " + inputOptions.optionsText } } },
+            const left = inputOptions.optionsText
+            inputOptions.optionsEdited(stage.optionsBefore)
+            return { ok: ok && left === "{}", detail: list.shown.length + " " + left } } },
         // R71: title bars.
         { name: "R71: Title bar: off by default, and turned on by its switch", wait: 300, run: () => {
             win.openPage("windowlook")
@@ -3353,11 +3361,12 @@ PREFS_PROPS
             Qt.callLater(() => win.width = 852)
             return { ok: tabs.length === win.pageTabs.length && inside && rows === bar.lines && rows === 2 && room === bar.height + 16, detail: tabs.length + "/" + rows + "/" + room } } },
         // R70: rules with many effects, made from the open apps.
-        { name: "R70: Window rules: the open apps are listed, once each", wait: 400, run: () => {
+        { name: "R70: Window rules: the open apps are listed, once each", wait: 700, run: () => {
             FakeSystem.hyprClients = [{ class: "org.pulseaudio.pavucontrol", title: "Volume Control", initialTitle: "Volume Control", workspace: { name: "2" } }, { class: "foot", title: "a" }, { class: "foot", title: "b" }]
             FakeSystem.hyprLayers = { "DP-1": { levels: { "2": [{ namespace: "waybar" }, { namespace: "dynoshell-wallpaper" }] } } }
             win.openPage("windowrules"); win.showTab("rules")
-            return { ok: true, detail: "" } } },
+            Hyprland.rawEvent({ name: "openwindow", data: "1" })
+            return { ok: inputOptions.watchOpen, detail: "watched: " + inputOptions.watchOpen } } },
         { name: "R70: ... a click on \"New rule\" makes one and opens it", wait: 400, run: () => {
             const app = stage.rowTitled("org.pulseaudio.pavucontrol")
             const twice = stage.rowTitled("foot")
@@ -4087,10 +4096,10 @@ PREFS_PROPS
             const badges = stage.collect(win.pageItem, o => String(o.objectName).indexOf("badge-") === 0 && o.visible)
             const version = badges.filter(o => o.objectName === "badge-version")[0]
             const news = stage.collect(win.pageItem, o => o.title !== undefined && o.subtitle !== undefined
-                && ["Shadows in colour", "Complete window styles", "Gaming and Power saver"].indexOf(o.title) >= 0)
+                && ["Shadows in colour", "Settings is an ordinary window", "Title bars like macOS", "Window pill", "Gaming and Power saver"].indexOf(o.title) >= 0)
             const ok = dev && dev.title === "falaaaaaaafel" && dev.subtitle.indexOf("github.com/falaaaaaaafel") >= 0
                 && dev.subtitle.indexOf("@") < 0 && badges.length === 7 && version
-                && version.modelData.value === (win.appVersion !== "" ? win.appVersion : "unknown") && news.length === 3
+                && version.modelData.value === (win.appVersion !== "" ? win.appVersion : "unknown") && news.length === 5
             return { ok: !!ok, detail: (dev ? dev.title + " | " + dev.subtitle : "no row") + " badges " + badges.length + " news " + news.length } } },
         { name: "R65: About's buttons open only the project's own GitHub pages", run: () => {
             const page = win.pageItem

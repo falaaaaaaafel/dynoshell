@@ -122,5 +122,6 @@ if _root.metaObject().indexOfSignal("buttonRequested(double,double,int,int)") >=
     _root.buttonRequested.connect(hold_and_press)
 if _root.metaObject().indexOfSignal("typeRequested(QString)") >= 0:
     _root.typeRequested.connect(type_text)
-QTimer.singleShot(int(sys.argv[3]) * 1000, lambda: (print("TIMEOUT", flush=True), app.quit()))
-app.exec()
+# Out of time is a failure, not an end: what was left has not been checked.
+QTimer.singleShot(int(sys.argv[3]) * 1000, lambda: (print("TIMEOUT", flush=True), print(f"out of time after {sys.argv[3]} s", file=sys.stderr, flush=True), app.exit(4)))
+sys.exit(app.exec())

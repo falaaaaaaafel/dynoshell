@@ -1,7 +1,7 @@
 # Release report: DynoShell 1.3.0
 
 Decision: **needs the owner's short live check** (below), then publish. Everything that can run without the owner's own
-desktop passes: the full local run for 1.3.0 (`scripts/run-tests.sh --strict`) was 123 passed, 0 failed, 0 skipped.
+desktop passes: the full local run for 1.3.0 (`scripts/run-tests.sh --strict`) was 130 passed, 0 failed, 0 skipped.
 
 **What 1.3.0 is:** 1.2.0 plus shadows in the theme colour and window management in full (R70): 234 options, styles, rules
 made from open apps, settings for single workspaces, screens and panels, animation curves, Gaming and Power saver, and
