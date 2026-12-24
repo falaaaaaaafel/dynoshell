@@ -14,6 +14,15 @@ var MODES = [
     { value: "fullscreen", label: "Fullscreen", help: "Over the whole screen." }
 ]
 
+// What one app can have (WindowRules.withMode).
+var APP_MODES = [
+    { value: "", label: "As above" },
+    { value: "float", label: "Floating" },
+    { value: "tile", label: "Follow the layout" },
+    { value: "maximize", label: "Maximised" },
+    { value: "fullscreen", label: "Fullscreen" }
+]
+
 // How big a floating one is, in percent of the screen.
 var SIZES = [
     { value: "", label: "As the app wants" },
@@ -87,6 +96,15 @@ function classOf(entry) {
 // [{ app, name, icon, open, mode }]. `entries`: DesktopEntries, `open`: classes of
 // the open windows, `rules`: the window rules, `query`: what was typed.
 function appList(entries, open, rules, query) {
+    var named = rules.filter(function (r) { return !r.off && Object.keys(r.match).length === 1 && r.match.app !== undefined && r.set.mode !== undefined })
+        .map(function (r) { return r.match.app })
+
+    return chosenList(entries, open, named, function (app) { return WindowRules.modeOf(rules, app) }, query)
+}
+
+// The same for any choice per app (the title bars have one too). `named`: apps
+// with a choice, `modeFor(app)`: what it is, "" for none.
+function chosenList(entries, open, named, modeFor, query) {
     var list = []
     var known = {}
 
@@ -104,8 +122,7 @@ function appList(entries, open, rules, query) {
         return list.filter(function (a) { return a.app.split("|").some(function (n) { return n.toLowerCase() === name.toLowerCase() }) })[0]
     }
 
-    open.concat(rules.filter(function (r) { return !r.off && Object.keys(r.match).length === 1 && r.match.app !== undefined && r.set.mode !== undefined })
-        .map(function (r) { return r.match.app })).forEach(function (name) {
+    open.concat(named).forEach(function (name) {
         if (name === OWN || name === "")
             return
 
@@ -124,7 +141,7 @@ function appList(entries, open, rules, query) {
     var words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean)
 
     return list.map(function (a) {
-        return { app: a.app, name: a.name, icon: a.icon, open: a.open === true, mode: WindowRules.modeOf(rules, a.app) }
+        return { app: a.app, name: a.name, icon: a.icon, open: a.open === true, mode: modeFor(a.app) }
     }).filter(function (a) {
         var text = (a.name + " " + a.app).toLowerCase()
         return words.every(function (w) { return text.indexOf(w) >= 0 })

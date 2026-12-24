@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -152,6 +153,17 @@ PREFS_PROPS
     WindowModeManager {
         id: windowModes
         modes: inputOptions.values.modes || {}
+    }
+
+    // R71: what the title bar plugin is doing.
+    QtObject {
+        id: titleBars
+        property string phase: "off"
+        property string problem: ""
+        property string hyprlandVersion: "0.57.2"
+        property bool supported: true
+        property int retries: 0
+        function retry() { retries++ }
     }
 
     QtObject {
@@ -621,6 +633,7 @@ PREFS_PROPS
         lockScreenManager: lockScreen
         inputManager: inputService
         inputOptionsManager: inputOptions
+        titleBarManager: titleBars
         languageManager: language
         notificationManager: notifications
         powerManager: power
@@ -3254,6 +3267,76 @@ PREFS_PROPS
             const right = stage.light(2).mapToItem(win, 13, 0).x
             win.titleBar = TitleBars.values("{}")
             return { ok: red && left < 60 && right > win.width - 50 && right < win.width - 10, detail: red + " " + left + " " + right } } },
+        // R71: how new windows open, for every app and for one.
+        { name: "R71: New windows is the first tab of Windows", wait: 500, run: () => {
+            DesktopEntries.applications = { values: [
+                { id: "code", name: "Visual Studio Code", icon: "vscode", startupClass: "Code" }, { id: "firefox", name: "Firefox", icon: "firefox", startupClass: "" },
+                { id: "org.gnome.Nautilus", name: "Files", icon: "nautilus", startupClass: "" }, { id: "hidden", name: "Hidden", icon: "", noDisplay: true },
+                { id: "a1", name: "Alpha", icon: "" }, { id: "a2", name: "Beta", icon: "" }, { id: "a3", name: "Gamma", icon: "" }, { id: "a4", name: "Delta", icon: "" }, { id: "a5", name: "Zeta", icon: "" }] }
+            FakeSystem.hyprClients = [{ class: "Code", title: "x" }, { class: "foot", title: "a" }]
+            win.openPage("windows")
+            return { ok: win.pageItem.currentTab === "new", detail: win.pageItem.currentTab } } },
+        { name: "R71: ... every app follows the layout until something is chosen", wait: 400, run: () => {
+            const row = win.findItem(win.pageItem, "How new windows open")
+            const ok = row.value === "" && !win.findItem(win.pageItem, "Size of floating windows").enabled && inputOptions.optionsText === "{}"
+            const was = inputOptions.optionsText
+            row.valueEdited("float")
+            return { ok: ok, detail: was } } },
+        { name: "R71: ... floating brings its size", wait: 300, run: () => {
+            const size = win.findItem(win.pageItem, "Size of floating windows")
+            const ok = size.enabled && JSON.stringify(inputOptions.values.opening) === '{"mode":"float"}'
+            size.valueEdited("65")
+            return { ok: ok, detail: JSON.stringify(inputOptions.values.opening) } } },
+        { name: "R71: ... the open apps come first, by their name, hidden ones are left out", run: () => {
+            const list = stage.collect(win.pageItem, o => o.choiceFor !== undefined && o.apps !== undefined && o.visible)[0]
+            const names = list.apps.map(a => a.name)
+            return { ok: JSON.stringify(inputOptions.values.opening) === '{"mode":"float","size":"65"}' && names.slice(0, 3).join() === "foot,Visual Studio Code,Alpha" && names.indexOf("Hidden") < 0 && list.shown.length === 6, detail: names.join() + " " + list.shown.length } } },
+        { name: "R71: ... a choice for one app is a rule for its names", wait: 300, run: () => {
+            const list = stage.collect(win.pageItem, o => o.choiceFor !== undefined && o.apps !== undefined && o.visible)[0]
+            const rows = stage.collect(list, o => o.dropdown !== undefined && o.app !== undefined)
+            rows[1].dropdown.valueEdited("tile")
+            const rule = (inputOptions.values.windowRules || [])[0]
+            return { ok: rule !== undefined && rule.match.app === "Code|code" && rule.set.mode === "tile" && list.apps[1].name === "Visual Studio Code" && rows[1].dropdown.value === "tile", detail: JSON.stringify(rule) } } },
+        { name: "R71: ... the search finds an app", wait: 300, run: () => {
+            stage.collect(win.pageItem, o => o.objectName === "appSearch" && o.visible)[0].text = "zet"
+            return { ok: true, detail: "" } } },
+        { name: "R71: ... only that one, and As above takes a rule away", wait: 300, run: () => {
+            const list = stage.collect(win.pageItem, o => o.choiceFor !== undefined && o.apps !== undefined && o.visible)[0]
+            const ok = list.shown.map(a => a.name).join() === "Zeta"
+            stage.collect(win.pageItem, o => o.objectName === "appSearch" && o.visible)[0].text = ""
+            list.picked("code", "")
+            win.findItem(win.pageItem, "How new windows open").valueEdited("")
+            return { ok: ok && inputOptions.optionsText === "{}", detail: list.shown.length + " " + inputOptions.optionsText } } },
+        // R71: title bars.
+        { name: "R71: Title bar: off by default, and turned on by its switch", wait: 300, run: () => {
+            win.openPage("windowlook")
+            win.showTab("titlebar")
+            const row = win.findItem(win.pageItem, "Title bars on all windows")
+            const ok = row.value === false && row.enabled && prefs.titleBarsJson === "{}"
+            row.valueEdited(true)
+            titleBars.phase = "building"
+            return { ok: ok && prefs.titleBarsJson === '{"on":true}' && row.description.indexOf("0.57.2") > 0, detail: prefs.titleBarsJson + " " + row.description } } },
+        { name: "R71: ... a problem is told, and Try again asks for it", wait: 300, run: () => {
+            titleBars.phase = "problem"
+            titleBars.problem = "The compiler is missing."
+            const banner = stage.collect(win.pageItem, o => o.objectName === "titleBarProblem")[0]
+            const ok = banner.visible && banner.detail === "The compiler is missing."
+            banner.actionClicked()
+            titleBars.phase = "on"
+            return { ok: ok && titleBars.retries === 1 && !banner.visible, detail: banner.heading } } },
+        { name: "R71: ... its rows change the picture and what is kept", run: () => {
+            win.findItem(win.pageItem, "Bar height").valueEdited(44)
+            win.findItem(win.pageItem, "Where the buttons are").valueEdited("right")
+            const picture = stage.collect(win.pageItem, o => o.values !== undefined && o.skippedBySearch === true && o.values.height !== undefined)[0]
+            return { ok: prefs.titleBarsJson === '{"on":true,"height":44,"side":"right"}' && picture.values.height === 44, detail: prefs.titleBarsJson } } },
+        { name: "R71: ... one app has none", run: () => {
+            const list = stage.collect(win.pageItem, o => o.choiceFor !== undefined && o.apps !== undefined && o.visible)[0]
+            list.picked("Code|code", "never")
+            const kept = prefs.titleBarsJson
+            const seen = list.choiceFor("Code|code")
+            prefs.titleBarsJson = "{}"
+            titleBars.phase = "off"
+            return { ok: kept.indexOf('"apps":[{"app":"Code|code","as":"never"}]') > 0 && seen === "never", detail: kept } } },
         { name: "R71: the tabs of every page of the Windows group fit one line", run: () => {
             const lines = ["windows", "windowlook", "windowmotion", "workspaces", "windowrules"].map(id => { win.openPage(id); return win.tabBar.lines })
             return { ok: lines.every(n => n === 1), detail: lines.join() } } },

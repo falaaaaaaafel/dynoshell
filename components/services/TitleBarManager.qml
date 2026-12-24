@@ -1,0 +1,225 @@
+import QtQuick
+import Quickshell.Io
+import "../data/HyprEval.js" as HyprEval
+import "../data/TitleBars.js" as TitleBars
+
+// Title bars for every app window (R71, Settings > Window Look > Title bar):
+// DynoShell's own Hyprland plugin. Off until a person turns it on.
+//
+// plugins/titlebars/titlebars.sh builds it for the Hyprland that runs (again
+// after an update of Hyprland), loads it, and keeps it from being loaded after
+// a crash. The plugin only draws; how the bars look is sent from here, so a
+// new theme or option shows at once. gtk.sh moves the buttons of apps that draw
+// their own bar, and gives them back.
+Item {
+    id: root
+
+    width: 0
+    height: 0
+    visible: false
+
+    property bool ready: true
+
+    // The preference (TitleBars.parse).
+    property string stored: "{}"
+    // { bar, idle, text, dim, island, islandText }, each a colour.
+    property var theme: ({})
+    property string font: "Sans"
+    // How much larger or smaller DynoShell's text is.
+    property real textScale: 1
+    property int doubleTime: 400
+
+    readonly property var values: TitleBars.values(root.stored)
+    readonly property bool on: root.ready && root.values.on
+
+    // "off", "building", "loading", "on", "waiting" (for a new login), "problem".
+    property string phase: "off"
+    property string problem: ""
+    readonly property bool busy: root.phase === "building" || root.phase === "loading"
+
+    // The version of the Hyprland that runs, and whether title bars exist for it.
+    property string hyprlandVersion: ""
+    readonly property bool supported: root.hyprlandVersion === "" || TitleBars.supported(root.hyprlandVersion)
+
+    readonly property string folder: decodeURIComponent(String(Qt.resolvedUrl("../../plugins/titlebars")).replace(/^file:\/\//, ""))
+
+    readonly property string command: TitleBars.command(root.stored, root.plainTheme, { font: root.font, scale: root.textScale, doubleTime: root.doubleTime })
+    readonly property var plainTheme: {
+        const plain = {}
+        for (const key of ["bar", "idle", "text", "dim", "island", "islandText"]) {
+            const c = root.theme[key] || Qt.color("black")
+            plain[key] = String(Qt.rgba(c.r, c.g, c.b, 1))
+        }
+        return plain
+    }
+
+    // "" while the buttons of GTK apps are left alone.
+    readonly property string gtkLayout: root.on && root.values.gtk ? TitleBars.gtkLayout(root.stored) : ""
+    readonly property string gtkCss: root.gtkLayout !== "" ? TitleBars.gtkCss(root.stored) : ""
+
+    // Once more after a problem, also after a crash.
+    function retry() {
+        root.start(true)
+    }
+
+    function start(again) {
+        if (!root.on || root.busy)
+            return
+
+        root.phase = "loading"
+        root.problem = ""
+        loader.next = ["sh", root.folder + "/titlebars.sh", "up"].concat(again ? ["again"] : [])
+
+        // The script stays a while after "ready": that one ends first.
+        if (loader.running)
+            loader.running = false
+        else
+            loader.begin()
+    }
+
+    onOnChanged: root.follow()
+    Component.onCompleted: {
+        if (root.on)
+            root.follow()
+    }
+
+    function follow() {
+        if (root.on) {
+            version.running = true
+            root.start(false)
+            return
+        }
+
+        loader.next = null
+        loader.running = false
+        root.phase = "off"
+        root.problem = ""
+        taker.running = false
+        taker.command = ["sh", root.folder + "/titlebars.sh", "down"]
+        taker.running = true
+    }
+
+    Process {
+        id: loader
+
+        // The command to start when the one before has ended, or null.
+        property var next: null
+
+        function begin() {
+            loader.command = loader.next
+            loader.next = null
+            loader.running = true
+        }
+
+        stdout: SplitParser {
+            onRead: line => {
+                const next = root.on && loader.next === null ? TitleBars.progress(line, root.hyprlandVersion) : null
+
+                if (next === null)
+                    return
+
+                root.problem = next.problem
+                root.phase = next.phase
+                if (next.phase === "on")
+                    root.send()
+            }
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            if (loader.next !== null) {
+                loader.begin()
+            } else if (root.busy && root.on) {
+                root.phase = "problem"
+                root.problem = TitleBars.buildProblem(1, "")
+            }
+        }
+    }
+
+    Process {
+        id: taker
+    }
+
+    Process {
+        id: version
+
+        command: ["hyprctl", "version", "-j"]
+
+        stdout: StdioCollector {
+            id: versionText
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const found = exitCode === 0 ? TitleBars.hyprland(versionText.text) : null
+            root.hyprlandVersion = found ? found.version : ""
+        }
+    }
+
+    // A slider or a fading theme changes the command many times.
+    onCommandChanged: sending.restart()
+
+    Timer {
+        id: sending
+
+        interval: 60
+        onTriggered: root.send()
+    }
+
+    function send() {
+        if (root.phase !== "on" || !root.on)
+            return
+
+        if (sender.running) {
+            sending.restart()
+            return
+        }
+
+        const sent = "/dynotitlebars " + root.command
+        sender.command = ["hyprctl", "dynotitlebars", HyprEval.pad(root.command, sent)]
+        sender.running = true
+    }
+
+    Process {
+        id: sender
+
+        stdout: StdioCollector {
+            id: answer
+        }
+
+        // Someone took the plugin out of Hyprland.
+        onExited: (exitCode, exitStatus) => {
+            if (root.phase === "on" && root.on && answer.text.trim() !== "ok") {
+                root.phase = "problem"
+                root.problem = "The title bars are not in Hyprland any more."
+            }
+        }
+    }
+
+    // Apps that draw their own title bar. Only when something changes: what
+    // the person has is theirs.
+    readonly property string gtkWanted: root.gtkLayout + "\n" + root.gtkCss
+
+    onGtkWantedChanged: gtkWait.restart()
+
+    Timer {
+        id: gtkWait
+
+        interval: 400
+        running: true
+        onTriggered: {
+            if (!root.ready)
+                return
+            if (gtk.running) {
+                gtkWait.restart()
+                return
+            }
+            gtk.command = root.gtkLayout !== "" ? ["sh", root.folder + "/gtk.sh", "on", root.gtkLayout, root.gtkCss] : ["sh", root.folder + "/gtk.sh", "off"]
+            gtk.running = true
+        }
+    }
+
+    onReadyChanged: gtkWait.restart()
+
+    Process {
+        id: gtk
+    }
+}

@@ -28,6 +28,7 @@ Item {
     // (InputOptionsManager) for the two pages of the Input group.
     property var inputManager: null
     property var inputOptionsManager: null
+    property var titleBarManager: null
     // The system language, input methods and keyboard picture (LanguageManager).
     property var languageManager: null
     property var notificationManager: null
@@ -1225,6 +1226,8 @@ Item {
 
         WindowLookPage {
             settings: root.settings
+            preferences: root.preferences
+            titleBarManager: root.titleBarManager
             inputOptionsManager: root.inputOptionsManager
         }
     }
