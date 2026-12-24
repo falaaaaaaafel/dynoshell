@@ -1,7 +1,7 @@
 import QtQuick
 import ".."
 import "../../data/NotificationModel.js" as NotificationModel
-import "../../data/DndSchedule.js" as DndSchedule
+import "../../data/TimeWindow.js" as TimeWindow
 
 Column {
     id: root
@@ -161,7 +161,7 @@ Column {
             problem: root.startProblem
 
             onValueEdited: nextValue => {
-                const time = DndSchedule.normalizeTime(nextValue)
+                const time = TimeWindow.normal(nextValue)
 
                 root.startProblem = time === "" ? root.timeProblem(nextValue) : ""
 
@@ -183,7 +183,7 @@ Column {
             problem: root.endProblem
 
             onValueEdited: nextValue => {
-                const time = DndSchedule.normalizeTime(nextValue)
+                const time = TimeWindow.normal(nextValue)
 
                 root.endProblem = time === "" ? root.timeProblem(nextValue) : ""
 

@@ -1,6 +1,5 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
-.import "WindowAnimations.js" as WindowAnimations
 
 // Complete looks for windows that are put on with one click (Settings >
 // Windows, Styles; R70). Pure data and functions, unit-tested.

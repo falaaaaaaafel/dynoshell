@@ -1,6 +1,6 @@
 import QtQuick
 import ".."
-import "../../data/Displays.js" as Displays
+import "../../data/TimeWindow.js" as TimeWindow
 
 // Settings > Accessibility (R53): everything that makes the shell easier to
 // see, hear and use, in one place. Options that used to be spread over other
@@ -450,7 +450,7 @@ Column {
                 problem: typedProblem
 
                 onValueEdited: next => {
-                    const t = Displays.normalTime(next)
+                    const t = TimeWindow.normal(next)
                     typedProblem = t === "" ? "Use HH:MM, e.g. 20:00." : ""
                     if (t !== "") root.preferences.nightLightFrom = t
                 }
@@ -471,7 +471,7 @@ Column {
                 problem: typedProblem
 
                 onValueEdited: next => {
-                    const t = Displays.normalTime(next)
+                    const t = TimeWindow.normal(next)
                     typedProblem = t === "" ? "Use HH:MM, e.g. 07:00." : ""
                     if (t !== "") root.preferences.nightLightTo = t
                 }

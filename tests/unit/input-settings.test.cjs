@@ -139,7 +139,6 @@ check(() => assert.equal(m.configLua({ capsLock: 'normal' }, 'caps:escape'), 'hl
 // Same input, same output, whatever order the values were set in.
 check(() => assert.equal(m.configLua({ numlock: true, repeatRate: 30 }, ''), m.configLua({ repeatRate: 30, numlock: true }, '')));
 // Quoting: a hostile option string cannot break out of the Lua string.
-check(() => assert.equal(m.luaString('a"b\\c\nd'), '"a\\"b\\\\c\\nd"'));
 check(() => assert.equal(m.configLua({ capsLock: 'escape' }, 'x"]]) os.exit() --'), 'hl.config({ input = { kb_options = "x\\"]]) os.exit() --,caps:escape" } })'));
 
 check(() => {

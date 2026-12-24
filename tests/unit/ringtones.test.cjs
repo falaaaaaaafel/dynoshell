@@ -143,17 +143,6 @@ apps = m.setAppTone(apps, 'Telegram', '');
 eq(m.appTones(apps).length, 1, 'empty tone removes');
 eq(m.appTones('{"x":"bad"}'), []);
 
-// Quiet hours.
-eq(m.minutes('07:05'), 425);
-eq(m.minutes('24:00'), -1);
-ok(m.inQuietHours(23 * 60, '22:00', '07:00'));
-ok(m.inQuietHours(6 * 60 + 59, '22:00', '07:00'));
-ok(!m.inQuietHours(7 * 60, '22:00', '07:00'), 'the end is not quiet');
-ok(m.inQuietHours(13 * 60, '12:00', '14:00'));
-ok(!m.inQuietHours(11 * 60, '12:00', '14:00'));
-ok(!m.inQuietHours(600, '10:00', '10:00'), 'equal ends: never');
-ok(!m.inQuietHours(600, 'x', '10:00'));
-
 // decide().
 const prefs = { soundsEnabled: true, soundPack: 'wood', soundVolume: 80, soundEventsJson: '{}', soundAppTonesJson: '{}',
     soundUiClicks: false, soundQuietHours: true, soundQuietFrom: '22:00', soundQuietTo: '07:00', soundQuietFullscreen: true, soundDndMutes: true };

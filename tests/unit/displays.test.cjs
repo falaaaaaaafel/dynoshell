@@ -123,7 +123,6 @@ check(() => assert.equal(m.monitorLua(m.fullRule(mons[1], { mirror: '' })).index
 check(() => assert.equal(m.monitorLua({ output: 'DP-1', mode: '2560x1440@143.97', position: '0x0', scale: 1.25, transform: 1, vrr: 1, bitdepth: 10 }),
     'hl.monitor({ output = "DP-1", mode = "2560x1440@143.97", position = "0x0", scale = "1.25", transform = 1, vrr = 1, bitdepth = 10 })'));
 check(() => assert.equal(m.monitorLua({ output: 'HDMI-A-1', disabled: true, mode: 'x' }), 'hl.monitor({ output = "HDMI-A-1", disabled = true })'));
-check(() => assert.equal(m.luaString('a"b\\c\nd'), '"a\\"b\\\\c\\nd"'));
 check(() => {
     const lua = m.configLua({ 'DP-1': { scale: 1.25 }, 'DP-9': { transform: 1 } }, mons);
     assert.equal(lua, 'hl.monitor({ output = "DP-1", mode = "2560x1440@143.97", position = "1536x0", scale = "1.25", transform = 0 })\n'
@@ -170,21 +169,6 @@ check(() => assert.deepEqual(plain(m.bounds(rects)), { x: 0, y: 0, w: 4096, h: 1
 check(() => assert.deepEqual(plain(m.bounds([])), { x: 0, y: 0, w: 0, h: 0 }));
 
 // night light
-check(() => assert.equal(m.minutes('07:30'), 450));
-check(() => assert.equal(m.minutes('24:00'), -1));
-check(() => assert.equal(m.inSchedule(21 * 60, '20:00', '07:00'), true));
-check(() => assert.equal(m.inSchedule(6 * 60 + 59, '20:00', '07:00'), true));
-check(() => assert.equal(m.inSchedule(7 * 60, '20:00', '07:00'), false));
-check(() => assert.equal(m.inSchedule(12 * 60, '20:00', '07:00'), false));
-check(() => assert.equal(m.inSchedule(13 * 60, '12:00', '14:00'), true));
-check(() => assert.equal(m.inSchedule(14 * 60, '12:00', '14:00'), false));
-check(() => assert.equal(m.inSchedule(13 * 60, '12:00', '12:00'), false));
-check(() => assert.equal(m.inSchedule(13 * 60, 'x', '12:00'), false));
-check(() => assert.equal(m.msUntilChange(new Date(2026, 0, 1, 19, 0, 0), '20:00', '07:00'), 3600000));
-check(() => assert.equal(m.msUntilChange(new Date(2026, 0, 1, 21, 0, 0), '20:00', '07:00'), 10 * 3600000));
-// exactly at an edge: the next one, not zero
-check(() => assert.equal(m.msUntilChange(new Date(2026, 0, 1, 20, 0, 0), '20:00', '07:00'), 11 * 3600000));
-check(() => assert.equal(m.msUntilChange(new Date(2026, 0, 1, 20, 0, 0), '20:00', '20:00'), -1));
 check(() => assert.equal(m.clampTemperature(4321), 4300));
 check(() => assert.equal(m.clampTemperature(100), 1500));
 check(() => assert.equal(m.clampTemperature(99999), 6500));
@@ -192,11 +176,6 @@ check(() => assert.equal(m.clampTemperature('x'), 4000));
 check(() => assert.deepEqual(plain(m.startCommand(3999)), ['hyprsunset', '-t', '4000']));
 check(() => assert.deepEqual(plain(m.temperatureCommand(5000)), ['hyprctl', 'hyprsunset', 'temperature', '5000']));
 check(() => assert.deepEqual(plain(m.IDENTITY_COMMAND), ['hyprctl', 'hyprsunset', 'identity']));
-
-// R67: a typed time is tidied to HH:MM, or refused.
-for (const [typed, want] of [['7:30', '07:30'], [' 07:30 ', '07:30'], ['23:59', '23:59'], ['00:00', '00:00'],
-                             ['24:00', ''], ['7:5', ''], ['19:60', ''], ['', ''], ['seven', ''], [null, '']])
-    check(() => assert.equal(m.normalTime(typed), want, JSON.stringify(typed)));
 
 // R75: a display that was switched off comes back when no other one is left.
 {
