@@ -229,6 +229,26 @@ Item {
             check("its green button opens the same menu, at the button", layer.kind === "window" && layer.address === "0xb1" && layer.at.x > 300 && layer.at.x < 420 && layer.at.y > 150 && layer.at.y < 210, layer.at)
             check("(without \"Always open like this\": it opens as it was)", menuRow("Always open like this") === null, "")
             layer.close()
+            markNow()
+            // The free space beside the page's name.
+            HarnessCompositor.doubleClick(settingsFrame(), 700, 14)
+        } },
+        { wait: 400, run: () => {
+            check("a double click on the header maximises it", sent().indexOf("address:0xb1") > 0 && sent().indexOf("internal = 1") > 0, sent())
+            check("and does not move it", settingsFrame().systemMoves === 0, settingsFrame().systemMoves)
+            markNow()
+            HarnessCompositor.drag(settingsFrame(), 700, 14, 3, 1)
+        } },
+        { wait: 600, run: () => {
+            check("a press that slips a little does not move it", settingsFrame().systemMoves === 0 && sent() === "", settingsFrame().systemMoves + " " + sent())
+            HarnessCompositor.drag(settingsFrame(), 700, 14, 60, 40)
+        } },
+        { wait: 600, run: () => {
+            check("dragging the header moves it, once", settingsFrame().systemMoves === 1, settingsFrame().systemMoves)
+            HarnessCompositor.drag(settingsFrame(), 205, 24, 60, 40)
+        } },
+        { wait: 600, run: () => {
+            check("so does the space beside the three buttons", settingsFrame().systemMoves === 2, settingsFrame().systemMoves)
             setClients(stage.clients.slice(0, 2).concat([ownWindow({ fullscreen: 1, at: [0, 40], size: [1280, 760] })]))
         } },
         { wait: 600, run: () => {
