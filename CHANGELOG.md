@@ -8,7 +8,7 @@
   colours change with the accent and come in six kinds (the accent, lighter, darker, the two neighbour hues, the
   opposite hue); **Tint strength** goes from black to the full colour. **Shadow style** has five ready-made shapes:
   Soft, Deep, Crisp, Side light and Glow.
-- **Settings > Windows has 234 window options** (R70; there were 20), on ten tabs. New are the gap of each screen
+- **Settings > Windows has 234 window options** (R70; there were 20), on 15 tabs. New are the gap of each screen
   edge, squircle corners, the opacity of focused and fullscreen windows, **coloured window shadows** (theme colour,
   black, own colour or the same as DynoShell's) with size, fall-off, offset and sharpness, an inner **glow**, wobble
   and motion blur, everything about blur with its eleven kinds of glass, all options of the Dwindle, Master and
@@ -31,6 +31,11 @@
 - **Settings for one workspace, one screen or the scratchpad** (new Workspaces tab): a layout, gaps, border, corners,
   opacity and more of its own, the screen it lives on, a name, and staying when it is empty. **Edge to edge when alone**
   takes gaps, border, corners and shadow away while a window is alone or maximised.
+- **Shortcuts for windows** (new Shortcuts tab): 130 things to do with a key, a mouse button or the wheel: focus, move, swap,
+  resize, float, fullscreen, halves, quarters and thirds of the screen, small and always on top, groups, every layout,
+  workspaces, screens, the scratchpad, hiding a window and Gaming mode. None is set until you choose it. **Use suggested
+  shortcuts** fills in 58 of them and leaves out those whose keys your `hyprland.lua` uses; its rows say what uses them.
+  One shortcut with **any number** stands for the ten from 1 to 10.
 - **Panel rules** (new tab): blur behind bars, launchers, menus and DynoShell itself, dimming, animation, order, and
   hiding a panel when the screen is shared.
 - **Every animation of Hyprland on its own** (R70): 27 animations with on/off, time, curve and style, each acted out in
@@ -64,6 +69,7 @@
     windows only. They now also make the window float, and say so.
   - The window and workspace animations did nothing when `hyprland.lua` sets their parts (`windowsIn`,
     `workspacesOut`, ..., as Hyprland's example config does). The parts are now set too.
+- The clash question for a shortcut and the list of all shortcuts did not know the mouse shortcuts of your `hyprland.lua`.
 - A settings file that cannot be written is now reported instead of being ignored.
 
 ## 1.2.0 - 2026-12-22

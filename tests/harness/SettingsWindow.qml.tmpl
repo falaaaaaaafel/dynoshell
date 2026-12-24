@@ -21,6 +21,7 @@ Item {
     signal finished()
     // A real mouse click at window coordinates (qt_runner.py sends it).
     signal clickRequested(real x, real y)
+    signal buttonRequested(real x, real y, int button, int modifiers)
     signal dragRequested(real x1, real y1, real x2, real y2)
     signal pointerRequested(real x, real y)
     signal wheelRequested(real x, real y, real dy)
@@ -3455,6 +3456,76 @@ PREFS_PROPS
             win.showTab("layout")
             win.findItem(win.pageItem, "Layout").valueEdited("dwindle")
             return { ok: v.animations === undefined && v.curves === undefined && v.windowAnimation === undefined && v.animationCurve === undefined, detail: inputOptions.optionsText } } },
+        // R70: shortcuts for windows.
+        { name: "R70: Shortcuts: nothing is set until it is asked for", wait: 400, run: () => {
+            keybindings.bindingsText = JSON.stringify({ "control-centre": "SUPER+C" })
+            FakeSystem.hyprUserBinds = [{ modmask: 64, key: "left", submap: "", dispatcher: "HL.Dispatcher(focus)", arg: "3" }]
+            win.openPage("windows"); win.showTab("shortcuts")
+            const groups = stage.collect(win.pageItem, o => o.openness !== undefined && o.actions !== undefined)
+            const said = groups.map(g => g.title + ": " + g.description).join(" | ")
+            return { ok: groups.length === 12 && groups.every(g => / shortcuts, none set$/.test(g.description)) && !stage.has("Remove all"), detail: said } } },
+        { name: "R70: ... one click adds the suggested ones and says what is in use", wait: 600, run: () => {
+            win.findItem(win.pageItem, "Use suggested shortcuts").clicked()
+            return { ok: true, detail: "" } } },
+        { name: "R70: ... the reason stands in the row, and the shell's own shortcuts stay", wait: 500, run: () => {
+            const groups = stage.collect(win.pageItem, o => o.openness !== undefined && o.actions !== undefined)
+            groups.forEach(g => g.expanded = g.modelData.id === "focus" || g.modelData.id === "mouse")
+            const b = keybindings.bindings
+            const ok = keybindings.specFor("control-centre") === "SUPER+C" && b["win-close"] === "SUPER+Q" && b["win-focus-left"] === undefined
+            const status = win.findItem(win.pageItem, keybindings.status)
+            return { ok: ok && Object.keys(b).length > 50 && status !== null && status.visible && /^\d+ shortcuts added\. Left out because the keys are in use: "Window on the left"\./.test(keybindings.status) && stage.has("Remove all"), detail: keybindings.status } } },
+        { name: "R70: ... the Keyboard page says nothing of it and leads here", wait: 500, run: () => {
+            win.openPage("keyboard"); win.showTab("shortcuts")
+            const quiet = !stage.has(keybindings.status)
+            const link = stage.collect(win.pageItem, o => o.verb !== undefined && o.target !== undefined && o.page === "windows")[0]
+            if (link) link.open()
+            const here = win.currentPage === "windows" && win.pageItem.currentTab === "shortcuts"
+            const groups = stage.collect(win.pageItem, o => o.openness !== undefined && o.actions !== undefined)
+            groups.forEach(g => g.expanded = g.modelData.id === "focus" || g.modelData.id === "mouse")
+            return { ok: quiet && here && stage.has(keybindings.status), detail: quiet + "/" + win.currentPage } } },
+        { name: "R70: ... a click on a field and Super with the middle button set a mouse shortcut", wait: 500, run: () => {
+            const row = win.findItem(win.pageItem, "Window on the left")
+            const noted = stage.collect(row, o => o.text === "SUPER+left is used by your Hyprland config (focus).").length === 1
+            const drag = win.findItem(win.pageItem, "Move a window")
+            stage.clickOn(drag.field)
+            return { ok: noted && drag.field.current === "SUPER+mouse-left", detail: noted + "/" + drag.field.current } } },
+        { name: "R70: ... while the field listens, Hyprland's own shortcuts wait", wait: 500, run: () => {
+            const drag = win.findItem(win.pageItem, "Move a window")
+            const listening = drag.field.input.activeFocus && keybindings.captureId === "win-drag" && FakeSystem.hyprSubmap === "dynoshell-capture"
+            const p = drag.field.mapToItem(null, 20, 10)
+            stage.buttonRequested(p.x, p.y, Qt.MiddleButton, Qt.MetaModifier)
+            return { ok: listening, detail: keybindings.captureId + "/" + FakeSystem.hyprSubmap } } },
+        { name: "R70: ... a key that is in use is asked about in the row", wait: 500, run: () => {
+            const drag = win.findItem(win.pageItem, "Move a window")
+            const set = drag.field.current === "SUPER+mouse-middle" && keybindings.captureId === "" && FakeSystem.hyprSubmap === ""
+                && (FakeSystem.hyprBinds["SUPER + mouse:274"] || []).length === 1 && (FakeSystem.hyprBinds["SUPER + mouse:272"] || []).length === 0
+            win.findItem(win.pageItem, "Window on the left").field.take("SUPER+Q")
+            return { ok: set, detail: drag.field.current + "/" + keybindings.captureId + "/" + FakeSystem.hyprSubmap } } },
+        { name: "R70: ... \"Use it anyway\" moves it, the other row loses it", wait: 500, run: () => {
+            const row = win.findItem(win.pageItem, "Window on the left")
+            const asked = stage.collect(row, o => o.visible && String(o.text).indexOf("SUPER+Q is already used by Close. Move it to Window on the left?") === 0).length === 1
+            const yes = win.findItem(row, "Use it anyway")
+            const before = keybindings.specFor("win-close")
+            if (yes) yes.clicked()
+            return { ok: asked && yes !== null && before === "SUPER+Q" && keybindings.specFor("win-focus-left") === "SUPER+Q" && keybindings.specFor("win-close") === "", detail: asked + "/" + JSON.stringify(keybindings.pending) } } },
+        { name: "R70: ... a key cannot drag a window, and the row says so; any number takes all ten", wait: 500, run: () => {
+            win.findItem(win.pageItem, "Move a window").field.take("SUPER+X")
+            const refused = stage.collect(win.findItem(win.pageItem, "Move a window"), o => o.visible && o.text === keybindings.status).length === 1 && /mouse button/.test(keybindings.status)
+            keybindings.setBinding("win-workspace", "ALT+6")
+            return { ok: refused && keybindings.specFor("win-workspace") === "ALT+number", detail: keybindings.status } } },
+        { name: "R70: ... the bin in a row takes one away, \"Remove all\" only those for windows", wait: 500, run: () => {
+            const ten = (FakeSystem.hyprBinds["ALT + 1"] || []).length === 1 && (FakeSystem.hyprBinds["ALT + 0"] || []).length === 1 && (FakeSystem.hyprBinds["SUPER + 1"] || []).length === 0
+            const row = win.findItem(win.pageItem, "Window on the left")
+            stage.collect(row, o => o.icon === "trash" && o.clicked !== undefined)[0].clicked()
+            const one = keybindings.specFor("win-focus-left") === ""
+            win.findItem(win.pageItem, "Remove all").clicked()
+            return { ok: ten && one && keybindings.bindingsText === '{"control-centre":"SUPER+C"}', detail: ten + "/" + one + "/" + keybindings.bindingsText } } },
+        { name: "R70: ... and Hyprland has none of them left", run: () => {
+            const left = Object.keys(FakeSystem.hyprBinds).filter(k => FakeSystem.hyprBinds[k].length > 0)
+            keybindings.bindingsText = "{}"
+            keybindings.foreign = ({})
+            FakeSystem.hyprUserBinds = []
+            return { ok: left.join() === "SUPER + C", detail: left.join() } } },
 
         // ---- R53 Accessibility ---------------------------------------------
         { name: "R53: Larger text makes this window's text bigger and Bold text heavier", run: () => {

@@ -228,7 +228,10 @@ check(() => assert.equal(m.specFromHypr(0, 'Print'), ''));          // no modifi
 check(() => assert.equal(m.specFromHypr(64 | 16, 'q'), ''));        // Num Lock bit
 check(() => assert.equal(m.specFromHypr(64 | 2, 'q'), ''));         // Caps Lock bit
 check(() => assert.equal(m.specFromHypr(64, ''), ''));              // keycode bind
-check(() => assert.equal(m.specFromHypr(64, 'mouse:272'), ''));
+// Windows can be moved with a mouse button (R70), so those of the person's config count too.
+check(() => assert.equal(m.specFromHypr(64, 'mouse:272'), 'SUPER+mouse-left'));
+check(() => assert.equal(m.specFromHypr(64, 'mouse_down'), 'SUPER+wheel-down'));
+check(() => assert.equal(m.specFromHypr(64, 'mouse:299'), ''));
 check(() => assert.equal(m.specFromHypr('x', 'q'), ''));
 const bindsJson = JSON.stringify([
     { modmask: 64, key: 'q', submap: '', dispatcher: 'killactive', arg: '' },
@@ -251,6 +254,7 @@ check(() => assert.deepEqual(plain(m.foreignBinds(bindsJson, { dashboard: 'SUPER
     'SUPER+Return': '',
     'SUPER+E': 'exec nautilus',
     'SUPER+U': 'exec y',
+    'SUPER+mouse-left': 'movewindow',
     'SUPER+X': 'A'.repeat(57) + '...'
 }));
 check(() => assert.deepEqual(plain(m.foreignBinds('not json', {})), {}));

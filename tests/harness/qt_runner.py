@@ -96,6 +96,11 @@ def press_key(key, modifiers):
     QTest.keyClick(view, Qt.Key(int(key)), Qt.KeyboardModifier(int(modifiers)))
 
 
+def hold_and_press(x, y, button, modifiers):
+    """A mouse button with modifier keys held, as Super and the middle button."""
+    QTest.mouseClick(view, Qt.MouseButton(int(button)), Qt.KeyboardModifier(int(modifiers)), QPoint(int(x), int(y)))
+
+
 def type_text(text):
     for character in text:
         QTest.keyClick(view, character)
@@ -113,6 +118,8 @@ if _root.metaObject().indexOfSignal("wheelRequested(double,double,double)") >= 0
     _root.wheelRequested.connect(wheel_at)
 if _root.metaObject().indexOfSignal("keyRequested(int,int)") >= 0:
     _root.keyRequested.connect(press_key)
+if _root.metaObject().indexOfSignal("buttonRequested(double,double,int,int)") >= 0:
+    _root.buttonRequested.connect(hold_and_press)
 if _root.metaObject().indexOfSignal("typeRequested(QString)") >= 0:
     _root.typeRequested.connect(type_text)
 QTimer.singleShot(int(sys.argv[3]) * 1000, lambda: (print("TIMEOUT", flush=True), app.quit()))

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Settings > Windows, the Window rules and Panels tabs (R70): the rows against
+// Settings > Windows, the Rules and Panels tabs (R70): the rows against
 // Hyprland's own list of effects, the stored rules, the Lua and the lists of
 // what is open.
 

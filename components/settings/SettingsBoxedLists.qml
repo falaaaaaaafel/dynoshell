@@ -82,6 +82,12 @@ Item {
                 continue
             }
 
+            // The same for a list that a Loader made.
+            if (child.item && child.item.holdsSettingsRows === true) {
+                root.collect(child.item, offset + child.y + child.item.y, found)
+                continue
+            }
+
             const kind = root.kindOf(child)
             const entry = { kind: kind, y: offset + child.y, height: child.height, rows: [] }
 
