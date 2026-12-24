@@ -1,6 +1,9 @@
 # Changelog
 
-## 1.5.0 - unreleased
+## 1.5.0 - 2026-12-24
+
+A new Weather popup, Settings by keyboard alone, and about a hundred bugs found and fixed in two rounds of checking
+every part. Your settings and shortcuts stay as they are.
 
 ### Added
 - **`scripts/bug-report.sh`** writes one text file about a computer and the DynoShell on it, to send along with a bug
@@ -46,7 +49,7 @@
 - An update check that stopped with an unexpected error said nothing. The Updates page shows the reason now, and the
   self-test of a downloaded update takes a few seconds instead of half a minute.
 - **A logout within half a minute of a login was taken for a crash of the title bars** (R75), and they stayed off
-  until asked for. Turning them off in that time did the same.
+  until asked for. Turning them off in that time, or logging in again before it was over, did the same.
 - The title bars could take Hyprland down when a newer version of them was loaded.
 - **One shortcut that Hyprland refuses no longer stops the ones after it** (R75).
 - **"Remember the layout of each window" forgot every layout at the next switch** (R75). Quick changes between windows
@@ -181,7 +184,6 @@
   that use the same keys as DynoShell stopped working until the next login.
 - Hyprland config: a key you bind in `custom.lua` does only that now. DynoShell's shortcut on the same key ran as
   well.
-- Title bars: logging out and in again within half a minute was taken for a crash, and the bars stayed away.
 
 ## 1.4.0 - 2026-12-24
 

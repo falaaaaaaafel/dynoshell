@@ -32,6 +32,9 @@ Column {
     }
 
     function play() {
+        if (!root.motionOn)
+            return
+
         ballRun.stop()
         ball.passed = 0
         ballRun.start()
