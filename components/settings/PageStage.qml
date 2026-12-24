@@ -283,7 +283,7 @@ Rectangle {
                 y: 70
                 width: root.width - 28
                 horizontalAlignment: Text.AlignHCenter
-                text: root.on ? "Quiet hours now: banners wait in the notification centre" : "A new notification opens as a banner from the Island"
+                text: root.on ? "In quiet hours, banners wait in the notification centre" : "A new notification opens as a banner from the Island"
             }
 
             Row {

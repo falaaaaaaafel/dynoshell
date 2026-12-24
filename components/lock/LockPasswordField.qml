@@ -57,6 +57,9 @@ Item {
         textFormat: Text.PlainText
 
         anchors.centerIn: parent
+        // A prompt of the system's own can be long.
+        width: Math.min(implicitWidth, parent.width - 32)
+        elide: Text.ElideRight
 
         visible: input.length === 0 && !root.checking
         text: root.placeholderText

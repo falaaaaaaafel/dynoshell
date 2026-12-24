@@ -42,6 +42,7 @@ PREFS_PROPS
         const d = new Date()
         return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
     }
+    readonly property date after: new Date(stage.tomorrow.getTime() + 24.5 * 3600000)
 
     function check(label, ok, detail) {
         console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: detail === undefined ? "" : String(detail) }))
@@ -132,7 +133,23 @@ PREFS_PROPS
             stage.check("pressing the chosen chip again goes back to the reminders",
                 cal.cardMode === "reminders" && !stage.find(cal, "stopwatchFace").visible, cal.cardMode)
             am.cancelTimer()
-            am.resetStopwatch() } }
+            am.resetStopwatch() } },
+
+        // R75: another day opened as far down as the day before was scrolled.
+        { label: "two full days", run: () => {
+            const items = []
+            for (const day of [stage.tomorrow, stage.after])
+                for (let n = 0; n < 12; ++n)
+                    items.push({ id: "r" + day.getDate() + "x" + n, title: "Item " + n, at: Qt.formatDateTime(day, "yyyy-MM-dd") + "T08:" + (n + 10) })
+            rm.loadText(JSON.stringify(items))
+            cal.selectDate(stage.tomorrow) }, wait: 200, check: () => {
+            const list = stage.find(cal, "reminderList")
+            list.contentY = list.originY + 100
+            rm.setDone(cal.dayItems[0].reminder.id, true)
+            const kept = Math.round(list.contentY - list.originY)
+            cal.selectDate(stage.after)
+            stage.check("a change keeps the place in a day's list; another day starts at the top", cal.dayItems.length === 12 && kept === 100 && Math.round(list.contentY - list.originY) === 0,
+                cal.dayItems.length + " " + kept + " " + (list.contentY - list.originY)) } }
     ]
 
     function find(item, name) {

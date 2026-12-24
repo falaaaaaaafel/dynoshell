@@ -198,7 +198,10 @@ Item {
             view.fillName = "center"
         }, wait: 500, check: () => {
             const f = view.front, centred = [f.status, f.sourceSize.width, f.sourceSize.height, f.fillMode]
+            const drawn = [f.width * f.scale, f.height * f.scale, f.scale].join()
             view.fillName = "fill"
+            // R75: at ratio 2 it was drawn twice as big.
+            stage.check("... and one of its pixels is one pixel of the screen (ratio 2)", drawn === "400,250,0.5" && f.scale === 1, drawn + " " + f.scale)
             stage.check("centre decodes the picture at its own size (1600×1000), not stretched to the screen",
                 centred[0] === Image.Ready && centred[1] === 1600 && centred[2] === 1000 && centred[3] === Image.Pad, centred.join(",")) } },
 
@@ -210,6 +213,17 @@ Item {
                 view.slideItem.width === 440 && view.slideItem.height === 250 && view.slideItem.x === 0 && view.clip
                 && f.status === Image.Ready && f.sourceSize.width === 880 && f.sourceSize.height === 500,
                 view.slideItem.width + " " + view.slideItem.x + " " + f.sourceSize.width) } },
+
+        // R75: the background colour flashed while the picture was read again at its new size.
+        { label: "a new size keeps the picture", run: () => {
+            stage.res = []
+            view.parallaxAmount = 12
+            stage.res.push(view.front.status)
+            view.grabToImage(result => result.saveToFile(stage.dir + "/../during.png"))
+        }, wait: 700, check: () => {
+            stage.check("while it is read again for a new size, the picture stays", stage.res[0] === Image.Loading && view.front.retainWhileLoading && view.front.status === Image.Ready, stage.res.join())
+            view.parallaxAmount = 10 } },
+        { label: "settled", wait: 500, check: () => {} },
 
         { label: "parallax: a workspace change slides once", run: () => {
             view.parallaxPosition = 1
@@ -235,6 +249,15 @@ Item {
         }, wait: 100, check: () => {
             stage.check("with motion off it moves at once; up and down slides vertically; off fills the screen exactly again",
                 stage.res.join(",") === "-20,-13,275,400,0,0,400,250,false", stage.res.join(",")) } },
+
+        { label: "a path with ~", check: () => {
+            const was = mgr.path, home = mgr.home
+            mgr.home = "/home/me"
+            mgr.path = "~/Pictures/x.png"
+            const found = mgr.pathFor("eDP-1")
+            mgr.path = was
+            mgr.home = home
+            stage.check("a picture written with ~ in settings.json is found", found === "/home/me/Pictures/x.png", found) } },
 
         { label: "no picture: only the colour", run: () => {
             view.path = ""

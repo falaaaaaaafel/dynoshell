@@ -64,7 +64,7 @@ QtObject {
     readonly property var screenNames: Quickshell.screens.map(screen => screen.name)
 
     function pathFor(screenName) {
-        return Wallpaper.pathFor(screenName, root.perScreen, root.slideshowOn ? root.slideshowPath : "", root.path)
+        return Wallpaper.expandHome(Wallpaper.pathFor(screenName, root.perScreen, root.slideshowOn ? root.slideshowPath : "", root.path), root.home)
     }
 
     function list() {

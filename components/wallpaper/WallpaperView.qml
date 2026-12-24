@@ -39,6 +39,8 @@ Item {
     readonly property size decodeSize: root.mode.screenSized
         ? Qt.size(Math.round(root.box.width * root.pixelRatio), Math.round(root.box.height * root.pixelRatio))
         : Qt.size(-1, -1)
+    // At its own size, one pixel of the picture is one pixel of the screen.
+    readonly property real ownPixels: root.mode.screenSized ? 1 : root.pixelRatio
 
     // Which of the two images shows the current picture.
     property bool frontIsA: true
@@ -92,8 +94,13 @@ Item {
         Image {
             id: imageA
 
-            anchors.fill: parent
+            width: parent.width * root.ownPixels
+            height: parent.height * root.ownPixels
+            scale: 1 / root.ownPixels
+            transformOrigin: Item.TopLeft
             asynchronous: true
+            // A new size reads the file again; the picture stays meanwhile (R75).
+            retainWhileLoading: true
             cache: false
             smooth: true
             mipmap: false
@@ -108,8 +115,13 @@ Item {
         Image {
             id: imageB
 
-            anchors.fill: parent
+            width: parent.width * root.ownPixels
+            height: parent.height * root.ownPixels
+            scale: 1 / root.ownPixels
+            transformOrigin: Item.TopLeft
             asynchronous: true
+            // A new size reads the file again; the picture stays meanwhile (R75).
+            retainWhileLoading: true
             cache: false
             smooth: true
             mipmap: false

@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../../data/MakoConfig.js" as MakoConfig
 import "../../data/NotificationModel.js" as NotificationModel
 import "../../data/TimeWindow.js" as TimeWindow
 
@@ -89,7 +90,7 @@ Column {
                 text: makoState === "ok"
                     ? "Mako config: ready (dynoshell and do-not-disturb modes found)."
                     : makoState === "missing"
-                      ? "Mako config: the dynoshell mode is missing, so Mako still draws a second banner."
+                      ? "Mako config: " + MakoConfig.missingWords(root.notificationManager.makoConfigMissing)
                       : makoState === "nofile"
                         ? "Mako config: no file found, so Mako still draws a second banner."
                         : "Mako config: checking..."

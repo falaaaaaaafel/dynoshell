@@ -30,7 +30,7 @@ Column {
     property bool everything: false
 
     property var apps: []
-    readonly property var shown: root.everything || search.text !== "" ? root.apps.slice(0, 60) : root.apps.slice(0, Math.max(root.few, root.apps.filter(a => a.mode !== "").length))
+    readonly property var shown: search.text !== "" ? root.apps.slice(0, 60) : root.everything ? root.apps : root.apps.slice(0, Math.max(root.few, root.apps.filter(a => a.mode !== "").length))
 
     // SettingsBoxedLists draws its cards around the rows inside.
     readonly property bool holdsSettingsRows: true

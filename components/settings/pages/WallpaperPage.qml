@@ -45,6 +45,16 @@ Column {
         }
     }
 
+    // Without a picture: the plain colour, or on one display the common picture.
+    function clearPicture() {
+        if (root.target === "") {
+            root.preferences.wallpaperPath = ""
+            root.wallpaperManager.slideshowPath = ""
+        } else {
+            root.preferences.wallpaperPerMonitorJson = Wallpaper.withScreen(root.wallpaperManager.perScreen, root.target, "")
+        }
+    }
+
     function choose(path) {
         const p = Wallpaper.cleanPath(path)
         if (p === "")
@@ -240,9 +250,14 @@ Column {
 
             // A path that cannot be one stays, with the reason (it went without a word; R75).
             onValueEdited: next => {
+                if (next.trim() === "") {
+                    root.clearPicture()
+                    return
+                }
+
                 const path = Wallpaper.expandHome(next, root.wallpaperManager.home)
 
-                pictureField.problem = next === "" || Wallpaper.cleanPath(path) !== "" ? "" : "Use a full path, for example ~/Pictures/forest.jpg."
+                pictureField.problem = Wallpaper.cleanPath(path) !== "" ? "" : "Use a full path, for example ~/Pictures/forest.jpg."
                 root.choose(path)
             }
         }

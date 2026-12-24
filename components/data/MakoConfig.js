@@ -36,6 +36,13 @@ function missingText(text) {
         .join("\n")
 }
 
+// What the missing text means for the person, for Settings > Notifications.
+function missingWords(missing) {
+    return hasMode(missing, "dynoshell")
+        ? "the dynoshell mode is missing, so Mako still draws a second banner."
+        : "the do-not-disturb mode is missing, so Do Not Disturb hides nothing."
+}
+
 // Reads the config: first line "exists" or "absent", then the file.
 function readCommand(path) {
     return ["sh", "-c",

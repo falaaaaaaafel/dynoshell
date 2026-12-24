@@ -42,6 +42,14 @@ Column {
 
     readonly property var vpns: root.hasService ? root.detailsManager.vpns : []
 
+    // The type follows the file's name; it can still be changed below.
+    function importFile(path) {
+        if (path === root.importPath)
+            return
+        root.importPath = path
+        root.importKind = NetworkSettings.vpnKindFromPath(path)
+    }
+
     function idsOf(list) {
         return list.map(v => v.uuid)
     }
@@ -315,11 +323,8 @@ Column {
 
             value: root.importPath
 
-            onTextTyped: text => root.importPath = text
-            onValueEdited: nextValue => {
-                root.importPath = nextValue
-                root.importKind = NetworkSettings.vpnKindFromPath(nextValue)
-            }
+            onTextTyped: text => root.importFile(text)
+            onValueEdited: nextValue => root.importFile(nextValue)
         }
 
         SettingsChoice {
