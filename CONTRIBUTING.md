@@ -8,10 +8,10 @@ valuable contributions right now are **bug reports from a real desktop** and **r
 
 Open an issue with the *Bug report* form. A good report has:
 
-- your distribution, Hyprland, Quickshell and Qt versions (`hyprctl version`, `qs --version`);
+- the file that `bash ~/.config/quickshell/dynoshell/scripts/bug-report.sh` writes (versions, screens, changed settings
+  and the log, without names, networks, places and addresses), made right after the problem;
 - how DynoShell was started (installed copy or `qs -p`) and the exact steps;
-- what you expected and what happened (a screenshot or a short recording helps a lot);
-- the log: run `qs -c dynoshell --no-duplicate` in a terminal and paste the lines printed around the problem.
+- what you expected and what happened (a screenshot or a short recording helps a lot).
 
 Do not paste your clipboard history or `settings.json` if it holds anything private (a weather location, for example).
 

@@ -105,6 +105,8 @@ if [ -x tests/install-test.sh ]; then
     run "installer sandbox" bash tests/install-test.sh
 fi
 
+run "bug report: nothing private in it" bash tests/bug-report-test.sh
+
 echo
 echo "=== Summary: $PASSED passed, $FAILED failed, $SKIPPED skipped ==="
 

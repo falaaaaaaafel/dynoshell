@@ -5329,7 +5329,21 @@ qs -c dynoshell --no-duplicate
 ```
 
 The messages appear in the terminal. You can also read recent messages of a running DynoShell with
-`qs log -c dynoshell`. When you report a problem, copy the lines printed around it.
+`qs log -c dynoshell`.
+
+### Reporting a problem
+
+One command collects what is needed to find a bug: versions, screens, sound devices, the settings you changed and
+DynoShell's messages. It opens and closes each popup once, takes less than a minute and writes one text file,
+`dynoshell-report.txt`, in your home folder:
+
+```sh
+bash ~/.config/quickshell/dynoshell/scripts/bug-report.sh
+```
+
+It only reads and sends nothing: look at the file, then attach it to your report. Passwords, clipboard, notifications,
+window titles and the contents of your files are never in it. Your name, computer, networks, Bluetooth devices, place,
+addresses and serial numbers are replaced by words such as `<network>`. `--quiet` leaves the popups closed.
 
 ---
 
