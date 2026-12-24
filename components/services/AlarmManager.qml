@@ -31,6 +31,7 @@ QtObject {
         root.check()
         const r = Alarms.save(root.preferences.alarmsJson, alarm, root.clock())
         if (r.problem === "") {
+            root.forget(alarm.id)
             root.preferences.alarmsJson = r.text
             root.checkedTo = root.clock()
         }
@@ -38,22 +39,39 @@ QtObject {
     }
 
     function remove(id) {
+        root.forget(id)
         root.preferences.alarmsJson = Alarms.remove(root.preferences.alarmsJson, id)
     }
 
     function setOn(id, on) {
         root.check()
+        root.forget(id)
         root.writeOn(id, on)
         root.checkedTo = root.clock()
     }
 
     function writeOn(id, on) {
-        root.preferences.alarmsJson = Alarms.setOn(root.preferences.alarmsJson, id, on)
+        root.preferences.alarmsJson = Alarms.setOn(root.preferences.alarmsJson, id, on, root.clock())
+    }
+
+    // An alarm that is changed, turned off or removed does not come back from a
+    // snooze, and stops if it rings now (R75).
+    function forget(id) {
+        root.snoozes = root.snoozes.filter(s => s.id !== id)
+        root.waiting = root.waiting.filter(w => w.kind !== "alarm" || w.id !== id)
+        if (root.ringing && root.ringing.kind === "alarm" && root.ringing.id === id)
+            root.dismiss()
+        root.plan()
+    }
+
+    function snoozedUntil(id) {
+        const found = root.snoozes.find(s => s.id === id)
+        return found ? found.at : 0
     }
 
     // ---------------------------------------------------------------- alarms
 
-    // What rings now: { kind: "alarm" | "timer", id, label } or null.
+    // What rings now: { kind: "alarm" | "timer", id, label, tone } or null.
     property var ringing: null
     // What is due while something else rings: it rings once that is answered.
     property var waiting: []
@@ -69,11 +87,13 @@ QtObject {
         const now = root.clock()
         root.plannedAt = now
         const soon = Alarms.soonest(root.alarms, now)
-        if (!soon && !root.snoozed) {
+        // A one-off alarm whose time went by while nothing ran is settled now.
+        const late = Alarms.passed(root.alarms, now, now).length > 0
+        if (!soon && !root.snoozed && !late) {
             root.alarmTimer.stop()
             return
         }
-        const wait = Math.min(soon ? soon.at - now : Infinity, root.snoozed ? root.snoozed.at - now : Infinity)
+        const wait = late ? 0 : Math.min(soon ? soon.at - now : Infinity, root.snoozed ? root.snoozed.at - now : Infinity)
         root.alarmTimer.interval = Math.max(500, Math.min(root.longestWait, wait + 250))
         root.alarmTimer.restart()
     }
@@ -105,23 +125,44 @@ QtObject {
     function startRing(what) {
         if (root.sameRing(root.ringing, what) || root.waiting.some(w => root.sameRing(w, what)))
             return
-        if (root.ringing) {
+        if (root.ringing && root.isHeard(root.ringing)) {
             root.waiting = root.waiting.concat([what])
             return
         }
-        root.ringing = { kind: what.kind, id: what.id, label: what.label || (what.kind === "timer" ? "Timer" : "Alarm") }
+        // One that makes no sound (its event is off, its tone cannot play) does
+        // not keep an alarm quiet: it comes back after it (R75).
+        if (root.ringing)
+            root.waiting = [root.ringing].concat(root.waiting)
+        root.ringing = { kind: what.kind, id: what.id, label: what.label || (what.kind === "timer" ? "Timer" : "Alarm"), tone: what.tone || "" }
+        root.ringLimit.restart()
         if (root.sounds)
-            root.sounds.ring(what.kind === "timer" ? "timer" : "alarm:" + what.id, what.kind, what.tone || "")
+            root.sounds.ring(root.ringKey(what), what.kind, what.tone || "")
+    }
+
+    function ringKey(what) {
+        return what.kind === "timer" ? "timer" : "alarm:" + what.id
+    }
+
+    function isHeard(what) {
+        return !!root.sounds && root.sounds.ringKey === root.ringKey(what)
     }
 
     function stopSound() {
         if (root.sounds && root.ringing)
-            root.sounds.stopRing(root.ringing.kind === "timer" ? "timer" : "alarm:" + root.ringing.id)
+            root.sounds.stopRing(root.ringKey(root.ringing))
+    }
+
+    // Nobody answers: it ends after the set minutes, whether it can be heard or
+    // not, or the next alarm would wait for ever (R75).
+    readonly property var ringLimit: Timer {
+        interval: Math.max(1, Number(root.preferences ? root.preferences.alarmRingMinutes : 0) || 10) * 60000
+        onTriggered: root.dismiss()
     }
 
     // The ring was answered, or nobody did: the next one that waits.
     function ringOver() {
         root.ringing = null
+        root.ringLimit.stop()
         if (root.waiting.length === 0)
             return
         const next = root.waiting[0]
@@ -164,15 +205,12 @@ QtObject {
         root.ringOver()
     }
 
-    // A ring nobody answered (SoundManager stops it): the Island lets go too.
+    // SoundManager stopped it first (its clock counts sleep): the Island lets go too.
     readonly property var ringEnd: Connections {
         target: root.sounds
         function onRingTimedOut(key) {
-            if (root.ringing && (key === "timer" || key === "alarm:" + root.ringing.id)) {
-                if (root.ringing.kind === "timer")
-                    root.timer = null
-                root.ringOver()
-            }
+            if (root.ringing && key === root.ringKey(root.ringing))
+                root.dismiss()
         }
     }
 
@@ -180,7 +218,13 @@ QtObject {
         onTriggered: root.wake()
     }
 
-    onAlarmsChanged: root.plan()
+    // Without an alarm nothing looked at the clock: new ones (an import) count
+    // from now, not from the last look (R75).
+    onAlarmsChanged: {
+        if (!root.alarmTimer.running)
+            root.checkedTo = root.clock()
+        root.plan()
+    }
     // Back from sleep, timers fire late or not at all: a check catches up
     // (Alarms.due skips alarms more than ten minutes late).
     function wake() {

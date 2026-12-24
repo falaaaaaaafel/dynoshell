@@ -266,9 +266,25 @@ QtObject {
         root.setDnd(!root.dndEnabled, false)
     }
 
-    function setDnd(on, bySchedule) {
-        if (root.dndBusy)
+    // Asked for while makoctl was busy: done as soon as it is not.
+    property var dndWaiting: null
+
+    // Later: a question follows each change by itself.
+    onDndBusyChanged: Qt.callLater(root.setWaitingDnd)
+
+    function setWaitingDnd() {
+        const next = root.dndWaiting
+        if (root.dndBusy || next === null)
             return
+        root.dndWaiting = null
+        root.setDnd(next.on, next.bySchedule)
+    }
+
+    function setDnd(on, bySchedule) {
+        if (root.dndBusy) {
+            root.dndWaiting = { on: on, bySchedule: bySchedule }
+            return
+        }
 
         root.dndToggleProcess.command = DndSchedule.command(on, bySchedule)
 

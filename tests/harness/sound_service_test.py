@@ -24,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 32
+EXPECTED_CHECKS = 38
 # Warnings the failure steps cause on purpose; each must appear exactly once.
 EXPECTED_WARNINGS = ()
 

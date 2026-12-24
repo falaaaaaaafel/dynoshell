@@ -134,6 +134,8 @@ Item {
 
     // An alert is about to show (the ringtone service plays its tone).
     signal alerted()
+    // Its notification was answered or closed.
+    signal alertClosed()
 
     function notify(command, id) {
         root.alerted()
@@ -232,6 +234,7 @@ Item {
 
             onExited: (exitCode, exitStatus) => {
                 if (exitCode === 0) {
+                    root.alertClosed()
                     if (root.problem.indexOf("notify-send") >= 0 || root.problem.indexOf("could not be shown") >= 0)
                         root.problem = ""
                     if (notifier.reminderId !== "")

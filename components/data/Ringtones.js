@@ -420,10 +420,12 @@ function setAppTone(text, app, tone) {
     appTones(text).forEach(function (a) { map[a.app] = a.tone })
     if (!name)
         return JSON.stringify(map)
+    // "telegram" is the app that was saved as "Telegram".
+    Object.keys(map).forEach(function (saved) {
+        if (saved.toLowerCase() === name.toLowerCase()) delete map[saved]
+    })
     var t = toneFor("notification", tone)
-    if (t === "")
-        delete map[name]
-    else
+    if (t !== "")
         map[name] = t
     return JSON.stringify(map)
 }

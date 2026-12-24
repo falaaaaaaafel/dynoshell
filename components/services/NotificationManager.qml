@@ -133,6 +133,10 @@ QtObject {
     function applySuppression() {
         Quickshell.execDetached(NotificationModel.suppressCommand(root.suppressDaemonBanners))
 
+        root.planRecheck()
+    }
+
+    function planRecheck() {
         if (root.suppressDaemonBanners)
             suppressionRecheck.restart()
         else
@@ -210,6 +214,14 @@ QtObject {
     // =================================
     // BANNER DISMISSAL
     // =================================
+
+    // Closed by hand, not by its time.
+    signal bannerPutAway()
+
+    function putBannerAway() {
+        root.bannerPutAway()
+        root.closeBanner()
+    }
 
     function closeBanner() {
 
@@ -468,11 +480,22 @@ QtObject {
         if (owner === "")
             return
 
-        if (root.suppressDaemonBanners)
-            root.applySuppression()
-
         root.refreshDebounceTimer.restart()
-        root.daemonStarted()
+
+        if (!root.suppressDaemonBanners) {
+            root.daemonStarted()
+            return
+        }
+
+        // One after the other: makoctl reads the modes, adds its own and writes
+        // them all back, so of two at once one mode is lost (R75).
+        root.suppressionProcess.command = NotificationModel.suppressCommand(true)
+        root.suppressionProcess.running = true
+        root.planRecheck()
+    }
+
+    property var suppressionProcess: Command {
+        onExited: root.daemonStarted()
     }
 
     property var notificationMonitor: Command {

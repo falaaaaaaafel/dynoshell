@@ -42,8 +42,13 @@ Item {
 
     property int modesBefore: 0
     property int started: 0
-    Connections { target: notifications; function onDaemonStarted() { stage.started++ } }
-    function adds() { return FakeSystem.log.filter(l => l === "exec:makoctl mode -a dynoshell").length }
+    Connections { target: notifications; function onDaemonStarted() {
+        stage.started++
+        // Its answer changes the modes too: only once DynoShell's own is there.
+        stage.modeFirst = FakeSystem.makoModes.indexOf("dynoshell") >= 0
+    } }
+    property bool modeFirst: false
+    function adds() { return FakeSystem.log.filter(l => l.endsWith("makoctl mode -a dynoshell")).length }
     // What dbus-monitor prints when the name changes hands.
     function owner(from, to) {
         if (to === "")
@@ -58,7 +63,7 @@ Item {
             label: label, dnd: toggles.dndEnabled, banner: notifications.bannerVisible,
             bannerId: notifications.bannerNotification ? notifications.bannerNotification.id : -1,
             history: notifications.notifications.length,
-            arrived: heard.join(","), started: started, newAdds: adds() - modesBefore,
+            arrived: heard.join(","), started: started, modeFirst: modeFirst, newAdds: adds() - modesBefore,
             modeAdds: FakeSystem.log.filter(l => l === "exec:makoctl mode -a dynoshell").length,
             modeRemoves: FakeSystem.log.filter(l => l === "exec:makoctl mode -r dynoshell").length
         }))
@@ -99,7 +104,7 @@ Item {
         { name: "same-again-stays-closed", run: () => { notifications.closeBanner(); notifications.refresh() } },
         // R75: Mako was started again: it counts from 1 and has forgotten its modes.
         { name: "daemon-gone", run: () => { notifications.suppressDaemonBanners = true; owner(":1.5", "") } },
-        { name: "daemon-back", run: () => { modesBefore = adds(); owner("", ":1.9") } },
+        { name: "daemon-back", run: () => { modesBefore = adds(); FakeSystem.makoModes = []; owner("", ":1.9") } },
         { name: "first-of-new-daemon", run: () => { heard = []; inbox = []; post(1, "Mail", 1) } }
     ]
 
