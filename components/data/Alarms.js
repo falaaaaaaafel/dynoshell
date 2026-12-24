@@ -140,6 +140,11 @@ function due(list, fromMs, toMs, graceMs) {
     })
 }
 
+// Alarms whose time came in (fromMs, toMs], however late it is now.
+function passed(list, fromMs, toMs) {
+    return due(list, fromMs, toMs, Number.MAX_VALUE)
+}
+
 // The soonest alarm: { alarm, at } or null.
 function soonest(list, nowMs) {
     var best = null

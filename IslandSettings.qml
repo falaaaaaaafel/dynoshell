@@ -1271,8 +1271,6 @@ QtObject {
 
     readonly property var controlCentreDndQueryCommand: ["makoctl", "mode"]
 
-    readonly property var controlCentreDndToggleCommand: ["makoctl", "mode", "-t", controlCentreDndMode]
-
     readonly property var controlCentreCaffeineCommand: [
         "systemd-inhibit",
         "--what=idle",

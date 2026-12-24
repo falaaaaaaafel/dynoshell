@@ -64,6 +64,18 @@ function freshSaver() {
     return { auto: false, previous: "", pending: false, settled: false }
 }
 
+// After a restart: `previous` as it was stored, "" when the saver was not on.
+function keptSaver(previous) {
+    var state = freshSaver()
+
+    if (previous === "lite" || previous === "max") {
+        state.auto = true
+        state.previous = previous
+    }
+
+    return state
+}
+
 // One step of the automatic power saver.
 //   state: from freshSaver() or the last step.
 //   wanted: saverWanted(...) now.  mode: the power mode now (eco | lite | max | unknown).

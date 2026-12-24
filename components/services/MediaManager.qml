@@ -15,21 +15,26 @@ Item {
 
     readonly property var players: Mpris.players.values
 
-    // Prefer the currently playing player.
+    readonly property var playing: (root.players || []).filter(player => player.isPlaying && player.canControl)
+
+    // The player that plays; with several of them the one that was first. It
+    // stays after Pause, so that another player does not take the card (R75).
+    property var lastPlaying: null
+
+    onPlayingChanged: {
+        if (root.playing.length > 0 && root.playing.indexOf(root.lastPlaying) < 0)
+            root.lastPlaying = root.playing[0]
+    }
+
     readonly property var activePlayer: {
         const list = root.players
 
         if (!list || list.length === 0)
             return null
 
-        const playing = list.find(player => player.isPlaying && player.canControl)
-
-        if (playing)
-            return playing
-
-        const controllable = list.find(player => player.canControl)
-
-        return controllable ?? list[0]
+        return list.find(player => player === root.lastPlaying)
+            ?? list.find(player => player.canControl)
+            ?? list[0]
     }
 
     // =================================

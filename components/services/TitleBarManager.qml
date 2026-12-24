@@ -100,7 +100,7 @@ Item {
         taker.running = true
     }
 
-    Process {
+    Command {
         id: loader
 
         // The command to start when the one before has ended, or null.
@@ -140,7 +140,7 @@ Item {
         id: taker
     }
 
-    Process {
+    Command {
         id: version
 
         command: ["hyprctl", "version", "-j"]
@@ -186,7 +186,7 @@ Item {
         onTriggered: root.send()
     }
 
-    Process {
+    Command {
         id: sender
 
         property int misses: 0

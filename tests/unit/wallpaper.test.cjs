@@ -141,4 +141,17 @@ check(() => assert.deepEqual(plain(m.parallaxBox(1920, 1080, 0, 'horizontal', 1)
 check(() => assert.deepEqual(plain(m.parallaxBox(100, 100, 500, 'horizontal', 9)), { x: -50, y: 0, width: 150, height: 100 }, 'amount and position are clamped'));
 check(() => assert.deepEqual(plain(m.PARALLAX_DIRECTIONS), ['horizontal', 'vertical']));
 
+// R75: where a slideshow starts depends on the time only.
+{
+    const list = ['/a', '/b', '/c', '/d', '/e'];
+    check(() => assert.equal(m.turnAt(Date.UTC(2026, 3, 2, 1), 1440, 0) - m.turnAt(Date.UTC(2026, 3, 1, 23), 1440, 0), 1));
+    check(() => assert.equal(m.turnAt(Date.UTC(2026, 3, 1, 17, 30), 1440, -420), m.turnAt(Date.UTC(2026, 3, 1, 18), 1440, -420), 'half past midnight in Jakarta'));
+    check(() => assert.equal(m.turnAt(Date.UTC(2026, 3, 1, 16, 30), 1440, -420) + 1, m.turnAt(Date.UTC(2026, 3, 1, 17, 30), 1440, -420), 'midnight in Jakarta'));
+    check(() => assert.equal([0, 1, 2, 3, 4, 5].map((t) => m.startPath(list, t, false)).join(), '/a,/b,/c,/d,/e,/a'));
+    for (const round of [0, 1, 77, 4109])
+        check(() => assert.equal([0, 1, 2, 3, 4].map((t) => m.startPath(list, round * 5 + t, true)).sort().join(), list.join(), 'shuffled: every picture once a round'));
+    check(() => assert.notEqual([0, 1, 2, 3, 4].map((t) => m.startPath(list, t, true)).join(), [5, 6, 7, 8, 9].map((t) => m.startPath(list, t, true)).join()));
+    check(() => assert.equal(m.startPath([], 3, true), ''));
+}
+
 console.log(`ok   wallpaper: ${cases} cases`);

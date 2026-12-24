@@ -77,7 +77,6 @@ Item {
 
     property var jobs: []
     property var job: null
-    property bool jobExited: false
 
     // Starts `argv` when it is its turn. `done` gets { ok, code, out, err, missing }.
     // `stdin` (text or null) is written to the program's standard input.
@@ -114,7 +113,6 @@ Item {
 
         root.jobs = root.jobs.slice(1)
         root.job = next
-        root.jobExited = false
 
         runner.stdinEnabled = next.stdin !== null
         runner.command = next.argv
@@ -140,10 +138,12 @@ Item {
         pumpTimer.restart()
     }
 
-    Process {
+    Command {
         id: runner
 
-        environment: ({ LC_ALL: "C" })
+        // English messages, and names with accents as they are (R75). An own
+        // LANGUAGE would translate even in this locale.
+        environment: ({ LC_ALL: "C.UTF-8", LANGUAGE: "" })
 
         stdout: StdioCollector {
             id: runnerOutput
@@ -157,45 +157,21 @@ Item {
             if (root.job === null)
                 return
 
-            root.jobExited = true
-            root.available = true
+            root.available = !runner.missing
 
             root.finishJob({
                 ok: exitCode === 0,
-                code: exitCode,
-                out: String(runnerOutput.text),
-                err: String(runnerError.text),
-                missing: false
+                code: runner.missing ? -1 : exitCode,
+                out: runner.missing ? "" : String(runnerOutput.text),
+                err: runner.missing ? "" : String(runnerError.text),
+                missing: runner.missing
             })
         }
 
-        // A program that cannot be started just stops: there is no exit. The
-        // check waits one turn, so that a normal exit is seen first.
+        // One that was given up on has ended: the next may start.
         onRunningChanged: {
-            if (runner.running)
-                return
-
-            missingTimer.watching = root.job
-            missingTimer.restart()
-            pumpTimer.restart()
-        }
-    }
-
-    Timer {
-        id: missingTimer
-
-        property var watching: null
-
-        interval: 0
-        repeat: false
-
-        onTriggered: {
-            if (missingTimer.watching === null || root.job !== missingTimer.watching || root.jobExited)
-                return
-
-            root.available = false
-
-            root.finishJob({ ok: false, code: -1, out: "", err: "", missing: true })
+            if (!runner.running)
+                pumpTimer.restart()
         }
     }
 

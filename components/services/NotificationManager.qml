@@ -113,7 +113,7 @@ QtObject {
         }
     }
 
-    property var makoConfigWrite: Process {
+    property var makoConfigWrite: Command {
         stderr: StdioCollector {
             id: makoConfigWriteError
         }
@@ -297,7 +297,7 @@ QtObject {
     // LIST PROCESS
     // =================================
 
-    property var refreshProcess: Process {
+    property var refreshProcess: Command {
 
         command: ["makoctl", "list", "-j"]
 
@@ -319,12 +319,14 @@ QtObject {
                     const arranged = NotificationModel.arrange(parsed)
 
                     const newNotifications = arranged.filter(item => !previousIds.has(String(item.id)))
+                    // An application may replace its notification: it shows again, without a sound.
+                    const changed = NotificationModel.changedItems(arranged, root.notifications)
 
                     root.notifications = arranged
 
                     // No banner for the initial snapshot or muted applications.
                     const bannerCandidates = NotificationModel.bannerCandidates(
-                        newNotifications,
+                        changed,
                         root.mutedAppsText,
                         root.dndActive
                     )
@@ -381,7 +383,7 @@ QtObject {
     // CLEAR ALL PROCESS
     // =================================
 
-    property var clearProcess: Process {
+    property var clearProcess: Command {
 
         command: ["makoctl", "dismiss", "-a"]
 
@@ -408,7 +410,7 @@ QtObject {
     // ACTION INVOKE PROCESS
     // =================================
 
-    property var invokeProcess: Process {
+    property var invokeProcess: Command {
         stderr: StdioCollector {
             id: invokeError
         }
@@ -426,7 +428,7 @@ QtObject {
     // INDIVIDUAL DISMISS PROCESS
     // =================================
 
-    property var dismissProcess: Process {
+    property var dismissProcess: Command {
 
         property int notificationId: 0
 
@@ -453,11 +455,32 @@ QtObject {
     // LIVE NOTIFICATION MONITOR
     // =================================
 
-    property var notificationMonitor: Process {
+    // Mako was started again (it crashed, or its update restarted it): it
+    // forgot its modes, and its ids begin at 1 again.
+    signal daemonStarted()
+
+    property int ownerState: 0
+
+    function daemonChanged(owner) {
+        root.closeBanner()
+        root.notifications = []
+
+        if (owner === "")
+            return
+
+        if (root.suppressDaemonBanners)
+            root.applySuppression()
+
+        root.refreshDebounceTimer.restart()
+        root.daemonStarted()
+    }
+
+    property var notificationMonitor: Command {
 
         command: [
             "dbus-monitor",
             "--session",
+            "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.Notifications'",
             "type='signal',sender='org.freedesktop.Notifications',path='/fr/emersion/Mako',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',arg0='fr.emersion.Mako'"
         ]
 
@@ -473,6 +496,11 @@ QtObject {
 
                 if (line.includes("member=PropertiesChanged"))
                     root.refreshDebounceTimer.restart()
+
+                const said = NotificationModel.ownerLine(root.ownerState, line)
+                root.ownerState = said.state
+                if (said.owner !== null)
+                    root.daemonChanged(said.owner)
             }
         }
 

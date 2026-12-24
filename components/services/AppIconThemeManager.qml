@@ -55,7 +55,7 @@ Item {
         indexer.running = true
     }
 
-    Process {
+    Command {
         id: indexer
 
         stdout: StdioCollector {
@@ -74,7 +74,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: lister
 
         command: ["sh", "-c",

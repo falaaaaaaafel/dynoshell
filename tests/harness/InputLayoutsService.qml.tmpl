@@ -33,7 +33,16 @@ Item {
     property int silent: 0
     property var switches: []
 
+    // cliphist: which arguments it knows, and what it lists.
+    property bool oldCliphist: false
+    property string history: ""
+    property var lists: []
+
     function handle(cmd) {
+        if (cmd[0] === "cliphist" && cmd[1] === "list") {
+            stage.lists = stage.lists.concat([cmd.length])
+            return stage.oldCliphist && cmd.length > 2 ? { code: 2, out: "" } : { code: 0, out: stage.history }
+        }
         if (cmd[0] !== "hyprctl")
             return null
         if (stage.silent > 0 && (cmd[1] === "getoption" || cmd[1] === "devices")) {
@@ -205,7 +214,37 @@ Item {
           check: () => ({ ok: stage.res[0] === false && stage.writes().length === stage.marks && mgr.layoutUpdateMessage.indexOf("did not say") > 0, detail: mgr.layoutUpdateMessage }) },
         { label: "it is asked again until it answers", wait: 1600,
           run: () => {},
-          check: () => ({ ok: stage.silent === 0 && JSON.stringify(mgr.configuredLayouts) === '["de","us"]', detail: stage.silent + JSON.stringify(mgr.configuredLayouts) }) }
+          check: () => ({ ok: stage.silent === 0 && JSON.stringify(mgr.configuredLayouts) === '["de","us"]', detail: stage.silent + JSON.stringify(mgr.configuredLayouts) }) },
+
+        // ---- R75: the keyboard that is typed on
+        { label: "another keyboard: its layout at a reload, or when it is connected, changes nothing", wait: 100,
+          run: () => {
+              mgr.keymaps = { "fake-keyboard": "German", "usb-keyboard": "English (US)", "hl-virtual-keyboard-fcitx5": "German" }
+              mgr.keyboardName = "fake-keyboard"; mgr.keyboardLayoutName = "German"
+              for (const line of ["usb-keyboard,English (US)", "new-keyboard,English (US)", "hl-virtual-keyboard-fcitx5,English (US)"])
+                  Hyprland.rawEvent({ name: "activelayout", data: line })
+          },
+          check: () => ({ ok: mgr.keyboardName === "fake-keyboard" && mgr.keyboardLayoutName === "German", detail: mgr.keyboardName + " " + mgr.keyboardLayoutName }) },
+        { label: "switched with a key on another keyboard: the pill follows that one", wait: 100,
+          run: () => { Hyprland.rawEvent({ name: "activelayout", data: "usb-keyboard,Indonesian" }) },
+          check: () => ({ ok: mgr.keyboardName === "usb-keyboard" && mgr.keyboardLayoutName === "Indonesian", detail: mgr.keyboardName + " " + mgr.keyboardLayoutName }) },
+
+        // ---- R75: the clipboard history
+        { label: "clipboard: an image is one, with a cliphist that has no fields as well", wait: 200,
+          run: () => {
+              stage.oldCliphist = true
+              stage.history = "12\t[[ binary data 23 KiB png 640x480 ]]\n11\ta\ttab\n10\t[[ binary data in a text"
+              stage.lists = []
+              mgr.refreshClipboard()
+          },
+          check: () => ({ ok: JSON.stringify(mgr.clipboardItems.map(i => i.isImage)) === "[true,false,false]" && mgr.clipboardItems[1].preview === "a\ttab" && !mgr.clipboardLoading && JSON.stringify(stage.lists) === "[4,2]",
+              detail: JSON.stringify(mgr.clipboardItems) + stage.lists }) },
+        { label: "clipboard: without cliphist it says what to install, and does not load for ever", wait: 200,
+          run: () => { mgr.clipboardPlainList = false; FakeSystem.missingPrograms = ["cliphist"]; mgr.refreshClipboard() },
+          check: () => ({ ok: !mgr.clipboardLoading && mgr.clipboardError.indexOf("cliphist") > 0 && !mgr.clipboardPlainList, detail: mgr.clipboardLoading + mgr.clipboardError }) },
+        { label: "clipboard: installed later, it is read", wait: 200,
+          run: () => { FakeSystem.missingPrograms = []; stage.oldCliphist = false; stage.history = "3\timage/png\t[[ binary data ]]\n2\ttext/plain\thello"; mgr.refreshClipboard() },
+          check: () => ({ ok: mgr.clipboardError === "" && JSON.stringify(mgr.clipboardItems.map(i => i.mime + i.isImage)) === '["image/pngtrue","text/plainfalse"]', detail: JSON.stringify(mgr.clipboardItems) }) }
     ]
 
     property int index: -1

@@ -205,7 +205,7 @@ Item {
     }
 
     property Component callTemplate: Component {
-        Process {
+        Command {
             id: call
 
             property var job: null

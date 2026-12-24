@@ -61,7 +61,7 @@ QtObject {
         restart.start()
     }
 
-    readonly property var events: Process {
+    readonly property var events: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -91,7 +91,7 @@ QtObject {
         onExited: root.stopped()
     }
 
-    readonly property var sourcesQuery: Process {
+    readonly property var sourcesQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 
@@ -111,7 +111,7 @@ QtObject {
         }
     }
 
-    readonly property var recordersQuery: Process {
+    readonly property var recordersQuery: Command {
         // pactl translates its output; the parsers read the English text.
         environment: ({ LC_ALL: "C" })
 

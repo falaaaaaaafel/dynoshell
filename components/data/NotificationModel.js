@@ -241,6 +241,37 @@ function invokeCommand(id, key) {
     return ["makoctl", "invoke", "-n", String(number), action]
 }
 
+// The new and the changed ones of a list: one that an application replaced keeps
+// its id and says something else.
+function changedItems(items, before) {
+    var old = Object.create(null)
+
+    before.forEach(function (item) { old[String(item.id)] = item })
+
+    return items.filter(function (item) {
+        var was = old[String(item.id)]
+
+        return was === undefined || was.summary !== item.summary || was.body !== item.body
+            || was.app_name !== item.app_name
+    })
+}
+
+// One line of dbus-monitor about who owns the name of the notification daemon.
+// `state` starts as 0 and is given back; `owner` is null until the line that
+// tells it ("" when nobody does: the daemon ended).
+function ownerLine(state, line) {
+    if (line.indexOf("member=") >= 0)
+        return { state: line.indexOf("member=NameOwnerChanged") >= 0 ? 1 : 0, owner: null }
+
+    var m = state > 0 ? /^\s+string "(.*)"$/.exec(line) : null
+
+    if (m === null)
+        return { state: 0, owner: null }
+
+    // The name, its old owner, its new owner.
+    return state < 3 ? { state: state + 1, owner: null } : { state: 0, owner: m[1] }
+}
+
 // Mako mode that hides the daemon's own banners while DynoShell draws them.
 var BANNER_MODE = "dynoshell"
 

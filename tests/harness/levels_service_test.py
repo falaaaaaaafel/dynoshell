@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 34
+TOTAL = 40
 
 
 def main() -> int:
@@ -138,6 +138,12 @@ def main() -> int:
     expect("volume-unreadable-closed", volumeAvailable=False, volumeProblem="PipeWire is not running (exit code 1)")
     if closed and closed_quiet and closed_quiet["volumeReads"] != closed["volumeReads"]:
         problems.append("an unreadable volume was polled while the Control Centre was closed")
+    expect("one-screen", externals=0)
+    expect("monitor-connected", externals=1, brightness=40)
+    expect("shown-again-at-once", externals=1)
+    expect("shown-a-minute-later", externals=0)
+    expect("pactl-broken-at-login", pactlLive=False, pactlAbandoned=True)
+    expect("pactl-works-again", pactlLive=True, pactlAbandoned=False)
     # Logged when the reason changes, not on every retry: two reasons, two lines.
     if len(volume_warnings) != 2:
         problems.append(f"expected 2 volume warnings (one per reason), got {len(volume_warnings)}: {volume_warnings}")

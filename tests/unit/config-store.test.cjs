@@ -223,7 +223,7 @@ check(() => {
     now.profilesJson = text;
     text = store.saveProfile(text, 'Home', now, SCHEMA).text;
     const saved = JSON.parse(text).Work.values;
-    for (const key of ['profilesJson', 'alarmsJson', 'typingResultsJson'])
+    for (const key of ['profilesJson', 'alarmsJson', 'typingResultsJson', 'powerSaverPrevious'])
         check(() => assert.equal(saved[key], undefined, `a profile does not save ${key}`));
     const old = JSON.stringify({ Work: { schemaVersion: store.SCHEMA_VERSION, values: { topOffset: 9, profilesJson: '{}', alarmsJson: '[]' } } });
     const applied = store.profileForApply(old, 'Work', SCHEMA);
@@ -231,7 +231,7 @@ check(() => {
     check(() => assert.equal(applied.values.profilesJson, undefined, 'an old profile does not wipe the profile list'));
     check(() => assert.equal(applied.values.alarmsJson, undefined, 'an old profile does not roll back alarms'));
     check(() => assert.equal(applied.values.topOffset, 9, 'its look still applies'));
-    check(() => assert.deepEqual(plain(store.USER_DATA), ['profilesJson', 'alarmsJson', 'typingResultsJson']));
+    check(() => assert.deepEqual(plain(store.USER_DATA), ['profilesJson', 'alarmsJson', 'typingResultsJson', 'powerSaverPrevious']));
 })();
 
 // A damaged settings file must never be taken for an empty one (R75).

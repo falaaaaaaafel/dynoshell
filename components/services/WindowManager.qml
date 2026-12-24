@@ -92,7 +92,7 @@ Item {
         runner.running = true
     }
 
-    Process {
+    Command {
         id: runner
 
         onExited: (exitCode, exitStatus) => {
@@ -127,7 +127,7 @@ Item {
         onTriggered: root.refresh()
     }
 
-    Process {
+    Command {
         id: reader
 
         readonly property string mark: "@@dynoshell@@"

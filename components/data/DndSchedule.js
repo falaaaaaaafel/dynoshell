@@ -40,6 +40,23 @@ function minutesOfDay(date) {
     return date.getHours() * 60 + date.getMinutes()
 }
 
+// Mako's mode that marks a Do Not Disturb which the schedule turned on. Mako
+// keeps it with the mode itself, so a restart of DynoShell does not forget it.
+var SCHEDULE_MODE = "dynoshell-schedule"
+
+// Turns Do Not Disturb on or off, whatever it was before.
+function command(mode, on, bySchedule) {
+    return ["makoctl", "mode", on ? "-a" : "-r", mode, on && bySchedule ? "-a" : "-r", SCHEDULE_MODE]
+}
+
+// `makoctl mode` -> { on, bySchedule }
+function state(output, mode) {
+    var modes = String(output || "").trim().split(/[\s,]+/)
+    var on = modes.indexOf(mode) >= 0
+
+    return { on: on, bySchedule: on && modes.indexOf(SCHEDULE_MODE) >= 0 }
+}
+
 // True while `now` (minutes of day) is inside [start, end).
 // A window that ends before it starts crosses midnight (22:00-07:00).
 // Equal or invalid bounds never match, so a half-filled form does nothing.

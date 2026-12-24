@@ -139,7 +139,21 @@ Item {
         { name: "volume-unreadable-closed", run: () => {
             FakeSystem.wpctlError = "PipeWire is not running"
             makeManager({ monitoring: false, pollInterval: 40, backoffScale: 0.01 }) } },
-        { name: "volume-unreadable-closed-quiet", run: () => {} }
+        { name: "volume-unreadable-closed-quiet", run: () => {} },
+
+        // ---- R75: the levels are watched all the time for the Island; a monitor connected later was never found
+        { name: "one-screen", run: () => {
+            FakeSystem.wpctlError = ""
+            FakeSystem.ddcDisplays = []
+            makeManager({ monitoring: true, screenCount: 1, pollInterval: 4000, backoffScale: 0.02 }) } },
+        { name: "monitor-connected", run: () => {
+            FakeSystem.ddcDisplays = [{ bus: 6, max: 100, value: 40 }]
+            mgr.screenCount = 2 } },
+        { name: "shown-again-at-once", run: () => { FakeSystem.ddcDisplays = []; mgr.shown = true } },
+        { name: "shown-a-minute-later", run: () => { mgr.shown = false; mgr.lastDdcDetect = Date.now() - 61000; mgr.shown = true } },
+        // pactl that kept stopping gets another chance when the levels are shown, also while they are always watched.
+        { name: "pactl-broken-at-login", run: () => { FakeSystem.pactlBroken = true; makeManager({ monitoring: true, pollInterval: 4000, backoffScale: 0.01 }) } },
+        { name: "pactl-works-again", run: () => { FakeSystem.pactlBroken = false; mgr.shown = true } }
     ]
 
     property int index: -1

@@ -74,7 +74,7 @@ QtObject {
             && !root.lockTried
             && root.lockScreen
             && root.lockScreen.enabled
-            && !root.lockScreen.active
+            && !root.lockShown
         ) {
             if (root.suspendAfterLock)
                 return true
@@ -82,7 +82,7 @@ QtObject {
             root.suspendAfterLock = true
             root.lockWait.start()
             if (root.lockScreen.lock()) {
-                if (root.lockScreen.active)
+                if (root.lockShown)
                     Qt.callLater(root.suspendNow)
                 return true
             }
@@ -148,38 +148,13 @@ QtObject {
     // TRACKED PROCESS
     // =================================
 
-    // Called after the process stopped: still busy means no `exited` came,
-    // so the program never started.
-    function checkStartFailed() {
-        if (!root.busy || root.trackedProcess.running)
-            return
-
-        const action = root.activeAction
-        const program = (root.trackedProcess.command || [])[0] || action
-        const message = action + " failed: " + program + " could not be started (is it installed?)"
-
-        root.busy = false
-        root.activeAction = ""
-        root.lastError = message
-        console.warn("[SystemActions]", message)
-        root.actionFinished(action, false, message)
-    }
-
     // Explicit object property.
     // QtObject has no default child property.
 
-    property var trackedProcess: Process {
+    property var trackedProcess: Command {
 
         stderr: StdioCollector {
             id: errorOutput
-        }
-
-        // A program that cannot be started (not installed) only reports that
-        // it is not running: Quickshell sends no `exited` then. Without this
-        // the action stayed busy and every later power action was refused.
-        onRunningChanged: {
-            if (!running)
-                Qt.callLater(root.checkStartFailed)
         }
 
         onExited: (exitCode, exitStatus) => {
@@ -199,7 +174,9 @@ QtObject {
 
                 const details = String(errorOutput.text || "").trim()
 
-                const message = details.length > 0 ? details : completedAction + " failed with exit code " + exitCode
+                const message = root.trackedProcess.missing
+                    ? completedAction + " failed: " + (root.trackedProcess.command[0] || completedAction) + " could not be started (is it installed?)"
+                    : details.length > 0 ? details : completedAction + " failed with exit code " + exitCode
 
                 root.lastError = message
 
@@ -215,6 +192,10 @@ QtObject {
     // =================================
 
     property bool lockBeforeSuspend: false
+    // The lock covers every screen, as Hyprland says. Sleeping when it only
+    // starts would show the desktop for a moment after waking up (R75).
+    readonly property bool lockShown: root.lockScreen ? root.lockScreen.secure === true : false
+
     property bool suspendAfterLock: false
     property bool lockTried: false
 
@@ -233,14 +214,9 @@ QtObject {
         onTriggered: root.suspendNow()
     }
 
-    property var lockWatch: Connections {
-        target: root.lockScreen
-        ignoreUnknownSignals: true
-
-        function onActiveChanged() {
-            if (root.lockScreen.active)
-                root.suspendNow()
-        }
+    onLockShownChanged: {
+        if (root.lockShown)
+            root.suspendNow()
     }
 
     // =================================

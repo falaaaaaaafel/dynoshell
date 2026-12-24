@@ -59,4 +59,13 @@ for (const key of ['dndScheduleStart', 'dndScheduleEnd']) {
         check(() => assert.ok(pattern.test(m.normalizeTime(m.formatTime(minutes).replace(/^0/, ''))), `${key} ${minutes}`));
 }
 
+// R75: what the schedule did is marked in Mako itself.
+const copy = (v) => JSON.parse(JSON.stringify(v));
+assert.deepEqual(copy(m.command('do-not-disturb', true, true)), ['makoctl', 'mode', '-a', 'do-not-disturb', '-a', 'dynoshell-schedule']);
+assert.deepEqual(copy(m.command('do-not-disturb', true, false)), ['makoctl', 'mode', '-a', 'do-not-disturb', '-r', 'dynoshell-schedule']);
+assert.deepEqual(copy(m.command('do-not-disturb', false, true)), ['makoctl', 'mode', '-r', 'do-not-disturb', '-r', 'dynoshell-schedule']);
+assert.deepEqual(copy(m.state('default\ndo-not-disturb\ndynoshell-schedule\n', 'do-not-disturb')), { on: true, bySchedule: true });
+assert.deepEqual(copy(m.state('default\ndynoshell-schedule\n', 'do-not-disturb')), { on: false, bySchedule: false });
+assert.deepEqual(copy(m.state('', 'do-not-disturb')), { on: false, bySchedule: false });
+
 console.log(`DndSchedule tests passed (${cases} cases).`);

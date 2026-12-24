@@ -9,6 +9,7 @@ QtObject {
 
     property var log: []
     property bool dndOn: false
+    property var makoModes: []                // Mako's modes other than "default" and "do-not-disturb"
     property string notificationsJson: "[]"   // what `makoctl list -j` prints
     property var longRunning: []
 
@@ -179,6 +180,7 @@ QtObject {
         nmRunning++
         nmMaxRunning = Math.max(nmMaxRunning, nmRunning)
         if (nmMissing) {
+            left(proc)
             Qt.callLater(() => { nmRunning--; proc.running = false })   // no `exited`, like a real failed start
             return
         }
@@ -476,7 +478,7 @@ QtObject {
         hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; findDirs = []; timeState = { Timezone: "Asia/Jakarta", LocalRTC: "no", CanNTP: "yes", NTP: "yes", NTPSynchronized: "yes" }; timeChangeExit = 0; timedatectlInstalled = true; wallpaperTools = []; notifyInstalled = true; hypridleRunning = false
         audio = null; audioExit = 0; audioError = ""; audioCardsExit = 0; audioServices = "active\nactive\nactive\n"
         audioRestarts = 0; audioAfterRestart = null; paplayExit = 0; parecordExit = 124
-        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
+        log = []; dndOn = false; makoModes = []; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprDescribesOld = false; hyprOptions = ({}); hyprOptionsAfterReload = null; hyprDescribed = null; hyprDescribedAfterReload = null; hyprEvalFails = null; hyprFileAtReload = null; saveFails = false; holdReads = false; heldReads = []; layoutExit = 0
@@ -497,7 +499,18 @@ QtObject {
 
     function ddcDisplay(bus) { return ddcDisplays.find(d => d.bus === bus) }
 
+    // Runs that still have to end. One that is stopped (`running = false`) ends with SIGTERM's
+    // code, as with Quickshell; one that never started says nothing.
+    property var alive: []
+    function left(proc) {
+        const at = alive.indexOf(proc)
+        if (at >= 0)
+            alive.splice(at, 1)
+        return at >= 0
+    }
+
     function finish(proc, code, stdoutText, errorText, apply) {
+        left(proc)
         Qt.callLater(() => {
             if (apply)
                 apply()
@@ -545,11 +558,14 @@ QtObject {
     function start(proc) {
         const cmd = proc.command || []
         log.push(cmd.join(" "))
+        left(proc)
 
         if (missingPrograms.indexOf(cmd[0]) >= 0) {
             Qt.callLater(() => { proc.running = false })
             return
         }
+
+        alive.push(proc)
 
         const own = handler ? handler(cmd) : null
         if (own && own.hold) {
@@ -712,7 +728,7 @@ QtObject {
             else
                 finish(proc, 0, answer)
         } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd.length === 2) {
-            finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
+            finish(proc, 0, ["default"].concat(dndOn ? ["do-not-disturb"] : [], makoModes).join("\n") + "\n")
         } else if (cmd[0] === "makoctl" && cmd[1] === "list") {
             finish(proc, 0, notificationsJson)
         } else if (cmd[0] === "pactl" && cmd[1] === "--format=json") {
@@ -740,8 +756,13 @@ QtObject {
             Qt.callLater(() => proc.exited(127, 0))
         } else if (cmd[0] === "dbus-monitor" || cmd[0] === "pactl") {
             longRunning.push(proc)
-        } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd[2] === "-t") {
-            dndOn = !dndOn
+        } else if (cmd[0] === "makoctl" && cmd[1] === "mode") {
+            for (let i = 2; i + 1 < cmd.length; i += 2) {
+                if (cmd[i + 1] === "do-not-disturb")
+                    dndOn = cmd[i] === "-a"
+                else
+                    makoModes = makoModes.filter(m => m !== cmd[i + 1]).concat(cmd[i] === "-a" ? [cmd[i + 1]] : [])
+            }
             finish(proc, 0)
         } else if (cmd[0] === "brightnessctl" && cmd[1] !== "--class=backlight") {
             // Without the class filter a real brightnessctl would also touch LEDs.
@@ -787,6 +808,7 @@ QtObject {
     }
 
     function stop(proc) {
+        const wasAlive = left(proc)
         const held = holding.indexOf(proc)
         if (held >= 0) {
             holding.splice(held, 1)
@@ -799,8 +821,11 @@ QtObject {
             nmRunning--
         }
         const index = longRunning.indexOf(proc)
-        if (index < 0)
+        if (index < 0) {
+            if (wasAlive)
+                proc.exited(15, 1)   // Quickshell: `exited`, then the end of `running`
             return
+        }
         longRunning.splice(index, 1)
         Qt.callLater(() => proc.exited(0, 0))
     }

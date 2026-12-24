@@ -93,7 +93,7 @@ QtObject {
         return true
     }
 
-    property var commandProcess: Process {
+    property var commandProcess: Command {
 
         stdout: SplitParser {
             // Empty delimiter emits chunks as data becomes available.

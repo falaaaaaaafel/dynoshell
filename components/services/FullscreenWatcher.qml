@@ -46,7 +46,7 @@ QtObject {
         onTriggered: root.look()
     }
 
-    readonly property var query: Process {
+    readonly property var query: Command {
         command: ["hyprctl", "-j", "activewindow"]
         stdout: StdioCollector { id: windowOutput }
 

@@ -65,7 +65,10 @@ check(() => eq(m.setGroupCall('Default', 'keyboard-us', group.items).slice(7),
     ['SetInputMethodGroupInfo', 'ssa(ss)', 'Default', 'keyboard-us', '3', 'keyboard-us', '', 'mozc', '', 'pinyin', 'cn']));
 check(() => assert.equal(m.setGroupCall('Default', 'keyboard-us', []), null));
 check(() => assert.equal(m.setGroupCall('Default', 'keyboard-us', [{ name: 'a b', layout: '' }]), null));
-check(() => assert.equal(m.setGroupCall('bad group', 'keyboard-us', group.items), null));
+// R75: a group has the name a person gave it.
+check(() => eq(m.setGroupCall('Kerja di rumah é', 'keyboard-us', group.items).slice(7, 9), m.setGroupCall('Default', 'keyboard-us', group.items).slice(7, 9).map(a => a === 'Default' ? 'Kerja di rumah é' : a)));
+for (const bad of ['', '-x', 'two\nlines', 'a\tb', 'x'.repeat(81), null])
+    check(() => assert.equal(m.setGroupCall(bad, 'keyboard-us', group.items), null, JSON.stringify(bad)));
 check(() => assert.equal(m.setGroupCall('Default', 'x', [{ name: 'mozc', layout: 'us;rm' }]), null));
 
 // Search.

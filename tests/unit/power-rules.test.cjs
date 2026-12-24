@@ -181,4 +181,11 @@ check(() => assert.equal(m.blinkPulse(100, 0), 1));
 check(() => assert.equal(m.blinkPulse('x', 2000), 1));
 check(() => assert.equal(m.blinkPulse(100, -5), 1));
 
+// R75: the saver after a restart
+check(() => assert.deepEqual(plain(m.keptSaver('')), plain(m.freshSaver())));
+check(() => assert.deepEqual(plain(m.keptSaver('eco')), plain(m.freshSaver())));
+check(() => assert.equal(m.saverStep(m.keptSaver('max'), false, 'eco').setMode, 'max'));
+check(() => assert.equal(m.saverStep(m.keptSaver('max'), false, 'lite').setMode, '', 'changed by hand meanwhile'));
+check(() => assert.equal(m.saverStep(m.keptSaver('max'), true, 'eco').setMode, ''));
+
 console.log(`ok   power-rules: ${cases} cases`);

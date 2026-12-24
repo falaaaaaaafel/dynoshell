@@ -35,14 +35,14 @@ function monitorSources(sourcesText) {
     return monitors
 }
 
-// `pactl list short source-outputs`: "91<TAB>-<TAB>72<TAB>55<TAB>float32le 1ch 48000Hz".
-// The fourth field is the source the app records from. Streams from a monitor
+// `pactl list short source-outputs`: "91<TAB>59<TAB>64<TAB>PipeWire<TAB>float32le 1ch 48000Hz".
+// The second field is the source the app records from (R75). Streams from a monitor
 // source (audio visualisers, level meters of the speakers) do not count.
 function microphoneInUse(sourcesText, recordersText) {
     var monitors = monitorSources(sourcesText)
 
     return rows(recordersText).some(function (fields) {
         if (fields.length < 4) return false
-        return monitors[fields[3]] !== true
+        return monitors[fields[1]] !== true
     })
 }

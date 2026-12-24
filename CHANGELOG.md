@@ -51,6 +51,35 @@
 - "Keep these settings?" running out switched variable refresh off on a display where your own config had set it.
 - The number of a workspace no longer flashes in the Island at every start.
 - The uninstaller left the command `dynoshell-update` behind, pointing at nothing.
+- **Alarms, the timer and reminders could ring late or not at all after sleep** (R75). A timer of the system stands
+  still while the computer sleeps; the clock is looked at now at least once a minute, and only while something is set.
+- **An alarm that came due while another one rang was lost** (R75). It rings after that one now, as does a timer or an
+  early alert, and each keeps its own snooze.
+- A reminder for the whole day could not be made for today, and changing the words of a past reminder made it ring
+  again.
+- **Do Not Disturb went wrong when Mako or DynoShell restarted** (R75): the schedule forgot what it had switched on,
+  and what you had switched on by hand was taken back. A notification that a program replaces is shown again with its
+  new text, without a sound.
+- **"Loading" could stay for ever when a program is not installed** (R75), such as `cliphist`, `pactl` or `python3`.
+  DynoShell now hears about it and says which one to install.
+- **A pause handed the media card to another player** (R75).
+- **The microphone dot was on for music visualisers** (R75), which listen to the speakers and not to the microphone.
+- Sound cards with newer drivers call their outputs "[Out] Speaker": choosing such an output or profile did nothing.
+  Devices whose name has an accent showed "(null)".
+- **A monitor connected later could not be dimmed** (R75), nor one that needed a moment at login. DynoShell looks
+  again when a screen comes or goes, and when the Control Centre or the Displays page opens.
+- **The power saver lost the mode from before** (R75) when DynoShell or the computer restarted on battery, and stayed
+  on. "Sleep when idle" is decided again when the charger is pulled out.
+- The notice "battery almost empty" played no sound.
+- **A slideshow that changes once a day never changed** (R75) on a computer that is switched off at night.
+- Lock before sleep: the computer now sleeps when the lock covers every screen. The desktop could show for a moment
+  after waking up.
+- Networks and connections with an accent in their name were shown and looked up with a wrong name.
+- The Island follows the layout of the keyboard you switched, not only of the first one.
+- With an old `cliphist`, copied images were listed as text.
+- Stop on an alarm could be followed by one more ring.
+- The network speed counted VPN traffic twice.
+- An fcitx5 group with a space in its name could not be changed.
 
 ## 1.4.0 - 2026-12-24
 

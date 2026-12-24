@@ -224,6 +224,43 @@ function shufflePath(list, current, random) {
     return list[j >= i ? j + 1 : j]
 }
 
+// The slideshow's turn that `ms` is in, counted in local time, so that a picture
+// for each day changes at midnight.
+function turnAt(ms, minutes, zoneMinutes) {
+    return Math.floor((ms - (Number(zoneMinutes) || 0) * 60000) / (Math.max(1, minutes) * 60000))
+}
+
+// The picture a slideshow starts with. It depends only on the time: a computer
+// that is started every day still gets another picture each day. Shuffled, every
+// picture has its turn before one comes again.
+function startPath(list, turn, shuffled) {
+    var n = list ? list.length : 0
+    if (n === 0)
+        return ""
+
+    var at = ((turn % n) + n) % n
+    if (!shuffled)
+        return list[at]
+
+    // The order of this round: the pictures sorted by a number made of name and round.
+    var round = Math.floor(turn / n)
+    var order = list.map(function (path) { return { path: path, key: mixed(round + "|" + path) } })
+    order.sort(function (a, b) { return a.key - b.key || (a.path < b.path ? -1 : 1) })
+
+    return order[at].path
+}
+
+// A number that says nothing about the text it was made of (FNV-1a, then stirred).
+function mixed(text) {
+    var h = 2166136261
+
+    for (var i = 0; i < text.length; ++i)
+        h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+
+    h = Math.imul(h ^ (h >>> 16), 2246822507)
+    return (h ^ (h >>> 13)) >>> 0
+}
+
 // Whether the slideshow timer may run: on, more than one picture, and not
 // paused for running on battery.
 function slideshowRuns(on, count, pauseOnBattery, onBattery) {

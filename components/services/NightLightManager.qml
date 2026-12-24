@@ -113,7 +113,7 @@ Item {
         onTriggered: root.apply(false)
     }
 
-    Process {
+    Command {
         id: finder
 
         command: ["pgrep", "-x", "hyprsunset"]
@@ -131,37 +131,19 @@ Item {
         }
     }
 
-    function checkOwnStartFailed() {
-        if (own.running || own.exitSeen || !root.active || root.external)
-            return
-        own.exitSeen = true
-        root.missing = true
-        root.problem = "hyprsunset is not installed. Install it to use the night light."
-        console.warn("[NightLight]", root.problem)
-    }
-
-    Process {
+    Command {
         id: own
 
         stderr: StdioCollector { id: ownErrors }
 
-        // True once this run sent `exited`. Quickshell sends none for a
-        // program that cannot be started (not installed): it only stops
-        // running, which is then reported as missing (R53).
-        property bool exitSeen: false
-
         onRunningChanged: {
             if (running) {
-                own.exitSeen = false
                 root.missing = false
                 root.problem = ""
-            } else {
-                Qt.callLater(root.checkOwnStartFailed)
             }
         }
 
         onExited: (exitCode, exitStatus) => {
-            own.exitSeen = true
             if (!root.active)
                 return
             // It stopped while it should run: say why, do not loop.
@@ -173,7 +155,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: ipc
 
         property var queued: []

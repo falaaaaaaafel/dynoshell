@@ -63,6 +63,14 @@ def main() -> int:
     expect("window-closes-keeps-manual-dnd", dndOn=True, toggles=2)
     expect("invalid-times-do-nothing", dndOn=False, toggles=2)
     expect("schedule-disabled-again", toggles=2)
+    expect("restart-in-window", dndOn=True, engaged=True, toggles=3)
+    expect("restart-knows-again", dndOn=True, dndEnabled=True, engaged=True, toggles=3)
+    expect("restart-window-closes", dndOn=False, dndEnabled=False, engaged=False, toggles=4)
+    expect("off-in-window-start", dndOn=True, engaged=True, toggles=5)
+    expect("off-in-window", dndOn=False, dndEnabled=False, engaged=False, toggles=6)
+    expect("mako-dnd-on", dndOn=True, dndEnabled=True, engaged=False, toggles=7)
+    expect("mako-restarted", dndOn=True, dndEnabled=True, toggles=8)
+    expect("mako-dnd-off", dndOn=False, dndEnabled=False, toggles=9)
     expect("caffeine-no-auto-stop", caffeine=True, timerRunning=False)
     expect("caffeine-manual-off", caffeine=False, timerRunning=False)
     expect("caffeine-auto-stop-armed", caffeine=True, timerRunning=True, timerInterval=30 * 60 * 1000)
@@ -97,7 +105,7 @@ def main() -> int:
             problems.append(f"missing warning: {text}")
     warnings = [w for w in warnings if not ("Screen Recording" in w and any(t in w for t in expected))]
 
-    total = 26
+    total = 35
     if len(steps) != total:
         problems.append(f"only {len(steps)}/{total} steps reported")
     problems += [f"qt warning: {w[:160]}" for w in warnings]
