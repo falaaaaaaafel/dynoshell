@@ -1225,7 +1225,6 @@ QtObject {
     property int controlCentreQuickToggleSpacing: 8
     property int controlCentreQuickToggleIconSize: 30
 
-    property string controlCentreDndMode: "do-not-disturb"
 
     // Accessible names are not rendered as labels.
     // They remain available to accessibility tools.
@@ -1264,79 +1263,6 @@ QtObject {
             accessibleName: "Dark Mode"
         }
     ]
-
-    // =================================
-    // QUICK TOGGLE COMMANDS
-    // =================================
-
-    readonly property var controlCentreDndQueryCommand: ["makoctl", "mode"]
-
-    readonly property var controlCentreCaffeineCommand: [
-        "systemd-inhibit",
-        "--what=idle",
-        "--mode=block",
-        "--who=DynoShell",
-        "--why=Prevent automatic idle",
-        "sleep",
-        "infinity"
-    ]
-
-    readonly property var controlCentreLocalSendCommand: ["localsend"]
-
-    // =================================
-    // QUICK TOGGLE OUTPUT DIRECTORIES
-    // =================================
-
-    function controlCentreUserDirectory(variable, fallback) {
-        const configured = Quickshell.env(variable)
-
-        if (configured && configured.length > 0)
-            return configured
-
-        return (Quickshell.env("HOME") || ".") + "/" + fallback
-    }
-
-    readonly property string controlCentreScreenshotDirectory:
-        controlCentreUserDirectory("XDG_PICTURES_DIR", "Pictures") + "/Screenshots"
-
-    readonly property string controlCentreRecordingDirectory:
-        controlCentreUserDirectory("XDG_VIDEOS_DIR", "Videos") + "/ScreenRecordings"
-
-    // =================================
-    // SCREENSHOT SCRIPT
-    // =================================
-
-    readonly property string controlCentreScreenshotScript:
-        "set -euo pipefail\n"
-        + "mkdir -p -- \"$OUTPUT_DIR\"\n"
-        + "output=\"$OUTPUT_DIR/screenshot-$(date +%Y%m%d-%H%M%S).png\"\n"
-        + "grim \"$output\"\n"
-        + "wl-copy --type image/png < \"$output\""
-
-    readonly property var controlCentreScreenshotCommand: ["bash", "-c", controlCentreScreenshotScript]
-
-    // =================================
-    // SCREEN RECORDING SCRIPT
-    // =================================
-    property bool controlCentreRecordingMicEnabled: false
-
-    readonly property string controlCentreRecordingScript:
-        "set -euo pipefail\n"
-        + "mkdir -p -- \"$OUTPUT_DIR\"\n"
-        // MKV stays playable when the recorder has to be ended by force.
-        + "output=\"$OUTPUT_DIR/recording-$(date +%Y%m%d-%H%M%S).mkv\"\n"
-        + "printf '%s\\n' \"$output\"\n"
-        + "args=(-f \"$output\")\n"
-        + "if [[ \"${RECORD_MIC:-0}\" == \"1\" ]]; then\n"
-        + "    args+=(\"--audio=${RECORDING_AUDIO_SOURCE}\")\n"
-        + "fi\n"
-        + "exec wf-recorder \"${args[@]}\""
-
-    readonly property var controlCentreRecordingCommand: ["bash", "-c", controlCentreRecordingScript]
-
-    // Linux SIGINT. Used to finalize WF-recorder.
-    property int controlCentreRecordingStopSignal: 2
-
 
     // Compact card (thumbnail) or large card (blurred artwork background).
     property bool controlCentreMediaLarge: root.preferences.controlCentreMediaLarge

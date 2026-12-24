@@ -1,5 +1,4 @@
 import QtQuick
-import "../data/TitleBars.js" as TitleBars
 
 // The picture at the top of the Title bar tab (R71): the window in use and one
 // behind it, with their title bars as the plugin draws them, in real size.

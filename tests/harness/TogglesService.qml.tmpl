@@ -15,24 +15,17 @@ Item {
 
     QtObject {
         id: fakeSettings
-        property string controlCentreDndMode: "do-not-disturb"
-        property var controlCentreDndQueryCommand: ["makoctl", "mode"]
-        property var controlCentreCaffeineCommand: ["systemd-inhibit", "--what=idle", "sleep", "infinity"]
         property bool dndScheduleEnabled: false
         property string dndScheduleStart: "22:00"
         property string dndScheduleEnd: "07:00"
         property int caffeineAutoStopMinutes: 0
-        property bool controlCentreRecordingMicEnabled: false
-        property int controlCentreRecordingStopSignal: 2
-        property string controlCentreRecordingDirectory: "/home/me/Videos/ScreenRecordings"
-        property var controlCentreRecordingCommand: ["bash", "-c", "exec wf-recorder"]
     }
 
     // A recorder that keeps running until signalled and printed where it writes.
     property int recMark: 0
     property bool stoppingSeen: false
     function startRecorder(ignored, mic) {
-        fakeSettings.controlCentreRecordingMicEnabled = !!mic
+        mgr.recordingMicEnabled = !!mic
         FakeSystem.handler = cmd => cmd[0] === "bash" && String(cmd[2]).indexOf("wf-recorder") >= 0
             ? { hold: true, out: "/home/me/Videos/ScreenRecordings/recording-20261223-101500.mkv\n" }
             : cmd[0] === "pactl" && cmd[1] === "get-default-source" ? { out: "alsa_input.mic\n" } : null
