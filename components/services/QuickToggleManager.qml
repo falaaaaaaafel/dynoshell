@@ -177,7 +177,10 @@ QtObject {
     // Stop was pressed and wf-recorder is still finishing the file.
     readonly property bool recordingStopping: recordingStopRequested && recordingProcess.running
 
-    readonly property bool recordingMicEnabled: settings.controlCentreRecordingMicEnabled
+    property bool recordingMicEnabled: false
+
+    // SIGINT: wf-recorder finishes the file.
+    readonly property int recordingStopSignal: 2
 
     // =================================
     // ERROR HANDLING
@@ -192,7 +195,7 @@ QtObject {
     // =================================
 
     function updateDndState(output) {
-        const state = DndSchedule.state(output, root.settings.controlCentreDndMode)
+        const state = DndSchedule.state(output)
 
         root.scheduleTurnedDndOn = state.bySchedule
         root.dndEnabled = state.on
@@ -254,7 +257,7 @@ QtObject {
         if (dndQueryProcess.running)
             return
 
-        dndQueryProcess.command = root.settings.controlCentreDndQueryCommand
+        dndQueryProcess.command = DndSchedule.QUERY_COMMAND
 
         dndQueryProcess.running = true
     }
@@ -267,7 +270,7 @@ QtObject {
         if (root.dndBusy)
             return
 
-        root.dndToggleProcess.command = DndSchedule.command(root.settings.controlCentreDndMode, on, bySchedule)
+        root.dndToggleProcess.command = DndSchedule.command(on, bySchedule)
 
         root.dndToggleProcess.running = true
     }
@@ -295,7 +298,8 @@ QtObject {
 
         root.caffeineStopRequested = false
 
-        caffeineProcess.command = root.settings.controlCentreCaffeineCommand
+        caffeineProcess.command = ["systemd-inhibit", "--what=idle", "--mode=block", "--who=DynoShell",
+                                   "--why=Prevent automatic idle", "sleep", "infinity"]
 
         caffeineProcess.running = true
 
@@ -327,12 +331,7 @@ QtObject {
         if (screenshotProcess.running)
             return
 
-        screenshotProcess.environment = ({
-            OUTPUT_DIR: root.settings.controlCentreScreenshotDirectory
-        })
-
-        screenshotProcess.command = root.settings.controlCentreScreenshotCommand
-
+        screenshotProcess.command = Recording.SCREENSHOT_COMMAND
         screenshotProcess.running = true
     }
 
@@ -362,7 +361,7 @@ QtObject {
                 return
             recordingStopRequested = true
             recordingForced = false
-            recordingProcess.signal(root.settings.controlCentreRecordingStopSignal)
+            recordingProcess.signal(root.recordingStopSignal)
             recordingStopTimer.interval = recordingWithMic ? root.recordingMicStopGraceMs : root.recordingStopGraceMs
             recordingStopTimer.start()
             return
@@ -376,7 +375,7 @@ QtObject {
     function beginRecording() {
 
         // Resolve microphone only when enabled.
-        if (root.settings.controlCentreRecordingMicEnabled) {
+        if (root.recordingMicEnabled) {
 
             root.recordingSourceStopRequested = false
 
@@ -395,20 +394,7 @@ QtObject {
         recordingStopRequested = false
         recordingWithMic = audioSource !== ""
 
-        recordingProcess.environment = ({
-            OUTPUT_DIR:
-                root.settings.controlCentreRecordingDirectory,
-
-            RECORD_MIC:
-                root.settings.controlCentreRecordingMicEnabled
-                ? "1"
-                : "0",
-
-            RECORDING_AUDIO_SOURCE: audioSource
-        })
-
-        recordingProcess.command = root.settings.controlCentreRecordingCommand
-
+        recordingProcess.command = Recording.recordCommand(audioSource)
         recordingProcess.running = true
     }
 
@@ -416,7 +402,7 @@ QtObject {
         if (root.recordingBusy)
             return false
 
-        root.settings.controlCentreRecordingMicEnabled = enabled
+        root.recordingMicEnabled = enabled
         return true
     }
 
@@ -426,7 +412,7 @@ QtObject {
 
     function openLocalSend() {
 
-        localSendProcess.command = root.settings.controlCentreLocalSendCommand
+        localSendProcess.command = ["localsend"]
 
         localSendProcess.startDetached()
     }
@@ -535,7 +521,7 @@ QtObject {
     Component.onDestruction: {
 
         if (recordingProcess.running) {
-            recordingProcess.signal(settings.controlCentreRecordingStopSignal)
+            recordingProcess.signal(root.recordingStopSignal)
         }
 
         if (caffeineProcess.running) {

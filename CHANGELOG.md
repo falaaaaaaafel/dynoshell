@@ -144,6 +144,8 @@
   (R75).
 - A search in Settings could stop beside the setting on a slow computer; the page now follows until the setting is in
   view (R75).
+- Screenshots and recordings go to your own Pictures and Videos folder when the system names them in another language;
+  before, a second `Pictures` folder was made beside `Gambar` (R75).
 
 ## 1.4.0 - 2026-12-24
 

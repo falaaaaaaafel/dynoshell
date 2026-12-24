@@ -323,8 +323,9 @@ Inside Settings:
 | Screenshots | `~/Pictures/Screenshots` |
 | Screen recordings | `~/Videos/ScreenRecordings` |
 
-If you set `XDG_CONFIG_HOME`, DynoShell uses that folder instead of `~/.config`. The screenshot and recording folders
-follow `XDG_PICTURES_DIR` and `XDG_VIDEOS_DIR` when those are set.
+If you set `XDG_CONFIG_HOME`, DynoShell uses that folder instead of `~/.config`. Screenshots and
+recordings go to your own Pictures and Videos folder, also when it has another name (`~/Gambar`): `XDG_PICTURES_DIR` and
+`XDG_VIDEOS_DIR` from the environment, or else from `~/.config/user-dirs.dirs`.
 
 Good to know about `settings.json`:
 

@@ -1,7 +1,42 @@
 .pragma library
 
-// Screen recording: where the video went and the notice that says so.
+// Screenshots and screen recordings: the commands that make them, where the
+// video went and the notice that says so.
 // Pure; tested in tests/unit/recording.test.cjs.
+
+// The person's own folder for `kind` ("PICTURES" or "VIDEOS"), which can have
+// another name ("Gambar"): from the environment, else from the file every
+// desktop keeps them in, else the English name.
+function folderScript(kind, fallback) {
+    return 'dir=${XDG_' + kind + '_DIR:-}\n'
+        + 'names=${XDG_CONFIG_HOME:-$HOME/.config}/user-dirs.dirs\n'
+        + 'if [[ -z $dir && -r $names ]]; then\n'
+        + '    dir=$(. "$names" > /dev/null 2>&1; printf %s "${XDG_' + kind + '_DIR:-}") || dir=\n'
+        + 'fi\n'
+        // An entry that was turned off names the home folder itself.
+        + 'if [[ $dir != /* || ${dir%/} == "${HOME%/}" ]]; then dir=$HOME/' + fallback + '; fi\n'
+}
+
+var SCREENSHOT_COMMAND = ["bash", "-c",
+    'set -euo pipefail\n'
+    + folderScript("PICTURES", "Pictures")
+    + 'mkdir -p -- "$dir/Screenshots"\n'
+    + 'output="$dir/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"\n'
+    + 'grim "$output"\n'
+    + 'wl-copy --type image/png < "$output"']
+
+// `audioSource` is the PulseAudio source to record along, or "".
+function recordCommand(audioSource) {
+    return ["bash", "-c",
+        'set -euo pipefail\n'
+        + folderScript("VIDEOS", "Videos")
+        + 'mkdir -p -- "$dir/ScreenRecordings"\n'
+        // MKV stays playable when the recorder has to be ended by force.
+        + 'output="$dir/ScreenRecordings/recording-$(date +%Y%m%d-%H%M%S).mkv"\n'
+        + 'printf "%s\\n" "$output"\n'
+        + 'exec wf-recorder -f "$output" ${1:+"--audio=$1"}',
+        "dynoshell-recording", String(audioSource || "")]
+}
 
 // The recording script prints the file it writes to, then wf-recorder takes
 // over standard output; the path is the first line that names a .mkv file.
