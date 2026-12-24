@@ -46,8 +46,6 @@ QtObject {
         running: true
         onTriggered: root.armed = true
     }
-    // The volume last heard (-1: not watched), so a first read is no tick.
-    property int heardVolume: -1
 
     // ---------------------------------------------------------------- one-off
 

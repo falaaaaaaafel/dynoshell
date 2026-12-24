@@ -1,7 +1,5 @@
 import QtQuick
-import "../animations"
 import "../layout"
-import "../theme"
 import "../windows"
 import "../data/WindowActions.js" as WindowActions
 
@@ -10,12 +8,8 @@ import "../data/WindowActions.js" as WindowActions
 // saver counts, and the minimised windows as app icons (the first three, dots
 // for the rest; all of them while the pointer is over the pill). A click on a
 // part changes it, a click on an app brings its window back.
-Item {
+SidePill {
     id: root
-
-    required property var settings
-    required property bool moduleOpen
-    required property bool systemTrayReady
 
     // WindowManager.
     property var manager: null
@@ -38,8 +32,7 @@ Item {
     readonly property var modes: root.modeShown && root.modeManager ? root.modeManager.active : []
     readonly property var minimised: root.minimisedShown && root.manager ? root.manager.minimised : []
 
-    readonly property bool hasContent: root.shown && (root.client !== null || root.layout !== "" || root.modes.length > 0 || root.minimised.length > 0)
-    readonly property bool pointerHovered: hover.hovered
+    wanted: root.shown && (root.client !== null || root.layout !== "" || root.modes.length > 0 || root.minimised.length > 0)
 
     // It stays open for a moment after the pointer left, so that its edge does
     // not run away from under it.
@@ -69,38 +62,11 @@ Item {
 
     readonly property color ink: root.settings.pillColors.moduleIconColor
 
-    width: root.hasContent ? row.implicitWidth + root.air * 2 : 0
-    height: root.settings.systemTrayHeight
-
-    opacity: root.hasContent && root.systemTrayReady && !root.moduleOpen ? 1 : 0
-    visible: root.hasContent || opacity > 0.001
-    enabled: root.hasContent && root.systemTrayReady && !root.moduleOpen
-    z: 4
+    width: root.wanted ? row.implicitWidth + root.air * 2 : 0
 
     Behavior on width {
         enabled: root.settings.motion.global.motionEnabled
         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-    }
-
-    GlobalShadow {
-        anchors.fill: surface
-        z: -1
-
-        shadowSettings: root.settings.shadowSettings
-        cornerRadius: surface.roundRadius
-    }
-
-    SmoothRectangle {
-        id: surface
-
-        anchors.fill: parent
-
-        radius: root.settings.capsuleRadius(width, height)
-        smoothness: root.settings.cornerSmoothness
-        color: root.settings.idleColors.surfaceColor
-
-        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-        border.color: root.settings.idleColors.outlineColor
     }
 
     // One part: as high as the pill, lit up under the pointer.
@@ -300,23 +266,6 @@ Item {
                     }
                 }
             }
-        }
-    }
-
-    HoverHandler {
-        id: hover
-
-        enabled: root.enabled
-        blocking: false
-    }
-
-    Behavior on opacity {
-        enabled: root.settings.motion.global.motionEnabled
-
-        IslandTransitionAnimation {
-            settings: root.settings
-            channel: "pill"
-            durationOverride: root.settings.systemTrayFadeDuration
         }
     }
 }

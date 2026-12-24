@@ -1301,51 +1301,12 @@ PanelWindow {
         // Close what is open and remember where the Island is, so the lock
         // pill starts on top of it and grows back into its resting shape.
         onAboutToLock: {
-            const surface = island.surfaceInputRegion
-            const topLeft = surface.mapToItem(null, 0, 0)
-
-            lockScreenManager.islandStart = {
-                x: topLeft.x,
-                y: topLeft.y,
-                w: surface.width,
-                h: surface.height,
-                r: island.surfaceCornerRadius
-            }
+            lockScreenManager.islandStart = island.currentBox()
 
             panel.closeAll()
 
-            const restingWidth = island.targetSurfaceWidth
-            const restingHeight = island.targetSurfaceHeight
-
-            lockScreenManager.islandGeometry = {
-                x: topLeft.x + (surface.width - restingWidth) / 2,
-                y: topLeft.y,
-                w: restingWidth,
-                h: restingHeight,
-                r: island.targetSurfaceRadius,
-                // The lock pill floats: a notch hands over to one where the
-                // Island of the other shapes is.
-                lockY: appSettings.topOffset,
-                lockH: appSettings.notch ? appSettings.pillHeight : 0
-            }
-
-            // The Island and the bubbles beside it, as the desktop copy shows them.
-            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem, island.windowPillItem,
-                           island.waveformPillItem, island.clockPillItem]
-                .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
-                .map(item => {
-                    const corner = item.mapToItem(null, 0, 0)
-                    const wider = item === surface ? surface.shoulder : 0
-                    return { x: corner.x - wider, y: corner.y, w: item.width + 2 * wider, h: item.height }
-                })
-            const left = Math.min(...shown.map(r => r.x))
-            const top = Math.min(...shown.map(r => r.y))
-            const right = Math.max(...shown.map(r => r.x + r.w))
-            const bottom = Math.max(...shown.map(r => r.y + r.h))
-
-            lockScreenManager.islandCoverArea = shown.length > 0
-                ? { x: left, y: top, w: right - left, h: bottom - top }
-                : { x: 0, y: 0, w: 0, h: 0 }
+            lockScreenManager.islandGeometry = island.restingBox()
+            lockScreenManager.islandCoverArea = island.coveredArea()
 
             lockScreenManager.islandScreenName =
                 panel.screen ? panel.screen.name
@@ -1396,71 +1357,34 @@ PanelWindow {
         sounds: soundBackend
     }
 
+    // Which event makes which sound.
+    SoundEvents {
+        sounds: soundBackend
+
+        notifications: notificationBackend
+        reminders: reminderBackend
+        power: powerBackend
+        automation: powerAutomation
+        toggles: quickToggleBackend
+        lockScreen: lockScreenManager
+        levels: levelsBackend
+        updates: updateBackend
+
+        popupOpen: island.anyPopupOpen
+        tapsWanted: userPreferences.soundUiClicks
+    }
+
     Connections {
         target: notificationBackend
-        function onArrived(app) { soundBackend.play("notification", app) }
         function onDaemonStarted() { quickToggleBackend.daemonStarted() }
     }
-    Connections {
-        target: reminderBackend
-        function onAlerted() { soundBackend.play("reminder") }
-    }
-    // Taps in the interface (off by default): a soft tap as a popup opens or closes.
-    Connections {
-        target: island
-        enabled: userPreferences.soundUiClicks === true
-        function onAnyPopupOpenChanged() { soundBackend.play("ui-click") }
-    }
-    Connections {
-        target: powerAutomation
-        function onBatteryLow() { soundBackend.play("battery-low") }
-    }
-    Connections {
-        target: powerBackend
-        function onRunningOnBatteryChanged() {
-            if (soundBackend.armed && powerBackend.batteryAvailable)
-                soundBackend.play(powerBackend.runningOnBattery ? "charger-off" : "charger-on")
-        }
-    }
-    Connections {
-        target: quickToggleBackend
-        function onScreenshotTaken() { soundBackend.play("screenshot") }
-    }
+
+    // Unlocking is the usual way back from sleep: catch up on alarms.
     Connections {
         target: lockScreenManager
         function onPhaseChanged() {
-            if (lockScreenManager.phase === "locking")
-                soundBackend.play("lock")
-            else if (lockScreenManager.phase === "unlocking")
-                soundBackend.play("unlock")
-            // Unlocking is the usual way back from sleep: catch up on alarms.
-            else if (lockScreenManager.phase === "unlocked")
+            if (lockScreenManager.phase === "unlocked")
                 alarmBackend.wake()
-        }
-        function onFailuresChanged() {
-            if (lockScreenManager.failures > 0)
-                soundBackend.play("wrong-password")
-        }
-    }
-    Connections {
-        target: levelsBackend
-        function onVolumeChanged() {
-            // A new output device's own volume is no change of the user's: no tick (R67).
-            if (soundBackend.armed && soundBackend.heardVolume >= 0 && levelsBackend.volume !== soundBackend.heardVolume
-                    && !levelsBackend.volumeFromSwitch)
-                soundBackend.play("volume")
-            soundBackend.heardVolume = levelsBackend.monitoring ? levelsBackend.volume : -1
-        }
-        function onMonitoringChanged() {
-            if (!levelsBackend.monitoring)
-                soundBackend.heardVolume = -1
-        }
-    }
-    Connections {
-        target: updateBackend
-        function onAttentionChanged() {
-            if (soundBackend.armed && updateBackend.attention)
-                soundBackend.play("update-ready")
         }
     }
 

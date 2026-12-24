@@ -247,8 +247,81 @@ Item {
 
         { label: "off", run: () => { caps.available = ["pw-play"]; stage.set({ soundsEnabled: false }); m.play("notification") }, wait: 100, check: () => {
             stage.check("with sounds off nothing plays, alarms included",
-                stage.plays.length === 0 && !m.ring("x", "alarm", "") && m.lastReason === "sounds are off", m.lastReason) } }
+                stage.plays.length === 0 && !m.ring("x", "alarm", "") && m.lastReason === "sounds are off", m.lastReason) } },
+
+        // ---- which event makes which sound (SoundEvents)
+        { label: "early", run: () => {
+            events.popupOpen = true
+            powerNow.runningOnBattery = true
+            levelsNow.volume = 40
+            updatesNow.attention = true }, check: () => {
+            stage.check("what is read at the start makes no sound, and taps are off", ear.heard.length === 0, ear.heard.join()) } },
+
+        { label: "armed", run: () => {
+            ear.armed = true
+            mail.arrived("Mail")
+            reminded.alerted()
+            automationNow.batteryLow()
+            togglesNow.screenshotTaken()
+            powerNow.runningOnBattery = false
+            powerNow.runningOnBattery = true
+            updatesNow.attention = false
+            updatesNow.attention = true
+            events.tapsWanted = true
+            events.popupOpen = false }, check: () => {
+            stage.check("each event makes its sound",
+                ear.heard.join() === "notification Mail,reminder,battery-low,screenshot,charger-on,charger-off,update-ready,ui-click", ear.heard.join()) } },
+
+        { label: "lock", run: () => {
+            ear.heard = []
+            for (const phase of ["locking", "locked", "unlocking", "unlocked"])
+                lockNow.phase = phase
+            lockNow.failures = 1
+            lockNow.failures = 0 }, check: () => {
+            stage.check("a lock, an unlock and a wrong password", ear.heard.join() === "lock,unlock,wrong-password", ear.heard.join()) } },
+
+        { label: "volume", run: () => {
+            ear.heard = []
+            levelsNow.volume = 50
+            levelsNow.volumeFromSwitch = true
+            levelsNow.volume = 20
+            levelsNow.volumeFromSwitch = false
+            levelsNow.volume = 25
+            levelsNow.monitoring = false
+            levelsNow.monitoring = true
+            levelsNow.volume = 60 }, check: () => {
+            stage.check("the volume ticks for a change of the user's: not for a new device, not for the first read",
+                ear.heard.join() === "volume,volume", ear.heard.join()) } }
     ]
+
+    QtObject {
+        id: ear
+        property bool armed: false
+        property var heard: []
+        function play(event, app) { heard = heard.concat([app ? event + " " + app : event]) }
+    }
+    QtObject { id: mail; signal arrived(string app) }
+    QtObject { id: reminded; signal alerted() }
+    QtObject { id: powerNow; property bool batteryAvailable: true; property bool runningOnBattery: false }
+    QtObject { id: automationNow; signal batteryLow() }
+    QtObject { id: togglesNow; signal screenshotTaken() }
+    QtObject { id: lockNow; property string phase: "unlocked"; property int failures: 0 }
+    QtObject { id: levelsNow; property int volume: -1; property bool monitoring: true; property bool volumeFromSwitch: false }
+    QtObject { id: updatesNow; property bool attention: false }
+
+    SoundEvents {
+        id: events
+
+        sounds: ear
+        notifications: mail
+        reminders: reminded
+        power: powerNow
+        automation: automationNow
+        toggles: togglesNow
+        lockScreen: lockNow
+        levels: levelsNow
+        updates: updatesNow
+    }
 
     property int index: -1
     property bool phaseCheck: false
