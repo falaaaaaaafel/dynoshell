@@ -256,7 +256,13 @@ Item {
         } },
         { wait: 600, run: () => {
             check("closed by Hyprland: Settings knows", !shell.settingsWindowOpen && !settingsFrame().visible, "")
-        } }
+            FakeSystem.hyprBusy = 1
+            setClients(stage.clients.slice(1, 2))
+        } },
+        { wait: 400, run: () =>
+            check("a Hyprland too busy to answer: what was known stays", FakeSystem.hyprBusy === 0 && pill().client !== null && pill().client.app === "foot", JSON.stringify(pill().client)) },
+        { wait: 1000, run: () =>
+            check("and it is asked again", pill().client === null || pill().client.app !== "foot", JSON.stringify(pill().client)) }
     ]
 
     property real closedWidth: 0

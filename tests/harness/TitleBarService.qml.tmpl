@@ -10,12 +10,13 @@ Item {
 
     TitleBarManager {
         id: bars
-        theme: ({ bar: Qt.color("#80202020"), idle: Qt.color("#101010"), text: Qt.color("#ffffff"), dim: Qt.color("#aaaaaa"), island: Qt.color("#000000"), islandText: Qt.color("#ffffff") })
+        theme: ({ bar: Qt.color("#80202020"), idle: Qt.color("#101010"), text: "#ffffff", dim: "#aaaaaa", island: Qt.color("#000000"), islandText: Qt.color("#ffffff") })
         font: "Inter"
     }
 
     property int mark: 0
     property string reply: "ok"
+    property int code: 0
 
     function since(part) { return FakeSystem.log.slice(stage.mark).filter(l => l.indexOf(part) >= 0) }
     function check(label, ok, detail) {
@@ -40,7 +41,7 @@ Item {
             say("loading"); say("ready") } },
         { run: () => {}, wait: 100, check: () => {
             check("ready: the look is sent", bars.phase === "on" && since("hyprctl dynotitlebars set height=32&").length === 1, since("dynotitlebars").join())
-            check("a see-through theme colour becomes solid", since("theme=202020ff").length === 1, since("dynotitlebars").join()) } },
+            check("a see-through theme colour becomes solid", since("theme=202020ff%2C101010ff%2Cffffffff%2Caaaaaaff").length === 1, since("dynotitlebars").join()) } },
         { run: () => {}, wait: 500, check: () => {
             const on = since("gtk.sh on")
             check("GTK apps get the same side and colours", on.length === 1 && on[0].indexOf("gtk.sh on close,minimize,maximize: ") > 0 && on[0].indexOf("#28c840") > 0, on.join()) } },
@@ -74,6 +75,14 @@ Item {
         { run: () => {}, wait: 50, check: () => { say("loading"); say("ready") } },
         { run: () => {}, wait: 100, check: () => {
             check("on again, also while the last script was still there", bars.phase === "on", bars.phase)
+            stage.mark = FakeSystem.log.length
+            stage.code = 6
+            bars.stored = '{"on":true,"height":45}' } },
+        { run: () => {}, wait: 200, check: () => {
+            check("a Hyprland too busy to answer is no problem", bars.phase === "on" && since("height=45&").length === 1, bars.phase)
+            stage.code = 0 } },
+        { run: () => {}, wait: 1100, check: () => {
+            check("the look is sent once more", bars.phase === "on" && since("height=45&").length === 2, since("height=45&").length)
             stage.reply = "unknown request"
             bars.stored = '{"on":true,"height":50}' } },
         { run: () => {}, wait: 200, check: () => {
@@ -116,7 +125,7 @@ Item {
             const text = cmd.join(" ")
             if (text.indexOf("titlebars.sh up") >= 0) return { hold: true }
             if (text.indexOf("hyprctl version") === 0) return { out: '{"version": "0.57.2", "commit": "0123456789"}' }
-            if (text.indexOf("hyprctl dynotitlebars") === 0) return { out: stage.reply + "\n" }
+            if (text.indexOf("hyprctl dynotitlebars") === 0) return { code: stage.code, out: stage.reply + "\n" }
             return { code: 0 }
         }
         next()

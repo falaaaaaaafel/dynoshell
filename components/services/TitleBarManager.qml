@@ -47,7 +47,8 @@ Item {
     readonly property var plainTheme: {
         const plain = {}
         for (const key of ["bar", "idle", "text", "dim", "island", "islandText"]) {
-            const c = root.theme[key] || Qt.color("black")
+            // A palette may hold a colour or its name: Qt.darker takes both.
+            const c = Qt.darker(root.theme[key] || "black", 1)
             plain[key] = String(Qt.rgba(c.r, c.g, c.b, 1))
         }
         return plain
@@ -178,8 +179,17 @@ Item {
         sender.running = true
     }
 
+    Timer {
+        id: late
+
+        interval: 1000
+        onTriggered: root.send()
+    }
+
     Process {
         id: sender
+
+        property int misses: 0
 
         stdout: StdioCollector {
             id: answer
@@ -187,6 +197,14 @@ Item {
 
         // Someone took the plugin out of Hyprland.
         onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                // Hyprland was too busy to answer.
+                if (sender.misses++ < 5)
+                    late.restart()
+                return
+            }
+
+            sender.misses = 0
             if (root.phase === "on" && root.on && answer.text.trim() !== "ok") {
                 root.phase = "problem"
                 root.problem = "The title bars are not in Hyprland any more."

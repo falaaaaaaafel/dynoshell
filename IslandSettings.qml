@@ -310,11 +310,14 @@ QtObject {
         return themed !== "" ? themed : Quickshell.iconPath(String(name), fallback)
     }
 
-    // The icon of the app a window belongs to, from its class.
+    // The icon of the app a window belongs to, from its class; "" when neither
+    // the app nor the icon theme has one (Quickshell would show an empty picture).
     function windowIconUrl(app) {
         const entry = DesktopEntries.heuristicLookup(String(app))
+        const name = entry && entry.icon ? entry.icon : String(app)
+        const url = root.appIconUrl(name, "application-x-executable")
 
-        return root.appIconUrl(entry && entry.icon ? entry.icon : String(app), "application-x-executable")
+        return url.indexOf("?fallback=") > 0 && Quickshell.iconPath(name, true) === "" && Quickshell.iconPath("application-x-executable", true) === "" ? "" : url
     }
 
     // A tray item's icon: "image://icon/<name>" can come from the chosen

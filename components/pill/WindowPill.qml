@@ -151,146 +151,152 @@ Item {
         }
     }
 
-    Row {
-        id: row
+    // While the pill grows or shrinks its parts do not stand outside it.
+    Item {
+        anchors.fill: parent
+        clip: true
 
-        x: root.air
-        height: root.height
+        Row {
+            id: row
 
-        Part {
-            id: statePart
-
-            objectName: "statePart"
-            visible: root.client !== null
-            words: root.client ? WindowActions.modeLabel(root.client.state) + (root.client.pinned ? ", always on top" : "") : ""
-            onPicked: root.menuRequested("window", root.client.address, statePart)
-
-            WindowGlyph {
-                anchors.centerIn: parent
-                kind: root.client ? root.client.state : "tiled"
-                color: root.ink
-            }
-
-            // Always on top.
-            Rectangle {
-                visible: root.client !== null && root.client.pinned
-                x: parent.width / 2 + 6
-                y: parent.height / 2 - 9
-                width: 5
-                height: 5
-                radius: 2.5
-                color: root.settings.pillColors.activeColor
-            }
-        }
-
-        Part {
-            id: layoutPart
-
-            objectName: "layoutPart"
-            visible: root.layout !== ""
-            words: "Layout: " + WindowActions.layoutLabel(root.layout)
-            width: layoutName.implicitWidth + 12
-            onPicked: root.menuRequested("layout", "", layoutPart)
-
-            Text {
-                id: layoutName
-
-                anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: WindowActions.layoutLabel(root.layout)
-                color: root.ink
-                font.family: root.settings.fontFamily
-                font.pixelSize: root.settings.textSize(11)
-                font.weight: Font.Medium
-            }
-        }
-
-        Repeater {
-            model: root.modes
-
-            Part {
-                id: modePart
-
-                required property var modelData
-
-                objectName: "modePart-" + modelData.id
-                words: modelData.label + ": " + modelData.why
-                onPicked: root.menuRequested("mode", "", modePart)
-
-                AdaptiveIcon {
-                    anchors.centerIn: parent
-                    width: 14
-                    height: 14
-                    settings: root.settings
-                    source: root.settings.settingsIconSource(modePart.modelData.id === "gaming" ? "play" : "battery")
-                    tintColor: root.settings.pillColors.activeColor
-                }
-            }
-        }
-
-        // The minimised windows.
-        Item {
-            visible: root.minimised.length > 0 && (root.client !== null || root.layout !== "" || root.modes.length > 0)
-            width: 9
+            x: root.air
             height: root.height
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: 1
-                height: Math.round(root.height * 0.4)
-                color: root.ink
-                opacity: 0.3
-            }
-        }
+            Part {
+                id: statePart
 
-        Repeater {
-            model: root.items
+                objectName: "statePart"
+                visible: root.client !== null
+                words: root.client ? WindowActions.modeLabel(root.client.state) + (root.client.pinned ? ", always on top" : "") : ""
+                onPicked: root.menuRequested("window", root.client.address, statePart)
+
+                WindowGlyph {
+                    anchors.centerIn: parent
+                    kind: root.client ? root.client.state : "tiled"
+                    color: root.ink
+                }
+
+                // Always on top.
+                Rectangle {
+                    visible: root.client !== null && root.client.pinned
+                    x: parent.width / 2 + 6
+                    y: parent.height / 2 - 9
+                    width: 5
+                    height: 5
+                    radius: 2.5
+                    color: root.settings.pillColors.activeColor
+                }
+            }
 
             Part {
-                id: appPart
+                id: layoutPart
 
-                required property var modelData
+                objectName: "layoutPart"
+                visible: root.layout !== ""
+                words: "Layout: " + WindowActions.layoutLabel(root.layout)
+                width: layoutName.implicitWidth + 12
+                onPicked: root.menuRequested("layout", "", layoutPart)
 
-                objectName: modelData.dot ? "hiddenDot" : "hiddenApp"
-                words: "Bring back " + (modelData.title || modelData.app)
-                width: modelData.dot ? 6 + root.air : root.cell + 4
-                onPicked: root.restoreRequested(modelData.address)
-
-                Rectangle {
-                    visible: appPart.modelData.dot
-                    anchors.centerIn: parent
-                    width: 6
-                    height: 6
-                    radius: 3
-                    color: root.ink
-                    opacity: 0.45
-                }
-
-                // Without an icon for the app: its first letter.
                 Text {
-                    visible: !appPart.modelData.dot && picture.status !== Image.Ready && picture.status !== Image.Loading
+                    id: layoutName
+
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
-                    text: String(appPart.modelData.app || "?").charAt(0).toUpperCase()
+                    text: WindowActions.layoutLabel(root.layout)
                     color: root.ink
                     font.family: root.settings.fontFamily
-                    font.pixelSize: root.settings.textSize(12)
-                    font.weight: Font.DemiBold
+                    font.pixelSize: root.settings.textSize(11)
+                    font.weight: Font.Medium
                 }
+            }
 
-                Image {
-                    id: picture
+            Repeater {
+                model: root.modes
 
-                    visible: !appPart.modelData.dot
+                Part {
+                    id: modePart
+
+                    required property var modelData
+
+                    objectName: "modePart-" + modelData.id
+                    words: modelData.label + ": " + modelData.why
+                    onPicked: root.menuRequested("mode", "", modePart)
+
+                    AdaptiveIcon {
+                        anchors.centerIn: parent
+                        width: 14
+                        height: 14
+                        settings: root.settings
+                        source: root.settings.settingsIconSource(modePart.modelData.id === "gaming" ? "play" : "battery")
+                        tintColor: root.settings.pillColors.activeColor
+                    }
+                }
+            }
+
+            // The minimised windows.
+            Item {
+                visible: root.minimised.length > 0 && (root.client !== null || root.layout !== "" || root.modes.length > 0)
+                width: 9
+                height: root.height
+
+                Rectangle {
                     anchors.centerIn: parent
-                    width: root.picture
-                    height: root.picture
-                    source: appPart.modelData.dot ? "" : root.settings.windowIconUrl(appPart.modelData.app)
-                    sourceSize: Qt.size(48, 48)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    smooth: true
-                    mipmap: true
+                    width: 1
+                    height: Math.round(root.height * 0.4)
+                    color: root.ink
+                    opacity: 0.3
+                }
+            }
+
+            Repeater {
+                model: root.items
+
+                Part {
+                    id: appPart
+
+                    required property var modelData
+
+                    objectName: modelData.dot ? "hiddenDot" : "hiddenApp"
+                    words: "Bring back " + (modelData.title || modelData.app)
+                    width: modelData.dot ? 6 + root.air : root.cell + 4
+                    onPicked: root.restoreRequested(modelData.address)
+
+                    Rectangle {
+                        visible: appPart.modelData.dot
+                        anchors.centerIn: parent
+                        width: 6
+                        height: 6
+                        radius: 3
+                        color: root.ink
+                        opacity: 0.45
+                    }
+
+                    // Without an icon for the app: its first letter.
+                    Text {
+                        visible: !appPart.modelData.dot && picture.status !== Image.Ready && picture.status !== Image.Loading
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: String(appPart.modelData.app || "?").charAt(0).toUpperCase()
+                        color: root.ink
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: root.settings.textSize(12)
+                        font.weight: Font.DemiBold
+                    }
+
+                    Image {
+                        id: picture
+
+                        visible: !appPart.modelData.dot
+                        anchors.centerIn: parent
+                        width: root.picture
+                        height: root.picture
+                        source: appPart.modelData.dot ? "" : root.settings.windowIconUrl(appPart.modelData.app)
+                        sourceSize: Qt.size(48, 48)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
+                    }
                 }
             }
         }

@@ -111,6 +111,7 @@ Item {
         id: reader
 
         readonly property string mark: "@@dynoshell@@"
+        property int misses: 0
 
         command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j workspaces", "dynoshell-windows", reader.mark]
 
@@ -119,12 +120,31 @@ Item {
         }
 
         onExited: (exitCode, exitStatus) => {
-            const parts = exitCode === 0 ? output.text.split(reader.mark) : []
+            const parts = output.text.split(reader.mark)
 
+            // A busy Hyprland gives hyprctl no answer: what was known stays,
+            // and it is asked again.
+            if (exitCode !== 0 || parts.length < 2 || parts[0].trim()[0] !== "[") {
+                if (reader.misses < 5) {
+                    reader.misses++
+                    later.restart()
+                    return
+                }
+                parts.length = 0
+            }
+
+            reader.misses = 0
             root.workspacesText = parts[1] || ""
             root.windows = WindowActions.windows(parts[0] || "")
             root.refreshed()
         }
+    }
+
+    Timer {
+        id: later
+
+        interval: 1000
+        onTriggered: root.refresh()
     }
 
     readonly property var events: ["activewindowv2", "openwindow", "closewindow", "movewindowv2", "changefloatingmode", "fullscreen", "pin",

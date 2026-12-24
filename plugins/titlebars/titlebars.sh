@@ -21,7 +21,19 @@ settle=${DYNOSHELL_TITLEBARS_SETTLE:-30}
 
 # One value of a JSON object with one value per line, or a short one.
 value() { sed -n 's/.*"'"$1"'": *"\([^"]*\)".*/\1/p' | head -n 1; }
-running() { hyprctl dynotitlebars state 2>/dev/null; }
+
+# hyprctl fails when Hyprland is too busy to answer (loading a plugin makes it
+# draw everything again): the question is asked again.
+ask() {
+    tries=0
+    until answer=$(hyprctl "$@" 2>/dev/null); do
+        tries=$((tries + 1))
+        [ $tries -lt 6 ] || return 1
+        sleep 1
+    done
+    printf '%s\n' "$answer"
+}
+running() { ask dynotitlebars state; }
 
 # DynoShell stops this script when title bars are turned off meanwhile. A shell
 # notices only between two commands, so the long ones run beside it.
@@ -70,7 +82,7 @@ load() {
 up() {
     mkdir -p "$state" || problem load "cannot write to $state"
 
-    info=$(hyprctl version -j 2>/dev/null)
+    info=$(ask version -j)
     abi=$(printf '%s\n' "$info" | value abiHash)
     [ -n "$abi" ] || abi=$(printf '%s\n' "$info" | value commit)
     [ -n "$abi" ] || problem hyprland
