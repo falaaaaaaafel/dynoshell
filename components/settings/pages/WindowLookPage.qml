@@ -7,10 +7,13 @@ import "../../data/WindowOptions.js" as WindowOptions
 WindowPage {
     id: root
 
-    readonly property var tabs: [{ id: "styles", label: "Styles" }, { id: "look", label: "Gaps & corners" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }]
+    readonly property var tabs: [{ id: "styles", label: "Styles" }, { id: "look", label: "Gaps & corners" }, { id: "titlebar", label: "Title bar" }, { id: "borders", label: "Borders" }, { id: "shadow", label: "Shadow & glow" }, { id: "blur", label: "Blur" }]
     property string currentTab: "styles"
 
-    watchesOpen: root.visible && ["borders", "shadow"].indexOf(root.currentTab) >= 0
+    required property var preferences
+    property var titleBarManager: null
+
+    watchesOpen: root.visible && ["titlebar", "borders", "shadow"].indexOf(root.currentTab) >= 0
 
     // =================================
     // STYLES
@@ -63,6 +66,29 @@ WindowPage {
             page: root
             words: "Use my config for the look"
             keys: WindowOptions.keysOf("look")
+        }
+    }
+
+    // =================================
+    // TITLE BAR
+    // =================================
+
+    SettingsTabPane {
+        tab: "titlebar"
+
+        TitleBarStage {
+            settings: root.settings
+            values: titleBars.values
+            radius: 18
+        }
+
+        TitleBarSettings {
+            id: titleBars
+
+            settings: root.settings
+            preferences: root.preferences
+            manager: root.titleBarManager
+            optionsManager: root.inputOptionsManager
         }
     }
 

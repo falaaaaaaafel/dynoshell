@@ -1,0 +1,124 @@
+import QtQuick
+import Quickshell.Io
+import "project/components/services"
+
+// Drives the REAL TitleBarManager (Settings > Window Look > Title bar). Its
+// scripts are answered by hand, line by line, as titlebars.sh writes them.
+Item {
+    id: stage
+    signal finished()
+
+    TitleBarManager {
+        id: bars
+        theme: ({ bar: Qt.color("#80202020"), idle: Qt.color("#101010"), text: Qt.color("#ffffff"), dim: Qt.color("#aaaaaa"), island: Qt.color("#000000"), islandText: Qt.color("#ffffff") })
+        font: "Inter"
+    }
+
+    property int mark: 0
+    property string reply: "ok"
+
+    function since(part) { return FakeSystem.log.slice(stage.mark).filter(l => l.indexOf(part) >= 0) }
+    function check(label, ok, detail) {
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: detail === undefined ? "" : String(detail) }))
+    }
+    // The script that is running now.
+    function script() { return FakeSystem.holding[FakeSystem.holding.length - 1] }
+    function say(line) { script().stdout.read(line) }
+
+    readonly property var steps: [
+        { run: () => {}, wait: 700, check: () => {
+            check("off by default: nothing is built, loaded or sent", bars.phase === "off" && since("titlebars.sh").length === 0 && since("hyprctl").length === 0, FakeSystem.log.join(" | "))
+            check("the settings of GTK apps are only given back", since("gtk.sh").length === 1 && since("gtk.sh off").length === 1, since("gtk.sh").join()) } },
+
+        { run: () => { bars.stored = '{"on":true}' }, wait: 100, check: () => {
+            check("turned on: the script starts, once", since("titlebars.sh up").length === 1 && bars.busy, since("titlebars.sh").join())
+            check("the version of Hyprland is known", bars.hyprlandVersion === "0.57.2" && bars.supported, bars.hyprlandVersion)
+            say("building") } },
+        { run: () => {}, wait: 50, check: () => {
+            check("building is shown", bars.phase === "building" && bars.busy, bars.phase)
+            check("nothing is sent before it is loaded", since("dynotitlebars").length === 0, since("dynotitlebars").join())
+            say("loading"); say("ready") } },
+        { run: () => {}, wait: 100, check: () => {
+            check("ready: the look is sent", bars.phase === "on" && since("hyprctl dynotitlebars set height=32&").length === 1, since("dynotitlebars").join())
+            check("a see-through theme colour becomes solid", since("theme=202020ff").length === 1, since("dynotitlebars").join()) } },
+        { run: () => {}, wait: 500, check: () => {
+            const on = since("gtk.sh on")
+            check("GTK apps get the same side and colours", on.length === 1 && on[0].indexOf("gtk.sh on close,minimize,maximize: ") > 0 && on[0].indexOf("#28c840") > 0, on.join()) } },
+
+        { run: () => { stage.mark = FakeSystem.log.length; for (let h = 33; h <= 40; h++) bars.stored = '{"on":true,"height":' + h + '}' }, wait: 200, check: () => {
+            check("a slider being dragged sends the last value once", since("dynotitlebars").length === 1 && since("height=40&").length === 1, since("dynotitlebars").length)
+            check("and starts nothing again", since("titlebars.sh").length === 0, since("titlebars.sh").join()) } },
+        { run: () => {}, wait: 500, check: () => check("the GTK settings are only touched when theirs change", since("gtk.sh").length === 0, since("gtk.sh").join()) },
+        { run: () => { stage.mark = FakeSystem.log.length; bars.stored = '{"on":true,"side":"right","gtk":true}' }, wait: 700, check: () =>
+            check("the other side goes to both", since("side=right").length === 1 && since("gtk.sh on :minimize,maximize,close").length === 1, since("").join(" | ").slice(0, 300)) },
+        { run: () => { stage.mark = FakeSystem.log.length; bars.stored = '{"on":true,"gtk":false}' }, wait: 700, check: () =>
+            check("without matching apps their settings come back", since("gtk.sh off").length === 1, since("gtk.sh").join()) },
+
+        { run: () => { stage.mark = FakeSystem.log.length; bars.stored = "{}" }, wait: 200, check: () => {
+            check("turned off: the bars go, nothing is sent any more", bars.phase === "off" && since("titlebars.sh down").length === 1 && since("dynotitlebars").length === 0, since("").join(" | "))
+            check("and the script is stopped", FakeSystem.holding.length === 0, FakeSystem.holding.length) } },
+
+        { run: () => { bars.stored = '{"on":true}' }, wait: 100, check: () => { say("building"); say("problem build 3") } },
+        { run: () => {}, wait: 50, check: () => {
+            check("no compiler: said in words, with what to do", bars.phase === "problem" && bars.problem.indexOf("pacman -S") > 0, bars.problem)
+            stage.mark = FakeSystem.log.length
+            bars.retry() } },
+        { run: () => {}, wait: 50, check: () => {
+            check("Try again starts from the top, also after a crash", bars.busy && bars.problem === "" && since("titlebars.sh up again").length === 1, since("titlebars.sh").join())
+            bars.retry()
+            check("not twice at once", since("titlebars.sh up again").length === 1, "")
+            say("problem build 6") } },
+        { run: () => {}, wait: 50, check: () => {
+            check("Hyprland was updated: it waits for a login", bars.phase === "waiting" && bars.problem !== "", bars.phase)
+            bars.retry() } },
+        { run: () => {}, wait: 50, check: () => { say("loading"); say("ready") } },
+        { run: () => {}, wait: 100, check: () => {
+            check("on again, also while the last script was still there", bars.phase === "on", bars.phase)
+            stage.reply = "unknown request"
+            bars.stored = '{"on":true,"height":50}' } },
+        { run: () => {}, wait: 200, check: () => {
+            check("the plugin was taken out of Hyprland: it says so", bars.phase === "problem" && bars.problem !== "", bars.phase)
+            stage.reply = "ok"
+            bars.retry() } },
+        { run: () => {}, wait: 50, check: () => { say("building"); const gone = script(); gone.running = false; gone.exited(1, 0) } },
+        { run: () => {}, wait: 50, check: () => check("a script that ends without a word is a problem, not a wait for ever", bars.phase === "problem" && bars.problem !== "", bars.phase) }
+    ]
+
+    property int index: -1
+    property bool phaseCheck: false
+
+    Timer { id: pump; interval: 40; onTriggered: stage.advance() }
+
+    function advance() {
+        const step = steps[index]
+        if (!phaseCheck) {
+            step.run()
+            phaseCheck = true
+            pump.interval = step.wait
+            pump.start()
+            return
+        }
+        step.check()
+        phaseCheck = false
+        next()
+    }
+
+    function next() {
+        index++
+        pump.interval = 20
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        pump.start()
+    }
+
+    Component.onCompleted: {
+        FakeSystem.reset()
+        FakeSystem.handler = cmd => {
+            const text = cmd.join(" ")
+            if (text.indexOf("titlebars.sh up") >= 0) return { hold: true }
+            if (text.indexOf("hyprctl version") === 0) return { out: '{"version": "0.57.2", "commit": "0123456789"}' }
+            if (text.indexOf("hyprctl dynotitlebars") === 0) return { out: stage.reply + "\n" }
+            return { code: 0 }
+        }
+        next()
+    }
+}

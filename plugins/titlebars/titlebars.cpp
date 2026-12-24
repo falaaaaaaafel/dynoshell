@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <optional>
 
+#include <dlfcn.h>
+
 #ifndef NO_XWAYLAND
 #include <xcb/xcb.h>
 #endif
@@ -606,8 +608,13 @@ namespace {
     }
 
     // ---- hyprctl dynotitlebars … ---------------------------------------------
+    void        onCommandAnchor() {}
+
     std::string state() {
-        std::string out = std::format("{{\"version\": \"{}\", \"on\": {}, \"windows\": [", DYNO_VERSION, g_on);
+        // Where Hyprland loaded this from: it is unloaded by its path.
+        Dl_info     here;
+        const bool  KNOWN = dladdr(rc<void*>(&onCommandAnchor), &here) != 0 && here.dli_fname;
+        std::string out   = std::format("{{\"version\": \"{}\", \"path\": {}, \"on\": {}, \"windows\": [", DYNO_VERSION, jsonString(KNOWN ? here.dli_fname : ""), g_on);
         bool        any = false;
         for (const auto& bar : g_bars) {
             if (!bar || !valid(bar->m_window))
@@ -625,6 +632,7 @@ namespace {
         const std::string PREFIX = COMMAND;
         std::string       rest   = request.starts_with(PREFIX) ? request.substr(PREFIX.size()) : "";
         rest.erase(0, rest.find_first_not_of(' '));
+        rest.erase(rest.find_last_not_of(' ') + 1); // HyprEval.js adds one now and then
 
         if (rest == "state")
             return state();

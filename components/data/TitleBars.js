@@ -1,6 +1,7 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
 .import "WindowActions.js" as WindowActions
+.import "WindowRules.js" as WindowRules
 
 // Title bars with a red, a yellow and a green button for every app window (R71):
 // what can be chosen, and what is sent to DynoShell's Hyprland plugin
@@ -58,6 +59,13 @@ var APP_CHOICES = [
 
 var MOST_APPS = 64
 
+// The rows as search entries (SettingsCatalog.js).
+function searchEntries() {
+    return OPTIONS.map(function (o) {
+        return { page: "windowlook", title: o.title, keywords: o.words, tab: "titlebar" }
+    })
+}
+
 function has(o, key) {
     return Object.prototype.hasOwnProperty.call(o, key)
 }
@@ -70,12 +78,18 @@ function rowsOf(section) {
     return OPTIONS.filter(function (o) { return o.section === section })
 }
 
-// A window class, or a part of one with * for the rest. No "|": that is where
-// the plugin splits the text.
+// A window class, a part of one with * for the rest, or several ("Code|code").
 function cleanApp(text) {
-    var name = String(text === undefined || text === null ? "" : text).trim()
+    var name = WindowRules.namesOf(String(text === undefined || text === null ? "" : text).trim()).join("|")
 
-    return name !== "" && name.length <= 128 && !/[|\x00-\x1f]/.test(name) ? name : ""
+    return name.length <= 256 && !/[\x00-\x1f]/.test(name) ? name : ""
+}
+
+// Two texts stand for the same app when they share a name.
+function sameApp(a, b) {
+    var others = WindowRules.namesOf(String(b).toLowerCase())
+
+    return WindowRules.namesOf(String(a).toLowerCase()).some(function (n) { return others.indexOf(n) >= 0 })
 }
 
 // Only what was chosen: { on?, <key>?, apps? } with valid values.
@@ -135,7 +149,7 @@ function withValue(text, key, value) {
 }
 
 function appChoice(text, app) {
-    var hit = (parse(text).apps || []).filter(function (a) { return a.app.toLowerCase() === String(app).toLowerCase() })[0]
+    var hit = (parse(text).apps || []).filter(function (a) { return sameApp(a.app, app) })[0]
 
     return hit ? hit.as : "auto"
 }
@@ -143,7 +157,7 @@ function appChoice(text, app) {
 // One app has something else ("auto" takes it out of the list, unless `keep`).
 function withApp(text, app, as, keep) {
     var name = cleanApp(app)
-    var apps = (parse(text).apps || []).filter(function (a) { return a.app.toLowerCase() !== name.toLowerCase() })
+    var apps = (parse(text).apps || []).filter(function (a) { return !sameApp(a.app, name) })
 
     if (name !== "" && (as !== "auto" || keep === true))
         apps = apps.concat([{ app: name, as: as }])
@@ -191,13 +205,55 @@ function command(text, theme, extra) {
         ["line", v.line ? 1 : 0], ["title", v.title ? 1 : 0], ["align", v.align], ["font", extra.font || "Sans"], ["size", Math.round(v.size * (extra.scale || 1))],
         ["weight", v.weight], ["look", v.look], ["double", v.double], ["doubletime", extra.doubleTime || 400], ["hidden", WindowActions.HIDDEN]
     ].concat(Object.keys(colours).map(function (look) { return [look, colours[look].join(",")] }))
-        .concat(v.apps.map(function (a) {
-            return ["app", a.app + "|" + (a.as === "never" || a.as === "always" ? a.as : "auto") + (["theme", "glass", "black"].indexOf(a.as) >= 0 ? "|" + a.as : "")]
-        }))
+        .concat(v.apps.reduce(function (all, a) {
+            return all.concat(WindowRules.namesOf(a.app).map(function (name) {
+                return ["app", name + "|" + (a.as === "never" || a.as === "always" ? a.as : "auto") + (["theme", "glass", "black"].indexOf(a.as) >= 0 ? "|" + a.as : "")]
+            }))
+        }, []))
         // DynoShell's Settings window draws its own.
         .concat([["app", "org.quickshell|never"]])
 
     return "set " + pairs.map(function (p) { return p[0] + "=" + encodeURIComponent(String(p[1])) }).join("&")
+}
+
+// ---------------------------------------------------------------------------
+// Apps with their own title bar (plugins/titlebars/gtk.sh)
+
+// GNOME's setting for where the buttons are; maximise stands where green is.
+function gtkLayout(text) {
+    return values(text).side === "right" ? ":minimize,maximize,close" : "close,minimize,maximize:"
+}
+
+// The same red, yellow and green (TrafficLights.qml has them too).
+var LIGHTS = [["close", "#ff5f57", "#4d0503"], ["minimize", "#febc2e", "#5c3300"], ["maximize", "#28c840", "#033d05"]]
+
+// GTK 4 (libadwaita) has `windowcontrols`, GTK 3 `button.titlebutton`. The
+// repeated class makes these rules win over a theme's.
+function gtkCss(text) {
+    var v = values(text)
+    var kinds = [
+        { button: function (n) { return "windowcontrols button." + n + "." + n + "." + n }, all: "windowcontrols", picture: " > image" },
+        { button: function (n) { return "headerbar button.titlebutton." + n + "." + n + "." + n }, all: "headerbar", picture: " image" }
+    ]
+    var out = ["/* Written by DynoShell (Settings > Window Look > Title bar). */"]
+    var half = Math.round(v.gap / 2)
+
+    kinds.forEach(function (kind) {
+        LIGHTS.forEach(function (light) {
+            var button = kind.button(light[0])
+            var plain = "background: none; box-shadow: none; border: none; outline: none;"
+
+            out.push(button + " { " + plain + " padding: 0; margin: 0 " + half + "px; min-width: " + v.button + "px; min-height: " + v.button + "px; }")
+            out.push(button + kind.picture + " { background: " + light[1] + "; color: transparent; box-shadow: none; border-radius: 99px; padding: 0; margin: 0; "
+                + "min-width: " + v.button + "px; min-height: " + v.button + "px; -gtk-icon-size: " + Math.max(6, v.button - 4) + "px; }")
+            out.push(button + ":hover" + kind.picture + " { color: " + light[2] + "; }")
+            out.push(button + ":active" + kind.picture + " { background: shade(" + light[1] + ", 0.8); }")
+            if (v.grey)
+                out.push(button + ":backdrop:not(:hover)" + kind.picture + " { background: alpha(currentColor, 0.25); color: transparent; }")
+        })
+    })
+
+    return out.join("\n")
 }
 
 // ---------------------------------------------------------------------------
@@ -208,9 +264,32 @@ function buildProblem(code, version) {
     if (code === 0) return ""
     if (code === 3) return "The compiler is missing. Install it with: sudo pacman -S --needed gcc pkgconf"
     if (code === 4) return "Files that Hyprland's own package needs are missing. Install them with: sudo pacman -S --needed hyprland glslang"
+    if (code === 6) return "Hyprland was updated. Log out and in again; the title bars are then built for the new version."
     if (code === 5) return "This DynoShell does not know title bars for Hyprland " + (version || "of this version") + " yet. Update DynoShell; your windows stay as they are."
 
     return "Building the title bars did not work. The details are in the log."
+}
+
+// One line of titlebars.sh -> { phase, problem }: what the service shows.
+// phases: building, loading, on, waiting (for a new login), problem.
+function progress(line, version) {
+    var words = String(line).trim().split(" ")
+
+    if (words[0] === "building" || words[0] === "loading")
+        return { phase: words[0], problem: "" }
+    if (words[0] === "ready")
+        return { phase: "on", problem: "" }
+    if (words[0] !== "problem")
+        return null
+
+    if (words[1] === "build")
+        return { phase: words[2] === "6" ? "waiting" : "problem", problem: buildProblem(Number(words[2]) || 1, version) }
+    if (words[1] === "crashed")
+        return { phase: "problem", problem: "Hyprland stopped while the title bars were on, so they were not started again. Try again if something else was the cause." }
+    if (words[1] === "hyprland")
+        return { phase: "problem", problem: "Hyprland does not answer." }
+
+    return { phase: "problem", problem: "Hyprland did not take the title bars: " + (words.slice(2).join(" ") || "no answer") }
 }
 
 // `hyprctl version -j` -> { version: "0.57.2", commit: "<hash>" }, or null.

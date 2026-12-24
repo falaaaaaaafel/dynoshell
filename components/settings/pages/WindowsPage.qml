@@ -8,10 +8,31 @@ import "../../data/WindowOptions.js" as WindowOptions
 WindowPage {
     id: root
 
-    readonly property var tabs: [{ id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Focus & apps" }, { id: "groups", label: "Groups" }, { id: "shortcuts", label: "Shortcuts" }, { id: "automatic", label: "Automatic" }]
-    property string currentTab: "layout"
+    readonly property var tabs: [{ id: "new", label: "New windows" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Focus & apps" }, { id: "groups", label: "Groups" }, { id: "shortcuts", label: "Shortcuts" }, { id: "automatic", label: "Automatic" }]
+    property string currentTab: "new"
 
+    watchesOpen: root.visible && root.currentTab === "new"
     aboutModes: root.currentTab === "automatic"
+
+    // =================================
+    // NEW WINDOWS
+    // =================================
+
+    SettingsTabPane {
+        tab: "new"
+
+        WindowPageStage { page: root; floating: newWindows.mode === "float"; alone: newWindows.mode === "maximize" || newWindows.mode === "fullscreen" }
+
+        NewWindowSettings {
+            id: newWindows
+
+            visible: root.hasOptions
+            settings: root.settings
+            manager: root.inputOptionsManager
+        }
+
+        WindowStatusLine { page: root }
+    }
 
     // =================================
     // LAYOUT

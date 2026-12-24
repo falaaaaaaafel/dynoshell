@@ -1,5 +1,6 @@
 .pragma library
 .import "../data/WindowOptions.js" as WindowOptions
+.import "../data/TitleBars.js" as TitleBars
 
 // The structure of the Settings window: which groups and pages exist, and
 // what can be found by searching. Pure data and pure functions, unit-tested.
@@ -37,12 +38,12 @@ var PAGES = [
 
     { id: "windows", group: "windows", label: "Windows", icon: "windows",
       component: "WindowsPage",
-      tables: ["WindowOptions", "WindowModes", "WindowShortcuts"],
-      subtitle: "Layouts, moving, focus, groups, shortcuts, and what gaming and power saving turn off." },
+      tables: ["WindowOptions", "WindowModes", "WindowShortcuts"], parts: ["NewWindowSettings"],
+      subtitle: "How they open, layouts, moving, focus, groups, shortcuts, gaming and power saving." },
     { id: "windowlook", group: "windows", label: "Window Look", icon: "palette",
       component: "WindowLookPage",
-      tables: ["WindowOptions", "WindowAnimations"], parts: ["WindowStyleList"],
-      subtitle: "Complete styles, gaps, corners, borders, shadow, glow and glass." },
+      tables: ["WindowOptions", "WindowAnimations", "TitleBars"], parts: ["WindowStyleList", "TitleBarSettings"],
+      subtitle: "Complete styles, title bars, gaps, corners, borders, shadow, glow and glass." },
     { id: "windowmotion", group: "windows", label: "Window Motion", icon: "animation",
       component: "WindowMotionPage",
       tables: ["WindowAnimations"], parts: ["CurveTiles"],
@@ -172,6 +173,9 @@ var ENTRIES = [
     { page: "windowrules", title: "Remote desktops", keywords: "remmina virt-manager shortcuts inhibit window rule", tab: "rules" },
     { page: "windowrules", title: "X11 apps", keywords: "xwayland border window rule", tab: "rules" },
     { page: "windowlook", title: "Window styles", keywords: "preset theme look one click macos gnome windows 11 glass frost neon rainbow aurora sunset minimal gaming jelly comic focus phone tiling rice", top: true, tab: "styles" },
+    { page: "windows", title: "How new windows open", keywords: "floating tiled layout maximised maximized fullscreen default always app start", tab: "new" },
+    { page: "windows", title: "Size of floating windows", keywords: "new windows open big small half", tab: "new" },
+    { page: "windowlook", title: "Title bars on all windows", keywords: "titlebar macos tahoe traffic lights red yellow green close minimise maximise header hyprbars plugin csd", tab: "titlebar" },
     { page: "windows", title: "Keys and mouse for windows", keywords: "window shortcuts keybindings binds hyprland move focus resize close float fullscreen mouse suggested", top: true, tab: "shortcuts" },
     { page: "windows", title: "Go to a window", keywords: "focus next previous alt tab switch shortcut keys", tab: "shortcuts" },
     { page: "windows", title: "Move windows", keywords: "swap nudge centre center shortcut keys", tab: "shortcuts" },
@@ -616,9 +620,9 @@ function canonicalPage(id) {
     return PAGES[0].id
 }
 
-// The rows of the Windows group are listed in WindowOptions.js, with their
-// search words.
-var ALL_ENTRIES = ENTRIES.concat(WindowOptions.searchEntries())
+// The rows of the Windows group are listed in WindowOptions.js and
+// TitleBars.js, with their search words.
+var ALL_ENTRIES = ENTRIES.concat(WindowOptions.searchEntries(), TitleBars.searchEntries())
 
 function entries() {
     return ALL_ENTRIES.slice()

@@ -676,6 +676,22 @@ PanelWindow {
             userPreferences.inputOptionsJson = text
     }
 
+    // Settings > Window Look, Title bar: DynoShell's own Hyprland plugin.
+    TitleBarManager {
+        id: titleBarBackend
+
+        readonly property var popup: appSettings.popupColors.common
+
+        ready: preferencesFile.path !== ""
+        stored: userPreferences.titleBarsJson
+
+        theme: ({ bar: popup.surfaceContainer, idle: popup.surface, text: popup.text, dim: popup.secondaryText,
+                  island: appSettings.idleColors.surfaceColor, islandText: appSettings.idleColors.clockColor })
+        font: appSettings.fontFamily
+        textScale: appSettings.textSize(100) / 100
+        doubleTime: Qt.styleHints.mouseDoubleClickInterval
+    }
+
     // Settings > Windows, Automatic: Gaming and Power saver.
     WindowModeManager {
         id: windowModes
@@ -1349,6 +1365,7 @@ PanelWindow {
             lockScreenManager: lockScreenManager
             inputManager: inputService
             inputOptionsManager: inputOptionsBackend
+            titleBarManager: titleBarBackend
             languageManager: languageBackend
             notificationManager: notificationBackend
             powerManager: powerBackend

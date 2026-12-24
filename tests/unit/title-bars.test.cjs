@@ -44,7 +44,14 @@ check(() => assert.deepEqual(plain(t.parse(apps)).apps, [{ app: 'firefox', as: '
 check(() => assert.equal(t.appChoice(apps, 'Firefox'), 'never'));
 check(() => assert.equal(t.appChoice(apps, 'foot'), 'auto'));
 check(() => assert.deepEqual(plain(t.parse(t.withApp(apps, 'firefox', 'auto'))).apps, [{ app: 'org.kde.*', as: 'glass' }]));
-check(() => assert.equal(t.withApp(on, 'a|b', 'never'), on, 'no | in a name'));
+// "Code|code": the names one app can have.
+const both = t.withApp(on, 'Code|code', 'never');
+check(() => assert.deepEqual(plain(t.parse(both)).apps, [{ app: 'Code|code', as: 'never' }]));
+check(() => assert.equal(t.appChoice(both, 'code'), 'never'));
+check(() => assert.equal(t.appChoice(both, 'other|Code'), 'never'));
+check(() => assert.deepEqual(plain(t.parse(t.withApp(both, 'code', 'glass'))).apps, [{ app: 'code', as: 'glass' }], 'not two for one app'));
+check(() => assert.equal(t.withApp(on, '', 'never'), on));
+check(() => assert.equal(t.withApp(on, 'a\nb', 'never'), on));
 
 // For the plugin ----------------------------------------------------------------
 const THEME = { bar: '#202020', idle: '#80101010', text: '#ffffff', dim: '#aaaaaa', island: '#000000', islandText: '#ffffff' };
@@ -63,6 +70,7 @@ check(() => assert.deepEqual(get('theme'), ['202020ff,10101080,ffffffff,aaaaaaff
 check(() => assert.equal(get('glass')[0].split(',')[5], '1'));
 check(() => assert.deepEqual(get('app'), ['firefox|never', 'org.kde.*|auto|glass', 'org.quickshell|never'], 'the Settings window draws its own'));
 check(() => assert.deepEqual(read(on, { scale: 1.5 }).filter(p => p[0] === 'size'), [['size', '20']]));
+check(() => assert.deepEqual(read(both).filter(p => p[0] === 'app').map(p => p[1]), ['Code|never', 'code|never', 'org.quickshell|never'], 'each name'));
 // Every key is one the plugin reads.
 const cpp = fs.readFileSync(path.join(root, 'plugins/titlebars/options.cpp'), 'utf8');
 for (const key of new Set(said.map(p => p[0])))
@@ -71,7 +79,7 @@ for (const key of new Set(said.map(p => p[0])))
 // Building ------------------------------------------------------------------------
 const build = fs.readFileSync(path.join(root, 'plugins/titlebars/build.sh'), 'utf8');
 check(() => assert.equal(t.buildProblem(0), ''));
-for (const code of [1, 3, 4, 5]) {
+for (const code of [1, 3, 4, 5, 6]) {
     check(() => assert.ok(t.buildProblem(code, '0.60.1').length > 20));
     check(() => assert.match(build, new RegExp(`exit ${code}\\b`)));
 }
@@ -83,6 +91,30 @@ for (const v of ['0.55.4', '0.56.0', '0.57.2'])
     check(() => assert.ok(t.supported(v) && build.includes(v.slice(0, 4) + '*'), v));
 for (const v of ['0.54.3', '0.58.0', '0.5', '1.57.0', ''])
     check(() => assert.ok(!t.supported(v), v));
+// What titlebars.sh says, and nothing it can say is unknown here.
+const steps = { building: ['building', false], loading: ['loading', false], ready: ['on', false], 'problem build 3': ['problem', true], 'problem build 6': ['waiting', true],
+    'problem crashed': ['problem', true], 'problem hyprland': ['problem', true], 'problem load no thank you': ['problem', true] };
+for (const [line, [phase, words]] of Object.entries(steps))
+    check(() => { const p = t.progress(line, '0.57.2'); assert.equal(p.phase, phase, line); assert.equal(p.problem !== '', words, line); });
+check(() => assert.match(t.progress('problem load no thank you').problem, /no thank you$/));
+check(() => assert.equal(t.progress('something else'), null));
+const loader = fs.readFileSync(path.join(root, 'plugins/titlebars/titlebars.sh'), 'utf8');
+for (const [, word] of loader.matchAll(/^ *echo ([a-z]+)$/gm))
+    check(() => assert.ok(t.progress(word) !== null, word));
+for (const [, word] of loader.matchAll(/ problem ([a-z]+)/g))
+    check(() => assert.ok(Object.keys(steps).some(s => s.startsWith('problem ' + word)), word));
+
+// Apps with their own bar ----------------------------------------------------------
+check(() => assert.equal(t.gtkLayout('{}'), 'close,minimize,maximize:'));
+check(() => assert.equal(t.gtkLayout('{"side":"right"}'), ':minimize,maximize,close'));
+const css = t.gtkCss('{"button":16,"gap":10}');
+const lights = fs.readFileSync(path.join(root, 'components/settings/TrafficLights.qml'), 'utf8');
+for (const colour of ['#ff5f57', '#febc2e', '#28c840'])
+    check(() => assert.ok(css.includes(colour) && lights.includes(colour), colour));
+check(() => assert.ok(css.includes('min-width: 16px') && css.includes('margin: 0 5px')));
+check(() => assert.ok(css.includes(':backdrop') && !t.gtkCss('{"grey":false}').includes(':backdrop')));
+check(() => assert.equal(css.split('{').length, css.split('}').length));
+
 check(() => assert.equal(t.state('unknown request'), null));
 check(() => assert.equal(t.state('{"version":"1","on":true,"windows":[]}').on, true));
 

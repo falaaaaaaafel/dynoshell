@@ -75,6 +75,7 @@ visual component starts a process.
 | `WindowModeManager` | Gaming and Power saver for app windows (`WindowModes.js`): looks for fullscreen apps on a screen when Hyprland sends an event (only while Gaming waits for them) and takes the battery state from `PowerManager`. `InputOptionsManager` lays its `overrides` over the options with `hyprctl eval`; Hyprland itself keeps the values from before (Lua table `dynoshell_mode`), so they come back right after a mode, a DynoShell that ended, or a crash |
 | `WindowManager` | The app windows and what can be done with one (`WindowActions.js`): while something needs them (the window pill, the menu of a window, the Settings window) it reads Hyprland's windows and workspaces shortly after an event, never on a timer, and sends one `hyprctl eval` per action. Takes the minimise request of an app and the menu request of a DynoShell title bar from Hyprland's events |
 | `AppWindowPlace` | Opens a window of DynoShell itself where it was (`WindowMemory.js`): Hyprland gets a window rule with the last place and shape before the window opens, and the place is kept while it is open |
+| `TitleBarManager` | Title bars for every app window (`TitleBars.js`), off until turned on: runs `plugins/titlebars/titlebars.sh`, which builds DynoShell's own Hyprland plugin for the Hyprland that runs (in `~/.local/state/dynoshell/titlebars`, again after an update), loads it, and keeps it from loading after a crash; then sends the look with `hyprctl dynotitlebars set …`, again after each change of theme or options. `gtk.sh` gives GTK apps with their own title bar the same buttons and gives the person's settings back |
 | `NetworkDetailsManager` | `nmcli` (`NetworkSettings.js` builds every command from checked values): IP address, router, DNS, hardware address, saved Wi-Fi password, private Wi-Fi address, low data mode, hidden networks, hotspot, VPN import and connect. One command at a time with a time limit; saved connections found by UUID; a password goes on standard input only; after a change to the connection in use it checks the internet and puts the old settings back if it broke; a change asked for while another runs waits for it (combined with others that wait); nmcli's own wait for a connection (40 s) is shorter than the manager's limit (50 s); reads nothing until Settings is open (`ready`) and never polls |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
@@ -149,6 +150,12 @@ A page that checks typed text sets the field's `problem` and stores only what th
   window or the window pill), the layouts or the modes (`ChoiceMenu.qml`). The Settings window is a Quickshell
   `FloatingWindow`: an ordinary window for Hyprland, with its own title bar (`TrafficLights.qml`). Minimised windows are
   on the special workspace `hidden`; `WindowPill.qml` shows them beside the island.
+* `plugins/titlebars/` is the only C++ in DynoShell: a Hyprland plugin built on the person's computer, never shipped as a
+  binary. `compat.hpp` holds every difference between Hyprland 0.55, 0.56 and 0.57, `options.hpp` reads the one command
+  that sets the look, `paint.cpp` draws title and buttons with Cairo, `titlebars.cpp` is the bar itself (place, clicks,
+  drag, double click). It opens nothing: a click on the green button is an event on Hyprland's socket
+  (`dynotitlebar>>menu,…`). A window with a bar has the tag `dynoshell-bar-<height>`, so placing a window in a part of
+  the screen leaves room for it. Change `VERSION` there whenever the C++ changes: it decides what is built again.
 * Keyboard round 2 (R53): `KeyTester.qml`, `TypingSpeedTest.qml` (pure logic in `components/data/TypingTest.js`,
   results in `typingResultsJson`) and `ShortcutCheatSheet.qml` (`Keybindings.cheatSheet`/`cheatFilter`); the remap
   choices are `kb_options` groups in `InputSettings.js` (`exact` groups replace only their own tokens).
