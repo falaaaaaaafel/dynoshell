@@ -21,7 +21,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 8
+STEPS = 9
 
 
 def preference_lines() -> str:
@@ -89,6 +89,9 @@ def main() -> int:
             problems.append(f"many-at-top: fade at the top {r['topFade']}, expected 0")
         if abs(r["bottomFade"] - r["fadeSize"]) > tol:
             problems.append(f"many-at-top: fade at the bottom {r['bottomFade']}, expected {r['fadeSize']}")
+    before, after = get("many-in-middle"), get("one-away-in-middle")
+    if before and after and (before["contentY"] < 50 or abs(after["contentY"] - before["contentY"]) > 1):
+        problems.append(f"R75: one notification gone: the list moved from {before['contentY']} to {after['contentY']}")
     r = get("many-in-middle")
     if r:
         for side in ("topFade", "bottomFade"):

@@ -110,6 +110,8 @@ Item {
             HeroGauge {
                 id: gauge
 
+                motionEnabled: root.settings.motion.global.motionEnabled
+
                 anchors.left: parent.left
                 anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter

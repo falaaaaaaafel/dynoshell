@@ -69,24 +69,39 @@ PanelWindow {
     WlrLayershell.keyboardFocus:
         keyboardExclusive
         ? WlrKeyboardFocus.Exclusive
-        : activePopup !== ""
+        : activePopup !== "" || island.trayMenuOpen
           ? WlrKeyboardFocus.OnDemand
           : WlrKeyboardFocus.None
 
-    // Escape closes whichever popup is open; in the Calendar's reminder form
-    // it closes only the form.
+    // Escape closes whichever popup is open, or the menu of a tray icon. The
+    // Calendar's reminder form goes first, and in Spotlight a running command is
+    // stopped first (R67; handled here, because a Shortcut gets the key before
+    // any text field does).
     Shortcut {
         sequence: "Escape"
-        enabled: panel.activePopup !== ""
+        enabled: panel.activePopup !== "" || island.trayMenuOpen
 
         onActivated: {
-            if (island.calendarEditorOpen) {
+            if (island.trayMenuOpen)
+                island.closeTrayMenu()
+            else if (island.calendarEditorOpen)
                 island.closeCalendarEditor()
-                return
-            }
-            panel.activePopup = ""
-            island.closeModules()
+            else if (panel.activePopup !== "spotlight" || !commandBackend.stop())
+                panel.closePopup()
         }
+    }
+
+    function closePopup() {
+        panel.activePopup = ""
+        island.closeModules()
+    }
+
+    // What the lock screen waits for: also a banner, which would stay for
+    // seconds, and the menu of a tray icon (R75).
+    function closeAll() {
+        panel.closePopup()
+        island.closeTrayMenu()
+        notificationBackend.closeBanner()
     }
 
     // While a popup is open DynoShell owns the pointer and the keyboard: no
@@ -102,8 +117,7 @@ PanelWindow {
 
         onDismissed: {
             island.closeTrayMenu()
-            panel.activePopup = ""
-            island.closeModules()
+            panel.closePopup()
         }
     }
 
@@ -961,6 +975,7 @@ PanelWindow {
         id: island
 
         settings: appSettings
+        screenHeight: panel.screen ? panel.screen.height : 0
         systemInfoManager: systemInfoBackend
         idleTransient: idleTransientBackend
         alarmManager: alarmBackend
@@ -1025,6 +1040,8 @@ PanelWindow {
 
             if (targetId === "settings") {
 
+                // An open popup would keep the pointer from the window.
+                panel.closePopup()
                 panel.openSettings()
 
                 return
@@ -1501,13 +1518,11 @@ PanelWindow {
             || island.anyPopupClosing
             || island.moduleOpen
             || island.bannerShown
+            || island.trayMenuOpen
             || Math.abs(island.surfaceInputRegion.width - island.targetSurfaceWidth) > 1
             || Math.abs(island.surfaceInputRegion.height - island.targetSurfaceHeight) > 1
 
-        onPrepareToLock: {
-            panel.activePopup = ""
-            island.closeModules()
-        }
+        onPrepareToLock: panel.closeAll()
 
         surfaceComponent: Component {
             LockSurface {
@@ -1533,8 +1548,7 @@ PanelWindow {
                 r: island.surfaceCornerRadius
             }
 
-            panel.activePopup = ""
-            island.closeModules()
+            panel.closeAll()
 
             const restingWidth = island.targetSurfaceWidth
             const restingHeight = island.targetSurfaceHeight

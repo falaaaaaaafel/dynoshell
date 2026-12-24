@@ -27,8 +27,8 @@ _screens.close()
 os.environ["QT_QPA_PLATFORM"] = "offscreen:configfile=" + _screens.name
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
-from PySide6.QtCore import QEvent, QObject, Property, QPoint, QTimer, QUrl, Qt, QtMsgType, Signal, Slot, qInstallMessageHandler
-from PySide6.QtGui import QGuiApplication, QKeyEvent, QWindow
+from PySide6.QtCore import QEvent, QObject, Property, QPoint, QPointF, QTimer, QUrl, Qt, QtMsgType, Signal, Slot, qInstallMessageHandler
+from PySide6.QtGui import QGuiApplication, QKeyEvent, QWheelEvent, QWindow
 from PySide6.QtTest import QTest
 from PySide6.QtNetwork import QNetworkProxy, QNetworkProxyFactory, QNetworkProxyQuery
 from PySide6.QtQml import QQmlApplicationEngine, QmlAnonymous, QmlAttached, QmlElement, QmlUncreatable
@@ -105,6 +105,17 @@ class Compositor(QObject):
     def move(self, window, x, y):
         if isinstance(window, QWindow):
             QTest.mouseMove(window, QPoint(round(x), round(y)))
+
+    # A wheel or a touchpad: 120 is one notch of a wheel, a touchpad sends less.
+    @Slot(QObject, float, float, int)
+    def wheel(self, window, x, y, dy):
+        if not isinstance(window, QWindow):
+            print("E|wheel|not a window: " + str(window), flush=True)
+            return
+        point = QPointF(x, y)
+        QGuiApplication.sendEvent(window, QWheelEvent(
+            point, QPointF(window.mapToGlobal(point)), QPoint(0, 0), QPoint(0, dy),
+            Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False))
 
     # One key by its name: "Escape", "Up", "Enter".
     @Slot(QObject, str)

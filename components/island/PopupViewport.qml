@@ -22,6 +22,16 @@ Item {
     property real gap: 0
     property real bottomInset: 0
 
+    // Below 1 the popup is drawn smaller, for a screen that is too low for it
+    // (Island.popupFit). It is laid out in `innerWidth` and then scaled.
+    property real fit: 1
+    readonly property real innerWidth: width / fit
+
+    // There is room for all of a popup of this height.
+    function holds(popupHeight) {
+        return height >= popupHeight * fit - 1
+    }
+
     // Open, or still closing.
     readonly property bool shown: open || closing
 
@@ -32,7 +42,7 @@ Item {
     // What the popup makes the corners of its cards from. Popups stay loaded, so
     // a closed one must not work them out again at every step of the Island's
     // morph: it hears of the corners when it is shown.
-    readonly property real surfaceRadius: visible ? surfaceItem.radius : 0
+    readonly property real surfaceRadius: visible ? surfaceItem.radius / fit : 0
 
     default property alias content: body.data
 
@@ -51,8 +61,21 @@ Item {
     Item {
         id: body
 
-        width: root.width
-        height: root.height
+        width: root.innerWidth
+        height: root.height / root.fit
+
+        scale: root.fit
+        transformOrigin: Item.TopLeft
+
+        // The Control Centre grows and shrinks while it is open.
+        Behavior on scale {
+            enabled: root.visible && root.motion.motionEnabled
+
+            NumberAnimation {
+                duration: 200
+                easing.type: Easing.OutCubic
+            }
+        }
 
         opacity: root.fading ? 0 : 1
 

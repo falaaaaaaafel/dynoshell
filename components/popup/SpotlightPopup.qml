@@ -432,6 +432,8 @@ FocusScope {
 
         root.selectedIndex = -1
 
+        resultsList.positionViewAtBeginning()
+
         root.commandManager.clearOutput()
 
         root.requestSearchFocus()
@@ -563,15 +565,12 @@ FocusScope {
 
                         Keys.onReturnPressed: root.submitQuery()
 
+                        // The Enter key of the number block.
+                        Keys.onEnterPressed: root.submitQuery()
+
                         Keys.onDownPressed: root.moveSelection("down")
 
                         Keys.onUpPressed: root.moveSelection("up")
-
-                        // Escape stops a running command first, then closes (R67).
-                        Keys.onEscapePressed: {
-                            if (!root.commandManager.stop())
-                                root.closeRequested()
-                        }
 
                         Text {
                             textFormat: Text.PlainText

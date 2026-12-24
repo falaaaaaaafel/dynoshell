@@ -34,8 +34,24 @@ Item {
     // =================================
     // KEYBOARD INPUT PAGE
     // =================================
-    Column {
+    // It scrolls with more layouts than fit (R75).
+    Flickable {
+        id: scroller
+        objectName: "keyboardScroller"
+
         anchors.fill: parent
+        contentHeight: page.implicitHeight
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+
+        layer.enabled: edgeMask.active
+        layer.effect: edgeMask.effect
+
+    Column {
+        id: page
+
+        width: scroller.width
         spacing: 12
 
         // Heading
@@ -364,6 +380,15 @@ Item {
             wrapMode: Text.WordWrap
             width: parent.width
         }
+    }
+    }
+
+    ScrollEdgeMask {
+        id: edgeMask
+
+        view: scroller
+        fadeSize: controller.settings.inputPopupEdgeFadeSize
+        strength: controller.settings.inputPopupEdgeFadeStrength
     }
 }
 

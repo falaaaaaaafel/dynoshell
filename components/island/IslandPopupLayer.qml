@@ -54,6 +54,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.dashboardPopupGap
+        fit: controller.dashboardFit
         bottomInset: controller.dashboardPopupSideInset
 
         // As wide as the surface; the popup is centred in it.
@@ -65,7 +66,7 @@ Item {
                 || controller.weatherPopupOpen || controller.powerPopupOpen
                 || controller.inputPopupOpen || controller.controlCentrePopupOpen)
 
-        enabled: open && height >= root.settings.dashboardPopupHeight - 1
+        enabled: open && holds(root.settings.dashboardPopupHeight)
 
         SystemDashboardPopup {
 
@@ -76,14 +77,14 @@ Item {
             updateAttention: controller.updateAttention
 
             sharedSurfaceParentRadius: dashboardViewport.surfaceRadius
-            sharedSurfaceSideInset: controller.dashboardPopupHorizontalInset
+            sharedSurfaceSideInset: controller.dashboardPopupHorizontalInset / dashboardViewport.fit
 
             active: controller.dashboardPopupOpen
 
             width: controller.dashboardPopupViewportWidth
             height: root.settings.dashboardPopupHeight
 
-            x: (dashboardViewport.width - width) / 2
+            x: (dashboardViewport.innerWidth - width) / 2
             y: 0
 
             onSpotlightRequested: controller.moduleRequested("spotlight")
@@ -105,6 +106,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.spotlightPopupGap
+        fit: controller.spotlightFit
         bottomInset: controller.spotlightPopupSideInset
 
         width: surfaceItem.width
@@ -125,14 +127,14 @@ Item {
             applicationManager: controller.applicationManager
 
             sharedSurfaceParentRadius: spotlightViewport.surfaceRadius
-            sharedSurfaceSideInset: controller.spotlightPopupHorizontalInset
+            sharedSurfaceSideInset: controller.spotlightPopupHorizontalInset / spotlightViewport.fit
 
             active: controller.spotlightPopupOpen
 
             width: controller.spotlightPopupViewportWidth
             height: root.settings.spotlightPopupHeight
 
-            x: (spotlightViewport.width - width) / 2
+            x: (spotlightViewport.innerWidth - width) / 2
             y: 0
 
             onCloseRequested: controller.moduleRequested("spotlight")
@@ -163,6 +165,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.calendarPopupGap
+        fit: controller.calendarFit
         bottomInset: controller.calendarPopupSideInset
 
         width: controller.calendarViewportWidth
@@ -172,7 +175,7 @@ Item {
             && !(controller.weatherPopupOpen || controller.powerPopupOpen
                 || controller.inputPopupOpen)
 
-        enabled: open && height >= root.settings.calendarPopupHeight - 1
+        enabled: open && holds(root.settings.calendarPopupHeight)
 
         CalendarPopup {
             id: calendarContent
@@ -185,9 +188,9 @@ Item {
             active: controller.calendarPopupOpen
 
             sharedSurfaceParentRadius: calendarViewport.surfaceRadius
-            sharedSurfaceSideInset: controller.calendarPopupHorizontalInset
+            sharedSurfaceSideInset: controller.calendarPopupHorizontalInset / calendarViewport.fit
 
-            width: calendarViewport.width
+            width: calendarViewport.innerWidth
             height: root.settings.calendarPopupHeight
         }
     }
@@ -206,6 +209,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.weatherPopupGap
+        fit: controller.weatherFit
         bottomInset: controller.weatherPopupSideInset
 
         width: controller.weatherPopupViewportWidth
@@ -215,19 +219,19 @@ Item {
             && !(controller.calendarPopupOpen || controller.powerPopupOpen
                 || controller.inputPopupOpen)
 
-        enabled: open && height >= root.settings.weatherPopupHeight - 1
+        enabled: open && holds(root.settings.weatherPopupHeight)
 
         WeatherPopup {
             settings: root.settings
             manager: controller.weatherManager
 
             sharedSurfaceParentRadius: weatherViewport.surfaceRadius
-            sharedSurfaceSideInset: controller.weatherPopupHorizontalInset
+            sharedSurfaceSideInset: controller.weatherPopupHorizontalInset / weatherViewport.fit
 
             // Fetch weather only when opened.
             active: controller.weatherPopupOpen
 
-            width: weatherViewport.width
+            width: weatherViewport.innerWidth
             height: root.settings.weatherPopupHeight
         }
     }
@@ -246,6 +250,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.powerPopupGap
+        fit: controller.powerFit
         bottomInset: controller.powerPopupSideInset
 
         width: controller.powerPopupViewportWidth
@@ -255,18 +260,18 @@ Item {
             && !(controller.calendarPopupOpen || controller.weatherPopupOpen
                 || controller.inputPopupOpen)
 
-        enabled: open && height >= root.settings.powerPopupHeight - 1
+        enabled: open && holds(root.settings.powerPopupHeight)
 
         PowerPopup {
             settings: root.settings
             powerManager: controller.powerManager
 
             sharedSurfaceParentRadius: powerViewport.surfaceRadius
-            sharedSurfaceSideInset: controller.powerPopupHorizontalInset
+            sharedSurfaceSideInset: controller.powerPopupHorizontalInset / powerViewport.fit
 
             active: controller.powerPopupOpen
 
-            width: powerViewport.width
+            width: powerViewport.innerWidth
             height: root.settings.powerPopupHeight
         }
     }
@@ -285,6 +290,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.inputPopupGap
+        fit: controller.inputFit
         bottomInset: controller.inputPopupSideInset
 
         width: controller.inputPopupViewportWidth
@@ -294,18 +300,18 @@ Item {
             && !(controller.calendarPopupOpen || controller.weatherPopupOpen
                 || controller.powerPopupOpen || controller.controlCentrePopupOpen)
 
-        enabled: open && height >= root.settings.inputPopupHeight - 1
+        enabled: open && holds(root.settings.inputPopupHeight)
 
         InputPopup {
             settings: root.settings
             inputManager: controller.inputManager
 
             sharedSurfaceParentRadius: inputViewport.surfaceRadius
-            sharedSurfaceSideInset: controller.inputPopupHorizontalInset
+            sharedSurfaceSideInset: controller.inputPopupHorizontalInset / inputViewport.fit
 
             active: controller.inputPopupOpen
 
-            width: inputViewport.width
+            width: inputViewport.innerWidth
             height: root.settings.inputPopupHeight
         }
     }
@@ -324,6 +330,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.controlCentreGap
+        fit: controller.controlCentreFit
         bottomInset: root.settings.controlCentreOuterInset
 
         width: controller.controlCentreViewportWidth
@@ -361,6 +368,7 @@ Item {
         surfaceItem: root.surfaceItem
         moduleHeight: root.settings.moduleHeight
         gap: root.settings.notificationsPopupGap
+        fit: controller.notificationsFit
         bottomInset: root.settings.notificationsPopupOuterInset
 
         width: controller.notificationsViewportWidth
@@ -377,11 +385,11 @@ Item {
             manager: controller.notificationManager
 
             sharedSurfaceParentRadius: notificationsViewport.surfaceRadius
-            sharedSurfaceSideInset: controller.notificationsPopupHorizontalInset
+            sharedSurfaceSideInset: controller.notificationsPopupHorizontalInset / notificationsViewport.fit
 
             active: controller.notificationsPopupOpen
 
-            width: notificationsViewport.width
+            width: notificationsViewport.innerWidth
 
             onClearAllRequested: controller.clearAllNotifications()
         }

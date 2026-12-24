@@ -209,7 +209,19 @@ Item {
                     spacing: 6
                     clip: true
 
-                    model: controller.filteredClipboardItems
+                    readonly property ListPlace place: ListPlace {
+                        view: clipboardListView
+                        items: controller.filteredClipboardItems
+                    }
+
+                    // Another search starts at the top.
+                    Connections {
+                        target: controller
+
+                        function onClipboardSearchChanged() {
+                            Qt.callLater(clipboardListView.positionViewAtBeginning)
+                        }
+                    }
 
                     delegate: SmoothRectangle {
                         id: clipboardItem

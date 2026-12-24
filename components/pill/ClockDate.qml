@@ -81,6 +81,7 @@ Item {
             font.pixelSize: root.settings.moduleClockFontSize
             font.weight: root.settings.mediumFontWeight
             font.letterSpacing: root.settings.letterSpacing
+            font.features: { "tnum": 1 }
 
             anchors.verticalCenter: parent.verticalCenter
 

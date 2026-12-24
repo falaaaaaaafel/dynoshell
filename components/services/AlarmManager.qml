@@ -224,6 +224,11 @@ QtObject {
     }
 
     function addToTimer(ms) {
+        // It has run out and rings: one more minute from now, and quiet.
+        if (root.ringing && root.ringing.kind === "timer") {
+            root.snooze()
+            return
+        }
         root.dropWaitingTimer()
         root.timer = Alarms.timerAdd(root.timer, ms, root.clock())
         if (root.timer && root.timer.running)

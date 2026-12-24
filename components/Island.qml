@@ -419,6 +419,34 @@ Item {
         : idleTargetWidth
 
     // =================================
+    // LOW SCREENS
+    // =================================
+
+    // How high the screen is (logical pixels); 0 while not known.
+    property real screenHeight: 0
+
+    // A popup that is higher than the screen has room for is drawn smaller, so
+    // that nothing of it is cut off (R75): a laptop of 1366 x 768, or a scale of
+    // 150 %, has less than the Control Centre needs. 1 everywhere else.
+    function popupFit(popupHeight, gap, outerInset) {
+        if (screenHeight <= 0 || popupHeight <= 0)
+            return 1
+
+        const room = screenHeight - settings.islandTop - settings.moduleHeight - gap - outerInset - 8
+
+        return Math.max(0.5, Math.min(1, room / popupHeight))
+    }
+
+    readonly property real dashboardFit: popupFit(settings.dashboardPopupHeight, settings.dashboardPopupGap, dashboardPopupSideInset)
+    readonly property real spotlightFit: popupFit(settings.spotlightPopupHeight, settings.spotlightPopupGap, spotlightPopupSideInset)
+    readonly property real calendarFit: popupFit(settings.calendarPopupHeight, settings.calendarPopupGap, calendarPopupSideInset)
+    readonly property real weatherFit: popupFit(settings.weatherPopupHeight, settings.weatherPopupGap, weatherPopupSideInset)
+    readonly property real powerFit: popupFit(settings.powerPopupHeight, settings.powerPopupGap, powerPopupSideInset)
+    readonly property real inputFit: popupFit(settings.inputPopupHeight, settings.inputPopupGap, inputPopupSideInset)
+    readonly property real controlCentreFit: popupFit(popupLayer.controlCentreContentTargetHeight, settings.controlCentreGap, settings.controlCentreOuterInset)
+    readonly property real notificationsFit: popupFit(popupLayer.notificationsContentHeight, settings.notificationsPopupGap, settings.notificationsPopupOuterInset)
+
+    // =================================
     // SYSTEM DASHBOARD GEOMETRY
     // =================================
 
@@ -433,7 +461,7 @@ Item {
     readonly property real dashboardExpandedHeight:
         settings.moduleHeight
         + settings.dashboardPopupGap
-        + settings.dashboardPopupHeight
+        + settings.dashboardPopupHeight * dashboardFit
         + dashboardPopupSideInset
 
     // =================================
@@ -452,7 +480,7 @@ Item {
     readonly property real spotlightExpandedHeight:
         settings.moduleHeight
         + settings.spotlightPopupGap
-        + settings.spotlightPopupHeight
+        + settings.spotlightPopupHeight * spotlightFit
         + spotlightPopupSideInset
     
     // =================================
@@ -470,7 +498,7 @@ Item {
     readonly property real calendarExpandedHeight:
         settings.moduleHeight
         + settings.calendarPopupGap
-        + settings.calendarPopupHeight
+        + settings.calendarPopupHeight * calendarFit
         + calendarPopupSideInset
 
     // =================================
@@ -487,7 +515,7 @@ Item {
     readonly property real weatherExpandedHeight:
         settings.moduleHeight
         + settings.weatherPopupGap
-        + settings.weatherPopupHeight
+        + settings.weatherPopupHeight * weatherFit
         + weatherPopupSideInset
 
     // =================================
@@ -503,7 +531,7 @@ Item {
     readonly property real powerExpandedHeight:
         settings.moduleHeight
         + settings.powerPopupGap
-        + settings.powerPopupHeight
+        + settings.powerPopupHeight * powerFit
         + powerPopupSideInset
 
     // =================================
@@ -519,7 +547,7 @@ Item {
     readonly property real inputExpandedHeight:
         settings.moduleHeight
         + settings.inputPopupGap
-        + settings.inputPopupHeight
+        + settings.inputPopupHeight * inputFit
         + inputPopupSideInset   
 
     // =================================
@@ -531,7 +559,7 @@ Item {
     readonly property real controlCentreExpandedHeight:
         settings.moduleHeight
         + settings.controlCentreGap
-        + popupLayer.controlCentreContentTargetHeight
+        + popupLayer.controlCentreContentTargetHeight * controlCentreFit
         + settings.controlCentreOuterInset
 
     readonly property real controlCentreMaximumHeight:
@@ -554,7 +582,7 @@ Item {
     readonly property real notificationsExpandedHeight:
         settings.moduleHeight
         + settings.notificationsPopupGap
-        + popupLayer.notificationsContentHeight
+        + popupLayer.notificationsContentHeight * notificationsFit
         + settings.notificationsPopupOuterInset
 
     // Surface height
@@ -706,7 +734,7 @@ Item {
     ) {
         return settings.moduleHeight
             + popupGap
-            + popupHeight
+            + popupHeight * popupFit(popupHeight, popupGap, Math.max(0, outerInset))
             + Math.max(0, outerInset)
     }
 
@@ -1195,8 +1223,10 @@ Item {
 
         onOpenRequested: root.toggleNotificationCentrePopup()
         onCloseRequested: root.notificationManager.closeBanner()
-        onActionRequested: (notificationId, actionKey) =>
+        onActionRequested: (notificationId, actionKey) => {
             root.notificationManager.invokeAction(notificationId, actionKey)
+            root.notificationManager.closeBanner()
+        }
     }
 
     // =================================

@@ -335,7 +335,10 @@ Item {
                 spacing: root.settings.notificationsPopupRowSpacing
                 boundsBehavior: Flickable.StopAtBounds
 
-                model: root.manager.notifications
+                readonly property ListPlace place: ListPlace {
+                    view: notificationList
+                    items: root.manager.notifications
+                }
 
                 // One header per application: name, count and mute.
                 section.property: "app"

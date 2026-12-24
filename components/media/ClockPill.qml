@@ -25,7 +25,8 @@ Item {
     readonly property bool ringing: !!root.alarms && root.alarms.ringing !== null
     readonly property bool counting: !!root.alarms
         && (root.alarms.timer !== null || root.alarms.stopwatchRunning || root.alarms.snoozed !== null)
-    readonly property bool shownNow: (root.ringing || root.counting) && root.systemTrayReady && !root.moduleOpen
+    // What rings can be stopped with the Island open as well (R75).
+    readonly property bool shownNow: root.ringing || (root.counting && root.systemTrayReady && !root.moduleOpen)
     readonly property bool pointerHovered: hover.hovered
 
     // What it shows: "ring", "timer", "stopwatch", "snooze" or "".

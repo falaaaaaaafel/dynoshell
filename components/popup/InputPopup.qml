@@ -146,6 +146,12 @@ Item {
         if (!root.active)
             return
 
+        // It opens on the tab from before, without the searches (R75).
+        root.layoutPickerOpen = false
+        root.layoutSearch = ""
+        root.clipboardSearch = ""
+        root.emojiSearch = ""
+
         if (root.selectedTab === "keyboard")
             root.inputManager.refreshKeyboardState()
 
