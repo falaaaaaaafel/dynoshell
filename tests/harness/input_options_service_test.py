@@ -5,7 +5,8 @@ usage: input_options_service_test.py [--python PY]
 What this proves: stored options are applied once and written to input-options.lua, a burst of
 edits is one eval, kb_options keeps what Hyprland already has, removing an option reloads Hyprland,
 a refusing or silent Hyprland is reported and does not block the next edit, a reload applies the
-options again, and junk in the stored text is cleaned. It does not prove what a real Hyprland does
+options again, junk in the stored text is cleaned, and Gaming and Power saver are laid over the
+options and taken off again. It does not prove what a real Hyprland does
 with the Lua (the Lua names were read from Hyprland's source, not run)."""
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 47
+EXPECTED_CHECKS = 87
 
 
 def main() -> int:
@@ -38,7 +39,7 @@ def main() -> int:
         (work / "project").symlink_to(PROJECT)
         (work / "Test.qml").write_text((HERE / "InputOptionsService.qml.tmpl").read_text())
         proc = subprocess.run(
-            [args.python, str(HERE / "qt_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "40"],
+            [args.python, str(HERE / "qt_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "100"],
             capture_output=True, text=True, timeout=180)
     finally:
         shutil.rmtree(work, ignore_errors=True)

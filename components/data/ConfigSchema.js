@@ -48,12 +48,19 @@ var SCHEMA = [
     { k: "darkSurfaceStyle", t: "string", d: "black", oneOf: ["black", "graphite"] },
 
     { k: "shadowEnabled", t: "bool", d: true },
-    { k: "shadowColor", t: "string", d: "#000000", pattern: "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$" },
+    // A colour of ThemeTints.js (R70): "#RRGGBB", "black", "white" or a theme colour, with a tint strength.
+    { k: "shadowColor", t: "string", d: "theme~70",
+      pattern: "^(#[0-9A-Fa-f]{6}|black|white|theme(-(light|dark|left|right|opposite))?)(~(100|[1-9]?[0-9]))?$" },
     { k: "shadowOpacity", t: "real", d: 0.28, min: 0, max: 1 },
     { k: "shadowBlur", t: "real", d: 24, min: 0, max: 48 },
     { k: "shadowSpread", t: "real", d: 0, min: 0, max: 16 },
     { k: "shadowOffsetX", t: "real", d: 0, min: -24, max: 24 },
     { k: "shadowOffsetY", t: "real", d: 8, min: -24, max: 24 },
+
+    // The corners of the Island, its pills and popups (R72).
+    { k: "cornerStyle", t: "string", d: "squircle", oneOf: ["round", "squircle", "notch"] },
+    { k: "cornerSmoothness", t: "int", d: 60, min: 0, max: 100 },
+    { k: "popupCornerSize", t: "int", d: 100, min: 40, max: 130 },
 
     { k: "topOffset", t: "int", d: 15, min: 8, max: 48 },
     { k: "clockSeparator", t: "string", d: ".", oneOf: [".", ":"] },
@@ -103,6 +110,12 @@ var SCHEMA = [
     { k: "waveformPillEnabled", t: "bool", d: true },
     { k: "workspacePillEnabled", t: "bool", d: true },
     { k: "workspaceBadgeEnabled", t: "bool", d: true },
+    // R71 the pill about windows, left of the island, and what it shows.
+    { k: "windowPillEnabled", t: "bool", d: true },
+    { k: "windowPillState", t: "bool", d: true },
+    { k: "windowPillLayout", t: "bool", d: true },
+    { k: "windowPillMode", t: "bool", d: true },
+    { k: "windowPillMinimised", t: "bool", d: true },
     { k: "systemTrayEnabled", t: "bool", d: true },
     { k: "privacyDotsEnabled", t: "bool", d: true },
     { k: "chargeIndicatorEnabled", t: "bool", d: true },
@@ -134,7 +147,10 @@ var SCHEMA = [
     { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },
     { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
-    { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 16384 },
+    { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 131072 },
+    // R71 title bars (TitleBars.js) and where the Settings window was (WindowMemory.js).
+    { k: "titleBarsJson", t: "string", d: "{}", maxLength: 16384 },
+    { k: "settingsWindowJson", t: "string", d: "{}", maxLength: 512 },
     { k: "displaySettingsJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "nightLightEnabled", t: "bool", d: false },
     { k: "nightLightMode", t: "string", d: "always", oneOf: ["always", "schedule"] },

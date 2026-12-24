@@ -214,7 +214,7 @@ Item {
             && (
                 (island.moduleOpen && nextHeight <= island.settings.moduleHeight + 0.5 && island.anyPopupClosing)
                 ||
-                (!island.moduleOpen && !island.idleHovered && nextHeight <= island.settings.pillHeight + 0.5)
+                (!island.moduleOpen && !island.idleHovered && nextHeight <= island.settings.restingHeight + 0.5)
             )
 
         // Avoid restarting an identical active transition.

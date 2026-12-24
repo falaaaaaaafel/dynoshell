@@ -68,6 +68,27 @@ class Compositor(QObject):
             return
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(round(x), round(y)))
 
+    # Two clicks as fast as a person's double click.
+    @Slot(QObject, float, float)
+    def doubleClick(self, window, x, y):
+        if not isinstance(window, QWindow):
+            print("E|doubleClick|not a window: " + str(window), flush=True)
+            return
+        point = QPoint(round(x), round(y))
+        QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, point)
+        QTest.mouseDClick(window, Qt.LeftButton, Qt.NoModifier, point)
+
+    # A press, a way in four steps and the release.
+    @Slot(QObject, float, float, float, float)
+    def drag(self, window, x, y, by_x, by_y):
+        if not isinstance(window, QWindow):
+            print("E|drag|not a window: " + str(window), flush=True)
+            return
+        QTest.mousePress(window, Qt.LeftButton, Qt.NoModifier, QPoint(round(x), round(y)))
+        for step in range(1, 5):
+            QTest.mouseMove(window, QPoint(round(x + by_x * step / 4), round(y + by_y * step / 4)), 10)
+        QTest.mouseRelease(window, Qt.LeftButton, Qt.NoModifier, QPoint(round(x + by_x), round(y + by_y)))
+
     # Real key presses into the window's focused item.
     @Slot(QObject, str)
     def type(self, window, text):
@@ -78,6 +99,20 @@ class Compositor(QObject):
             key = Qt.Key(ord(char.upper())) if char.isalnum() else Qt.Key_Space if char == " " else Qt.Key_unknown
             for kind in (QEvent.KeyPress, QEvent.KeyRelease):
                 QGuiApplication.sendEvent(window, QKeyEvent(kind, key, Qt.NoModifier, char))
+
+
+    @Slot(QObject, float, float)
+    def move(self, window, x, y):
+        if isinstance(window, QWindow):
+            QTest.mouseMove(window, QPoint(round(x), round(y)))
+
+    # One key by its name: "Escape", "Up", "Enter".
+    @Slot(QObject, str)
+    def key(self, window, name):
+        if not isinstance(window, QWindow):
+            print("E|key|not a window: " + str(window), flush=True)
+            return
+        QTest.keyClick(window, getattr(Qt.Key, "Key_" + name))
 
 
 compositor = Compositor()

@@ -41,9 +41,9 @@ Item {
     readonly property real transientInset: 20
 
     readonly property real surfaceProgress: {
-        const compactHeight = root.settings.pillHeight
+        const compactHeight = root.settings.pillHeight + root.settings.pillInset * 2
 
-        const expandedHeight = root.settings.expandedHeight
+        const expandedHeight = root.settings.hoveredHeight
 
         const range = expandedHeight - compactHeight
 
@@ -96,7 +96,7 @@ Item {
 
     implicitWidth: compactWidth
 
-    implicitHeight: settings.expandedHeight + settings.hoverAreaPaddingY * 2
+    implicitHeight: settings.hoveredHeight + settings.hoverAreaPaddingY * 2
 
     // =================================
     // IDLE CONTENT

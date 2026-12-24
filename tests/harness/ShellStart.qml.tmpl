@@ -247,6 +247,30 @@ Item {
             check("no lock surface left", sessionLock().surfaces.length === 0, sessionLock().surfaces.length)
             check("password never written anywhere", JSON.stringify(FakeSystem.files).indexOf("correct horse") < 0
                   && FakeSystem.log.join("\n").indexOf("correct horse") < 0, "")
+
+            // R72: a notch at the edge of the screen, locked and unlocked.
+            const look = findWith(o => o.notchAmount !== undefined && o.islandTop !== undefined)
+            check("the Island starts in its shape, without turning into it", look !== null && look.settled === true && look.notchAmount === 0, look ? look.settled : "no settings")
+            look.preferences.cornerStyle = "notch"
+        } },
+        { wait: 1200, run: () => {
+            const look = findWith(o => o.notchAmount !== undefined && o.islandTop !== undefined)
+            check("the shape is saved and the Island is at the edge", storedSettings().cornerStyle === "notch" && look.notchAmount === 1 && look.islandTop === 0,
+                  [storedSettings().cornerStyle, look.notchAmount, look.islandTop].join())
+            ipc("lock").lock()
+        } },
+        { wait: 2500, run: () => {
+            const c = lockContent()
+            const look = findWith(o => o.notchAmount !== undefined && o.islandTop !== undefined)
+            check("the lock knows where the notch is", c && c.island.y === 0 && c.island.h === look.restingHeight && c.island.lockY === look.topOffset && c.island.lockH === look.pillHeight,
+                  c ? JSON.stringify(c.island) : "not locked")
+            check("its lock pill floats and is round", c && c.islandPillItem.y > 0 && c.islandPillItem.hang === 0 && c.islandPillItem.smoothness === 0
+                  && Math.abs(c.islandPillItem.y + c.islandPillItem.height / 2 - look.topOffset - look.pillHeight / 2) < 0.5, c ? [c.islandPillItem.y, c.islandPillItem.height].join() : "")
+            typePassword("correct horse")
+        } },
+        { wait: 2500, run: () => {
+            check("a notch unlocks too", ipc("lock").isLocked() === false && !sessionLock().locked, ipc("lock").isLocked())
+            findWith(o => o.notchAmount !== undefined && o.islandTop !== undefined).preferences.cornerStyle = "squircle"
         } }
     ])
 

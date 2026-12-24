@@ -1,12 +1,15 @@
 import QtQuick
 import QtQuick.Shapes
+import "../../theme"
 
 // Compact ring gauge card: arc + centred percentage + caption + detail line.
 // Colours come from the popup palette so it follows dark/light mode.
-Rectangle {
+SmoothRectangle {
     id: root
 
     required property var settings
+
+    smoothness: settings.cornerSmoothness
 
     property string label: ""
     property string detail: ""

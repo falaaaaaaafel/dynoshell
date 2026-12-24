@@ -167,14 +167,16 @@ function lockPillSize(height) {
 // and the lock pill (morph 1). The lock pill takes the place of the resting
 // Island (`rest`): same centre, same height. `from` is where the Island is when
 // the lock starts (it may be an open popup) or, for the unlock, `rest` itself.
+// A notch, which has no room above it, says where its lock pill goes instead
+// (`rest.lockY`, `rest.lockH`).
 // A spring may carry `morph` a little past 0 or 1; the pill then never gets
 // narrower than tall and its radius never passes half its height.
 function pillRect(from, rest, morph) {
-    var target = lockPillSize(rest.h)
+    var target = lockPillSize(rest.lockH || rest.h)
     var fromCx = from.x + from.w / 2
     var fromCy = from.y + from.h / 2
     var restCx = rest.x + rest.w / 2
-    var restCy = rest.y + rest.h / 2
+    var restCy = rest.lockH ? rest.lockY + rest.lockH / 2 : rest.y + rest.h / 2
 
     var h = Math.max(1, lerp(from.h, target.h, morph))
     var w = Math.max(h, lerp(from.w, target.w, morph))

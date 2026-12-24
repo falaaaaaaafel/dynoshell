@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/Displays.js" as Displays
+import "../data/HyprEval.js" as HyprEval
 
 // Monitors for Settings > Display: resolution, refresh rate, scale, rotation,
 // position, variable refresh rate, 10-bit colour, mirroring and on/off.
@@ -161,7 +162,7 @@ Item {
             root.store(next)
         }
 
-        root.run([{ command: ["hyprctl", "eval", lua], label: "eval" }], risky ? "" : "Applied.")
+        root.run([{ command: HyprEval.command(lua), label: "eval" }], risky ? "" : "Applied.")
         return true
     }
 
@@ -185,7 +186,7 @@ Item {
         countdown.stop()
         // Nothing was saved while it waited; only Hyprland needs the old mode back.
         root.queue = []
-        root.run([{ command: ["hyprctl", "eval", c.revertLua], label: "eval" }], "The previous settings are back.")
+        root.run([{ command: HyprEval.command(c.revertLua), label: "eval" }], "The previous settings are back.")
     }
 
     // Applies every stored rule (after start, an update or a config reload).
@@ -195,7 +196,7 @@ Item {
 
         const lua = Displays.configLua(root.rules, root.monitors)
         luaFile.setText(Displays.fileText(root.rules, root.monitors, root.luaFilePath))
-        root.run([{ command: ["hyprctl", "eval", lua], label: "eval" }], "")
+        root.run([{ command: HyprEval.command(lua), label: "eval" }], "")
     }
 
     // The rules text this manager last stored (or found at start). A

@@ -29,6 +29,11 @@ Item {
     y: moduleHeight + gap
     height: Math.max(0, surfaceItem.height - y - bottomInset)
 
+    // What the popup makes the corners of its cards from. Popups stay loaded, so
+    // a closed one must not work them out again at every step of the Island's
+    // morph: it hears of the corners when it is shown.
+    readonly property real surfaceRadius: visible ? surfaceItem.radius : 0
+
     default property alias content: body.data
 
     readonly property bool fading: closing && !open

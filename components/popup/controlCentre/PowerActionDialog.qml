@@ -3,6 +3,7 @@ import QtQuick
 import "../../animations"
 import "../../animations/containers"
 import ".."
+import "../../theme"
 
 Item {
     id: root
@@ -115,7 +116,7 @@ Item {
                 root.closeAnimationFinished()
         }
 
-        Rectangle {
+        SmoothRectangle {
 
             width: Math.min(
                 root.settings.controlCentrePowerDialogMaxWidth,
@@ -134,6 +135,7 @@ Item {
                     width,
                     height
                 )
+            smoothness: root.settings.cornerSmoothness
 
             color: root.settings.popupColors.controlCentre.elevated
 

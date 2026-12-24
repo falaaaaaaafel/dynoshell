@@ -58,19 +58,20 @@ Item {
 
         shadowSettings: root.settings.shadowSettings
 
-        cornerRadius: notificationPillSurface.radius
+        cornerRadius: notificationPillSurface.roundRadius
     }
 
     // =================================
     // SURFACE
     // =================================
 
-    Rectangle {
+    SmoothRectangle {
         id: notificationPillSurface
 
         anchors.fill: parent
 
         radius: root.settings.capsuleRadius(width, height)
+        smoothness: root.settings.cornerSmoothness
 
         color: root.settings.idleColors.surfaceColor
 

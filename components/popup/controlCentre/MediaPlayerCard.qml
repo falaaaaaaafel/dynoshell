@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Effects
 import "../../layout"
 import ".."
+import "../../theme"
 
 Item {
     id: root
@@ -91,7 +92,7 @@ Item {
     // MAIN CARD
     // =================================
 
-    Rectangle {
+    SmoothRectangle {
         id: cardSurface
 
         anchors.fill: parent
@@ -103,6 +104,7 @@ Item {
             width,
             height
         )
+        smoothness: root.settings.cornerSmoothness
         color: root.settings.popupColors.controlCentre.card
 
         antialiasing: true
@@ -116,6 +118,7 @@ Item {
 
             accent: root.settings.popupColors.controlCentre.accent
             radius: cardSurface.radius
+            smoothness: root.settings.cornerSmoothness
         }
 
         // =================================
@@ -150,10 +153,11 @@ Item {
             layer.enabled: true
             layer.smooth: true
 
-            Rectangle {
+            SmoothRectangle {
                 anchors.fill: parent
 
                 radius: cardSurface.radius
+                smoothness: root.settings.cornerSmoothness
 
                 antialiasing: true
             }
@@ -183,12 +187,13 @@ Item {
         }
 
         // Extra scrim: guarantees contrast on very bright artwork.
-        Rectangle {
+        SmoothRectangle {
             anchors.fill: parent
 
             visible: root.overArtwork
 
             radius: cardSurface.radius
+            smoothness: root.settings.cornerSmoothness
 
             color: "#000000"
             opacity: root.settings.controlCentreMediaScrimOpacity
@@ -200,7 +205,7 @@ Item {
         // ALBUM ARTWORK
         // =================================
 
-        Rectangle {
+        SmoothRectangle {
             id: artworkFrame
 
             x: root.contentInset
@@ -210,6 +215,7 @@ Item {
             height: root.artworkSize
 
             radius: root.settings.rowRadius(cardSurface.radius, root.contentInset)
+            smoothness: root.settings.cornerSmoothness
 
             color: root.overArtwork
                 ? root.settings.popupColors.controlCentre.elevated
@@ -247,10 +253,11 @@ Item {
                 layer.enabled: true
                 layer.smooth: true
 
-                Rectangle {
+                SmoothRectangle {
                     anchors.fill: parent
 
                     radius: artworkFrame.radius
+                    smoothness: root.settings.cornerSmoothness
 
                     antialiasing: true
                 }

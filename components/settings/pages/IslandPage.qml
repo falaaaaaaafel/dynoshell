@@ -11,7 +11,7 @@ Column {
     spacing: 18
 
     // Tabs (SettingsTabPane below), R53: the page was one long list.
-    readonly property var tabs: [{ id: "layout", label: "Position" }, { id: "idle", label: "Idle display" }, { id: "around", label: "Around the Island" }, { id: "popups", label: "Popups" }]
+    readonly property var tabs: [{ id: "layout", label: "Position" }, { id: "shape", label: "Shape" }, { id: "idle", label: "Idle display" }, { id: "around", label: "Around the Island" }, { id: "popups", label: "Popups" }]
     property string currentTab: "layout"
 
     SettingsTabPane {
@@ -28,7 +28,10 @@ Column {
 
             title: "Island top offset"
             icon: "size"
-            description: "Distance between the Island and the top edge."
+            description: root.settings.notch
+                ? "Not used while the shape is Notch: it hangs from the top edge."
+                : "Distance between the Island and the top edge."
+            enabled: !root.settings.notch
 
             value: root.preferences.topOffset
 
@@ -57,6 +60,82 @@ Column {
 
             onValueEdited: value =>
                 root.preferences.idleWindowGap = Math.round(value)
+        }
+    }
+
+    // R72: the corners of everything that floats.
+    SettingsTabPane {
+        tab: "shape"
+
+        IslandShapeStage {
+            settings: root.settings
+        }
+
+        SettingsSection {
+            settings: root.settings
+            heading: "Shape"
+            icon: "island"
+            description: "For the Island, its pills, its popups and the cards inside them. Buttons and switches stay round."
+        }
+
+        SettingsChoice {
+            settings: root.settings
+
+            title: "Shape of the Island"
+            icon: "island"
+            description: root.preferences.cornerStyle === "round"
+                ? "Corners are parts of a circle."
+                : root.settings.notch
+                ? "The Island hangs from the top edge of the screen and popups come down from there. The pills float beside it."
+                : "Corners curve in slowly, like the icons of a phone."
+
+            options: [
+                { value: "round", label: "Round" },
+                { value: "squircle", label: "Squircle" },
+                { value: "notch", label: "Notch" }
+            ]
+            value: root.settings.cornerStyle
+
+            onValueEdited: value => root.preferences.cornerStyle = value
+        }
+
+        SettingsSlider {
+            settings: root.settings
+
+            title: "Corner smoothness"
+            icon: "wind"
+            description: root.settings.cornerStyle === "round"
+                ? "For Squircle and Notch."
+                : "0 % is a circle. Higher values start the curve earlier and flatten the sides."
+            enabled: root.settings.cornerStyle !== "round"
+
+            value: root.preferences.cornerSmoothness
+
+            minimum: 0
+            maximum: 100
+            stepSize: 5
+            unit: " %"
+
+            onValueEdited: value =>
+                root.preferences.cornerSmoothness = Math.round(value)
+        }
+
+        SettingsSlider {
+            settings: root.settings
+
+            title: "Popup corner size"
+            icon: "size"
+            description: "For all popups and notifications. The cards inside follow; nothing else moves."
+
+            value: root.preferences.popupCornerSize
+
+            minimum: 40
+            maximum: 130
+            stepSize: 5
+            unit: " %"
+
+            onValueEdited: value =>
+                root.preferences.popupCornerSize = Math.round(value)
         }
     }
 
@@ -185,6 +264,47 @@ Column {
 
             onValueEdited: value =>
                 root.preferences.workspacePillEnabled = value
+        }
+
+        SettingsToggle {
+            settings: root.settings
+
+            title: "Window pill"
+            icon: "windows"
+            description: "How the active window stands, the layout and the minimised windows, left of the Island. Click a part to change it."
+
+            value: root.preferences.windowPillEnabled
+
+            onValueEdited: value =>
+                root.preferences.windowPillEnabled = value
+        }
+
+        SettingsExpander {
+            settings: root.settings
+            visible: root.preferences.windowPillEnabled
+
+            title: "What the window pill shows"
+            icon: "eye"
+
+            Repeater {
+                model: [
+                    { key: "windowPillState", title: "State of the window", icon: "layers", note: "Floating, in the layout, maximised or fullscreen. A click opens the menu of the window." },
+                    { key: "windowPillLayout", title: "Layout of the workspace", icon: "layouts", note: "A click opens the list of layouts." },
+                    { key: "windowPillMode", title: "Gaming and Power saver", icon: "bolt", note: "A mark while one of them counts." },
+                    { key: "windowPillMinimised", title: "Minimised windows", icon: "apps", note: "The first three as app icons, the rest as dots; all of them under the pointer. A click brings the window back." }
+                ]
+
+                SettingsToggle {
+                    required property var modelData
+
+                    settings: root.settings
+                    title: modelData.title
+                    icon: modelData.icon
+                    description: modelData.note
+                    value: root.preferences[modelData.key]
+                    onValueEdited: value => root.preferences[modelData.key] = value
+                }
+            }
         }
 
         SettingsToggle {

@@ -9,7 +9,7 @@ notification centre and a full Settings app, with light and dark themes and an a
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.2.0-brightgreen)
+![Version](https://img.shields.io/badge/version-1.3.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -43,7 +43,7 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 | [Input popup](docs/MANUAL.md#input-popup) | Keyboard layouts, clipboard history and emoji |
 | [Power popup](docs/MANUAL.md#power-popup) | Battery level, time left and power modes |
 | [Lock screen](docs/MANUAL.md#lock-screen) | A large clock, your picture, a password field and now playing over a blurred desktop |
-| [Settings window](docs/MANUAL.md#using-the-settings-window) | 24 pages in six groups, search with Ctrl+F, profiles, export and import |
+| [Settings window](docs/MANUAL.md#using-the-settings-window) | 28 pages in seven groups, search with Ctrl+F, profiles, export and import |
 | [Look and Shell pages](docs/MANUAL.md#settings-look-and-shell) | Appearance, Wallpaper, Icons, Windows, Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | [Connections and Devices pages](docs/MANUAL.md#settings-connections-and-devices) | Wi-Fi, Bluetooth, Network, VPN, Display, Sound, Keyboard, Mouse & Touchpad, Power |
 | [General and Computer pages](docs/MANUAL.md#settings-general-and-computer) | Date & Time, Ringtones (sound packs, alarms, quiet hours), Accessibility, Updates, Backup & Reset, About, and the shortcut editor |
@@ -106,10 +106,20 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
 - **Rich Date & Time and Power pages** (new in 1.0): 12/24-hour clock with seconds, nine date styles, week numbers,
   world clocks under the calendar, time zone and automatic time; battery details and other devices' batteries,
   automatic Power saver on battery, low and full battery notices, and lock / screens off / sleep when idle.
-- **Accessibility and window management** (new in 1.0): screen zoom with a shortcut, larger and bold text in
+- **Accessibility** (new in 1.0): screen zoom with a shortcut, larger and bold text in
   Settings, colour filters for colour blindness, greyscale and invert, the Island flashing for notifications, key
-  repeat and reduced motion on one page. A Windows page sets gaps, borders, corners, blur, dim, the tiling layout,
-  window rules in plain words and window animations; only what you change is sent, and "Use my config" hands it back.
+  repeat and reduced motion on one page.
+- **Title bars like macOS for every app** (new in 1.3, off at first). Red closes, yellow minimises to a pill beside the
+  Island, green opens a menu with halves, quarters, fullscreen, floating, always on top and other workspaces. DynoShell
+  builds its own small Hyprland plugin for them on your computer. Settings itself is an ordinary window too: float it,
+  tile it, minimise it.
+- **Window management in full** (new in 1.3). A group of five Settings pages with over 230 options, each with a picture of
+  what it does: how new windows open, gaps, corners up to Hyprland's own limit, gradient and living borders, coloured shadows, glow, blur, the
+  Dwindle, Master, Scrolling and Monocle layouts, focus and groups. 19 complete **styles** go on with one click and off
+  again with another. **Rules** are made by picking an open app; single **workspaces** and screens, panels and the
+  scratchpad have settings of their own; every animation has its curve, also one you draw; **Gaming** and **Power saver**
+  take effects off by themselves; and 130 **shortcuts** move, size and place windows with keys or the mouse. Only what
+  you change is sent, and an arrow beside each row gives it back to your own config.
 - **Keyboard practice** (new in 1.0): remap Caps Lock, Alt, Super and Ctrl with built-in options, a key tester, a
   typing speed test with your last 20 results as a chart, and a cheat sheet of every shortcut you can filter by
   holding a modifier. Every Settings page opens with a small picture that plays once when you change something.
@@ -126,11 +136,11 @@ Each line links to its chapter in the [user manual](docs/MANUAL.md).
   any installed icon theme (Papirus, Adwaita...). Toggles show an off icon while off.
 - **76 monochrome OS logos** for the island (Arch, Fedora, Debian, Ubuntu, NixOS, Apple, Windows 11 and many more),
   tinted to match the theme.
-- **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes, motion and shadows, and a reduced-motion mode.
+- **Light and dark**, over 60 accent themes in eight colour families plus your own custom colour, surface tint, high contrast and a graphite dark style, adjustable sizes and motion, shadows in the theme colour, black or your own, and a reduced-motion mode.
 - **Keyboard shortcuts for every action**, assigned in Settings and applied to Hyprland through `hyprctl eval`
   (Lua config, Hyprland 0.55+).
 - **Settings that survive upgrades.** Versioned, migrated, validated, with export/import and named profiles.
-  The Settings window uses GNOME-style rounded cards in six groups (Look, DynoShell, Connections, Devices, General,
+  The Settings window uses GNOME-style rounded cards in seven groups (Look, Windows, DynoShell, Connections, Devices, General,
   This computer); Ctrl+F searches, Ctrl+Page Down / Ctrl+Page Up change page.
   Long choices are dropdowns, advanced settings fold away, keyboard layouts are reordered by dragging, and long
   pages have tabs. Sound picks the output and input device and sets each app's volume (and fixes the "Dummy Output"
@@ -236,7 +246,15 @@ The screenshots follow your light or dark mode on GitHub.
   </tr>
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-accessibility-dark.png"><img src="docs/images/settings-accessibility-light.png" alt="Accessibility page, Vision tab with the zoom lens picture"></picture><br><sub>Accessibility: zoom, larger and bold text, colour filters, visual alerts</sub></td>
-    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-dark.png"><img src="docs/images/settings-windows-light.png" alt="Windows page, Look tab with a mini desktop"></picture><br><sub>Windows: gaps, borders, layout, window rules, animations</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-dark.png"><img src="docs/images/settings-windows-light.png" alt="Windows page, New windows tab with a mini desktop"></picture><br><sub>Windows: how new ones open, layouts, focus, groups, shortcuts</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-windows-styles-dark.png"><img src="docs/images/settings-windows-styles-light.png" alt="Window Look page, Styles tab with ready-made looks"></picture><br><sub>Window Look: complete styles with one click</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-shadows-dark.png"><img src="docs/images/settings-shadows-light.png" alt="Appearance page, Shadows tab with a shadow in the theme colour"></picture><br><sub>Shadows in the theme colour, black, white or your own</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-window-titlebar-dark.png"><img src="docs/images/settings-window-titlebar-light.png" alt="Window Look page, Title bar tab with two windows that have red, yellow and green buttons"></picture><br><sub>Window Look: title bars like macOS for every app</sub></td>
+    <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-workspaces-dark.png"><img src="docs/images/settings-workspaces-light.png" alt="Workspaces page with a mini desktop"></picture><br><sub>Workspaces: a layout and look of their own</sub></td>
   </tr>
   <tr>
     <td align="center" width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-keyboard-practice-dark.png"><img src="docs/images/settings-keyboard-practice-light.png" alt="Keyboard page, Test and practice tab with the key tester and the typing speed test"></picture><br><sub>Keyboard: key tester and typing speed test</sub></td>
@@ -246,11 +264,10 @@ The screenshots follow your light or dark mode on GitHub.
 
 ## Status
 
-`1.2.0` is the current **stable** release. It adds 24 long ringtones, 24 more sound packs and 60 alert sounds, all
-original, with phone-style lists in Settings > Ringtones, to 1.1.0 (ringtones, alarms, a timer and stopwatch, rounder
-cards and a developer section in Settings > About); see [the changelog](CHANGELOG.md#120---2026-12-22). Features marked
+`1.3.0` is the current **stable** release. It adds shadows in the theme colour and window management in full to 1.2.0
+(ringtones, sound packs and alert sounds); see [the changelog](CHANGELOG.md#130---2026-12-24). Features marked
 *new in 1.0* were added after the 0.4.0 release candidate.
-Everything is verified by 107 groups of automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
+Everything is verified by 130 groups of automated checks (CI runs them all, with none skipped): static validation, unit tests of the pure JavaScript, headless Qt Quick tests of the real QML against
 stand-in services, a test that starts the real `shell.qml`, a lint of every component against the shell's own types,
 and a sandboxed installer test. The release is tagged only after the owner's run of the
 [live checklist](docs/RELEASE_REPORT.md#live-hyprland-checklist-for-the-owner) on a real Hyprland session.

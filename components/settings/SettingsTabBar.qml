@@ -1,10 +1,11 @@
 import QtQuick
 
 import "../theme/ColorMath.js" as ColorMath
-import "../popup"
+import "../layout/TabLines.js" as TabLines
 
 // The tabs of a Settings page, as one rounded segmented row centred under the
-// page title. It scrolls sideways when the tabs are wider than the page.
+// page title. Tabs that do not fit one line stand on two or more lines of
+// about the same length, so every tab can be seen (R70).
 Item {
     id: root
 
@@ -24,105 +25,124 @@ Item {
         root.settings.popupColors.common.surfaceContainerHigh,
         Qt.rgba(root.inkColor.r, root.inkColor.g, root.inkColor.b, ColorMath.HOVER_TINT))
 
-    implicitHeight: 34
+    readonly property int lineHeight: 26
+    readonly property int gap: 2
 
-    Flickable {
-        id: flick
+    // How wide the words of each tab are; read again when the tabs or the font
+    // change.
+    property var words: []
 
-        anchors.fill: parent
+    // Beside them, left and right together.
+    readonly property real padding: TabLines.padding(root.words, root.gap, root.room, 28, 16)
+    readonly property var widths: root.words.map(w => w + root.padding)
 
-        contentWidth: track.width
-        contentHeight: height
-        interactive: contentWidth > width
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
+    function measure() {
+        const found = []
+        for (let i = 0; i < tabItems.count; ++i) {
+            const item = tabItems.itemAt(i)
+            found.push(item ? item.wordsWidth : 0)
+        }
+        root.words = found
+    }
 
-        // Dissolves at the side with more tabs (R58).
-        layer.enabled: tabEdgeMask.active
-        layer.effect: tabEdgeMask.effect
+    readonly property real room: Math.max(0, root.width - 8)
+    readonly property int lines: Math.max(1, TabLines.lines(root.widths, root.gap, root.room).length)
 
-        Rectangle {
-            id: track
+    implicitHeight: root.lines * root.lineHeight + (root.lines - 1) * root.gap + 8
 
-            x: Math.max(0, (flick.width - width) / 2)
-            height: flick.height
-            width: row.implicitWidth + 8
+    Rectangle {
+        id: track
 
-            radius: height / 2
-            color: root.settings.popupColors.common.surfaceContainerHigh
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: root.implicitHeight
+        width: flow.width + 8
 
-            Row {
-                id: row
+        radius: (root.lineHeight + 8) / 2
+        color: root.settings.popupColors.common.surfaceContainerHigh
 
-                x: 4
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+        Flow {
+            id: flow
 
-                Repeater {
-                    model: root.tabs
+            x: 4
+            y: 4
+            width: TabLines.balanced(root.widths, root.gap, root.room)
+            spacing: root.gap
 
-                    Rectangle {
-                        id: tab
+            Repeater {
+                id: tabItems
 
-                        required property var modelData
-                        required property int index
+                model: root.tabs
 
-                        readonly property bool selected: modelData.id === root.current
-                        // Read by the Settings tests and search.
-                        readonly property string label: modelData.label
+                Rectangle {
+                    id: tab
 
-                        width: name.implicitWidth + 28
-                        height: track.height - 8
-                        radius: height / 2
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool selected: modelData.id === root.current
+                    // Read by the Settings tests and search.
+                    readonly property string label: modelData.label
+
+                    // As wide as the bold words of the open tab need, so that
+                    // opening a tab never moves the others.
+                    readonly property real wordsWidth: Math.ceil(boldName.advanceWidth)
+                    onWordsWidthChanged: Qt.callLater(root.measure)
+
+                    implicitWidth: tab.wordsWidth + root.padding
+                    width: implicitWidth
+                    height: root.lineHeight
+                    radius: height / 2
+
+                    color: tab.selected
+                        ? root.settings.popupColors.common.accentContainer
+                        // Fades from a clear copy of the hover colour, not from
+                        // transparent black (that dipped darker on the way).
+                        : tabHover.hovered ? root.hoverColor
+                        : Qt.rgba(root.hoverColor.r, root.hoverColor.g, root.hoverColor.b, 0)
+
+                    Behavior on color {
+                        ColorAnimation { duration: 120 }
+                    }
+
+                    Text {
+                        id: name
+
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: tab.modelData.label
 
                         color: tab.selected
-                            ? root.settings.popupColors.common.accentContainer
-                            // Fades from a clear copy of the hover colour, not from
-                            // transparent black (that dipped darker on the way).
-                            : tabHover.hovered ? root.hoverColor
-                            : Qt.rgba(root.hoverColor.r, root.hoverColor.g, root.hoverColor.b, 0)
+                            ? root.settings.popupColors.common.textOnAccentContainer
+                            : root.settings.popupColors.common.text
 
-                        Behavior on color {
-                            ColorAnimation { duration: 120 }
-                        }
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: root.settings.textSize(11)
+                        font.weight: tab.selected ? Font.DemiBold : Font.Normal
+                    }
 
-                        Text {
-                            id: name
+                    TextMetrics {
+                        id: boldName
 
-                            anchors.centerIn: parent
-                            textFormat: Text.PlainText
-                            text: tab.modelData.label
+                        text: tab.modelData.label
+                        font.family: name.font.family
+                        font.pixelSize: name.font.pixelSize
+                        font.weight: Font.DemiBold
+                    }
 
-                            color: tab.selected
-                                ? root.settings.popupColors.common.textOnAccentContainer
-                                : root.settings.popupColors.common.text
+                    HoverHandler {
+                        id: tabHover
+                    }
 
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: root.settings.textSize(11)
-                            font.weight: tab.selected ? Font.DemiBold : Font.Normal
-                        }
-
-                        HoverHandler {
-                            id: tabHover
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.picked(tab.modelData.id)
-                        }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.picked(tab.modelData.id)
                     }
                 }
             }
         }
     }
 
-    ScrollEdgeMask {
-        id: tabEdgeMask
-
-        view: flick
-        horizontal: true
-        fadeSize: 28
-        strength: root.settings.inputPopupEdgeFadeStrength
-    }
+    onTabsChanged: root.measure()
+    Component.onCompleted: root.measure()
 }

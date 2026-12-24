@@ -202,6 +202,20 @@ check(() => {
     near(p.h, 36, 'lock pill as tall as the Island'); near(p.w, 58, 'lock pill width');
     near(p.r, 18, 'fully round'); near(p.x + p.w / 2, 960, 'same centre x'); near(p.y + p.h / 2, 33, 'same centre y');
 });
+// A notch (R72) has no room above it: its lock pill goes where the Island of
+// the other shapes is, and the unlock ends in the notch again.
+{
+    const notch = { x: 890, y: 0, w: 140, h: 38, r: 15, lockY: 15, lockH: 30 };
+    const start = plain(m.pillRect(notch, notch, 0));
+    assert.deepEqual([start.x, start.y, start.w, start.h, start.r], [890, 0, 140, 38, 15], 'starts as the notch');
+    const end = m.pillRect(notch, notch, 1);
+    near(end.y + end.h / 2, 30, 'floats at the usual offset');
+    near(end.h, m.pillRect(rest, { ...rest, h: 30 }, 1).h, 'as tall as any lock pill of that height');
+    near(end.x + end.w / 2, 960, 'on the same centre line');
+    const usual = { ...rest, lockY: 15, lockH: 0 };
+    assert.deepEqual(plain(m.pillRect(usual, usual, 1)), plain(m.pillRect(rest, rest, 1)), 'nothing changes without a notch');
+}
+
 // From an open popup: starts at the popup, ends at the lock pill in the resting place.
 check(() => {
     assert.deepEqual(plain(m.pillRect(popup, rest, 0)), popup);

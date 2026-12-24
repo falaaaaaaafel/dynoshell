@@ -66,7 +66,7 @@ def main() -> int:
             if record[key] != want:
                 problems.append(f"{step}: {key} = {record[key]!r}, expected {want!r}")
 
-    expect("normalize-fixes-bad-file", topOffset=48, appearanceMode="dark", motionSpeed=1.15, schemaVersion=3, isError=False)
+    expect("normalize-fixes-bad-file", topOffset=48, appearanceMode="dark", motionSpeed=1.15, schemaVersion=4, isError=False)
     expect("change-and-save-profile", profiles=["Work"], isError=False)
     expect("bad-profile-name-refused", profiles=["Work"], isError=True)
     # Reset restores defaults but keeps saved profiles.
@@ -78,7 +78,7 @@ def main() -> int:
     expect("import-valid", topOffset=30, dnd=True, isError=False, muted="[\"Slack\"]")
     expect("delete-profile", profiles=[])
     # A file without a version is migrated and backed up first.
-    expect("legacy-file-without-version", schemaVersion=3, topOffset=48, backups=1, blocked=False)
+    expect("legacy-file-without-version", schemaVersion=4, topOffset=48, backups=1, blocked=False)
     # A damaged or newer file is never rewritten: saving is blocked, a backup is requested.
     expect("unreadable-file", blocked=True, backups=1, isError=True)
     expect("newer-file-left-alone", blocked=True, backups=1, schemaVersion=99, topOffset=9999, isError=True)
@@ -86,7 +86,7 @@ def main() -> int:
     # error instead of reporting success for changes that are never saved.
     expect("reset-refused-while-blocked", blocked=True, isError=True, topOffset=9999)
     expect("import-refused-while-blocked", blocked=True, isError=True, topOffset=9999)
-    expect("first-run-is-current", schemaVersion=3, blocked=False)
+    expect("first-run-is-current", schemaVersion=4, blocked=False)
 
     if len(steps) != TOTAL:
         problems.append(f"only {len(steps)}/{TOTAL} steps reported")

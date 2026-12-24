@@ -1,7 +1,8 @@
 import QtQuick
 import "../../layout"
+import "../../theme"
 
-Rectangle {
+SmoothRectangle {
     id: root
 
     required property var settings
@@ -14,6 +15,7 @@ Rectangle {
     implicitWidth: settings.inputPopupSidebarWidth
 
     radius: root.sharedSurfaceRadius
+    smoothness: root.settings.cornerSmoothness
 
     color: root.settings.popupColors.input.card
 
@@ -103,7 +105,7 @@ Rectangle {
                 }
             ]
 
-            delegate: Rectangle {
+            delegate: SmoothRectangle {
                 id: navItem
 
                 required property var modelData
@@ -114,6 +116,7 @@ Rectangle {
 
                 // Concentric with the sidebar card it sits in.
                 radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.inputSidebarNavigationInset)
+                smoothness: root.settings.cornerSmoothness
 
                 readonly property bool selected: root.selectedTab === modelData.id
 

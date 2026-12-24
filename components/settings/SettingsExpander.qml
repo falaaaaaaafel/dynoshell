@@ -20,10 +20,26 @@ Item {
 
     property bool expanded: false
 
+    // For a list in which one row at a time is open: the owner binds
+    // `expanded` and changes what it is bound to when `toggled` says so.
+    property bool ownerDecides: false
+
+    signal toggled(bool open)
+
+    function setExpanded(open) {
+        if (!root.ownerDecides)
+            root.expanded = open
+
+        root.toggled(open)
+    }
+
     // 0 = as tall as the content.
     property real maxContentHeight: 0
 
     default property alias content: contentColumn.data
+
+    // Something small before the arrow, for example a colour swatch.
+    property alias headerExtra: extraRow.data
 
     // Marks this item for the Settings window's search.
     readonly property bool isSettingsExpander: true
@@ -57,6 +73,9 @@ Item {
     Item {
         id: header
 
+        // Dimmed while it cannot be opened, like the other Settings controls.
+        opacity: root.enabled ? 1 : 0.45
+
         width: parent.width
         height: Math.max(48, headerText.implicitHeight + 16)
 
@@ -75,7 +94,7 @@ Item {
 
             anchors.left: iconTile.visible ? iconTile.right : parent.left
             anchors.leftMargin: iconTile.visible ? 12 : 0
-            anchors.right: arrow.left
+            anchors.right: extraRow.width > 0 ? extraRow.left : arrow.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
 
@@ -101,6 +120,16 @@ Item {
                 visible: root.description !== ""
                 text: root.description
             }
+        }
+
+        Row {
+            id: extraRow
+
+            anchors.right: arrow.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+
+            spacing: 6
         }
 
         Rectangle {
@@ -132,12 +161,14 @@ Item {
         MouseArea {
             id: headerArea
 
+            // Under what is in the header: a switch there takes its own clicks.
+            z: -1
             anchors.fill: parent
 
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
 
-            onClicked: root.expanded = !root.expanded
+            onClicked: root.setExpanded(!root.expanded)
         }
     }
 

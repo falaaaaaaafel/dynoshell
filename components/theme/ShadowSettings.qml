@@ -1,12 +1,17 @@
 import QtQuick
+import "ThemeTints.js" as ThemeTints
 
 QtObject {
 
     required property var preferences
 
+    // The active theme's accent, which the shadow follows by default (R70).
+    property color accent: "#000000"
+
     readonly property bool enabled: preferences.shadowEnabled
 
-    readonly property color baseColor: preferences.shadowColor
+    // Black while the colour cannot be told.
+    readonly property color baseColor: ThemeTints.hexOf(preferences.shadowColor, { accent: accent }) || "#000000"
 
     readonly property color color:
         Qt.rgba(baseColor.r, baseColor.g, baseColor.b, Math.max(0, Math.min(1, preferences.shadowOpacity)))

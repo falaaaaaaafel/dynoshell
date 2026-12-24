@@ -1,3 +1,77 @@
+# Release report: DynoShell 1.3.0
+
+Decision: **needs the owner's short live check** (below), then publish. Everything that can run without the owner's own
+desktop passes: the full local run for 1.3.0 (`scripts/run-tests.sh --strict`) was 132 passed, 0 failed, 0 skipped.
+
+**What 1.3.0 is:** 1.2.0 plus shadows in the theme colour and window management in full (R70): 234 options, styles, rules
+made from open apps, settings for single workspaces, screens and panels, animation curves, Gaming and Power saver, and
+130 shortcuts; and (R71) Settings as an ordinary window, title bars like macOS from a Hyprland plugin of DynoShell's
+own, a menu for windows, the window pill, and how new windows open; and (R72) the shape of the Island: squircle, notch
+or round. See `CHANGELOG.md`, section *1.3.0*, and the
+user-facing notes in `docs/release-notes/1.3.0.md`, which become the GitHub release text. Four things look different
+after the update: DynoShell's own shadow follows the theme, its corners are squircles, Settings is a window, and the
+window pill stands left of the Island. The app windows change only when something is chosen in Settings; the title bars are off at first.
+
+**Tried in a real Hyprland (NixOS virtual machines, software rendering):**
+
+* 0.55.4, 0.56.2 and 0.57.2: every option the version has written and read back, every rule, animation and curve, all
+  130 shortcut actions accepted; the page's real service writes its file once per change and stops;
+* the same three with real windows: rules with size and place, the scratchpad rule, "Small and always on top" and back,
+  places with another gap on each side, the window that wants attention, shortcuts over a `hyprland.lua` that uses the
+  same keys in other words (order, codes, names, a submap), real key presses and the wheel;
+* 0.55.4 and 0.56.2 with a second, virtual screen: settings of one screen, a workspace that lives there, and the seven
+  shortcuts for screens;
+* 0.57.2: styles, Gaming and Power saver, panel rules, single workspaces, nearly all shortcut actions acted out on real
+  windows, mouse buttons;
+* the same three with the title bars built on each of them: the buttons, dragging, a double click, resizing by the top
+  edge, tabbed groups, the scratchpad, see-through and blurred windows, scale 1.6, turning them off, and unloading them
+  while a button is hovered; new windows floating, 65 % of the screen, maximised and fullscreen, with exceptions;
+* the same three with the whole desktop: Settings as a floating and as a tiled window, minimised to the pill and back,
+  the menu of a window and its places;
+* the same three with the shapes of the Island: squircle and notch at rest and with popups open, a real click on Notch in
+  Settings (0.56.2), and the lock screen from a notch and back (0.57.2);
+* 0.55.4 and 0.57.2 with real GTK 3 and GTK 4 apps: no second bar, buttons on the left in three colours. An app that
+  asks to be minimised itself goes to the pill (GTK 4 on 0.55.4, X11 on 0.56.2 and 0.57.2).
+
+**Not tried:** the owner's own computer, a real graphics card (how blur, glow and motion blur look and what they cost), a
+second real screen, a real AZERTY keyboard.
+
+The previous published release is 1.2.0 (2026-12-22). The 1.2.0 report follows.
+
+## Short live check for 1.3.0 (about 10 minutes)
+
+Run this on your own computer after updating. Stop at the first step that fails and report it.
+
+1. Update (README, "Update"), then open **Settings > About > DynoShell**: it says `DynoShell 1.3.0` and
+   *What's new in 1.3.0*. Your app windows look as before.
+2. **Settings > Appearance > Shadows**: the Island's shadow has the colour of your theme. Open **Shadow colour**, click
+   **Black**, then **Theme colour**. Change the accent in **Colours**: the shadow follows.
+3. **Settings > Window Look > Gaps & corners**: drag **Rounded corners** past 30 px: your windows follow. Click the arrow beside the
+   row: the corners from your own config are back.
+4. **Window Look > Borders**: open **Border of the focused window** and pick a gradient. The focused window shows it.
+5. **Shadow & glow**: pick a colour for the window shadow. Then **Same as DynoShell's shadow**.
+6. **Styles**: click three styles, then **Back to the look before**: the look from step 5 is back.
+7. **App Rules**: click an open app, choose **Floating**, close the app and open it again: it floats. Remove the rule.
+8. **Window Motion**: click **Bouncy**, open and close a window. Then **Use my config for these movements**.
+9. **Windows > Shortcuts**: click **Use suggested shortcuts**. The line below says which ones were left out. Try Super + Shift +
+   Right, Super + Alt + Left and Super + H, then Super + Shift + H. Your own shortcuts still work.
+10. **Automatic**: turn on **When an app is fullscreen** under Gaming, and make a video or game fullscreen: blur and shadow
+    are off (the tab says so when you come back), and return after you leave fullscreen.
+11. Log out and in again: everything you chose is still there.
+12. With a second screen: Super + O and Super + Shift + O go there and take the window along.
+13. **Settings as a window**: drag it by its top, resize it, double-click its top, and press the yellow button: it goes to
+    the pill left of the Island. Click its icon there. Close Settings and open it again: it is where it was.
+14. **Window Look > Title bar**: turn on **Title bars on all windows**. After a minute or two every window has a bar. Try
+    red, yellow and green, drag a bar and double-click it. A GNOME app (Files) has its buttons on the left after a restart.
+15. **Windows > New windows**: choose **Floating** and open a terminal: it opens next to the mouse. Choose **Follow the
+    layout** again.
+16. Turn the title bars off: the bars are gone and GTK apps have their old buttons after a restart.
+17. **Island & Popups > Shape**: click **Notch**: the Island hangs from the top edge. Open the Control Centre, close it, lock
+    the screen and unlock it. Drag **Corner smoothness** and **Popup corner size**: the picture and the Island follow. Click
+    **Round**: the Island looks as in 1.2.0. Keep the shape you like.
+
+If all are fine, publish with the commands at the end of this file.
+
 # Release report: DynoShell 1.2.0
 
 Decision: **needs the owner's short live check** (below), then publish. Everything that can run without a real
@@ -370,6 +444,8 @@ If all eight are fine, tell Claude "live check passed", or run the publish comma
 
 ## Draft release notes
 
+1.3.0: `docs/release-notes/1.3.0.md` (plain English, everything since 1.2.0).
+
 1.2.0: `docs/release-notes/1.2.0.md` (plain English, everything since 1.1.0).
 
 1.1.0: `docs/release-notes/1.1.0.md` (plain English, everything since 1.0.0). The developer section shows the GitHub
@@ -381,7 +457,16 @@ shown at login; a Calendar with moving analog world clocks; every popup polished
 popup; evenly spaced side pills and matching corners; a regrouped Settings app with rich pages; workspaces, privacy dots, wallpaper and the macOS-style lock
 screen.
 
-## Commands to publish 1.2.0 (only after the live check passes)
+## Commands to publish 1.3.0 (only after the live check passes)
+
+One block: copy all of it into the terminal at once (fish or bash). It stops at the first command that fails. It
+needs `gh` signed in to GitHub (`gh auth status`), and the work must be on `main` first.
+
+```sh
+cd ~/dynoshell && git checkout main && git pull --ff-only && scripts/package.sh dist && gh release create v1.3.0 dist/dynoshell-1.3.0.tar.xz dist/dynoshell-1.3.0.tar.xz.sha256 --target main --title "DynoShell 1.3.0" --notes-file docs/release-notes/1.3.0.md
+```
+
+## Commands to publish 1.2.0
 
 One block: copy all of it into the terminal at once (fish or bash). It stops at the first command that fails. It
 needs `gh` signed in to GitHub (`gh auth status`). GitHub makes the `v1.2.0` tag itself from `main`, so no git name

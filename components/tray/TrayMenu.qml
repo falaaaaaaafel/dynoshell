@@ -107,15 +107,16 @@ Item {
         anchors.fill: background
         z: -1
         shadowSettings: root.settings.shadowSettings
-        cornerRadius: background.radius
+        cornerRadius: background.roundRadius
     }
 
-    Rectangle {
+    SmoothRectangle {
         id: background
 
         anchors.fill: parent
 
         radius: 16
+        smoothness: root.settings.cornerSmoothness
         color: root.settings.popupColors.common.surface
 
         border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0

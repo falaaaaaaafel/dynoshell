@@ -35,6 +35,9 @@ Column {
     width: parent ? parent.width : 360
     spacing: 8
 
+    // Like every other row that does nothing now (a dropdown dims itself).
+    opacity: root.enabled || root.usesDropdown ? 1 : 0.45
+
     // The same 8 px of air above and below as every other settings row (the
     // dropdown form already has it inside its own 48 px line).
     topPadding: root.usesDropdown ? 0 : 8

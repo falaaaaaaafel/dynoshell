@@ -1,11 +1,14 @@
 import QtQuick
+import "../../theme"
 
 // One hardware line of the dashboard: a caption, a value and a small graphic
 // on the right (declared inside the chip). The card is tinted with `tint`.
-Rectangle {
+SmoothRectangle {
     id: root
 
     required property var settings
+
+    smoothness: settings.cornerSmoothness
 
     property string label: ""
     property string value: "--"

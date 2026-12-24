@@ -27,8 +27,12 @@ import "../data/Keybindings.js" as Keybindings
 // stopping, or Hyprland's own safety timer all leave it. Hyprland's `submap`
 // event tells the manager when the submap was really entered or left.
 //
+// Shortcuts for windows (Settings > Windows > Shortcuts, WindowShortcuts.js)
+// are kept and bound together with the shell's own, so two never use the same
+// keys; "Use suggested" and "Clear all" act on one of the two kinds.
+//
 // Clashes: a shortcut that another action or the person's own Hyprland config
-// (read from `hyprctl -j binds` when a capture starts) already uses is not
+// (read from `hyprctl binds` when a capture starts) already uses is not
 // taken at once; `pending` holds it until the person confirms or cancels.
 QtObject {
     id: root
@@ -51,6 +55,14 @@ QtObject {
 
     property string status: ""
     property bool statusIsError: false
+
+    // The action the status is about ("" when it is about all of them), and
+    // why a suggestion was skipped, { action id: reason }.
+    property string statusId: ""
+    // It is about shortcuts for windows: said in Settings > Windows, not on the
+    // Keyboard page.
+    readonly property bool statusAboutWindows: root.statusId === "windows" || root.statusId.indexOf("win-") === 0
+    property var skippedWhy: ({})
 
     signal bindingsEdited(string text)
 
@@ -116,12 +128,23 @@ QtObject {
     // end + begin, and the end's "reset" event must not stop the new capture).
     property int submapEventsExpected: 0
 
-    // "Use suggested" waits for the binds read to finish.
-    property bool suggestAfterRead: false
+    // "Use suggested" waits for the binds read to finish: "shell", "windows"
+    // or "" (nothing waits).
+    property string suggestAfterRead: ""
 
-    function report(message, isError) {
+    function report(message, isError, id) {
         root.status = message
         root.statusIsError = isError === true
+        root.statusId = id || ""
+    }
+
+    function withoutWhy(id) {
+        if (root.skippedWhy[id] === undefined)
+            return
+
+        const next = Object.assign({}, root.skippedWhy)
+        delete next[id]
+        root.skippedWhy = next
     }
 
     function specFor(id) {
@@ -147,16 +170,17 @@ QtObject {
                 question: question
             }
 
-            root.report(question, false)
+            root.report(question, false, id)
             return false
         }
 
         if (!result.ok) {
-            root.report(result.error, true)
+            root.report(result.error, true, id)
             return false
         }
 
         root.report("", false)
+        root.withoutWhy(id)
         root.bindingsEdited(result.text)
         return true
     }
@@ -176,7 +200,7 @@ QtObject {
             { foreign: root.foreign, replace: true, allowForeign: true })
 
         if (!result.ok) {
-            root.report(result.error, true)
+            root.report(result.error, true, p.id)
             return false
         }
 
@@ -184,8 +208,10 @@ QtObject {
             p.kind === "action"
             ? p.spec + " moved from " + p.label + "."
             : p.spec + " now belongs to DynoShell.",
-            false
+            false, p.id
         )
+
+        root.withoutWhy(p.id)
 
         root.bindingsEdited(result.text)
         return true
@@ -199,43 +225,72 @@ QtObject {
         root.report("", false)
     }
 
-    function useSuggested() {
+    // `kind`: "windows" for the shortcuts of Settings > Windows, else the
+    // shell's own.
+    function useSuggested(kind) {
+        const which = kind === "windows" ? "windows" : "shell"
+
         root.pending = null
 
         // The person's own Hyprland shortcuts are read first, so a suggestion
         // never turns one of them off.
         if (root.ready) {
-            root.suggestAfterRead = true
+            root.suggestAfterRead = which
             root.readForeign()
             return
         }
 
-        root.applySuggestedNow()
+        root.applySuggestedNow(which)
     }
 
-    function applySuggestedNow() {
-        const result = Keybindings.applySuggested(root.bindingsText, root.foreign)
+    function applySuggestedNow(kind) {
+        const windows = kind === "windows"
+        const result = Keybindings.applySuggested(root.bindingsText, root.foreign, { windows: windows })
 
-        root.report(
-            result.skipped.length === 0
-            ? "Suggested shortcuts applied."
-            : "Suggested shortcuts applied, except "
-              + result.skipped.join(", ")
-              + " (its keys are already used by another action or by your Hyprland config).",
-            false
-        )
+        root.skippedWhy = result.why
+
+        if (windows)
+            root.report(root.windowsWords(result), false, "windows")
+        else
+            root.report(
+                result.skipped.length === 0
+                ? "Suggested shortcuts applied."
+                : "Suggested shortcuts applied, except "
+                  + result.skipped.join(", ")
+                  + " (its keys are already used by another action or by your Hyprland config).",
+                false,
+                "shell"
+            )
 
         root.bindingsEdited(result.text)
     }
 
-    function clearAll() {
+    function suggestIfWaiting() {
+        const kind = root.suggestAfterRead
+
+        root.suggestAfterRead = ""
+
+        if (kind !== "")
+            root.applySuggestedNow(kind)
+    }
+
+    function windowsWords(result) {
+        const n = result.skipped.length
+        const shown = result.skipped.slice(0, 5).map(s => "\"" + s + "\"").join(", ")
+
+        return (result.added === 0 ? "No shortcut added." : result.added === 1 ? "1 shortcut added." : result.added + " shortcuts added.")
+            + (n === 0 ? "" : " Left out because the keys are in use: " + shown + (n > 5 ? " and " + (n - 5) + " more" : "") + ". Their rows say what uses them.")
+    }
+
+    function clearAll(kind) {
         root.pending = null
-        root.report("All shortcuts removed.", false)
-        root.bindingsEdited("{}")
+        root.skippedWhy = ({})
+        root.report(kind === "windows" ? "All shortcuts for windows removed." : "All shortcuts removed.", false, kind === "windows" ? "windows" : "shell")
+        root.bindingsEdited(Keybindings.cleared(root.bindingsText, kind === "windows"))
     }
 
     function run(commands) {
-        root.queue = root.queue.concat(commands)
+        root.queue = root.queue.concat(Keybindings.packed(commands))
         root.next()
     }
 
@@ -281,7 +336,10 @@ QtObject {
 
         if (root.queue.length === 0 && root.needsResync) {
             root.needsResync = false
-            root.report("Shortcuts applied.", false)
+
+            // A question that waits keeps its words.
+            if (root.pending === null)
+                root.report("Shortcuts applied.", false)
         }
 
         root.next()
@@ -323,6 +381,7 @@ QtObject {
     function fail(message) {
         root.queue = []
         root.needsResync = true
+        root.pending = null     // the error takes the place of a question that waits
         root.report(message, true)
     }
 
@@ -374,7 +433,7 @@ QtObject {
     }
 
     function readForeign() {
-        root.helper("binds", ["hyprctl", "-j", "binds"])
+        root.helper("binds", Keybindings.BINDS_COMMAND)
     }
 
     function helper(kind, command) {
@@ -425,10 +484,7 @@ QtObject {
                 console.warn("[Keyboard] Could not read Hyprland's shortcuts: "
                     + String(errorText || output || "exit " + exitCode).trim())
 
-            if (root.suggestAfterRead) {
-                root.suggestAfterRead = false
-                root.applySuggestedNow()
-            }
+            root.suggestIfWaiting()
 
             return
         }
@@ -638,10 +694,8 @@ QtObject {
             if (stuck.kind === "begin" || stuck.kind === "end")
                 root.submapEventsExpected = Math.max(0, root.submapEventsExpected - 1)
 
-            if (stuck.kind === "binds" && root.suggestAfterRead) {
-                root.suggestAfterRead = false
-                root.applySuggestedNow()
-            }
+            if (stuck.kind === "binds")
+                root.suggestIfWaiting()
 
             root.nextHelper()
         }

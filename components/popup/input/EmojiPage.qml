@@ -1,6 +1,7 @@
 import QtQuick
 import "../../layout"
 import ".."
+import "../../theme"
 
 Item {
 
@@ -65,7 +66,7 @@ Item {
                 }
 
                 // Search field
-                Rectangle {
+                SmoothRectangle {
 
                     y: 43
 
@@ -73,6 +74,7 @@ Item {
                     height: 34
 
                     radius: controller.cardRadius
+                    smoothness: controller.settings.cornerSmoothness
                     color: controller.settings.popupColors.input.card
 
                     Row {
@@ -175,7 +177,7 @@ Item {
                     Repeater {
                         model: controller.recentEmojis.slice(0, 7)
 
-                        delegate: Rectangle {
+                        delegate: SmoothRectangle {
                             id: recentItem
 
                             required property string modelData                          
@@ -184,6 +186,7 @@ Item {
                             height: 32
 
                             radius: 10
+                            smoothness: controller.settings.cornerSmoothness
 
                             color: recentHover.hovered
                                 ? controller.settings.popupColors.input.hover
@@ -241,7 +244,7 @@ Item {
                         Repeater {
                             model: controller.groups
 
-                            delegate: Rectangle {
+                            delegate: SmoothRectangle {
                                 id: categoryItem
 
                                 required property string modelData
@@ -250,6 +253,7 @@ Item {
                                 height: 26
 
                                 radius: 10
+                                smoothness: controller.settings.cornerSmoothness
 
                                 color:
                                     controller.selectedEmojiGroup === modelData
@@ -318,13 +322,14 @@ Item {
                         width: emojiGrid.cellWidth
                         height: emojiGrid.cellHeight
 
-                        Rectangle {
+                        SmoothRectangle {
                             anchors.centerIn: parent
 
                             width: 36
                             height: 36
 
                             radius: 10
+                            smoothness: controller.settings.cornerSmoothness
 
                             color: emojiHover.hovered
                                 ? controller.settings.popupColors.input.hover

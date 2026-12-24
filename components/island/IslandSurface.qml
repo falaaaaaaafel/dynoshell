@@ -1,20 +1,25 @@
 import QtQuick
 import "../theme"
 
-Rectangle {
+SmoothRectangle {
     id: root
 
     required property var controller
 
+    // A notch hangs from the edge of the screen, and its shadow has no upper
+    // end either: it goes on above the edge, out of sight.
+    readonly property real shadowRise: root.hang * (root.controller.settings.shadowBottomExtent + root.radius)
+
     //Global shadow
     GlobalShadow {
         anchors.fill: parent
+        anchors.topMargin: -root.shadowRise
 
         z: -1
 
         shadowSettings: root.controller.settings.shadowSettings
 
-        cornerRadius: root.radius
+        cornerRadius: root.roundRadius
     }
 
     // Surface appearance
@@ -30,7 +35,10 @@ Rectangle {
 
     radius: controller.surfaceCornerRadius
 
-    // Smooth rounded edges while the radius changes in the morph (vertex
-    // anti-aliasing: no extra pass).
-    antialiasing: true
+    // =================================
+    // SHAPE
+    // =================================
+
+    smoothness: controller.settings.cornerSmoothness
+    hang: controller.settings.notchAmount
 }

@@ -1,5 +1,6 @@
 import QtQuick
 import "../layout"
+import "../windows"
 
 // A small live picture of the resting Island and the pills beside it, for
 // Settings > Island. Each part slides in or out as it is turned on or off,
@@ -18,6 +19,8 @@ Rectangle {
 
     readonly property bool trayOn: root.preferences.systemTrayEnabled
     readonly property bool workspacesOn: root.preferences.workspacePillEnabled
+    readonly property bool windowsOn: root.preferences.windowPillEnabled
+        && (root.preferences.windowPillState || root.preferences.windowPillLayout || root.preferences.windowPillMinimised)
     readonly property bool privacyOn: root.preferences.privacyDotsEnabled
     readonly property bool chargeOn: root.preferences.chargeIndicatorEnabled
     readonly property bool waveformOn: root.preferences.waveformPillEnabled && root.preferences.idleMediaMiniEnabled
@@ -154,6 +157,45 @@ Rectangle {
                             color: root.ink; opacity: 0.5
                             anchors.verticalCenter: parent.verticalCenter
                         }
+                    }
+                }
+            }
+        }
+
+        Part {
+            on: root.windowsOn
+            naturalWidth: windowRow.width + 16
+
+            Capsule {
+                width: windowRow.width + 16
+
+                Row {
+                    id: windowRow
+
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    WindowGlyph {
+                        visible: root.preferences.windowPillState
+                        kind: "floating"
+                        color: root.ink
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        visible: root.preferences.windowPillLayout
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: "Dwindle"
+                        color: root.ink
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: root.settings.textSize(9)
+                        font.weight: Font.Medium
+                    }
+
+                    Repeater {
+                        model: root.preferences.windowPillMinimised ? 2 : 0
+                        delegate: Rectangle { width: 12; height: 12; radius: 4; color: index === 0 ? "#4facfe" : "#ff9a3c"; anchors.verticalCenter: parent.verticalCenter; required property int index }
                     }
                 }
             }

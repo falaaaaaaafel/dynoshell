@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "components/animations/config"
 import "components/layout/LayoutMath.js" as LayoutMath
+import "components/layout/CornerShape.js" as CornerShape
 import "components/animations"
 import "components/theme/idle"
 import "components/theme/pill"
@@ -69,6 +70,7 @@ QtObject {
 
     property ShadowSettings shadowSettings: ShadowSettings {
         preferences: root.preferences
+        accent: root.popupColors.common.accent
     }
 
     readonly property real shadowBottomExtent:
@@ -309,6 +311,16 @@ QtObject {
         return themed !== "" ? themed : Quickshell.iconPath(String(name), fallback)
     }
 
+    // The icon of the app a window belongs to, from its class; "" when neither
+    // the app nor the icon theme has one (Quickshell would show an empty picture).
+    function windowIconUrl(app) {
+        const entry = DesktopEntries.heuristicLookup(String(app))
+        const name = entry && entry.icon ? entry.icon : String(app)
+        const url = root.appIconUrl(name, "application-x-executable")
+
+        return url.indexOf("?fallback=") > 0 && Quickshell.iconPath(name, true) === "" && Quickshell.iconPath("application-x-executable", true) === "" ? "" : url
+    }
+
     // A tray item's icon: "image://icon/<name>" can come from the chosen
     // theme; a picture the app sends stays as it is.
     function trayIconUrl(value) {
@@ -464,6 +476,47 @@ QtObject {
     property real surfaceOutlineWidth: root.preferences.surfaceOutlineWidth
     property int horizontalPadding: 10
     property int topOffset: root.preferences.topOffset
+
+    // =================================
+    // SHAPE (R72)
+    // =================================
+
+    // Settings > Island > Shape: "round", "squircle" or "notch". It is for the
+    // Island, its pills, popups and their cards, all drawn by SmoothRectangle.
+    readonly property string cornerStyle: CornerShape.style(root.preferences.cornerStyle)
+    readonly property real cornerSmoothness: cornerStyle === "round" ? 0 : CornerShape.unit(root.preferences.cornerSmoothness / 100)
+
+    // Scales the corners of every popup. Their paddings are made from the
+    // unscaled ones, so nothing in a popup moves.
+    readonly property real popupCornerScale: root.preferences.popupCornerSize / 100
+
+    // A notch hangs from the edge of the screen. 0 to 1: how much of one the
+    // Island is, while it turns into a notch or back.
+    readonly property bool notch: cornerStyle === "notch"
+    property real notchAmount: notch ? 1 : 0
+
+    // False until the settings file is read, so that the Island starts in its
+    // shape and does not turn into it.
+    property bool settled: true
+
+    Behavior on notchAmount {
+        enabled: root.settled && root.motion.global.motionEnabled
+
+        NumberAnimation {
+            duration: 320
+            easing.type: Easing.InOutCubic
+        }
+    }
+
+    // Where the Island begins, from the top of the screen.
+    readonly property real islandTop: topOffset * (1 - notchAmount)
+
+    // A resting notch is a little taller than the pills, which then float this
+    // far from the edge of the screen.
+    readonly property int notchPillInset: 4
+    readonly property real pillInset: notchPillInset * notchAmount
+    readonly property int restingHeight: pillHeight + (notch ? 2 * notchPillInset : 0)
+    readonly property real hoveredHeight: notch ? Math.max(expandedHeight, restingHeight + 8) : expandedHeight
     // =================================
     // IDLE WORKSPACE SPACING
     // =================================
@@ -476,7 +529,7 @@ QtObject {
     property int idleWorkspaceTopGapCompensation: 25
 
     readonly property int idleReservedTopHeight:
-        Math.max(1, Math.ceil(topOffset + expandedHeight + idleWindowGap - idleWorkspaceTopGapCompensation))
+        Math.max(1, Math.ceil((notch ? restingHeight - pillHeight : topOffset) + expandedHeight + idleWindowGap - idleWorkspaceTopGapCompensation))
 
     // =================================
     // SETTINGS WINDOW GEOMETRY
@@ -503,6 +556,11 @@ QtObject {
     // Parts around the Island that can be turned off (Settings > Island).
     property bool workspacePillEnabled: root.preferences.workspacePillEnabled
     property bool workspaceBadgeEnabled: root.preferences.workspaceBadgeEnabled
+    property bool windowPillEnabled: root.preferences.windowPillEnabled
+    property bool windowPillState: root.preferences.windowPillState
+    property bool windowPillLayout: root.preferences.windowPillLayout
+    property bool windowPillMode: root.preferences.windowPillMode
+    property bool windowPillMinimised: root.preferences.windowPillMinimised
     property bool systemTrayEnabled: root.preferences.systemTrayEnabled
     property bool privacyDotsEnabled: root.preferences.privacyDotsEnabled
     property bool chargeIndicatorEnabled: root.preferences.chargeIndicatorEnabled

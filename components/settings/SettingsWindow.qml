@@ -5,6 +5,7 @@ import "../theme"
 import "../popup"
 import "pages"
 import "SettingsCatalog.js" as Catalog
+import "../data/TitleBars.js" as TitleBars
 
 // The Settings window: a sidebar of grouped pages with a search box, and the
 // page that is open. Which pages exist, their order and what search finds
@@ -27,6 +28,7 @@ Item {
     // (InputOptionsManager) for the two pages of the Input group.
     property var inputManager: null
     property var inputOptionsManager: null
+    property var titleBarManager: null
     // The system language, input methods and keyboard picture (LanguageManager).
     property var languageManager: null
     property var notificationManager: null
@@ -77,7 +79,19 @@ Item {
     // around this item, so this item's own `visible` does not change then.
     property bool open: true
 
+    // The window around this (R71): whether it is the active one, and the look
+    // of its buttons ({ side, button, gap, grey } of TitleBars.js).
+    property bool windowActive: true
+    property var titleBar: TitleBars.values("{}")
+
     signal closeRequested()
+    signal minimiseRequested()
+    signal maximiseRequested()
+    // The person drags the window by its title bar.
+    signal moveRequested()
+    // The window's menu, at a point of this item.
+    signal menuRequested(real x, real y)
+
     signal importRequested()
 
     property string currentPage: Catalog.pageIds()[0]
@@ -91,10 +105,19 @@ Item {
     readonly property bool dateTimeWanted: root.pageLive && root.currentPage === "datetime"
     readonly property bool powerWanted: root.pageLive && root.currentPage === "power"
 
+    // Open apps, panels and the animations Hyprland has now are read only while
+    // a tab shows them (WindowPage).
+    Binding {
+        target: root.inputOptionsManager
+        when: root.inputOptionsManager !== null
+        property: "watchOpen"
+        value: root.pageLive && pageLoader.item !== null && pageLoader.item.watchesOpen === true
+    }
+
     // The loaded page, the search box and the scrolling area (for tests).
     readonly property Item pageItem: pageLoader.item
     // Room the tab bar takes above the page (0 on a page without tabs).
-    readonly property real tabBarRoom: root.pageTabs.length > 0 ? 50 : 0
+    readonly property real tabBarRoom: root.pageTabs.length > 0 ? tabBar.implicitHeight + 16 : 0
     readonly property alias tabBar: tabBar
 
     // Inner margin of the cards behind the page rows.
@@ -257,7 +280,7 @@ Item {
 
         for (let p = item.parent; p && p !== pageLoader.item; p = p.parent) {
             if (p.isSettingsExpander === true && !p.expanded) {
-                p.expanded = true
+                p.setExpanded(true)
                 opened = true
             }
         }
@@ -391,6 +414,26 @@ Item {
         onActivated: root.openPage(Catalog.neighbourPage(root.currentPage, -1))
     }
 
+    // The next or previous tab of the page, round and round.
+    function stepTab(by) {
+        const ids = root.pageTabs.map(t => t.id)
+
+        if (ids.length > 0)
+            root.showTab(ids[(ids.indexOf(pageLoader.item.currentTab) + by + ids.length) % ids.length])
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+PgDown"
+        enabled: root.open && root.visible
+        onActivated: root.stepTab(1)
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+PgUp"
+        enabled: root.open && root.visible
+        onActivated: root.stepTab(-1)
+    }
+
     // Ctrl+1 ... Ctrl+9 open the page's first ... ninth tab.
     Repeater {
         model: 9
@@ -441,42 +484,59 @@ Item {
     readonly property real mainContentX: mainSurfaceX + root.settings.settingsPageInset
 
     // =================================
-    // BACKDROP
+    // TITLE BAR (R71)
     // =================================
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#99000000"
+    // The window draws its own: the three buttons, and the free space beside
+    // them and beside the page's name moves the window.
+    readonly property real barHeight: 46
+    readonly property bool lightsRight: root.titleBar.side === "right"
+
+    component Mover: MouseArea {
+        height: root.barHeight
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+        property point from
+        property bool moving: false
+
+        onPressed: mouse => {
+            from = Qt.point(mouse.x, mouse.y)
+            moving = false
+            root.releaseTyping()
+        }
+
+        onPositionChanged: mouse => {
+            if (!moving && (mouse.buttons & Qt.LeftButton) && Math.hypot(mouse.x - from.x, mouse.y - from.y) > 6) {
+                moving = true
+                root.moveRequested()
+            }
+        }
+
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton)
+                root.askForMenu(this, mouse.x, mouse.y)
+        }
+
+        onDoubleClicked: mouse => {
+            if (mouse.button === Qt.LeftButton)
+                root.maximiseRequested()
+        }
     }
 
-    MouseArea {
-        anchors.fill: parent
-
-        onClicked: root.closeRequested()
-    }
-
-    GlobalShadow {
-        anchors.fill: card
-
-        shadowSettings: root.settings.shadowSettings
-
-        cornerRadius: card.radius
+    function askForMenu(item, x, y) {
+        const at = item.mapToItem(root, x, y)
+        root.menuRequested(at.x, at.y)
     }
 
     // =================================
     // SETTINGS WINDOW
     // =================================
 
+    // The whole window. Hyprland gives it its corners, border and shadow.
     Rectangle {
         id: card
 
-        width: Math.min(920, Math.max(320, root.width - 48))
-
-        height: Math.min(660, Math.max(420, root.height - 48))
-
-        anchors.centerIn: parent
-
-        radius: root.settings.settingsWindowRadius
+        anchors.fill: parent
 
         color: root.settings.popupColors.common.surfaceContainer
 
@@ -490,7 +550,7 @@ Item {
 
             height: card.height - root.innerInset * 2
 
-            radius: root.settings.concentricRadius(card.radius, root.innerInset, width, height)
+            radius: root.settings.concentricRadius(root.settings.settingsWindowRadius, root.innerInset, width, height)
 
             color: root.settings.popupColors.common.surface
         }
@@ -513,41 +573,65 @@ Item {
             width: root.settings.settingsSidebarWidth
             height: card.height - root.innerInset * 2
 
-            radius: root.settings.concentricRadius(card.radius, root.innerInset, width, height)
+            radius: root.settings.concentricRadius(root.settings.settingsWindowRadius, root.innerInset, width, height)
 
             color: root.settings.popupColors.common.surfaceContainerHigh
         }
 
         // =================================
-        // SIDEBAR TITLE
+        // BUTTONS AND TITLE
         // =================================
 
-        Text {
-            textFormat: Text.PlainText
-            x: root.innerInset + 14
-            y: 25
+        Mover {
+            objectName: "sidebarMover"
+            x: root.innerInset
+            y: root.innerInset
+            width: root.settings.settingsSidebarWidth
+        }
 
-            text: "DynoShell"
+        Mover {
+            objectName: "headerMover"
+            x: mainSurface.x
+            y: root.innerInset
+            width: mainSurface.width
+            height: 70
+        }
 
-            color: root.settings.popupColors.common.text
+        TrafficLights {
+            id: lights
 
-            font.family: root.settings.fontFamily
-            font.pixelSize: root.settings.textSize(16)
-            font.weight: Font.DemiBold
+            objectName: "trafficLights"
+
+            x: root.lightsRight
+                ? mainSurface.x + mainSurface.width - root.settings.settingsPageInset - width
+                : root.innerInset + 16
+            y: root.innerInset + (root.barHeight - height) / 2
+
+            button: root.titleBar.button
+            gap: root.titleBar.gap
+            greyIdle: root.titleBar.grey
+            active: root.windowActive
+
+            onCloseRequested: root.closeRequested()
+            onMinimiseRequested: root.minimiseRequested()
+            onMenuRequested: root.askForMenu(lights, lights.width - lights.button / 2, lights.height + 6)
         }
 
         Text {
             textFormat: Text.PlainText
+            x: root.lightsRight ? root.innerInset + 14 : lights.x + lights.width + 12
+            width: sidebarSurface.x + sidebarSurface.width - x - 10
+            anchors.verticalCenter: lights.verticalCenter
+
+            text: "DynoShell"
+            elide: Text.ElideRight
+
+            color: root.settings.popupColors.common.text
+            opacity: root.windowActive ? 1 : 0.6
+
             font.family: root.settings.fontFamily
-            x: root.innerInset + 14
-            y: 49
-
-            text: "System Settings"
-
-            color: root.settings.popupColors.common.secondaryText
-
-            font.pixelSize: root.settings.textSize(10)
-            font.weight: root.settings.normalFontWeight
+            font.pixelSize: root.settings.textSize(14)
+            font.weight: Font.DemiBold
         }
 
         // =================================
@@ -558,7 +642,7 @@ Item {
             id: searchField
 
             x: root.innerInset + 12
-            y: 76
+            y: root.innerInset + root.barHeight
             width: root.settings.settingsSidebarWidth - 24
 
             settings: root.settings
@@ -583,7 +667,7 @@ Item {
             layer.effect: sidebarFlickEdgeMask.effect
 
             x: root.innerInset + 12
-            y: 120
+            y: searchField.y + searchField.height + 12
             width: root.settings.settingsSidebarWidth - 24
             height: card.height - y - root.innerInset - 8
 
@@ -893,52 +977,13 @@ Item {
             x: root.mainContentX
             y: root.innerInset + 71 + 12
             width: mainSurface.width - root.settings.settingsPageInset * 2
-            height: 34
+            height: implicitHeight
 
             settings: root.settings
             tabs: root.pageTabs
             current: root.pageTab
 
             onPicked: id => root.showTab(id)
-        }
-
-        // =================================
-        // CLOSE BUTTON
-        // =================================
-
-        Rectangle {
-
-            width: 34
-            height: 34
-
-            radius: 17
-
-            x: mainSurface.x + mainSurface.width - root.settings.settingsPageInset - width
-
-            y: root.innerInset + 8
-
-            color: closeHover.hovered ? root.settings.popupColors.common.hover : "transparent"
-
-            AdaptiveIcon {
-                anchors.centerIn: parent
-                width: 16
-                height: 16
-                settings: root.settings
-                source: root.settings.inputIconSource("close")
-                tintColor: root.settings.popupColors.common.text
-            }
-
-            HoverHandler {
-                id: closeHover
-            }
-
-            MouseArea {
-                anchors.fill: parent
-
-                cursorShape: Qt.PointingHandCursor
-
-                onClicked: root.closeRequested()
-            }
         }
 
         // =================================
@@ -1070,6 +1115,10 @@ Item {
         icons: iconsPage,
         island: islandPage,
         windows: windowsPage,
+        windowlook: windowLookPage,
+        windowmotion: windowMotionPage,
+        workspaces: workspacesPage,
+        windowrules: windowRulesPage,
         sound: soundPage,
         ringtones: ringtonesPage,
         display: displayPage,
@@ -1166,6 +1215,45 @@ Item {
         id: windowsPage
 
         WindowsPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
+            keybindingsManager: root.keybindingsManager
+        }
+    }
+
+    Component {
+        id: windowLookPage
+
+        WindowLookPage {
+            settings: root.settings
+            preferences: root.preferences
+            titleBarManager: root.titleBarManager
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: windowMotionPage
+
+        WindowMotionPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: workspacesPage
+
+        WorkspacesPage {
+            settings: root.settings
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: windowRulesPage
+
+        WindowRulesPage {
             settings: root.settings
             inputOptionsManager: root.inputOptionsManager
         }

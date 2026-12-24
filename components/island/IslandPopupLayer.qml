@@ -75,7 +75,7 @@ Item {
             powerManager: controller.powerManager
             updateAttention: controller.updateAttention
 
-            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceParentRadius: dashboardViewport.surfaceRadius
             sharedSurfaceSideInset: controller.dashboardPopupHorizontalInset
 
             active: controller.dashboardPopupOpen
@@ -124,7 +124,7 @@ Item {
             commandManager: controller.commandManager
             applicationManager: controller.applicationManager
 
-            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceParentRadius: spotlightViewport.surfaceRadius
             sharedSurfaceSideInset: controller.spotlightPopupHorizontalInset
 
             active: controller.spotlightPopupOpen
@@ -184,7 +184,7 @@ Item {
 
             active: controller.calendarPopupOpen
 
-            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceParentRadius: calendarViewport.surfaceRadius
             sharedSurfaceSideInset: controller.calendarPopupHorizontalInset
 
             width: calendarViewport.width
@@ -221,7 +221,7 @@ Item {
             settings: root.settings
             manager: controller.weatherManager
 
-            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceParentRadius: weatherViewport.surfaceRadius
             sharedSurfaceSideInset: controller.weatherPopupHorizontalInset
 
             // Fetch weather only when opened.
@@ -261,7 +261,7 @@ Item {
             settings: root.settings
             powerManager: controller.powerManager
 
-            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceParentRadius: powerViewport.surfaceRadius
             sharedSurfaceSideInset: controller.powerPopupHorizontalInset
 
             active: controller.powerPopupOpen
@@ -300,7 +300,7 @@ Item {
             settings: root.settings
             inputManager: controller.inputManager
 
-            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceParentRadius: inputViewport.surfaceRadius
             sharedSurfaceSideInset: controller.inputPopupHorizontalInset
 
             active: controller.inputPopupOpen
@@ -315,6 +315,7 @@ Item {
     // =================================
 
     PopupViewport {
+        id: controlCentreViewport
 
         open: controller.controlCentrePopupOpen
         closing: controller.controlCentreClosing
@@ -340,7 +341,7 @@ Item {
             settings: root.settings
             manager: controller.controlCentreService
 
-            sharedSurfaceRadius: root.surfaceItem.radius
+            sharedSurfaceRadius: controlCentreViewport.surfaceRadius
 
             active: controller.controlCentrePopupOpen
         }
@@ -375,7 +376,7 @@ Item {
             settings: root.settings
             manager: controller.notificationManager
 
-            sharedSurfaceParentRadius: root.surfaceItem.radius
+            sharedSurfaceParentRadius: notificationsViewport.surfaceRadius
             sharedSurfaceSideInset: controller.notificationsPopupHorizontalInset
 
             active: controller.notificationsPopupOpen
