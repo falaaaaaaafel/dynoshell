@@ -3,6 +3,7 @@ import QtQuick
 import "../../animations"
 import "../../animations/containers"
 import ".."
+import "../../theme"
 
 FocusScope {
     id: root
@@ -82,7 +83,7 @@ FocusScope {
                 root.closeAnimationFinished()
         }
 
-        Rectangle {
+        SmoothRectangle {
             id: dialog
 
         width: Math.min(340, Math.max(0, parent.width - 24))
@@ -98,6 +99,7 @@ FocusScope {
             width,
             height
         )
+        smoothness: root.settings.cornerSmoothness
 
         color: root.settings.surfaceContainerHighColor
 

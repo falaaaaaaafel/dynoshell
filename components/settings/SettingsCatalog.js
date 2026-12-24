@@ -59,7 +59,7 @@ var PAGES = [
 
     { id: "island", group: "shell", label: "Island & Popups", icon: "island",
       component: "IslandPage",
-      subtitle: "Position, spacing, what the idle Island shows and how its popups sit." },
+      subtitle: "Position, shape, what the idle Island shows and how its popups sit." },
     { id: "controlcentre", group: "shell", label: "Control Centre", icon: "controlcentre",
       component: "ControlCentrePage",
       subtitle: "Media card, Caffeine and clipboard history." },
@@ -234,6 +234,9 @@ var ENTRIES = [
 
     // Island
     { page: "island", title: "Island top offset", keywords: "position top edge distance margin" },
+    { page: "island", title: "Shape of the Island", keywords: "corner corners shape squircle notch round rounded capsule superellipse smooth elegant dynamic island pill popup" },
+    { page: "island", title: "Corner smoothness", keywords: "corner squircle superellipse smooth curve round" },
+    { page: "island", title: "Popup corner size", keywords: "corner radius rounded round popups cards notification banner" },
     { page: "island", title: "Fine-tuning", keywords: "advanced cover padding date spacing fine tune layout" },
     { page: "island", title: "Window spacing", keywords: "gap spacing windows hyprland" },
     { page: "island", title: "Hover magnification", keywords: "hover grow zoom scale bigger" },

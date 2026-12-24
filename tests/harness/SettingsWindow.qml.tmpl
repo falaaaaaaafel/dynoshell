@@ -3730,7 +3730,46 @@ PREFS_PROPS
             const on = prefs.visualAlert === true && appSettings.visualAlert === true
             win.findItem(win.pageItem, "Flash the Island for notifications").valueEdited(false)
             return { ok: on && prefs.visualAlert === false, detail: "" + on } } },
+        { name: "R72: Island > Shape starts with squircles and shows them", wait: 500, run: () => {
+            win.openPage("island"); win.showTab("shape")
+            const pic = stage.collect(win.pageItem, o => o.islandItem !== undefined && o.popupItem !== undefined)[0]
+            const smooth = win.findItem(win.pageItem, "Corner smoothness")
+            return { ok: win.findItem(win.pageItem, "Shape of the Island").value === "squircle" && smooth.value === 60 && smooth.enabled
+                         && win.findItem(win.pageItem, "Popup corner size").value === 100
+                         && Math.abs(pic.islandItem.smoothness - 0.6) < 0.001 && pic.popupItem.smoothness === pic.islandItem.smoothness
+                         && pic.islandItem.shoulder === 0 && pic.islandItem.y > 0,
+                     detail: JSON.stringify([smooth.value, pic.islandItem.smoothness, pic.islandItem.y]) } } },
+        { name: "R72: the smoothness slider is stored and the picture follows", run: () => {
+            const pic = stage.collect(win.pageItem, o => o.islandItem !== undefined)[0]
+            win.findItem(win.pageItem, "Corner smoothness").valueEdited(85)
+            win.findItem(win.pageItem, "Popup corner size").valueEdited(50)
+            const ok = prefs.cornerSmoothness === 85 && Math.abs(pic.pillItem.smoothness - 0.85) < 0.001
+                && prefs.popupCornerSize === 50 && pic.popupItem.radius === appSettings.calendarPopupRadius / 2
+            prefs.popupCornerSize = 100
+            return { ok: ok, detail: JSON.stringify([prefs.cornerSmoothness, pic.pillItem.smoothness, pic.popupItem.radius]) } } },
+        { name: "R72: Round has no smoothness to set, and keeps the value for later", run: () => {
+            const pic = stage.collect(win.pageItem, o => o.islandItem !== undefined)[0]
+            win.findItem(win.pageItem, "Shape of the Island").valueEdited("round")
+            const smooth = win.findItem(win.pageItem, "Corner smoothness")
+            const ok = prefs.cornerStyle === "round" && !smooth.enabled && smooth.value === 85 && pic.islandItem.smoothness === 0 && appSettings.cornerSmoothness === 0
+            prefs.cornerSmoothness = 60
+            return { ok: ok, detail: JSON.stringify([prefs.cornerStyle, smooth.enabled, pic.islandItem.smoothness]) } } },
+        { name: "R72: picking Notch moves the picture to the top edge", wait: 800, run: () => {
+            win.findItem(win.pageItem, "Shape of the Island").valueEdited("notch")
+            return { ok: prefs.cornerStyle === "notch" && win.findItem(win.pageItem, "Corner smoothness").enabled, detail: prefs.cornerStyle } } },
+        { name: "R72: ... with shoulders and the pills clear of them; the top offset is not used", run: () => {
+            const pic = stage.collect(win.pageItem, o => o.islandItem !== undefined)[0]
+            const island = pic.islandItem, pill = pic.pillItem
+            const drawn = island.y === 0 && pic.popupItem.y === 0 && island.shoulder > 5 && pill.y > 0
+                && Math.abs(island.x - island.shoulder - pill.x - pill.width - appSettings.systemTrayGap) < 0.5
+            win.showTab("layout")
+            const offset = win.findItem(win.pageItem, "Island top offset")
+            const off = !offset.enabled && offset.description.indexOf("Notch") >= 0
+            prefs.cornerStyle = "squircle"
+            return { ok: drawn && off && offset.enabled && offset.description.indexOf("Notch") < 0,
+                     detail: JSON.stringify([island.y, island.shoulder, pill.x, pill.width, off]) } } },
         { name: "R53: Reduced motion is on Accessibility > Motion and Appearance links to it", run: () => {
+            win.openPage("accessibility")
             win.showTab("motion")
             win.findItem(win.pageItem, "Reduced motion").valueEdited(true)
             const on = prefs.reducedMotion === true

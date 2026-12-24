@@ -427,6 +427,9 @@ When you do nothing, the Island shows:
 
 The blinking stops (the glow stays) when animations are off, reduced motion is on, or low resource mode is on.
 
+The Island and everything that opens from it can have smooth corners, round ones, or hang from the top edge like a
+notch: **Settings > Island & Popups > Shape**.
+
 ### Hover over the Island
 
 Move the mouse pointer over the Island. It grows into a rounded box and shows the **date** under the clock. Move the
@@ -3067,6 +3070,28 @@ This page sets where the Island sits, what it shows while resting, the small pil
 | Island top offset | Slider from 8 px to 48 px. Distance between the Island and the top edge of the screen. | 15 px |
 | Window spacing | Slider from 0 px to 32 px. Distance between the Island and tiled application windows. | 6 px |
 
+**Island top offset** is not used while the shape is **Notch**: a notch hangs from the top edge.
+
+#### Shape tab
+
+The corners of the Island, the pills beside it, the popups, the notifications and the cards inside them. The picture at the top of the tab changes while you choose. Buttons, switches, Settings and the lock screen keep their corners.
+
+![The Shape tab in dark mode with Notch chosen](images/settings-island-shape-dark.png)
+
+| Option | What it does | Default |
+|---|---|---|
+| Shape of the Island | **Round**, **Squircle** or **Notch** (table below). | Squircle |
+| Corner smoothness | Slider from 0 % to 100 %, in steps of 5 %. 0 % is a circle. Higher values start the curve earlier and flatten the sides. Not used with **Round**, which keeps the value for later. | 60 % |
+| Popup corner size | Slider from 40 % to 130 %, in steps of 5 %. For all popups and notifications. The cards inside follow; nothing else moves. | 100 % |
+
+![The same Island and calendar as Round, Squircle and Notch](images/island-shapes.png)
+
+| Shape | What it looks like |
+|---|---|
+| Round | Every corner is a part of a circle. This is how DynoShell looked before 1.3.0. |
+| Squircle | The corner curves in slowly, like the icons of a phone. It looks as large as a round one. |
+| Notch | The Island touches the top edge of the screen, with a small curve at each side. Popups come down from there. The pills keep floating beside it. When you lock the screen, the notch turns into the floating lock pill. |
+
 #### Idle display tab
 
 What the Island shows while nothing is open.
@@ -3139,7 +3164,7 @@ How the popups sit around the Island. The tab starts with a preview.
 **Move the Island down from the top edge**
 
 1. Open **Settings > Island & Popups**, **Position** tab.
-2. Drag **Island top offset** to the right.
+2. Drag **Island top offset** to the right. (It is grey while the shape is **Notch**.)
 
 **Hide the pills you do not need**
 

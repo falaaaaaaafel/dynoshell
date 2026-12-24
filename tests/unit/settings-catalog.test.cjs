@@ -267,7 +267,7 @@ check(() => {
 check(() => assert.equal(m.neighbourPage('no-such-page', 1), m.sidebarOrder()[1]));
 
 // R53: every page opens with a picture of what it sets.
-const PICTURES = ['PageStage', 'AccessibilityStage', 'WindowStage', 'PointerStage', 'IslandPartsPreview', 'KeyboardPreview',
+const PICTURES = ['PageStage', 'AccessibilityStage', 'WindowStage', 'PointerStage', 'IslandPartsPreview', 'IslandShapeStage', 'KeyboardPreview',
     'DisplayArrangement', 'ConnectionHero', 'WallpaperGrid', 'IconStyleGrid', 'SystemClock', 'BatteryIcon', 'ThemeSwatch', '    Stage {'];
 for (const p of m.pages())
     check(() => assert.ok(PICTURES.some((name) => pageSource(p).includes(name)), `${p.id} has no picture`));

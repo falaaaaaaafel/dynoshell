@@ -62,7 +62,7 @@ Item {
         settings.workspaceBadgeEnabled && workspaceBadge !== "" && !moduleOpen && !bannerShown
 
     // The circle is as tall as the resting island (not the hovered one).
-    readonly property real workspaceBadgeSize: Math.round(settings.pillHeight)
+    readonly property real workspaceBadgeSize: Math.round(settings.restingHeight)
 
     // One digit sits in a circle; two or more in a capsule as tall as the
     // circle, with the same air left and right as a single digit has.
@@ -309,10 +309,10 @@ Item {
         : workspaceBadgeShown
         ? workspaceBadgeSize
         : idleTransientMode === "hud"
-        ? settings.pillHeight
+        ? settings.restingHeight
         : idleHovered
-        ? settings.expandedHeight
-        : settings.pillHeight
+        ? settings.hoveredHeight
+        : settings.restingHeight
 
     
     // =================================
@@ -577,12 +577,12 @@ Item {
 
         // Popup surface radius.
         if (popupRadius > 0) {
-            return root.settings.concentricRadius(popupRadius, 0, targetWidth, targetHeight)
+            return root.settings.concentricRadius(popupRadius * root.settings.popupCornerScale, 0, targetWidth, targetHeight)
         }
 
         // Banner: a rounded card, concentric with the application icon.
         if (root.bannerShown)
-            return Math.min(root.settings.notificationBannerRadius, targetHeight / 2, targetWidth / 2)
+            return Math.min(root.settings.notificationBannerRadius * root.settings.popupCornerScale, targetHeight / 2, targetWidth / 2)
 
         // Workspace badge: a circle.
         if (!root.moduleOpen && root.workspaceBadgeShown)
@@ -602,6 +602,10 @@ Item {
             )
         }
 
+        // A resting notch has the corners of the pills beside it.
+        if (!root.moduleOpen && root.settings.notch)
+            return root.settings.pillHeight * root.settings.pillRadiusRatio
+
         // Compact / module surface radius.
         return Math.max(0, Math.min(targetHeight * root.settings.pillRadiusRatio, targetHeight / 2, targetWidth / 2))
     }
@@ -615,7 +619,7 @@ Item {
 
     readonly property real idleHitWidth: idle.expandedWidth + settings.hoverAreaPaddingX * 2
 
-   readonly property real idleHitHeight: settings.expandedHeight + settings.hoverAreaPaddingY * 2
+   readonly property real idleHitHeight: settings.hoveredHeight + settings.hoverAreaPaddingY * 2
 
     readonly property real moduleHitWidth: pillModule.implicitWidth + settings.hoverAreaPaddingX * 2
 
@@ -747,16 +751,16 @@ Item {
     GlobalShadow {
 
         x: surface.x
-        y: surface.y
+        y: surface.y - surface.shadowRise
 
         width: surface.width
-        height: surface.height
+        height: surface.height + surface.shadowRise
 
         z: 0
 
         shadowSettings: root.settings.shadowSettings
 
-        cornerRadius: surface.radius
+        cornerRadius: surface.roundRadius
     }
 
     // =================================
@@ -779,7 +783,7 @@ Item {
     // Island's edge flash twice in the accent colour, then it rests. Only an
     // outline over the surface; nothing moves, so it is also used with
     // reduced motion.
-    Rectangle {
+    SmoothRectangle {
         id: visualAlert
 
         objectName: "visualAlert"
@@ -790,7 +794,8 @@ Item {
         width: surface.width
         height: surface.height
         radius: surface.radius
-        antialiasing: true
+        smoothness: surface.smoothness
+        hang: surface.hang
 
         color: "transparent"
         border.width: 3
@@ -899,6 +904,16 @@ Item {
     }
 
     // =================================
+    // PLACE OF THE PILLS
+    // =================================
+
+    // The pills stand beside the resting island: at its top edge, or centred on
+    // a notch, clear of its shoulders.
+    readonly property real pillsY: surface.y + settings.pillInset
+    readonly property real pillsLeftEnd: surface.x - surface.shoulder
+    readonly property real pillsRightStart: surface.x + surface.width + surface.shoulder
+
+    // =================================
     // WORKSPACE PILL
     // =================================
 
@@ -913,8 +928,8 @@ Item {
         shown: root.settings.workspacePillEnabled && root.workspacesShown
 
         // Left of Idle, or of the window pill; the System Tray goes left of it.
-        x: (windowPill.enabled ? windowPill.x : surface.x) - root.settings.systemTrayGap - width
-        y: surface.y
+        x: (windowPill.enabled ? windowPill.x : root.pillsLeftEnd) - root.settings.systemTrayGap - width
+        y: root.pillsY
 
         onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
     }
@@ -940,8 +955,8 @@ Item {
         minimisedShown: root.settings.windowPillMinimised
 
         // Directly left of Idle.
-        x: surface.x - root.settings.systemTrayGap - width
-        y: surface.y
+        x: root.pillsLeftEnd - root.settings.systemTrayGap - width
+        y: root.pillsY
 
         onMenuRequested: (kind, address, item) => {
             const at = item.mapToItem(root, kind === "window" ? item.width / 2 + 10 : item.width / 2, item.height)
@@ -966,10 +981,10 @@ Item {
 
         // Follow the actual rendered Idle surface, left of the workspace
         // and window pills when they are shown.
-        x: (workspacePill.enabled ? workspacePill.x : windowPill.enabled ? windowPill.x : surface.x) - root.settings.systemTrayGap - width
+        x: (workspacePill.enabled ? workspacePill.x : windowPill.enabled ? windowPill.x : root.pillsLeftEnd) - root.settings.systemTrayGap - width
 
         // Keep the top edge aligned with Idle.
-        y: surface.y
+        y: root.pillsY
 
         onMenuRequested: (menuHandle, anchorItem) => {
             if (trayMenu.open && trayMenu.menuHandle === menuHandle) {
@@ -1007,8 +1022,8 @@ Item {
         alarms: root.alarmManager
 
         // Directly right of Idle; the waveform pill goes right of it.
-        x: surface.x + surface.width + root.settings.notificationCentreGap
-        y: surface.y
+        x: root.pillsRightStart + root.settings.notificationCentreGap
+        y: root.pillsY
 
         onActivated: root.moduleRequested("calendar-clock")
     }
@@ -1025,9 +1040,9 @@ Item {
         mediaPlaying: !!root.idleTransient && root.idleTransient.mediaPlaying
 
         // Right of Idle (or of the clock pill); the notification pill goes right of it.
-        x: (clockPill.enabled ? clockPill.x + clockPill.width : surface.x + surface.width)
+        x: (clockPill.enabled ? clockPill.x + clockPill.width : root.pillsRightStart)
             + root.settings.notificationCentreGap
-        y: surface.y
+        y: root.pillsY
 
         onActivated: root.moduleRequested("control-centre")
     }
@@ -1052,11 +1067,11 @@ Item {
                 ? waveformPill.x + waveformPill.width
                 : clockPill.enabled
                 ? clockPill.x + clockPill.width
-                : surface.x + surface.width)
+                : root.pillsRightStart)
             + root.settings.notificationCentreGap
 
         // Align with the top edge of Idle.
-        y: surface.y
+        y: root.pillsY
 
         onActivated: root.toggleNotificationCentrePopup()
 

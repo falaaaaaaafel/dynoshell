@@ -210,6 +210,7 @@ Item {
         // A circle while idle, a rounded square once the surface is hovered;
         // follows the same progress as the surface growth.
         radiusRatio: 0.5 + (root.settings.mediaCoverHoverRatio - 0.5) * root.progress
+        smoothness: root.settings.cornerSmoothness * root.progress
 
         glyphColor: root.settings.idleColors.clockColor
 

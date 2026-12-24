@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
+import "../theme"
 import "../theme/WeatherSky.js" as Sky
 
 // The Weather popup's hero sky (R60): a soft gradient that follows the
@@ -20,6 +21,7 @@ Item {
     property int code: 0
     property bool isDay: true
     property real radius: 4
+    property real smoothness: 0
     property bool motionEnabled: true
 
     readonly property var sky: Sky.sky(root.code, root.isDay)
@@ -192,10 +194,10 @@ Item {
         layer.enabled: true
         layer.smooth: true
 
-        Rectangle {
+        SmoothRectangle {
             anchors.fill: parent
             radius: root.radius
-            antialiasing: true
+            smoothness: root.smoothness
         }
     }
 

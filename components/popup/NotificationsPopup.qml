@@ -3,6 +3,7 @@ import Quickshell
 import "../layout"
 import "../animations/containers"
 import "../data/NotificationModel.js" as NotificationModel
+import "../theme"
 
 // The notification centre, opened out of the island like every other popup:
 // a header with the count and Clear all, then the notifications grouped by
@@ -100,12 +101,13 @@ Item {
     // PANEL
     // =================================
 
-    Rectangle {
+    SmoothRectangle {
         id: panelSurface
 
         anchors.fill: parent
 
         radius: root.sharedSurfaceRadius
+        smoothness: root.settings.cornerSmoothness
         color: root.colors.surface
         antialiasing: true
 
@@ -141,6 +143,7 @@ Item {
 
                 accent: root.colors.accent
                 radius: root.cardRadius
+                smoothness: root.settings.cornerSmoothness
 
                 Rectangle {
                     id: headerBadge
@@ -275,13 +278,14 @@ Item {
             // EMPTY STATE
             // ---------------------------------
 
-            Rectangle {
+            SmoothRectangle {
                 width: parent.width
                 height: root.emptyHeight
 
                 visible: root.empty
 
                 radius: root.cardRadius
+                smoothness: root.settings.cornerSmoothness
                 color: root.colors.surfaceContainer
 
                 Row {
@@ -471,10 +475,11 @@ Item {
                     width: notificationList.width
                     height: root.settings.notificationsPopupRowHeight
 
-                    Rectangle {
+                    SmoothRectangle {
                         anchors.fill: parent
 
                         radius: root.cardRadius
+                        smoothness: root.settings.cornerSmoothness
                         color: rowHover.hovered ? root.colors.surfaceContainerHigh : root.colors.surfaceContainer
                         antialiasing: true
 

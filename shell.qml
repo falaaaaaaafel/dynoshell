@@ -45,7 +45,9 @@ PanelWindow {
     }
 
     // Window includes space for the global shadow.
-    implicitHeight: island.y + island.implicitHeight + appSettings.shadowBottomExtent
+    // (The offset of the settings, not island.y, which moves while the Island
+    // turns into a notch.)
+    implicitHeight: appSettings.topOffset + island.implicitHeight + appSettings.shadowBottomExtent
 
     color: "transparent"
 
@@ -425,7 +427,10 @@ PanelWindow {
 
         onAdapterUpdated: preferencesSaveTimer.restart()
 
-        onLoaded: configBackend.normalizeLoaded()
+        onLoaded: {
+            configBackend.normalizeLoaded()
+            Qt.callLater(() => appSettings.settled = true)
+        }
 
         // First run: write the defaults so the file exists. Any other
         // failure leaves the file alone (copied to .bak, saving disabled).
@@ -436,6 +441,8 @@ PanelWindow {
             } else {
                 configBackend.loadFailed(String(error))
             }
+
+            Qt.callLater(() => appSettings.settled = true)
         }
 
         onSaveFailed: error => {
@@ -494,6 +501,11 @@ PanelWindow {
 
             property real shadowOffsetX: 0
             property real shadowOffsetY: 8
+
+            // Settings > Island > Shape (R72).
+            property string cornerStyle: "squircle"
+            property int cornerSmoothness: 60
+            property int popupCornerSize: 100
 
             property int topOffset: 15
             property int idleWindowGap: 6
@@ -865,6 +877,7 @@ PanelWindow {
         colorManager: paletteManager
         iconStyles: iconStyleBackend
         appIcons: appIconThemeBackend
+        settled: false
     }
 
     // App icons from an installed icon theme ("" = the system's).
@@ -957,7 +970,7 @@ PanelWindow {
 
         anchors.horizontalCenter: parent.horizontalCenter
 
-        y: appSettings.topOffset
+        y: appSettings.islandTop
 
         // Handle module requests.
         onModuleRequested: (requestedId) => {
@@ -1476,7 +1489,11 @@ PanelWindow {
                 y: topLeft.y,
                 w: restingWidth,
                 h: restingHeight,
-                r: island.targetSurfaceRadius
+                r: island.targetSurfaceRadius,
+                // The lock pill floats: a notch hands over to one where the
+                // Island of the other shapes is.
+                lockY: appSettings.topOffset,
+                lockH: appSettings.notch ? appSettings.pillHeight : 0
             }
 
             // The Island and the bubbles beside it, as the desktop copy shows them.
@@ -1485,7 +1502,8 @@ PanelWindow {
                 .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
                 .map(item => {
                     const corner = item.mapToItem(null, 0, 0)
-                    return { x: corner.x, y: corner.y, w: item.width, h: item.height }
+                    const wider = item === surface ? surface.shoulder : 0
+                    return { x: corner.x - wider, y: corner.y, w: item.width + 2 * wider, h: item.height }
                 })
             const left = Math.min(...shown.map(r => r.x))
             const top = Math.min(...shown.map(r => r.y))

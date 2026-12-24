@@ -5,6 +5,7 @@ import QtQuick.Effects
 import "../layout"
 import "../animations/containers"
 import "../theme/Oklch.js" as Oklch
+import "../theme"
 
 Item {
     id: root
@@ -125,10 +126,11 @@ Item {
     // MAIN SURFACE
     // =================================
 
-    Rectangle {     
+    SmoothRectangle {     
         anchors.fill: parent
 
         radius: root.sharedSurfaceRadius
+        smoothness: root.settings.cornerSmoothness
 
         color: root.settings.popupColors.weather.surface 
 
@@ -173,6 +175,7 @@ Item {
 
             accent: root.settings.popupColors.weather.accent
             radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.weatherContentPadding)
+            smoothness: root.settings.cornerSmoothness
 
             Column {
                 anchors.centerIn: parent
@@ -381,6 +384,7 @@ Item {
                 code: Number(root.currentWeather.weather_code) || 0
                 isDay: root.currentWeather.is_day === 1
                 radius: conditionCard.radius
+                smoothness: root.settings.cornerSmoothness
                 motionEnabled: root.settings.motion.global.motionEnabled
             }
 

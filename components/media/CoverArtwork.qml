@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import "../theme"
 
 // Cover image with rounded corners: a circle (`radiusRatio` 0.5) or a rounded
 // square (smaller ratio). Shows a note glyph on a soft plate while no image is
@@ -19,6 +20,9 @@ Item {
     // Corner radius as a share of the side: 0.5 is a circle.
     property real radiusRatio: 0.5
     readonly property real cornerRadius: diameter * Math.max(0, Math.min(0.5, radiusRatio))
+
+    // The corners of Settings > Island > Shape, for a rounded square.
+    property real smoothness: 0
 
     // Fallback colours; the parent passes the colours of its own surface.
     property color glyphColor: settings.idleColors.clockColor
@@ -59,15 +63,17 @@ Item {
         layer.enabled: true
         layer.smooth: true
 
-        Rectangle {
+        SmoothRectangle {
             anchors.fill: parent
             radius: root.cornerRadius
+            smoothness: root.smoothness
         }
     }
 
-    Rectangle {
+    SmoothRectangle {
         anchors.fill: parent
         radius: root.cornerRadius
+        smoothness: root.smoothness
 
         visible: !root.ready
         color: root.discColor
@@ -96,9 +102,10 @@ Item {
         maskSource: circleMask
     }
 
-    Rectangle {
+    SmoothRectangle {
         anchors.fill: parent
         radius: root.cornerRadius
+        smoothness: root.smoothness
 
         visible: root.ringWidth > 0
 

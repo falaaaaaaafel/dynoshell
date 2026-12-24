@@ -1,6 +1,7 @@
 import QtQuick
 import "../layout"
 import "../animations/containers"
+import "../theme"
 
 Item {
     id: root
@@ -49,22 +50,17 @@ Item {
             console.warn("[Power] Unable to activate:", mode)
     }
 
-    Gradient {
-        id: chosenGradient
-        GradientStop { position: 0; color: hero.tones.top }
-        GradientStop { position: 1; color: hero.tones.bottom }
-    }
-
     readonly property real batteryProgress: Math.max(0, Math.min(100, powerManager.batteryPercentage)) / 100
 
     // =================================
     // MAIN SURFACE
     // =================================
 
-    Rectangle {
+    SmoothRectangle {
         anchors.fill: parent
 
         radius: root.sharedSurfaceRadius
+        smoothness: root.settings.cornerSmoothness
 
         color: root.settings.popupColors.power.surface
 
@@ -106,6 +102,7 @@ Item {
             // Concentric with the popup surface; the mode tiles and battery card
             // sit at the same inset, so they share this radius.
             radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.powerContentPadding)
+            smoothness: root.settings.cornerSmoothness
 
             readonly property bool hasBattery: root.powerManager.batteryPercentage >= 0
             readonly property bool charging: root.powerManager.batteryStatus === "Charging"
@@ -227,7 +224,7 @@ Item {
             Repeater {
                 model: ["lite", "eco", "max"]
 
-                delegate: Rectangle {
+                delegate: SmoothRectangle {
                     id: modeCard
 
                     required property string modelData
@@ -241,12 +238,15 @@ Item {
                     height: modeRow.height
 
                     radius: hero.radius
+                    smoothness: root.settings.cornerSmoothness
 
                     // The chosen mode wears the header's gradient.
-                    color: cardHover.hovered
+                    color: selected
+                        ? hero.tones.top
+                        : cardHover.hovered
                         ? root.settings.popupColors.power.cardHover
                         : root.settings.popupColors.power.card
-                    gradient: selected ? chosenGradient : null
+                    endColor: selected ? hero.tones.bottom : color
 
                     opacity: available ? 1 : 0.42
 
@@ -324,13 +324,14 @@ Item {
         // BATTERY DETAILS
         // ---------------------------------
 
-        Rectangle {
+        SmoothRectangle {
             id: detailsCard
 
             width: parent.width
             height: root.settings.powerBatteryCardHeight
 
             radius: hero.radius
+            smoothness: root.settings.cornerSmoothness
 
             color: root.settings.popupColors.power.card
 

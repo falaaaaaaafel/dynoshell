@@ -131,19 +131,20 @@ Item {
 
         shadowSettings: root.settings.shadowSettings
 
-        cornerRadius: traySurface.radius
+        cornerRadius: traySurface.roundRadius
     }
 
     // =================================
     // BACKGROUND
     // =================================
 
-    Rectangle {
+    SmoothRectangle {
         id: traySurface
 
         anchors.fill: parent
 
         radius: root.settings.capsuleRadius(width, height)
+        smoothness: root.settings.cornerSmoothness
 
         color: root.settings.idleColors.surfaceColor
 
