@@ -4526,6 +4526,7 @@ PREFS_PROPS
             if (step === 0) { FakeSystem.configStatus = text(); hyprConfig.refresh(); stage.hyprStep = 1; return { ok: false, detail: "started" } }
             if (step === 1) {
                 if (!stage.named("nextCard").visible) return { ok: false, detail: "next: " + hyprConfig.situation }
+                if (stage.named("nextCard").detail.indexOf('sh "/s.sh" back') < 0) return { ok: false, detail: stage.named("nextCard").detail }
                 FakeSystem.configStatus = text("explicit=/x/own.lua\nown=no\nwanted=no\n"); hyprConfig.refresh(); stage.hyprStep = 2
                 return { ok: false, detail: "second" }
             }
