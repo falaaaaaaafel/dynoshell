@@ -83,6 +83,11 @@ check(() => assert.equal(m.wifiStatusText('saved', 'sae', 30, ''), 'Saved · WPA
 check(() => assert.equal(m.wifiStatusText('available', 'open', 10, ''), 'Open · Weak (10 %)'));
 check(() => assert.equal(m.wifiStatusText('connecting', 'psk', 60, ''), 'Connecting... · WPA/WPA2 · Good (60 %)'));
 check(() => assert.equal(m.wifiStatusText('saved', 'psk', 60, 'Could not connect.'), 'Could not connect. · WPA/WPA2 · Good (60 %)'));
+check(() => assert.equal(m.wifiShortText('connected', 'psk', 90, ''), 'Connected · WPA · 90%'));
+check(() => assert.equal(m.wifiShortText('saved', 'eap', 30, ''), 'Saved · Enterprise · 30%'));
+check(() => assert.equal(m.wifiShortText('available', 'sae', 10, ''), 'Available · WPA3 · 10%'));
+check(() => assert.equal(m.wifiShortText('available', 'eap', 10, ''), 'Enterprise · see Settings'));
+check(() => assert.equal(m.wifiShortText('saved', 'psk', 60, 'Could not connect.'), 'Could not connect. · WPA · 60%'));
 
 check(() => assert.deepEqual(plain(m.wifiActions('connected', 'psk', true)), ['disconnect']));
 check(() => assert.deepEqual(plain(m.wifiActions('connecting', 'psk', false)), ['cancel']));

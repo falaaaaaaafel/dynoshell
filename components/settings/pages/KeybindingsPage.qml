@@ -1,4 +1,5 @@
 import QtQuick
+import "../../layout"
 import ".."
 import "../../data/SystemShortcuts.js" as SystemShortcuts
 

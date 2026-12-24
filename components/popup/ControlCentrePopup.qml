@@ -580,13 +580,13 @@ Item {
 
             offIconSource: root.settings.controlCentreAssetIconSource("wifi-off")
 
-            available: root.manager.wifiAvailable
+            available: root.manager.connectivityService.wifiAvailable
 
-            radioEnabled: root.manager.wifiEnabled
+            radioEnabled: root.manager.connectivityService.wifiEnabled
 
-            connected: root.manager.connectedWifiNetwork !== null
+            connected: root.manager.connectivityService.connectedWifiNetwork !== null
 
-            statusText: root.manager.connectedWifiNetwork ? root.manager.connectedWifiNetwork.name : ""
+            statusText: root.manager.connectivityService.connectedWifiNetwork ? root.manager.connectivityService.connectedWifiNetwork.name : ""
 
             selected: root.expandedSection === "wifi"
 
@@ -618,15 +618,15 @@ Item {
 
             offIconSource: root.settings.controlCentreAssetIconSource("bluetooth-off")
 
-            available: root.manager.bluetoothAvailable
+            available: root.manager.connectivityService.bluetoothAvailable
 
-            radioEnabled: root.manager.bluetoothEnabled
+            radioEnabled: root.manager.connectivityService.bluetoothEnabled
 
-            connected: root.manager.connectedBluetoothDevices.length > 0
+            connected: root.manager.connectivityService.connectedBluetoothDevices.length > 0
 
             statusText:
-                root.manager.connectedBluetoothDevices.length > 0
-                ? root.manager.connectedBluetoothDevices[0].name
+                root.manager.connectivityService.connectedBluetoothDevices.length > 0
+                ? root.manager.connectivityService.connectedBluetoothDevices[0].name
                 : ""
 
             selected: root.expandedSection === "bluetooth"
@@ -697,8 +697,7 @@ Item {
             }
         }
 
-        // Sembunyikan container setelah
-        // tinggi animasinya benar-benar mencapai nol.
+        // Hidden once its height has really reached zero.
         onHeightChanged: {
             if (
                 root.expandedSection === ""
@@ -720,12 +719,11 @@ Item {
 
             width: parent.width
 
-            // Pertahankan tinggi asli konten.
-            // Parent akan melakukan clipping.
+            // The full height; the parent cuts it off while it opens.
             height: root.settings.controlCentreConnectivityDetailsHeight
 
             settings: root.settings
-            manager: root.manager
+            manager: root.manager.connectivityService
 
             sharedSurfaceRadius: root.sharedSurfaceRadius
 

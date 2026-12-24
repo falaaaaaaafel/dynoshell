@@ -23,12 +23,12 @@ Item {
             if (manager.wifiScanning)
                 manager.stopWifiScan()
             else
-                manager.scanWifi()
+                manager.startWifiScan()
         } else {
             if (manager.bluetoothScanning)
                 manager.stopBluetoothScan()
             else
-                manager.scanBluetooth()
+                manager.startBluetoothScan()
         }
     }
 

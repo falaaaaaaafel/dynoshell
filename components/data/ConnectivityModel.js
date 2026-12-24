@@ -1,8 +1,9 @@
 .pragma library
 
-// Pure helpers for the Wi-Fi, Bluetooth and Network pages of Settings.
+// Pure helpers for the Wi-Fi, Bluetooth and Network pages of Settings and for
+// the lists in the Control Centre.
 //
-// The pages never see Quickshell's enums. ConnectivityManager turns them into
+// They never see Quickshell's enums. ConnectivityManager turns them into
 // short words ("connected", "psk", "needs-password"); everything here works on
 // those words and on plain numbers, so it can be unit-tested without Qt.
 
@@ -130,25 +131,31 @@ function failureText(kind) {
         : FAILURE_TEXT.unknown
 }
 
+var WIFI_STATE_WORDS = {
+    connected: "Connected",
+    connecting: "Connecting...",
+    disconnecting: "Disconnecting...",
+    saved: "Saved"
+}
+
 // One line under the network name: "Connected · WPA/WPA2 · Excellent".
 function wifiStatusText(state, kind, percent, failure) {
-    var parts = []
+    var first = failure || WIFI_STATE_WORDS[state] || ""
+    var rest = [securityLabel(kind), signalWord(percent) + " (" + percent + " %)"]
 
-    if (failure)
-        parts.push(failure)
-    else if (state === "connected")
-        parts.push("Connected")
-    else if (state === "connecting")
-        parts.push("Connecting...")
-    else if (state === "disconnecting")
-        parts.push("Disconnecting...")
-    else if (state === "saved")
-        parts.push("Saved")
+    return (first !== "" ? [first] : []).concat(rest).join(" · ")
+}
 
-    parts.push(securityLabel(kind))
-    parts.push(signalWord(percent) + " (" + percent + " %)")
+// The same for the narrow list of the Control Centre: "Saved · WPA · 60%".
+function wifiShortText(state, kind, percent, failure) {
+    if (needsExternalSetup(kind, state !== "available"))
+        return securityLabel(kind) + " · see Settings"
 
-    return parts.join(" · ")
+    return [
+        failure || WIFI_STATE_WORDS[state] || "Available",
+        kind === "psk" ? "WPA" : securityLabel(kind),
+        percent + "%"
+    ].join(" · ")
 }
 
 // The buttons a Wi-Fi row offers, in order: ["connect", "forget"].

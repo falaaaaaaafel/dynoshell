@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import Quickshell.Networking
 import Quickshell.Services.Pam
 import Quickshell
 
@@ -56,6 +57,46 @@ Item {
     property var centre: null
     property var inputPopup: null
     property var networks: null
+
+    // The list of networks in the Control Centre.
+    property var home: null
+    property var office: null
+    property var keptRow: null
+
+    QtObject {
+        id: wifiCard
+        property int type: DeviceType.Wifi
+        property string name: "wlan0"
+        property bool scannerEnabled: false
+        property var networks: ({ values: [] })
+    }
+
+    // `asked`: what the last connection was asked with.
+    function net(name, values) {
+        const made = Qt.createQmlObject(
+            'import QtQuick; QtObject { property string name; property bool connected: false; property bool known: false;'
+            + ' property int state: 0; property bool stateChanging: false; property real signalStrength: 0.5; property int security: 0;'
+            + ' property string asked: ""; signal connectionFailed(int reason); function connect() { asked = "saved" }'
+            + ' function connectWithPsk(p) { asked = "psk:" + p } function disconnect() {} function forget() {} }', stage, "net")
+
+        made.name = name
+        for (const key in values)
+            made[key] = values[key]
+        return made
+    }
+    function rows() {
+        const list = findWith(o => o.rowsContentHeight !== undefined, networks)
+        const found = []
+        function walk(item) {
+            if (item.rowState !== undefined) found.push(item)
+            else for (let i = 0; i < item.children.length; i++) walk(item.children[i])
+        }
+        walk(list)
+        return found.sort((a, b) => a.y - b.y)
+    }
+    function rowTitles() { return rows().map(row => row.title).join("|") }
+    function rowOf(title) { return rows().find(row => row.title === title) }
+    function buttonOf(title, label) { return findWith(o => o.text === label && o.tapEnabled !== undefined, rowOf(title)) }
 
     function press(name) { HarnessCompositor.key(island.Window.window, name) }
     function locked() {
@@ -155,6 +196,63 @@ Item {
         { wait: 600, run: () => {
             check("a click beside that question closes it", networks.pendingForgetNetwork === null && !networks.modalDialogOpen && centre.expandedSection === "wifi",
                   networks.modalDialogOpen + centre.expandedSection)
+
+            // ---- the networks themselves
+            home = net("Home", { known: true, signalStrength: 0.4, security: WifiSecurityType.Sae })
+            office = net("Office", { signalStrength: 0.9, security: WifiSecurityType.Wpa2Psk })
+            const cafe = net("Cafe", { signalStrength: 0.6, security: WifiSecurityType.Open })
+            const corp = net("Corp", { signalStrength: 0.3, security: WifiSecurityType.Wpa2Eap })
+            wifiCard.networks = { values: [corp, cafe, net("", {}), office, net("Cafe", { signalStrength: 0.2 }), home] }
+            Networking.wifiEnabled = true
+            Networking.devices = { values: [wifiCard] } } },
+        { wait: 300, run: () => {
+            check("saved networks first, then by signal, each name once", rowTitles() === "Home|Office|Cafe|Corp", rowTitles())
+            check("what can be done with each", ["Home", "Office", "Cafe", "Corp"].map(n => rowOf(n).actions.join("+")).join(" ") === "connect+forget connect connect ",
+                  ["Home", "Office", "Cafe", "Corp"].map(n => rowOf(n).actions.join("+")).join(" "))
+            check("and what each is", rowOf("Home").status + "|" + rowOf("Office").status + "|" + rowOf("Corp").status === "Saved · WPA3 · 40%|Available · WPA · 90%|Enterprise · see Settings",
+                  rowOf("Home").status + "|" + rowOf("Office").status + "|" + rowOf("Corp").status)
+            keptRow = rowOf("Cafe")
+            home.signalStrength = 0.5 } },
+        { wait: 200, run: () => {
+            check("a signal that changes builds no row anew", rowOf("Cafe") === keptRow && rowOf("Home").status === "Saved · WPA3 · 50%", rowOf("Home").status)
+            clickItem(buttonOf("Office", "Connect")) } },
+        { wait: 600, run: () => {
+            check("a new network with a password asks for it first", networks.wifiPasswordDialogVisible && office.asked === "", office.asked)
+            networks.submitWifiPassword("short") } },
+        { wait: 100, run: () => {
+            check("a password that is too short is not sent", office.asked === "" && networks.wifiPasswordError.indexOf("8 characters") > 0, networks.wifiPasswordError)
+            networks.submitWifiPassword("wrong password") } },
+        { wait: 100, run: () => {
+            check("the password is sent", office.asked === "psk:wrong password" && networks.wifiPasswordSubmitting, office.asked)
+            office.connectionFailed(ConnectionFailReason.NoSecrets) } },
+        { wait: 100, run: () => {
+            check("a refused one is asked again", networks.wifiPasswordDialogVisible && !networks.wifiPasswordSubmitting && networks.wifiPasswordError === "Incorrect password. Try again.", networks.wifiPasswordError)
+            networks.submitWifiPassword("right password")
+            office.state = ConnectionState.Connecting } },
+        { wait: 100, run: () => {
+            check("connecting can be cancelled", rowOf("Office").actions.join() === "cancel", rowOf("Office").actions.join())
+            office.known = true
+            office.connected = true
+            office.state = ConnectionState.Connected } },
+        { wait: 700, run: () => {
+            check("connected: the question is gone and the network is first", !networks.modalDialogOpen && networks.pendingWifiNetwork === null && rowTitles() === "Office|Home|Cafe|Corp", rowTitles())
+            clickItem(buttonOf("Home", "Connect")) } },
+        { wait: 200, run: () => {
+            check("a saved network connects without a question", home.asked === "saved" && !networks.modalDialogOpen, home.asked)
+            home.connectionFailed(ConnectionFailReason.WifiNetworkLost) } },
+        { wait: 200, run: () => {
+            check("a failure is said in its row", rowOf("Home").failed && rowOf("Home").status.indexOf("no longer in range") > 0, rowOf("Home").status)
+            clickItem(buttonOf("Home", "Connect"))
+            home.connectionFailed(ConnectionFailReason.NoSecrets) } },
+        { wait: 600, run: () => {
+            check("a saved password that is refused is asked for", networks.wifiPasswordDialogVisible && networks.wifiPasswordError === "", networks.wifiPasswordError)
+            // The network goes out of reach while the question is open.
+            wifiCard.networks = { values: [office] }
+            networks.closeWifiPasswordDialog() } },
+        { wait: 600, run: () => {
+            check("a network that went away leaves no question", !networks.modalDialogOpen && rowTitles() === "Office", rowTitles())
+            Networking.devices = { values: [] }
+            Networking.wifiEnabled = false
             centre.expandedSection = "" } },
         { wait: 700, run: () => {
             // ---- the volume by touchpad
