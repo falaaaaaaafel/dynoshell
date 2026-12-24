@@ -762,7 +762,7 @@ QtObject {
     // (LayoutMath.dashboardLayout); the gauge row follows the popup width.
     // `dashboardInfoRows` is the number of hardware chip rows (4 chips, 2 columns).
     readonly property int dashboardIdentityHeight: 64
-    readonly property int dashboardLiveHeight: 88
+    readonly property int dashboardLiveHeight: 98
     readonly property int dashboardInfoRowHeight: 46
     readonly property int dashboardInfoRows: 2
 
