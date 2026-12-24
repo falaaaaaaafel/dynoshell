@@ -35,14 +35,17 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.2.0"
+var WHATS_NEW_VERSION = "1.3.0"
 
 var WHATS_NEW = [
-    { icon: "datetime", title: "24 ringtones", text: "Long ringtones in six moods for alarms, the timer and reminders. Alarms now ring First Light." },
-    { icon: "apps", title: "30 sound packs", text: "24 new packs in six families: mallets, keys, chimes, strings, airy and digital." },
-    { icon: "notifications", title: "60 alert sounds", text: "Single sounds for any event, from chimes to soft and digital. Settings > Ringtones > Alerts." },
-    { icon: "appearance", title: "Lists like a phone", text: "Grouped lists with a play button, a tick and a search field." },
-    { icon: "sound", title: "Made for DynoShell", text: "Every sound is original, in stereo with a little room echo." }
+    { icon: "island", title: "A new shape for the Island", text: "Smooth corners like a phone's icons, or a notch at the top edge. Round is still there. Settings > Island & Popups > Shape." },
+    { icon: "appearance", title: "Shadows in colour", text: "They follow your theme, are black or white, or take a colour of your own. Settings > Appearance > Shadows." },
+    { icon: "windows", title: "Settings is an ordinary window", text: "Move it, resize it, tile it or minimise it. It opens again the way you left it." },
+    { icon: "windows", title: "Title bars like macOS", text: "For every app, with a red, a yellow and a green button. Turn them on in Settings > Window Look > Title bar." },
+    { icon: "island", title: "Window pill", text: "Left of the Island: the active window, the layout, and minimised windows. A click brings one back." },
+    { icon: "palette", title: "Over 230 window options", text: "19 complete styles, every tiling layout, how new windows open, and rules you make by picking an open app. On five pages." },
+    { icon: "keyboard", title: "Shortcuts for windows", text: "130 things for keys, mouse buttons and the wheel. None is set until you choose it." },
+    { icon: "power", title: "Gaming and Power saver", text: "Window effects go off in fullscreen games or on battery, and come back afterwards." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

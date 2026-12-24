@@ -4,7 +4,7 @@ import Quickshell.Io
 QtObject {
     // One screen, named like the test window's own screen, so a PanelWindow's
     // screen and a lock surface's screen match as they do in Quickshell.
-    property var screens: [{ name: (Qt.application.screens.length > 0 && Qt.application.screens[0].name) || "eDP-1", width: 1280, height: 800 }]
+    property var screens: [{ name: (Qt.application.screens.length > 0 && Qt.application.screens[0].name) || "eDP-1", x: 0, y: 0, width: 1280, height: 800 }]
 
     function env(name) {
         if (name === "HOME")

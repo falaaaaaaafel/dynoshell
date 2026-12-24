@@ -8,6 +8,7 @@ import "../data/TimeDate.js" as TimeDate
 import "../data/ReminderModel.js" as Reminders
 import "../theme/Oklch.js" as Oklch
 import "calendar"
+import "../theme"
 
 Item {
     id: root
@@ -178,10 +179,11 @@ Item {
     // =================================
 
     // Calendar popup surface.
-        Rectangle {
+        SmoothRectangle {
             anchors.fill: parent
 
             radius: root.sharedSurfaceRadius
+            smoothness: root.settings.cornerSmoothness
 
             color: root.settings.popupColors.calendar.surface
 
@@ -229,6 +231,7 @@ Item {
                 accent: root.settings.popupColors.calendar.accent
                 // Concentric with the popup: its corner minus the gap to it.
                 radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.calendarContentPadding)
+                smoothness: root.settings.cornerSmoothness
 
                 readonly property real pad: 16
 
@@ -639,13 +642,14 @@ Item {
                 }
             }
 
-            Rectangle {
+            SmoothRectangle {
                 id: reminderCard
 
                 width: parent.width
                 height: root.settings.calendarReminderListHeight
                 // Same inset from the popup edge as the hero, so the same radius.
                 radius: hero.radius
+                smoothness: root.settings.cornerSmoothness
                 color: root.colours.surfaceContainerHigh
                 clip: true
 
@@ -697,11 +701,12 @@ Item {
                         width: ListView.view.width
                         height: 38
 
-                        Rectangle {
+                        SmoothRectangle {
                             anchors.fill: parent
                             anchors.leftMargin: 4
                             anchors.rightMargin: 4
                             radius: root.settings.rowRadius(reminderCard.radius, 4)
+                            smoothness: root.settings.cornerSmoothness
                             color: rowHover.hovered ? root.colours.hover : "transparent"
                         }
 

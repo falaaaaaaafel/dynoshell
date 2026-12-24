@@ -88,8 +88,8 @@ def main() -> int:
             .replace("ENTRY_TITLES", json.dumps([{"page": e["page"], "title": e["title"], "top": e.get("top", False)} for e in info["entries"]]))
         (work / "Test.qml").write_text(qml)
         proc = subprocess.run(
-            [args.python, str(HERE / "qt_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "120"],
-            capture_output=True, text=True, timeout=240)
+            [args.python, str(HERE / "qt_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "900"],
+            capture_output=True, text=True, timeout=960)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -119,6 +119,8 @@ def main() -> int:
             problems.append(f"{check['label']} ({check['detail']})")
     if not checks:
         problems.append("no behaviour checks were reported")
+    if "HARNESS_DONE" not in proc.stdout:
+        problems.append(f"the run did not come to its end; the last check was {checks[-1]['label'] if checks else 'none'}")
 
     if args.dump:
         Path(args.dump).write_text(json.dumps(steps, indent=1, sort_keys=True))

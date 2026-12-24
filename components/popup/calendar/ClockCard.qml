@@ -1,5 +1,6 @@
 import QtQuick
 import "../../data/Alarms.js" as Alarms
+import "../../theme"
 
 // The timer or the stopwatch, in the Calendar popup's card (R63). The
 // state lives in AlarmManager, so both keep going when the popup closes
@@ -41,7 +42,7 @@ Item {
     readonly property var presets: [1, 3, 5, 10, 15, 25, 30, 60]
 
     // A small rounded button.
-    component CardButton: Rectangle {
+    component CardButton: SmoothRectangle {
         id: button
 
         property string text: ""
@@ -51,6 +52,7 @@ Item {
         height: 28
         width: Math.max(64, buttonLabel.implicitWidth + 24)
         radius: root.settings.rowRadius(root.outerRadius, 8)
+        smoothness: root.settings.cornerSmoothness
         color: button.primary
             ? (buttonTap.pressed ? Qt.darker(root.accent, 1.15) : root.accent)
             : root.ink(buttonTap.pressed ? 0.22 : buttonHover.hovered ? 0.16 : 0.10)

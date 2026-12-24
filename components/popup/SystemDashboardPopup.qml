@@ -5,6 +5,7 @@ import "../data/DashboardModel.js" as DashboardModel
 import "../data/SystemMetrics.js" as SystemMetrics
 import "../services"
 import "dashboard"
+import "../theme"
 
 Item {
     id: root
@@ -135,10 +136,11 @@ Item {
         profile: "popup"
 
         // Background must participate in the same reveal lifecycle.
-        Rectangle {
+        SmoothRectangle {
             anchors.fill: parent
 
             radius: root.sharedSurfaceRadius
+            smoothness: root.settings.cornerSmoothness
 
             color: root.settings.popupColors.common.surfaceContainer
 
@@ -231,7 +233,7 @@ Item {
             // IDENTITY
             // =================================
 
-            Rectangle {
+            SmoothRectangle {
                 id: identityCard
 
                 width: parent.width
@@ -240,19 +242,14 @@ Item {
                 // Concentric with the popup surface (not the island): every
                 // dashboard card and chip below reuses this radius.
                 radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.dashboardPopupPadding)
+                smoothness: root.settings.cornerSmoothness
 
                 color: root.settings.dashboardAccentContainer
 
                 // A soft sweep from the accent into the memory blue.
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: root.settings.dashboardAccentContainer }
-                    GradientStop {
-                        position: 1.0
-                        color: Qt.tint(root.settings.dashboardAccentContainer,
-                                       Qt.rgba(root.memoryColor.r, root.memoryColor.g, root.memoryColor.b, 0.35))
-                    }
-                }
+                sideways: true
+                endColor: Qt.tint(root.settings.dashboardAccentContainer,
+                                  Qt.rgba(root.memoryColor.r, root.memoryColor.g, root.memoryColor.b, 0.35))
 
                 AdaptiveIcon {
                     id: identityLogo

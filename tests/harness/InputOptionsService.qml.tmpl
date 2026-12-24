@@ -20,6 +20,17 @@ Item {
         onOptionsEdited: text => mgr.optionsText = text
     }
 
+    Component {
+        id: laterMaker
+        InputOptionsManager { ready: false }
+    }
+
+    // R70: Gaming and Power saver.
+    WindowModeManager {
+        id: modes
+        modes: mgr.values.modes || {}
+    }
+
     // R53: a second manager that starts with a stored Caps Lock choice while
     // Hyprland's own kb_options are still being read.
     InputOptionsManager {
@@ -41,6 +52,7 @@ Item {
     function lastEval() { return FakeSystem.hyprEvals.length ? FakeSystem.hyprEvals[FakeSystem.hyprEvals.length - 1] : "" }
 
     property int marks: 0
+    property int fails: 0
     property int reloadMark: 0
     property int writeMark: 0
 
@@ -296,6 +308,207 @@ Item {
                   && FakeSystem.themeReadArgs.join(" ") === "Zeta /home/u/.icons/Zeta/cursors/left_ptr 28 548",
               detail: JSON.stringify(FakeSystem.themeReadArgs) + "/" + mgr.cursorThemes.length }) },
 
+        // ---- R70: what did not work on a real Hyprland (0.57.2) ----
+        { label: "R70: a switch that is off in Hyprland is shown off, and the limits are Hyprland's", wait: 900,
+          run: () => {
+              mgr.resetAll()
+              FakeSystem.hyprOptions = { "input:kb_options": '{"str":""}', "input:touchpad:tap-to-click": '{"option": "input:touchpad:tap-to-click", "bool": false, "set": true }' }
+              FakeSystem.hyprDescribed = { "decoration:blur:enabled": [false], "decoration:rounding": [45, 0, 100], "decoration:dim_inactive": [true],
+                  "general:layout": ["scrolling"], "general:gaps_in": ["7 7 7 7"], "decoration:shadow:enabled": [false],
+                  "general:col.active_border": ["ffffffff 0deg"], "decoration:shadow:color": ["ee1a1a1a 0deg"] }
+              mgr.refresh() },
+          check: () => ({ ok: mgr.effective.touchpadTapToClick === false && mgr.effective.windowBlur === false && mgr.effective.windowShadow === false
+                  && mgr.effective.dimInactive === true && mgr.effective.rounding === 45 && mgr.effective.windowLayout === "scrolling" && mgr.effective.gapsIn === 7
+                  && mgr.hyprInfo["decoration:rounding"].max === 100, detail: JSON.stringify(mgr.hyprValues) }) },
+
+        { label: "R70: a value above 20 px of rounding is sent to a Hyprland that takes it", wait: 700,
+          run: () => { mgr.setOption("rounding", 64) },
+          check: () => ({ ok: stage.lastEval() === "hl.config({ decoration = { rounding = 64 } })" && !mgr.statusIsError, detail: stage.lastEval() }) },
+
+        { label: "R70: the file is already without the option when Hyprland reloads (hyprland.lua loads it)", wait: 900,
+          run: () => { mgr.setOption("gapsIn", 11); stage.reloadMark = FakeSystem.hyprReloads; mgr.resetOption("rounding") },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("rounding") < 0
+                  && FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("gaps_in = 11") > 0 && stage.file().indexOf("rounding") < 0 && !mgr.statusIsError,
+              detail: String(FakeSystem.hyprFileAtReload[stage.luaPath]) }) },
+
+        { label: "R70: a removed window rule is gone from the file before the reload too", wait: 1500,
+          run: () => { mgr.setBlock("windowRules", [{ app: "mpv", action: "float" }, { app: "imv", action: "pin" }]); later.act = () => mgr.setBlock("windowRules", [{ app: "imv", action: "pin" }]); later.start() },
+          check: () => ({ ok: FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("mpv") < 0 && FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("imv") > 0
+                  && stage.lastEval().indexOf("mpv") < 0, detail: String(FakeSystem.hyprFileAtReload[stage.luaPath]) }) },
+
+        { label: "R70: the file written before a reload leaves kb_options out, so the person's own come back", wait: 900,
+          run: () => {
+              mgr.setOption("composeKey", "ralt"); mgr.setOption("capsLock", "escape")
+              FakeSystem.hyprOptions = { "input:kb_options": '{"str":"caps:escape,compose:ralt"}' }
+              FakeSystem.hyprOptionsAfterReload = { "input:kb_options": '{"str":"ctrl:nocaps"}' }
+              mgr.resetOption("capsLock") },
+          check: () => ({ ok: FakeSystem.hyprFileAtReload[stage.luaPath].indexOf("kb_options") < 0 && stage.file().indexOf('kb_options = "ctrl:nocaps,compose:ralt"') > 0,
+              detail: stage.file() }) },
+
+        { label: "R70: one refused step does not stop the ones after it, and says what Hyprland said", wait: 900,
+          run: () => {
+              FakeSystem.hyprEvalFails = lua => lua.indexOf("repeat_rate = 77") > 0
+                  ? "error: " + lua + ":1: error setting 'input.repeat_rate': value 77 is more than the maximum of 50" : ""
+              stage.marks = stage.evals().length
+              mgr.setOption("repeatRate", 77); mgr.accentColour = "#112233"; mgr.setOption("borderActive", { colours: ["theme"], angle: 0 }); mgr.setBlock("windowRules", [{ app: "foot", action: "float", value: true }]) },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("(error setting 'input.repeat_rate': value 77 is more than the maximum of 50)") > 0
+                  && stage.since().some(e => e.indexOf("active_border") > 0) && stage.since().some(e => e.indexOf("hl.window_rule") >= 0)
+                  && !mgr.busy && mgr.step === null && mgr.queue.length === 0, detail: mgr.status + " / " + stage.since().join(" | ") }) },
+
+        { label: "R70: a new accent colour is sent again for the colours that follow the theme", wait: 700,
+          run: () => { FakeSystem.hyprEvalFails = null; mgr.setOption("repeatRate", 40); stage.marks = stage.evals().length; mgr.accentColour = "#445566" },
+          check: () => ({ ok: stage.since().some(e => e.indexOf('active_border = "rgba(445566ff)"') > 0) && stage.file().indexOf('active_border = "rgba(445566ff)"') > 0 && !mgr.statusIsError,
+              detail: mgr.status + " / " + stage.file() }) },
+
+        { label: "R70: ... and DynoShell's shadow colour only matters to a shadow that is the same", wait: 700,
+          run: () => { mgr.setOption("borderActive", { colours: ["#FF0000"], angle: 0 }) },
+          check: () => ({ ok: stage.file().indexOf('active_border = "rgba(ff0000ff)"') > 0, detail: stage.file() }) },
+
+        { label: "R70: ... no colour follows the theme now, so nothing is sent", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.shadowColour = "#010203"; mgr.accentColour = "#778899" },
+          check: () => ({ ok: stage.since().length === 0, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... a window shadow that is the same as DynoShell's follows it", wait: 1100,
+          run: () => { mgr.setOption("shadowColours", { colours: ["dynoshell"], angle: 0 }); stage.marks = stage.evals().length; mgr.shadowColour = "#0A0B0C"; mgr.shadowOpacity = 0.5 },
+          check: () => ({ ok: stage.since().some(e => e.indexOf('color = "rgba(0a0b0c80)"') > 0), detail: stage.since().join(" | ") }) },
+
+        { label: "R70: an option this Hyprland does not have is not sent and not written", wait: 700,
+          run: () => { FakeSystem.hyprEvalFails = null; mgr.setOption("masterSize", 0.6); mgr.setOption("repeatRate", 40) },
+          check: () => ({ ok: mgr.values.masterSize === 0.6 && stage.file().indexOf("mfact") < 0 && !stage.since().some(e => e.indexOf("mfact") > 0) && !mgr.statusIsError,
+              detail: stage.file() }) },
+
+        { label: "R70: a settings file that cannot be written is said, and Hyprland still gets the change", wait: 700,
+          run: () => { FakeSystem.saveFails = true; stage.marks = stage.evals().length; mgr.setOption("gapsIn", 13) },
+          check: () => ({ ok: mgr.statusIsError && mgr.status.indexOf("could not be written") > 0 && stage.since().some(e => e.indexOf("gaps_in = 13") > 0) && !mgr.busy,
+              detail: mgr.status }) },
+
+        { label: "R70: the next change writes the file again", wait: 700,
+          run: () => { FakeSystem.saveFails = false; mgr.setOption("gapsIn", 14) },
+          check: () => ({ ok: !mgr.statusIsError && stage.file().indexOf("gaps_in = 14") > 0, detail: mgr.status }) },
+
+        { label: "R70: applying the same values again does not write the same file again", wait: 700,
+          run: () => { stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length > stage.marks, detail: "" + (FakeSystem.fileWrites - stage.writeMark) }) },
+
+        { label: "R70: dragging a slider of a rule sends the rule again and never reloads Hyprland", wait: 900,
+          run: () => {
+              mgr.setBlock("windowRules", [{ match: { app: "mpv" }, set: { mode: "float", opacity: 90 } }])
+              stage.reloadMark = FakeSystem.hyprReloads; stage.marks = stage.evals().length
+              later.act = () => { for (const n of [80, 70, 60]) mgr.setBlock("windowRules", [{ match: { app: "mpv" }, set: { mode: "float", opacity: n } }]) }
+              later.interval = 400; later.start() },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark && stage.since().filter(e => e.indexOf('opacity = "0.6"') > 0).length === 1
+                  && !stage.since().some(e => e.indexOf('opacity = "0.8"') > 0), detail: stage.since().join(" | ") }) },
+
+        { label: "R70: own curves and animations are written before the rules, each curve once", wait: 700,
+          run: () => { mgr.setBlock("curves", [{ id: "own-1", name: "Mine", type: "spring", mass: 1, stiffness: 200, damping: 9 }])
+              mgr.setBlock("animations", { windowsIn: { on: true, speed: 4, curve: "own-1", style: "popin", amount: 60 }, windowsMove: { on: true, speed: 4, curve: "own-1" }, shadowangle: { on: true, speed: 50, curve: "linear", style: "loop" } }) },
+          check: () => { const f = stage.file(); return { ok: f.split('hl.curve("dynoshell-own-1"').length === 2 && f.indexOf('style = "popin 60%"') > f.indexOf("hl.curve(")
+                  && f.indexOf("hl.window_rule") > f.indexOf('leaf = "windowsMove"') && f.indexOf("shadowangle") < 0 && !mgr.statusIsError, detail: f } } },
+
+        { label: "R70: what is open is only read while a page asks for it", wait: 700,
+          run: () => { FakeSystem.hyprClients = [{ class: "mpv", title: "a.mkv" }, { class: "mpv", title: "b.mkv" }]; FakeSystem.hyprLayers = { "DP-1": { levels: { "2": [{ namespace: "waybar" }] } } }
+              Hyprland.rawEvent({ name: "openwindow" }) },
+          check: () => ({ ok: !mgr.openRead && mgr.openApps.length === 0, detail: JSON.stringify(mgr.openApps) }) },
+
+        { label: "R70: ... then the apps, panels and animations are there", wait: 300,
+          run: () => { FakeSystem.hyprAnimations = [[{ name: "windowsIn", overridden: true, bezier: "x", enabled: true, speed: 3, style: "slide" }], [{ name: "x", X0: 0.1, Y0: 0.2, X1: 0.3, Y1: 0.4 }]]; mgr.watchOpen = true },
+          check: () => ({ ok: mgr.openRead && mgr.openApps.length === 1 && mgr.openApps[0].count === 2 && mgr.openLayers[0].layer === "waybar" && mgr.liveAnimations.windowsIn.curve === "bezier(0.1,0.2,0.3,0.4)",
+              detail: JSON.stringify([mgr.openApps, mgr.openLayers, mgr.liveAnimations]) }) },
+
+        { label: "R70: ... and read again once for a burst of events", wait: 900,
+          run: () => { FakeSystem.hyprClients = [{ class: "foot", title: "x" }]; stage.logMark = FakeSystem.log.length; for (const n of ["openwindow", "windowtitlev2", "workspacev2", "closewindow"]) Hyprland.rawEvent({ name: n }) },
+          check: () => ({ ok: mgr.openApps.length === 1 && mgr.openApps[0].app === "foot" && FakeSystem.log.slice(stage.logMark).filter(l => String(l).indexOf("hyprctl -j clients") >= 0).length === 1,
+              detail: FakeSystem.log.slice(stage.logMark).join(" | ") }) },
+
+        { label: "R70: more than the settings file can hold is refused, and nothing is lost", wait: 400,
+          run: () => { mgr.watchOpen = false; stage.before = mgr.optionsText; stage.kept = mgr.store({ windowRules: "x".repeat(140000) }) },
+          check: () => ({ ok: !stage.kept && mgr.optionsText === stage.before && Object.keys(mgr.values).length > 0 && mgr.statusIsError && mgr.status.indexOf("Too many settings") === 0, detail: mgr.status }) },
+
+        { label: "R70: a mode turned on by hand is laid over the options in one go, nothing is stored or written", wait: 700,
+          run: () => { mgr.modeManager = modes; stage.before = mgr.optionsText; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length
+              FakeSystem.hyprDescribed = Object.assign({}, FakeSystem.hyprDescribed, { "decoration:blur:enabled": [true] }); mgr.refresh(); modes.toggle("gaming") },
+          check: () => ({ ok: stage.since().length === 1 && stage.lastEval().indexOf('["decoration.blur.enabled"] = false') > 0 && stage.lastEval().indexOf('["animations.enabled"] = false') > 0
+                  && mgr.optionsText === stage.before && FakeSystem.fileWrites === stage.writeMark && modes.reason("gaming") === "You turned it on.", detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... what it turned off is not shown as Hyprland's own value", wait: 700,
+          run: () => { FakeSystem.hyprDescribed = Object.assign({}, FakeSystem.hyprDescribed, { "decoration:blur:enabled": [false], "decoration:blur:size": [5, 1, 100] }); stage.kept = mgr.effective.windowBlur; mgr.refresh() },
+          check: () => ({ ok: stage.kept === true && mgr.effective.windowBlur === true && mgr.effective.blurSize === 5, detail: mgr.effective.windowBlur + "/" + mgr.effective.blurSize }) },
+
+        { label: "R70: ... a change meanwhile goes under it: off, changed, on again in one text", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.setOption("windowBlur", true) },
+          check: () => { const e = stage.since().find(t => t.indexOf("enabled = true") > 0) || ""; return { ok: e.indexOf("dynoshell_mode = nil") > 0 && e.indexOf("dynoshell_mode = nil") < e.indexOf("enabled = true")
+                  && e.indexOf("enabled = true") < e.indexOf("dynoshell_mode = {}") && stage.file().indexOf("dynoshell_mode") < 0, detail: e } } },
+
+        { label: "R70: ... it is laid over again after a Hyprland reload", wait: 900,
+          run: () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) },
+          check: () => ({ ok: stage.since().filter(t => t.indexOf("dynoshell_mode = {}") > 0).length === 1, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... and taken off with one short text", wait: 500,
+          run: () => { stage.marks = stage.evals().length; modes.toggle("gaming") },
+          check: () => ({ ok: stage.since().length === 1 && stage.lastEval().indexOf("dynoshell_mode = nil") > 0 && stage.lastEval().indexOf("dynoshell_mode = {}") < 0 && modes.reason("gaming") === "", detail: stage.since().join(" | ") }) },
+
+        { label: "R70: a mode that Hyprland did not take off is not forgotten: nothing it turned off counts as the person's own", wait: 500,
+          run: () => { modes.toggle("gaming"); later.act = () => { stage.fails = 2
+                  FakeSystem.hyprEvalFails = lua => lua.indexOf("if dynoshell_mode") === 0 && stage.fails-- > 0 ? "error: no answer" : ""
+                  stage.marks = stage.evals().length; modes.toggle("gaming") }
+              later.interval = 250; later.start() },
+          check: () => ({ ok: mgr.modeSent === "?" && mgr.statusIsError && mgr.modeLaid["decoration.blur.enabled"] === false, detail: mgr.modeSent + " " + mgr.status }) },
+        { label: "R70: ... and it is tried again, not for ever", wait: 900,
+          run: () => {},
+          check: () => ({ ok: stage.fails === -1 && mgr.modeSent === "" && Object.keys(mgr.modeLaid).length === 0 && mgr.modeTries === 0, detail: stage.fails + " " + mgr.modeSent + " " + stage.since().length }) },
+        { label: "R70: ... three times", wait: 1600,
+          run: () => { FakeSystem.hyprEvalFails = lua => { if (lua.indexOf("dynoshell_mode") < 0) return ""; stage.fails++; return "error: no answer" }; stage.fails = 0; modes.toggle("gaming") },
+          check: () => ({ ok: stage.fails === 4 && mgr.modeSent === "?", detail: stage.fails }) },
+        { label: "R70: ... and with the next change", wait: 700,
+          run: () => { FakeSystem.hyprEvalFails = null; stage.marks = stage.evals().length; mgr.setOption("windowBlur", false); modes.toggle("gaming") },
+          check: () => ({ ok: mgr.modeSent === "" && stage.since().some(t => t.indexOf("dynoshell_mode = nil") > 0) && !mgr.statusIsError, detail: mgr.modeSent + stage.since().join(" | ") }) },
+
+        { label: "R70: Hyprland that is reloaded while a change is being sent gets everything once more", wait: 1500,
+          run: () => { stage.fails = 0; stage.marks = stage.evals().length; stage.logMark = FakeSystem.log.length
+              FakeSystem.hyprEvalFails = lua => { if (stage.fails++ === 0) Hyprland.rawEvent({ name: "configreloaded" }); return "" }
+              mgr.setOption("windowBlur", true) },
+          check: () => ({ ok: stage.since().filter(t => t.indexOf("blur = { enabled = true") > 0).length === 2 && !mgr.busy && mgr.phase === "", detail: stage.since().join(" | ") }) },
+        { label: "R70: ... a mode that is still on (a mistake in the config keeps every value) is ended before reading", wait: 200,
+          run: () => { FakeSystem.hyprEvalFails = null },
+          check: () => ({ ok: FakeSystem.log.slice(stage.logMark).filter(l => String(l).indexOf("sh -c hyprctl eval 'if dynoshell_mode") >= 0).length === 1, detail: FakeSystem.log.slice(stage.logMark).join(" | ") }) },
+        { label: "R70: ... and the reload that takes something out is not counted as one of those", wait: 1300,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; stage.fails = 0; mgr.resetOption("windowBlur")
+              later.act = () => Hyprland.rawEvent({ name: "configreloaded" }); later.interval = 262; later.start() },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && !mgr.busy && mgr.phase === "", detail: stage.since().length + " " + (FakeSystem.hyprReloads - stage.reloadMark) }) },
+
+        { label: "R70: Hyprland 0.55 describes a value wrong: the real one is shown", wait: 500,
+          run: () => { FakeSystem.hyprDescribesOld = true; FakeSystem.hyprDescribed = Object.assign({}, FakeSystem.hyprDescribed, { "decoration:blur:enabled": [true], "decoration:rounding": [14, 0, 20], "decoration:active_opacity": [0.9, 0, 1] }); mgr.refresh() },
+          check: () => ({ ok: mgr.effective.rounding === 14 && mgr.effective.activeOpacity === 0.9 && mgr.effective.windowBlur === true && mgr.hyprInfo["decoration:rounding"].max === 20,
+              detail: [mgr.effective.rounding, mgr.effective.activeOpacity, mgr.effective.windowBlur].join() }) },
+
+        { label: "R70: Gaming comes with a fullscreen app that is on a screen", wait: 900,
+          run: () => { mgr.setBlock("modes", { gaming: { auto: true } }); FakeSystem.hyprScreens = [{ name: "DP-1", activeWorkspace: { id: 1, name: "1" }, specialWorkspace: { id: 0, name: "" } }]
+              later.act = () => { FakeSystem.hyprClients = [{ class: "mpv", title: "A film", fullscreen: 2, workspace: { id: 1, name: "1" } }]; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "fullscreen", data: "1" }) }
+              later.interval = 400; later.start() },
+          check: () => ({ ok: modes.reason("gaming") === "A film is fullscreen." && stage.since().length === 1 && stage.lastEval().indexOf("dynoshell_mode = {}") > 0, detail: modes.reason("gaming") + stage.since().join(" | ") }) },
+
+        { label: "R70: ... another app on the same terms changes nothing", wait: 500,
+          run: () => { FakeSystem.hyprClients = [{ class: "vlc", title: "Another", fullscreen: 2, workspace: { id: 1, name: "1" } }]; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "workspacev2", data: "1,1" }) },
+          check: () => ({ ok: modes.reason("gaming") === "Another is fullscreen." && stage.since().length === 0, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: ... and goes with it", wait: 500,
+          run: () => { FakeSystem.hyprScreens = [{ name: "DP-1", activeWorkspace: { id: 2, name: "2" } }]; stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "workspacev2", data: "2,2" }) },
+          check: () => ({ ok: modes.reason("gaming") === "" && stage.since().length === 1 && stage.lastEval().indexOf("dynoshell_mode = {}") < 0, detail: stage.since().join(" | ") }) },
+
+        { label: "R70: Power saver comes with the battery, and two modes together count once", wait: 500,
+          run: () => { mgr.setBlock("modes", { saver: { below: 20, edges: true } }); stage.reloadMark = FakeSystem.hyprReloads; later.act = () => { stage.marks = stage.evals().length; modes.onBattery = true; modes.percent = 19 }; later.interval = 420; later.start() },
+          check: () => ({ ok: true, detail: "" }) },
+        { label: "R70: ... with its own effects", wait: 400,
+          run: () => {},
+          check: () => ({ ok: modes.active.length === 1 && modes.active[0].why === "The battery is at 19 %." && stage.lastEval().indexOf('["general.gaps_in"] = 0') > 0 && FakeSystem.hyprReloads === stage.reloadMark, detail: stage.since().join(" | ") }) },
+        { label: "R70: ... and Hyprland is not asked about fullscreen apps when Gaming does not wait for them", wait: 400,
+          run: () => { stage.logMark = FakeSystem.log.length; Hyprland.rawEvent({ name: "fullscreen", data: "1" }) },
+          check: () => ({ ok: FakeSystem.log.slice(stage.logMark).filter(l => String(l).indexOf("dynoshell-modes") >= 0).length === 0, detail: "" }) },
+
+        { label: "R70: DynoShell that ends takes the mode off", wait: 300,
+          run: () => { stage.logMark = FakeSystem.log.length; const other = laterMaker.createObject(stage); stage.kept = other; other.modeSent = "x"; other.destroy() },
+          check: () => ({ ok: FakeSystem.log.slice(stage.logMark).some(l => String(l).indexOf("exec:hyprctl eval if dynoshell_mode") === 0), detail: FakeSystem.log.slice(stage.logMark).join(" | ") }) },
+
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },
@@ -306,6 +519,9 @@ Item {
     ]
 
     property int drag: 0
+    property int logMark: 0
+    property string before: ""
+    property bool kept: false
     Timer {
         id: drag
         interval: 40
@@ -315,6 +531,14 @@ Item {
             mgr.setOption("repeatRate", 40 + stage.drag)
             if (stage.drag >= 5) stop()
         }
+    }
+
+    // A second action a while after the first one of a step.
+    Timer {
+        id: later
+        property var act: null
+        interval: 700
+        onTriggered: act()
     }
 
     property var res: []

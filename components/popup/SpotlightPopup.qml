@@ -4,6 +4,7 @@ import "../animations/containers"
 import "../layout"
 import "../data/Calculator.js" as Calculator
 import "../data/SpotlightSelection.js" as SpotlightSelection
+import "../theme"
 
 FocusScope {
     id: root
@@ -445,10 +446,11 @@ FocusScope {
     // =================================
 
     MotionReveal {
-        Rectangle {
+        SmoothRectangle {
             anchors.fill: parent
 
             radius: root.sharedSurfaceRadius
+            smoothness: root.settings.cornerSmoothness
 
             color: root.settings.popupColors.common.surfaceContainer
 
@@ -727,13 +729,14 @@ FocusScope {
             // CALCULATOR RESULT
             // =================================
 
-            Rectangle {
+            SmoothRectangle {
 
                 width: parent.width
 
                 height: 42
 
                 radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
+                smoothness: root.settings.cornerSmoothness
 
                 visible: !root.commandMode && root.query.trim().length > 0 && root.calculationResult.valid
 
@@ -786,7 +789,7 @@ FocusScope {
             // COMMAND OUTPUT
             // =================================
 
-            Rectangle {
+            SmoothRectangle {
 
                 id: commandPanel
 
@@ -797,6 +800,7 @@ FocusScope {
                 visible: root.commandMode
 
                 radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
+                smoothness: root.settings.cornerSmoothness
 
                 color: root.settings.popupColors.common.surfaceContainerHigh
 
@@ -879,7 +883,7 @@ FocusScope {
 
                 model: applicationModel
 
-                delegate: Rectangle {
+                delegate: SmoothRectangle {
 
                     required property var modelData
                     required property int index
@@ -891,6 +895,7 @@ FocusScope {
                     height: root.settings.spotlightPopupResultHeight
 
                     radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
+                    smoothness: root.settings.cornerSmoothness
 
                     color:
                         resultMouse.containsMouse || selected
@@ -995,6 +1000,7 @@ FocusScope {
 
                     accent: root.settings.popupColors.common.accent
                     radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
+                    smoothness: root.settings.cornerSmoothness
 
                     Column {
                         anchors.centerIn: parent

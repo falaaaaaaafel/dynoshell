@@ -31,7 +31,7 @@ declared in `shell.qml` override matching tokens.
 | `components/island/IslandMorphController.qml` | Animates the shared surface from its current to its target size/radius; reports completion |
 | `components/island/IslandSurface.qml` | Draws the surface, input region and shadow |
 | `components/island/IslandPopupLayer.qml` | One clipped viewport per popup, inside the island's window |
-| `components/island/PopupViewport.qml` | One popup's clipped area below the module row; fades the content out at the start of a close |
+| `components/island/PopupViewport.qml` | One popup's clipped area below the module row; fades the content out at the start of a close; gives the popup the corners of the surface (`surfaceRadius`) only while it is shown, so closed popups, which stay loaded, do no work during a morph |
 | `components/island/IslandHoverLayer.qml` | Hover/pointer tracking for the compact bar |
 
 ### Popup lifecycle
@@ -71,13 +71,17 @@ visual component starts a process.
 | `QuickToggleManager`, `ControlCentreManager` | Screenshot (`grim`), recording (`wf-recorder`), DND (`makoctl`, with an optional time-window schedule), caffeine (`systemd-inhibit`, with an optional auto-stop), LocalSend; facade for the control-centre popup |
 | `InputManager` | `hyprctl` keyboard layouts and their variants (`"de(nodeadkeys)"`; add, remove, move, replace; written to `input.lua` as `kb_layout` and `kb_variant`), the system's list of every layout (the XKB rules file, read on demand by `XkbRegistry.js`), the layout remembered per window (`LayoutMemory.js`, from Hyprland's `activewindowv2`, `closewindow` and `activelayout` events), clipboard history (`wl-paste` + `cliphist`) |
 | `LanguageManager` | The Keyboard page's system side, run only when the page asks, one command at a time: the XKB symbols files behind the keyboard picture (`cat`, parsed by `XkbSymbols.js`), the system language and formats (`localectl status`, `list-locales`, `set-locale`; the polkit agent asks for the password, never DynoShell), input methods (fcitx5 over D-Bus with `busctl --user`, `Fcitx.js`), the installed spell-checking dictionaries (`Locales.js`) |
-| `InputOptionsManager` | Keyboard, mouse and touchpad options (`InputSettings.js`): only the options a person changed are stored (`inputOptionsJson`), written to `input-options.lua` and applied with `hyprctl eval 'hl.config(...)'`; reads Hyprland's real values with `hyprctl -j getoption`; removing an option reloads Hyprland and reads the values again before it builds the Lua; re-applies after a Hyprland config reload (Hyprland Lua config only). Since R52 also touchpad gestures (`hl.gesture`, each added after removing a same-finger one; any change reloads first), per-device settings (`hl.device`), the cursor theme and size (`hyprctl setcursor`, plus "Find my cursor"), the list of mice and touchpads (`hyprctl -j devices`) and of cursor themes with their arrow pictures (`PointerTools.js` reads XCursor files through `od`), read only when the page asks |
+| `InputOptionsManager` | Keyboard, mouse and touchpad options (`InputSettings.js`): only the options a person changed are stored (`inputOptionsJson`), written to `input-options.lua` and applied with `hyprctl eval 'hl.config(...)'`; reads Hyprland's real values with `hyprctl -j getoption`, and the window options (`WindowOptions.js`: one table that the Windows page, its search entries and the Lua all come from) with one `hyprctl descriptions`, which also says which options and limits the running version has; removing an option writes the file without it, reloads Hyprland and reads the values again before it builds the Lua; `curves`, `animations`, `places` (one workspace, screen or scratchpad), `layerRules` and `windowRules` are lists of their own (`InputSettings.BLOCKS`, cleaned and turned into Lua by `WindowAnimations.js`, `WindowPlaces.js` and `WindowRules.js`), and Hyprland is only reloaded when one of them loses something or stands before one that was there, not for a new value (`InputSettings.traces`); a refused step is reported and the next ones still run; re-applies after a Hyprland config reload (Hyprland Lua config only) and, when a window colour follows the theme (`ThemeTints.js`), after a change of the accent or of DynoShell's shadow. Since R52 also touchpad gestures (`hl.gesture`, each added after removing a same-finger one; any change reloads first), per-device settings (`hl.device`), the cursor theme and size (`hyprctl setcursor`, plus "Find my cursor"), the list of mice and touchpads (`hyprctl -j devices`) and of cursor themes with their arrow pictures (`PointerTools.js` reads XCursor files through `od`), read only when the page asks; the open apps, panels, workspaces and screens and the animations that count now (`hyprctl -j clients`, `layers`, `animations`, `workspaces`, `monitors`) only while the page sets `watchOpen`, then again after Hyprland's own events |
+| `WindowModeManager` | Gaming and Power saver for app windows (`WindowModes.js`): looks for fullscreen apps on a screen when Hyprland sends an event (only while Gaming waits for them) and takes the battery state from `PowerManager`. `InputOptionsManager` lays its `overrides` over the options with `hyprctl eval`; Hyprland itself keeps the values from before (Lua table `dynoshell_mode`), so they come back right after a mode, a DynoShell that ended, or a crash |
+| `WindowManager` | The app windows and what can be done with one (`WindowActions.js`): while something needs them (the window pill, the menu of a window, the Settings window) it reads Hyprland's windows and workspaces shortly after an event, never on a timer, and sends one `hyprctl eval` per action. Takes the minimise request of an app and the menu request of a DynoShell title bar from Hyprland's events |
+| `AppWindowPlace` | Opens a window of DynoShell itself where it was (`WindowMemory.js`): Hyprland gets a window rule with the last place and shape before the window opens, and the place is kept while it is open |
+| `TitleBarManager` | Title bars for every app window (`TitleBars.js`), off until turned on: runs `plugins/titlebars/titlebars.sh`, which builds DynoShell's own Hyprland plugin for the Hyprland that runs (in `~/.local/state/dynoshell/titlebars`, again after an update), loads it, and keeps it from loading after a crash; then sends the look with `hyprctl dynotitlebars set …`, again after each change of theme or options. `gtk.sh` gives GTK apps with their own title bar the same buttons and gives the person's settings back |
 | `NetworkDetailsManager` | `nmcli` (`NetworkSettings.js` builds every command from checked values): IP address, router, DNS, hardware address, saved Wi-Fi password, private Wi-Fi address, low data mode, hidden networks, hotspot, VPN import and connect. One command at a time with a time limit; saved connections found by UUID; a password goes on standard input only; after a change to the connection in use it checks the internet and puts the old settings back if it broke; a change asked for while another runs waits for it (combined with others that wait); nmcli's own wait for a connection (40 s) is shorter than the manager's limit (50 s); reads nothing until Settings is open (`ready`) and never polls |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
 | `SystemLevelsManager` | Volume (`wpctl`) and brightness (`brightnessctl` for the panel, `ddcutil` for external monitors, one value for all screens); while the Control Centre or the level HUD is active, volume follows `pactl subscribe` events (restart with backoff, falls back to a slow timer after 4 quick exits) and brightness is re-read every 4 s only if a backlight answered; coalesces slider drags; monitors are probed once |
 | `ConfigManager` | Preferences store logic on top of `ConfigSchema.js` / `ConfigStore.js`: validation, migrations, reset, export/import, profiles. `shell.qml` owns the `FileView`s (settings, export) |
-| `KeybindingsManager` | Shell shortcuts (`Keybindings.js`): writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload. While a Settings field listens it puts Hyprland into the empty `dynoshell-capture` submap (Hyprland's `submap` event says when it really entered or left), reads the person's own binds with `hyprctl -j binds` and keeps a clash in `pending` until the person confirms |
+| `KeybindingsManager` | Shortcuts of the shell (`Keybindings.js`) and of windows (`WindowShortcuts.js`), kept in one text so that a clash between them is always found: writes `keybinds.lua` and applies changes live with `hyprctl eval 'hl.bind(...)'` / `hl.unbind(...)` (Hyprland Lua config only); re-applies after a Hyprland config reload. While a Settings field listens it puts Hyprland into the empty `dynoshell-capture` submap (Hyprland's `submap` event says when it really entered or left), reads the person's own binds with `hyprctl binds` (as JSON and as text: 0.55 and 0.56 name a `code:` bind only in the text) and keeps a clash in `pending` until the person confirms |
 | `IdleTransientManager` | Level HUD (follows `SystemLevelsManager`, which owns `pactl subscribe`) and the mini media state (`mediaActive` while a track with a title exists, playing or paused); exposes `mode` ("hud" or "") and `mediaVisible` to the idle surface and the pill module (`IdleTransient.js`) |
 | `PrivacyManager` | Microphone-in-use flag for the red privacy dot: follows `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then reads `pactl list short sources` and `source-outputs` (`PrivacyIndicators.js`, monitor sources ignored); never polls. The orange recording dot comes from `QuickToggleManager.recordingActive` |
 | `AudioDevicesManager` | Settings > Sound. Runs only while that page is open: `pactl subscribe` events (restart with backoff, gives up with one warning after 4 quick exits), then one read of `pactl --format=json info`, `list sinks`, `list sources`, `list sink-inputs`, `list cards` (`AudioDevices.js`; monitor sources and event sounds left out). Output and input devices with their ports, volume and left/right balance (kept together: a volume change on a balanced output sends both levels), each app's volume, mute and output, the cards' profiles. When only PipeWire's "Dummy Output" is left it finds out why, once (`systemctl --user is-active pipewire wireplumber pipewire-pulse`, `/proc/asound/cards`, the cards' profiles: card off, no driver, service down...) and offers the fix (turn the card's profile on, or `systemctl --user restart` of the three). Test sound (`paplay` of a bundled file) and a 3-second microphone test (`parecord` under `timeout`, played back, then the file is removed). Changes are argument lists, one at a time, with only the newest value of a slider waiting; unsafe names and indexes give no command; never polls |
@@ -109,7 +113,7 @@ URLs and parses responses (pure, unit-tested); `WeatherPopup` only renders.
 
 ## Settings window (`components/settings/`)
 
-`SettingsWindow.qml` is only the frame: a sidebar (search box and five groups of pages), a header and a scrolling
+`SettingsWindow.qml` is only the frame: a sidebar (search box and seven groups of pages), a header and a scrolling
 page area. It knows no setting. Which pages exist, their group, icon, subtitle and what search can find is data in
 `SettingsCatalog.js` (pure, unit-tested); each page is one file in `pages/` that owns its controls
 (`required property var settings` and `preferences`, plus a service only where it needs one).
@@ -120,7 +124,8 @@ whose `Component.onDestruction` stops what it started (Wi-Fi and Bluetooth scans
 saves on Enter or when it loses focus; a click on empty page space, a page change and closing all take its focus.
 A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
 
-* Groups (R54, by what you touch): **Look** (Appearance, Wallpaper, Windows), **DynoShell** (Island & Popups,
+* Groups (R54, by what you touch): **Look** (Appearance, Wallpaper, Icons), **Windows** (R71: Windows, Window Look,
+  Window Motion, Workspaces, App Rules), **DynoShell** (Island & Popups,
   Control Centre, Notifications, Lock Screen, Weather), **Connections** (Wi-Fi, Bluetooth, Network, VPN), **Devices**
   (Display, Sound, Keyboard, Mouse & Touchpad, Power), **General** (Date & Time, Accessibility), **This computer**
   (Updates, Backup & Reset, About). No group has more than five pages (a unit test checks it). Popups is a tab of
@@ -132,6 +137,29 @@ A page that checks typed text sets the field's `problem` and stores only what th
   `PointerStage`, `IslandPartsPreview`, …) or the shared `PageStage.qml`, whose `mode` picks one small scene built
   through a `Loader` only for that page. A picture plays once when a setting changes (or on Play) and then rests;
   nothing moves while the page is only looked at. A unit test checks that every page has one.
+* The five window pages (R70, split in R71; `WindowPage.qml` is what they share) are drawn from tables: `WindowOptionSections.qml` from `WindowOptions.js`, `WindowRuleList.qml`
+  and `WindowRuleRow.qml` (App Rules) from `WindowRules.js`, `AnimationRow.qml` and
+  `LivingColours.qml` from `WindowAnimations.js`, `WindowPlaceList.qml` and `WindowPlaceRow.qml` (Workspaces) from
+  `WindowPlaces.js`, `WindowStyleList.qml` and `StyleTile.qml` (Styles) from `WindowStyles.js`,
+  `NewWindowSettings.qml` from `NewWindows.js`, `TitleBarSettings.qml` from `TitleBars.js` (both with `AppChoiceList.qml`, a
+  list of all installed apps), `WindowShortcutList.qml` (Shortcuts, with the `ShortcutField.qml` of the Keyboard page) from `WindowShortcuts.js`,
+  `WindowModeList.qml` (Automatic) from `WindowModes.js`. `OptionRow.qml` turns one line of a table into the control for its
+  type with the arrow that takes the choice back. Rows inside something folded are built when it is first opened, and
+  lists that are edited in place repeat over a number, so the row under the mouse is never built anew. Curves are
+  drawn by `CurveGraph.qml`, picked in `CurveTiles.qml` and edited in `CurveEditor.qml`.
+* Windows of the desktop (R71): `components/windows/` holds what stands over them. `WindowMenuLayer.qml` is the one
+  overlay with a menu in it: the menu of a window (`WindowMenu.qml`, from a title bar's green button, the Settings
+  window or the window pill), the layouts or the modes (`ChoiceMenu.qml`). The Settings window is a Quickshell
+  `FloatingWindow`: an ordinary window for Hyprland, with its own title bar (`TrafficLights.qml`). Minimised windows are
+  on the special workspace `hidden`; `WindowPill.qml` shows them beside the island.
+* `plugins/titlebars/` is the only C++ in DynoShell: a Hyprland plugin built on the person's computer, never shipped as a
+  binary. `compat.hpp` holds every difference between Hyprland 0.55, 0.56 and 0.57, `options.hpp` reads the one command
+  that sets the look, `paint.cpp` draws title and buttons with Cairo, `titlebars.cpp` is the bar itself (place, clicks,
+  drag, double click). It opens nothing: a click on the green button is an event on Hyprland's socket
+  (`dynotitlebar>>menu,…`). A window with a bar has the tag `dynoshell-bar-<height>`, so placing a window in a part of
+  the screen leaves room for it. Hyprland rounds all four corners of what an app draws; `CSquareTopPass` takes the place
+  of that drawing and leaves the two below the bar square. Change `VERSION` there whenever the C++ changes: it decides
+  what is built again.
 * Keyboard round 2 (R53): `KeyTester.qml`, `TypingSpeedTest.qml` (pure logic in `components/data/TypingTest.js`,
   results in `typingResultsJson`) and `ShortcutCheatSheet.qml` (`Keybindings.cheatSheet`/`cheatFilter`); the remap
   choices are `kb_options` groups in `InputSettings.js` (`exact` groups replace only their own tokens).
@@ -191,6 +219,19 @@ defaults the key is the plain theme id. `components/animations/` holds motion pr
 
 ## Island shape and reveal
 
+* **Corners (R72).** `SmoothRectangle.qml` (`components/theme/`) stands in for `Rectangle` in the island, the pills, the
+  popups and their cards: `radius` means the same, `smoothness` makes a squircle of it (a superellipse of exponent 2 to
+  4.5) and `hang` a notch with concave shoulders. The geometry is pure and unit-tested (`components/layout/CornerShape.js`):
+  a squircle reaches further along the edges so that it cuts off as much at the diagonal as the round corner it
+  replaces, so the content needs no new insets, and `roundRadius` is the round corner that looks like it, for
+  `RectangularShadow`. `assets/ui-shaders/corner.frag` draws it (one distance function, so the outline follows; built with
+  `scripts/build-shaders.sh`, whose `built-from.txt` lets `validate-static.py` see a stale build). With round corners, and
+  with Qt's software renderer, it is a plain `Rectangle`. Surfaces filled by a path (`PopupHero`, the weather sky) use
+  `CornerShape.path`.
+* **Notch (R72).** `IslandSettings.notchAmount` eases 0 to 1 and everything follows it: `islandTop` (the offset goes to 0),
+  the surface's `hang`, `pillInset` (a resting notch is 8 px taller, the pills float centred beside it) and, on the lock
+  screen, the pill that starts as a notch (`lockY`, `lockH` in `LockMotion.pillRect`). The pills keep clear of the shoulders
+  (`Island.pillsLeftEnd`, `pillsRightStart`); the shadow's rectangle starts above the screen, so no shadow shows there.
 * **Reveal.** The pill-module viewport is clipped to the current surface and `PillModule` fades in with
   `LayoutMath.revealWindow(morphProgress, 0.35)` (smoothstep), so content never shows outside a growing island yet is
   complete when the spring first reaches its target (about 110 ms of a 430 ms settle).

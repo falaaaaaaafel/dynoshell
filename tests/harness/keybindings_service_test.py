@@ -24,7 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = 33
+STEPS = 41
 
 
 def main() -> int:
@@ -127,6 +127,13 @@ def main() -> int:
     r = get("clear-all-after-failure")
     if r and r["needsResync"]:
         problems.append("clear-all-after-failure: still needs a resync")
+    r = binds("question-outlives-a-resync", {"SUPER + K": 1})
+    if r and (not r["pending"] or r["needsResync"] or "Calendar" not in r["status"]):
+        problems.append(f"question: pending={r['pending']} status={r['status']!r} needsResync={r['needsResync']}")
+    r = get("failure-ends-the-question")
+    if r and (r["pending"] or not r["isError"] or not r["needsResync"]):
+        problems.append(f"question-failure: pending={r['pending']} status={r['status']!r}")
+    binds("clear-all-after-question", {})
 
     r = get("hang-is-given-up")
     if r:
@@ -213,6 +220,29 @@ def main() -> int:
     r = get("start-leaves-stale-capture")
     if r and r["submap"] != "":
         problems.append(f"start: a capture submap left by a previous run was not left: {r['submap']!r}")
+
+    # Shortcuts for windows (R70).
+    r = get("window-suggestions-in-few-calls")
+    if r:
+        b = r["bindings"]
+        if b.get("dnd") != "SUPER+F" or "win-fullscreen" in b or "win-focus-left" in b or "win-drag" in b or b.get("win-workspace") != "SUPER+number":
+            problems.append(f"window-suggestions: bindings={b}")
+        if len(b) < 50 or r["calls"] - prev_calls("window-suggestions-in-few-calls") > 8:
+            problems.append(f"window-suggestions: {len(b)} shortcuts in {r['calls'] - prev_calls('window-suggestions-in-few-calls')} calls")
+        if r["why"].get("win-drag") != "SUPER+mouse-left is used by your Hyprland config (drag)" or "Left out" not in r["status"] or r["isError"]:
+            problems.append(f"window-suggestions: why={r['why']} status={r['status']!r}")
+        if any(n != 1 for n in r["binds"].values()) or "SUPER + mouse:273" not in r["binds"] or "SUPER + code:19" not in r["binds"]:
+            problems.append(f"window-suggestions: binds={r['binds']}")
+        if 'hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" })' not in r["file"]:
+            problems.append("window-suggestions: keybinds.lua does not have them")
+    # By their place on the keyboard: 1 is code 10, 0 is code 19.
+    ten = {f"ALT + code:{d}": 1 for d in range(10, 20)}
+    binds("window-any-number-takes-ten", {"SUPER + F": 1, **ten})
+    r = get("window-refusal-names-its-row")
+    if r and (r["statusId"] != "win-drag" or not r["isError"] or "mouse button" not in r["status"]):
+        problems.append(f"window-refusal: id={r['statusId']!r} status={r['status']!r}")
+    binds("window-reload-binds-again", {"SUPER + F": 1, **ten})
+    binds("shell-clear-all-keeps-windows", ten)
 
     if len(steps) != STEPS:
         problems.append(f"{len(steps)}/{STEPS} steps reported")

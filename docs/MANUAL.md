@@ -62,6 +62,10 @@ light colours. Defaults are the values a fresh install starts with.
   - [Settings > Wallpaper](#settings--wallpaper)
   - [Settings > Icons](#settings--icons)
   - [Settings > Windows](#settings--windows)
+  - [Settings > Window Look](#settings--window-look)
+  - [Settings > Window Motion](#settings--window-motion)
+  - [Settings > Workspaces](#settings--workspaces)
+  - [Settings > App Rules](#settings--app-rules)
   - [Settings > Island & Popups](#settings--island--popups)
   - [Settings > Control Centre](#settings--control-centre)
   - [Settings > Notifications](#settings--notifications)
@@ -284,16 +288,18 @@ Settings is a large window over your desktop. There are three ways to open it:
 3. **With a keyboard shortcut**, after you give the "Settings" action a shortcut in **Settings > Keyboard >
    Shortcuts** (see [Command line and shortcuts](#command-line-and-shortcuts)).
 
-To close Settings, press **Escape**, click the close button, or click the dark area outside the window.
+Settings is an ordinary window: drag it by its top, resize it, put it beside other windows, or minimise it. To close
+it, press **Escape** or click the red button.
 
 Inside Settings:
 
-- The pages are grouped in six groups in the sidebar: **Look**, **DynoShell**, **Connections**, **Devices**,
-  **General** and **This computer**.
+- The pages are grouped in seven groups in the sidebar: **Look**, **Windows**, **DynoShell**, **Connections**,
+  **Devices**, **General** and **This computer**.
 - **Ctrl+F** searches all settings.
 - **Ctrl+Page Down** or **Ctrl+Tab** goes to the next page; **Ctrl+Page Up** or **Ctrl+Shift+Tab** goes to the
   previous page.
-- **Ctrl+1** to **Ctrl+9** open the first to ninth tab of a page that has tabs.
+- **Ctrl+1** to **Ctrl+9** open the first to ninth tab of a page that has tabs. **Ctrl+Shift+Page Down** and
+  **Ctrl+Shift+Page Up** go to the next and the previous tab.
 
 ![The Settings window on the Appearance page](images/settings-dark.png)
 
@@ -420,6 +426,9 @@ When you do nothing, the Island shows:
   Turn them off in **Settings > Island & Popups > Microphone and recording dots**.
 
 The blinking stops (the glow stays) when animations are off, reduced motion is on, or low resource mode is on.
+
+The Island and everything that opens from it can have smooth corners, round ones, or hang from the top edge like a
+notch: **Settings > Island & Popups > Shape**.
 
 ### Hover over the Island
 
@@ -1436,8 +1445,8 @@ locking, so a restarted DynoShell locks again and asks for your password. To res
 
 ## Using the Settings window
 
-The Settings window is where you change almost everything in DynoShell. It covers the whole screen and floats above
-your windows. Its header reads **DynoShell** and **System Settings**.
+The Settings window is where you change almost everything in DynoShell. It is a window like that of any app: it can
+float, follow the layout, fill the screen, and stay open while you try out what you changed.
 
 ![The Settings window with the sidebar, the search field and a page with tabs](images/manual-settings-window-dark.png)
 
@@ -1449,19 +1458,38 @@ You can open Settings in three ways:
 2. Give the **Settings** action a keyboard shortcut in **Settings > Keyboard > Shortcuts**, then press it.
 3. In a terminal, run `qs -c dynoshell ipc call island settings`.
 
-To close it, press **Escape** or click the **×** button at the top right of the page.
+To close it, press **Escape** or click the red button at the top left. When Settings is already open behind other
+windows, minimised or on another workspace, the same three ways bring it to you.
 
 When you close the window, it forgets what you typed in the search field. When you open it again, it shows the
 same page as before, freshly loaded. Anything a page started (for example a Wi-Fi or Bluetooth scan) stops when
 the window closes.
 
+### Moving and resizing it
+
+The first time, Settings floats in the middle of the screen. After that it opens the way you left it: floating at the
+same place and size, in the layout, maximised or fullscreen.
+
+| What you do | What happens |
+|---|---|
+| Drag the top of the window | Moves it. On Hyprland 0.55 this does nothing: hold **Super** and drag instead. |
+| Double-click the top of the window | Maximises it, and back. |
+| Drag an edge or a corner | Resizes it, when **Resize by dragging the border** is on (**Settings > Windows**, Moving tab), or with Super and the right mouse button. |
+| Red button | Closes it. |
+| Yellow button | Minimises it into the [window pill](#around-the-island-tab) beside the Island. |
+| Green button, or a right click on the top | Opens a menu: halves, quarters and the centre of the screen, maximised, fullscreen, floating or in the layout, always on top, another workspace. |
+
+All shortcuts for windows work on it too. Its border, corners and shadow follow your window settings. It
+needs a room of at least 640 by 420 px.
+
 ### The sidebar
 
-The sidebar on the left lists every page, in six groups. The group names are shown in capital letters.
+The sidebar on the left lists every page, in seven groups. The group names are shown in capital letters.
 
 | Group | Pages |
 |---|---|
-| Look | Appearance, Wallpaper, Icons, Windows |
+| Look | Appearance, Wallpaper, Icons |
+| Windows | Windows, Window Look, Window Motion, Workspaces, App Rules |
 | DynoShell | Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | Connections | Wi-Fi, Bluetooth, Network, VPN |
 | Devices | Display, Sound, Keyboard, Mouse & Touchpad, Power |
@@ -1508,6 +1536,7 @@ If nothing matches, the list says `No settings match "…".` Press **Escape** on
 | Ctrl+Page Down or Ctrl+Tab | Next page in the sidebar |
 | Ctrl+Page Up or Ctrl+Shift+Tab | Previous page in the sidebar |
 | Ctrl+1 … Ctrl+9 | Open the first … ninth tab of the page |
+| Ctrl+Shift+Page Down, Ctrl+Shift+Page Up | Next, previous tab of the page |
 | Tab | Move to the next control |
 | Space or Enter | Open a dropdown list |
 | Up, Down, Page Up, Page Down, Home, End | Move in an open dropdown list |
@@ -1540,9 +1569,10 @@ file, imports them again and resets everything to the defaults. See
 
 ## Settings: Look and Shell
 
-This chapter covers the first two groups in the sidebar of the Settings window:
+This chapter covers the first three groups in the sidebar of the Settings window:
 
-- **Look**: Appearance, Wallpaper, Icons and Windows.
+- **Look**: Appearance, Wallpaper and Icons.
+- **Windows**: Windows, Window Look, Window Motion, Workspaces and App Rules.
 - **DynoShell**: Island & Popups, Control Centre, Notifications, Lock Screen and Weather.
 
 To open the Settings window, click the logo on the Island to open the System dashboard, then click the gear button. You can also run this command in a terminal:
@@ -1559,6 +1589,7 @@ A few keys work everywhere in the Settings window:
 | Ctrl+Page Down or Ctrl+Tab | Go to the next page in the sidebar. |
 | Ctrl+Page Up or Ctrl+Shift+Tab | Go to the previous page in the sidebar. |
 | Ctrl+1 to Ctrl+9 | Open the first to ninth tab of the page. |
+| Ctrl+Shift+Page Down, Ctrl+Shift+Page Up | Go to the next, the previous tab of the page. |
 | Escape | Close the Settings window. |
 
 Every change is saved by itself. There is no "Save" or "Apply" button, except where this chapter says so.
@@ -1633,10 +1664,15 @@ The tab starts with a preview that plays the current motion settings.
 
 The tab starts with a preview that shows the shadow.
 
+![The Shadows tab in dark mode](images/settings-shadows-dark.png)
+
 | Option | What it does | Default |
 |---|---|---|
 | Enable shadows | Turns shadows on or off on all shared surfaces (the Island, pills and popups). | On |
-| Opacity | Slider from 0.00 to 1.00. How dark the shadow is. Only works while shadows are on. | 0.28 |
+| Shadow colour | Click the row to open it. **Theme colour**, **Lighter**, **Darker**, the two **Neighbour hue** choices and **Opposite hue** are made from your theme and change with it. **Black** and **White** stay as they are. **Own colour** opens a colour field, a hue bar and a box for a code like `#FF6F61`. | Theme colour |
+| Tint strength (inside Shadow colour) | Slider from 0 % (black) to 100 % (the full colour). | 70 % |
+| Shadow style | A ready-made shape: **Soft**, **Deep**, **Crisp**, **Side light** or **Glow**. It sets the sliders below; only **Glow** also changes the colour. No button is marked when you made a shape of your own. | Soft |
+| Opacity | Slider from 0.00 to 1.00. How strong the shadow is. Only works while shadows are on. | 0.28 |
 | Blur | Slider from 0 px to 48 px. How soft the shadow edge is. Only works while shadows are on. | 24 px |
 | Shape and position (fold-out) | Click to open. It holds the three sliders below. | Closed |
 | Spread | Slider from 0 px to 16 px. | 0 px |
@@ -1644,6 +1680,12 @@ The tab starts with a preview that shows the shadow.
 | Vertical offset | Slider from −24 px to 24 px. Moves the shadow up or down. | 8 px |
 
 #### How to
+
+**Make the shadow black again**
+
+1. Open **Settings > Appearance**, **Shadows** tab.
+2. Click **Shadow colour**.
+3. Click **Black**.
 
 **Switch between dark and light**
 
@@ -1850,120 +1892,1140 @@ A list of the icons you changed one at a time, with what each one uses now. Clic
 
 ### Settings > Windows
 
-This page sets how Hyprland draws and places your windows: gaps, borders, corners, the tiling layout, simple window rules and window animations. Open it from **Look > Windows** in the sidebar.
+The group **Windows** in the sidebar has five pages about how Hyprland draws, places and handles your windows:
 
-Each control shows the value Hyprland uses now. Only what you change here is kept; everything else stays as your `hyprland.lua` says. So the "default" of most options below is **your own Hyprland setting**. The value in brackets is what the page shows when it cannot read Hyprland's value. Every tab starts with a preview of the windows. Changes need Hyprland 0.55 or newer with a Lua config.
+| Page | What is there |
+|---|---|
+| **Windows** | How new windows open, tiling layouts, moving and resizing, focus, groups, shortcuts, and effects that go off by themselves. |
+| [Window Look](#settings--window-look) | Complete styles, title bars, gaps, corners, borders, shadow, glow and blur. |
+| [Window Motion](#settings--window-motion) | Animations and their curves. |
+| [Workspaces](#settings--workspaces) | Settings for one workspace or screen, switching, and the scratchpad. |
+| [App Rules](#settings--app-rules) | What the windows of one app do, and rules for bars and panels. |
 
-![The Windows page in dark mode, Look tab](images/settings-windows-dark.png)
+This is the same on all five:
 
-#### Look tab
+- Each control shows the value Hyprland uses now. Only what you change here is kept; everything else stays as your `hyprland.lua` says. An arrow appears beside a row you changed: it gives that one option back to your own config. The tables name Hyprland's own default, which counts when your config says nothing.
+- Every tab starts with a picture of the windows with the settings that count now: the whole screen scaled down, or two windows in their real size.
+- Settings that few people need are folded away under **Advanced**.
+- A row is dimmed while it does nothing, for example **Dimming** while **Dim windows without focus** is off. The options of a tiling layout you do not use are folded away under **Not used by your layout**.
+- Changes need Hyprland 0.55 or newer with a Lua config. The sliders end at the limits of your Hyprland. A row your version does not have says which version it needs.
 
-**Spacing and edges**
+![The Windows page in dark mode, New windows tab](images/settings-windows-dark.png)
+
+#### New windows tab
 
 | Option | What it does | Default |
 |---|---|---|
-| Gaps between windows | Slider from 0 px to 60 px. The space between tiled windows. | Your Hyprland setting (5 px) |
-| Gaps at the screen edge | Slider from 0 px to 100 px. The space between windows and the edge of the screen. | Your Hyprland setting (20 px) |
-| Border width | Slider from 0 px to 20 px. | Your Hyprland setting (1 px) |
-| Rounded corners | Slider from 0 px to 20 px. How round the window corners are. | Your Hyprland setting (0 px) |
-| Accent colour border | The focused window's border takes DynoShell's accent colour and follows it when the accent changes. | Off |
+| How new windows open | One choice for every app on every workspace. **Follow the layout**: tiled beside the others, as Hyprland does. **Floating**: free on the screen, next to the mouse. **Maximised**: as big as the space between the gaps. **Fullscreen**: over the whole screen. | Follow the layout |
+| Size of floating windows | Choices: **As the app wants**, **Half the screen**, **Two thirds**, **Large**. Only for **Floating**. | As the app wants |
+| Apps that open differently | Every installed app, the open ones first. Choose **Floating**, **Follow the layout**, **Maximised** or **Fullscreen** for one of them; it then does not follow the choice above. The search field finds an app by its name. | As above |
 
-**Effects**
+Windows that are already open stay as they are. Dialogs float where the app wants them. A choice for one app is an ordinary window rule: it also stands on **App Rules**, where you can add a place, a size or a workspace to it. The green button of a title bar sets the same under **Always open like this**.
 
-| Option | What it does | Default |
-|---|---|---|
-| Blur behind windows | Only seen through windows that are see-through. Off is lighter on the graphics card. | Your Hyprland setting (On) |
-| Window shadows | Shadows under windows. | Your Hyprland setting (On) |
-| Dim windows without focus | Makes windows you are not using darker. | Your Hyprland setting (Off) |
-| Dimming | Slider from 5 % to 90 %, in steps of 5 %. How much darker. Only works while **Dim windows without focus** is on. | Your Hyprland setting (50 %) |
-| Opacity of windows without focus | Slider from 30 % to 100 %, in steps of 5 %. Lower makes windows you are not using see-through. | Your Hyprland setting (100 %) |
-| Use my config for the look (button) | Takes back every change on this tab and reloads Hyprland, so your `hyprland.lua` decides again. | – |
-
-#### Layout & behaviour tab
+#### Layout tab
 
 **Tiling**
 
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Layout | **Dwindle**: each new window splits the space of the focused one. **Master**: one big window, the others stacked beside it. **Scrolling**: windows stand in columns on a long strip that scrolls sideways. **Monocle**: every window fills the screen, one behind the other. A Lua layout from your own config is shown by its name. | Dwindle |
+
+**Dwindle layout**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Keep the split direction | A split stays side by side or stacked even when the window changes size. | Off |
+| Split where the mouse is | A new window opens on the side of the focused window the pointer is on. | Off |
+| New windows open | Choices: **Where the mouse is**, **Left or top**, **Right or bottom**. | Where the mouse is |
+| Share of a new split | Slider from 0.1 to 1.9. 1 gives both windows the same room, more gives the first one more. | 1 |
+| Who gets that share *(Advanced)* | Choices: **Left or top window**, **Focused window**. | Left or top window |
+| Prefer side by side *(Advanced)* | Slider from 0.1 to 3. Higher splits top and bottom sooner, lower side by side sooner. For very wide screens try 0.5. | 1 |
+| Split the focused window *(Advanced)* | Off: split the window under the mouse. | On |
+| Keep a chosen split side *(Advanced)* | A side chosen with the shortcut "Next window opens …" stays for every new window. | Off |
+| Resize from the nearest corner in Dwindle *(Advanced)* | On or off. | On |
+| Drop a dragged window exactly *(Advanced)* | It lands on the side of the window the pointer is on. | Off |
+
+**Master layout**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Big window side | Choices: **Left**, **Right**, **Top**, **Bottom**, **Centre**. | Left |
+| Big window size | Slider from 5 % to 95 %. | 55 % |
+| A new window becomes | Choices: **One of the stack**, **The big window**, **Like the focused one**. | One of the stack |
+| New windows go on top of the stack | On or off. | Off |
+| Next to the focused window *(Advanced)* | Choices: **At the end of the stack**, **Before it**, **After it**. Where a new window goes when the stack is in use. | At the end of the stack |
+| More than one big window side by side *(Advanced)* | On or off. | Off |
+| Centre it from this many others *(Advanced)* | Slider from 0 to 10. With fewer windows in the stack the big window goes to the side below. Only while **Big window side** is Centre. | 2 |
+| Side while it is not centred *(Advanced)* | Choices: **Left**, **Right**, **Top**, **Bottom**. Only while **Big window side** is Centre. | Left |
+| Centre on the whole screen *(Advanced)* | Also under bars and docks. Only while **Big window side** is Centre. | Off |
+| Keep the big window's side when it is alone *(Advanced)* | On or off. | Off |
+| Focus the big window after closing one *(Advanced)* | Needs Hyprland 0.56. | Off |
+| Drop a dragged window at the pointer *(Advanced)* | On or off. | On |
+| Resize from the nearest corner in Master *(Advanced)* | On or off. | On |
+
+**Scrolling layout**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Column width | Slider from 10 % to 100 %. | 50 % |
+| New columns go | Choices: **To the right**, **To the left**, **Down**, **Up**. | To the right |
+| A focused column moves | Choices: **In the centre**, **Just into view**. | Just into view |
+| One column fills the screen | On or off. | On |
+| Scroll to the focused window *(Advanced)* | Choices: **Never**, **Yes, and on every click**, **Yes**. | Yes, and on every click |
+| Only when this much is seen *(Advanced)* | Slider from 0 % to 100 %. A window that shows less than this does not take the focus from the mouse. | 40 % |
+| Widths of the column shortcut *(Advanced)* | The shortcut "Next column width" goes through these, as parts of the screen. | `0.333, 0.5, 0.667, 1.0` |
+| Focus goes round from the last column *(Advanced)* | On or off. | On |
+| Moving a column goes round too *(Advanced)* | On or off. | On |
+
+**A window on its own**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Shape: width | Slider from 0 to 32. A single tiled window keeps this shape, for example 16 to 9. 0 fills the screen. | 0 |
+| Shape: height | Slider from 0 to 32. | 0 |
+| Leave it when nearly right *(Advanced)* | Slider from 0 % to 100 %. No change when the screen's shape is this close already. | 10 % |
+
+**Use my config for layout** takes back every change on this tab.
+
+#### Moving tab
+
+**Resizing with the mouse**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Resize by dragging the border | On or off. | Off |
+| Reach around the border | Slider from 0 px to 50 px. How far beside the border a drag still catches it. Only while **Resize by dragging the border** is on. | 15 px |
+| Change the pointer over a border | Only while **Resize by dragging the border** is on. | On |
+| Corner that a floating window resizes from *(Advanced)* | Choices: **The nearest**, **Top left**, **Top right**, **Bottom right**, **Bottom left**. | The nearest |
+| Animate resizing by hand *(Advanced)* | On or off. | Off |
+
+**Snapping**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Snap floating windows | A floating window snaps to the screen edge and to other windows near it. | Off |
+| Snap to windows from | Slider from 0 px to 100 px. Only while **Snap floating windows** is on. | 10 px |
+| Snap to the screen edge from | Slider from 0 px to 100 px. Only while **Snap floating windows** is on. | 10 px |
+| Keep the window gaps when snapping | Only while **Snap floating windows** is on. | Off |
+| Snapped borders overlap *(Advanced)* | Two windows share one border's width. Only while **Snap floating windows** is on. | Off |
+
+**Dragging and floating**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Start dragging after | Slider from 0 px to 60 px. A little more stops accidental moves with Super and the mouse. Needs the drag shortcuts to ask for it. | 0 px |
+| A dragged tiled window jumps to the pointer | Needs Hyprland 0.57. | On |
+| Animate dragged windows | They follow the pointer softly. | Off |
+| New floating windows open on the screen | Choices: **No**, **Partly**, **Wholly**. Needs Hyprland 0.57. | Wholly |
+| Floating windows stay on the screen | Choices: **No**, **Partly**, **Wholly**. Needs Hyprland 0.57. | No |
+| Smallest and largest size for tiled windows too *(Advanced)* | On or off. | Off |
+| A pinned window may go fullscreen *(Advanced)* | On or off. | Off |
+
+**Use my config for moving** takes back every change on this tab.
+
+#### Focus & apps tab
+
+**Focus**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Focus a window that asks for it | For example a browser that opens a link from another app. | Off |
+| After closing a window, focus | Choices: **The next window**, **The window under the mouse**, **The last one used**. | The next window |
+| The click that focuses does nothing else | As on macOS: the first click only brings the window forward. Needs Hyprland 0.57. | Off |
+| A dialog blocks its window | The window behind takes no clicks until the dialog is closed. | On |
+| Follow the mouse after a layout change *(Advanced)* | Choices: **No**, **Between tiled and floating**, **Between floating ones too**. | Between tiled and floating |
+| Any mouse movement can change the focus *(Advanced)* | Off: only when the pointer crosses into another window. | On |
+| Quiet zone between windows *(Advanced)* | Slider from 0 px to 60 px. The pointer must be this far inside a window before it takes the focus. | 0 px |
+| The mouse chooses the display in use *(Advanced)* | On or off. | On |
+| Focus follows a dragged file *(Advanced)* | On or off. | On |
+
+**Fullscreen**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| A window that wants the focus behind it | Choices: **Stay behind it**, **Take its place**, **End fullscreen**. | End fullscreen |
+| The next window stays fullscreen after closing one | Choices: **No**, **Yes**, **Only in a group**, **Only outside groups**. | No |
+| Moving the focus changes the fullscreen window | On or off. | Off |
+| The layout handles an app's own fullscreen *(Advanced)* | Needs Hyprland 0.57. | On |
+| Allow tearing *(Advanced)* | Less delay in games. Also needs a window rule with "Show frames at once". | Off |
+
+**Moving with the keyboard**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Which neighbour gets the focus | Choices: **The one used last**, **The one that touches it most**. | The one used last |
+| Stop at the last window | Off: the focus jumps to another window when there is none in that direction. | Off |
+| Go on to the next display | When the focus or a window is moved over the screen edge. | On |
+| Go through a group's windows first | On or off. | Off |
+
+**Apps**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| An app opens on the workspace | Choices: **The one you are on**, **Where it was started**, **Its child windows too**. | Where it was started |
+| Hide the terminal behind its app | An app started from a terminal takes the terminal's place until it is closed. | Off |
+| Terminals that are hidden | Window classes with \| between them. Only while **Hide the terminal behind its app** is on. | Empty |
+| Ask when an app stops answering | On or off. | On |
+| How long that is remembered *(Advanced)* | Slider from 1 s to 120 s. Needs Hyprland 0.56. | 10 s |
+| Not for terminals titled *(Advanced)* | Only while **Hide the terminal behind its app** is on. | Empty |
+| Ask after this many tries *(Advanced)* | Slider from 1 to 20. Only while **Ask when an app stops answering** is on. | 5 |
+| Frames per second in the background *(Advanced)* | Slider from 1 to 120. For windows with the rule "Keep drawing in the background". | 15 |
+
+**Focus follows mouse** is on **Settings > Mouse & Touchpad**, Mouse tab; a link on this tab opens it.
+
+**Use my config for focus and apps** takes back every change on this tab.
+
+#### Groups tab
+
+**Window groups**: a group holds several windows in one place, with a bar of tabs on top.
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| New windows join the focused group | On or off. | On |
+| Put them after the current tab | Off: at the end. | On |
+| Drag a window into a group | Choices: **No**, **Yes**, **Only onto the tab bar**. | Yes |
+| Focus a window taken out of a group | On or off. | On |
+| Drag a group into a group *(Advanced)* | On or off. | On |
+| Drop a group on a tab bar *(Advanced)* | On or off. | On |
+| Drop a floating window on a tiled group *(Advanced)* | On or off. | Off |
+| Join the only group on the new workspace *(Advanced)* | When a window is moved there. | Off |
+| Let keys change a locked group *(Advanced)* | On or off. | Off |
+
+**Group border colours**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Border of the focused group | One colour or a gradient. | #FFFF00, 40 % opaque |
+| Border of other groups | One colour or a gradient. | #777700, 40 % opaque |
+| Border of a focused locked group *(Advanced)* | One colour or a gradient. | #FF5500, 40 % opaque |
+| Border of other locked groups *(Advanced)* | One colour or a gradient. | #775500, 40 % opaque |
+
+**Tab bar**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Show the tab bar | On or off. | On |
+| Hide it for a single window | Only while **Show the tab bar** is on. Needs Hyprland 0.56. | Off |
+| Tabs below each other | Only while **Show the tab bar** is on. | Off |
+| Colour of the current tab | One colour or a gradient. Only while **Show the tab bar** is on. | #FFFF00, 40 % opaque |
+| Colour of other tabs | One colour or a gradient. Only while **Show the tab bar** is on. | #777700, 40 % opaque |
+| Fill the tabs with colour | Off: only a thin line shows the colour. Only while **Show the tab bar** is on. | Off |
+| Tab height | Slider from 1 px to 64 px. Only while **Show the tab bar** is on. | 14 px |
+| Line height | Slider from 0 px to 20 px. Only while **Show the tab bar** is on. | 3 px |
+| Rounded line | Slider from 0 px to 40 px. Only while **Show the tab bar** is on. | 1 px |
+| Scroll over the bar to change tab | Only while **Show the tab bar** is on. | On |
+| Middle click closes a tab | Only while **Show the tab bar** is on. | On |
+| Gap between line and words *(Advanced)* | Slider from 0 px to 20 px. Only while **Show the tab bar** is on. | 0 px |
+| Shape of the line's corners *(Advanced)* | Slider from 1 to 10. Only while **Show the tab bar** is on. | 2 |
+| Round only the ends of the line *(Advanced)* | Only while **Show the tab bar** is on. | On |
+| Rounded tabs *(Advanced)* | Slider from 0 px to 40 px. Only while **Show the tab bar** is on and **Fill the tabs with colour** is on. | 2 px |
+| Shape of the tabs' corners *(Advanced)* | Slider from 1 to 10. Only while **Show the tab bar** is on and **Fill the tabs with colour** is on. | 2 |
+| Round only the first and last tab *(Advanced)* | Only while **Show the tab bar** is on and **Fill the tabs with colour** is on. | On |
+| Gap between tabs *(Advanced)* | Slider from 0 px to 20 px. Only while **Show the tab bar** is on. | 2 px |
+| Gap between the bar and the window *(Advanced)* | Slider from 0 px to 20 px. Only while **Show the tab bar** is on. | 2 px |
+| Keep a gap above the bar *(Advanced)* | Only while **Show the tab bar** is on. | On |
+| Blur behind the tab bar *(Advanced)* | Only while **Show the tab bar** is on. | Off |
+| Order among the window's decorations *(Advanced)* | Slider from 0 to 6. Only while **Show the tab bar** is on. | 3 |
+| Current tab of a locked group *(Advanced)* | One colour or a gradient. Only while **Show the tab bar** is on. | #FF5500, 40 % opaque |
+| Other tabs of a locked group *(Advanced)* | One colour or a gradient. Only while **Show the tab bar** is on. | #775500, 40 % opaque |
+
+**Words on the tab bar**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Show window titles | Only while **Show the tab bar** is on. | On |
+| Tab font | Only while **Show the tab bar** is on and **Show window titles** is on. | Empty |
+| Tab text size | Slider from 2 px to 24 px. Only while **Show the tab bar** is on and **Show window titles** is on. | 8 px |
+| Text of the current tab | One colour. Only while **Show the tab bar** is on and **Show window titles** is on. | White |
+| Text of other tabs | One colour. Follows the colour above until you choose one. Only while **Show the tab bar** is on and **Show window titles** is on. | As **Text of the current tab** |
+| Text of a locked group's current tab *(Advanced)* | One colour. Only while **Show the tab bar** is on and **Show window titles** is on. | As **Text of the current tab** |
+| Text of a locked group's other tabs *(Advanced)* | One colour. Only while **Show the tab bar** is on and **Show window titles** is on. | As **Text of the current tab** |
+| Boldness of the current tab *(Advanced)* | Slider from 100 to 1000. Only while **Show the tab bar** is on and **Show window titles** is on. | 400 |
+| Boldness of other tabs *(Advanced)* | Slider from 100 to 1000. Only while **Show the tab bar** is on and **Show window titles** is on. | 400 |
+| Move the words up or down *(Advanced)* | Slider from -20 px to 20 px. Only while **Show the tab bar** is on and **Show window titles** is on. | 0 px |
+| Room beside the words *(Advanced)* | Slider from 0 px to 22 px. Only while **Show the tab bar** is on and **Show window titles** is on. | 0 px |
+
+**Use my config for groups** takes back every change on this tab.
+
+#### Shortcuts tab
+
+Keys, mouse buttons and the wheel for 130 things windows can do, in 12 groups that fold out. **Nothing is set at first**, and the shortcuts in your `hyprland.lua` keep working. For DynoShell's own shortcuts see [Settings > Keyboard](#settings--keyboard), **Shortcuts** tab.
+
+![The Shortcuts tab in dark mode](images/settings-windows-shortcuts-dark.png)
+
+- **Use suggested shortcuts** fills in the 58 suggestions below. Yours stay as they are, and a suggestion whose keys are in use, by DynoShell or by your `hyprland.lua`, is left out. Its row then says what uses the keys.
+- **Remove all** takes every shortcut of this tab away, and none of DynoShell's own. **Try again** appears when Hyprland could not be reached.
+- **A field**: click it and press the keys, or type them, for example `SUPER+SHIFT+left`, and press Enter. Super, Ctrl or Alt must be among them. Escape cancels. While a field listens, Hyprland's own shortcuts wait.
+- **Mouse**: click the field, hold Super, Ctrl or Alt, and press a mouse button or turn the wheel. Typed they are `mouse-left`, `mouse-right`, `mouse-middle`, `mouse-back`, `mouse-forward`, `wheel-up` and `wheel-down`.
+- **1 to 10**: one shortcut for all ten. Press it with any number; the 0 is the tenth. Typed it is `SUPER+number`. The number keys count by their place on the keyboard, so this also works where numbers need Shift (AZERTY).
+- When keys are in use, the row asks before it takes them. **Use it anyway** takes them from the other shortcut, in every submap too. One in your `hyprland.lua` comes back after you remove yours and Hyprland reads its config again (log in again, or run `hyprctl reload`).
+- **The bin** beside a field removes that shortcut.
+
+**Go to a window.** Moves the keyboard to another window.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Window on the left |  | Super + Left |
+| Window on the right |  | Super + Right |
+| Window above |  | Super + Up |
+| Window below |  | Super + Down |
+| Next window |  | Alt + Tab |
+| Previous window |  | Shift + Alt + Tab |
+| Window used before this one |  | Super + Shift + Backspace |
+| Window that wants attention | The window used before this one when none does. | Super + U |
+| Next floating window |  |  |
+| Next tiled window |  |  |
+| Main window | And back to the one before. |  |
+
+**Move windows.** Tiled windows change places. Floating ones go to the edge of the screen.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Move left |  | Super + Shift + Left |
+| Move right |  | Super + Shift + Right |
+| Move up |  | Super + Shift + Up |
+| Move down |  | Super + Shift + Down |
+| Swap with the window on the left |  |  |
+| Swap with the window on the right |  |  |
+| Swap with the window above |  |  |
+| Swap with the window below |  |  |
+| Swap with the next window |  |  |
+| Swap with the previous window |  |  |
+| Nudge a floating window left |  |  |
+| Nudge a floating window right |  |  |
+| Nudge a floating window up |  |  |
+| Nudge a floating window down |  |  |
+| Centre a floating window |  | Super + Shift + C |
+
+**Resize windows.** For tiled and floating windows. Holding the keys goes on.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Wider |  | Super + Ctrl + Right |
+| Narrower |  | Super + Ctrl + Left |
+| Taller |  | Super + Ctrl + Down |
+| Shorter |  | Super + Ctrl + Up |
+| Bigger on all sides | Floating windows keep their middle. | Super + Ctrl + Page Up |
+| Smaller on all sides |  | Super + Ctrl + Page Down |
+
+**Windows with the mouse.** Click a field, hold Super, Ctrl or Alt, and press a mouse button or turn the wheel.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Move a window |  | Super + left button |
+| Resize a window |  | Super + right button |
+| Resize and keep the shape |  |  |
+| Next workspace with the wheel |  | Super + wheel down |
+| Previous workspace with the wheel |  | Super + wheel up |
+
+**Float, fullscreen and close.** Changes the focused window.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Close |  | Super + Q |
+| Force to quit | Ends an app that hangs. Unsaved work is lost. |  |
+| Click a window to force it to quit | The next click ends that app. Escape cancels. |  |
+| Float or tile |  | Super + V |
+| Fullscreen |  | Super + F |
+| Maximise | Fills the screen, and panels and gaps stay. | Super + Shift + F |
+| Fullscreen inside its window | The app shows its fullscreen view, and the window keeps its size. |  |
+| Keep on every workspace | For floating windows. | Super + P |
+| Small and always on top | In the bottom right corner on every workspace. Again puts it back where it was, in its old size. | Super + Shift + P |
+| Keep its own size in the tile |  |  |
+| Bring to the front |  |  |
+| Send to the back |  |  |
+| Never see-through | On and off, until the window closes. |  |
+| Dim everything around it | For floating windows. |  |
+| Show frames at once | Less delay in a game. Needs Allow tearing in the Focus & apps tab. |  |
+| Keep drawing in the background |  |  |
+| Hide from screen sharing | On and off, until the window closes. |  |
+| Show the terminal it hides | For apps that took the place of the terminal they started from. |  |
+
+**Place windows on the screen.** Floats the window and gives it a part of the screen, with your gaps around it.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Left half |  | Super + Alt + Left |
+| Right half |  | Super + Alt + Right |
+| Top half |  | Super + Alt + Up |
+| Bottom half |  | Super + Alt + Down |
+| Top left quarter |  |  |
+| Top right quarter |  |  |
+| Bottom left quarter |  |  |
+| Bottom right quarter |  |  |
+| Left third |  |  |
+| Middle third |  |  |
+| Right third |  |  |
+| Left two thirds |  |  |
+| Right two thirds |  |  |
+| Middle, comfortable to read |  | Super + Alt + Enter |
+| Middle, small |  |  |
+| The whole free screen |  |  |
+
+**Change the tiling layout.** Each does what fits the layout of the workspace. Where a layout has nothing like it, the keys do nothing.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Turn the split | Dwindle needs "Keep the split direction" in the Layout tab. In Master, the main window goes to the next side. | Super + J |
+| Make it the main window | In Scrolling, it gets a column of its own. | Super + Enter |
+| More room for the main side |  |  |
+| Less room for the main side |  |  |
+| Swap the two sides | In Scrolling, the column goes one place to the right. |  |
+| Next window opens on the left | Dwindle layout. |  |
+| Next window opens on the right | Dwindle layout. |  |
+| Next window opens above | Dwindle layout. |  |
+| Next window opens below | Dwindle layout. |  |
+| One more main window | Master layout. |  |
+| One main window less | Master layout. |  |
+| Every window goes one place on | Master layout. |  |
+| Next column | Scrolling layout. |  |
+| Previous column | Scrolling layout. |  |
+| Next column width | Scrolling layout. The widths are in the Layout tab. |  |
+| Fit every column on the screen | Scrolling layout. |  |
+| Take the next window into the column | Scrolling layout. |  |
+| Put the last window of the column beside it | Scrolling layout. |  |
+| Next layout for this workspace | Dwindle, Master, Scrolling, Monocle. Until Hyprland reloads its config. | Super + Shift + J |
+
+**Group windows.** Several windows in one place, like tabs.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Make or break up a group |  | Super + G |
+| Next window in the group |  | Super + Tab |
+| Previous window in the group |  | Super + Shift + Tab |
+| Window 1 to 10 of the group |  |  |
+| Join the window on the left |  |  |
+| Join the window on the right |  |  |
+| Join the window above |  |  |
+| Join the window below |  |  |
+| Take it out of the group |  |  |
+| Move it one tab on |  |  |
+| Move it one tab back |  |  |
+| Lock the group | No window joins it by itself. |  |
+| Let no window into the group | Also not when you move one there. On and off. |  |
+
+**Go to a workspace.** On your own, or together with the window.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Workspace 1 to 10 |  | Super + 1 to 0 |
+| Take the window to workspace 1 to 10 |  | Super + Shift + 1 to 0 |
+| Send the window to workspace 1 to 10 | You stay where you are. | Super + Alt + 1 to 0 |
+| Next workspace | Also an empty one. | Super + Page Down |
+| Previous workspace |  | Super + Page Up |
+| Next workspace with windows |  |  |
+| Previous workspace with windows |  |  |
+| Workspace used before this one |  | Super + Backspace |
+| First empty workspace |  | Super + N |
+| Take the window to the next workspace |  | Super + Shift + Page Down |
+| Take the window to the previous workspace |  | Super + Shift + Page Up |
+| Take the window to an empty workspace |  | Super + Shift + N |
+
+**Use more than one screen.** Goes to another screen, or takes a window or a workspace there.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Next screen |  | Super + O |
+| Previous screen |  |  |
+| Take the window to the next screen |  | Super + Shift + O |
+| Take the window to the previous screen |  |  |
+| Take the workspace to the next screen |  | Super + Ctrl + O |
+| Take the workspace to the previous screen |  |  |
+| Swap the workspaces of two screens | This screen and the next one. |  |
+
+**Hide windows and get them back.** The scratchpad is a workspace that slides over the others.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Show or hide the scratchpad |  | Super + S |
+| Window to the scratchpad and back |  | Super + Shift + S |
+| Hide the window | Like minimise in other desktops. | Super + H |
+| Bring back the last hidden window |  | Super + Shift + H |
+| Look at every hidden window |  |  |
+
+**Effects and Hyprland itself.** The modes of the Automatic tab, and Hyprland's config.
+
+| Shortcut | What to know | Suggested |
+|---|---|---|
+| Gaming mode | Turns the effects off for a game. See the Automatic tab. | Super + Shift + G |
+| Power saver | See the Automatic tab. |  |
+| Reload Hyprland's config | Reads hyprland.lua again. |  |
+
+#### Automatic tab
+
+Effects can go off by themselves while they are in the way, and come back afterwards. Your settings stay as they are; nothing of it is written into the file that Hyprland loads. While a mode is on, the other tabs say so at the top.
+
+**Gaming**: everything for the app in front.
+
 | Option | What it does | Default |
 |---|---|---|
-| Layout | **Dwindle**: each new window splits the space of the focused one. **Master**: one big window, the others stacked beside it. | Your Hyprland setting (Dwindle) |
-| Keep the split direction | A split stays side by side or stacked even when the window changes size. Dwindle only. | Your Hyprland setting (Off) |
-| Split where the mouse is | A new window opens on the side of the focused window the pointer is on. Dwindle only. | Your Hyprland setting (Off) |
-| New windows open | Choices: **Where the mouse is**, **Left or top**, **Right or bottom**. Dwindle only. | Your Hyprland setting (Where the mouse is) |
-| Big window side | Choices: **Left**, **Right**, **Top**, **Bottom**, **Centre**. Master only. | Your Hyprland setting (Left) |
-| Big window size | Slider from 20 % to 80 %, in steps of 5 %. Master only. | Your Hyprland setting (55 %) |
-| A new window becomes | Choices: **One of the stack**, **The big window**, **Like the focused one**. Master only. | Your Hyprland setting (One of the stack) |
+| Gaming now | Turns it on by hand, until you turn it off or DynoShell restarts. It also says why the mode is on. | Off |
+| When an app is fullscreen | Ends as soon as it is not on a screen any more. A maximised window does not count. | Off |
+| Which apps | Choices: **Every app**, **Games only**. Games are apps from Steam, Wine and gamescope, and those that call themselves a game. | Every app |
+| More games | Parts of app names, with commas between them. | Empty |
 
-**Behaviour**
+**Power saver**: less work for the graphics card, so the battery lasts longer.
 
 | Option | What it does | Default |
 |---|---|---|
-| Focus a window that asks for it | For example a browser that opens a link from another app. | Your Hyprland setting (Off) |
-| Resize by dragging the border | Lets you change a window's size by dragging its edge. | Your Hyprland setting (Off) |
-| Snap floating windows | A floating window snaps to the screen edge and to other windows near it. | Your Hyprland setting (Off) |
-| Focus follows mouse is set in Mouse & Touchpad (link) | Opens **Settings > Mouse & Touchpad**, Mouse tab, at **Focus follows mouse**. | – |
-| Use my config for layout (button) | Takes back every change on this tab and reloads Hyprland. | – |
+| Power saver now | Turns it on by hand, until you turn it off or DynoShell restarts. It also says why the mode is on. | Off |
+| On battery power | On or off. | Off |
+| When the battery is below | Slider from 0 % to 95 %. Only while it is not charging. 0 is never. | 0 % |
+| With the Power Saver profile | Settings > Power can turn that profile on by itself. | Off |
 
-#### Window rules tab
-
-Simple rules for one app at a time. The app is named by its window class, as `hyprctl clients` shows it (for example `firefox` or `org.gnome.Nautilus`).
+**What Gaming does** and **What Power saver does** each have these switches:
 
 | Option | What it does | Default |
 |---|---|---|
-| Your rules (list) | Each rule you added, with the app name and what happens (for example "Opens on workspace 2"). Each row has a **Remove** button. The heading reads "No rules yet" while the list is empty. | No rules |
-| App (window class) | Type the window class of the app, for example `firefox`. Pressing Enter adds the rule. | Empty |
-| What happens | Choices: **Open floating**, **Open in the centre**, **Open on a workspace**, **See-through**, **Show on every workspace**, **No blur behind it**. | Open floating |
-| Workspace | Slider from 1 to 10. Only works when **What happens** is **Open on a workspace**. | 2 |
-| Opacity | Slider from 30 % to 100 %, in steps of 5 %. Only works when **What happens** is **See-through**. | 90 % |
-| Add rule (button) | Adds the rule. Works once the app name is valid. You can have up to 20 rules. | – |
-| Remove all rules (button) | Deletes every rule. Only shown when you have rules. | – |
+| No blur | The most work for the graphics card. | On |
+| No shadow and glow | On or off. | On |
+| No animations | Living borders, wobble and motion blur too. | On |
+| Nothing see-through or dimmed | On or off. | Off |
+| No gaps and round corners | For windows beside a game, or a small screen. | Off |
 
-#### Window animations tab
+Both can have a key: see **Effects and Hyprland itself** in the Shortcuts tab. In a script, `qs ipc call windows gaming` and `qs ipc call windows saver` turn them on and off by hand.
 
-"As in my config" leaves Hyprland's own animation alone.
+---
+
+### Settings > Window Look
+
+**Colours.** A border, shadow or glow colour is black, white, any colour of your own, or a theme colour: the accent, lighter, darker, the two neighbour hues or the opposite hue. Theme colours change with the accent. Each colour has its own opacity. Where Hyprland takes a gradient you can pick one of 15 ready-made ones (Rainbow, Sunset, Aurora, Neon, ...) or build your own from up to ten colours and an angle. A window shadow can also be **Same as DynoShell's shadow**, and has a tint slider from black to the full colour.
+
+![The Window Look page in dark mode, Gaps & corners tab](images/settings-window-look-dark.png)
+
+#### Styles tab
+
+![The Styles tab in dark mode](images/settings-windows-styles-dark.png)
+
+One click sets gaps, borders, corners, shadow, glow, blur and animations together. The layout, workspaces, rules and how windows behave stay as they are. Rest the pointer on a style to see it in the picture at the top; two arrows beside its name mean that its border colours run around the window.
+
+| Style | What it looks like |
+|---|---|
+| DynoShell | Theme colours on borders and shadows. |
+| Like macOS | A deep soft shadow and a hairline. |
+| Like GNOME | Calm and round, without blur. |
+| Like Windows 11 | Small corners, a thin accent line. |
+| Like a phone | Very round squircles without a border. |
+| Minimal | Edge to edge, one thin line. |
+| Classic tiling | Square, plain and at once. |
+| Gaming | Nothing that costs a frame. |
+| Glass | See-through with strong blur and a bright edge. |
+| Frost | Milky glass in cold colours. |
+| Neon | Glowing pink and blue that run around the window. |
+| Rainbow | Every colour, always turning. |
+| Aurora | Green, blue and violet with northern lights in the blur. |
+| Sunset | Orange to magenta, with a warm shadow. |
+| Cosy | Lots of room, thick borders, soft shadows. |
+| Jelly | Wobbles while it moves. |
+| Comic | Thick black lines and a hard shadow. |
+| Focus | Everything but the window you use steps back. |
+| Black and white | No colour at all. |
+
+| Control | What it does |
+|---|---|
+| Mix a new style | Puts parts of several styles together at random. |
+| Back to the look before | Puts on what was there before the last style, changes of your own included. Click again for the style. |
+| What you had set yourself | The looks you made by hand before you picked a style, the newest first (**Own look 2** is newer than **Own look 1**). The last five are kept by themselves, however many styles you try. Click one to put it on; the bin removes it. |
+| Keep this look | Saves the look you have now under a name, up to 12 of them. They stand as pictures under **Your styles**. |
+| Use my config for the whole look | Takes the whole look away again, so your `hyprland.lua` decides. |
+
+A style is a starting point: change any option on the other tabs afterwards. A style that needs a newer Hyprland says so; everything else of it still works.
+
+#### Gaps & corners tab
+
+**Space around windows**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Gaps between windows | Slider from 0 px to 60 px. | 5 px |
+| Gaps at the screen edge | Slider from 0 px to 100 px. | 20 px |
+| Gap left and right of windows *(Advanced)* | Slider from 0 px to 60 px. | 5 px |
+| Gap above and below windows *(Advanced)* | Slider from 0 px to 60 px. | 5 px |
+| Gap at the top edge *(Advanced)* | Slider from 0 px to 200 px. | 20 px |
+| Gap at the bottom edge *(Advanced)* | Slider from 0 px to 200 px. | 20 px |
+| Gap at the left edge *(Advanced)* | Slider from 0 px to 200 px. | 20 px |
+| Gap at the right edge *(Advanced)* | Slider from 0 px to 200 px. | 20 px |
+| Floating windows keep off the edge *(Advanced)* | Slider from 0 px to 100 px. The room a floating window leaves at the screen edge when it is moved there. | 0 px |
+| Gap between workspaces *(Advanced)* | Slider from 0 px to 100 px. Seen while one workspace slides away and the next comes in. | 0 px |
+
+**Edges and corners**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Border width | Slider from 0 px to 20 px. | 1 px |
+| Rounded corners | Slider from 0 px to 100 px. Before Hyprland 0.57 it ends at 20 px. | 0 px |
+| Corner shape | Slider from 1 to 10. 1 is a cut corner, 2 a circle, 4 a squircle as on a phone, 10 nearly square. | 2 |
+| The border counts as the window *(Advanced)* | Off: the rounding and see-through settings leave the border alone. | On |
+
+**See-through windows**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Opacity of the focused window | Slider from 10 % to 100 %. | 100 % |
+| Opacity of windows without focus | Slider from 10 % to 100 %. Lower makes windows you are not using see-through. | 100 % |
+| Opacity of a fullscreen window | Slider from 10 % to 100 %. | 100 % |
+
+**Dimmed windows**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Dim windows without focus | Makes windows you are not using darker. | Off |
+| Dimming | Slider from 0 % to 100 %. Only while **Dim windows without focus** is on. | 50 % |
+| Dim the window behind a dialog *(Advanced)* | On or off. | On |
+| Dimming around chosen windows *(Advanced)* | Slider from 0 % to 100 %. How dark the rest of the screen gets for a window rule or panel with "Dim everything around it". | 40 % |
+
+**Use my config for the look** takes back every change on this tab.
+
+#### Title bar tab
+
+A bar with the title and a red, a yellow and a green button on top of every app window, like macOS. **It is off at first.**
+
+![The Title bar tab in dark mode](images/settings-window-titlebar-dark.png)
+
+| What | What it does |
+|---|---|
+| Red button | Closes the window. |
+| Yellow button | Minimises the window. It goes into the [window pill](#around-the-island-tab) beside the Island; a click on its icon there brings it back. |
+| Green button, or a right click on the bar | Opens the menu of the window (table below). |
+| Dragging the bar | Moves the window. A tiled one changes places with another. |
+| The upper edge of the bar | Resizes the window, when **Resize by dragging the border** (Moving tab) is on. |
+| Double click on the bar | Maximises the window, and back. |
+
+| In the menu of the window | What it does |
+|---|---|
+| The ten pictures | Floats the window and puts it on a half, a quarter, the centre or all of the free screen, with your gaps around it. |
+| Maximise, Fullscreen, Floating | On or off. |
+| Always on top | A small window over all others, on every workspace. |
+| Move to workspace | Sends the window to another workspace and goes there with it. |
+| Always open like this | How this app opens from now on: the same choice as on **Settings > Windows**, New windows tab. |
+| Minimise, Close | As the yellow and the red button. |
+
+**The first time** you turn on **Title bars on all windows**, DynoShell builds a small Hyprland plugin of its own on your computer. It takes a minute or two and needs no password; you can go on working. After an update of Hyprland it is built again by itself. On Arch and CachyOS everything it needs comes with Hyprland and the compiler (`gcc`, `pkgconf`); if something is missing, the page says how to install it. It works with Hyprland 0.55, 0.56 and 0.57.
 
 | Option | What it does | Default |
 |---|---|---|
+| Title bars on all windows | Turns the bars on and off. Fullscreen windows have none. | Off |
+| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. | Theme colours |
+| Bar height | Slider from 24 px to 56 px. | 32 px |
+| Line under the bar | On or off. | On |
+| Only on floating windows | Windows that follow the layout have none then. | Off |
+| Where the buttons are | **Left, like macOS** or **Right**. | Left |
+| Button size | Slider from 10 px to 22 px. | 13 px |
+| Space between buttons | Slider from 4 px to 20 px. | 8 px |
+| Grey in other windows | Only the window you use has coloured buttons; the others get them while you point at them. | On |
+| Show the title, Title position, Title size, Title weight | The words on the bar. | On, Middle, 13 px, Strong |
+| Double click on the bar | **Maximises the window**, **Minimises the window** or **Does nothing**. | Maximises the window |
+| Match apps with their own bar | See below. | On |
+| Apps with another title bar | A list of all apps: no title bar, always one, or other colours for one of them. | As usual |
+| Usual title bars again (button) | Takes back every choice on this tab, except whether the bars are on. | – |
+
+**Apps that draw their own title bar** (GNOME apps, many GTK apps, Firefox, Chrome, VS Code) get no second one. With **Match apps with their own bar** on, the buttons of GTK apps move to the same side and get the same three colours. Firefox and Chrome move their buttons too when they show them; VS Code and others decide for themselves. The minimise button of these apps works too: the window goes into the window pill (Hyprland alone does nothing with it). DynoShell keeps a copy of your GTK settings and puts them back when you turn this off. An app that is already open changes when it is started again.
+
+**If Hyprland crashes** while the bars are on, they are not started again by themselves, so a login cannot fail for ever. The page says so and has a **Try again** button.
+
+#### Borders tab
+
+**Border colours**: one colour or a gradient of up to ten. Theme colours change with your accent.
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Border of the focused window | One colour or a gradient. | #FFFFFF |
+| Border of windows without focus | One colour or a gradient. | #444444 |
+| Focused window that cannot be grouped *(Advanced)* | One colour or a gradient. | #FF00FF |
+| Other windows that cannot be grouped *(Advanced)* | One colour or a gradient. | #FFAAFF |
+
+**Use my config for borders** takes back every change on this tab.
+
+#### Shadow & glow tab
+
+**Shadow of app windows**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Window shadows | On or off. | On |
+| Window shadow colour | One colour or a gradient. A gradient needs Hyprland 0.56. Only while **Window shadows** is on. | #1A1A1A, 93 % opaque |
+| Shadow of windows without focus | One colour or a gradient. A gradient needs Hyprland 0.56. Follows the colour above until you choose one. Only while **Window shadows** is on. | As **Window shadow colour** |
+| Shadow size | Slider from 0 px to 100 px. Only while **Window shadows** is on. | 4 px |
+| Shadow fall-off | Slider from 1 to 4. 1 fades slowly and looks strong, 4 fades fast and looks light. Only while **Window shadows** is on. | 3 |
+| Shadow to the side | Slider from -40 px to 40 px. Below 0 is left, above 0 is right. Only while **Window shadows** is on. | 0 px |
+| Shadow up or down | Slider from -40 px to 40 px. Below 0 is up, above 0 is down. Only while **Window shadows** is on. | 0 px |
+| Shadow scale *(Advanced)* | Slider from 1 % to 200 %. Smaller than the window makes it look higher above the desktop. Only while **Window shadows** is on. | 100 % |
+| Sharp shadow *(Advanced)* | A hard edge instead of a soft one, as in retro and brutalist styles. Only while **Window shadows** is on. | Off |
+
+**Glow**: a light along the inside of the window's edge.
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Window glow | On or off. | Off |
+| Glow colour | One colour or a gradient. A gradient needs Hyprland 0.56. Only while **Window glow** is on. | #33CCFF, 93 % opaque |
+| Glow of windows without focus | One colour or a gradient. A gradient needs Hyprland 0.56. Follows the colour above until you choose one. Only while **Window glow** is on. | As **Glow colour** |
+| Glow size | Slider from 0 px to 100 px. Only while **Window glow** is on. | 10 px |
+| Glow fall-off | Slider from 1 to 4. 1 fades slowly and looks strong, 4 fades fast and looks light. Only while **Window glow** is on. | 3 |
+
+**Wobble and motion blur**: while a window is moved or resized.
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Wobbly windows | Windows bend like jelly while you move them. Needs Hyprland 0.57. | Off |
+| Wobble strength | Slider from 0 to 2. Only while **Wobbly windows** is on. Needs Hyprland 0.57. | 0.2 |
+| Motion blur | Moving windows leave a soft trail. Needs Hyprland 0.56. | Off |
+| Wobble stiffness *(Advanced)* | Slider from 1 to 600. Higher springs back faster. Only while **Wobbly windows** is on. Needs Hyprland 0.57. | 200 |
+| Wobble damping *(Advanced)* | Slider from 0.5 to 60. Higher stops the wobble sooner. Only while **Wobbly windows** is on. Needs Hyprland 0.57. | 12 |
+| Wobble weight *(Advanced)* | Slider from 0.1 to 10. Higher makes windows feel heavier. Only while **Wobbly windows** is on. Needs Hyprland 0.57. | 1 |
+| Wobble detail *(Advanced)* | Slider from 2 to 32. Points along each edge that can bend. Only while **Wobbly windows** is on. Needs Hyprland 0.57. | 12 |
+| Motion blur smoothness *(Advanced)* | Slider from 1 to 64. More pictures in the trail look smoother and cost more. Only while **Motion blur** is on. Needs Hyprland 0.56. | 7 |
+
+DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on this tab opens it.
+
+**Use my config for shadow and glow** takes back every change on this tab.
+
+#### Blur tab
+
+**Blur**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Blur behind windows | Only seen through windows that are see-through. Off is lighter on the graphics card. | On |
+| Blur size | Slider from 0 to 30. Only while **Blur behind windows** is on. | 8 |
+| Blur passes | Slider from 0 to 6. More passes are smoother and stronger, and cost more. Only while **Blur behind windows** is on. | 1 |
+| Floating windows show the wallpaper | Their blur looks through the tiled windows below. Lighter on the graphics card too. Only while **Blur behind windows** is on. | Off |
+| Full blur on faint windows *(Advanced)* | The blur stays strong when the window itself is made see-through. Only while **Blur behind windows** is on. | On |
+| Less blur where a window is clearer *(Advanced)* | Only while **Blur behind windows** is on. Needs Hyprland 0.57. | Off |
+| Save work on blur *(Advanced)* | Leave this on unless the blur looks wrong. Only while **Blur behind windows** is on. | On |
+
+**Colour of the blur**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Grain | Slider from 0 % to 100 %. Only while **Blur behind windows** is on. | 1 % |
+| Blur contrast | Slider from 0 % to 200 %. Only while **Blur behind windows** is on. | 89 % |
+| Light of the blur | Slider from 0 % to 200 %. Only while **Blur behind windows** is on. | 100 % |
+| Vivid colours | Slider from 0 % to 100 %. Makes the colours behind the glass stronger, as on macOS. Only while **Blur behind windows** is on. | 17 % |
+| Vivid colours in dark places *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on. | 0 % |
+
+**Kind of glass**: moving kinds keep the graphics card busy.
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Glass | Choices: **Plain**, **Frosted glass**, **Ripple**, **Drops**, **Water**, **Fluid jar**, **Prism**, **Heat shimmer**, **Acrylic**, **Aurora**, **Haze**. Only while **Blur behind windows** is on. Needs Hyprland 0.57. | Plain |
+| Glass bending *(Advanced)* | Slider from 0 to 20. Only while **Blur behind windows** is on and **Glass** is Frosted glass, Drops, Prism, Heat shimmer, Aurora. Needs Hyprland 0.57. | 20 |
+| Glass roughness *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Glass** is Frosted glass, Drops, Prism, Heat shimmer, Aurora. Needs Hyprland 0.57. | 100 % |
+| Glass pattern size *(Advanced)* | Slider from 4 px to 200 px. Only while **Blur behind windows** is on and **Glass** is Frosted glass, Drops, Prism, Heat shimmer, Aurora. Needs Hyprland 0.57. | 40 px |
+| Acrylic tint *(Advanced)* | One colour. Only while **Blur behind windows** is on and **Glass** is Acrylic. Needs Hyprland 0.57. | White |
+| Acrylic clarity *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Glass** is Acrylic. Needs Hyprland 0.57. | 82 % |
+| Acrylic edge bending *(Advanced)* | Slider from 0 to 48. Only while **Blur behind windows** is on and **Glass** is Acrylic. Needs Hyprland 0.57. | 24 |
+| Acrylic edge width *(Advanced)* | Slider from 4 px to 256 px. Only while **Blur behind windows** is on and **Glass** is Acrylic. Needs Hyprland 0.57. | 48 px |
+| Acrylic colour fringe *(Advanced)* | Slider from 0 % to 25 %. Only while **Blur behind windows** is on and **Glass** is Acrylic. Needs Hyprland 0.57. | 3 % |
+| First aurora colour *(Advanced)* | One colour. Only while **Blur behind windows** is on and **Glass** is Aurora. Needs Hyprland 0.57. | White |
+| Second aurora colour *(Advanced)* | One colour. Only while **Blur behind windows** is on and **Glass** is Aurora. Needs Hyprland 0.57. | White |
+| Aurora strength *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Glass** is Aurora. Needs Hyprland 0.57. | 35 % |
+| Aurora speed *(Advanced)* | Slider from 0 to 10. Only while **Blur behind windows** is on and **Glass** is Aurora. Needs Hyprland 0.57. | 1 |
+| Haze strength *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Glass** is Haze. Needs Hyprland 0.57. | 35 % |
+| Haze rainbow *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Glass** is Haze. Needs Hyprland 0.57. | 70 % |
+| Drops speed *(Advanced)* | Slider from 0 to 10. Only while **Blur behind windows** is on and **Glass** is Drops. Needs Hyprland 0.57. | 3 |
+| Heat shimmer speed *(Advanced)* | Slider from 0 to 10. Only while **Blur behind windows** is on and **Glass** is Heat shimmer. Needs Hyprland 0.57. | 1 |
+| Ripple strength *(Advanced)* | Slider from 0 to 32. Only while **Blur behind windows** is on and **Glass** is Ripple. Needs Hyprland 0.57. | 30 |
+| Ripple reach *(Advanced)* | Slider from 1 px to 1000 px. Only while **Blur behind windows** is on and **Glass** is Ripple. Needs Hyprland 0.57. | 400 px |
+| Ripple width *(Advanced)* | Slider from 1 px to 200 px. Only while **Blur behind windows** is on and **Glass** is Ripple. Needs Hyprland 0.57. | 32 px |
+| Ripple time *(Advanced)* | Slider from 0.05 s to 5 s. Only while **Blur behind windows** is on and **Glass** is Ripple. Needs Hyprland 0.57. | 0.45 s |
+| Water waves *(Advanced)* | Slider from 0 to 32. Only while **Blur behind windows** is on and **Glass** is Water. Needs Hyprland 0.57. | 32 |
+| Water wave size *(Advanced)* | Slider from 1 px to 200 px. Only while **Blur behind windows** is on and **Glass** is Water. Needs Hyprland 0.57. | 20 px |
+| Water speed *(Advanced)* | Slider from 0 to 10. Only while **Blur behind windows** is on and **Glass** is Water. Needs Hyprland 0.57. | 0.76 |
+| How long waves last *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Glass** is Water. Needs Hyprland 0.57. | 95 % |
+| Water time *(Advanced)* | Slider from 0.5 s to 60 s. Only while **Blur behind windows** is on and **Glass** is Water. Needs Hyprland 0.57. | 12 s |
+| Fluid colour *(Advanced)* | One colour. Only while **Blur behind windows** is on and **Glass** is Fluid jar. Needs Hyprland 0.57. | White |
+| Fluid level *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Glass** is Fluid jar. Needs Hyprland 0.57. | 50 % |
+| Fluid speed *(Advanced)* | Slider from 0 to 10. Only while **Blur behind windows** is on and **Glass** is Fluid jar. Needs Hyprland 0.57. | 3.7 |
+| Fluid turbulence *(Advanced)* | Slider from 0 to 5. Only while **Blur behind windows** is on and **Glass** is Fluid jar. Needs Hyprland 0.57. | 1.2 |
+| Fluid weight *(Advanced)* | Slider from 0.1 to 10. Only while **Blur behind windows** is on and **Glass** is Fluid jar. Needs Hyprland 0.57. | 1.4 |
+| Fluid bending *(Advanced)* | Slider from 0 to 10. Only while **Blur behind windows** is on and **Glass** is Fluid jar. Needs Hyprland 0.57. | 8 |
+| Fluid detail *(Advanced)* | Slider from 0.5 to 8. Higher is finer and costs more. Only while **Blur behind windows** is on and **Glass** is Fluid jar. Needs Hyprland 0.57. | 2 |
+
+**Where it is used**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Blur menus and popups of apps | For example a right-click menu. Only while **Blur behind windows** is on. | Off |
+| Blur the input method window | The list of characters of fcitx5 and similar. Only while **Blur behind windows** is on. | Off |
+| Leave out faint parts of menus *(Advanced)* | Slider from 0 % to 100 %. No blur where a menu is less opaque than this, for example its shadow. Only while **Blur behind windows** is on and **Blur menus and popups of apps** is on. | 20 % |
+| Leave out faint parts of the input method *(Advanced)* | Slider from 0 % to 100 %. Only while **Blur behind windows** is on and **Blur the input method window** is on. | 20 % |
+
+**Use my config for blur** takes back every change on this tab.
+
+---
+
+### Settings > Window Motion
+
+How windows, workspaces and panels move.
+
+![The Window Motion page in dark mode](images/settings-window-motion-dark.png)
+
+#### Quick choice tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Quick choice | One click sets the style, the time and the curve for windows and workspaces: **Calm**, **Snappy**, **Fluent**, **Bouncy**, **Jelly**, **Unfold**, **Slow and soft**, **None**. | None chosen |
 | Windows open and close | Choices: **As in my config**, **Pop in**, **Slide**, **Unfold**, **Fade**, **No animation**. | As in my config |
 | Workspace switch | Choices: **As in my config**, **Slide sideways**, **Slide up and down**, **Fade**, **No animation**. | As in my config |
-| Window animation speed | Slider from 1 to 20. Higher is slower (Hyprland's speed, in tenths of a second). | 5 |
-| The Island's own animations are set in Appearance (link) | Opens **Settings > Appearance**, Motion tab. | – |
-| Use my config for animations (button) | Takes back every change on this tab and reloads Hyprland. | – |
+| Window animation speed | Slider from 0.1 to 2 seconds. A spring takes its own time, so the slider is dimmed then. | 0.5 s |
+
+The Island's own animations are on **Settings > Appearance**, Motion tab; a link opens them.
+
+**Use my config for these movements** takes back every change on this tab.
+
+#### Curves tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Choose a curve | A picture of each curve: **Quick**, **Smooth**, **Fast start, soft end**, **Snappy**, **Very fast start**, **Soft start and end**, **Slow start**, **Even**, **Overshoot**, **Pull back first**, **Calm spring**, **Firm spring**, **Lively spring**, **Bouncy spring**, **Jelly**, then your own. A line that goes past the upper mark overshoots. | Quick |
+| Own curves | **New curve** opens an editor with two handles to drag (or the arrow keys, or four sliders), **New spring** one with **Stiffness**, **Damping** and **Weight**. A ball shows how it feels. **Start again from** copies a ready-made curve. Up to 20 curves. | None |
+
+**Use my config for the curve** takes back every change on this tab.
+
+#### One by one tab
+
+Every animation of Hyprland on its own: **As in my config**, **On** or **Off**, the time, the curve and, where there is one, the style. A small picture acts it out. What is set here counts more than the quick choice.
+
+| Group | Animations |
+|---|---|
+| Windows | A window opens; A window closes; A window moves or changes size |
+| Workspaces and scratchpad | The next workspace comes in; The last workspace goes out; The scratchpad opens; The scratchpad closes |
+| Fades | An opening window fades in; A closing window fades out; Opacity follows the focus; The shadow follows the focus; The glow follows the focus; Dimming follows the focus; The border colour follows the focus; The screen turns off and on |
+| Panels and menus | A panel opens; A panel closes; An opening panel fades in; A closing panel fades out; A menu fades in; A menu fades out |
+| Everything else | The screen zooms; A display is connected; All others |
+| Turning colours | The border turns; The shadow turns (Hyprland 0.56); The glow turns (Hyprland 0.56) |
+
+**The border turns** (**Window Look**, Borders tab), **The shadow turns** and **The glow turns** (**Window Look**, Shadow & glow tab) let the colours of a gradient run around the window: **Never**, **Once, when it gets the focus** or **All the time**, with the seconds one turn takes. While they turn all the time, the screen is drawn all the time, which uses more power.
+
+**Use my config for single animations** takes back every change on this tab.
+
+---
+
+### Settings > Workspaces
+
+![The Workspaces page in dark mode](images/settings-workspaces-dark.png)
+
+#### Workspaces & screens tab
+
+Settings of their own for one workspace, one screen, the scratchpad, or a window that is alone. What is not chosen there stays as everywhere; where several fit, the later one in this list wins: screen, scratchpad, workspace, alone. The picture shows the row that is open.
+
+| Part of the tab | What it does |
+|---|---|
+| Edge to edge when alone | No gaps, border, round corners or shadow while only one window is on the workspace, or while one is maximised ("smart gaps"). |
+| A window on its own, A maximised window | The same in detail: the gap of each edge and how the window looks. |
+| Each workspace | One row per workspace that is open or has settings, with the windows on it. **Another workspace** takes the number or name of one that is not open. |
+| Each screen | One row per connected screen, for every workspace on it. When a whole workspace goes to another screen, its gaps change at once; corners, border and opacity of windows that are already open change when Hyprland looks at them again (move them, or open them anew). |
+| Scratchpads | **Every scratchpad**, and one row for each open one. Bigger gaps at the screen edge make a scratchpad smaller. |
+
+An opened row has these groups:
+
+**Where it lives** (workspaces only)
+
+| Option | What it does |
+|---|---|
+| Screen | For example `DP-1`. Counts when the workspace is opened next. |
+| The first one shown on that screen | On or off. When Hyprland starts or the screen is connected. Choose a screen first. |
+| Keep it when it is empty | On or off. Other workspaces go away with their last window. |
+| Name | For example `Mail`. Shown by bars instead of the number. Counts when the workspace is opened next. |
+
+**Layout and gaps**
+
+| Option | What it does |
+|---|---|
+| Layout here | Choices: **As everywhere**, **Dwindle**, **Master**, **Scrolling**, **Monocle**. |
+| Big window side | Choices: **As everywhere**, **Left**, **Right**, **Top**, **Bottom**, **Centre**. For the Master layout. |
+| New columns go | Choices: **As everywhere**, **To the right**, **To the left**, **Down**, **Up**. For the Scrolling layout. |
+| Gaps at the screen edge | Slider from 0 to 200 px. |
+| Gaps between windows | Slider from 0 to 60 px. |
+| How it comes in | Choices: **As everywhere**, **Slide sideways**, **Slide up and down**, **Fade**, **Slide sideways and fade**, **Slide up and fade**. Counts when the workspace is opened next. |
+| Gap at the top edge *(Advanced)* | Slider from 0 to 200 px. |
+| Gap at the bottom edge *(Advanced)* | Slider from 0 to 200 px. |
+| Gap at the left edge *(Advanced)* | Slider from 0 to 200 px. |
+| Gap at the right edge *(Advanced)* | Slider from 0 to 200 px. |
+| Floating windows keep off the edge *(Advanced)* | Slider from 0 to 200 px. |
+
+**How windows look there**
+
+| Option | What it does |
+|---|---|
+| Opacity | Slider from 10 to 100 %. |
+| Opacity without focus | Slider from 10 to 100 %. |
+| Opacity in fullscreen *(Advanced)* | Slider from 10 to 100 %. |
+| Never see-through | On or off. |
+| Rounded corners | Slider from 0 to 100 px. |
+| Corner shape *(Advanced)* | Slider from 1 to 10. 1 is a cut corner, 2 a circle, 4 a squircle as on a phone, 10 nearly square. |
+| Border width | Slider from 0 to 20 px. |
+| Border with focus | One colour or a gradient. |
+| Border without focus | One colour or a gradient. |
+| No blur behind it | On or off. |
+| No shadow | On or off. |
+| Never dimmed | On or off. |
+| No glow *(Advanced)* | On or off. Needs Hyprland 0.57. |
+| No decoration at all | On or off. No border, shadow, glow or group bar. |
+| Its blur shows the wallpaper *(Advanced)* | On or off. And not the windows in between. |
+| Animation | Choices: **As usual**, **None**, **Pop in**, **Pop in from small**, **Slide**, **Slide from the top**, **Slide from the bottom**, **Slide from the left**, **Slide from the right**, **Unfold**. |
+| No wobble *(Advanced)* | On or off. Needs Hyprland 0.57. |
+| Keep pixels sharp when scaled *(Advanced)* | On or off. For pixel art and old games. |
+
+**Use my config for workspaces and screens** takes back every change on this tab.
+
+#### Switching & scratchpad tab
+
+**Switching workspaces**
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Asking for the workspace you are on | Choices: **Nothing**, **Go back to the last one**, **Go back, per display**. | Nothing |
+| Remember the way back | Going to the previous workspace again and again steps through both. | Off |
+| The pointer goes to | Choices: **The middle of the screen**, **The last window used**. When a shortcut moves the pointer to another workspace. | The last window used |
+| Slide the short way round | From the last workspace to the first as if they were neighbours. | Off |
+
+**Scratchpad behaviour**: a workspace that comes down over the others (Hyprland calls it special).
+
+| Option | What it does | Hyprland's default |
+|---|---|---|
+| Dimming behind the scratchpad | Slider from 0 % to 100 %. | 20 % |
+| Blur behind the scratchpad | Blurs the whole workspace behind it. Costs more. Only while **Blur behind windows** is on. | Off |
+| Hide the scratchpad when changing workspace | On or off. | Off |
+| Close an empty scratchpad | On or off. | On |
+| Scratchpad size in Dwindle *(Advanced)* | Slider from 10 % to 100 %. Only while **Layout** is Dwindle. | 100 % |
+| Scratchpad size in Master *(Advanced)* | Slider from 10 % to 100 %. Only while **Layout** is Master. | 100 % |
+| Click through the scratchpad *(Advanced)* | When it holds only floating windows. | Off |
+
+**Use my config for switching** takes back every change on this tab.
+
+---
+
+### Settings > App Rules
+
+![The App Rules page in dark mode](images/settings-app-rules-dark.png)
+
+#### Apps tab
+
+A rule says what happens to the windows of one app, or to all windows with a certain title or state. One rule can do many things.
+
+| Part of the tab | What it does |
+|---|---|
+| Your rules | One row per rule: its app, what it does, and a switch that turns it off without losing it. A click opens it. Rules count from top to bottom; where two say something about the same window, the lower one wins. Up to 60 rules. |
+| Open apps | The apps that have a window open now, with their titles. **New rule** makes a rule for that app, **Edit rule** opens the one it has. |
+| Another app | For an app that is not open: its window class, as `hyprctl clients` shows it. `*` stands for anything, so `steam_app_*` finds every Steam game. **Add rule** adds it. |
+| Rule without an app (button) | A rule that looks for something else, such as a title, dialogs or X11 apps. |
+| Ready-made rules | See below. **Add** puts them with your rules, where you can change them. |
+| Remove all rules (button) | Deletes every rule. |
+
+An opened rule has these groups. A row you change gets an arrow, which takes it out of the rule again. **Duplicate**, **Move up**, **Move down** and **Remove rule** stand below them.
+
+**Which windows** (every line that is filled in must fit; the row says how many open windows the rule finds)
+
+| Option | What it does |
+|---|---|
+| App | Type it, for example `firefox`. The window class, as in the list of open windows. * stands for anything: steam_app_* |
+| Title contains | Type it, for example `Picture-in-Picture`. Capital letters do not matter. * stands for anything. |
+| First title contains | Type it, for example `Save File`. The title the window had when it opened. (Advanced) |
+| On workspace | Type it, for example `2`. A number, a name, or special for the scratchpad. (Advanced) |
+| Is floating | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is fullscreen | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Has the focus | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is in a group | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is a dialog | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Is an X11 app | Choices: **Does not matter**, **Yes**, **No**. (Advanced) |
+| Shows | Choices: **Does not matter**, **A photo**, **A video**, **A game**. (Advanced) |
+| Has the tag | Type it, for example `work`. (Advanced) |
+
+**Where it opens** (counts for windows opened after the change)
+
+| Option | What it does |
+|---|---|
+| Opens | Choices: **As usual**, **Floating**, **Tiled**, **Maximised**, **Fullscreen**. |
+| Place | Choices: **As usual**, **Centre**, **Top left**, **Top**, **Top right**, **Left**, **Right**, **Bottom left**, **Bottom**, **Bottom right**, **At the mouse**. |
+| Distance from the edge | Slider from 0 to 400 px. |
+| Width | Slider from 5 to 100 %. Of the screen. Not chosen: as the app wants. |
+| Height | Slider from 5 to 100 %. Of the screen. Not chosen: as the app wants. |
+| Workspace | Type it, for example `2`. A number, a name, or special for the scratchpad. |
+| Do not switch to that workspace | On or off. The window opens there while you stay here. |
+| Screen | Type it, for example `DP-1`. The name of the display, as in Settings > Display. |
+| Show it on every workspace | On or off. |
+| Open without taking the focus | On or off. |
+| Exact size | Type it, for example `1280 x 720`. In pixels. Counts instead of width and height. (Advanced) |
+| Exact place | Type it, for example `100, 60`. Pixels from the left and the top of the screen. Counts instead of the place. (Advanced) |
+| Window group | Choices: **As usual**, **Opens as a group**, **Opens as a group, every time**, **Opens as a group of its own**, **Locked group**, **Is not put in the focused group**, **Joins a locked group too**, **Never in a group**. (Advanced) |
+| Keep its own size in the tile | On or off. (Advanced) |
+| Width of its column | Slider from 5 to 100 %. In the Scrolling layout. (Advanced) |
+| Cannot be closed at first | Slider from 0 to 10000 ms. Against closing it by mistake right after it opens. (Advanced) |
+
+**How it looks** (open windows change at once)
+
+| Option | What it does |
+|---|---|
+| Opacity | Slider from 10 to 100 %. |
+| Opacity without focus | Slider from 10 to 100 %. |
+| Never see-through | On or off. |
+| Rounded corners | Slider from 0 to 100 px. |
+| Border width | Slider from 0 to 20 px. |
+| Border with focus | One colour or a gradient of up to ten, as on the Borders tab. |
+| Border without focus | One colour or a gradient of up to ten, as on the Borders tab. |
+| No blur behind it | On or off. |
+| No shadow | On or off. |
+| Never dimmed | On or off. |
+| No decoration at all | On or off. No border, shadow, glow or group bar. |
+| Dim everything around it | On or off. |
+| Animation | Choices: **As usual**, **None**, **Pop in**, **Pop in from small**, **Slide**, **Slide from the top**, **Slide from the bottom**, **Slide from the left**, **Slide from the right**, **Unfold**. |
+| Opacity in fullscreen | Slider from 10 to 100 %. (Advanced) |
+| Use exactly this opacity | On or off. Off: it is multiplied with the opacity for all windows. (Advanced) |
+| Corner shape | Slider from 1 to 10. 1 is a cut corner, 2 a circle, 4 a squircle as on a phone, 10 nearly square. (Advanced) |
+| No glow | On or off. Needs Hyprland 0.57. (Advanced) |
+| Its blur shows the wallpaper | On or off. And not the windows in between. (Advanced) |
+| No wobble | On or off. Needs Hyprland 0.57. (Advanced) |
+| Keep pixels sharp when scaled | On or off. For pixel art and old games. (Advanced) |
+
+**How it behaves**
+
+| Option | What it does |
+|---|---|
+| Keep the screen awake | Choices: **As usual**, **While it has the focus**, **While it is fullscreen**, **While it is open**. |
+| Smallest size | Type it, for example `400 x 300`. |
+| Largest size | Type it, for example `1600 x 900`. |
+| Keep its shape when resized | On or off. |
+| Remember its size | On or off. For a floating window, until you log out. |
+| When it asks for the focus | Choices: **As usual**, **It gets it**, **It does not**. |
+| Pointing at it does not focus it | On or off. |
+| The app cannot maximise itself | On or off. |
+| The app cannot go fullscreen itself | On or off. |
+| My shortcuts work in it | On or off. Even if the app wants every key, as remote desktops do. |
+| Mouse wheel speed in it | Slider from 0.1 to 10x. |
+| Touchpad scroll speed in it | Slider from 0.1 to 10x. |
+| Never gets the focus | On or off. (Advanced) |
+| Keeps the focus until it closes | On or off. (Advanced) |
+| The app cannot bring itself forward | On or off. (Advanced) |
+| Keep the pointer inside | On or off. (Advanced) |
+| The app cannot be dragged by its title bar | On or off. Needs Hyprland 0.57. (Advanced) |
+| Ignore the app's own size limit | On or off. (Advanced) |
+| Tell the app that it is fullscreen | Choices: **As usual**, **Always**, **No**. (Advanced) |
+| Always give it the keyboard | On or off. For X11 apps that say they do not want it. (Advanced) |
+| Give it the tag | Type it, for example `work`. Other rules can look for it. (Advanced) |
+
+**Games, video and privacy**
+
+| Option | What it does |
+|---|---|
+| Hide it when the screen is shared | On or off. Others see a black area, in recordings too. |
+| Treat it as | Choices: **What the app says**, **A photo**, **A video**, **A game**. |
+| Show frames at once | On or off. Less delay in games; the picture may tear. Needs "Allow tearing" and a fullscreen window. |
+| No variable refresh rate | On or off. |
+| Keep drawing in the background | On or off. For games that stop when you leave their workspace. |
+| No automatic HDR | On or off. Needs Hyprland 0.56. (Advanced) |
+| HDR tone mapping | Choices: **As usual**, **On**, **Off**, **Cut off**, **Limited**. Needs Hyprland 0.56. (Advanced) |
+| Ignore the see-through parts it draws | On or off. (Advanced) |
+
+| Ready-made rule | What it does |
+|---|---|
+| Picture-in-Picture | Floats in the bottom right corner of every workspace and never takes the focus. |
+| Open and save windows | Dialogs of every app float in the centre. |
+| Volume control | pavucontrol floats, a third of the screen wide. |
+| Calculator | Floats in the centre at its own size. |
+| Video players | Never see-through or dimmed, and the screen stays on. |
+| Steam games | Fullscreen, without delay, animation or blur, and the screen stays on. |
+| Password manager | KeePassXC, Bitwarden and 1Password stay hidden when the screen is shared. |
+| Remote desktops | Your own shortcuts keep working inside Remmina and virt-manager. |
+| X11 apps | A red border shows which windows are X11 apps. |
+
+#### Panels tab
+
+Bars, launchers, notifications and menus are not windows but "layers", with rules of their own. The tab works like the Apps tab: **Open panels** lists what is open now (DynoShell itself is `quickshell`), **Another panel** takes a namespace as `hyprctl layers` shows it.
+
+| Option | What it does |
+|---|---|
+| Blur behind it | On or off. Only seen where the panel is see-through. |
+| No blur where it is clearer than | Slider from 0 to 100 %. Keeps shadows and round corners from showing a blurred box. 30 to 60 % suits most. |
+| Blur behind its menus | On or off. |
+| Its blur shows the wallpaper | On or off. And not the windows in between. |
+| Dim everything around it | On or off. |
+| Animation | Choices: **As usual**, **None**, **Fade**, **Slide**, **Slide from the top**, **Slide from the bottom**, **Slide from the left**, **Slide from the right**, **Pop in**. |
+| Hide it when the screen is shared | On or off. |
+| Place among other panels | Slider from -10 to 10. Higher is nearer to the edge of the screen. (Advanced) |
+| Over the lock screen | Choices: **Never**, **Shown**, **Shown, and takes clicks and keys**. Everyone in front of the locked screen sees it. (Advanced) |
+
+| Ready-made rule | What it does |
+|---|---|
+| DynoShell | Blur behind DynoShell's popups and bars where they are see-through. |
+| App launchers | Rofi, Wofi and Fuzzel: blur behind them and the rest dimmed. |
+| Other bars | Waybar: blur behind it and its menus. |
+| Notifications | Dunst, Mako and SwayNC stay hidden when the screen is shared. |
+| Screenshot tools | No animation, so the selection never ends up in the picture. |
 
 #### How to
 
 **Make the gaps between windows smaller**
 
-1. Open **Settings > Windows**, **Look** tab.
+1. Open **Settings > Window Look**, **Gaps & corners** tab.
 2. Drag **Gaps between windows** to the left.
 3. Drag **Gaps at the screen edge** to the left too, if you like.
 4. Watch the preview at the top; the real windows change as well.
 
-**Give windows round corners and an accent border**
+**Give windows round corners and a border in the theme colour**
 
-1. On the **Look** tab, drag **Rounded corners** to the right, for example to 10 px.
-2. Turn on **Accent colour border**.
+1. On **Window Look**, **Gaps & corners** tab, drag **Rounded corners** to the right, for example to 10 px, and **Border width** to 2 px.
+2. On the **Borders** tab, click **Border of the focused window** and choose **Theme colour**, or one of the gradients.
+
+**Give app windows a tinted shadow**
+
+1. On **Window Look**, **Shadow & glow** tab, turn on **Window shadows**.
+2. Click **Window shadow colour** and choose **Theme colour**, **Black**, **Own colour** or **Same as DynoShell's shadow**.
+3. Drag **Tint strength** towards black or towards the full colour.
+4. Drag **Shadow size** to about 20 px and **Shadow up or down** to 4 px.
 
 **Switch to the Master layout**
 
-1. Open the **Layout & behaviour** tab.
-2. Under **Layout**, click **Master**.
+1. Open **Settings > Windows**, **Layout** tab.
+2. Under **Layout**, choose **Master**.
 3. Choose where the big window goes with **Big window side**.
 4. Drag **Big window size** to set how much room it takes.
 
 **Always open an app as a floating window**
 
-1. Open the app. In a terminal, run `hyprctl clients` and find the line `class:` for that app.
-2. Open the **Window rules** tab.
-3. Type that class in **App (window class)**, for example `pavucontrol`.
-4. Under **What happens**, choose **Open floating**.
-5. Click **Add rule**.
+1. Open **Settings > Windows**, **New windows** tab.
+2. Under **Apps that open differently**, find the app and choose **Floating**.
+3. For its place and size, open **App Rules**: the app is there under **Your rules**. Click **Where it opens**.
+4. Close the app and open it again.
+
+**Let every window float**
+
+1. Open **Settings > Windows**, **New windows** tab.
+2. Set **How new windows open** to **Floating**. New windows then open next to the mouse.
+
+**Get title bars like macOS**
+
+1. Open **Settings > Window Look**, **Title bar** tab.
+2. Turn on **Title bars on all windows** and wait until it says **On**.
+3. For one app without a bar, find it under **Apps with another title bar** and choose **No title bar**.
 
 **Open an app on a set workspace**
 
-1. On the **Window rules** tab, type the app's class.
-2. Under **What happens**, choose **Open on a workspace**.
-3. Drag **Workspace** to the number you want.
-4. Click **Add rule**.
+1. Open the app, then **Settings > App Rules**. Under **Open apps**, click **New rule** beside it.
+2. In **Where it opens**, type the number (or a name, or `special` for the scratchpad) under **Workspace**.
+3. Turn on **Do not switch to that workspace** to stay where you are.
+
+**Hide a password manager when you share your screen**
+
+1. On **App Rules**, scroll to **Ready-made rules** and click **Add** beside **Password manager**.
+2. For another app: make a rule for it and turn on **Hide it when the screen is shared** under **Games, video and privacy**.
+
+**Draw your own animation curve**
+
+1. On **Window Motion**, **Curves** tab, click **New curve**.
+2. Drag the two round handles. The ball below runs along the curve each time you let go.
+3. Click the picture of your curve under **Choose a curve** to use it for windows and workspaces, or pick it for a single animation on the **One by one** tab.
+
+**Let the border colours run around the focused window**
+
+1. On **Window Look**, **Borders** tab, open **Border of the focused window** and choose a gradient.
+2. Under **Living border**, set **The border turns** to **All the time** and choose how long one turn takes.
+
+**Give one workspace its own layout**
+
+1. On the **Workspaces** page, click the workspace, or type its number under **Another workspace**.
+2. Under **Layout and gaps**, choose **Layout here**, for example **Master**.
+3. **As everywhere again** at the end of the row takes it all back.
 
 **Undo everything on a tab**
 
@@ -1980,8 +3042,15 @@ A line under each tab tells you how the last change went: "Saved." or "Applied."
 | "Window settings need DynoShell's Hyprland options service, which is not running in this window." | The page cannot talk to Hyprland. Restart DynoShell and open the page again. |
 | "Hyprland did not accept the change (…). The choice is saved. It needs Hyprland 0.55+ with a Lua config. Press the button again once Hyprland answers." | Your Hyprland is too old or does not use a Lua config. Update Hyprland, then change the option again. |
 | "Hyprland did not answer in time. …" | Hyprland was busy or not running. Wait a moment and change the option again. |
-| Under App (window class): "Letters, numbers, dots, dashes and underscores only." | Remove spaces and other signs from the app name. Copy it exactly from `hyprctl clients`. |
-| **Add rule** stays grey. | The app name is empty or not valid, or you already have 20 rules. Remove a rule first. |
+| Under Another app: "No quotes or backslashes." | Copy the window class exactly from `hyprctl clients`. |
+| A rule says "Finds nothing that is open now." | The app is not open, or the name differs (capital letters count). Pick it under **Open apps** instead. |
+| A rule for where an app opens does nothing. | It counts when a window opens. Close the app and open it again. |
+| "The compiler is missing. …" or "Files that Hyprland's own package needs are missing. …" (Title bar tab) | Run the command the message shows in a terminal, then press **Try again**. |
+| "Hyprland was updated. Log out and in again; …" | The running Hyprland is still the old one. The title bars come back after the next login. |
+| "This DynoShell does not know title bars for Hyprland …" | Your Hyprland is newer than this DynoShell. Update DynoShell. |
+| A minimised window is not to be seen. | Turn on **Window pill** on **Settings > Island & Popups**, Around the Island tab, or press the shortcut **Bring back the last hidden window**. |
+| **Add rule** stays grey. | The app name is empty or not valid, or you already have 60 rules. Remove a rule first. |
+| "Too many settings to keep. Remove a rule or a style first." | The settings file has a size limit, so nothing is lost by accident. Remove something and try again. |
 | The Dwindle options are greyed out. | They only work with the **Dwindle** layout. The Master options only work with **Master**. |
 
 ---
@@ -2000,6 +3069,28 @@ This page sets where the Island sits, what it shows while resting, the small pil
 |---|---|---|
 | Island top offset | Slider from 8 px to 48 px. Distance between the Island and the top edge of the screen. | 15 px |
 | Window spacing | Slider from 0 px to 32 px. Distance between the Island and tiled application windows. | 6 px |
+
+**Island top offset** is not used while the shape is **Notch**: a notch hangs from the top edge.
+
+#### Shape tab
+
+The corners of the Island, the pills beside it, the popups, the notifications and the cards inside them. The picture at the top of the tab changes while you choose. Buttons, switches, Settings and the lock screen keep their corners.
+
+![The Shape tab in dark mode with Notch chosen](images/settings-island-shape-dark.png)
+
+| Option | What it does | Default |
+|---|---|---|
+| Shape of the Island | **Round**, **Squircle** or **Notch** (table below). | Squircle |
+| Corner smoothness | Slider from 0 % to 100 %, in steps of 5 %. 0 % is a circle. Higher values start the curve earlier and flatten the sides. Not used with **Round**, which keeps the value for later. | 60 % |
+| Popup corner size | Slider from 40 % to 130 %, in steps of 5 %. For all popups and notifications. The cards inside follow; nothing else moves. | 100 % |
+
+![The same Island and calendar as Round, Squircle and Notch](images/island-shapes.png)
+
+| Shape | What it looks like |
+|---|---|
+| Round | Every corner is a part of a circle. This is how DynoShell looked before 1.3.0. |
+| Squircle | The corner curves in slowly, like the icons of a phone. It looks as large as a round one. |
+| Notch | The Island touches the top edge of the screen, with a small curve at each side. Popups come down from there. The pills keep floating beside it. When you lock the screen, the notch turns into the floating lock pill. |
 
 #### Idle display tab
 
@@ -2021,12 +3112,21 @@ The small pills beside the resting Island and the signs inside it. Turn off what
 |---|---|---|
 | System tray | Icons of background apps in a pill left of the Island. | On |
 | Workspace pill | The workspaces as dots and the current number, left of the Island. Click a dot to switch. | On |
+| Window pill | How the active window stands, the layout and the minimised windows, left of the Island. | On |
+| What the window pill shows (fold-out) | Its four parts, each with a switch (table below). | All on |
 | Number on workspace switch | For a moment after a switch, the Island turns into the number of the new workspace. | On |
 | Microphone and recording dots | A red dot while an app uses the microphone, an orange one while the screen is recorded. | On |
 | Charging sign | A bolt next to the clock while charging, a dot while plugged in and full. | On |
 | Fine-tuning (fold-out) | Click to open. It holds the two sliders below. | Closed |
 | Cover padding | Slider from 0 px to 8 px. Gap between the round cover and the edge of the surface. Smaller values give a bigger cover. | 3 px |
 | Date spacing | Slider from 0 px to 12 px. | 0 px |
+
+| Part of the window pill | What it shows | A click |
+|---|---|---|
+| State of the window | Whether the active window floats, follows the layout, is maximised or fullscreen. | Opens the menu of the window: halves and quarters of the screen, maximised, fullscreen, floating, always on top, another workspace, always open like this. |
+| Layout of the workspace | Dwindle, Master, Scrolling or Monocle. | Opens the list of layouts. |
+| Gaming and Power saver | A mark while one of the two modes counts. | Opens both modes. |
+| Minimised windows | The first three as app icons, the rest as dots. All of them become icons while the pointer is on the pill. | On an icon: brings that window back to the workspace you are on. |
 
 #### Popups tab
 
@@ -2064,7 +3164,7 @@ How the popups sit around the Island. The tab starts with a preview.
 **Move the Island down from the top edge**
 
 1. Open **Settings > Island & Popups**, **Position** tab.
-2. Drag **Island top offset** to the right.
+2. Drag **Island top offset** to the right. (It is grey while the shape is **Notch**.)
 
 **Hide the pills you do not need**
 
@@ -2951,7 +4051,7 @@ The **Remap keys** options (Caps Lock, Alt and Super, Ctrl) work in every app an
 |---|---|---|
 | **All shortcuts at a glance** (cheat sheet) | Every shortcut in one place, DynoShell's own and the ones in your Hyprland config. Click the sheet and hold a modifier key, or tap a modifier chip, to see only the shortcuts that use it. | — |
 | **Use suggested** (button) | Sets the suggested shortcuts: Spotlight SUPER+space, Control Centre SUPER+C, System dashboard SUPER+D, Emoji and clipboard SUPER+period. It skips keys your Hyprland config already uses. | — |
-| **Clear all** (button) | Removes every DynoShell shortcut. | — |
+| **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. | — |
 | **Try again** (button) | Sends all shortcuts to Hyprland again. Only shown when Hyprland did not take a change. | — |
 | Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
 | **Use it anyway** / **Cancel** (buttons) | Shown when the keys are already used by another action or your Hyprland config. | — |
@@ -4020,6 +5120,7 @@ These always work and cannot be changed:
 | Settings | **Ctrl+Page Down**, **Ctrl+Tab** | Next page. |
 | Settings | **Ctrl+Page Up**, **Ctrl+Shift+Tab** | Previous page. |
 | Settings | **Ctrl+1** … **Ctrl+9** | Opens the first … ninth tab of the page. |
+| Settings | **Ctrl+Shift+Page Down**, **Ctrl+Shift+Page Up** | Next, previous tab of the page. |
 | Lock screen | **Enter** | Checks the password. |
 | Lock screen | **Escape** | Clears the password field, or closes a Sleep / Restart / Shut Down question. |
 

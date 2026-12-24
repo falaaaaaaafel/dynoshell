@@ -1,4 +1,6 @@
 .pragma library
+.import "../data/WindowOptions.js" as WindowOptions
+.import "../data/TitleBars.js" as TitleBars
 
 // The structure of the Settings window: which groups and pages exist, and
 // what can be found by searching. Pure data and pure functions, unit-tested.
@@ -9,10 +11,13 @@
 // the item with that name; an entry with `top: true` opens the page at its
 // top instead (use it for things that have no single item, such as the rows
 // of the shortcuts list). On a page with tabs, a `top` entry also names its
-// `tab`, so the page opens on the tab that holds it.
+// `tab`, so the page opens on the tab that holds it. A page whose rows are
+// built from a list of options names that file (components/data/) as its
+// `table`; those rows are searched too.
 
 var GROUPS = [
     { id: "look", label: "Look" },
+    { id: "windows", label: "Windows" },
     { id: "shell", label: "DynoShell" },
     { id: "connections", label: "Connections" },
     { id: "devices", label: "Devices" },
@@ -30,13 +35,31 @@ var PAGES = [
     { id: "icons", group: "look", label: "Icons", icon: "apps",
       component: "IconsPage",
       subtitle: "16 icon styles, app icons from an installed theme, and single icons changed on their own." },
-    { id: "windows", group: "look", label: "Windows", icon: "windows",
+
+    { id: "windows", group: "windows", label: "Windows", icon: "windows",
       component: "WindowsPage",
-      subtitle: "Gaps, borders, corners, tiling layout, window rules and window animations." },
+      tables: ["WindowOptions", "WindowModes", "WindowShortcuts"], parts: ["NewWindowSettings"],
+      subtitle: "How they open, layouts, moving, focus, groups, shortcuts, gaming and power saving." },
+    { id: "windowlook", group: "windows", label: "Window Look", icon: "palette",
+      component: "WindowLookPage",
+      tables: ["WindowOptions", "WindowAnimations", "TitleBars"], parts: ["WindowStyleList", "TitleBarSettings"],
+      subtitle: "Complete styles, title bars, gaps, corners, borders, shadow, glow and glass." },
+    { id: "windowmotion", group: "windows", label: "Window Motion", icon: "animation",
+      component: "WindowMotionPage",
+      tables: ["WindowAnimations"], parts: ["CurveTiles"],
+      subtitle: "How windows, workspaces and panels move, and the curves they follow." },
+    { id: "workspaces", group: "windows", label: "Workspaces", icon: "layers",
+      component: "WorkspacesPage",
+      tables: ["WindowOptions", "WindowPlaces"], parts: ["WindowPlaceList"],
+      subtitle: "Settings for one workspace or screen, switching, and the scratchpad." },
+    { id: "windowrules", group: "windows", label: "App Rules", icon: "compose",
+      component: "WindowRulesPage",
+      tables: ["WindowRules"], parts: ["WindowRuleList"],
+      subtitle: "Where the windows of one app open and how they look; rules for bars and panels." },
 
     { id: "island", group: "shell", label: "Island & Popups", icon: "island",
       component: "IslandPage",
-      subtitle: "Position, spacing, what the idle Island shows and how its popups sit." },
+      subtitle: "Position, shape, what the idle Island shows and how its popups sit." },
     { id: "controlcentre", group: "shell", label: "Control Centre", icon: "controlcentre",
       component: "ControlCentrePage",
       subtitle: "Media card, Caffeine and clipboard history." },
@@ -141,38 +164,79 @@ var ENTRIES = [
     { page: "accessibility", title: "Interface font", keywords: "font typeface family text type letters", tab: "vision" },
 
     // Windows (R53)
-    { page: "windows", title: "Gaps between windows", keywords: "gaps_in inner gap spacing tiling space", tab: "look" },
-    { page: "windows", title: "Gaps at the screen edge", keywords: "gaps_out outer gap margin edge spacing", tab: "look" },
-    { page: "windows", title: "Border width", keywords: "border_size window border thickness frame", tab: "look" },
-    { page: "windows", title: "Rounded corners", keywords: "rounding radius corner round window", tab: "look" },
-    { page: "windows", title: "Accent colour border", keywords: "active border color colour accent focused window", tab: "look" },
-    { page: "windows", title: "Blur behind windows", keywords: "blur transparent glass frosted window", tab: "look" },
-    { page: "windows", title: "Window shadows", keywords: "shadow drop shadow window", tab: "look" },
-    { page: "windows", title: "Dim windows without focus", keywords: "dim inactive unfocused darker", tab: "look" },
-    { page: "windows", title: "Dimming", keywords: "dim strength amount inactive", tab: "look" },
-    { page: "windows", title: "Opacity of windows without focus", keywords: "inactive opacity transparent unfocused see-through", tab: "look" },
-    { page: "windows", title: "Layout", keywords: "tiling dwindle master layout", tab: "layout" },
-    { page: "windows", title: "Keep the split direction", keywords: "preserve split dwindle", tab: "layout" },
-    { page: "windows", title: "Split where the mouse is", keywords: "smart split dwindle pointer", tab: "layout" },
-    { page: "windows", title: "New windows open", keywords: "force split dwindle new window side", tab: "layout" },
-    { page: "windows", title: "Big window side", keywords: "master orientation left right top bottom centre center", tab: "layout" },
-    { page: "windows", title: "Big window size", keywords: "master mfact size ratio", tab: "layout" },
-    { page: "windows", title: "A new window becomes", keywords: "master new status stack slave", tab: "layout" },
-    { page: "windows", title: "Focus a window that asks for it", keywords: "focus on activate urgent raise", tab: "layout" },
-    { page: "windows", title: "Resize by dragging the border", keywords: "resize on border drag mouse", tab: "layout" },
-    { page: "windows", title: "Snap floating windows", keywords: "snap floating magnet edge", tab: "layout" },
-    { page: "windows", title: "App (window class)", keywords: "window rule app class match", tab: "rules" },
-    { page: "windows", title: "What happens", keywords: "window rule float centre center workspace opacity pin blur", tab: "rules" },
-    { page: "windows", title: "Workspace", keywords: "window rule open on workspace number", tab: "rules" },
-    { page: "windows", title: "Opacity", keywords: "window rule see-through transparent", tab: "rules" },
-    { page: "windows", title: "Windows open and close", keywords: "window animation popin slide fade open close", tab: "animations" },
-    { page: "windows", title: "Workspace switch", keywords: "workspace animation slide fade switch", tab: "animations" },
-    { page: "windows", title: "Window animation speed", keywords: "animation speed slow fast hyprland window", tab: "animations" },
-    { page: "windows", title: "Window rules", keywords: "window rule rules float workspace app class", top: true, tab: "rules" },
-    { page: "windows", title: "Window animations", keywords: "window animation open close workspace switch", top: true, tab: "animations" },
+    { page: "windowrules", title: "Another app", keywords: "window rule add app class match", tab: "rules" },
+    { page: "windowrules", title: "Picture-in-Picture", keywords: "pip video corner float always on top window rule", tab: "rules" },
+    { page: "windowrules", title: "Open and save windows", keywords: "dialog dialogs file chooser float centre center window rule", tab: "rules" },
+    { page: "windowrules", title: "Video players", keywords: "awake opaque mpv vlc window rule", tab: "rules" },
+    { page: "windowrules", title: "Steam games", keywords: "game gaming tearing fullscreen immediate window rule", tab: "rules" },
+    { page: "windowrules", title: "Password manager", keywords: "hide screen share recording privacy keepassxc bitwarden window rule", tab: "rules" },
+    { page: "windowrules", title: "Remote desktops", keywords: "remmina virt-manager shortcuts inhibit window rule", tab: "rules" },
+    { page: "windowrules", title: "X11 apps", keywords: "xwayland border window rule", tab: "rules" },
+    { page: "windowlook", title: "Window styles", keywords: "preset theme look one click macos gnome windows 11 glass frost neon rainbow aurora sunset minimal gaming jelly comic focus phone tiling rice", top: true, tab: "styles" },
+    { page: "windows", title: "How new windows open", keywords: "floating tiled layout maximised maximized fullscreen default always app start", tab: "new" },
+    { page: "windows", title: "Size of floating windows", keywords: "new windows open big small half", tab: "new" },
+    { page: "windowlook", title: "Title bars on all windows", keywords: "titlebar macos tahoe traffic lights red yellow green close minimise maximise header hyprbars plugin csd", tab: "titlebar" },
+    { page: "windows", title: "Keys and mouse for windows", keywords: "window shortcuts keybindings binds hyprland move focus resize close float fullscreen mouse suggested", top: true, tab: "shortcuts" },
+    { page: "windows", title: "Go to a window", keywords: "focus next previous alt tab switch shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Move windows", keywords: "swap nudge centre center shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Resize windows", keywords: "wider narrower taller bigger smaller shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Windows with the mouse", keywords: "drag super button wheel move resize shortcut", tab: "shortcuts" },
+    { page: "windows", title: "Float, fullscreen and close", keywords: "maximise maximize pin quit kill picture in picture shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Place windows on the screen", keywords: "snap half quarter third left right tile shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Change the tiling layout", keywords: "togglesplit preselect master dwindle scrolling column shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Group windows", keywords: "tabs lock join shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Go to a workspace", keywords: "number next previous empty send shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Use more than one screen", keywords: "monitor next swap shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Hide windows and get them back", keywords: "minimise minimize scratchpad special shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Effects and Hyprland itself", keywords: "gaming power saver reload shortcut keys", tab: "shortcuts" },
+    { page: "windows", title: "Gaming mode for windows", keywords: "game performance fps fullscreen steam effects off latency", top: true, tab: "automatic" },
+    { page: "windows", title: "Power saver for windows", keywords: "battery laptop effects off low", top: true, tab: "automatic" },
+    { page: "windows", title: "When an app is fullscreen", keywords: "game gaming automatic effects off", tab: "automatic" },
+    { page: "windows", title: "Which apps", keywords: "games only steam wine gamescope", tab: "automatic" },
+    { page: "windows", title: "More games", keywords: "minecraft heroic lutris app class", tab: "automatic" },
+    { page: "windows", title: "On battery power", keywords: "saver laptop unplugged", tab: "automatic" },
+    { page: "windows", title: "When the battery is below", keywords: "saver low percent", tab: "automatic" },
+    { page: "windows", title: "With the Power Saver profile", keywords: "eco power-profiles-daemon", tab: "automatic" },
+    { page: "windows", title: "No blur", keywords: "gaming saver effect", tab: "automatic" },
+    { page: "windows", title: "No shadow and glow", keywords: "gaming saver effect", tab: "automatic" },
+    { page: "windows", title: "No animations", keywords: "gaming saver effect", tab: "automatic" },
+    { page: "windows", title: "Nothing see-through or dimmed", keywords: "gaming saver effect opacity solid", tab: "automatic" },
+    { page: "windows", title: "No gaps and round corners", keywords: "gaming saver effect edge to edge", tab: "automatic" },
+    { page: "windowlook", title: "Keep this look", keywords: "own style save preset name", tab: "styles" },
+    { page: "workspaces", title: "Edge to edge when alone", keywords: "smart gaps borders single only one window no gaps maximised maximized monocle", tab: "places" },
+    { page: "workspaces", title: "A window on its own", keywords: "smart gaps single only one window alone", tab: "places" },
+    { page: "workspaces", title: "A maximised window", keywords: "maximized smart gaps border", tab: "places" },
+    { page: "workspaces", title: "Every scratchpad", keywords: "special workspace gaps size border magic", tab: "places" },
+    { page: "workspaces", title: "Another workspace", keywords: "workspace rule number name add layout gaps", tab: "places" },
+    { page: "workspaces", title: "Settings for one workspace", keywords: "workspace rule layout gaps border rounding persistent name keep empty", top: true, tab: "places" },
+    { page: "workspaces", title: "Settings for one screen", keywords: "monitor display rule layout gaps border rounding per output", top: true, tab: "places" },
+    { page: "windowrules", title: "Another panel", keywords: "layer rule namespace waybar add", tab: "panels" },
+    { page: "windowrules", title: "App launchers", keywords: "rofi wofi fuzzel blur dim layer rule", tab: "panels" },
+    { page: "windowrules", title: "Other bars", keywords: "waybar blur layer rule", tab: "panels" },
+    { page: "windowrules", title: "Screenshot tools", keywords: "slurp hyprpicker no animation layer rule", tab: "panels" },
+    { page: "windowlook", title: "The border turns", keywords: "living border rotate rotating gradient animated borderangle rgb rainbow", tab: "borders" },
+    { page: "windowlook", title: "The shadow turns", keywords: "living shadow rotate rotating gradient animated shadowangle", tab: "shadow" },
+    { page: "windowlook", title: "The glow turns", keywords: "living glow rotate rotating gradient animated glowangle", tab: "shadow" },
+    { page: "windowmotion", title: "Windows open and close", keywords: "window animation popin slide fade open close", tab: "quick" },
+    { page: "windowmotion", title: "Workspace switch", keywords: "workspace animation slide fade switch", tab: "quick" },
+    { page: "windowmotion", title: "Window animation speed", keywords: "animation speed slow fast hyprland window", tab: "quick" },
+    { page: "windowmotion", title: "Curve", keywords: "bezier spring easing overshoot bounce own curve editor animation", tab: "curves" },
+    { page: "windowmotion", title: "Workspaces and scratchpad", keywords: "workspace special animation style slide fade", tab: "each" },
+    { page: "windowmotion", title: "Fades", keywords: "fade in out dim shadow glow focus dpms animation", tab: "each" },
+    { page: "windowmotion", title: "Panels and menus", keywords: "layer popup menu animation slide fade", tab: "each" },
+    { page: "windowmotion", title: "Turning colours", keywords: "border shadow glow angle rotate animation", tab: "each" },
+    { page: "windowrules", title: "Window rules", keywords: "window rule rules float tile pin workspace opacity screen size position app class", top: true, tab: "rules" },
+    { page: "windowrules", title: "Open an app on a workspace", keywords: "window rule assign start always", top: true, tab: "rules" },
+    { page: "windowrules", title: "Hide an app from screen sharing", keywords: "window rule privacy share recording no_screen_share", top: true, tab: "rules" },
+    { page: "windowrules", title: "Keep the screen awake for an app", keywords: "window rule idle inhibit sleep", top: true, tab: "rules" },
+    { page: "windowrules", title: "Panel rules", keywords: "layer rules blur behind bar launcher notifications waybar quickshell popups", top: true, tab: "panels" },
+    { page: "windowmotion", title: "Window animations", keywords: "window animation open close workspace switch", top: true, tab: "quick" },
 
     // Island
     { page: "island", title: "Island top offset", keywords: "position top edge distance margin" },
+    { page: "island", title: "Shape of the Island", keywords: "corner corners shape squircle notch round rounded capsule superellipse smooth elegant dynamic island pill popup" },
+    { page: "island", title: "Corner smoothness", keywords: "corner squircle superellipse smooth curve round" },
+    { page: "island", title: "Popup corner size", keywords: "corner radius rounded round popups cards notification banner" },
     { page: "island", title: "Fine-tuning", keywords: "advanced cover padding date spacing fine tune layout" },
     { page: "island", title: "Window spacing", keywords: "gap spacing windows hyprland" },
     { page: "island", title: "Hover magnification", keywords: "hover grow zoom scale bigger" },
@@ -184,6 +248,12 @@ var ENTRIES = [
     { page: "island", title: "Waveform pill", keywords: "music media bars equalizer audio pill right" },
     { page: "island", title: "System tray", keywords: "tray icons background apps status notifier pill" },
     { page: "island", title: "Workspace pill", keywords: "workspaces desktops dots switch pill left" },
+    { page: "island", title: "Window pill", keywords: "windows state floating layout minimised minimized hidden dock taskbar left" },
+    { page: "island", title: "What the window pill shows", keywords: "window pill state layout gaming saver minimised" },
+    { page: "island", title: "State of the window", keywords: "window pill floating tiled maximised fullscreen" },
+    { page: "island", title: "Layout of the workspace", keywords: "window pill dwindle master scrolling monocle" },
+    { page: "island", title: "Gaming and Power saver", keywords: "window pill mode mark" },
+    { page: "island", title: "Minimised windows", keywords: "window pill minimized hidden icons dots restore bring back" },
     { page: "island", title: "Number on workspace switch", keywords: "workspace badge number switch circle" },
     { page: "island", title: "Microphone and recording dots", keywords: "privacy mic microphone camera screen recording dot indicator" },
     { page: "island", title: "Charging sign", keywords: "battery charging bolt plugged power indicator" },
@@ -464,6 +534,8 @@ var ENTRIES = [
 
     // Shadows
     { page: "appearance", title: "Enable shadows", keywords: "drop shadow on off", tab: "shadows" },
+    { page: "appearance", title: "Shadow colour", keywords: "tint tinted coloured colored black theme accent shadow color", tab: "shadows" },
+    { page: "appearance", title: "Shadow style", keywords: "shadow preset soft deep crisp glow side light", tab: "shadows" },
     { page: "appearance", title: "Opacity", keywords: "shadow strength transparent", tab: "shadows" },
     { page: "appearance", title: "Blur", keywords: "shadow soft radius", tab: "shadows" },
     { page: "appearance", title: "Shape and position", keywords: "advanced shadow spread offset horizontal vertical", tab: "shadows" },
@@ -551,8 +623,12 @@ function canonicalPage(id) {
     return PAGES[0].id
 }
 
+// The rows of the Windows group are listed in WindowOptions.js and
+// TitleBars.js, with their search words.
+var ALL_ENTRIES = ENTRIES.concat(WindowOptions.searchEntries(), TitleBars.searchEntries())
+
 function entries() {
-    return ENTRIES.slice()
+    return ALL_ENTRIES.slice()
 }
 
 function words(text) {
@@ -576,7 +652,7 @@ function searchIndex() {
         })
     })
 
-    return index.concat(ENTRIES)
+    return index.concat(ALL_ENTRIES)
 }
 
 // Matches when every typed word starts a word of the title, the page name or

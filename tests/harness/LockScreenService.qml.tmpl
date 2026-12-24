@@ -458,7 +458,7 @@ PREFS_PROPS
             const ps = c.pillShadow
             check("pill casts the island's shadow",
                   ps.visible && ps.blur === appSettings.shadowSettings.blur && ps.offset.y === appSettings.shadowSettings.offsetY
-                  && ps.x === c.islandPillItem.x && ps.width === c.islandPillItem.width && ps.radius === c.islandPillItem.radius,
+                  && ps.x === c.islandPillItem.x && ps.width === c.islandPillItem.width && ps.radius === c.islandPillItem.roundRadius,
                   ps.visible + " blur " + ps.blur)
         } },
         { wait: 1000, run: () => {

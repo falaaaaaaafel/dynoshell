@@ -5,6 +5,7 @@ This is not a replacement for qmllint or a Quickshell runtime test.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -352,6 +353,19 @@ if total_bytes > BUDGET_BYTES:
         f'source tree is {total_bytes / 1048576:.1f} MiB (budget {BUDGET_BYTES // 1048576} MiB); '
         'did a third-party asset tree get vendored again?'
     )
+
+# 20. DynoShell's own shaders are used as the .qsb built from them, and Qt says
+# little when one is missing or old: the shape is simply not drawn right.
+shaders_dir = ROOT / 'assets' / 'ui-shaders'
+sums_file = shaders_dir / 'built-from.txt'
+built_from = {}
+if sums_file.is_file():
+    built_from = {name: digest for digest, name in (line.split() for line in sums_file.read_text(encoding='utf-8').splitlines() if line.strip())}
+for shader in sorted(shaders_dir.glob('*.frag')):
+    if not shader.with_name(shader.name + '.qsb').is_file():
+        errors.append(f'assets/ui-shaders/{shader.name}: not built; run scripts/build-shaders.sh')
+    elif built_from.get(shader.name) != hashlib.sha256(shader.read_bytes()).hexdigest():
+        errors.append(f'assets/ui-shaders/{shader.name}: changed since its .qsb was built; run scripts/build-shaders.sh')
 
 # 12. ConfigSchema.js must describe exactly the JsonAdapter in shell.qml
 # (names, types, defaults); every preference then has validation, reset and

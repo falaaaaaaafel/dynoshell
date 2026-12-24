@@ -1,5 +1,121 @@
 # Changelog
 
+## 1.3.0 - 2026-12-24
+
+Shadows in the theme colour, title bars like macOS, Settings as an ordinary window, and window management in full: over
+230 options, complete styles, rules made from open apps, settings for single workspaces, animation curves, automatic
+modes and 130 shortcuts. The Island can be a squircle or a notch. Old settings keep working. After the update DynoShell's
+own shadow follows the theme, its corners are smoother, Settings is a window you can move, and a window pill stands
+beside the Island; your app windows stay as they are until you change something.
+
+### Added
+- **The shape of the Island** (R72, new Shape tab of **Settings > Island & Popups**). **Squircle** has corners that curve
+  in slowly, like the icons of a phone; **Notch** hangs the Island from the top edge of the screen with curved shoulders,
+  and popups come down from there; **Round** is the look of before, to the pixel. It is for the Island, the pills, the
+  popups, notifications and the cards inside them; outlines and shadows follow. **Corner smoothness** goes from a circle
+  to nearly square, and **Popup corner size** makes all popups rounder or sharper at once. A picture at the top of the
+  tab shows it all while you choose.
+- **Settings is an ordinary window** (R71). It floats, follows the layout, can be dragged, resized, maximised, fullscreen,
+  minimised and kept on top, and opens again the way you left it. It has its own red, yellow and green button. Asking
+  for Settings brings the open window to you.
+- **Title bars like macOS for all app windows** (R71, new Title bar tab of **Window Look**, off at first): red closes,
+  yellow minimises to the window pill, green opens a menu, a double click maximises, dragging moves. In the theme
+  colours, glass or black, with the size, side and title you choose, and other choices for single apps. DynoShell
+  builds the small Hyprland plugin behind it on your computer, for Hyprland 0.55 to 0.57, and again after an update of
+  Hyprland. GTK apps that draw their own bar get their buttons on the same side in the same colours, and the minimise
+  buttons of all apps work.
+- **A menu for the window** (R71) from the green button, the window pill or a right click on the bar: halves, quarters,
+  centre, maximised, fullscreen, floating, always on top, another workspace, and **Always open like this**.
+- **Window pill** beside the Island (R71): how the active window stands, the layout of the workspace, Gaming and Power
+  saver, and the minimised windows (three app icons, dots for more, all of them under the pointer). Click a part to
+  change it, click an icon to get the window back. It and each part can be switched off.
+- **How new windows open** (R71, new New windows tab): follow the layout, floating next to the mouse, maximised or
+  fullscreen, for all apps at once, and another choice for single apps from the list of all installed ones.
+- **Coloured shadows** (R70). The shadow of the Island, the pills, the popups and Settings follows the theme colour,
+  is black or white, or takes any colour of your own (**Settings > Appearance > Shadows > Shadow colour**). Theme
+  colours change with the accent and come in six kinds (the accent, lighter, darker, the two neighbour hues, the
+  opposite hue); **Tint strength** goes from black to the full colour. **Shadow style** has five ready-made shapes:
+  Soft, Deep, Crisp, Side light and Glow.
+- **234 window options** (R70; there were 20), in a group of their own in Settings (R71): **Windows**, **Window Look**,
+  **Window Motion**, **Workspaces** and **App Rules**. New are the gap of each screen
+  edge, squircle corners, the opacity of focused and fullscreen windows, **coloured window shadows** (theme colour,
+  black, own colour or the same as DynoShell's) with size, fall-off, offset and sharpness, an inner **glow**, wobble
+  and motion blur, everything about blur with its eleven kinds of glass, all options of the Dwindle, Master and
+  Scrolling layouts, snapping, dragging, focus, fullscreen, workspace switching, window swallowing, and window groups
+  with their tab bar. The sliders end at your Hyprland's own limits, and a row your version does not have says which
+  version it needs. Options few people need are folded away under **Advanced**.
+- **Borders in any colour or gradient** (R70): 15 ready-made gradients or up to ten colours of your own with an angle,
+  each with its opacity, for focused and other windows. Theme colours follow the accent.
+- **Window rules made by picking an open app** (R70). The tab lists the apps that are open; a click makes a rule, and
+  one rule can now do any of 65 things at once instead of one: floating, tiled or fullscreen, place and size, workspace,
+  screen, opacity, corners, border, animation, keep the screen awake, hide it when the screen is shared, tearing for
+  games and more. A rule can also look for a title, dialogs, X11 apps, video or games, says how many open windows it
+  finds, and can be switched off, copied and moved. Nine ready-made rules (Picture-in-Picture, dialogs, Steam games,
+  password managers, ...) are one click. Old rules are kept.
+- **Window styles** (new tab of **Window Look**): 19 complete looks to put on with one click, among them ones like macOS, GNOME and Windows 11,
+  Minimal, Gaming, Glass, Neon and Rainbow. **Back to the look before** undoes it, **Mix a new style** makes one up, and
+  up to 12 looks of your own can be kept. The last five looks you made by hand stay in the list by themselves, however
+  many styles you try.
+- **Gaming and Power saver for windows** (new Automatic tab of **Windows**): blur, shadow, glow and animations go off while an app or a game
+  is fullscreen, on battery, or by hand, and come back afterwards.
+- **Settings for one workspace, one screen or the scratchpad** (new page **Workspaces**): a layout, gaps, border, corners,
+  opacity and more of its own, the screen it lives on, a name, and staying when it is empty. **Edge to edge when alone**
+  takes gaps, border, corners and shadow away while a window is alone or maximised.
+- **Shortcuts for windows** (new Shortcuts tab of **Windows**): 130 things to do with a key, a mouse button or the wheel: focus, move, swap,
+  resize, float, fullscreen, halves, quarters and thirds of the screen, small and always on top, groups, every layout,
+  workspaces, screens, the scratchpad, hiding a window and Gaming mode. None is set until you choose it. **Use suggested
+  shortcuts** fills in 58 of them and leaves out those whose keys your `hyprland.lua` uses; its rows say what uses them.
+  One shortcut with **any number** stands for the ten from 1 to 10.
+- **Panel rules** (new tab of **App Rules**): blur behind bars, launchers, menus and DynoShell itself, dimming, animation, order, and
+  hiding a panel when the screen is shared.
+- **Every animation of Hyprland on its own** (R70): 27 animations with on/off, time, curve and style, each acted out in
+  a small picture. Eight quick choices (Calm, Snappy, Bouncy, Jelly, ...) set the most important ones at once.
+- **Animation curves**: 15 ready-made ones, springs among them, and an editor for your own with handles to drag.
+- **Living borders, shadows and glow**: their colours can run around the window, once or all the time.
+- **An arrow beside every changed row** gives that one option back to your own Hyprland config.
+- The pictures on the Windows page draw what the settings really do: gradient borders, corner shapes, shadows, glow,
+  blur, dimming, every layout and the tab bar of a group.
+- Tabs in Settings move closer together before they need a second line, which helps with fonts that have wide
+  letters. Tabs that still do not fit one line now stand on two, so none is hidden. **Ctrl+Shift+Page Down** and
+  **Ctrl+Shift+Page Up** go through all of them.
+
+### Changed
+- **Settings no longer covers the screen** (R71): the dark area around it is gone, and so is the × at the top right; the
+  red button and Escape close it.
+- **Corners are squircles** at 60 % smoothness (R72), as large as they were. For the old look choose **Round**. Settings
+  and the lock screen keep theirs.
+- **DynoShell's shadow now follows the theme** at 70 % tint (it was black). For the old look choose **Black**. A
+  shadow colour you wrote into `settings.json` by hand is kept.
+- **Accent colour border** is now **Border of the focused window** set to the theme colour. If it was on, it stays so.
+
+### Fixed
+- **Settings > Windows showed the wrong state and lost changes** (R70), found by running the page's service against a
+  real Hyprland 0.57.2 and comparing every option with Hyprland's source:
+  - On/off settings never showed what Hyprland had: Hyprland answers them with `"bool"`, which was not read, so 22
+    switches (also on Mouse & Touchpad) showed their default. Blur looked on when it was off.
+  - **Use my config** and removing a window rule reloaded Hyprland before `input-options.lua` was written again. When
+    `hyprland.lua` loads that file, the old value came back and stayed. The file is now written first.
+  - One value that Hyprland refused stopped everything after it (border, animations, rules, gestures). The rest is
+    now still sent, and the message says what Hyprland said.
+  - **Rounded corners** stopped at 20 px. The limit is now the running Hyprland's own: 100 px from 0.57, 20 px before.
+  - **New windows open** did nothing when clicked and never showed its choice.
+  - **Layout** showed Dwindle for every layout it did not know. Scrolling and Monocle can now be picked, and a Lua
+    layout from your config is shown by its name.
+  - The rules **Open in the centre** and **Show on every workspace** did nothing: Hyprland does both for floating
+    windows only. They now also make the window float, and say so.
+  - The window and workspace animations did nothing when `hyprland.lua` sets their parts (`windowsIn`,
+    `workspacesOut`, ..., as Hyprland's example config does). The parts are now set too.
+- **Shortcuts and your own `hyprland.lua`** (R70):
+  - **Use it anyway** did not always take the keys: with the modifiers in another order (`SHIFT + SUPER`), a key code
+    (`code:10`) or another name of the key, your shortcut and DynoShell's both ran. It is now taken however it is written.
+  - The clash question and the list of all shortcuts did not know mouse shortcuts, shortcuts on key codes, and those
+    inside a submap.
+  - Shortcuts with a number did nothing on keyboards where numbers need Shift (AZERTY). They now go by the place of the key.
+  - **Shortcuts applied.** could take the place of a question while its buttons stayed.
+- Hyprland 0.55 and 0.56 stood still for five seconds when a change sent to them happened to be exactly 1,023 bytes long
+  (or a multiple). No call has that length any more.
+- A settings file that cannot be written is now reported instead of being ignored.
+
 ## 1.2.0 - 2026-12-22
 
 Many more sounds, all made for DynoShell: 24 long ringtones, 24 more sound packs and a library of 60 single alert

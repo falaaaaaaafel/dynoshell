@@ -1,11 +1,14 @@
 import QtQuick
+import "../../theme"
 
 // Live metric card: caption, large value, secondary line and a sparkline that
 // sits behind the text at the bottom of the card.
-Rectangle {
+SmoothRectangle {
     id: root
 
     required property var settings
+
+    smoothness: settings.cornerSmoothness
 
     property string label: ""
     property string value: "--"
@@ -35,7 +38,8 @@ Rectangle {
         anchors.bottom: parent.bottom
 
         height: parent.height * 0.5
-        bottomRadius: root.radius
+        bottomRadius: root.corners.lower
+        cornerPower: root.power
 
         values: root.history2
         maxValue: root.maxValue
@@ -51,7 +55,8 @@ Rectangle {
         anchors.bottom: parent.bottom
 
         height: parent.height * 0.5
-        bottomRadius: root.radius
+        bottomRadius: root.corners.lower
+        cornerPower: root.power
 
         values: root.history
         maxValue: root.maxValue

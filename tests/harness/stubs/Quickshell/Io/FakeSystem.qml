@@ -93,6 +93,39 @@ QtObject {
     property int hyprReloads: 0           // `hyprctl reload` calls
     property var hyprOptions: ({})        // `hyprctl -j getoption` answers: "input:repeat_rate" -> JSON text
     property var hyprOptionsAfterReload: null  // when set, `hyprctl reload` replaces hyprOptions with this
+    // `hyprctl descriptions` answers: "decoration:rounding" -> [current, min, max]
+    // (min and max null when the option has none). null: the command fails.
+    property var hyprDescribed: null
+    property var hyprDescribedAfterReload: null
+    // What is open (Settings > Windows): `hyprctl -j clients | layers | animations | workspaces | monitors`.
+    property var hyprClients: []
+    // This many times that question gets no answer.
+    property int hyprBusy: 0
+    property var hyprLayers: ({})
+    property var hyprAnimations: [[], []]
+    property var hyprOpenWorkspaces: []
+    property var hyprScreens: []
+    property var hyprEvalFails: null      // (lua) -> an error text, or "" to accept it
+    property var hyprFileAtReload: null   // copy of `files` when `hyprctl reload` ran
+    property bool saveFails: false        // FileView.setText cannot write
+    // Hyprland 0.55 and 0.56 do not say the real value there; `getoption` does.
+    property bool hyprDescribesOld: false
+    function valuesText() {
+        return Object.keys(hyprDescribed || {}).map(name => {
+            const v = hyprDescribed[name][0]
+            const kind = typeof v === "boolean" ? "bool" : Array.isArray(v) ? "vec2" : typeof v === "string" ? "str" : Number.isInteger(v) ? "int" : "float"
+            return "{\"option\": \"" + name + "\", \"" + kind + "\": " + JSON.stringify(v) + ", \"set\": true }\n"
+        }).join("\n")
+    }
+    function descriptionsText() {
+        const quote = v => typeof v === "string" ? "\"" + v + "\"" : Array.isArray(v) ? "[" + v.join(", ") + "]" : String(v)
+        return "[\n" + Object.keys(hyprDescribed || {}).map(name => {
+            const d = hyprDescribed[name]
+            return "    {\n        \"name\": \"" + name + "\",\n        \"description\": \"x\",\n        \"default\": " + quote(d[0])
+                + ",\n        \"current\": " + quote(!hyprDescribesOld ? d[0] : typeof d[0] === "boolean" ? false : typeof d[0] === "number" ? 0 : d[0]) + (typeof d[0] === "number" ? ",\n        \"min\": " + (d[1] === undefined ? null : d[1])
+                + ",\n        \"max\": " + (d[2] === undefined ? null : d[2]) + ",\n        \"map\": null" : "") + "\n    }"
+        }).join(",\n") + "\n]\n"
+    }
     // Mouse & Touchpad (R52): `hyprctl -j devices` mice, `hyprctl setcursor`
     // calls, a gesture that clashes with the person's own, and the cursor
     // theme scan (sh scripts) answers.
@@ -165,14 +198,33 @@ QtObject {
         hyprEvals = hyprEvals.concat([lua])
         if (gestureClash !== "" && lua.indexOf("hl.gesture({") >= 0 && lua.indexOf('direction = "' + gestureClash + '"') >= 0)
             return "error: hl.gesture: Gesture will be overshadowed by a previous gesture."
+        if (hyprEvalFails !== null) {
+            const refused = hyprEvalFails(lua)
+            if (refused !== "")
+                return refused
+        }
         if (lua.indexOf("hl.monitor(") >= 0) {
             lua.split("\n").forEach(line => applyMonitorLua(line))
             return ""
         }
-        let m = /^hl\.unbind\("([^"]*)"\)$/.exec(lua)
+        // Several binds in one call: one on each line.
+        const lines = lua.split("\n").filter(l => l.indexOf("local free = function(") !== 0)
+        if (lines.length > 1 && lines.every(l => /^(hl\.bind\("|free\()/.test(l))) {
+            const before = hyprEvals
+            lines.forEach(l => evalLua(l))
+            hyprEvals = before
+            return ""
+        }
+        // free({ names of a key }, { modifiers }): the names of the bind, whatever their order.
+        let m = /^free\(\{ (.*) \}, \{ (.*) \}\)$/.exec(lines[0])
         if (m) {
+            const keys = m[1].split(", "), mods = m[2].split(", ").map(t => JSON.parse(t)).sort().join()
             const next = Object.assign({}, hyprBinds)
-            delete next[m[1]]
+            Object.keys(next).forEach(text => {
+                const parts = (text.split(" + ")), key = parts.pop()
+                if (parts.sort().join() === mods && keys.indexOf(key.charAt(0) === "(" ? key.replace(/'/g, '"') : JSON.stringify(key)) >= 0)
+                    delete next[text]
+            })
             hyprBinds = next
             return ""
         }
@@ -194,6 +246,16 @@ QtObject {
             return ""
         }
         m = /^hl\.bind\("([^"]*)", hl\.dsp\.exec_cmd\("(.*)"\)(?:, \{ description = "[^"]*" \})?\)$/.exec(lua)
+        if (m) {
+            const next = Object.assign({}, hyprBinds)
+            next[m[1]] = (next[m[1]] || []).concat([m[2]])
+            hyprBinds = next
+            return ""
+        }
+        // A shortcut for windows: a dispatcher or a function (R70).
+        // The wheel's name is worked out when the line runs: `"SUPER + " .. (...)`.
+        lua = lua.replace(/^hl\.bind\("([^"]*)" \.\. (\(hl\.get_config.*?\)), /, (all, mods, name) => "hl.bind(" + JSON.stringify(mods + name.replace(/"/g, "'")) + ", ")
+        m = /^hl\.bind\("([^"]*)", (.*), \{ description = "([^"]*)"(?:, (?:mouse|repeating) = true)? \}\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
             next[m[1]] = (next[m[1]] || []).concat([m[2]])
@@ -270,7 +332,7 @@ QtObject {
         Qt.callLater(() => Hyprland.rawEvent({ name: "submap", data: name }))
     }
 
-    // `hyprctl -j binds`: the person's binds plus DynoShell's own (by description).
+    // `j/binds`: the person's binds plus DynoShell's own (by description).
     function bindsJson() {
         const own = Object.keys(hyprBinds).map(keys => {
             const parts = keys.split(" + ")
@@ -279,7 +341,18 @@ QtObject {
             return { modmask: mask, key: parts[parts.length - 1], submap: "", mouse: false,
                      catch_all: false, description: "DynoShell: x", dispatcher: "function: 0x1", arg: "1" }
         })
-        return JSON.stringify(hyprUserBinds.concat(own))
+        return hyprUserBinds.concat(own)
+    }
+
+    // The answer to `hyprctl --batch "j/binds;binds"`, laid out as Hyprland does. A
+    // bind of the person with a `written` key ("SUPER + code:11") has it in the text only.
+    function bindsAnswer() {
+        const binds = bindsJson()
+        const json = "[" + binds.map(b => "\n{\n    " + Object.keys(b).filter(k => k !== "written")
+            .map(k => JSON.stringify(k) + ": " + JSON.stringify(b[k])).join(",\n    ") + "\n}").join(",") + "]"
+        return json + "\n\n\n" + binds.map(b => "bind\n\tmodmask: " + b.modmask + "\n\tsubmap: " + (b.submap || "")
+            + "\n\tkey: " + (b.written || b.key) + "\n\tkeycode: " + (b.keycode || 0) + "\n\tcatchall: false\n\tdescription: "
+            + (b.description || "") + "\n\tdispatcher: " + b.dispatcher + "\n\targ: " + b.arg + "\n\n").join("")
     }
 
     function pactlProcs() { return longRunning.filter(p => p.command[0] === "pactl") }
@@ -378,7 +451,7 @@ QtObject {
         log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
-        hyprEvals = []; hyprReloads = 0; hyprOptions = ({}); hyprOptionsAfterReload = null; holdReads = false; heldReads = []; layoutExit = 0
+        hyprEvals = []; hyprReloads = 0; hyprDescribesOld = false; hyprOptions = ({}); hyprOptionsAfterReload = null; hyprDescribed = null; hyprDescribedAfterReload = null; hyprEvalFails = null; hyprFileAtReload = null; saveFails = false; holdReads = false; heldReads = []; layoutExit = 0
         hyprMice = []; setcursorCalls = []; gestureClash = ""; themeScanOutput = ""; themeReadOutput = ""; themeReadArgs = []
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; holding = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
@@ -535,10 +608,10 @@ QtObject {
                 finish(proc, 127, "", "")
             else
                 longRunning.push(proc)
-        } else if (cmd[0] === "hyprctl" && cmd[1] === "-j" && cmd[2] === "binds") {
+        } else if (cmd[0] === "hyprctl" && cmd[1] === "--batch" && cmd[2] === "j/binds;binds") {
             if (hyprBindsHang)
                 return
-            finish(proc, hyprBindsExit, hyprBindsExit === 0 ? bindsJson() : "", hyprBindsExit === 0 ? "" : "hyprctl: no socket")
+            finish(proc, hyprBindsExit, hyprBindsExit === 0 ? bindsAnswer() : "", hyprBindsExit === 0 ? "" : "hyprctl: no socket")
         } else if (cmd[0] === "hyprctl" && cmd[1] === "submap") {
             finish(proc, 0, (hyprSubmap === "" ? "default" : hyprSubmap) + "\n")
         } else if (cmd[0] === "hyprctl" && cmd[1] === "-j" && cmd[2] === "devices") {
@@ -560,9 +633,12 @@ QtObject {
                 return
             if (hyprExit === 0 && hyprReply === "ok") {
                 hyprReloads++
+                hyprFileAtReload = Object.assign({}, files)
                 // A reload makes Hyprland forget run-time options: it holds the person's own config again.
                 if (hyprOptionsAfterReload !== null)
                     hyprOptions = hyprOptionsAfterReload
+                if (hyprDescribedAfterReload !== null)
+                    hyprDescribed = hyprDescribedAfterReload
             }
             finish(proc, hyprExit, hyprReply + "\n")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("input.lua.tmp") >= 0) {
@@ -570,9 +646,16 @@ QtObject {
             if (layoutExit === 0)
                 files[String(cmd[4]) + "/input.lua"] = String(cmd[6])
             finish(proc, layoutExit, "")
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0 && hyprBusy > 0) {
+            hyprBusy--
+            finish(proc, 6, "Hyprland IPC didn't respond in time\n" + cmd[4] + "\n", "")
+        } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0) {
+            finish(proc, 0, (cmd[3] === "dynoshell-modes" ? [hyprClients, hyprScreens] : cmd[3] === "dynoshell-windows" ? [hyprClients, hyprOpenWorkspaces] : [hyprClients, hyprLayers, hyprAnimations, hyprOpenWorkspaces, hyprScreens]).map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {
             // One answer per option, in order (an unknown option gives an empty line).
             const answer = cmd.slice(4).map(name => hyprOptions[name] || "").join("\n") + "\n"
+                + (String(cmd[2]).indexOf("@descriptions") >= 0 ? "@descriptions\n" + (hyprDescribed !== null ? descriptionsText() : "") : "")
+                + (String(cmd[2]).indexOf("@values") >= 0 ? "\n@values\n" + valuesText() : "")
             if (holdReads)
                 heldReads.push({ proc: proc, text: answer })   // the answer is what Hyprland holds NOW
             else

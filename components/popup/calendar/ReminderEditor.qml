@@ -1,6 +1,7 @@
 import QtQuick
 import "../../layout"
 import "../../data/ReminderModel.js" as Reminders
+import "../../theme"
 
 // The add / edit form of a reminder, shown over the Calendar popup (R55).
 // Laid out like a phone's: Cancel and Add in the header, grouped cards
@@ -117,9 +118,10 @@ Item {
 
     // ---- small building blocks ----------------------------------------------
 
-    component Card: Rectangle {
+    component Card: SmoothRectangle {
         width: parent.width
         radius: 12
+        smoothness: root.settings.cornerSmoothness
         color: root.colours.surfaceContainerHigh
     }
 

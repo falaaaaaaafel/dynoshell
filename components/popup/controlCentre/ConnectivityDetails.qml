@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell.Networking
 import "ConnectivityUtils.js" as ConnectivityUtils
+import "../../theme"
 
 Item {
     id: root
@@ -181,7 +182,7 @@ Item {
     // SURFACE
     // =================================
 
-    Rectangle {
+    SmoothRectangle {
         anchors.fill: parent
 
         radius: root.settings.popupContentRadius(
@@ -191,6 +192,7 @@ Item {
             width,
             height
         )
+        smoothness: root.settings.cornerSmoothness
 
         color: root.settings.idleColors.surfaceColor
 

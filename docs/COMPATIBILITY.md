@@ -60,6 +60,8 @@ just the feature listed.
 | `ddcutil` | Brightness slider also drives external monitors over DDC/CI. Needs the `i2c-dev` kernel module and access to `/dev/i2c-*` (usually the `i2c` group). Monitors are probed once (it takes seconds); each is scaled to its own maximum. Unverified on real hardware |
 | `lspci` | GPU name in the System Dashboard |
 | `localsend` | Optional LocalSend toggle |
+| `g++`, `pkg-config` and Hyprland's headers (part of the `hyprland` package on Arch; they read those of `glslang`) | Building the title bars of app windows, only when they are turned on. Hyprland 0.55, 0.56 and 0.57 |
+| `gsettings` | The side of the window buttons in GTK apps, only while title bars are on. GTK 4 reads it through a desktop portal; without one it reads `settings.ini`, which DynoShell writes too |
 | `python3` | Settings > Updates and `dynoshell-update` (also its self-test) |
 | `git` | Updates that follow the main branch |
 
