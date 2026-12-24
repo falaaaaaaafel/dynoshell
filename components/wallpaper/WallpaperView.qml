@@ -57,6 +57,10 @@ Item {
     }
 
     onPathChanged: {
+        // The one that is fading in is shown at once, so its image is not taken
+        // away halfway (R75).
+        if (fade.running)
+            root.swap()
         // The new picture loads in the back image; it comes forward when ready.
         root.back.source = Wallpaper.fileUrl(root.path)
         if (root.path === "") {

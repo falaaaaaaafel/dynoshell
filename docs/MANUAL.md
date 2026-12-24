@@ -600,7 +600,8 @@ Control Centre, inside lists, and on the time field of the reminder form.
 
 ## Popups
 
-Each popup opens out of the Island. This chapter has one section per popup.
+Each popup opens out of the Island. This chapter has one section per popup. On a screen that is too low for a popup,
+such as 1366 x 768 or a high scale, it is drawn a little smaller, so that all of it fits.
 
 ### Control Centre
 
@@ -1177,7 +1178,7 @@ Spotlight runs only what you type and submit. It never runs anything with admini
 | Typing | Searches. |
 | **Down** / **Up** | Selects the next or previous app result. |
 | **Enter** | Opens the selected (or first) app, or runs the command in command mode. |
-| **Escape** | Closes Spotlight. |
+| **Escape** | Stops the command that runs. Without one it closes Spotlight. |
 
 #### If something goes wrong
 

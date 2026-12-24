@@ -94,6 +94,7 @@ PREFS_PROPS
         { name: "five-in-three-apps", run: () => { manager.notifications = make(5, ["A", "B", "C"]) } },
         { name: "many-at-top", run: () => { manager.notifications = make(14, ["A", "B", "C", "D"]) } },
         { name: "many-in-middle", run: () => { popup.listView.contentY = (popup.listView.contentHeight - popup.listView.height) / 2 } },
+        { name: "one-away-in-middle", run: () => { manager.notifications = manager.notifications.slice(0, 13) } },
         { name: "many-at-end", run: () => { popup.listView.positionViewAtEnd() } },
         { name: "back-to-few", run: () => { manager.notifications = make(2, ["A"]) } }
     ]

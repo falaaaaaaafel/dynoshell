@@ -183,8 +183,9 @@ Item {
                 }
 
                 Text {
+                    id: title
+
                     textFormat: Text.PlainText
-                    width: parent.width - 84
 
                     height: parent.height
 
@@ -199,6 +200,27 @@ Item {
                     font.weight: Font.Medium
 
                     verticalAlignment: Text.AlignVCenter
+                }
+
+                // Reading, or why it could not be read. (It was below the cards,
+                // where the popup ends; R75.)
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width - 84 - title.width - parent.spacing
+                    height: parent.height
+
+                    text: root.systemInfo.errorMessage || (root.systemInfo.loading ? "Updating..." : "")
+
+                    color: root.systemInfo.errorMessage ? root.settings.popupColors.common.error : root.settings.popupColors.common.secondaryText
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 11
+
+                    horizontalAlignment: Text.AlignRight
+                    verticalAlignment: Text.AlignVCenter
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                 }
 
                 // Settings button.
@@ -586,32 +608,6 @@ Item {
                         }
                     }
                 }
-            }
-
-            Text {
-                textFormat: Text.PlainText
-                font.family: root.settings.fontFamily
-                visible: root.systemInfo.loading
-
-                text: "Updating system information..."
-
-                color: root.settings.popupColors.common.secondaryText
-
-                font.pixelSize: 11
-            }
-
-            Text {
-                textFormat: Text.PlainText
-                font.family: root.settings.fontFamily
-                visible: root.systemInfo.errorMessage.length > 0
-
-                text: root.systemInfo.errorMessage
-
-                color: root.settings.popupColors.common.error
-
-                font.pixelSize: 11
-
-                wrapMode: Text.WordWrap
             }
         }
     }

@@ -1,0 +1,233 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Services.Pam
+import Quickshell
+
+// Drives the REAL shell.qml through what a person does with its popups: Escape,
+// a click beside a button, a lock with something open, a ring while a popup is
+// open, and a screen that is too low (R75). Every check prints one RESULT line
+// (see shell_popups_test.py).
+Item {
+    id: stage
+
+    signal finished()
+
+    property var shell: null
+    property int checks: 0
+
+    function check(label, ok, detail) {
+        checks++
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: String(detail) }))
+    }
+
+    function ipc(target) { return FakeSystem.ipc[target] }
+
+    function findNamed(name, from) {
+        return findWith(o => o.objectName === name, from)
+    }
+
+    function findWith(test, from) {
+        const seen = []
+        function walk(o) {
+            if (!o || seen.indexOf(o) >= 0) return null
+            seen.push(o)
+            if (test(o)) return o
+            for (const list of [o.data, o.children, o.resources, o.contentItem ? [o.contentItem] : null]) {
+                if (!list) continue
+                for (let i = 0; i < list.length; i++) { const f = walk(list[i]); if (f) return f }
+            }
+            return null
+        }
+        return walk(from || shell)
+    }
+
+    function clickItem(item) {
+        const point = item.mapToItem(null, item.width / 2, item.height / 2)
+        HarnessCompositor.click(item.Window.window, point.x, point.y)
+    }
+
+    // A service or an item of the running shell, by members only it has.
+    function has(...names) { return findWith(o => names.every(n => o[n] !== undefined)) }
+    property var island: null
+    property var commands: null
+    property var notifications: null
+    property var alarms: null
+    property var input: null
+    property var centre: null
+    property var inputPopup: null
+
+    function press(name) { HarnessCompositor.key(island.Window.window, name) }
+    function locked() {
+        const list = FakeSystem.sessionLocks
+        return list.length > 0 && list[list.length - 1].locked
+    }
+    function unlock() {
+        const list = FakeSystem.sessionLocks
+        const field = list[list.length - 1].surfaces[0].content.passwordField
+        field.inputItem.text = "correct horse"
+        field.submit()
+    }
+    // How far down something reaches, in the window.
+    function bottomOf(item) { return item.mapToItem(null, 0, item.height).y }
+
+    readonly property var steps: [
+        { wait: 700, run: () => {
+            island = has("clockPillShown", "targetSurfaceHeight")
+            commands = has("maximumCommandLength", "execute")
+            notifications = has("bannerVisible", "closeBanner")
+            alarms = has("startStopwatch", "ringing")
+            input = has("configuredLayouts", "clipboardItems")
+            centre = has("requestPowerAction", "powerActionDialogOpen")
+            inputPopup = has("layoutPickerOpen", "emojiSearch")
+            check("the shell and its parts are there", [island, commands, notifications, alarms, input, centre, inputPopup].every(o => o !== null),
+                  [island, commands, notifications, alarms, input, centre, inputPopup].join())
+            ipc("island").toggle("spotlight") } },
+
+        // ---- Escape in Spotlight
+        { wait: 800, run: () => {
+            commands.execute("sleep 100")
+            check("a command runs", commands.running, commands.error)
+            press("Escape") } },
+        { wait: 200, run: () => {
+            check("Escape stops the command first and Spotlight stays (R67, R75)", !commands.running && commands.error === "Stopped." && shell.activePopup === "spotlight",
+                  commands.running + " " + commands.error + " " + shell.activePopup)
+            press("Escape") } },
+        { wait: 700, run: () => {
+            check("the next Escape closes it", shell.activePopup === "", shell.activePopup)
+
+            // ---- a lock while a banner is shown
+            notifications.bannerNotification = { id: 7, app: "Mail", app_name: "Mail", app_icon: "", summary: "Hello", body: "", actions: [], groupCount: 1 }
+            notifications.bannerVisible = true } },
+        { wait: 700, run: () => {
+            check("a banner is shown", island.bannerShown, "")
+            ipc("lock").lock() } },
+        { wait: 750, run: () => {
+            check("Lock does not wait until the banner has gone by itself", locked() && !island.bannerShown, locked() + " " + island.bannerShown)
+            unlock() } },
+
+        // ---- a ring while the Island is open
+        { wait: 2500, run: () => {
+            check("unlocked", !locked(), "")
+            ipc("island").toggle("control-centre")
+            alarms.startTimer(1000, "Tea") } },
+        { wait: 1900, run: () => {
+            check("a timer that rings can be stopped with a popup open", alarms.ringing !== null && island.clockPillShown && shell.activePopup === "control-centre",
+                  JSON.stringify(alarms.ringing) + island.clockPillShown)
+            const pill = island.clockPillItem
+            check("beside the open Island, not under it", pill.mapToItem(null, 0, 0).x >= island.surfaceInputRegion.mapToItem(null, island.surfaceInputRegion.width, 0).x,
+                  pill.mapToItem(null, 0, 0).x)
+            alarms.addToTimer(60000) } },
+        { wait: 100, run: () => {
+            check("one more minute for a timer that rings: quiet, and it counts again", alarms.ringing === null && alarms.timerRunning && alarms.timerRemaining() > 55000 && alarms.timerRemaining() <= 60000,
+                  JSON.stringify(alarms.timer))
+            check("the pill goes away with the Island open", !island.clockPillShown, "")
+            alarms.cancelTimer()
+
+            // ---- the power dialog
+            centre.powerMenuExpanded = true
+            centre.requestPowerAction("shutdown") } },
+        { wait: 700, run: () => {
+            check("the question before a shutdown is asked", centre.powerActionDialogOpen, "")
+            const card = findNamed("powerDialogCard")
+            const at = card.mapToItem(null, 6, card.height / 2)
+            HarnessCompositor.click(card.Window.window, at.x, at.y) } },
+        { wait: 500, run: () => {
+            check("a click in the question, beside its buttons, does not cancel it", centre.powerActionDialogOpen, "")
+            const card = findNamed("powerDialogCard")
+            const at = card.mapToItem(null, card.width / 2, -12)
+            HarnessCompositor.click(card.Window.window, at.x, at.y) } },
+        { wait: 600, run: () => {
+            check("a click beside it does", !centre.powerActionDialogOpen && shell.activePopup === "control-centre", shell.activePopup)
+
+            // ---- the volume by touchpad
+            const area = findWith(o => o.objectName === "levelArea" && o.enabled)
+            const at = area.mapToItem(null, area.width / 2, area.height / 2)
+            level = 0
+            let row = area
+            while (row.levelRequested === undefined)
+                row = row.parent
+            const start = row.level
+            row.levelRequested.connect(percent => { level = percent - start })
+            for (let i = 0; i < 5; i++)
+                HarnessCompositor.wheel(area.Window.window, at.x, at.y, 11)
+            check("a touchpad: five small steps are less than a step of the level", level === 0 && row.level > 10 && row.level < 90, level + " " + row.level)
+            HarnessCompositor.wheel(area.Window.window, at.x, at.y, 11)
+            check("the sixth makes it one", level === 1, level)
+            HarnessCompositor.wheel(area.Window.window, at.x, at.y, 120)
+            check("a notch of a wheel is two", level === 3, level)
+            ipc("island").close() } },
+
+        // ---- Keyboard & input
+        { wait: 700, run: () => {
+            ipc("island").toggle("input") } },
+        { wait: 600, run: () => { input.configuredLayouts = ["us", "id", "de", "fr", "es", "it", "tr"] } },
+        { wait: 300, run: () => {
+            const pages = findNamed("keyboardScroller")
+            check("many layouts: the page scrolls, so that Add stays in reach", pages.interactive && pages.contentHeight > pages.height, pages.contentHeight + " in " + pages.height)
+            inputPopup.layoutPickerOpen = true
+            inputPopup.layoutSearch = "ger"
+            inputPopup.emojiSearch = "cat"
+            ipc("island").close() } },
+        { wait: 700, run: () => ipc("island").toggle("input") },
+        { wait: 700, run: () => {
+            check("opened again it starts without the picker and the searches", !inputPopup.layoutPickerOpen && inputPopup.layoutSearch === "" && inputPopup.emojiSearch === "",
+                  inputPopup.layoutPickerOpen + inputPopup.layoutSearch + inputPopup.emojiSearch)
+            ipc("island").close()
+
+            // ---- a low screen: 1366 x 768 at 125 %
+            check("enough room: popups have their full size", island.calendarFit === 1 && island.controlCentreFit === 1, island.calendarFit)
+            island.screenHeight = 614
+            ipc("island").toggle("calendar") } },
+        { wait: 1200, run: () => {
+            const surface = island.surfaceInputRegion
+            check("a low screen: the Calendar fits", island.calendarFit < 1 && bottomOf(surface) <= 614 && bottomOf(surface) > 560, bottomOf(surface) + " " + island.calendarFit)
+            const calendar = has("openEditor", "dayItems")
+            check("all of it is inside, and it can be used", Math.abs(bottomOf(calendar) - bottomOf(surface)) < 21 && calendar.parent.parent.enabled, bottomOf(calendar) + " " + bottomOf(surface))
+            check("over the whole width", Math.abs(calendar.mapToItem(null, calendar.width, 0).x - calendar.mapToItem(null, 0, 0).x - surface.width) < 41,
+                  calendar.width * island.calendarFit + " in " + surface.width)
+            ipc("island").toggle("control-centre") } },
+        { wait: 1200, run: () => {
+            check("and so does the Control Centre", bottomOf(island.surfaceInputRegion) <= 614 && bottomOf(centre) <= bottomOf(island.surfaceInputRegion) + 1, bottomOf(centre) + " " + bottomOf(island.surfaceInputRegion))
+            check("the window is not higher than the screen needs", island.implicitHeight <= 640, island.implicitHeight)
+            ipc("island").close() } }
+    ]
+
+    property real level: 0
+
+    property int index: -1
+
+    Timer {
+        id: pump
+        onTriggered: stage.next()
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) {
+            console.log("CHECKS " + checks)
+            console.log("HARNESS_DONE")
+            if (shell)
+                shell.destroy()
+            finished()
+            return
+        }
+        steps[index].run()
+        pump.interval = index + 1 < steps.length ? steps[index + 1].wait : 300
+        pump.start()
+    }
+
+    Component.onCompleted: {
+        FakeSystem.reset()
+        FakePam.reset()
+        FakeSystem.passwdLine = "alex:x:1000:1000:Alex Morgan,,,:/home/alex:/bin/bash"
+        FakeSystem.handler = cmd => cmd[0] === "/bin/sh" && cmd[1] === "-lc" ? { hold: true } : null
+        const component = Qt.createComponent("project/shell.qml")
+        if (component.status !== Component.Ready) {
+            console.warn("shell.qml did not compile: " + component.errorString())
+        } else {
+            shell = component.createObject(null)
+        }
+        pump.interval = steps[0].wait
+        pump.start()
+    }
+}

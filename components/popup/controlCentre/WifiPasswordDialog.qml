@@ -36,6 +36,9 @@ FocusScope {
 
     signal cancelled()
     signal submitted(string password)
+    // The owner of errorText clears it: setting it here would cut the tie to the
+    // owner, and no later error would show (R75).
+    signal passwordEdited()
     signal closeAnimationFinished()
 
     // The Connect button and Enter in the password field (R67: Enter did nothing).
@@ -187,7 +190,7 @@ FocusScope {
 
                     verticalAlignment: TextInput.AlignVCenter
 
-                    onTextChanged: root.errorText = ""
+                    onTextEdited: root.passwordEdited()
 
                     onAccepted: root.submit()
                 }

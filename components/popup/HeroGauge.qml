@@ -15,6 +15,7 @@ Item {
     property real stroke: 7
     property color ink: "#FFFFFF"
     property real trackAlpha: 0.24
+    property bool motionEnabled: true
 
     readonly property real span: 270
     readonly property real start: Plot.qtAngle(Plot.gaugeStart(root.span))
@@ -23,6 +24,8 @@ Item {
     property real shown: Plot.clamp(root.fraction, 0, 1)
     // A critically damped spring, timed by how far the arc's end travels.
     Behavior on shown {
+        enabled: root.motionEnabled
+
         NumberAnimation {
             duration: Spring.duration(Plot.arcLength(root.r, Plot.sweep(Math.abs(root.fraction - root.shown), root.span)))
             easing.type: Easing.BezierSpline

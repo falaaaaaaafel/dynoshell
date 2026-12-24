@@ -26,7 +26,8 @@ PROJECT = HERE.parents[1]
 MAY_CLOSE = {
     "spotlight": {"close.svg"},        # the close button
     "control-centre": {"lock.svg"},    # Lock: the island closes before the lock screen
-    "dashboard": {"search.svg"},       # opens Spotlight in its place
+    "dashboard": {"search.svg",        # opens Spotlight in its place
+                  "settings.svg"},     # opens the Settings window, which the popup would keep the pointer from (R75)
 }
 
 # At least this many controls clicked per popup (fewer means a view stopped being reachable).

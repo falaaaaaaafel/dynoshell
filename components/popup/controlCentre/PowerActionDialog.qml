@@ -92,7 +92,11 @@ Item {
         TapHandler {
             enabled: !root.busy
 
-            onTapped: root.cancelRequested()
+            onTapped: eventPoint => {
+                // Inside the dialog, beside its buttons, is not outside (R75).
+                if (!dialogSurface.contains(dialogSurface.mapFromItem(null, eventPoint.scenePosition)))
+                    root.cancelRequested()
+            }
         }
     }
 
@@ -117,6 +121,8 @@ Item {
         }
 
         SmoothRectangle {
+            id: dialogSurface
+            objectName: "powerDialogCard"
 
             width: Math.min(
                 root.settings.controlCentrePowerDialogMaxWidth,

@@ -80,6 +80,28 @@
 - Stop on an alarm could be followed by one more ring.
 - The network speed counted VPN traffic twice.
 - An fcitx5 group with a space in its name could not be changed.
+- **A wrong Wi-Fi password said nothing** (R75) after the first letter had been typed. The reason is shown every time
+  now.
+- **The lock waited for a notification to go away by itself** (R75), and for the menu of a tray icon.
+- **On a low screen popups were cut off at the bottom** (R75), such as the Control Centre and the Calendar on 1366 x
+  768 or at a scale of 150 %. They are drawn a little smaller there.
+- **Escape in Spotlight closed it and left a command running** (R75). It stops the command first now, as the manual
+  says.
+- **An alarm that rings can be stopped while the Island is open** (R75). "+1 min" on a timer that rings starts a new
+  minute and stops the ring.
+- Lists of notifications, copied items and reminders jumped to the top when one item went away.
+- A click inside the question before Sleep, Restart or Shut Down, beside its buttons, cancelled it.
+- A touchpad changed the volume and the brightness far too fast.
+- The menu of a tray icon closes with Escape.
+- Marking a reminder as done also opened it.
+- With several keyboard layouts "Add keyboard input" was out of reach. The page scrolls now, and it opens without the
+  search from last time.
+- The gear in the dashboard left the dashboard open, which kept the pointer from the Settings window.
+- A wallpaper that changed twice in a row flashed. The modules blinked when a popup changed its size while the Island
+  opened.
+- A button on a notification left its banner up. The Enter key of the number block works in Spotlight, which opens at
+  the top of its list again.
+- Why the dashboard could not read the system was written below its edge.
 
 ## 1.4.0 - 2026-12-24
 

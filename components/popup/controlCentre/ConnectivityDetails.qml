@@ -286,6 +286,7 @@ Item {
             submitting: root.wifiPasswordSubmitting
 
             onCancelled: root.closeWifiPasswordDialog()
+            onPasswordEdited: root.wifiPasswordError = ""
 
             onCloseAnimationFinished: {
                 if (root.wifiPasswordDialogClosing)

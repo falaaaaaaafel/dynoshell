@@ -171,7 +171,7 @@ Item {
         if (shell.activePopup !== id) {
             report({ popup: popupName, control: lastLabel, stayedOpen: false, now: shell.activePopup })
             phase = "open"
-            if (queue.length === 0) { nextPopup(); return }
+            if (queue.length === 0) { report({ popup: popupName, clicked: clicked }); nextPopup(); return }
             tick.interval = 600
             tick.start()
             return

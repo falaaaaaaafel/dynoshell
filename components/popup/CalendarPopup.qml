@@ -680,7 +680,10 @@ Item {
                     anchors.topMargin: 3
                     anchors.bottomMargin: 3
                     visible: root.cardMode === "reminders" && !(root.reminders && root.reminders.problem !== "")
-                    model: root.dayItems
+                    readonly property ListPlace place: ListPlace {
+                        view: reminderList
+                        items: root.dayItems
+                    }
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentHeight > height
 
@@ -776,7 +779,11 @@ Item {
 
                         HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
-                            onTapped: root.openEditor(Reminders.formOf(row.reminder))
+                            // The ring marks it as done, and opens nothing (R75).
+                            onTapped: eventPoint => {
+                                if (!row.oneOff || !ring.contains(ring.mapFromItem(row, eventPoint.position)))
+                                    root.openEditor(Reminders.formOf(row.reminder))
+                            }
                         }
                     }
                 }
