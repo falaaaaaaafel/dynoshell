@@ -34,6 +34,8 @@ EXCLUDES=(--exclude=./.git --exclude=./.github --exclude=./tests --exclude=./doc
           --exclude='*.tar.xz' --exclude='*.sha256' --exclude=__pycache__ --exclude='*.pyc'
           --exclude=./scripts/run-tests.sh --exclude=./scripts/validate-static.py
           --exclude=./scripts/package.sh
+          --exclude=./scripts/build-shaders.sh --exclude='./scripts/*.py' --exclude=./scripts/icon-map.json
+          --exclude=./scripts/icon-styles --exclude=./scripts/icons-own
           --exclude=./dist --exclude=./.afk)     # release archives and working notes in a clone (R67)
 
 AUTOSTART=ask      # ask | yes | no : write autostart.lua

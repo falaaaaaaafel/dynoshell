@@ -17,6 +17,7 @@ scripts/run-tests.sh          # everything below that can run without Quickshell
 | Bug report | `tests/bug-report-test.sh` | `scripts/bug-report.sh` piped into bash, against made-up `nmcli`, `hyprctl`, `pactl`, `qs` and others full of private words: none of them is in the report, changed settings, screens and the log are, each popup opens and closes once, a locked screen is left alone, no other file is touched | What the real programs answer |
 | Media accent | `python3 -I tests/harness/media_accent_test.py --python <python-with-PySide6>` | The real `MediaAccentExtractor` (Canvas pixel read) on generated cover images: warm and cool covers give readable accents, a grey cover gives none, a light surface darkens the accent, inactive / missing / empty sources clear it | Real artwork from a player (remote URLs, odd formats) |
 | Battery icon | `python3 -I tests/harness/battery_icon_test.py --python <python-with-PySide6>` | The real `BatteryIcon`: a white icon colour tinted by a bright pink album cover keeps a white fill on the dark pill, the pill tells the glyph its surface from the appearance mode, light mode keeps a black fill, low and charging stay red and green; a picture of your own with its tint off keeps its colours in the pill module (R67: the old guess drew a black fill for about 1 in 13 covers; this test fails with it) | How it looks on a real screen |
+| Dashboard card | `python3 -I tests/harness/metric_card_test.py --python <python-with-PySide6>` | The real `MetricCard` at the height the dashboard gives it: the chart starts under the last line of text, with one and with two series, and keeps at least 28 px (R75: it used to cross the upload speed) | How it looks on a real screen |
 | Wi-Fi password | `python3 -I tests/harness/wifi_password_test.py --python <python-with-PySide6>` | The real Wi-Fi password dialog with real key presses: Enter with an empty field sends nothing, Enter after typing connects, Enter while connecting does not send the password twice (R67: Enter did nothing; this test fails with the old dialog) | Joining a real network |
 | Media service | `python3 -I tests/harness/media_service_test.py --python <python-with-PySide6>` | The real `MediaManager` with stand-in players: the one that plays is shown, Pause keeps the card on it (R75), a closed one makes room for the next | What real players send |
 | Command service | `python3 -I tests/harness/command_service_test.py --python <python-with-PySide6>` | The real `CommandManager` against stand-in processes: a command that never ends keeps others out until stopped, stopping says "Stopped.", stopping with nothing running does nothing, the next command runs (R67: there was no way to stop one; this test fails with the old service) | Real shell commands and their output |
@@ -54,7 +55,7 @@ scripts/run-tests.sh          # everything below that can run without Quickshell
 | Shell and popups | `python3 -I tests/harness/shell_popups_test.py --python <python-with-PySide6>` | The **real `shell.qml`** with real keys, clicks and wheel steps (R75): Escape stops a command before it closes Spotlight, a lock does not wait for a banner, a timer that rings can be stopped with a popup open, a click inside a question does not cancel it, small touchpad steps add up, many layouts scroll, the Calendar and the Control Centre fit on a low screen | What a real touchpad sends |
 | Shell and windows | `python3 -I tests/harness/shell_windows_test.py --python <python-with-PySide6>` | The **real `shell.qml`** against a fake Hyprland with open windows (R71): the window pill shows how the active window stands, the layout and the minimised windows (three icons, dots, all of them under the pointer); real clicks and keys in the menu of a window, opened from the pill, a title bar's event and the Settings window, send the right Lua to the right window; "Always open like this" keeps a rule for the app; the Settings window opens where it was, keeps its place, moves and maximises by its header, and closes with Escape or when Hyprland closes it. |
 | Hyprland config service | `python3 -I tests/harness/hyprland_config_service_test.py --python <python-with-PySide6>` | The real `HyprlandConfigManager` against a model of the script (1.4.0): a start changes nothing; changing over stores the screens, keyboard, variables, login apps and first shortcuts before the script runs; no answer, "Go back", a Hyprland that does not load it, a script that went back by itself and a refusal all leave every preference as it was; a `hyprland.conf` session is not asked; another config in the place is told and never replaced; what the installer left is done once | What the script does to files (next row) |
-| Hyprland config script | `python3 -I tests/harness/hyprland_config_script_test.py` | The real `scripts/hyprland-config.sh` in a temporary home with a stand-in `hyprctl` (1.4.0): files, folders and links come back exactly; no config, a `hyprland.conf`, `--config`; the guard goes back without an answer; a config that is not DynoShell's is left alone; the base config loaded by a real Lua with broken and missing parts | A real Hyprland (tried by hand in 0.55, 0.56 and 0.57, see RELEASE_REPORT) |
+| Hyprland config script | `python3 -I tests/harness/hyprland_config_script_test.py` | The real `scripts/hyprland-config.sh` in a temporary home with a stand-in `hyprctl` (1.4.0): files, folders and links come back exactly; no config, a `hyprland.conf`, `--config`; the guard goes back without an answer; a config that is not DynoShell's is left alone; the base config loaded by a real Lua with broken and missing parts | A real Hyprland (tried by hand in 0.55, 0.56 and 0.57, see [below](#tried-in-a-real-hyprland)) |
 | Title bars service | `python3 -I tests/harness/title_bar_service_test.py --python <python-with-PySide6>` | The real `TitleBarManager` against a fake system (R71): off by default, the script is started once and each thing it says is shown, the look is sent when the plugin is loaded and once per change, problems are told in words and "Try again" starts over, turning off stops everything. |
 | Title bars scripts | `python3 -I tests/harness/titlebars_script_test.py` | The real `titlebars.sh`, `build.sh` and `gtk.sh` in a temporary home with stand-in `hyprctl`, `g++`, `pkg-config` and `gsettings` (R71): built once and then only loaded, again for another Hyprland or plugin version; every reason a build can fail; nothing is loaded again after a crash until asked; the GTK settings of the person come back exactly as they were. |
 | Popup click tour | `python3 -I tests/harness/popup_click_tour_test.py --python <python-with-PySide6>` | With the real `shell.qml`, every control of every popup gets a real mouse click through the window, and the tour looks again after each click so the lists, forms and pages a click opens are clicked too (about 110 clicks). No click gives a Qt warning; a popup closes only from the controls meant to close it (Spotlight's close button, Control Centre > Lock, the Dashboard's search). The stand-in compositor follows Hyprland's rule that a panel taking the keyboard exclusively ends the input grab (`LayerSurface.cpp`), which is how the Calendar's + button closed the Calendar (R56); with that fix taken out this test fails | Whether a click does the right thing (the service tests and the shell start test check that); how it looks |
@@ -91,27 +92,42 @@ routes every non-loopback network request to a closed local port so tests stay o
 transient frames; and mocked services hide real service behaviour. It is a regression net for the island's
 state machine, not a substitute for running the shell.
 
-## What still needs the real shell (Hyprland + Quickshell, on the target machine)
+## Tried in a real Hyprland
 
-1. `qs --path "$PWD" --no-duplicate` starts without errors in the log.
-2. Open and switch between every popup, with the pointer inside and outside the island; confirm the
-   input region follows the popup and does not leak after closing.
-3. Toggle Animations off and Reduced motion in Settings and repeat (2) (the regression the harness covers
-   only in mocked form).
-4. Change a setting, restart, confirm it persisted; delete `settings.json` and confirm a clean first start.
-5. `qs ipc call island toggle spotlight` (and the other popup names) from a terminal and from a Hyprland bind;
-   DND schedule across a real window boundary; Caffeine auto-stop.
-6. Notification banner and centre with Mako; DND; screenshot and recording; clipboard history.
-7. Run `scripts/install.sh` twice and confirm `settings.json` survives and a backup exists.
-8. Measure idle CPU/RAM and morph frame time before publishing any number.
-9. Lock screen (on by default; give it a key in Settings > Lock Screen): press Super+L. The island shrinks into a padlock pill and the
-   shackle closes, the desktop blurs, the clock drops in, typing goes into the field. A wrong password shakes the
-   field and says so; the right one opens the shackle, clears the blur and gives the island back. Repeat with two
-   monitors (the pill only on the island's screen), with music playing, and with Animations off.
-10. Lock-screen crash recovery, on a session you can afford to lose: lock, switch to a TTY (Ctrl+Alt+F3), run
-    `pkill -f "qs -c dynoshell"`, then
-    `hyprctl --instance 0 eval 'hl.exec_cmd("qs -c dynoshell --no-duplicate")'`, go back: the lock screen is
-    shown again and the password unlocks.
+By hand, in NixOS virtual machines with software drawing (a frame takes seconds there, so nothing about speed or looks
+can be told from them):
+
+| Hyprland | What ran |
+|---|---|
+| 0.55.4, 0.56.2, 0.57.2 | Every window option written and read back, every rule, animation and curve, all 130 shortcut actions accepted; rules with size and place, the scratchpad, shortcuts over a `hyprland.lua` with the same keys, real key presses and the wheel; Settings floating, tiled and minimised; the menu of a window; squircle and notch |
+| 0.55.4, 0.56.2 | A second, virtual screen: settings of one screen, a workspace that lives there, the shortcuts for screens |
+| 0.55.4, 0.57.2 | GTK 3 and GTK 4 apps under DynoShell's title bars; taking over from a `hyprland.lua`, "Keep this?" without an answer (also with DynoShell frozen) and with **Keep it**, going back by command and from a text console |
+| 0.56.2 | Taking over from a `hyprland.conf`, and back at the next login |
+
+**Never tried:** a real graphics card (how blur, glow and motion blur look and what they cost), a second real screen, a
+login manager other than a text console, uwsm.
+
+## What still needs a real desktop
+
+Before a release, on the computer it is meant for. Stop at the first step that fails and send what
+`scripts/bug-report.sh` writes.
+
+1. After the update, **Settings > About** shows the new version, and windows, screens and shortcuts are as before.
+2. Open every popup, and switch from one to the next without closing it. Clicks beside a closed popup reach the window
+   under it.
+3. Change a setting, log out and in: it is still there.
+4. Notifications: one banner (not two), the centre, Do Not Disturb. A screenshot, a recording, the clipboard history.
+5. The volume and brightness keys show the level on the Island. Play music: cover, waveform and colours follow.
+6. Lock with a key: a wrong password shakes the field, the right one unlocks. Again with two monitors, with music
+   playing, and with Animations off.
+7. Lock-screen crash recovery, on a session you can afford to lose: lock, switch to a text console (Ctrl+Alt+F3), run
+   `pkill -f "qs -c dynoshell"`, then `hyprctl --instance 0 eval 'hl.exec_cmd("qs -c dynoshell --no-duplicate")'`, and go
+   back: the lock screen is shown again and the password unlocks.
+8. **Settings > Display**: change the scale and press nothing: the old one is back. Unplug a monitor and plug it in.
+9. **Settings > Hyprland > Use DynoShell's config**, and press nothing: your own config is back after 20 seconds. Again
+   with **Keep it**, log out and in, then **Go back to the config from before**.
+10. **Settings > Window Look > Title bar**: turn title bars on, use red, yellow and green, and turn them off.
+11. Leave the computer alone for a while: with nothing playing, `qs` uses next to no processor time.
 
 ## Fonts
 

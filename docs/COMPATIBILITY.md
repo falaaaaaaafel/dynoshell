@@ -1,45 +1,30 @@
-# Compatibility matrix
+# Compatibility
 
-## Current verified baseline
+## Systems
 
-| Target | Status | Notes |
-|---|---|---|
-| CachyOS / Arch-derived | Development target | User's primary environment; runtime testing must be performed there |
-| Hyprland / Wayland | Primary target | Source uses Quickshell Wayland/layer-shell APIs |
-| Quickshell 0.3.x | Source baseline | Verify exact build against installed Qt ABI |
-| Qt 6.12.x | Source baseline reported in development context | Runtime ABI must match Quickshell package |
-
-## Not yet validated
-
-| Target | Status | Required work |
-|---|---|---|
-| Fedora | Not tested | Install dependency and runtime validation |
-| Ubuntu | Not tested | Quickshell packaging/module availability and runtime validation |
-| Debian | Not tested | Quickshell/Qt package availability and runtime validation |
-| openSUSE | Not tested | Dependency and runtime validation |
-| Other wlroots compositors | Not tested | Layer-shell behavior and input-region validation |
-| GNOME Wayland | Not tested | Layer-shell/window policy compatibility assessment |
-| KDE Plasma Wayland | Not tested | Layer-shell/window policy compatibility assessment |
-| X11 | Not supported/verified | Current architecture relies on Wayland-specific APIs |
-| ARM64 | Not tested | Quickshell/Qt build and dependency availability |
+| System | State |
+|---|---|
+| CachyOS and other Arch-based systems | Made and used there |
+| NixOS | Hyprland 0.55, 0.56 and 0.57 tried in virtual machines (see [TESTING.md](TESTING.md#tried-in-a-real-hyprland)) |
+| Fedora, Ubuntu, Debian, openSUSE, ARM64 | Not tried. Needs a Quickshell package built for the installed Qt |
+| Other Wayland compositors (GNOME, KDE Plasma, Sway...) | Not supported: shortcuts, windows, screens and input use Hyprland's own interface |
+| X11 | Not supported |
 
 ## Minimum versions
 
-What the code relies on. "Verified" would mean run live; nothing below has been run on a live system by the
-developers of this release candidate, so each line states where the requirement comes from.
-
-| Component | Needed | Source of the requirement |
+| Component | Needed | Why |
 |---|---|---|
-| Hyprland | 0.55 or newer, **Lua configuration** (`hyprland.lua`); a hyprlang `hyprland.conf` is only read once, when DynoShell takes over as the config (1.4.0) | `hyprctl eval` / `hl.bind` / `hl.unbind` (Hyprland wiki); API names not run live |
-| Quickshell | 0.3.x | development baseline |
-| Qt | 6.12.x | development baseline |
-| Mako | 1.8 or newer | `makoctl list`, `history`, `mode -a/-r`, `invoke` appear in the 1.8 man page; `list -j` is not documented there (see docs/MAKO.md) |
-| cliphist | any; `list -fields` is used when supported, otherwise plain `cliphist list` | fallback in `InputManager` (mock level) |
-| `ps` (procps) | any | detects a clipboard watcher you already run |
+| Hyprland | 0.55 or newer, **Lua configuration** (`hyprland.lua`); a hyprlang `hyprland.conf` is only read once, when DynoShell takes over as the config (1.4.0) | `hyprctl eval`, `hl.bind`, `hl.config` |
+| Quickshell | 0.3.x | made and tried with 0.3 |
+| Qt | 6.12.x | the Qt that Quickshell was built with must be the installed one |
+| Mako | 1.8 or newer | `makoctl list`, `history`, `mode -a/-r`, `invoke` (see [MAKO.md](MAKO.md)) |
+| cliphist | any | `list -fields` is used when there is one, otherwise plain `cliphist list` |
+| `ps` (procps) | any | finds a clipboard watcher you already run |
 
-## Hardware and display matrix
+## Screens and graphics
 
-No claims are made yet for Intel, AMD or NVIDIA performance, fractional scaling, portrait displays, mixed-DPI displays, or hot-plug behavior. The existing source creates a single Island composition. A multi-monitor implementation requires a screen identity/configuration model and shared service ownership before it can be considered supported.
+The Island is on one screen; the lock screen and the wallpaper are on every screen. Fractional scales and a changing
+scale are covered by the automated tests. Nothing is known yet about the speed on particular graphics cards.
 
 ## External programs
 
@@ -58,7 +43,7 @@ just the feature listed.
 | `pw-play` (PipeWire) or `paplay` (PulseAudio) | Ringtones, alarms and event sounds. `udevadm` (systemd) is also watched for USB plug sounds while they are on |
 | `wpctl`, `brightnessctl` | Control Centre volume and brightness sliders, the volume and brightness keys (PipeWire/WirePlumber; backlight device) |
 | `playerctl` | The media keys (play, next, previous) as DynoShell shortcuts |
-| `ddcutil` | Brightness slider also drives external monitors over DDC/CI. Needs the `i2c-dev` kernel module and access to `/dev/i2c-*` (usually the `i2c` group). Monitors are probed once (it takes seconds); each is scaled to its own maximum. Unverified on real hardware |
+| `ddcutil` | Brightness slider also drives external monitors over DDC/CI. Needs the `i2c-dev` kernel module and access to `/dev/i2c-*` (usually the `i2c` group). Monitors are probed once (it takes seconds); each is scaled to its own maximum. Not tried with a real monitor |
 | `lspci` | GPU name in the System Dashboard |
 | `localsend` | Optional LocalSend toggle |
 | `g++`, `pkg-config` and Hyprland's headers (part of the `hyprland` package on Arch; they read those of `glslang`) | Building the title bars of app windows, only when they are turned on. Hyprland 0.55, 0.56 and 0.57 |
