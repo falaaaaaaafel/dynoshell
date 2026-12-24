@@ -227,30 +227,28 @@ function gtkLayout(text) {
 // The same red, yellow and green (TrafficLights.qml has them too).
 var LIGHTS = [["close", "#ff5f57", "#4d0503"], ["minimize", "#febc2e", "#5c3300"], ["maximize", "#28c840", "#033d05"]]
 
-// GTK 4 (libadwaita) has `windowcontrols`, GTK 3 `button.titlebutton`. The
-// repeated class makes these rules win over a theme's.
-function gtkCss(text) {
+// GTK 4 (libadwaita) has `windowcontrols`, GTK 3 `button.titlebutton` and no
+// `-gtk-icon-size` (it logs a warning in every app). The repeated class makes
+// these rules win over a theme's. `version`: 3 or 4.
+function gtkCss(text, version) {
     var v = values(text)
-    var kinds = [
-        { button: function (n) { return "windowcontrols button." + n + "." + n + "." + n }, all: "windowcontrols", picture: " > image" },
-        { button: function (n) { return "headerbar button.titlebutton." + n + "." + n + "." + n }, all: "headerbar", picture: " image" }
-    ]
+    var old = version === 3
     var out = ["/* Written by DynoShell (Settings > Window Look > Title bar). */"]
     var half = Math.round(v.gap / 2)
+    var size = "min-width: " + v.button + "px; min-height: " + v.button + "px; "
 
-    kinds.forEach(function (kind) {
-        LIGHTS.forEach(function (light) {
-            var button = kind.button(light[0])
-            var plain = "background: none; box-shadow: none; border: none; outline: none;"
+    LIGHTS.forEach(function (light) {
+        var name = "." + light[0] + "." + light[0] + "." + light[0]
+        var button = (old ? "headerbar button.titlebutton" : "windowcontrols button") + name
+        var picture = old ? " image" : " > image"
 
-            out.push(button + " { " + plain + " padding: 0; margin: 0 " + half + "px; min-width: " + v.button + "px; min-height: " + v.button + "px; }")
-            out.push(button + kind.picture + " { background: " + light[1] + "; color: transparent; box-shadow: none; border-radius: 99px; padding: 0; margin: 0; "
-                + "min-width: " + v.button + "px; min-height: " + v.button + "px; -gtk-icon-size: " + Math.max(6, v.button - 4) + "px; }")
-            out.push(button + ":hover" + kind.picture + " { color: " + light[2] + "; }")
-            out.push(button + ":active" + kind.picture + " { background: shade(" + light[1] + ", 0.8); }")
-            if (v.grey)
-                out.push(button + ":backdrop:not(:hover)" + kind.picture + " { background: alpha(currentColor, 0.25); color: transparent; }")
-        })
+        out.push(button + " { background: none; box-shadow: none; border: none; outline: none; padding: 0; margin: 0 " + half + "px; " + size + "}")
+        out.push(button + picture + " { background: " + light[1] + "; color: transparent; box-shadow: none; border-radius: 99px; padding: 0; margin: 0; "
+            + size + (old ? "" : "-gtk-icon-size: " + Math.max(6, v.button - 4) + "px; ") + "}")
+        out.push(button + ":hover" + picture + " { color: " + light[2] + "; }")
+        out.push(button + ":active" + picture + " { background: shade(" + light[1] + ", 0.8); }")
+        if (v.grey)
+            out.push(button + ":backdrop:not(:hover)" + picture + " { background: rgba(128, 128, 128, 0.55); }")
     })
 
     return out.join("\n")

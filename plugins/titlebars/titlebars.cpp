@@ -93,11 +93,9 @@ namespace {
         if (!SURFACE)
             return true;
 
-        if (const auto ROLE = dynamicPointerCast<CXDGSurfaceRole>(SURFACE->m_role); ROLE && ROLE->m_xdgSurface && PROTO::xdgDecoration) {
-            const auto TOPLEVEL = ROLE->m_xdgSurface->m_toplevel.lock();
-            const auto RESOURCE = TOPLEVEL ? TOPLEVEL.get()->*memberOf(ToplevelResourceTag{}) : nullptr;
-            auto&      all      = PROTO::xdgDecoration.get()->*memberOf(XdgDecorationsTag{});
-            if (const auto FOUND = RESOURCE ? all.find(RESOURCE->resource()) : all.end(); FOUND != all.end())
+        if (const auto TOPLEVEL = toplevelOf(w); TOPLEVEL && PROTO::xdgDecoration) {
+            auto& all = PROTO::xdgDecoration.get()->*memberOf(XdgDecorationsTag{});
+            if (const auto FOUND = all.find(TOPLEVEL->resource()); FOUND != all.end())
                 return FOUND->second->mostRecentlyRequested == ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
         }
 
@@ -268,9 +266,18 @@ namespace {
             }
         }
 
-        WP<CTitlebar> m_self;
-        PHLWINDOWREF  m_window;
-        bool          m_shown = false;
+        // The app asks for it itself. Only while its window has the focus, as after
+        // a click on its button: games also ask when they lose it.
+        void minimiseAsAsked() {
+            const auto WINDOW = m_window.lock();
+            if (g_on && validMapped(WINDOW) && focused() && !fullscreen(WINDOW))
+                minimise();
+        }
+
+        WP<CTitlebar>       m_self;
+        PHLWINDOWREF        m_window;
+        bool                m_shown = false;
+        CHyprSignalListener m_asksToMinimise;
 
       private:
         const Palette& palette() const {
@@ -545,8 +552,25 @@ namespace {
 #endif
         bar->m_self = bar;
         bar->tag();
+        bar->m_asksToMinimise = onMinimiseRequest(w, [self = bar->m_self] {
+            if (self)
+                self->minimiseAsAsked();
+        });
         g_bars.emplace_back(bar);
         HyprlandAPI::addWindowDecoration(g_handle, w, std::move(bar));
+        if (g_on)
+            tellMinimise(w, true);
+    }
+
+    // Title bars on or off: the apps' own yellow buttons go with them.
+    void turn(bool on) {
+        if (g_on == on)
+            return;
+        g_on = on;
+        for (const auto& w : windows()) {
+            if (validMapped(w))
+                tellMinimise(w, on);
+        }
     }
 
     void refreshAll() {
@@ -637,7 +661,7 @@ namespace {
         if (rest == "state")
             return state();
         if (rest == "off") {
-            g_on = false;
+            turn(false);
             refreshAll();
             return "ok";
         }
@@ -645,7 +669,7 @@ namespace {
             const auto OPTIONS = parseOptions(rest.substr(4));
             if (!g_on || !(OPTIONS == g_options)) {
                 g_options = OPTIONS;
-                g_on      = true;
+                turn(true);
                 refreshAll();
             }
             return "ok";
@@ -696,7 +720,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     // Hyprland removes the bars, the command and nothing else: the listeners are
     // gone first, so no event reaches code that is no longer there.
     g_listeners.clear();
-    g_on = false;
+    turn(false);
     clearPass(PASS);
     refreshAll();
     g_press   = {};

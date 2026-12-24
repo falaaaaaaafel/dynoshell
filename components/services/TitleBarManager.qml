@@ -56,7 +56,7 @@ Item {
 
     // "" while the buttons of GTK apps are left alone.
     readonly property string gtkLayout: root.on && root.values.gtk ? TitleBars.gtkLayout(root.stored) : ""
-    readonly property string gtkCss: root.gtkLayout !== "" ? TitleBars.gtkCss(root.stored) : ""
+    readonly property var gtkCss: root.gtkLayout !== "" ? [TitleBars.gtkCss(root.stored, 3), TitleBars.gtkCss(root.stored, 4)] : []
 
     // Once more after a problem, also after a crash.
     function retry() {
@@ -214,7 +214,7 @@ Item {
 
     // Apps that draw their own title bar. Only when something changes: what
     // the person has is theirs.
-    readonly property string gtkWanted: root.gtkLayout + "\n" + root.gtkCss
+    readonly property string gtkWanted: [root.gtkLayout].concat(root.gtkCss).join("\n")
 
     onGtkWantedChanged: gtkWait.restart()
 
@@ -230,7 +230,7 @@ Item {
                 gtkWait.restart()
                 return
             }
-            gtk.command = root.gtkLayout !== "" ? ["sh", root.folder + "/gtk.sh", "on", root.gtkLayout, root.gtkCss] : ["sh", root.folder + "/gtk.sh", "off"]
+            gtk.command = root.gtkLayout !== "" ? ["sh", root.folder + "/gtk.sh", "on", root.gtkLayout].concat(root.gtkCss) : ["sh", root.folder + "/gtk.sh", "off"]
             gtk.running = true
         }
     }

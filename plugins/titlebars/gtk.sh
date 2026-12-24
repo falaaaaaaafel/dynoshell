@@ -1,12 +1,15 @@
 #!/bin/sh
 # Apps that draw their own title bar (GNOME and other GTK apps) get their
 # buttons where DynoShell's title bars have them, and in the same colours.
-#   gtk.sh on <button layout> <css>
+#   gtk.sh on <button layout> <css for GTK 3> <css for GTK 4>
 #   gtk.sh off
 #
 # What was there before is kept in DynoShell's state folder and comes back with
 # `off`. The colours are in a file of their own; gtk.css only gets one line that
 # reads it, so nothing a person or a theme wrote there is changed.
+#
+# The side is said twice: GNOME's setting, which GTK 3 reads itself and GTK 4
+# only through a desktop portal, and settings.ini for GTK 4 without one.
 set -u
 
 state=${XDG_STATE_HOME:-$HOME/.local/state}/dynoshell/gtk
@@ -41,13 +44,67 @@ buttons_off() {
     rm -f "$state/layout" "$state/layout-ours"
 }
 
+key=gtk-decoration-layout
+
+ini_line() { grep "^[[:space:]]*$key[[:space:]]*=" "$1" 2>/dev/null | tail -n 1; }
+ini_value() { ini_line "$1" | sed 's/^[^=]*=[[:space:]]*//'; }
+
+# Puts this line in the place of the one that is there, or right under
+# [Settings]. An empty one takes it out.
+ini_put() {
+    awk -v key="$key" -v line="$2" '
+        $0 ~ "^[[:space:]]*" key "[[:space:]]*=" { if (line != "" && !done) print line; done = 1; next }
+        { print }
+        END { if (line != "" && !done) exit 3 }' "$1" > "$1.dynoshell-new" \
+        || awk -v line="$2" '
+            { print }
+            !done && /^[[:space:]]*\[Settings\][[:space:]]*$/ { print line; done = 1 }
+            END { if (!done) print "[Settings]\n" line }' "$1" > "$1.dynoshell-new" \
+        || return 1
+    mv -f "$1.dynoshell-new" "$1"
+}
+
+ini_on() {
+    for gtk in gtk-3.0 gtk-4.0; do
+        file=$config/$gtk/settings.ini
+        # A link belongs to a tool that keeps the files of the home folder.
+        [ -L "$file" ] && continue
+        [ "$(ini_value "$file")" = "$1" ] && continue
+        mkdir -p "$config/$gtk" 2>/dev/null || continue
+        [ -w "$config/$gtk" ] || continue
+        if [ ! -e "$file" ]; then
+            put "$state/$gtk-ini" "new file"
+            put "$file" "[Settings]"
+        elif [ ! -f "$state/$gtk-ini" ] || [ "$(ini_value "$file")" != "$(cat "$state/$gtk-ini-ours" 2>/dev/null)" ]; then
+            put "$state/$gtk-ini" "was:$(ini_line "$file")"
+        fi
+        ini_put "$file" "$key=$1"
+        put "$state/$gtk-ini-ours" "$1"
+    done
+}
+
+ini_off() {
+    for gtk in gtk-3.0 gtk-4.0; do
+        [ -f "$state/$gtk-ini" ] || continue
+        file=$config/$gtk/settings.ini
+        was=$(cat "$state/$gtk-ini")
+        # Changed by someone since: then that is what they want.
+        if [ -f "$file" ] && [ ! -L "$file" ] && [ "$(ini_value "$file")" = "$(cat "$state/$gtk-ini-ours" 2>/dev/null)" ]; then
+            case $was in was:*) ini_put "$file" "${was#was:}";; *) ini_put "$file" "";; esac
+            # Made here, and nothing else was written into it since.
+            [ "$was" = "new file" ] && [ "$(cat "$file")" = "[Settings]" ] && rm -f "$file"
+        fi
+        rm -f "$state/$gtk-ini" "$state/$gtk-ini-ours"
+    done
+}
+
 colours_on() {
     for gtk in gtk-3.0 gtk-4.0; do
         folder=$config/$gtk
         file=$folder/gtk.css
         mkdir -p "$folder" 2>/dev/null || continue
         [ -w "$folder" ] || continue
-        put "$folder/$own" "$1"
+        case $gtk in *3.0) put "$folder/$own" "$1";; *) put "$folder/$own" "$2";; esac
 
         # A link to a theme's file: read that file instead of writing into it.
         if [ -L "$file" ]; then
@@ -90,17 +147,19 @@ colours_off() {
 case "${1:-}" in
     on)
         mkdir -p "$state" || exit 1
-        buttons_on "${2:?usage: gtk.sh on <button layout> <css>}"
-        colours_on "${3:-}"
+        ini_on "${2:?usage: gtk.sh on <button layout> <css> <css>}"
+        buttons_on "$2"
+        colours_on "${3:-}" "${4:-}"
         ;;
     off)
         [ -d "$state" ] || exit 0
+        ini_off
         buttons_off
         colours_off
         rmdir "$state" 2>/dev/null
         ;;
     *)
-        echo "usage: gtk.sh on <button layout> <css> | off" >&2
+        echo "usage: gtk.sh on <button layout> <css for GTK 3> <css for GTK 4> | off" >&2
         exit 2
         ;;
 esac
