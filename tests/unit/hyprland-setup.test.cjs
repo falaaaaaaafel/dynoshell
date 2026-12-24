@@ -24,6 +24,15 @@ check(() => {
 check(() => assert.equal(m.parseStatus('').known, false));
 check(() => assert.equal(m.parseStatus('nonsense\n=x\nknown=yes').known, false));
 check(() => assert.equal(m.parseStatus('backup=/a=b').backup, '/a=b'));
+// Every line the script says is read: the page's rescue command once named a script that was "undefined".
+check(() => {
+    const said = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../scripts/hyprland-config.sh'), 'utf8')
+        .split('\nstatus() {')[1].split('\n}')[0];
+    const keys = [...new Set([...said.matchAll(/say "(\w+)=/g)].map((k) => k[1]))];
+    assert.ok(keys.length > 10, String(keys));
+    for (const key of keys) assert.ok(key in m.parseStatus(''), `parseStatus does not know ${key}`);
+    assert.equal(status('script=/a b/hyprland-config.sh').script, '/a b/hyprland-config.sh');
+});
 check(() => assert.equal(m.stateOf(status()), 'other'));
 check(() => assert.equal(m.stateOf(status('now=none')), 'none'));
 check(() => assert.equal(m.stateOf(status('own=yes\nwanted=yes')), 'own'));

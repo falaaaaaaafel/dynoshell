@@ -200,8 +200,16 @@ check "uninstall leaves custom.lua" test "$(cat "$H/.config/dynoshell/custom.lua
 H=$(new_home session)
 mkdir -p "$H/.config/hypr"
 echo '-- mine' > "$H/.config/hypr/hyprland.lua"
-printf '#!/bin/sh\necho "$@" >> "%s/qs.log"\n[ "$3" != ipc ]\n' "$WORK/session" > "$WORK/session/bin/qs"
-printf '#!/bin/sh\n[ "$1" = eval ] && echo ok\nexit 0\n' > "$WORK/session/bin/hyprctl"
+cat > "$WORK/session/bin/qs" <<EOF
+#!/bin/sh
+echo "\$@" >> "$WORK/session/qs.log"
+[ "\$3" != ipc ]
+EOF
+cat > "$WORK/session/bin/hyprctl" <<'EOF'
+#!/bin/sh
+[ "$1" = eval ] && echo ok
+exit 0
+EOF
 chmod +x "$WORK/session/bin/hyprctl"
 HYPRLAND_RUNS=(HYPRLAND_INSTANCE_SIGNATURE=x XDG_RUNTIME_DIR="$WORK/session")
 out=$(env -i "${HYPRLAND_RUNS[@]}" HOME="$H" PATH="$WORK/session/bin:/usr/bin:/bin" LANG=C bash "$ROOT/scripts/install.sh" --yes --hyprland-config --no-color </dev/null 2>&1)

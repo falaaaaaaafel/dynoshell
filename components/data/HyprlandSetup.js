@@ -23,7 +23,7 @@ var GUARD_SECONDS = ANSWER_SECONDS + 25
 // `known` is false until it has answered.
 function parseStatus(text) {
     var out = { known: false, main: "", own: false, wanted: false, waiting: false, request: false, "import": false, loaded: false,
-        nvidia: false, backup: "", provider: "none", explicit: "", now: "none", custom: "", admin: "" }
+        nvidia: false, backup: "", provider: "none", explicit: "", now: "none", custom: "", admin: "", script: "" }
 
     String(text || "").split("\n").forEach(function (line) {
         var at = line.indexOf("=")
