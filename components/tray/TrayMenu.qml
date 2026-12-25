@@ -103,24 +103,14 @@ Item {
         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
     }
 
-    GlobalShadow {
-        anchors.fill: background
-        z: -1
-        shadowSettings: root.settings.shadowSettings
-        cornerRadius: background.roundRadius
-    }
-
-    SmoothRectangle {
-        id: background
-
+    ShellSurface {
         anchors.fill: parent
 
-        radius: 16
-        smoothness: root.settings.cornerSmoothness
-        color: root.settings.popupColors.common.surface
+        settings: root.settings
+        solid: root.settings.popupColors.common.surface
 
-        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-        border.color: root.settings.popupColors.common.outlineVariant
+        radius: 16
+        border.color: root.settings.islandColors.common.outlineVariant
     }
 
     // Keeps clicks inside the menu from reaching what is under it.
@@ -160,7 +150,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 height: 1
-                color: root.settings.popupColors.common.outlineVariant
+                color: root.settings.islandColors.common.outlineVariant
             }
         }
 
@@ -201,7 +191,7 @@ Item {
                             x: 8
                             width: parent.width - 16
                             height: 1
-                            color: root.settings.popupColors.common.outlineVariant
+                            color: root.settings.islandColors.common.outlineVariant
                         }
 
                         TrayMenuRow {

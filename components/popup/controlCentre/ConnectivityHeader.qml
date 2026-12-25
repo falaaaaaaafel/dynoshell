@@ -10,7 +10,7 @@ Text {
 
     text: root.title
 
-    color: root.settings.popupColors.controlCentre.text
+    color: root.settings.islandColors.controlCentre.text
 
     font.family: root.settings.fontFamily
 

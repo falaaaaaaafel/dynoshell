@@ -487,6 +487,7 @@ Item {
 
         z: 0
 
+        visible: root.settings.shadowSettings.enabled && surface.glass <= 0
         shadowSettings: root.settings.shadowSettings
 
         cornerRadius: surface.roundRadius

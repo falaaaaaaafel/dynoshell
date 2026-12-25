@@ -58,7 +58,7 @@ Item {
         anchors.fill: parent
 
         radius: row.settings.popupNestedInset
-        color: row.rowState === "connected" ? row.settings.popupColors.common.selected : "transparent"
+        color: row.rowState === "connected" ? row.settings.islandColors.common.selected : "transparent"
     }
 
     AdaptiveIcon {
@@ -73,7 +73,7 @@ Item {
 
         settings: row.settings
         source: row.settings.controlCentreAssetIconSource(row.isWifi ? "wifi" : "device")
-        tintColor: row.settings.popupColors.controlCentre.secondaryText
+        tintColor: row.settings.islandColors.controlCentre.secondaryText
     }
 
     Column {
@@ -88,7 +88,7 @@ Item {
             height: 20
 
             text: row.title
-            color: row.settings.popupColors.controlCentre.text
+            color: row.settings.islandColors.controlCentre.text
 
             font.family: row.settings.fontFamily
             font.pixelSize: 11
@@ -105,8 +105,8 @@ Item {
 
             text: row.status
             color: row.failed
-                ? row.settings.popupColors.common.error
-                : row.settings.popupColors.controlCentre.secondaryText
+                ? row.settings.islandColors.common.error
+                : row.settings.islandColors.controlCentre.secondaryText
 
             font.family: row.settings.fontFamily
             font.pixelSize: 11
@@ -142,8 +142,8 @@ Item {
                 radius: 1.5
 
                 color: index < Model.signalBars(row.signal)
-                    ? row.settings.popupColors.controlCentre.accent
-                    : row.settings.popupColors.controlCentre.outline
+                    ? row.settings.islandColors.controlCentre.accent
+                    : row.settings.islandColors.controlCentre.outline
             }
         }
     }
@@ -171,12 +171,12 @@ Item {
                 settings: row.settings
                 text: row.actionLabels[modelData]
 
-                color: starts ? row.settings.popupColors.common.accentContainer
-                    : modelData === "forget" ? row.settings.popupColors.controlCentre.elevated
-                    : row.settings.popupColors.common.hover
+                color: starts ? row.settings.islandColors.common.accentContainer
+                    : modelData === "forget" ? row.settings.islandColors.controlCentre.elevated
+                    : row.settings.islandColors.common.hover
                 textColor: starts
-                    ? row.settings.popupColors.common.textOnAccentContainer
-                    : row.settings.popupColors.controlCentre.text
+                    ? row.settings.islandColors.common.textOnAccentContainer
+                    : row.settings.islandColors.controlCentre.text
 
                 fontSize: 11
                 weight: Font.Medium

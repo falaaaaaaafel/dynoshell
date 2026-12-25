@@ -150,7 +150,7 @@ PREFS_PROPS
             workspaces: workspaceState(),
             notif: notificationState(),
             wave: waveformState(),
-            shape: shapeState(),
+            shape: shapeState(), glass: glassState(),
             popupRadii: popupRadii(), surfaceRadius: r2(findSurface().radius),
             weatherSky: weatherSkyState(),
             weatherHeader: weatherHeaderState(),
@@ -414,6 +414,24 @@ PREFS_PROPS
         return radii
     }
 
+    // R76: which of the shell's faces are glass, and what they lie on the desktop with.
+    function glassState() {
+        const face = item => {
+            const shape = item.solid !== undefined || item.paneSettings !== undefined ? item : Array.from(item.children).find(c => c.solid !== undefined)
+            const shadows = Array.from(shape.children).filter(c => c.shadowSettings !== undefined && c.cornerRadius !== undefined)
+            return { colour: String(shape.color), alpha: r2(shape.color.a), light: r2(shape.glass), shadow: shadows.some(s => s.visible), shown: shape.visible, pane: r2(shape.pane ? shape.pane.width : 0) }
+        }
+        const outer = Array.from(findSurface().parent.children).find(c => c.shadowSettings !== undefined && c.cornerRadius !== undefined)
+        return { on: prefs.glassEnabled, popups: prefs.glassPopups, pills: prefs.glassPills, menus: prefs.glassMenus,
+                 clear: prefs.glassClearness, popupClear: prefs.glassPopupClearness, readable: prefs.glassReadable,
+                 strength: prefs.glassLight, batteryOff: prefs.glassSolidOnBattery,
+                 contrast: appSettings.highContrast, low: prefs.lowResourceMode, blurs: appSettings.hyprlandBlurs, battery: appSettings.onBattery,
+                 held: appSettings.glass.held,
+                 surface: face(findSurface()), outerShadow: outer.visible, pill: face(island.workspacePillItem), menu: face(island.trayMenuItem),
+                 cards: String(appSettings.islandColors.common.surfaceContainer), solidCards: String(appSettings.popupColors.common.surfaceContainer),
+                 face: String(appSettings.idleColors.surfaceColor) }
+    }
+
     function shapeState() {
         const s = findSurface()
         const at = item => item.mapToItem(stage, 0, 0)
@@ -622,6 +640,11 @@ PREFS_PROPS
             // "charging", "plugged" or "none" (on battery / no battery).
             const kind = a.substring(6)
             powerM.chargeMode = kind === "none" ? "" : kind
+        }
+        else if (a.indexOf("glass:") === 0) {
+            // What the shell learns from Hyprland and from the battery.
+            if (a === "glass:blur" || a === "glass:noblur") appSettings.hyprlandBlurs = a === "glass:blur"
+            else appSettings.onBattery = a === "glass:battery"
         }
         else if (a === "traymenu:open") {
             if (!fakeMenu) fakeMenu = makeMenu()

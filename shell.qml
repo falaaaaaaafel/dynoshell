@@ -17,6 +17,7 @@ import "components/data/IpcRoutes.js" as IpcRoutes
 import "components/data/TimeDate.js" as TimeDate
 import "components/data/TitleBars.js" as TitleBars
 import "components/data/WindowModes.js" as WindowModes
+import "components/theme/Glass.js" as Glass
 
 
 PanelWindow {
@@ -436,6 +437,28 @@ PanelWindow {
             property real shadowOffsetX: 0
             property real shadowOffsetY: 8
 
+            // Settings > Appearance > Glass (R76).
+            property bool glassEnabled: false
+            property bool glassPills: true
+            property bool glassPopups: true
+            property bool glassMenus: true
+            property int glassClearness: 40
+            property int glassPopupClearness: 40
+            property bool glassReadable: true
+            property string glassColour: "theme"
+            property int glassColourStrength: 0
+            property int glassGrain: 0
+            property int glassLight: 60
+            property int glassLightAngle: 330
+            property int glassFarLight: 55
+            property int glassRimWidth: 100
+            property string glassRimColour: "white"
+            property int glassThickness: 50
+            property int glassRainbow: 0
+            property bool glassXray: false
+            property bool glassSolidOnBattery: false
+            property string glassOwnLook: ""
+
             // Settings > Island > Shape (R72).
             property string cornerStyle: "squircle"
             property int cornerSmoothness: 60
@@ -628,6 +651,8 @@ PanelWindow {
         shaderDirectory: Quickshell.shellPath("assets/shaders")
 
         modeManager: windowModes
+        glass: appSettings.glass.on
+        glassXray: appSettings.glass.xray
 
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
@@ -856,6 +881,8 @@ PanelWindow {
         appIcons: appIconThemeBackend
         settled: false
         hyprlandOurs: hyprlandConfigBackend.ours
+        hyprlandBlurs: Glass.blurs(inputOptionsBackend.effective, inputOptionsBackend.modeOverrides)
+        onBattery: powerBackend.runningOnBattery
     }
 
     // App icons from an installed icon theme ("" = the system's).

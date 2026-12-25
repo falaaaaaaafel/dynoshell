@@ -84,8 +84,8 @@ Item {
 
             tintColor:
                 root.scanning
-                ? root.settings.popupColors.controlCentre.accent
-                : root.settings.popupColors.controlCentre.text
+                ? root.settings.islandColors.controlCentre.accent
+                : root.settings.islandColors.controlCentre.text
         }
 
         RotationAnimation {

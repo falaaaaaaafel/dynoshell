@@ -488,6 +488,57 @@ def weather_sky_problems(steps: list[dict]) -> list[str]:
     return found
 
 
+def glass_problems(steps: list[dict], scenario: str) -> list[str]:
+    """R76: the Island, its pills and its menus are glass only when that was asked for and nothing
+    speaks against it. Solid means as it was before there was glass: the same colours, no light on
+    the rim, and the shadow under it. Glass casts its shadow itself, so there is none under it."""
+    found = []
+    for step in steps:
+        g = step["glass"]
+        on = (g["on"] and g["blurs"] and not g["contrast"] and not g["low"]
+              and not (g["battery"] and g["batteryOff"]))
+        popup = step["moduleOpen"]
+        # The clearest the text allows is not known here (glass.test.cjs has it), only that it is glass.
+        faces = {"surface": (on and (g["popups"] or not popup), g["popupClear"] if popup else g["clear"]),
+                 "pill": (on and g["pills"], g["clear"]), "menu": (on and g["menus"], g["popupClear"])}
+        for name, (glass, clear) in faces.items():
+            face, label = g[name], f"step '{step['label']}': the {name}"
+            asked = round(0.92 - clear / 100 * (0.92 - 0.37), 2)
+            if not glass:
+                if face["alpha"] != 1 or face["light"] != 0:
+                    found.append(f"{label} should be solid, but is {face['alpha']} opaque with light {face['light']}")
+                # What is not on the screen has no shadow either.
+                if face["shown"] and not face["shadow"]:
+                    found.append(f"{label} is solid and has lost its shadow")
+                continue
+            if face["alpha"] > 0.93 or face["alpha"] < asked - 0.02:
+                found.append(f"{label} should be glass at {asked} or a little less clear, not {face['alpha']}")
+            if not g["readable"] and abs(face["alpha"] - asked) > 0.02:
+                found.append(f"{label} is {face['alpha']} opaque, but {asked} was asked for")
+            if abs(face["light"] - g["strength"] / 100) > 0.02:
+                found.append(f"{label} has light {face['light']}, expected {g['strength'] / 100}")
+            if face["shadow"]:
+                found.append(f"{label} is glass with a shadow under it")
+        if g["outerShadow"] == faces["surface"][0]:
+            found.append(f"step '{step['label']}': the shadow under the Island is {'on' if g['outerShadow'] else 'off'}")
+        if not on and g["cards"] != g["solidCards"]:
+            found.append(f"step '{step['label']}': the cards are {g['cards']} without glass, expected {g['solidCards']}")
+        if on and g["cards"] == g["solidCards"]:
+            found.append(f"step '{step['label']}': the cards on glass are solid")
+
+    if scenario == "glass":
+        seen = {(s["glass"]["surface"]["light"] > 0, s["moduleOpen"]) for s in steps}
+        if len(seen) != 4:
+            found.append(f"not both glass and solid were seen open and closed: {sorted(seen)}")
+        if len({s["glass"]["menu"]["light"] > 0 for s in steps if s["glass"]["menu"]["shown"]}) != 2:
+            found.append("the menu was not seen open as glass and solid")
+        before = steps[0]["glass"]["surface"]
+        after = steps[-1]["glass"]["surface"]
+        if before != after:
+            found.append(f"glass off again is not what it was: {before} and {after}")
+    return found
+
+
 def notch_of(step: dict) -> tuple[float, float, float]:
     """How a resting notch differs from a resting pill (R72): how much taller it is, its corner
     radius (None: half the height, as a pill) and how far its shoulders stick out."""
@@ -891,6 +942,7 @@ def main() -> int:
         problems.extend(workspace_problems(run["results"]))
         problems.extend(waveform_problems(run["results"]))
         problems.extend(shape_problems(run["results"], run["scenario"]))
+        problems.extend(glass_problems(run["results"], run["scenario"]))
         problems.extend(tray_problems(run["results"]))
         problems.extend(weather_sky_problems(run["results"]))
         problems.extend(weather_header_problems(run["results"]))

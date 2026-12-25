@@ -14,6 +14,9 @@
 
 var HHMM = "^([01]\\d|2[0-3]):[0-5]\\d$"
 
+// A colour of ThemeTints.js (R70): "#RRGGBB", "black", "white" or a theme colour, with a tint strength.
+var TINT = "^(#[0-9A-Fa-f]{6}|black|white|theme(-(light|dark|left|right|opposite))?)(~(100|[1-9]?[0-9]))?$"
+
 var SCHEMA = [
     { k: "osLogoId", t: "string", d: "cachyos", maxLength: 64 },
     // Icon styles (R61): the style id, single-icon swaps, and the icon theme for app icons ("" = the system's).
@@ -47,10 +50,31 @@ var SCHEMA = [
     { k: "contrastLevel", t: "string", d: "standard", oneOf: ["standard", "high"] },
     { k: "darkSurfaceStyle", t: "string", d: "black", oneOf: ["black", "graphite"] },
 
+    // Liquid glass for the Island, its pills, popups and menus (R76).
+    { k: "glassEnabled", t: "bool", d: false },
+    { k: "glassPills", t: "bool", d: true },
+    { k: "glassPopups", t: "bool", d: true },
+    { k: "glassMenus", t: "bool", d: true },
+    { k: "glassClearness", t: "int", d: 40, min: 0, max: 100 },
+    { k: "glassPopupClearness", t: "int", d: 40, min: 0, max: 100 },
+    { k: "glassReadable", t: "bool", d: true },
+    { k: "glassColour", t: "string", d: "theme", pattern: TINT },
+    { k: "glassColourStrength", t: "int", d: 0, min: 0, max: 100 },
+    { k: "glassGrain", t: "int", d: 0, min: 0, max: 100 },
+    { k: "glassLight", t: "int", d: 60, min: 0, max: 100 },
+    { k: "glassLightAngle", t: "int", d: 330, min: 0, max: 355 },
+    { k: "glassFarLight", t: "int", d: 55, min: 0, max: 100 },
+    { k: "glassRimWidth", t: "int", d: 100, min: 50, max: 300 },
+    { k: "glassRimColour", t: "string", d: "white", pattern: TINT },
+    { k: "glassThickness", t: "int", d: 50, min: 0, max: 100 },
+    { k: "glassRainbow", t: "int", d: 0, min: 0, max: 100 },
+    { k: "glassXray", t: "bool", d: false },
+    { k: "glassSolidOnBattery", t: "bool", d: false },
+    // The look the person had made before picking a ready-made one (Glass.lookText).
+    { k: "glassOwnLook", t: "string", d: "", maxLength: 1024 },
+
     { k: "shadowEnabled", t: "bool", d: true },
-    // A colour of ThemeTints.js (R70): "#RRGGBB", "black", "white" or a theme colour, with a tint strength.
-    { k: "shadowColor", t: "string", d: "theme~70",
-      pattern: "^(#[0-9A-Fa-f]{6}|black|white|theme(-(light|dark|left|right|opposite))?)(~(100|[1-9]?[0-9]))?$" },
+    { k: "shadowColor", t: "string", d: "theme~70", pattern: TINT },
     { k: "shadowOpacity", t: "real", d: 0.28, min: 0, max: 1 },
     { k: "shadowBlur", t: "real", d: 24, min: 0, max: 48 },
     { k: "shadowSpread", t: "real", d: 0, min: 0, max: 16 },

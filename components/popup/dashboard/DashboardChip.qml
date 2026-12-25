@@ -12,12 +12,12 @@ SmoothRectangle {
 
     property string label: ""
     property string value: "--"
-    property color tint: settings.popupColors.common.secondaryText
+    property color tint: settings.islandColors.common.secondaryText
 
     default property alias graphic: graphicSlot.data
     property real graphicWidth: 0
 
-    color: Qt.tint(settings.popupColors.common.surfaceContainerHigh,
+    color: Qt.tint(settings.islandColors.common.surfaceContainerHigh,
                    Qt.rgba(root.tint.r, root.tint.g, root.tint.b, settings.isDarkAppearance ? 0.10 : 0.08))
 
     Column {
@@ -33,7 +33,7 @@ SmoothRectangle {
             width: parent.width
             textFormat: Text.PlainText
             text: root.label
-            color: root.settings.popupColors.common.secondaryText
+            color: root.settings.islandColors.common.secondaryText
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.dashboardPopupLabelFontSize
             elide: Text.ElideRight
@@ -43,7 +43,7 @@ SmoothRectangle {
             width: parent.width
             textFormat: Text.PlainText
             text: root.value
-            color: root.settings.popupColors.common.text
+            color: root.settings.islandColors.common.text
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.dashboardPopupValueFontSize
             font.weight: Font.Medium

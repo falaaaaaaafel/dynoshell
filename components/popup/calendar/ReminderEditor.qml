@@ -32,7 +32,7 @@ Item {
 
     readonly property bool editing: root.reminderId !== ""
 
-    readonly property var colours: root.settings.popupColors.common
+    readonly property var colours: root.settings.islandColors.common
     readonly property bool dark: root.settings.isDarkAppearance
 
     readonly property var repeatChoices: [
@@ -495,7 +495,7 @@ Item {
                         radius: 11
                         color: swatch.value
                         border.width: root.colour === swatch.modelData ? 2 : 0
-                        border.color: root.settings.popupColors.calendar.surface
+                        border.color: root.settings.islandColors.calendar.surface
 
                         // A ring outside the chosen one.
                         Rectangle {

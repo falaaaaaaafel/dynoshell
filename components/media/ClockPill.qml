@@ -89,7 +89,7 @@ SidePill {
             source: root.settings.iconUrl(root.mode === "timer" || root.mode === "stopwatch" ? "settings/timer" : "settings/clock")
             tintColor: root.ringing || (root.mode === "timer" && root.alarms && !root.alarms.timerRunning)
                 ? root.settings.pillColors.activeColor
-                : root.settings.popupColors.common.accent
+                : root.settings.islandColors.common.accent
 
             // A gentle sway while something rings (none under reduced motion).
             SequentialAnimation on rotation {

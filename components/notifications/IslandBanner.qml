@@ -43,7 +43,7 @@ Item {
         return out
     }
 
-    readonly property var colors: settings.popupColors.common
+    readonly property var colors: settings.islandColors.common
 
     // =================================
     // GEOMETRY

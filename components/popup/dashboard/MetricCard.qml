@@ -21,13 +21,13 @@ SmoothRectangle {
     property real floor: 1
 
     property color accentColor: settings.dashboardAccent
-    property color accent2Color: settings.popupColors.common.secondaryText
+    property color accent2Color: settings.islandColors.common.secondaryText
 
     // Colour dots before the value and the detail line say which line is
     // which (the detail line is the second series, when there is one).
     property bool legendDots: false
 
-    color: Qt.tint(settings.popupColors.common.surfaceContainerHigh,
+    color: Qt.tint(settings.islandColors.common.surfaceContainerHigh,
                    Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, settings.isDarkAppearance ? 0.12 : 0.10))
     clip: true
     antialiasing: true
@@ -91,7 +91,7 @@ SmoothRectangle {
 
             text: root.label
 
-            color: root.settings.popupColors.common.secondaryText
+            color: root.settings.islandColors.common.secondaryText
 
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.dashboardPopupLabelFontSize
@@ -106,7 +106,7 @@ SmoothRectangle {
             text: root.value
             leftPadding: root.legendDots ? 13 : 0
 
-            color: root.settings.popupColors.common.text
+            color: root.settings.islandColors.common.text
 
             Rectangle {
                 visible: root.legendDots
@@ -131,7 +131,7 @@ SmoothRectangle {
             text: root.detail
             leftPadding: root.legendDots ? 13 : 0
 
-            color: root.settings.popupColors.common.secondaryText
+            color: root.settings.islandColors.common.secondaryText
 
             Rectangle {
                 visible: root.legendDots

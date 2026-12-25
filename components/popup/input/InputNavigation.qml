@@ -17,7 +17,7 @@ SmoothRectangle {
     radius: root.sharedSurfaceRadius
     smoothness: root.settings.cornerSmoothness
 
-    color: root.settings.popupColors.input.card
+    color: root.settings.islandColors.input.card
 
     // =================================
     // SIDEBAR HEADING
@@ -42,7 +42,7 @@ SmoothRectangle {
                 textFormat: Text.PlainText
                 text: "Input"
 
-                color: root.settings.popupColors.input.text
+                color: root.settings.islandColors.input.text
 
                 font.family: root.settings.fontFamily
 
@@ -68,7 +68,7 @@ SmoothRectangle {
 
         height: root.settings.inputSidebarDividerHeight
 
-        color: root.settings.popupColors.input.outline
+        color: root.settings.islandColors.input.outline
     }
 
     // =================================
@@ -121,9 +121,9 @@ SmoothRectangle {
                 readonly property bool selected: root.selectedTab === modelData.id
 
                 color: selected
-                    ? root.settings.popupColors.input.selected
+                    ? root.settings.islandColors.input.selected
                     : navHover.hovered
-                        ? root.settings.popupColors.input.hover
+                        ? root.settings.islandColors.input.hover
                         : "transparent"
 
                 // -------------------------
@@ -155,8 +155,8 @@ SmoothRectangle {
 
                             tintColor:
                                 navItem.selected
-                                ? root.settings.popupColors.input.text
-                                : root.settings.popupColors.input.secondaryText
+                                ? root.settings.islandColors.input.text
+                                : root.settings.islandColors.input.secondaryText
 
                             fillMode: Image.PreserveAspectFit
                         }
@@ -168,7 +168,7 @@ SmoothRectangle {
 
                         text: navItem.modelData.title
 
-                        color: root.settings.popupColors.input.text
+                        color: root.settings.islandColors.input.text
 
                         font.family: root.settings.fontFamily
 

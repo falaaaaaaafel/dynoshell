@@ -62,7 +62,7 @@ Item {
         radius: root.sharedSurfaceRadius
         smoothness: root.settings.cornerSmoothness
 
-        color: root.settings.popupColors.power.surface
+        color: root.settings.islandColors.power.surface
 
         border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
@@ -98,7 +98,7 @@ Item {
             width: parent.width
             height: root.settings.powerHeroHeight
 
-            accent: root.settings.popupColors.power.accent
+            accent: root.settings.islandColors.power.accent
             // Concentric with the popup surface; the mode tiles and battery card
             // sit at the same inset, so they share this radius.
             radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.powerContentPadding)
@@ -204,7 +204,7 @@ Item {
 
                 text: "Power mode"
 
-                color: root.settings.popupColors.power.secondaryText
+                color: root.settings.islandColors.power.secondaryText
 
                 font.family: root.settings.fontFamily
                 font.pixelSize: 11
@@ -246,8 +246,8 @@ Item {
                     color: selected
                         ? hero.tones.top
                         : cardHover.hovered
-                        ? root.settings.popupColors.power.cardHover
-                        : root.settings.popupColors.power.card
+                        ? root.settings.islandColors.power.cardHover
+                        : root.settings.islandColors.power.card
                     endColor: selected ? hero.tones.bottom : color
 
                     opacity: available ? 1 : 0.42
@@ -269,7 +269,7 @@ Item {
 
                             tintColor: modeCard.selected
                                 ? hero.ink
-                                : root.settings.popupColors.power.text
+                                : root.settings.islandColors.power.text
 
                         }
 
@@ -281,7 +281,7 @@ Item {
 
                             color: modeCard.selected
                                 ? hero.ink
-                                : root.settings.popupColors.power.text
+                                : root.settings.islandColors.power.text
 
                             font.family: root.settings.fontFamily
                             font.pixelSize: 12
@@ -298,7 +298,7 @@ Item {
 
                             color: modeCard.selected
                                 ? hero.ink
-                                : root.settings.popupColors.power.secondaryText
+                                : root.settings.islandColors.power.secondaryText
 
                             font.family: root.settings.fontFamily
                             font.pixelSize: 11
@@ -335,7 +335,7 @@ Item {
             radius: hero.radius
             smoothness: root.settings.cornerSmoothness
 
-            color: root.settings.popupColors.power.card
+            color: root.settings.islandColors.power.card
 
             readonly property var rows: [
                 { label: "Power rate", value: root.powerManager.batteryRateText },
@@ -369,7 +369,7 @@ Item {
 
                             text: detailRow.modelData.label
 
-                            color: root.settings.popupColors.power.secondaryText
+                            color: root.settings.islandColors.power.secondaryText
 
                             font.family: root.settings.fontFamily
                             font.pixelSize: 12
@@ -382,7 +382,7 @@ Item {
 
                             text: detailRow.modelData.value || "--"
 
-                            color: root.settings.popupColors.power.text
+                            color: root.settings.islandColors.power.text
 
                             font.family: root.settings.fontFamily
                             font.pixelSize: 12
@@ -395,7 +395,7 @@ Item {
                             anchors.top: parent.top
                             width: parent.width
                             height: 1
-                            color: root.settings.popupColors.power.progressTrack
+                            color: root.settings.islandColors.power.progressTrack
                         }
                     }
                 }

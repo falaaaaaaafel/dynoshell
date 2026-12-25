@@ -16,7 +16,7 @@ Column {
     spacing: 18
 
     // Tabs (SettingsTabPane below).
-    readonly property var tabs: [{ id: "colours", label: "Colours" }, { id: "surfaces", label: "Surfaces & media" }, { id: "identity", label: "Island identity" }, { id: "motion", label: "Motion" }, { id: "shadows", label: "Shadows" }]
+    readonly property var tabs: [{ id: "colours", label: "Colours" }, { id: "surfaces", label: "Surfaces & media" }, { id: "glass", label: "Glass" }, { id: "identity", label: "Island identity" }, { id: "motion", label: "Motion" }, { id: "shadows", label: "Shadows" }]
     property string currentTab: "colours"
 
     // Speed and preset only matter while animations play (Motion tab).
@@ -400,6 +400,15 @@ Column {
 
             onValueEdited: value =>
                 root.preferences.mediaAccentEnabled = value
+        }
+    }
+
+    SettingsTabPane {
+        tab: "glass"
+
+        GlassOptions {
+            settings: root.settings
+            preferences: root.preferences
         }
     }
 

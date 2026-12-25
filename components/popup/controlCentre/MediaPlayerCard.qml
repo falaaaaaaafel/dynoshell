@@ -105,7 +105,7 @@ Item {
             height
         )
         smoothness: root.settings.cornerSmoothness
-        color: root.settings.popupColors.controlCentre.card
+        color: root.settings.islandColors.controlCentre.card
 
         antialiasing: true
         clip: true
@@ -116,7 +116,7 @@ Item {
             anchors.fill: parent
             visible: !root.overArtwork
 
-            accent: root.settings.popupColors.controlCentre.accent
+            accent: root.settings.islandColors.controlCentre.accent
             radius: cardSurface.radius
             smoothness: root.settings.cornerSmoothness
         }
@@ -218,7 +218,7 @@ Item {
             smoothness: root.settings.cornerSmoothness
 
             color: root.overArtwork
-                ? root.settings.popupColors.controlCentre.elevated
+                ? root.settings.islandColors.controlCentre.elevated
                 : heroBackground.chip
 
             antialiasing: true

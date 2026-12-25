@@ -106,7 +106,7 @@ Item {
             color:
                 root.highlighted
                 ? root.settings.pillColors.activeColor
-                : root.settings.pillColors.moduleSecondaryColor
+                : root.settings.glass.on ? root.settings.islandDateColor : root.settings.pillColors.moduleSecondaryColor
 
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.moduleDateFontSize

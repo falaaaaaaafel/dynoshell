@@ -19,7 +19,7 @@ Item {
     // Of the whole time, for the line at the bottom.
     property int allSeconds: 20
 
-    readonly property var colors: root.settings.popupColors.common
+    readonly property var colors: root.settings.islandColors.common
 
     // The three that help most; one without a shortcut is left out.
     readonly property var keys: [
@@ -36,22 +36,14 @@ Item {
     Accessible.role: Accessible.Dialog
     Accessible.name: title.text
 
-    GlobalShadow {
-        anchors.fill: background
-        z: -1
-        shadowSettings: root.settings.shadowSettings
-        cornerRadius: background.roundRadius
-    }
-
-    SmoothRectangle {
-        id: background
-
+    ShellSurface {
         anchors.fill: parent
+
+        settings: root.settings
+        solid: root.settings.popupColors.common.surface
+
         radius: 24
-        smoothness: root.settings.cornerSmoothness
-        color: root.colors.surface
-        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-        border.color: root.colors.outlineVariant
+        border.color: root.settings.islandColors.common.outlineVariant
     }
 
     Column {

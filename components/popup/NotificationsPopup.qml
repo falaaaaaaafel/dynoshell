@@ -71,7 +71,7 @@ Item {
     readonly property alias panelSurface: panelSurface
     readonly property alias clearAllButton: clearAllButton
 
-    readonly property var colors: settings.popupColors.common
+    readonly property var colors: settings.islandColors.common
 
     // =================================
     // ICON RESOLUTION

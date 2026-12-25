@@ -94,7 +94,7 @@ Item {
 
         text: root.controller.isWifi ? "No networks found. Try scanning." : "No Bluetooth devices found."
 
-        color: root.settings.popupColors.controlCentre.secondaryText
+        color: root.settings.islandColors.controlCentre.secondaryText
 
         font.family: root.settings.fontFamily
 

@@ -26,7 +26,7 @@ SidePill {
 
         settings: root.settings
         source: root.settings.iconUrl("control-centre/notifications")
-        tintColor: root.settings.popupColors.common.accent
+        tintColor: root.settings.islandColors.common.accent
     }
 
     MouseArea {

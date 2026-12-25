@@ -29,7 +29,7 @@ Item {
         )
         smoothness: root.settings.cornerSmoothness
 
-        color: root.settings.popupColors.controlCentre.card
+        color: root.settings.islandColors.controlCentre.card
 
         antialiasing: true
     }
@@ -106,7 +106,7 @@ Item {
 
                 icon: root.settings.controlCentreAssetIconSource(row.iconName)
 
-                tintColor: root.settings.popupColors.controlCentre.text
+                tintColor: root.settings.islandColors.controlCentre.text
             }
 
             TapHandler {
@@ -165,14 +165,14 @@ Item {
                 height: track.trackHeight
                 radius: height / 2
 
-                color: root.settings.popupColors.controlCentre.mediaProgressTrack
+                color: root.settings.islandColors.controlCentre.mediaProgressTrack
 
                 Rectangle {
                     width: parent.width * track.ratio
                     height: parent.height
                     radius: parent.radius
 
-                    color: root.settings.popupColors.controlCentre.accent
+                    color: root.settings.islandColors.controlCentre.accent
 
                     opacity: row.dimmed ? 0.4 : 1
                 }
@@ -187,7 +187,7 @@ Item {
                 height: track.thumbSize
                 radius: width / 2
 
-                color: root.settings.popupColors.controlCentre.accent
+                color: root.settings.islandColors.controlCentre.accent
             }
 
             MouseArea {
@@ -263,7 +263,7 @@ Item {
 
             text: row.available ? row.level + "%" : "n/a"
 
-            color: root.settings.popupColors.controlCentre.secondaryText
+            color: root.settings.islandColors.controlCentre.secondaryText
 
             font.family: root.settings.fontFamily
             font.pixelSize: 11
