@@ -1021,6 +1021,10 @@ APICALL EXPORT void PLUGIN_EXIT() {
     clearPass(PASS_FADE);
     refreshAll();
     g_pHyprOpenGL->makeEGLCurrent();
+    for (const auto& bar : std::vector<WP<CTitlebar>>(g_bars)) {
+        if (const auto WINDOW = bar ? bar->m_window.lock() : nullptr; WINDOW)
+            takeOffUnseen(WINDOW, bar.get());
+    }
     forgetFade();
     g_press   = {};
     g_hovered = {};

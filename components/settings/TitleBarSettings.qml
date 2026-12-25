@@ -41,7 +41,7 @@ Column {
         settings: root.settings
         tone: root.phase === "waiting" ? "info" : "warning"
         icon: root.phase === "waiting" ? "repeat" : "warning"
-        heading: root.phase === "waiting" ? "Title bars come back after you log in again" : "Title bars could not be started"
+        heading: root.phase === "waiting" ? "Log out and in again for title bars" : "Title bars could not be started"
         detail: root.manager ? root.manager.problem : ""
         actionLabel: root.phase === "waiting" ? "" : "Try again"
         onActionClicked: root.manager.retry()

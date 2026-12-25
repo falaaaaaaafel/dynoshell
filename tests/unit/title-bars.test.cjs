@@ -110,7 +110,7 @@ for (const v of ['0.54.3', '0.58.0', '0.5', '1.57.0', ''])
     check(() => assert.ok(!t.supported(v), v));
 // What titlebars.sh says, and nothing it can say is unknown here.
 const steps = { building: ['building', false], loading: ['loading', false], ready: ['on', false], 'problem build 3': ['problem', true], 'problem build 6': ['waiting', true],
-    'problem crashed': ['problem', true], 'problem hyprland': ['problem', true], 'problem load no thank you': ['problem', true] };
+    'problem login': ['waiting', true], 'problem crashed': ['problem', true], 'problem hyprland': ['problem', true], 'problem load no thank you': ['problem', true] };
 for (const [line, [phase, words]] of Object.entries(steps))
     check(() => { const p = t.progress(line, '0.57.2'); assert.equal(p.phase, phase, line); assert.equal(p.problem !== '', words, line); });
 check(() => assert.match(t.progress('problem load no thank you').problem, /no thank you$/));
