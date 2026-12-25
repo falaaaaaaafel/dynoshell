@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../../data/HyprGlass.js" as HyprGlass
 import "../../data/InputSettings.js" as InputSettings
 import "../../data/LiquidGlass.js" as LiquidGlass
 import "../../data/WindowOptions.js" as WindowOptions
@@ -15,6 +16,7 @@ WindowPage {
 
     required property var preferences
     property var titleBarManager: null
+    property var hyprGlassManager: null
 
     watchesOpen: root.visible && root.currentTab === "apps"
 
@@ -30,6 +32,14 @@ WindowPage {
         : root.hasOptions && LiquidGlass.noBlur(root.inputOptionsManager.modeManager !== null ? root.inputOptionsManager.modeManager.overrides : {}) ? "Windows stay solid until Gaming or Power saver ends."
         : ""
 
+    // What HyprGlass is doing (HyprGlassManager.qml), and whether the glass here is
+    // the plugin's. Without it, it is Hyprland's own.
+    readonly property string phase: root.hyprGlassManager !== null ? root.hyprGlassManager.phase : "missing"
+    readonly property bool plugged: !root.state.builtin && (root.phase === "on" || root.phase === "loading")
+
+    // Installed or updated while DynoShell ran.
+    Component.onCompleted: if (root.hyprGlassManager !== null) root.hyprGlassManager.look()
+
     // Hyprland's acrylic blur came with 0.57.
     readonly property string missing: root.hasOptions ? WindowOptions.missing(WindowOptions.option("blurKind"), root.inputOptionsManager.hyprInfo) : ""
 
@@ -44,6 +54,8 @@ WindowPage {
         readonly property var state: root.state
         readonly property var values: Object.assign({ animations: look.state.turning }, look.state.look)
         readonly property var effective: InputSettings.effective(LiquidGlass.lookOf(look.state), {})
+        // For the picture at the top.
+        readonly property var pictured: root.plugged ? Object.assign({}, look.effective, HyprGlass.blurOf(HyprGlass.valuesOf(look.state.pane, root.settings.isDarkAppearance))) : look.effective
         readonly property var hyprInfo: root.hasOptions ? root.inputOptionsManager.hyprInfo : null
         readonly property var colourContext: root.hasOptions ? root.inputOptionsManager.colourContext : ({})
         readonly property var liveAnimations: ({})
@@ -89,7 +101,7 @@ WindowPage {
 
     component Stage: WindowPageStage {
         page: root
-        effective: look.effective
+        effective: look.pictured
     }
 
     // Under the rows of a tab: what became of the last change, and the way back.
@@ -100,6 +112,8 @@ WindowPage {
         required property string words
         required property var keys
         property var leaves: []
+        // The changes over a preset of HyprGlass too.
+        property bool pane: false
 
         readonly property bool boxedByItself: true
 
@@ -113,8 +127,12 @@ WindowPage {
             label: end.words
             icon: "reset"
             danger: true
-            enabled: LiquidGlass.changed(root.state, end.keys, end.leaves) > 0
-            onClicked: root.store(LiquidGlass.without(root.stored, end.keys, end.leaves))
+            enabled: LiquidGlass.changed(root.state, end.keys, end.leaves) > 0 || end.pane && LiquidGlass.currentPreset(root.state) === "own"
+            onClicked: {
+                const text = LiquidGlass.without(root.stored, end.keys, end.leaves)
+
+                root.store(end.pane ? LiquidGlass.withoutPane(text, HyprGlass.OPTIONS.map(o => o.key)) : text)
+            }
         }
     }
 
@@ -126,6 +144,26 @@ WindowPage {
         tab: "glass"
 
         Stage { scene: "zoom" }
+
+        SettingsBanner {
+            objectName: "hyprGlassBanner"
+            settings: root.settings
+            visible: root.state.on && !root.state.builtin && root.hyprGlassManager !== null && ["waiting", "loading", "missing", "problem"].indexOf(root.phase) >= 0
+            tone: root.phase === "problem" ? "warning" : "info"
+            icon: root.phase === "problem" ? "warning" : "layers"
+            heading: root.phase === "problem" ? "HyprGlass is not running"
+                : root.phase === "missing" ? "There is an even better glass"
+                : root.phase === "loading" ? "Starting HyprGlass" : "HyprGlass starts at your next login"
+            detail: root.phase === "problem" ? root.hyprGlassManager.problem + " Until then you see Hyprland's own glass."
+                : root.phase === "missing" ? "HyprGlass, a plugin for Hyprland, bends the light like real glass and has presets of its own. Install it in a terminal with \"hyprpm add https://github.com/hyprnux/hyprglass\"; DynoShell does the rest. Until then you see Hyprland's own glass."
+                : root.phase === "loading" ? "Hyprland reads its config again. The screen may blink once."
+                : "Until then you see Hyprland's own glass. When you start it now, the screen may blink once."
+            busy: root.phase === "loading"
+            actionLabel: root.phase === "missing" ? "" : root.phase === "problem" ? "Try again" : "Start it now"
+            secondaryLabel: root.phase === "missing" ? "Look again" : ""
+            onActionClicked: root.hyprGlassManager.load()
+            onSecondaryClicked: root.hyprGlassManager.look()
+        }
 
         Column {
             width: parent.width
@@ -149,17 +187,44 @@ WindowPage {
                 value: root.state.battery
                 onValueEdited: next => root.store(LiquidGlass.withFlag(root.stored, "battery", next))
             }
+
+            SettingsChoice {
+                settings: root.settings
+                enabled: root.state.on
+                title: "Whose glass"
+                icon: "layers"
+                description: "HyprGlass bends the light best. Hyprland's own is less work for the graphics card."
+                options: [{ value: "hyprglass", label: "HyprGlass" }, { value: "hyprland", label: "Hyprland" }]
+                value: root.state.builtin ? "hyprland" : "hyprglass"
+                onValueEdited: next => root.store(LiquidGlass.withFlag(root.stored, "builtin", next === "hyprland"))
+            }
         }
 
         SettingsHint {
             settings: root.settings
             visible: text !== ""
             text: root.resting !== "" ? root.resting
-                : root.missing !== "" ? "The bending rim needs Hyprland 0.57 or newer. Until then windows are see-through with a plain blur."
+                : !root.plugged && root.missing !== "" ? "The bending rim needs Hyprland 0.57 or newer. Until then windows are see-through with a plain blur."
                 : ""
         }
 
+        HyprGlassOptions {
+            visible: root.plugged
+            settings: root.settings
+            stored: root.stored
+            look: look
+            onEdited: text => root.store(text)
+        }
+
+        End {
+            visible: root.plugged
+            words: "The preset as it comes"
+            keys: LiquidGlass.OPACITY
+            pane: true
+        }
+
         SettingsSection {
+            visible: !root.plugged
             settings: root.settings
             heading: "Kinds of glass"
             icon: "appearance"
@@ -168,6 +233,8 @@ WindowPage {
 
         Flow {
             id: glasses
+
+            visible: !root.plugged
 
             // As many equal tiles as fit, so the right edge lines up.
             readonly property int perRow: Math.max(2, Math.floor((glasses.width + glasses.spacing) / 166))
@@ -197,12 +264,14 @@ WindowPage {
         }
 
         SettingsSection {
+            visible: !root.plugged
             settings: root.settings
             heading: "The glass"
             icon: "opacity"
         }
 
         Column {
+            visible: !root.plugged
             width: parent.width
 
             Repeater {
@@ -213,6 +282,7 @@ WindowPage {
         }
 
         SettingsExpander {
+            visible: !root.plugged
             settings: root.settings
             title: "More about the glass"
             icon: "opacity"
@@ -226,6 +296,7 @@ WindowPage {
         }
 
         End {
+            visible: !root.plugged
             words: "Regular glass again"
             keys: LiquidGlass.GLASS
         }

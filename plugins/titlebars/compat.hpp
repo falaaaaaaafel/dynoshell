@@ -58,6 +58,7 @@
 #include <hyprland/src/managers/animation/AnimationManager.hpp>
 #endif
 
+#include <algorithm>
 #include <functional>
 #include <string>
 
@@ -186,6 +187,29 @@ namespace Compat {
     inline bool        noBorder(PHLWINDOW w) { return w->m_X11DoesntWantBorders || w->isX11OverrideRedirect(); }
     inline SP<CXWaylandSurface> x11Surface(PHLWINDOW w) { return w->m_isX11 ? w->m_xwaylandSurface.lock() : nullptr; }
 #endif
+
+    // HyprGlass, a plugin of someone else, draws a pane of glass behind a window
+    // and turns Hyprland's own blur off there, as `hyprctl setprop` would. The
+    // pane ends at the window: what is drawn beside it still needs a blur.
+    inline bool glassed(PHLWINDOW w) {
+        const auto& NO_BLUR = w->m_ruleApplicator->noBlur();
+        if (!NO_BLUR.hasValue() || NO_BLUR.getPriority() != Desktop::Types::PRIORITY_SET_PROP || !NO_BLUR.value())
+            return false;
+#if DYNO_HYPR >= 57
+        const auto DECORATIONS = w->presentation().decorations();
+#else
+        const auto& DECORATIONS = w->m_windowDecorations;
+#endif
+        return std::ranges::any_of(DECORATIONS, [](const auto& one) { return one && one->getDisplayName() == "HyprGlass"; });
+    }
+
+    // Whether nothing may be blurred behind the window: a rule of the person.
+    inline bool noBlur(PHLWINDOW w) {
+        auto rule = w->m_ruleApplicator->noBlur();
+        if (glassed(w))
+            rule.unset(Desktop::Types::PRIORITY_SET_PROP);
+        return rule.valueOrDefault();
+    }
 
     // Calls `then` when the app asks to be minimised: its own yellow button, or
     // a menu of its own. Hyprland gets to know and does nothing with it.

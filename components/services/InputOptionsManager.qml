@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/HyprEval.js" as HyprEval
+import "../data/HyprGlass.js" as HyprGlass
 import "../data/InputSettings.js" as InputSettings
 import "../data/LiquidGlass.js" as LiquidGlass
 import "../data/PointerTools.js" as PointerTools
@@ -82,7 +83,45 @@ Item {
     // The glass has to rest (low resource mode, high contrast, on battery).
     property bool liquidResting: false
     readonly property var liquid: LiquidGlass.parse(root.liquidText)
-    readonly property var sent: LiquidGlass.laid(root.values, root.liquid)
+    readonly property var sent: LiquidGlass.laid(root.values, root.liquid, root.glassPlugin === "on")
+
+    // What HyprGlass does in Hyprland (HyprGlassManager.qml): "on" (it draws the
+    // glass), "idle" (it is there and has to do nothing), "" (nothing to tell it),
+    // or "?" while that is not known. Nothing is sent before it is: Hyprland has
+    // loaded the options of last time by itself.
+    property string glassPlugin: ""
+    property bool darkTheme: true
+    // Hyprland's name for this session (HYPRLAND_INSTANCE_SIGNATURE).
+    property string session: ""
+
+    readonly property string pluginSwitch: root.glassPlugin === "on" ? HyprGlass.onLua() : root.glassPlugin === "idle" ? HyprGlass.idleLua(root.session) : ""
+    readonly property string pluginLook: root.liquid.on ? LiquidGlass.pluginLua(root.liquid, root.values.windowRules, root.darkTheme, root.colourContext).join("\n") : ""
+    readonly property var pluginLines: root.glassPlugin === "on" ? [root.pluginLook] : []
+
+    onPluginLookChanged: if (root.glassPlugin === "on") root.scheduleApply()
+
+    property string glassPluginBefore: ""
+
+    onGlassPluginChanged: {
+        const before = root.glassPluginBefore
+
+        root.glassPluginBefore = root.glassPlugin
+
+        if (!root.ready || root.glassPlugin === "?")
+            return
+
+        if (before === "?") {
+            // What waited for the answer.
+            root.scheduleReapply()
+            return
+        }
+
+        // Someone else loaded it: only their own config knows how it was.
+        if (before === "on" && root.glassPlugin === "")
+            root.reloadPending = true
+
+        root.scheduleApply()
+    }
 
     property var hyprValues: ({})
 
@@ -94,6 +133,7 @@ Item {
     readonly property var effective: InputSettings.effective(root.values, root.hyprValues)
 
     readonly property int changedCount: InputSettings.count(root.sent)
+    readonly property bool anything: root.changedCount > 0 || root.pluginSwitch !== ""
 
     property string status: ""
     property bool statusIsError: false
@@ -140,7 +180,7 @@ Item {
     // never stored or written to the Lua file. The same layer makes windows solid
     // while Liquid glass rests: there is only ever one, so one way back.
     property var modeManager: null
-    readonly property var modeOverrides: root.ready ? LiquidGlass.overrides(root.liquid, root.liquidResting, root.modeManager !== null ? root.modeManager.overrides : {}) : ({})
+    readonly property var modeOverrides: root.ready ? LiquidGlass.overrides(root.liquid, root.liquidResting, root.modeManager !== null ? root.modeManager.overrides : {}, root.glassPlugin === "on") : ({})
     readonly property string modeWanted: WindowModes.key(root.modeOverrides)
     // What Hyprland was told last: the overrides, and WindowModes.key of them
     // ("?" when it did not take them, so it is not known what counts there).
@@ -156,7 +196,7 @@ Item {
 
     // Only between two batches: one that waits or runs sends the mode itself, or calls this at its end.
     function sendMode() {
-        if (!root.ready || root.modeWanted === root.modeSent || root.step !== null || root.phase !== "" || applyTimer.running || reader.running)
+        if (!root.ready || root.glassPlugin === "?" || root.modeWanted === root.modeSent || root.step !== null || root.phase !== "" || applyTimer.running || reader.running)
             return
 
         root.failures = []
@@ -251,7 +291,7 @@ Item {
         }
 
         // Some things only leave Hyprland with a reload (InputSettings.needsReload).
-        if (InputSettings.needsReload(root.sent, LiquidGlass.laid(next, root.liquid)))
+        if (InputSettings.needsReload(root.sent, LiquidGlass.laid(next, root.liquid, root.glassPlugin === "on")))
             root.reloadPending = true
 
         root.optionsEdited(text)
@@ -366,7 +406,8 @@ Item {
     }
 
     function applyNow() {
-        if (!root.ready || root.configDirectory === "")
+        // Not known yet: it is called again when it is.
+        if (!root.ready || root.configDirectory === "" || root.glassPlugin === "?")
             return
 
         if (root.step !== null || (reader.running && (root.currentKbOptions() === null || root.modeWanted !== root.modeSent))) {
@@ -406,7 +447,8 @@ Item {
             shaderDir: root.shaderDirectory,
             info: root.hyprInfo,
             glass: root.glass,
-            glassXray: root.glassXray
+            glassXray: root.glassXray,
+            glassPlugin: (root.pluginSwitch !== "" ? [root.pluginSwitch] : []).concat(root.pluginLines)
         })
     }
 
@@ -421,11 +463,11 @@ Item {
     // What is to be sent now. Read from the texts themselves: `sent` may not
     // have been re-evaluated yet.
     function wantedValues() {
-        return LiquidGlass.laid(InputSettings.parse(root.optionsText), LiquidGlass.parse(root.liquidText))
+        return LiquidGlass.laid(InputSettings.parse(root.optionsText), LiquidGlass.parse(root.liquidText), root.glassPlugin === "on")
     }
 
     function follow() {
-        if (!root.ready)
+        if (!root.ready || root.glassPlugin === "?")
             return
 
         const now = root.wantedValues()
@@ -452,7 +494,7 @@ Item {
         const kb = root.currentKbOptions()
         const text = root.luaText(kb)
         const once = root.fresh ? lua => InputSettings.unlessLoaded(text, lua) : lua => lua
-        let lua = once(InputSettings.configLua(root.sent, kb, root.hyprInfo, root.colourContext))
+        let lua = once([InputSettings.configLua(root.sent, kb, root.hyprInfo, root.colourContext), root.pluginSwitch].filter(part => part !== "").join("\n"))
 
         root.fresh = false
 
@@ -471,6 +513,7 @@ Item {
         const windowLines = InputSettings.glassLua(root.glass, root.glassLaid, root.glassXray)
             .concat(InputSettings.windowLua(root.sent, root.hyprInfo, root.colourContext))
             .concat(InputSettings.filterLua(root.sent, root.shaderDirectory))
+            .concat(root.pluginLines)
 
         root.glassLaid = root.glass
 
@@ -1064,7 +1107,7 @@ Item {
         root.refresh()
 
         // Make the file exist and apply what is stored (after an update).
-        if (root.changedCount > 0)
+        if (root.anything)
             root.scheduleReapply()
     }
 
@@ -1082,7 +1125,7 @@ Item {
         else
             root.refresh()
 
-        if (root.changedCount > 0)
+        if (root.anything)
             root.scheduleReapply()
     }
 

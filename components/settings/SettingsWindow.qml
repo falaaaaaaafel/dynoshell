@@ -29,6 +29,7 @@ Item {
     property var inputManager: null
     property var inputOptionsManager: null
     property var titleBarManager: null
+    property var hyprGlassManager: null
     // The system language, input methods and keyboard picture (LanguageManager).
     property var languageManager: null
     property var notificationManager: null
@@ -1356,6 +1357,7 @@ Item {
             settings: root.settings
             preferences: root.preferences
             titleBarManager: root.titleBarManager
+            hyprGlassManager: root.hyprGlassManager
             inputOptionsManager: root.inputOptionsManager
         }
     }

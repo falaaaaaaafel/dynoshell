@@ -97,11 +97,11 @@ eq(I.serialize(I.parse(I.serialize(sent))), I.serialize(sent), 'what is sent is 
 eq(L.laid(undefined, on()).rounding, 26);
 
 // Solid apps: one place (App Rules), and only while it is on.
-eq(sent.windowRules[0].set, { opacity: 100, opacityExact: true, opaque: true });
+eq(sent.windowRules[0].set, { opacity: 100, opacityExact: true, opaque: true, noAlpha: true });
 eq(sent.windowRules[1], mine.windowRules[1]);
 const lines = R.rulesLua('window', sent.windowRules, null, {});
 eq(lines.length, 3);
-ok(/opacity = "1 override 1 override 1 override"/.test(lines[0]) && /opaque = true/.test(lines[0]), lines[0]);
+ok(/opacity = "1 override 1 override 1 override"/.test(lines[0]) && /opaque = true/.test(lines[0]) && /force_rgbx = true/.test(lines[0]), lines[0]);
 const usual = R.rulesLua('window', mine.windowRules, null, {});
 ok(!usual.join().includes('opaque'), 'off: such a rule does nothing by itself');
 eq(usual.length, 2);
@@ -197,5 +197,64 @@ eq(L.overrides(on(), false, solidGaming), solidGaming);
 for (const name of Object.keys(L.REST))
     ok(W.OPTIONS.some((o) => o.hypr === name.replace(/\./g, ':')), `${name} is an option of Hyprland`);
 ok(S.STYLES.some((s) => s.id === 'liquid'));
+
+// ---- with the HyprGlass plugin -----------------------------------------------------------
+const H = load('components/data/HyprGlass.js');
+
+// Kept: a preset, the changes over it, and the person's own glass to come back to.
+eq([off.pane.preset, off.own, off.builtin], ['pomme', null, false]);
+eq(L.withPreset('{"on":true}', 'pomme'), '{"on":true}', 'the first preset is not stored');
+let glass = L.withPreset('{"on":true}', 'glass');
+eq(JSON.parse(glass), { on: true, pane: { preset: 'glass' } });
+eq(L.withPreset(glass, 'nope'), glass);
+eq([L.currentPreset(L.parse(glass)), L.currentPreset(off)], ['glass', 'pomme']);
+glass = L.withPaneValue(glass, 'blur_strength', 3, true);
+eq(JSON.parse(glass), { on: true, pane: { preset: 'glass', all: { blur_strength: 3 } } });
+eq(L.currentPreset(L.parse(glass)), 'own');
+const put = L.withPreset(glass, 'clear');
+eq(JSON.parse(put), { on: true, pane: { preset: 'clear' }, own: { preset: 'glass', all: { blur_strength: 3 } } }, 'a preset over it: the person\'s is kept');
+eq(JSON.parse(L.withPreset(put, 'subtle')).own, JSON.parse(put).own, 'and stays through more of them');
+eq(JSON.parse(L.withPreset(put, 'own')).pane, JSON.parse(glass).pane, 'and comes back');
+eq(L.serialize(L.parse(put)), put, 'the same text again');
+eq(L.withPreset('{"on":true}', 'own'), '{"on":true}', 'nothing to come back to');
+eq(JSON.parse(L.withoutPane(glass, ['blur_strength'])), { on: true, pane: { preset: 'glass' } });
+eq(L.parse('{"own":{"preset":"glass"}}').own, null, 'a preset as it is, is nobody\'s own');
+for (const junk of ['{"pane":7}', '{"pane":{"preset":"x"}}', '{"own":[]}', '{"own":"x"}', '{"builtin":1}'])
+    eq(L.serialize(L.parse(junk)), '{}', `junk: ${junk}`);
+
+// Sent: the look beside the glass, and a plain blur for the title bars.
+const plugged = on({ look: { gapsIn: 9, activeOpacity: 0.7, blurSize: 17, acrylicClarity: 0.1 } });
+const beside = L.laid(mine, plugged, true);
+eq([beside.gapsIn, beside.activeOpacity, beside.rounding, beside.repeatRate], [9, 0.7, 26, 30], 'gaps, corners and see-through windows are the same');
+eq([beside.windowBlur, beside.blurKind, beside.blurSize, beside.acrylicClarity], [true, 0, L.DEFAULTS.blurSize, L.DEFAULTS.acrylicClarity], 'the other glass does not count');
+eq(I.serialize(I.parse(I.serialize(beside))), I.serialize(beside), 'what is sent is valid');
+ok(!I.needsReload(L.laid(mine, plugged), beside) && !I.needsReload(beside, L.laid(mine, plugged)), 'from one glass to the other without a reload');
+ok(L.laid(mine, off, true) === mine);
+
+// HyprGlass turns shadows on: none is one that cannot be seen.
+const bare = L.laid(mine, on({ look: { windowShadow: false } }), true);
+eq([bare.windowShadow, bare.shadowRange, bare.shadowColours.colours], [true, 0, ['#000000/0']]);
+for (const key of Object.keys(L.NO_SHADOW))
+    eq(W.clean(W.option(key), L.NO_SHADOW[key]), L.NO_SHADOW[key], `${key} is valid`);
+eq(L.laid(mine, on({ look: { windowShadow: false } })).windowShadow, false, 'without the plugin it is simply off');
+
+// Modes and the rest: HyprGlass itself is turned off, in the same layer.
+eq(L.overrides(on(), true, {}, true), Object.assign({ 'plugin.hyprglass.enabled': false }, L.REST));
+eq(L.overrides(on(), false, {}, true), {});
+eq(L.overrides(on(), false, gaming, true), Object.assign({ 'plugin.hyprglass.enabled': false }, gaming, L.REST));
+const calm = L.overrides(on(), false, solidGaming, true);
+ok(!('decoration.shadow.enabled' in calm) && calm['decoration.shadow.range'] === 0 && calm['decoration.active_opacity'] === 1, 'the glass goes on, so does what it needs');
+eq(L.overrides(off, true, solidGaming, true), solidGaming, 'only while it is on');
+for (const name of Object.keys(L.FAINT))
+    ok(W.OPTIONS.some((o) => o.hypr === name.replace(/\./g, ':')), `${name} is an option of Hyprland`);
+
+// Solid apps get the plugin's own tag, one line for each rule, with the rule's number.
+const tagged = L.pluginLua(plugged, mine.windowRules.concat({ match: { app: 'off' }, set: { noGlass: true }, off: true }), true, {}).filter((l) => l.includes('window_rule'));
+eq(tagged, ['hl.window_rule({ name = "dynoshell-solid-1", match = { class = "^(mpv)$" }, tag = "+hyprglass_disabled" })', 'hl.window_rule({ name = "dynoshell-solid-3", match = { class = "^(gimp)$" }, tag = "+hyprglass_disabled" })']);
+const ruled = (rules) => L.laid({ windowRules: rules }, on(), true);
+const [a, b, c] = [{ match: { app: 'a' }, set: { noGlass: true } }, { match: { app: 'b' }, set: { noGlass: true } }, { match: { app: 'c' }, set: { pin: true } }];
+ok(I.needsReload(ruled([a, b]), ruled([b])) && I.needsReload(ruled([a, c]), ruled([c, a])) && I.needsReload(ruled([a, c]), ruled([c])), 'a tag that goes needs a reload');
+ok(!I.needsReload(ruled([a]), ruled([a, b])), 'one that comes does not');
+ok(L.pluginLua(L.parse(glass), [], false, {}).join('\n').includes('blur_strength = 3'));
 
 console.log(`ok   liquid-glass: ${cases} cases`);

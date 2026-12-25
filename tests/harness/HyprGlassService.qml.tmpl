@@ -1,0 +1,142 @@
+import QtQuick
+import Quickshell.Io
+import "project/components/services"
+
+// Drives the REAL HyprGlassManager (Settings > Liquid Glass). Its script is
+// answered by hand, line by line, as hyprglass.sh writes them.
+Item {
+    id: stage
+    signal finished()
+
+    HyprGlassManager {
+        id: glass
+        ready: false
+    }
+
+    Component {
+        id: another
+        HyprGlassManager {}
+    }
+
+    property int mark: 0
+    property var second: null
+
+    function since(part) { return FakeSystem.log.slice(stage.mark).filter(l => l.indexOf(part) >= 0) }
+    function check(label, ok, detail) {
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: detail === undefined ? "" : String(detail) }))
+    }
+    // The script that is running now.
+    function script() { return FakeSystem.holding[FakeSystem.holding.length - 1] }
+    function say(line) { script().stdout.read(line) }
+    // Its last line, after which it ends.
+    function end(line, code) {
+        const one = script()
+        if (line !== "")
+            one.stdout.read(line)
+        FakeSystem.holding.splice(FakeSystem.holding.indexOf(one), 1)
+        one.running = false
+        one.exited(code || 0, 0)
+    }
+
+    readonly property var steps: [
+        { run: () => {}, wait: 100, check: () => check("nothing is asked before the settings are read", FakeSystem.log.length === 0 && glass.role === "", FakeSystem.log.join()) },
+        { run: () => { glass.ready = true }, wait: 60, check: () => {
+            check("Liquid glass is off: it only looks, once", since("hyprglass.sh look").length === 1 && since("").length === 1, since("").join())
+            end("missing") } },
+        { run: () => {}, wait: 60, check: () => {
+            check("missing, and nothing to tell it", glass.phase === "missing" && glass.role === "" && glass.problem === "", glass.phase)
+            stage.mark = FakeSystem.log.length
+            glass.wanted = true } },
+        { run: () => {}, wait: 60, check: () => {
+            check("turned on: it looks again, and loads nothing by itself", since("hyprglass.sh look").length === 1 && since("").length === 1, since("").join())
+            check("Hyprland's own glass until the answer", glass.role === "", glass.role)
+            end("waiting") } },
+        { run: () => {}, wait: 60, check: () => {
+            check("it is there now, and waits for the button", glass.phase === "waiting" && glass.role === "", glass.phase)
+            stage.mark = FakeSystem.log.length
+            glass.load() } },
+        { run: () => {}, wait: 60, check: () => {
+            check("the button loads it", since("hyprglass.sh up").length === 1 && glass.busy && glass.role === "on", since("").join())
+            glass.load(); glass.look()
+            check("not twice at once", since("").length === 1, since("").join())
+            say("loading"); say("ready ours") } },
+        { run: () => {}, wait: 60, check: () => {
+            check("on, loaded by DynoShell", glass.phase === "on" && glass.ours && glass.role === "on" && !glass.busy, glass.phase)
+            check("the script stays with it for a while", FakeSystem.holding.length === 1, FakeSystem.holding.length)
+            stage.mark = FakeSystem.log.length
+            glass.look() } },
+        { run: () => {}, wait: 60, check: () => {
+            check("the page opens meanwhile: nothing is stopped or started", FakeSystem.holding.length === 1 && since("").length === 0, since("").join())
+            glass.wanted = false } },
+        { run: () => {}, wait: 60, check: () => {
+            check("turned off: it stays in Hyprland and has nothing to do", glass.role === "idle" && since("").length === 0 && FakeSystem.holding.length === 1, glass.role)
+            glass.wanted = true } },
+        { run: () => {}, wait: 60, check: () => {
+            check("on again: at once, without a question", glass.role === "on" && since("").length === 0, since("").join())
+            end("") } },
+        { run: () => {}, wait: 60, check: () => check("the script ended by itself: still on", glass.phase === "on" && glass.role === "on", glass.phase) },
+
+        // The person's own HyprGlass is not to be turned off.
+        { run: () => { glass.look() }, wait: 60, check: () => end("ready own") },
+        { run: () => {}, wait: 60, check: () => {
+            check("the person's own does it too", glass.role === "on" && !glass.ours, glass.role)
+            glass.wanted = false
+            check("and is left alone afterwards", glass.role === "", glass.role) } },
+
+        // It went away, or cannot be loaded.
+        { run: () => { glass.wanted = true; glass.look() }, wait: 60, check: () => end("problem crashed", 1) },
+        { run: () => {}, wait: 60, check: () => {
+            check("after a crash: said in words, and Hyprland's own glass", glass.phase === "problem" && glass.problem.indexOf("Hyprland stopped") === 0 && glass.role === "", glass.problem)
+            glass.load() } },
+        { run: () => {}, wait: 60, check: () => { check("Try again", glass.busy && glass.problem === "", glass.problem); say("loading"); end("problem load no such symbol", 1) } },
+        { run: () => {}, wait: 60, check: () => {
+            check("refused: Hyprland's words", glass.phase === "problem" && glass.problem.indexOf("no such symbol") > 0 && glass.role === "", glass.problem)
+            glass.load() } },
+        { run: () => {}, wait: 60, check: () => end("", 1) },
+        { run: () => {}, wait: 60, check: () => check("a script that ends without a word is a problem, not a wait for ever", glass.phase === "problem" && glass.problem !== "", glass.phase) },
+        { run: () => { glass.wanted = false; glass.load() }, wait: 60, check: () => check("nothing is loaded while it is not wanted", !glass.busy && FakeSystem.holding.length === 0, glass.phase) },
+
+        // A login, and a restart of DynoShell.
+        { run: () => { stage.mark = FakeSystem.log.length; stage.second = another.createObject(stage, { wanted: true }) }, wait: 60, check: () => {
+            check("a start with Liquid glass on: the script may load it", since("hyprglass.sh login").length === 1 && since("").length === 1, since("").join())
+            check("nothing is decided before the first answer", second.role === "?", second.role)
+            say("loading")
+            check("it is being loaded", second.role === "on" && second.busy, second.role)
+            end("ready ours") } },
+        { run: () => {}, wait: 60, check: () => { check("and draws", second.role === "on" && second.phase === "on", second.phase); stage.second.destroy() } },
+        { run: () => { FakeSystem.missingPrograms = ["sh"]; stage.second = another.createObject(stage, { wanted: true }) }, wait: 100, check: () =>
+            check("a script that cannot run is an answer too", second.role === "" && second.phase === "problem", second.role + second.phase) }
+    ]
+
+    property int index: -1
+    property bool phaseCheck: false
+
+    Timer { id: pump; interval: 40; onTriggered: stage.advance() }
+
+    function advance() {
+        const step = steps[index]
+        if (!phaseCheck) {
+            step.run()
+            phaseCheck = true
+            pump.interval = step.wait
+            pump.start()
+            return
+        }
+        step.check()
+        phaseCheck = false
+        next()
+    }
+
+    function next() {
+        index++
+        pump.interval = 20
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        pump.start()
+    }
+
+    Component.onCompleted: {
+        FakeSystem.reset()
+        FakeSystem.handler = cmd => cmd.join(" ").indexOf("hyprglass.sh") >= 0 ? { hold: true } : null
+        next()
+    }
+}

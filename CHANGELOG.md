@@ -8,14 +8,23 @@
   glow that go with it. It is off until you turn it on. While it is on it has the whole look of windows: Window Look
   rests, keeps what you chose there, and gets it back when Liquid glass is off. Before, there was only a window style
   with this name that wrote over your own look; its tile now turns the page on.
+- **HyprGlass draws the glass when you have it** (R79). It is a Hyprland plugin by hyprnux that you install once with
+  hyprpm; the page says how. It bends the light better than Hyprland's own blur, comes with five kinds of glass, and
+  every option it has for windows is on the page. DynoShell loads a copy of it at a login, or when you press "Start it now", and
+  never again by itself after a crash. Without it, or after an update of Hyprland that it does not fit yet, Hyprland's
+  own glass takes its place.
 - Apps can stay solid: on the Apps tab there, or with the new rule **No Liquid glass** in Settings > App Rules.
 - The glass rests, and windows are solid, while Gaming or Power saver has the blur off, in low resource mode, with high
   contrast, and on battery power if you want that.
 
 ### Changed
 - On Settings > Window Look the title bars stay usable while Liquid glass is on; everything else there is dimmed and says why.
+- See-through title bars blur what is behind them by themselves, so they look the same whatever draws the glass of the
+  window. The plugin is built again once after the update; that takes some seconds at the first login.
 
 ### Fixed
+- A logout within half a minute after a login could be taken for a crash of the title bar plugin, which then stayed off
+  until you pressed "Try again".
 - **Power saver and Gaming did nothing after a start** when they were on already, for example at a login on battery power.
   DynoShell waited for its options file to be written, which never came when the file was up to date, and gave up after six
   seconds with "The settings file was not written in time".

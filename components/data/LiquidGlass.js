@@ -1,4 +1,5 @@
 .pragma library
+.import "HyprGlass.js" as HyprGlass
 .import "WindowAnimations.js" as WindowAnimations
 .import "WindowOptions.js" as WindowOptions
 .import "WindowRules.js" as WindowRules
@@ -17,13 +18,26 @@
 // from here in its place. So there is nothing to put back, in whatever order
 // Liquid glass, Gaming, Power saver and a reload of Hyprland come and go.
 //
-// The glass is Hyprland's own acrylic blur (0.57). Before that it is a blur.
+// The glass itself comes from one of two places. HyprGlass, a plugin a person
+// installs with hyprpm, bends the light best (HyprGlass.js); without it, or when
+// it is not wanted, it is Hyprland's own acrylic blur (0.57; before that a blur).
+// `plugin` below is true while HyprGlass draws it.
 
 // The tabs of Window Look that Liquid glass takes over. Title bars stay as they are.
 var TABS = ["look", "borders", "shadow", "blur"]
 
 // What makes it this glass; not for a person to change here.
 var FIXED = { windowBlur: true, blurKind: 8 }
+
+// With HyprGlass: Hyprland's blur is then only for what the plugin leaves out,
+// title bars above all, and is the plain one.
+var FIXED_PLUGIN = { windowBlur: true, blurKind: 0 }
+
+// HyprGlass only works with a shadow in Hyprland's drawing, and turns shadows on
+// by itself. Who wants none gets one that cannot be seen; in the words of a mode
+// (WindowModes.js) that is one smaller than the window, behind it.
+var FAINT = { "decoration.shadow.range": 0, "decoration.shadow.scale": 0.01 }
+var NO_SHADOW = { windowShadow: true, shadowRange: 0, shadowColours: { colours: ["#000000/0"], angle: 0 }, shadowColoursInactive: { colours: ["#000000/0"], angle: 0 } }
 
 // The animations of Window Look: borders, shadows and glows that turn.
 var TURNING = ["borderangle", "shadowangle", "glowangle"]
@@ -76,6 +90,9 @@ var MORE = ["fullscreenOpacity", "blurPasses", "blurContrast", "blurNoise", "blu
 // What a ready-made glass sets. Gaps, corners, borders and shadow stay.
 var GLASS = MAIN.concat(MORE)
 
+// The part of it that counts with HyprGlass too.
+var OPACITY = ["activeOpacity", "inactiveOpacity", "fullscreenOpacity"]
+
 var LOOKS = [
     { id: "regular", label: "Regular", help: "Clear, and it bends what is behind its rim.", values: {} },
     { id: "clear", label: "Clear", help: "Hardly there. For a calm wallpaper.",
@@ -91,7 +108,10 @@ var LOOKS = [
 ]
 
 // ---------------------------------------------------------------------------
-// Reading and changing: { on, battery, look, turning }
+// Reading and changing: { on, battery, builtin, look, turning, pane, own }
+//   builtin   the person wants Hyprland's own glass, also when HyprGlass is there
+//   pane      what HyprGlass draws (HyprGlass.js), and `own` the one of the
+//             person's that was there before a ready-made one was put on
 
 function settable(key) {
     return KEYS.indexOf(key) >= 0 && !has(FIXED, key) && !otherGlass(WindowOptions.option(key))
@@ -141,7 +161,10 @@ function parse(text) {
     if (data === null || typeof data !== "object" || Array.isArray(data))
         data = {}
 
-    return { on: data.on === true, battery: data.battery === true, look: cleanLook(data.look), turning: cleanTurning(data.turning) }
+    var own = data.own ? HyprGlass.clean(data.own) : null
+
+    return { on: data.on === true, battery: data.battery === true, builtin: data.builtin === true, look: cleanLook(data.look), turning: cleanTurning(data.turning),
+        pane: HyprGlass.clean(data.pane), own: own !== null && HyprGlass.isOwn(own) ? own : null }
 }
 
 function serialize(state) {
@@ -149,8 +172,11 @@ function serialize(state) {
 
     if (state.on) out.on = true
     if (state.battery) out.battery = true
+    if (state.builtin) out.builtin = true
     if (Object.keys(state.look).length > 0) out.look = state.look
     if (Object.keys(state.turning).length > 0) out.turning = state.turning
+    if (HyprGlass.stored(state.pane) !== undefined) out.pane = HyprGlass.stored(state.pane)
+    if (state.own !== null) out.own = HyprGlass.stored(state.own)
 
     return JSON.stringify(out)
 }
@@ -209,6 +235,44 @@ function withLook(text, id) {
     return serialize(state)
 }
 
+// ---- the glass of HyprGlass
+
+function withPane(text, pane) {
+    var state = parse(text)
+
+    state.pane = HyprGlass.clean(pane)
+    return serialize(state)
+}
+
+function withPaneValue(text, key, value, dark) {
+    return withPane(text, HyprGlass.withValue(parse(text).pane, key, value, dark))
+}
+
+function withoutPane(text, keys) {
+    return withPane(text, HyprGlass.without(parse(text).pane, keys))
+}
+
+// One of its presets put on, or "own": the person's from before. One of the
+// person's is kept, to come back to.
+function withPreset(text, id) {
+    var state = parse(text)
+    var next = id === "own" ? state.own : HyprGlass.preset(id) !== null ? HyprGlass.clean({ preset: id }) : null
+
+    if (next === null)
+        return serialize(state)
+
+    if (HyprGlass.isOwn(state.pane))
+        state.own = state.pane
+    state.pane = next
+
+    return serialize(state)
+}
+
+// The preset that is on, or "own".
+function currentPreset(state) {
+    return HyprGlass.isOwn(state.pane) ? "own" : state.pane.preset
+}
+
 // The whole look: the defaults with what was changed over them.
 function lookOf(state) {
     var out = {}
@@ -263,18 +327,36 @@ function solid(rule) {
     next.set.opacity = 100
     next.set.opacityExact = true
     next.set.opaque = true
+    next.set.noAlpha = true
 
     return next
 }
 
+// What HyprGlass leaves to Hyprland: gaps, corners, borders, shadow, how
+// see-through windows are, and a plain blur for the title bars. The same options
+// as without it, so that going from one to the other needs no reload.
+function lookBeside(state) {
+    var look = lookOf(state)
+    var out = {}
+
+    Object.keys(look).forEach(function (key) {
+        out[key] = has(FIXED_PLUGIN, key) ? FIXED_PLUGIN[key] : OPACITY.indexOf(key) < 0 && GLASS.indexOf(key) >= 0 ? DEFAULTS[key] : look[key]
+    })
+
+    if (look.windowShadow === false)
+        Object.keys(NO_SHADOW).forEach(function (key) { out[key] = NO_SHADOW[key] })
+
+    return out
+}
+
 // The person's options as they are sent: untouched while Liquid glass is off,
 // with its look in the place of Window Look while it is on.
-function laid(values, state) {
+function laid(values, state, plugin) {
     if (!state.on)
         return values
 
     var out = {}
-    var look = lookOf(state)
+    var look = plugin === true ? lookBeside(state) : lookOf(state)
 
     Object.keys(values || {}).forEach(function (key) {
         if (KEYS.indexOf(key) < 0)
@@ -300,6 +382,23 @@ function laid(values, state) {
     return out
 }
 
+// What HyprGlass is told: its glass, and the apps that get none (`rules` are the
+// person's own). It would draw under a solid window too, and all for nothing.
+function pluginLua(state, rules, dark, context) {
+    var apart = []
+
+    WindowRules.cleanRules("window", rules).forEach(function (rule, i) {
+        var match = rule.off || rule.set.noGlass !== true ? [] : WindowRules.matchLua("window", WindowRules.matchOf(rule))
+
+        // One for each of these rules, with its number: InputSettings.needsReload
+        // sees when one goes, as `solid` is in it too.
+        if (match.length > 0)
+            apart.push("hl.window_rule({ name = \"dynoshell-solid-" + (i + 1) + "\", match = { " + match.join(", ") + " }, tag = \"+" + HyprGlass.TAG_OFF + "\" })")
+    })
+
+    return HyprGlass.lua(state.pane, dark, context, apart)
+}
+
 // While the glass rests, windows are solid and what blur is left is the plain
 // one. (Blur itself stays: the Island's glass may still want it, and has a
 // switch of its own.) In the words of WindowModes.js.
@@ -312,12 +411,19 @@ function noBlur(modes) {
 
 // What lies over the options for now: the modes, and the rest of the glass
 // with them. One layer for both, so one way back.
-function overrides(state, resting, modes) {
+function overrides(state, resting, modes, plugin) {
     var out = {}
 
     Object.keys(modes || {}).forEach(function (name) { out[name] = modes[name] })
-    if (state.on && (resting || noBlur(modes)))
+    if (state.on && (resting || noBlur(modes))) {
         Object.keys(REST).forEach(function (name) { out[name] = REST[name] })
+        if (plugin === true)
+            out["plugin.hyprglass.enabled"] = false
+    } else if (state.on && plugin === true && out["decoration.shadow.enabled"] === false) {
+        // HyprGlass goes on, and needs one.
+        delete out["decoration.shadow.enabled"]
+        Object.keys(FAINT).forEach(function (name) { out[name] = FAINT[name] })
+    }
 
     return out
 }

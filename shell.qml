@@ -677,11 +677,23 @@ PanelWindow {
         liquidResting: appSettings.highContrast || userPreferences.lowResourceMode
             || (inputOptionsBackend.liquid.battery && powerBackend.runningOnBattery)
 
+        glassPlugin: hyprGlassBackend.role
+        darkTheme: appSettings.isDarkAppearance
+        session: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
+
         glass: appSettings.glass.on
         glassXray: appSettings.glass.xray
 
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
+    }
+
+    // Settings > Liquid Glass: the HyprGlass plugin, for a person who has it.
+    HyprGlassManager {
+        id: hyprGlassBackend
+
+        ready: panel.preferencesReady
+        wanted: inputOptionsBackend.liquid.on && !inputOptionsBackend.liquid.builtin
     }
 
     // Settings > Window Look, title bars and faded colours: DynoShell's own Hyprland plugin.
@@ -1275,6 +1287,7 @@ PanelWindow {
             inputManager: inputService
             inputOptionsManager: inputOptionsBackend
             titleBarManager: titleBarBackend
+            hyprGlassManager: hyprGlassBackend
             languageManager: languageBackend
             notificationManager: notificationBackend
             powerManager: powerBackend

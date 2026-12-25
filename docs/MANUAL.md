@@ -2738,7 +2738,10 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 
 ### Settings > Liquid Glass
 
-App windows as panes of glass over your desktop: what is behind them shows through, and bends at the rim. **It is off at first.** Hyprland draws the glass itself (its Acrylic blur), so nothing has to be installed. The bending rim needs Hyprland 0.57; before that the windows are see-through with a plain blur, and the page says so.
+App windows as panes of glass over your desktop: what is behind them shows through, and bends at the rim. **It is off at first.** Two things can draw the glass:
+
+- **HyprGlass**, a Hyprland plugin by hyprnux, bends the light best and has the most to set. You install it once, see [below](#installing-hyprglass).
+- **Hyprland itself** (its Acrylic blur). Nothing has to be installed, and it is less work for the graphics card. It is used while there is no HyprGlass that fits, and when you choose it. The bending rim needs Hyprland 0.57; before that the windows are see-through with a plain blur, and the page says so.
 
 While it is on, Liquid glass sets the whole look of windows: gaps, corners, borders, shadow, glow, how clear they are and the blur. [Window Look](#settings--window-look) rests meanwhile and keeps what you chose there. Turn Liquid glass off and your look is back as it was. Title bars, animations and layouts are not part of it. The Island, popups and menus have their own glass: **Settings > Appearance > Glass**.
 
@@ -2750,8 +2753,33 @@ Every tab shows only the options that do something now. The arrow beside a row, 
 |---|---|---|
 | Liquid glass for windows | Turns it on and off. | Off |
 | Solid windows on battery power | Rests the glass while the computer is unplugged. | Off |
+| Whose glass | HyprGlass or Hyprland. Each keeps what you set for it. | HyprGlass |
 
-**Kinds of glass** sets everything on this tab with one click, and turns Liquid glass on. Gaps, borders and shadows stay.
+**With HyprGlass**, five **Kinds of glass** set the glass with one click. How see-through windows are, gaps, borders and shadows stay.
+
+| Kind | What it is |
+|---|---|
+| Pomme | Close to Apple's: a thin bending rim and a soft light. The default. |
+| Glass block | Thick glass that bends a lot and splits the light. |
+| Clear pane | No blur at all, only a light rim. |
+| Subtle | A little blur, and hardly a rim. |
+| Strong contrast | Deep colours and a strong tint. The easiest to read on. |
+
+Change anything, and a tile **Yours** appears beside them: the kind you started from, with your changes. It stays there while you try the others. The arrow beside a row goes back to the kind's own value.
+
+| Option | What it does |
+|---|---|
+| Opacity of the focused window, of windows without focus | Lower shows more of the glass. 84 % and 72 % at first. |
+| Blur behind the glass | How soft things behind it are. 0 is clear glass. |
+| Bending at the rim, Width of the rim | How much the rim bends what is behind it, and how wide it is. |
+| Rainbow at the rim | Splits the light into colours. |
+| Thin line of light, Shine of the rim, Reflected light | The light on the edge. |
+| Tint of the glass | A colour in the glass, with its strength. |
+| Brightness behind the glass | Lighter or darker. |
+
+Tint and brightness, and a few more, are kept apart for the light and the dark theme. Below them are five groups with everything else HyprGlass has for windows: **How the rim bends**, **Light on the rim**, **Colour and blur**, **What shows through** and **Readable text**.
+
+**With Hyprland's own glass** the tab has these kinds and options instead. A kind sets everything on the tab; gaps, borders and shadows stay.
 
 | Kind | What it is |
 |---|---|
@@ -2782,6 +2810,24 @@ The same options as on the tabs of [Window Look](#settings--window-look) with th
 #### Apps tab
 
 Every app is glass. Choose **Solid** for one that should not be: films, photos, games. The choice is a rule on [App Rules](#settings--app-rules), **No Liquid glass**, and can be changed there too.
+
+#### Installing HyprGlass
+
+DynoShell does not ship HyprGlass and never installs it by itself. In a terminal:
+
+```sh
+hyprpm add https://github.com/hyprnux/hyprglass
+```
+
+If hyprpm says that headers are missing, run `hyprpm update` first. `hyprpm enable` and a line in your config are not needed. Then press **Look again** on the page, and **Start it now**. From then on DynoShell loads it at every login while Liquid glass is on. It loads a copy (in `~/.local/state/dynoshell/hyprglass`), so an update by hyprpm never touches the one that runs.
+
+| The page says | What to do |
+|---|---|
+| There is an even better glass | HyprGlass is not installed. You can, or leave it: Hyprland draws the glass. |
+| Built for another Hyprland | Hyprland was updated. Run `hyprpm update`, then press **Try again**. |
+| Hyprland stopped while HyprGlass was in it | It crashed soon after HyprGlass was loaded, or in it. DynoShell does not load it again until you press **Try again**, so you can always log in. |
+
+Turning Liquid glass off leaves the plugin in Hyprland until you log out, but it draws nothing. If your own config loads HyprGlass, DynoShell uses that one and leaves it as it is when Liquid glass is off.
 
 #### When the glass rests
 

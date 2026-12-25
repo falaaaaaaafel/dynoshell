@@ -602,6 +602,40 @@ Item {
           run: () => { FakeSystem.saveSilent = false; modes.toggle("gaming") },
           check: () => ({ ok: mgr.modeSent === "" && stage.lastEval().indexOf("dynoshell_mode = {}") < 0, detail: stage.lastEval() }) },
 
+        // R79: with the HyprGlass plugin.
+        { label: "R79: HyprGlass: nothing is sent, and no mode laid, before it is known whether it is there", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.writeMark = FakeSystem.fileWrites; mgr.session = "me_1_2"; mgr.glassPlugin = "?"; mgr.liquidText = '{"on":true}'; mgr.liquidResting = true },
+          check: () => ({ ok: stage.since().length === 0 && FakeSystem.fileWrites === stage.writeMark && !mgr.busy, detail: stage.since().join("|") }) },
+
+        { label: "R79: ... it is: its glass, a plain blur beside it, and the rest in one layer with the plugin off", wait: 900,
+          run: () => { mgr.glassPlugin = "on" },
+          check: () => { const sent = stage.since().join("|"), file = stage.file(), e = stage.since().filter(t => t.indexOf("dynoshell_mode = {}") > 0).join("|")
+              return { ok: sent.indexOf('default_preset = "default"') > 0 && file.indexOf('default_preset = "default"') > 0 && file.indexOf("variant = 0") > 0 && file.indexOf("hyprglass.config({ enabled = true })") > 0
+                  && file.indexOf("dynoshell_mode") < 0 && e.indexOf("enabled = true") > 0 && e.indexOf('["plugin.hyprglass.enabled"] = false') > e.indexOf("enabled = true"), detail: sent } } },
+
+        { label: "R79: ... a change of the glass while it rests leaves the plugin off", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.liquidText = '{"on":true,"pane":{"all":{"refraction_strength":7}}}' },
+          check: () => { const sent = stage.since(), last = sent.map((t, i) => t.indexOf('["plugin.hyprglass.enabled"] = false') > 0 ? i : -1).reduce((a, b) => Math.max(a, b), -1)
+              return { ok: last >= 0 && sent.slice(last + 1).every(t => t.indexOf("hyprglass.config({ enabled = true") < 0) && sent.join("|").indexOf("refraction_strength = 7") > 0 && FakeSystem.hyprReloads === stage.reloadMark, detail: sent.join("|") } } },
+
+        { label: "R79: ... the light theme and a solid app are sent to it", wait: 900,
+          run: () => { mgr.liquidResting = false; stage.marks = stage.evals().length; mgr.darkTheme = false; mgr.setBlock("windowRules", [{ match: { app: "mpv" }, set: { noGlass: true } }]) },
+          check: () => { const sent = stage.since().join("|"); return { ok: sent.indexOf('default_theme = "light"') > 0 && sent.indexOf('tag = "+hyprglass_disabled"') > 0 && stage.file().indexOf('tag = "+hyprglass_disabled"') > 0, detail: sent } } },
+
+        { label: "R79: ... Hyprland's own glass instead: no reload, and nothing of the plugin is written", wait: 900,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.liquidText = '{"on":true,"builtin":true}'; mgr.glassPlugin = "idle" },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark && stage.file().indexOf("variant = 8") > 0 && stage.file().indexOf("default_preset") < 0
+                  && stage.since().join("|").indexOf('== "me_1_2" then hl.plugin.hyprglass.config({ enabled = false })') > 0, detail: stage.since().join("|") }) },
+
+        { label: "R79: ... all off: a plugin with nothing to do is told so again after a reload", wait: 1500,
+          run: () => { mgr.liquidText = "{}"; later.act = () => { stage.marks = stage.evals().length; Hyprland.rawEvent({ name: "configreloaded" }) }; later.interval = 900; later.start() },
+          check: () => ({ ok: stage.since().join("|").indexOf("enabled = false") > 0 && stage.since().join("|").indexOf("variant = 8") < 0, detail: stage.since().join("|") }) },
+
+        { label: "R79: ... the person's own plugin gets its own look back: Hyprland is reloaded", wait: 1500,
+          run: () => { mgr.liquidText = '{"on":true}'; mgr.glassPlugin = "on"
+              later.act = () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.liquidText = "{}"; mgr.glassPlugin = "" }; later.interval = 900; later.start() },
+          check: () => ({ ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && stage.since().join("|").indexOf("hyprglass") < 0 && stage.file().indexOf("hyprglass") < 0, detail: stage.since().join("|") }) },
+
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },

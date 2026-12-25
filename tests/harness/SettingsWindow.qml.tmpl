@@ -171,6 +171,17 @@ PREFS_PROPS
         function retry() { retries++ }
     }
 
+    // R79: what the HyprGlass plugin is doing (HyprGlassManager.qml).
+    QtObject {
+        id: hyprGlass
+        property string phase: "missing"
+        property string problem: ""
+        property int looks: 0
+        property int loads: 0
+        function look() { looks++ }
+        function load() { loads++ }
+    }
+
     QtObject {
         id: capabilities
         property bool ready: true
@@ -664,6 +675,7 @@ PREFS_PROPS
         inputManager: inputService
         inputOptionsManager: inputOptions
         titleBarManager: titleBars
+        hyprGlassManager: hyprGlass
         languageManager: language
         notificationManager: notifications
         powerManager: power
@@ -4390,6 +4402,58 @@ PREFS_PROPS
             inputOptions.liquidResting = true; seen.push(says("plugged in")); inputOptions.liquidResting = false
             windowModes.toggle("gaming"); seen.push(says("Gaming")); windowModes.toggle("gaming")
             return { ok: none && seen.every(s => s) && !says(""), detail: JSON.stringify([none, seen]) } } },
+        // With the HyprGlass plugin.
+        { name: "R79: HyprGlass is not there: how to get it, and Hyprland's own glass meanwhile", run: () => {
+            const banner = stage.collect(win.pageItem, o => o.objectName === "hyprGlassBanner")[0]
+            const before = hyprGlass.looks
+            const row = key => stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === key && o.visible).length
+            banner.secondaryClicked()
+            return { ok: before >= 1 && hyprGlass.looks === before + 1 && banner.visible && banner.actionLabel === "" && banner.detail.indexOf("hyprpm add https://github.com/hyprnux/hyprglass") > 0
+                    && row("blurSize") === 1 && row("refraction_strength") === 0, detail: [before, hyprGlass.looks, banner.detail, row("blurSize"), row("refraction_strength")].join(" / ") } } },
+        { name: "R79: ... it waits for a login or the button, and says what went wrong", run: () => {
+            const banner = stage.collect(win.pageItem, o => o.objectName === "hyprGlassBanner")[0]
+            const seen = []
+            hyprGlass.phase = "waiting"; seen.push(banner.visible && banner.actionLabel === "Start it now" && !banner.busy && banner.heading.indexOf("next login") > 0)
+            banner.actionClicked(); seen.push(hyprGlass.loads === 1)
+            hyprGlass.phase = "loading"; seen.push(banner.visible && banner.busy)
+            hyprGlass.problem = "Hyprland does not answer."; hyprGlass.phase = "problem"; seen.push(banner.actionLabel === "Try again" && banner.detail.indexOf("Hyprland does not answer.") === 0)
+            hyprGlass.problem = ""; hyprGlass.phase = "on"; seen.push(!banner.visible)
+            return { ok: seen.every(s => s), detail: seen.join() } } },
+        { name: "R79: ... with it the page has its presets and options, all of them doing something", wait: 300, run: () => {
+            stage.collect(win.pageItem, o => o.expanded !== undefined && o.title !== undefined && o.visible).forEach(e => e.expanded = true)
+            const rows = stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.visible)
+            const keys = rows.map(r => r.option.key)
+            const tiles = stage.collect(win.pageItem, o => o.preset !== undefined && o.picked !== undefined && o.visible)
+            return { ok: keys.length > 25 && keys.indexOf("refraction_strength") >= 0 && keys.indexOf("activeOpacity") >= 0 && !keys.some(k => k.indexOf("acrylic") === 0) && rows.every(r => r.usable)
+                    && keys.indexOf("adaptive_contrast") < 0 && tiles.map(t => t.name).join() === "Pomme,Glass block,Clear pane,Subtle,Strong contrast" && tiles[0].selected, detail: keys.join() + " " + tiles.map(t => t.name + t.selected) } } },
+        { name: "R79: ... a change makes it the person's own, a preset over it keeps that one", wait: 300, run: () => {
+            const row = key => stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === key)[0]
+            const tile = name => stage.collect(win.pageItem, o => o.preset !== undefined && o.picked !== undefined && o.visible && o.name === name)[0]
+            row("refraction_strength").control.valueEdited(5)
+            row("brightness").control.valueEdited(90)
+            const own = tile("Yours").selected && row("refraction_strength").changed && !row("blur_strength").changed && JSON.stringify(JSON.parse(prefs.liquidGlassJson).pane) === '{"all":{"refraction_strength":5},"dark":{"brightness":0.9}}'
+            tile("Subtle").picked()
+            const put = tile("Subtle").selected && !tile("Yours").selected && row("refraction_strength").control.value === 0.3
+            tile("Yours").picked()
+            const back = tile("Yours").selected && row("refraction_strength").control.value === 5
+            row("brightness").undone()
+            const undone = JSON.stringify(JSON.parse(prefs.liquidGlassJson).pane) === '{"all":{"refraction_strength":5}}'
+            const reset = stage.collect(win.pageItem, o => o.label === "The preset as it comes" && o.clicked !== undefined)[0]
+            const could = reset.enabled
+            reset.clicked()
+            const text = JSON.parse(prefs.liquidGlassJson)
+            return { ok: own && put && back && undone && could && !reset.enabled && tile("Pomme").selected && text.pane === undefined && inputOptions.optionsText === stage.optionsBefore,
+                detail: [own, put, back, undone, could, reset.enabled, prefs.liquidGlassJson].join(" ") } } },
+        { name: "R79: ... Hyprland's own glass can be chosen all the same", run: () => {
+            const row = key => stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === key && o.visible).length
+            rowOf("Whose glass").valueEdited("hyprland")
+            const chosen = JSON.parse(prefs.liquidGlassJson).builtin === true && row("blurSize") === 1 && row("refraction_strength") === 0
+                && !stage.collect(win.pageItem, o => o.objectName === "hyprGlassBanner")[0].visible
+            rowOf("Whose glass").valueEdited("hyprglass")
+            const again = row("refraction_strength") === 1
+            hyprGlass.phase = "missing"
+            prefs.liquidGlassJson = '{"on":true}'
+            return { ok: chosen && again, detail: [chosen, again].join() } } },
         { name: "R79: Window Look rests meanwhile and says so, but not its title bars", run: () => {
             win.openPage("windowlook")
             const banner = stage.collect(win.pageItem, o => o.objectName === "liquidGlassBanner")[0]

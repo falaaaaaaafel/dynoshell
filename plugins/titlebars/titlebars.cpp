@@ -220,8 +220,19 @@ namespace {
         // Whatever makes the bar see-through, its colour or the opacity of the
         // window: what shows through is blurred where it is behind the window too.
         bool blurs(Frame frame, float alpha) const {
+            return barColor().a * alpha < 1 && mayBlur(frame);
+        }
+
+        // A pane of HyprGlass has four round corners. The app below a bar has
+        // none at the top, so there the desktop would show through it as it is:
+        // the bar goes on behind these two.
+        bool blursCorners(Frame frame, bool square) const {
+            return square && mayBlur(frame) && glassed(m_window.lock());
+        }
+
+        bool mayBlur(Frame frame) const {
             static auto BLUR = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
-            return *BLUR && barColor().a * alpha < 1 && !snapshot(frame) && validMapped(m_window) && !m_window->m_ruleApplicator->noBlur().valueOrDefault();
+            return *BLUR && !snapshot(frame) && validMapped(m_window) && !noBlur(m_window.lock());
         }
 
         // How much colour the window should lose now. A fullscreen window keeps
@@ -468,10 +479,10 @@ namespace {
             return {};
         }
         bool needsLiveBlur(DYNO_FRAME_ONLY) override {
-            return m_bar && m_bar->blurs(frame, m_alpha) && !blurIsKept(frame, m_bar->m_window.lock());
+            return blurs(DYNO_FRAME_PASS) && !blurIsKept(frame, m_bar->m_window.lock());
         }
         bool needsPrecomputeBlur(DYNO_FRAME_ONLY) override {
-            return m_bar && m_bar->blurs(frame, m_alpha) && blurIsKept(frame, m_bar->m_window.lock());
+            return blurs(DYNO_FRAME_PASS) && blurIsKept(frame, m_bar->m_window.lock());
         }
         std::optional<CBox> boundingBox(DYNO_FRAME_ONLY) override {
             // Bigger than the bar: it also fills the corners of the window below.
@@ -488,6 +499,10 @@ namespace {
         bool          m_square = false; // the window below has no round corners here
 
       private:
+        bool blurs(DYNO_FRAME_ONLY) {
+            return m_bar && (m_bar->blurs(frame, m_alpha) || m_bar->blursCorners(frame, m_square));
+        }
+
         float m_alpha = 1;
     };
 
@@ -705,13 +720,19 @@ namespace {
         static auto  IGNORE_OPACITY = CConfigValue<Config::INTEGER>("decoration:blur:ignore_opacity");
         const float  OWN            = ownAlpha(WINDOW);
         const float  FADE           = OWN > 0 ? std::min(1.F, alpha / OWN) : alpha;
-        const auto   BEHIND         = blurs(frame, alpha) ? blurred(frame, WINDOW, FADE, bar, ROUND, POWER) : nullptr;
+        const bool   CORNERS        = blursCorners(frame, square);
+        const auto   BEHIND         = CORNERS || blurs(frame, alpha) ? blurred(frame, WINDOW, FADE, bar, ROUND, POWER) : nullptr;
 
         scissor(frame, corners);
         markBegin();
         rect(frame, bar, CHyprColor(0, 0, 0, 0), {.round = ROUND, .roundingPower = POWER});
         glStencilFunc(GL_ALWAYS, 0, 0xFF);
-        rect(frame, hole, CHyprColor(0, 0, 0, 0), {.round = square ? 0 : std::max(0, ROUND - 1), .roundingPower = POWER});
+        if (CORNERS)
+            hole = CBox{hole.x - 1, hole.y, hole.w + 2, hole.h};
+        rect(frame, hole, CHyprColor(0, 0, 0, 0), {.round = square && !CORNERS ? 0 : std::max(0, CORNERS ? ROUND : ROUND - 1), .roundingPower = POWER});
+        // Nor is there any bar under the corners, or beside the pane of glass they belong to: that
+        // pixel would be a dark line down the sides of a see-through window.
+        rect(frame, CBox{bar.x, corners.y + corners.h, bar.w, bar.h}, CHyprColor(0, 0, 0, 0), {});
         markEnd(GL_EQUAL);
 
         if (BEHIND)

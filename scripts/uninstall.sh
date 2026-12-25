@@ -79,4 +79,10 @@ echo "    If banners are missing right now, run:  makoctl mode -r dynoshell"
 echo "  - the clipboard history that cliphist stored (cliphist wipe deletes it)"
 echo "  - earlier install backups in $BACKUP_ROOT"
 [[ ! -d "$STATE_HOME/dynoshell/titlebars" ]] || echo "  - the Hyprland plugin that was built here (title bars, faded colours) in $STATE_HOME/dynoshell/titlebars"
+if [[ -d "$STATE_HOME/dynoshell/hyprglass" ]]; then
+    echo "  - DynoShell's copy of the HyprGlass plugin in $STATE_HOME/dynoshell/hyprglass (hyprpm's own is not touched)"
+    if [[ "$(cat "$STATE_HOME/dynoshell/hyprglass/loaded" 2>/dev/null || true)" == "${HYPRLAND_INSTANCE_SIGNATURE:-none}" ]]; then
+        echo "    It is in the running Hyprland, so windows can still look like glass until you log out."
+    fi
+fi
 echo "Shortcuts already bound in the running Hyprland last until it is reloaded or restarted."
