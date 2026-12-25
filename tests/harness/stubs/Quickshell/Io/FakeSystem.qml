@@ -16,7 +16,9 @@ QtObject {
     // Screen brightness / volume model (SystemLevelsManager tests).
     property bool hasInternalPanel: true
     property int internalPercent: 50
-    property var ddcDisplays: []          // [{ bus, max, value }]
+    property var ddcDisplays: []          // [{ bus, max, value, output }]; without a value it answers, but not that
+    property var ddcSilent: []            // [{ bus, output }]: connected, no DDC/CI
+    property string ddcError: ""          // `ddcutil detect` says this and finds nothing
     property real wpctlVolume: 0.45
     // Non-empty: `wpctl get-volume` fails with this error (no output device).
     property string wpctlError: ""
@@ -483,7 +485,7 @@ QtObject {
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprDescribesOld = false; hyprOptions = ({}); hyprOptionsAfterReload = null; hyprDescribed = null; hyprDescribedAfterReload = null; hyprEvalFails = null; hyprFileAtReload = null; saveFails = false; holdReads = false; heldReads = []; layoutExit = 0
         hyprMice = []; setcursorCalls = []; gestureClash = ""; themeScanOutput = ""; themeReadOutput = ""; themeReadArgs = []
-        hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; holding = []
+        hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; ddcSilent = []; ddcError = ""; holding = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
         screencopyReady = true
         nmHandler = null; nmMissing = false; nmCalls = []; nmRunning = 0; nmMaxRunning = 0; nmHung = []
@@ -784,13 +786,19 @@ QtObject {
             const level = parseFloat(cmd[cmd.length - 1])
             finishSet(proc, () => { wpctlVolume = level })
         } else if (cmd[0] === "ddcutil" && cmd[1] === "detect") {
-            finish(proc, 0, ddcDisplays.map((d, i) => "Display " + (i + 1) + "\n   I2C bus:  /dev/i2c-" + d.bus + "\n   Monitor:  FAK:Fake " + d.bus + ":1\n").join("\n"))
+            const about = d => "\n   I2C bus:  /dev/i2c-" + d.bus + (d.output ? "\n   DRM connector:  card1-" + d.output : "") + "\n   Monitor:  FAK:Fake " + d.bus + ":1\n"
+            if (ddcError !== "")
+                finish(proc, 1, "", ddcError + "\n")
+            else
+                finish(proc, 0, ddcDisplays.map((d, i) => "Display " + (i + 1) + about(d)).concat(ddcSilent.map(d => "Invalid display" + about(d))).join("\n"))
         } else if (cmd[0] === "ddcutil" && cmd[3] === "getvcp") {
             const display = ddcDisplay(parseInt(cmd[2]))
-            finish(proc, display ? 0 : 1, display ? "VCP 10 C " + display.value + " " + display.max + "\n" : "")
+            finish(proc, display ? 0 : 1, !display ? "" : display.value === undefined ? "VCP 10 ERR\n" : "VCP 10 C " + display.value + " " + display.max + "\n")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("setvcp") >= 0) {
             const targets = cmd.slice(4)
-            finishSet(proc, () => targets.forEach(t => {
+            if (!holdSets && targets.some(t => !ddcDisplay(parseInt(t))))
+                finish(proc, 1, "", "Display not found\n")
+            else finishSet(proc, () => targets.forEach(t => {
                 const parts = t.split(":")
                 const display = ddcDisplay(parseInt(parts[0]))
                 if (display)

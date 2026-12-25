@@ -81,7 +81,35 @@ const detect = [
     '   I2C bus:             /dev/i2c-9',
     '',
 ].join('\n');
-check(() => assert.deepEqual(plain(m.parseDdcDisplays(detect)), [{ bus: 6, name: 'DELL U2720Q' }, { bus: 9, name: '' }]));
+check(() => assert.deepEqual(plain(m.parseDdcDisplays(detect)), [{ bus: 6, name: 'DELL U2720Q', output: 'DP-1' }, { bus: 9, name: '', output: '' }]));
+// ddcutil 3: more kinds of blocks, and a line of its own for the number of the connector.
+check(() => assert.deepEqual(plain(m.parseDdcDisplays([
+    'Display 1', '   I2C bus:          /dev/i2c-14', '   DRM connector:    card1-HDMI-A-1', '   drm_connector_id: 267', '   Monitor:          GSM:LG ULTRAGEAR:', '',
+    'Phantom display', '   Associated non-phantom display: bus dev/i2c-14', '   I2C bus:          /dev/i2c-15', '   DRM connector:    card1-HDMI-A-1', '',
+    'Busy display', '   I2C bus:          /dev/i2c-16', '   DRM connector:    card1-DP-2', ''
+].join('\n'))), [{ bus: 14, name: 'LG ULTRAGEAR', output: 'HDMI-A-1' }]));
+
+// Which screens there are, and why one cannot be set (R78)
+check(() => assert.deepEqual(plain(m.externalScreens(['eDP-1', 'DP-1', '', 'HEADLESS-2', 'HDMI-A-1'])), ['DP-1', 'HDMI-A-1']));
+check(() => assert.equal(m.builtInIsOn([]), true));
+check(() => assert.equal(m.builtInIsOn(['DP-1', 'eDP-1']), true));
+check(() => assert.equal(m.builtInIsOn(['DP-1']), false));
+check(() => assert.equal(m.ddcProblem(127, ''), 'missing'));
+check(() => assert.equal(m.ddcProblem(1, 'No /dev/i2c devices exist.\nddcutil requires module i2c-dev.\n'), 'module'));
+check(() => assert.equal(m.ddcProblem(0, 'Devices possibly used for DDC/CI communication cannot be opened: /dev/i2c-4\nSee https://www.ddcutil.com/i2c_permissions\n'), 'permission'));
+check(() => assert.equal(m.ddcProblem(0, ''), ''));
+{
+    const on = (output) => ({ bus: 6, output });
+    const left = (...a) => plain(m.unreachableScreens(...a)).map((s) => s.output + ':' + Object.keys(m.DDC_REASONS).find((k) => m.DDC_REASONS[k] === s.reason));
+    check(() => assert.deepEqual(left(['DP-1'], [on('DP-1')], '', []), []));
+    check(() => assert.deepEqual(left(['DP-1', 'DP-2'], [on('DP-1')], '', []), ['DP-2:silent']));
+    check(() => assert.deepEqual(left(['DP-1', 'DP-2'], [], '', ['DP-2']), ['DP-1:silent', 'DP-2:refused']));
+    check(() => assert.deepEqual(left(['DP-1'], [], 'missing', []), ['DP-1:missing']));
+    check(() => assert.deepEqual(left(['DP-1'], [], 'module', []), ['DP-1:module']));
+    // A driver that does not name the connector: as many as there are screens is all of them.
+    check(() => assert.deepEqual(left(['DP-1'], [on('')], '', []), []));
+    check(() => assert.deepEqual(left(['DP-1', 'DP-2'], [on('')], '', []), [':silent']));
+}
 check(() => assert.deepEqual(plain(m.parseDdcDisplays('')), []));
 check(() => assert.deepEqual(plain(m.parseDdcDisplays('No displays found.\n')), []));
 check(() => assert.deepEqual(plain(m.parseDdcDisplays('Display 1\n   DRM connector: x\n')), []));   // no bus -> unusable

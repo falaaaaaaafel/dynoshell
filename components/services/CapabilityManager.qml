@@ -28,7 +28,7 @@ QtObject {
         { name: "wpctl", feature: "Volume slider" },
         { name: "brightnessctl", feature: "Brightness slider and keys (built-in panel)" },
         { name: "playerctl", feature: "Play, pause and track keys" },
-        { name: "ddcutil", feature: "Brightness slider (external monitors)" },
+        { name: "ddcutil", feature: "Brightness slider and keys (external monitors)" },
         { name: "lspci", feature: "GPU name in Dashboard" },
         { name: "localsend", feature: "LocalSend" },
         { name: "python3", feature: "Updates" },

@@ -392,6 +392,10 @@ const both = { qs: pre, terminal: '' };
 check(() => assert.equal(m.bindLua('volume-down', 'XF86AudioLowerVolume', both),
     'hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { description = "DynoShell: Volume down", repeating = true, locked = true })'));
 check(() => assert.equal(m.unbindLua('XF86AudioMute'), 'free({ "XF86AudioMute" }, {  })'));
+// R78: DynoShell is asked first, because only it knows the external monitors.
+check(() => assert.ok(m.bindLua('brightness-up', 'XF86MonBrightnessUp', { qs: ['qs', '-p', '/x/my shell'] })
+    .includes('hl.dsp.exec_cmd("qs -p \'/x/my shell\' ipc call brightness up || brightnessctl --class=backlight set 5%+")')));
+check(() => assert.ok(m.bindLua('brightness-down', 'XF86MonBrightnessDown', ['qs']).includes('"qs ipc call brightness down || brightnessctl --class=backlight -n set 5%-"')));
 // Play also takes Pause: some keyboards and headsets send that.
 check(() => assert.deepEqual(m.bindLua('media-play', 'XF86AudioPlay', both).split('\n').map(l => l.slice(0, 24)), ['hl.bind("XF86AudioPlay",', 'hl.bind("XF86AudioPause"']));
 check(() => assert.deepEqual(plain(m.eachSpec('SUPER+XF86AudioPlay')), ['SUPER+XF86AudioPlay', 'SUPER+XF86AudioPause']));

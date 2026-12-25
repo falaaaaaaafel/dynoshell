@@ -504,7 +504,7 @@ var DESCRIPTION_PREFIX = "DynoShell: "
 // One line for each key it takes (ten for "SUPER+number").
 function bindLua(id, spec, prefix) {
     var a = action(id)
-    var command = a && a.system ? SystemShortcuts.commandLine(a, prefix && prefix.terminal) : ipcCommandLine(id, prefix)
+    var command = a && a.system ? SystemShortcuts.commandLine(a, prefix && prefix.terminal, ipcCommandLine(id, prefix)) : ipcCommandLine(id, prefix)
 
     if (!a || (command === "" && !a.window))
         return ""

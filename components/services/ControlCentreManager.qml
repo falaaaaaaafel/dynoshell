@@ -38,6 +38,7 @@ QtObject {
     readonly property int volumeOutput: levelsService.volumeOutput
     readonly property int brightnessLevel: levelsService.brightness
     readonly property bool brightnessAvailable: levelsService.brightnessAvailable
+    readonly property string brightnessScreen: levelsService.brightnessScreen
 
     function setVolume(percent) {
         return levelsService.setVolume(percent)
