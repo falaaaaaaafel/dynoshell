@@ -152,6 +152,9 @@ var SCHEMA = [
     { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 131072 },
     // R71 title bars (TitleBars.js) and where the Settings window was (WindowMemory.js).
     { k: "titleBarsJson", t: "string", d: "{}", maxLength: 16384 },
+    // R77 windows without focus lose colour (the same plugin): how much, in percent.
+    { k: "windowFadeEnabled", t: "bool", d: false },
+    { k: "windowFadeAmount", t: "int", d: 40, min: 5, max: 100 },
     { k: "settingsWindowJson", t: "string", d: "{}", maxLength: 512 },
     { k: "displaySettingsJson", t: "string", d: "{}", maxLength: 4096 },
     // 1.4.0 DynoShell as the Hyprland config (HyprlandSetup.js).

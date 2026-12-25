@@ -12,6 +12,7 @@
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/config/ConfigValue.hpp>
+#include <hyprland/src/config/shared/animation/AnimationTree.hpp>
 #include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/view/WLSurface.hpp>
@@ -48,10 +49,13 @@
 #endif
 
 #if DYNO_HYPR >= 56
+#include <hyprland/src/animation/AnimationManager.hpp>
 #include <hyprland/src/desktop/state/ViewHitTester.hpp>
 #include <hyprland/src/desktop/state/ViewState.hpp>
 #include <hyprland/src/desktop/state/WindowState.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
+#else
+#include <hyprland/src/managers/animation/AnimationManager.hpp>
 #endif
 
 #include <functional>
@@ -216,6 +220,17 @@ namespace Compat {
 #endif
     }
 
+    // A number that moves as Hyprland's own dimming does, and draws the window
+    // again while it does.
+    inline void animate(PHLANIMVAR<float>& number, PHLWINDOW w) {
+#if DYNO_HYPR >= 56
+        auto& manager = Animation::mgr();
+#else
+        auto& manager = g_pAnimationManager;
+#endif
+        manager->createAnimation(0.F, number, Config::animationTree()->getAnimationPropertyConfig("fadeDim"), w, AVARDAMAGE_ENTIRE);
+    }
+
     inline PHLWINDOW windowAt(const Vector2D& pos) {
         constexpr auto PROPS = Desktop::View::ALLOW_FLOATING | Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS;
 #if DYNO_HYPR >= 56
@@ -279,7 +294,8 @@ namespace Compat {
     inline void       clearPass(const char* name) { g_pHyprRenderer->context().m_pass.removeAllOfType(name); }
     inline void       rect(Frame frame, const CBox& box, const CHyprColor& color, const CHyprOpenGLImpl::SRectRenderData& data) { g_pHyprOpenGL->renderRect(frame, box, color, data); }
     inline void       texture(Frame frame, SP<ITexture> tex, const CBox& box, float alpha) { g_pHyprOpenGL->renderTexture(frame, tex, box, {.a = alpha}); }
-    inline void       scissor(Frame frame, const CBox& box) { g_pHyprOpenGL->scissor(frame, box); }
+    // On a turned screen 0.57 draws upright and turns the picture at the end.
+    inline void       scissor(Frame frame, const CBox& box) { g_pHyprOpenGL->scissor(frame, box, frame.m_data.transformDamage); }
     inline void       noScissor(Frame frame) { g_pHyprOpenGL->scissor(frame, nullptr); }
     inline SRenderData& renderData(Frame frame) { return frame.m_data; }
     inline bool&      noFeedback(Frame frame) { return frame.m_blockSurfaceFeedback; }
@@ -289,6 +305,30 @@ namespace Compat {
     // window can be blurred at any time.
     constexpr bool    BLURS_A_COPY = true;
     inline void       blurBehind(Frame, PHLWINDOW, float, float) {}
+
+    // A picture of a window that closes: Hyprland blurs behind it later.
+    inline bool       snapshot(Frame frame) { return frame.m_renderingSnapshot; }
+    // True when the blur that Hyprland keeps of the wallpaper is used.
+    inline bool       blurIsKept(Frame frame, PHLWINDOW w) { return g_pHyprRenderer->shouldUseNewBlurOptimizations(frame, nullptr, w); }
+    // How see-through the window itself is, without what an animation adds.
+    inline float      ownAlpha(PHLWINDOW w) { return w->m_ruleApplicator->opaque().valueOrDefault() ? 1.F : w->presentation().renderPresentation().alpha; }
+
+    // What is on the screen now, blurred as behind `w`: a texture of the whole
+    // screen, right where the damage meets `box`. It ends a stencil test.
+    inline SP<ITexture> blurred(Frame frame, PHLWINDOW w, float strength, const CBox& box, int round, float power) {
+        if (blurIsKept(frame, w))
+            return g_pHyprRenderer->getBlurTexture(frame);
+        const CRegion DAMAGE = frame.m_data.damage.copy().intersect(box);
+        const auto    BUFFER = g_pHyprRenderer->blurMainFramebuffer(
+            frame, strength, DAMAGE,
+            {.patternBox = box, .owner = w, .shape = Render::SBlurShape{.box = box, .radius = static_cast<float>(round), .roundingPower = power}});
+        return BUFFER ? BUFFER->getTexture() : nullptr;
+    }
+    inline void showBlurred(Frame frame, SP<ITexture> texture, const CBox& box, float alpha) {
+        const CRegion DAMAGE = frame.m_data.damage.copy().intersect(box);
+        if (!DAMAGE.empty())
+            g_pHyprOpenGL->renderTexture(frame, texture, CBox{{}, texture->m_size}, {.damage = &DAMAGE, .a = alpha, .allowCustomUV = false, .allowDim = false, .noAA = false});
+    }
 #else
     struct NoFrame {};
     using Frame = NoFrame;
@@ -308,34 +348,51 @@ namespace Compat {
     inline void clearPass(const char* name) { g_pHyprRenderer->m_renderPass.removeAllOfType(name); }
     inline void rect(Frame, const CBox& box, const CHyprColor& color, const CHyprOpenGLImpl::SRectRenderData& data) { g_pHyprOpenGL->renderRect(box, color, data); }
     inline void texture(Frame, SP<ITexture> tex, const CBox& box, float alpha) { g_pHyprOpenGL->renderTexture(tex, box, {.a = alpha}); }
-    inline void scissor(Frame, const CBox& box) { g_pHyprOpenGL->scissor(box); }
+    inline void scissor(Frame, const CBox& box) { g_pHyprOpenGL->scissor(box, g_pHyprRenderer->m_renderData.transformDamage); }
     inline void noScissor(Frame) { g_pHyprOpenGL->scissor(nullptr); }
     inline SRenderData& renderData(Frame) { return g_pHyprRenderer->m_renderData; }
     inline bool& noFeedback(Frame) { return g_pHyprRenderer->m_bBlockSurfaceFeedback; }
     inline void draw(Frame, WP<IPassElement> element, const CRegion& damage) { g_pHyprRenderer->draw(element, damage); }
     inline void draw(Frame, const CSurfacePassElement::SRenderData& surface, const CRegion& damage) { g_pHyprRenderer->draw(surface, damage); }
     constexpr bool BLURS_A_COPY = false;
-    // Blurs what is on the screen now, inside the damage, as Hyprland does
-    // behind a window. `strength` makes the blur wide, `alpha` lets it be seen.
-    inline void blurBehind(Frame frame, PHLWINDOW w, float strength, float alpha) {
-        const auto MONITOR = monitorOf(frame);
-        auto&      state   = renderData(frame);
-        CRegion    damage  = state.damage.copy();
-        const auto BLURRED = g_pHyprRenderer->shouldUseNewBlurOptimizations(nullptr, w) ? MONITOR->resources()->m_blurFB->getTexture() :
-                                                                                          g_pHyprRenderer->blurMainFramebuffer(strength, &damage);
-        if (!BLURRED)
+
+    // A picture of a window that closes: Hyprland blurs behind it later.
+    inline bool snapshot(Frame) { return g_pHyprRenderer->m_bRenderingSnapshot; }
+    // True when the blur that Hyprland keeps of the wallpaper is used.
+    inline bool blurIsKept(Frame, PHLWINDOW w) { return g_pHyprRenderer->shouldUseNewBlurOptimizations(nullptr, w); }
+    // How see-through the window itself is, without what an animation adds.
+    inline float ownAlpha(PHLWINDOW w) { return w->m_ruleApplicator->opaque().valueOrDefault() ? 1.F : w->alphaValue(Desktop::View::WINDOW_ALPHA_ACTIVE); }
+
+    // What is on the screen now, blurred as behind `w`: a texture of the whole
+    // screen, right where the damage meets `box`. It ends a stencil test.
+    inline SP<ITexture> blurred(Frame frame, PHLWINDOW w, float strength, const CBox& box, int, float) {
+        if (blurIsKept(frame, w))
+            return monitorOf(frame)->resources()->m_blurFB->getTexture();
+        CRegion damage = renderData(frame).damage.copy().intersect(box);
+        return g_pHyprRenderer->blurMainFramebuffer(strength, &damage);
+    }
+    inline void showBlurred(Frame frame, SP<ITexture> texture, const CBox& box, float alpha) {
+        CRegion damage = renderData(frame).damage.copy().intersect(box);
+        if (damage.empty())
             return;
-        damage = state.damage.copy();
         g_pHyprRenderer->pushMonitorTransformEnabled(true);
-        g_pHyprOpenGL->renderTexture(BLURRED, CBox{{}, MONITOR->m_transformedSize}, {.damage = &damage, .a = alpha, .allowCustomUV = false, .allowDim = false, .noAA = false});
+        g_pHyprOpenGL->renderTexture(texture, CBox{{}, monitorOf(frame)->m_transformedSize}, {.damage = &damage, .a = alpha, .allowCustomUV = false, .allowDim = false, .noAA = false});
         g_pHyprRenderer->popMonitorTransformEnabled();
+    }
+    // Both, inside the damage. `strength` makes the blur wide, `alpha` lets it be seen.
+    inline void blurBehind(Frame frame, PHLWINDOW w, float strength, float alpha) {
+        const CBox EVERYWHERE = {{}, monitorOf(frame)->m_transformedSize};
+        if (const auto BEHIND = blurred(frame, w, strength, EVERYWHERE, 0, 2.F); BEHIND)
+            showBlurred(frame, BEHIND, EVERYWHERE, alpha);
     }
 #endif
 
     // Hyprland collects what to draw before it draws. Calls `then` when a window
-    // is in the list, to look at each element of it so far.
+    // is in the list, to look at each element of it so far, and to put another
+    // one on top.
     using EachElement = std::function<void(const std::function<void(UP<IPassElement>&)>&)>;
-    inline CHyprSignalListener onWindowListed(std::function<void(PHLWINDOW, const EachElement&)> then) {
+    using AddElement  = std::function<void(UP<IPassElement>&&)>;
+    inline CHyprSignalListener onWindowListed(std::function<void(PHLWINDOW, const EachElement&, const AddElement&)> then) {
 #if DYNO_HYPR >= 57
         return Event::bus()->m_events.render.stage.listen([then](const Event::SRenderStageEvent& event) {
             if (event.stage != RENDER_POST_WINDOW || !event.context)
@@ -355,10 +412,13 @@ namespace Compat {
             auto window = g_pHyprRenderer->m_renderData.currentWindow.lock();
 #endif
             if (window)
-                then(window, [&pass](const std::function<void(UP<IPassElement>&)>& look) {
-                    for (auto& entry : elementsOf(pass))
-                        look(entry.element);
-                });
+                then(
+                    window,
+                    [&pass](const std::function<void(UP<IPassElement>&)>& look) {
+                        for (auto& entry : elementsOf(pass))
+                            look(entry.element);
+                    },
+                    [&pass](UP<IPassElement>&& element) { pass.add(std::move(element)); });
         });
     }
 }

@@ -78,5 +78,5 @@ echo "    They only hide Mako's banners while those modes are active; harmless w
 echo "    If banners are missing right now, run:  makoctl mode -r dynoshell"
 echo "  - the clipboard history that cliphist stored (cliphist wipe deletes it)"
 echo "  - earlier install backups in $BACKUP_ROOT"
-[[ ! -d "$STATE_HOME/dynoshell/titlebars" ]] || echo "  - the title bars that were built for your Hyprland in $STATE_HOME/dynoshell/titlebars"
+[[ ! -d "$STATE_HOME/dynoshell/titlebars" ]] || echo "  - the Hyprland plugin that was built here (title bars, faded colours) in $STATE_HOME/dynoshell/titlebars"
 echo "Shortcuts already bound in the running Hyprland last until it is reloaded or restarted."

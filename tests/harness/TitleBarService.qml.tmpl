@@ -90,7 +90,33 @@ Item {
             stage.reply = "ok"
             bars.retry() } },
         { run: () => {}, wait: 50, check: () => { say("building"); const gone = script(); gone.running = false; gone.exited(1, 0) } },
-        { run: () => {}, wait: 50, check: () => check("a script that ends without a word is a problem, not a wait for ever", bars.phase === "problem" && bars.problem !== "", bars.phase) }
+        { run: () => {}, wait: 50, check: () => check("a script that ends without a word is a problem, not a wait for ever", bars.phase === "problem" && bars.problem !== "", bars.phase) },
+
+        // R77: the same plugin takes colour out of windows without focus.
+        { run: () => { bars.stored = "{}" }, wait: 700, check: () => {
+            check("off again", bars.phase === "off", bars.phase)
+            stage.mark = FakeSystem.log.length
+            bars.fade = 40 } },
+        { run: () => {}, wait: 100, check: () => {
+            check("faded colours alone need the plugin too", since("titlebars.sh up").length === 1 && bars.busy && !bars.bars, since("titlebars.sh").join())
+            say("loading"); say("ready") } },
+        { run: () => {}, wait: 600, check: () => {
+            check("then only the fade is sent, and no title bars", since("dynotitlebars").length === 1 && since("dynotitlebars set bars=0&fade=40").length === 1, since("dynotitlebars").join())
+            check("the buttons of GTK apps stay as they are", since("gtk.sh on").length === 0, since("gtk.sh").join())
+            stage.mark = FakeSystem.log.length
+            bars.stored = '{"on":true}' } },
+        { run: () => {}, wait: 700, check: () => {
+            check("title bars as well: sent to the plugin that is there", since("titlebars.sh").length === 0 && since("height=32&").length === 1 && since("&fade=40").length === 1, since("").join(" | ").slice(0, 300))
+            check("and GTK apps follow", since("gtk.sh on").length === 1, since("gtk.sh").join())
+            stage.mark = FakeSystem.log.length
+            bars.stored = "{}" } },
+        { run: () => {}, wait: 700, check: () => {
+            check("title bars off: the fade stays", bars.phase === "on" && since("titlebars.sh").length === 0 && since("set bars=0&fade=40").length === 1, since("").join(" | "))
+            check("GTK apps get their buttons back", since("gtk.sh off").length === 1, since("gtk.sh").join())
+            stage.mark = FakeSystem.log.length
+            bars.fade = 0 } },
+        { run: () => {}, wait: 200, check: () =>
+            check("both off: the plugin goes", bars.phase === "off" && since("titlebars.sh down").length === 1 && since("dynotitlebars").length === 0, since("").join(" | ")) }
     ]
 
     property int index: -1

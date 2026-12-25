@@ -34,6 +34,10 @@ Rectangle {
     // A floating window in the middle.
     property bool floating: false
 
+    // How much colour the windows without focus have lost, of 1. Above 0 the
+    // windows get something to lose.
+    property real fade: 0
+
     // A quick choice of WindowAnimations.js, its curve and Hyprland's speed.
     property string animation: "hyprland"
     property var curve: WindowAnimations.curveOf("dynoshell", [])
@@ -57,6 +61,13 @@ Rectangle {
     function shade(text) {
         const c = Qt.color(ThemeTints.hexOf(text, root.context) || "#000000")
         return Qt.rgba(c.r, c.g, c.b, ThemeTints.opacityOf(text, root.context))
+    }
+
+    // A colour as it is left in a window without focus (fade.cpp has the same weights).
+    function seen(colour, focused) {
+        const grey = colour.r * 0.2126 + colour.g * 0.7152 + colour.b * 0.0722
+        const lost = focused ? 0 : root.fade
+        return Qt.rgba(colour.r + (grey - colour.r) * lost, colour.g + (grey - colour.g) * lost, colour.b + (grey - colour.b) * lost, colour.a)
     }
 
     function shades(key) {
@@ -234,7 +245,7 @@ Rectangle {
                     width: Math.max(0, win.width - 16) * (index % 3 === 2 ? 0.55 : 0.85)
                     height: root.scene === "zoom" ? 5 : 3
                     radius: height / 2
-                    color: Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.12)
+                    color: root.fade > 0 && index % 3 === 0 ? root.seen(root.accent, win.focused) : Qt.rgba(root.colors.text.r, root.colors.text.g, root.colors.text.b, 0.12)
                 }
             }
         }

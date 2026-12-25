@@ -64,11 +64,7 @@ Column {
         title: "Title bars on all windows"
         icon: "windows"
         description: root.manager === null ? "Not available in this window."
-            : !root.values.on ? "DynoShell builds a small Hyprland plugin on this computer first. That takes a minute or two, once, and again after an update of Hyprland. No password is needed."
-            : root.phase === "building" ? "Building the plugin for Hyprland " + root.manager.hyprlandVersion + "… You can go on working."
-            : root.phase === "loading" ? "Starting…"
-            : root.phase === "on" ? "On. Fullscreen windows and apps that draw their own bar have none."
-            : ""
+            : TitleBars.switchWords(root.values.on, root.phase, root.manager.hyprlandVersion, "On. Fullscreen windows and apps that draw their own bar have none.")
         enabled: root.manager !== null
         value: root.values.on
         onValueEdited: next => root.set("on", next ? true : undefined)
