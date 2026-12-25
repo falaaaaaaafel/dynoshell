@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0 - 2026-12-24
+## 1.5.0 - 2026-12-25
 
 A new Weather popup, Settings by keyboard alone, and about a hundred bugs found and fixed in two rounds of checking
 every part. Your settings and shortcuts stay as they are.
