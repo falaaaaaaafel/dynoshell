@@ -6,6 +6,16 @@ A new Weather popup, Settings by keyboard alone, and about a hundred bugs found 
 every part. Your settings and shortcuts stay as they are.
 
 ### Added
+- **Liquid glass** (R76), off until you turn it on in Settings > Appearance > Glass. The Island, its pills, the popups
+  and the menus become panes of glass over your desktop: blurred behind, with light that catches the rim and a shade that
+  gives them depth. Eight ready-made kinds (regular, clear, frosted, tinted, thick, prism, smoked, edge light) and every
+  part of them on its own: how clear, a colour, grain, the light and where it comes from, the width and colour of the rim,
+  thickness, a rainbow. "Keep text readable" stops the glass where its text would get hard to read, whatever is behind
+  it. Without blur in Hyprland, and in low resource mode, the surfaces stay solid.
+- A window style **Liquid glass** (Settings > Window Look > Styles) for the app windows, the twentieth.
+- **Windows without focus can lose some of their colour** (R77): Settings > Window Look > Gaps & corners > Faded colours,
+  with how much. The window you use, fullscreen apps and apps with the rule "Never dimmed" keep theirs. Hyprland has no
+  option for it, so DynoShell's own plugin does it, the one that draws the title bars; the title bars can stay off.
 - **`scripts/bug-report.sh`** writes one text file about a computer and the DynoShell on it, to send along with a bug
   report. It only reads, sends nothing and hides names, networks, places, addresses and serial numbers.
 - **Settings can be used with the keyboard alone** (R75). Tab reaches every button, switch, choice, slider, tab and
@@ -26,6 +36,9 @@ every part. Your settings and shortcuts stay as they are.
   pictures that nothing showed are gone (R75).
 
 ### Fixed
+- **Title bars were see-through but not blurred** when the opacity of the window made them so (R77): only the colour "Glass"
+  asked for the blur. They are now blurred wherever the window is, as strongly, and the blur goes on from the bar into the
+  window without a seam. The rule "No blur" and "See the wallpaper only" count for them too.
 - A night with a few clouds showed the icon with a sun in it.
 - **A damaged settings file was replaced by the defaults** (R75). Quickshell reads a file that is no valid JSON as "no
   settings", and DynoShell then saved the defaults over it. It is now left alone, with a copy beside it, and so are
