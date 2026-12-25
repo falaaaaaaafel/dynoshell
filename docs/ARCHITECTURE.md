@@ -179,12 +179,18 @@ saves on Enter or when it loses focus; a click on empty page space, a page chang
 A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
 
 * Groups (R54, by what you touch): **Look** (Appearance, Wallpaper, Icons), **Windows** (R71: Windows, Window Look,
-  Window Motion, Workspaces, App Rules), **DynoShell** (Island & Popups,
+  Liquid Glass, Window Motion, Workspaces, App Rules), **DynoShell** (Island & Popups,
   Control Centre, Notifications, Lock Screen, Weather), **Connections** (Wi-Fi, Bluetooth, Network, VPN), **Devices**
   (Display, Sound, Keyboard, Mouse & Touchpad, Power), **General** (Date & Time, Accessibility), **This computer**
-  (Updates, Backup & Reset, About). No group has more than five pages (a unit test checks it). Popups is a tab of
+  (Updates, Backup & Reset, About). No group has more than five pages (a unit test checks it), but Windows, which
+  has a sixth: Liquid Glass takes the place of Window Look while it is on, so it cannot be a tab of it (R79). Popups is a tab of
   Island & Popups and System Info is the This computer tab of About; the old Animation, Shadow, Popups and System
   ids still open their tab.
+* Liquid glass for app windows (R79, `LiquidGlass.js`) never lies *over* Window Look: `InputOptionsManager.sent` is
+  `LiquidGlass.laid(values, state)`, the stored options with the keys of the look (`LiquidGlass.KEYS`) replaced. All that
+  goes to Hyprland is made from `sent`, all that is edited from `values`, so the person's look is never touched and there
+  is nothing to put back. Its rest (`LiquidGlass.overrides`) joins the overrides of Gaming and Power saver: one layer in
+  Hyprland (`dynoshell_mode`), one way back. A test walks through every order of the five events that can meet.
 * One home per option (R53): an option lives on one page. Where it used to be, a `SettingsMovedLink` names the new
   page and tab and opens it; the search entry points at the new place (`tab`).
 * Pictures (R53): every page opens with a picture of what it sets: a page's own (`WindowStage`, `AccessibilityStage`,

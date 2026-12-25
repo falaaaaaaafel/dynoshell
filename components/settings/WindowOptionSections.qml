@@ -17,6 +17,12 @@ Column {
     // Leave a section out (its id), for a tab that places it itself.
     property var without: []
 
+    // Leave out the rows that do nothing with the values there are now, instead
+    // of dimming them, and what the button that takes a choice back says
+    // (Settings > Liquid Glass).
+    property bool onlyInUse: false
+    property string undoWords: "Use my config"
+
     // SettingsBoxedLists draws its cards around the rows inside.
     readonly property bool holdsSettingsRows: true
 
@@ -45,6 +51,7 @@ Column {
             readonly property bool counts: WindowOptions.met(modelData.needs, root.manager.effective)
             readonly property var plainRows: counts ? WindowOptions.rowsOf(modelData.id, false) : []
             readonly property var foldedRows: counts ? WindowOptions.rowsOf(modelData.id, true) : WindowOptions.allRowsOf(modelData.id)
+            readonly property int foldedCount: root.onlyInUse ? foldedRows.filter(o => WindowOptions.inUse(o, root.manager.effective)).length : foldedRows.length
             readonly property int changedFolded: foldedRows.filter(o => Object.prototype.hasOwnProperty.call(root.manager.values, o.key)).length
 
             width: root.width
@@ -70,16 +77,18 @@ Column {
                         settings: root.settings
                         manager: root.manager
                         option: modelData
+                        undoWords: root.undoWords
+                        visible: !root.onlyInUse || usable
                     }
                 }
             }
 
             SettingsExpander {
-                visible: section.foldedRows.length > 0
+                visible: section.foldedCount > 0
                 settings: root.settings
                 title: section.counts ? "Advanced" : "Not used by your layout"
                 icon: section.modelData.icon
-                description: section.foldedRows.length + (section.foldedRows.length === 1 ? " more setting" : section.counts ? " more settings" : " settings")
+                description: section.foldedCount + (section.foldedCount === 1 ? " more setting" : section.counts ? " more settings" : " settings")
                     + (section.changedFolded > 0 ? ", " + section.changedFolded + " changed here" : "")
 
                 Repeater {
@@ -91,6 +100,8 @@ Column {
                         settings: root.settings
                         manager: root.manager
                         option: modelData
+                        undoWords: root.undoWords
+                        visible: !root.onlyInUse || usable
                     }
                 }
             }

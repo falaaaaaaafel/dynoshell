@@ -14,6 +14,11 @@ Column {
     required property string leafId
     // The colours it turns, for the note about a single colour.
     property var gradient: null
+    // What it is called when nothing was chosen here.
+    property string plainWords: "As in my config"
+    // Leave a row out while it does nothing, instead of dimming it (Settings > Liquid Glass).
+    property bool onlyInUse: false
+    readonly property bool turns: root.missing === "" && root.entry.own && root.entry.on
 
     readonly property var leaf: WindowAnimations.leaf(root.leafId)
     readonly property var entry: WindowAnimations.shown(root.leafId, root.manager ? root.manager.values : ({}), root.manager ? root.manager.liveAnimations : ({}))
@@ -29,13 +34,14 @@ Column {
 
     SettingsDropdown {
         settings: root.settings
+        visible: !root.onlyInUse || enabled
         enabled: root.missing === ""
         title: root.leaf.title
         icon: root.leaf.icon
         description: root.missing !== "" ? root.missing
             : root.plain ? "Seen with two or more colours: pick a gradient above."
             : root.choice === "loop" ? "The screen is drawn all the time while it turns, which uses more power." : ""
-        options: [{ value: "config", label: "As in my config" }, { value: "off", label: "Never" }, { value: "once", label: "Once, when it gets the focus" }, { value: "loop", label: "All the time" }]
+        options: [{ value: "config", label: root.plainWords }, { value: "off", label: "Never" }, { value: "once", label: "Once, when it gets the focus" }, { value: "loop", label: "All the time" }]
         value: root.choice
         onValueEdited: next => {
             if (next === "config") {
@@ -58,7 +64,8 @@ Column {
 
     SettingsSlider {
         settings: root.settings
-        enabled: root.missing === "" && root.entry.own && root.entry.on
+        visible: !root.onlyInUse || root.turns
+        enabled: root.turns
         title: "One turn of the " + root.leafId.replace("angle", "") + " takes"
         icon: "timer"
         value: root.entry.speed / 10

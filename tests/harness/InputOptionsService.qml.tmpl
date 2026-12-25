@@ -546,6 +546,62 @@ Item {
           run: () => { stage.marks = stage.evals().length; mgr.setOption("repeatRate", 44) },
           check: () => ({ ok: stage.since().length > 0 && stage.since().every(l => l.indexOf("dynoshell-glass") < 0), detail: stage.since().join("|") }) },
 
+        // R79: Settings > Liquid Glass sends its own look in the place of the one of Window Look.
+        { label: "R79: Liquid glass comes: its look is sent and written, not the one of Window Look", wait: 900,
+          run: () => { modes.onBattery = false
+              FakeSystem.hyprDescribed = Object.assign({}, FakeSystem.hyprDescribed, { "decoration:blur:enabled": [true], "decoration:blur:variant": [0, 0, 8], "general:gaps_out": [20] }); mgr.refresh()
+              mgr.setOption("gapsIn", 17); mgr.setOption("windowBlur", false); stage.before = mgr.optionsText; stage.marks = -1
+              later.act = () => { stage.marks = stage.evals().length; mgr.liquidText = '{"on":true}' }; later.interval = 400; later.start() },
+          check: () => { const sent = stage.since().join("|"); return { ok: sent.indexOf("variant = 8") > 0 && sent.indexOf("gaps_in = 17") < 0 && stage.file().indexOf("variant = 8") > 0
+                  && stage.file().indexOf("gaps_in = 17") < 0 && mgr.optionsText === stage.before && mgr.values.gapsIn === 17, detail: sent } } },
+
+        { label: "R79: ... what is no look goes through, a look is kept and not sent", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.setOption("repeatRate", 46); mgr.setOption("gapsOut", 19) },
+          check: () => { const sent = stage.since().join("|"); return { ok: sent.indexOf("repeat_rate = 46") > 0 && sent.indexOf("gaps_out = 19") < 0 && stage.file().indexOf("gaps_out = 19") < 0
+                  && mgr.values.gapsOut === 19, detail: sent } } },
+
+        { label: "R79: ... an option of its own is sent", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.liquidText = '{"on":true,"look":{"gapsIn":13}}' },
+          check: () => ({ ok: stage.since().join("|").indexOf("gaps_in = 13") > 0 && stage.file().indexOf("gaps_in = 13") > 0, detail: stage.since().join("|") }) },
+
+        { label: "R79: ... it rests with one text, and nothing is written", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.writeMark = FakeSystem.fileWrites; stage.reloadMark = FakeSystem.hyprReloads; mgr.liquidResting = true },
+          check: () => ({ ok: stage.since().length === 1 && stage.lastEval().indexOf('["decoration.active_opacity"] = 1') > 0 && stage.lastEval().indexOf('["decoration.blur.enabled"]') < 0
+                  && FakeSystem.fileWrites === stage.writeMark && FakeSystem.hyprReloads === stage.reloadMark, detail: stage.since().join(" | ") }) },
+
+        { label: "R79: ... Gaming meanwhile: the one layer is taken off and laid again in one text", wait: 700,
+          run: () => { stage.marks = stage.evals().length; modes.toggle("gaming") },
+          check: () => { const e = stage.lastEval(); return { ok: stage.since().length === 1 && e.indexOf("dynoshell_mode = nil") > 0 && e.indexOf("dynoshell_mode = nil") < e.indexOf("dynoshell_mode = {}")
+                  && e.indexOf('["decoration.blur.enabled"] = false') > 0 && e.indexOf('["decoration.active_opacity"] = 1') > 0, detail: stage.since().join(" | ") } } },
+
+        { label: "R79: ... both end, and nothing is laid any more", wait: 700,
+          run: () => { stage.marks = stage.evals().length; modes.toggle("gaming"); mgr.liquidResting = false },
+          check: () => ({ ok: stage.since().length >= 1 && stage.lastEval().indexOf("dynoshell_mode = nil") > 0 && stage.lastEval().indexOf("dynoshell_mode = {}") < 0 && mgr.modeSent === "", detail: stage.since().join(" | ") + "/" + mgr.modeSent }) },
+
+        { label: "R79: Liquid glass goes: Hyprland is reloaded and has the look of Window Look again", wait: 1200,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.liquidText = '{"look":{"gapsIn":13}}' },
+          check: () => { const sent = stage.since().join("|"); return { ok: FakeSystem.hyprReloads === stage.reloadMark + 1 && sent.indexOf("gaps_in = 17") > 0 && sent.indexOf("gaps_out = 19") > 0 && sent.indexOf("variant = 8") < 0
+                  && stage.file().indexOf("gaps_in = 17") > 0 && stage.file().indexOf("variant = 8") < 0, detail: sent + "/" + (FakeSystem.hyprReloads - stage.reloadMark) } } },
+
+        { label: "R79: a first start writes the file", wait: 900,
+          run: () => { stage.kept = laterMaker.createObject(stage, { configDirectory: "/cfg3", optionsText: '{"gapsIn":17}', liquidText: '{"on":true}' }); stage.kept.ready = true },
+          check: () => ({ ok: String(FakeSystem.files["/cfg3/input-options.lua"]).indexOf("variant = 8") > 0 && stage.kept.status === "Applied.", detail: stage.kept.status }) },
+
+        { label: "R79: ... the next one finds the same text in it, and lays the rest at once", wait: 900,
+          run: () => { stage.kept.destroy(); stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length
+              stage.kept = laterMaker.createObject(stage, { configDirectory: "/cfg3", optionsText: '{"gapsIn":17}', liquidText: '{"on":true}', liquidResting: true }); stage.kept.ready = true },
+          check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.kept.status === "Applied." && !stage.kept.busy
+                  && stage.since().filter(t => t.indexOf("dynoshell_mode = {}") > 0 && t.indexOf('["decoration.active_opacity"] = 1') > 0).length === 1,
+              detail: stage.kept.status + "/" + stage.kept.busy + "/" + stage.since().join(" | ") }) },
+
+        { label: "R79: a mode that was never sent, because the file did not get written, is not forgotten", wait: 1200,
+          run: () => { stage.kept.modeSent = ""; stage.kept.destroy(); stage.kept = false; stage.marks = stage.evals().length; FakeSystem.saveSilent = true; mgr.setOption("repeatRate", 47); modes.toggle("gaming") },
+          check: () => ({ ok: stage.since().filter(t => t.indexOf("dynoshell_mode = {}") > 0).length === 1 && mgr.modeSent === mgr.modeWanted && mgr.modeWanted !== "", detail: mgr.status + stage.since().join(" | ") }) },
+
+        { label: "R79: ... and it goes again", wait: 900,
+          run: () => { FakeSystem.saveSilent = false; modes.toggle("gaming") },
+          check: () => ({ ok: mgr.modeSent === "" && stage.lastEval().indexOf("dynoshell_mode = {}") < 0, detail: stage.lastEval() }) },
+
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },
@@ -558,7 +614,7 @@ Item {
     property int drag: 0
     property int logMark: 0
     property string before: ""
-    property bool kept: false
+    property var kept: false
     Timer {
         id: drag
         interval: 40

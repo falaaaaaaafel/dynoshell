@@ -113,6 +113,7 @@ QtObject {
     property var hyprEvalFails: null      // (lua) -> an error text, or "" to accept it
     property var hyprFileAtReload: null   // copy of `files` when `hyprctl reload` ran
     property bool saveFails: false        // FileView.setText cannot write
+    property bool saveSilent: false       // ... and never says so
     // Hyprland 0.55 and 0.56 do not say the real value there; `getoption` does.
     property bool hyprDescribesOld: false
     function valuesText() {
@@ -483,7 +484,7 @@ QtObject {
         log = []; dndOn = false; makoModes = []; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
-        hyprEvals = []; hyprReloads = 0; hyprDescribesOld = false; hyprOptions = ({}); hyprOptionsAfterReload = null; hyprDescribed = null; hyprDescribedAfterReload = null; hyprEvalFails = null; hyprFileAtReload = null; saveFails = false; holdReads = false; heldReads = []; layoutExit = 0
+        hyprEvals = []; hyprReloads = 0; hyprDescribesOld = false; hyprOptions = ({}); hyprOptionsAfterReload = null; hyprDescribed = null; hyprDescribedAfterReload = null; hyprEvalFails = null; hyprFileAtReload = null; saveFails = false; saveSilent = false; holdReads = false; heldReads = []; layoutExit = 0
         hyprMice = []; setcursorCalls = []; gestureClash = ""; themeScanOutput = ""; themeReadOutput = ""; themeReadArgs = []
         hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; ddcSilent = []; ddcError = ""; holding = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []

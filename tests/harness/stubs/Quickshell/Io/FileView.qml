@@ -70,11 +70,18 @@ QtObject {
         return Object.prototype.hasOwnProperty.call(FakeSystem.files, path) ? FakeSystem.files[path] : ""
     }
 
+    // What the real one compares with: text it holds already is not written
+    // again, and nothing is reported (measured with Quickshell 0.3, R79).
+    property var held: null
+
     function setText(text) {
+        if (FakeSystem.saveSilent || root.held === String(text))
+            return
         if (FakeSystem.saveFails) {
             Qt.callLater(() => root.saveFailed(3))   // FileViewError.PermissionDenied
             return
         }
+        root.held = String(text)
         const next = Object.assign({}, FakeSystem.files)
         next[path] = String(text)
         FakeSystem.files = next
@@ -99,6 +106,7 @@ QtObject {
             if (wanted === "" || root.path !== wanted)
                 return
             if (Object.prototype.hasOwnProperty.call(FakeSystem.files, wanted)) {
+                root.held = root.text()
                 root.fillAdapter()
                 root.loaded()
             }
@@ -115,6 +123,7 @@ QtObject {
     }
 
     onPathChanged: {
+        root.held = null
         if (path === "")
             return
         root.pendingPath = path

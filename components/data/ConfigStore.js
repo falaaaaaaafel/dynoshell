@@ -323,7 +323,7 @@ function profileNames(text) {
 // The mode to go back to after the automatic power saver is no choice of a look either (R75).
 var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson", "powerSaverPrevious"]
 
-var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "terminalApp", "environmentJson", "startupAppsJson", "adminWindowEnabled", "hyprlandConfigJson", "inputOptionsJson", "titleBarsJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
+var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "terminalApp", "environmentJson", "startupAppsJson", "adminWindowEnabled", "hyprlandConfigJson", "inputOptionsJson", "titleBarsJson", "liquidGlassJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
     // Habits and safety, not a look (R75): a profile saved before "Record copied items" was turned off must not turn it on.
     "clipboardRecordingEnabled", "updateChannel", "updateAutoCheck", "worldClocksJson", "alarmRiseSeconds", "alarmSnoozeMinutes", "alarmRingMinutes",
     "soundQuietHours", "soundQuietFrom", "soundQuietTo", "dndScheduleEnabled", "dndScheduleStart", "dndScheduleEnd", "caffeineAutoStopMinutes",

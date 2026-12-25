@@ -1231,6 +1231,7 @@ Item {
         island: islandPage,
         windows: windowsPage,
         windowlook: windowLookPage,
+        liquidglass: liquidGlassPage,
         windowmotion: windowMotionPage,
         workspaces: workspacesPage,
         windowrules: windowRulesPage,
@@ -1341,6 +1342,17 @@ Item {
         id: windowLookPage
 
         WindowLookPage {
+            settings: root.settings
+            preferences: root.preferences
+            titleBarManager: root.titleBarManager
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: liquidGlassPage
+
+        LiquidGlassPage {
             settings: root.settings
             preferences: root.preferences
             titleBarManager: root.titleBarManager

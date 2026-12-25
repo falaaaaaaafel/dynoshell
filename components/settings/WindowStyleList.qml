@@ -15,6 +15,9 @@ Column {
     readonly property var past: root.visible ? WindowStyles.pastStyles(root.values) : []
     readonly property string current: root.visible ? WindowStyles.current(root.values) : ""
 
+    // The style Liquid glass is a page of its own (Settings > Liquid Glass).
+    signal liquidPicked()
+
     // The look under the pointer as the big picture shows it, or null.
     property var picture: null
 
@@ -71,7 +74,12 @@ Column {
                     if (root.picture === tile.look)
                         root.picture = null
                 }
-                onPicked: root.manager.putLook(tile.values)
+                onPicked: {
+                    if (!tiles.mine && tile.modelData.id === "liquid")
+                        root.liquidPicked()
+                    else
+                        root.manager.putLook(tile.values)
+                }
                 onRemoved: tiles.removed(tile.index)
             }
         }

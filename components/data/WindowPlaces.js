@@ -79,7 +79,7 @@ var SPACE = [
 var SIDES = SPACE.filter(function (o) { return o.side !== undefined })
 
 // How windows look there: the same effects a window rule has.
-var LOOK = WindowRules.EFFECTS.filter(function (o) { return o.group === "look" && ["dimAround", "opacityExact"].indexOf(o.key) < 0 })
+var LOOK = WindowRules.EFFECTS.filter(function (o) { return o.group === "look" && ["dimAround", "opacityExact", "noGlass"].indexOf(o.key) < 0 })
 
 // Shown while nothing is chosen: the option of the same name that counts for
 // all windows.

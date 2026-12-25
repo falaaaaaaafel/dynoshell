@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.5.0: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.5.1: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -63,6 +63,7 @@ light colours. Defaults are the values a fresh install starts with.
   - [Settings > Icons](#settings--icons)
   - [Settings > Windows](#settings--windows)
   - [Settings > Window Look](#settings--window-look)
+  - [Settings > Liquid Glass](#settings--liquid-glass)
   - [Settings > Window Motion](#settings--window-motion)
   - [Settings > Workspaces](#settings--workspaces)
   - [Settings > App Rules](#settings--app-rules)
@@ -125,7 +126,7 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.5.0** (it is written in the file `VERSION`).
+The current version is **1.5.1** (it is written in the file `VERSION`).
 
 ![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
@@ -1513,7 +1514,7 @@ The sidebar on the left lists every page, in seven groups. The group names are s
 | Group | Pages |
 |---|---|
 | Look | Appearance, Wallpaper, Icons |
-| Windows | Windows, Window Look, Window Motion, Workspaces, App Rules |
+| Windows | Windows, Window Look, Liquid Glass, Window Motion, Workspaces, App Rules |
 | DynoShell | Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | Connections | Wi-Fi, Bluetooth, Network, VPN |
 | Devices | Display, Sound, Keyboard, Mouse & Touchpad, Power |
@@ -1597,7 +1598,7 @@ file, imports them again and resets everything to the defaults. See
 This chapter covers the first three groups in the sidebar of the Settings window:
 
 - **Look**: Appearance, Wallpaper and Icons.
-- **Windows**: Windows, Window Look, Window Motion, Workspaces and App Rules.
+- **Windows**: Windows, Window Look, Liquid Glass, Window Motion, Workspaces and App Rules.
 - **DynoShell**: Island & Popups, Control Centre, Notifications, Lock Screen and Weather.
 
 To open the Settings window, click the logo on the Island to open the System dashboard, then click the gear button. You can also run this command in a terminal:
@@ -1745,7 +1746,7 @@ The glass needs blur: turn on **Blur behind windows** on **Settings > Window Loo
 | Solid on battery power | Rests the glass while the computer is unplugged. | Off |
 | Back to regular glass (button) | Takes every option of the glass back to its default. | – |
 
-How strong the blur is counts for windows and glass together: **Settings > Window Look > Blur**. For app windows there is the style **Liquid glass** on the Styles tab there.
+How strong the blur is counts for windows and glass together: **Settings > Window Look > Blur**. App windows have a page of their own: [Settings > Liquid Glass](#settings--liquid-glass).
 
 #### How to
 
@@ -1960,17 +1961,18 @@ A list of the icons you changed one at a time, with what each one uses now. Clic
 
 ### Settings > Windows
 
-The group **Windows** in the sidebar has five pages about how Hyprland draws, places and handles your windows:
+The group **Windows** in the sidebar has six pages about how Hyprland draws, places and handles your windows:
 
 | Page | What is there |
 |---|---|
 | **Windows** | How new windows open, tiling layouts, moving and resizing, focus, groups, shortcuts, and effects that go off by themselves. |
 | [Window Look](#settings--window-look) | Complete styles, title bars, gaps, corners, borders, shadow, glow and blur. |
+| [Liquid Glass](#settings--liquid-glass) | App windows as panes of glass. While it is on it takes the place of Window Look. |
 | [Window Motion](#settings--window-motion) | Animations and their curves. |
 | [Workspaces](#settings--workspaces) | Settings for one workspace or screen, switching, and the scratchpad. |
 | [App Rules](#settings--app-rules) | What the windows of one app do, and rules for bars and panels. |
 
-This is the same on all five:
+This is the same on all of them but Liquid Glass, which has defaults of its own:
 
 - Each control shows the value Hyprland uses now. Only what you change here is kept; everything else stays as your `hyprland.lua` says. An arrow appears beside a row you changed: it gives that one option back to your own config. The tables name Hyprland's own default, which counts when your config says nothing.
 - Every tab starts with a picture of the windows with the settings that count now: the whole screen scaled down, or two windows in their real size.
@@ -2457,6 +2459,8 @@ Both can have a key: see **Effects and Hyprland itself** in the Shortcuts tab. I
 
 ### Settings > Window Look
 
+**While [Liquid glass](#settings--liquid-glass) is on**, this page rests: everything but the Title bar tab is dimmed, and a notice says why. What you chose here is kept and counts again when Liquid glass is off. The notice has two buttons, **Open Liquid Glass** and **Turn it off**.
+
 **Colours.** A border, shadow or glow colour is black, white, any colour of your own, or a theme colour: the accent, lighter, darker, the two neighbour hues or the opposite hue. Theme colours change with the accent. Each colour has its own opacity. Where Hyprland takes a gradient you can pick one of 15 ready-made ones (Rainbow, Sunset, Aurora, Neon, ...) or build your own from up to ten colours and an angle. A window shadow can also be **Same as DynoShell's shadow**, and has a tint slider from black to the full colour.
 
 ![The Window Look page in dark mode, Gaps & corners tab](images/settings-window-look-dark.png)
@@ -2478,7 +2482,7 @@ One click sets gaps, borders, corners, shadow, glow, blur and animations togethe
 | Classic tiling | Square, plain and at once. |
 | Gaming | Nothing that costs a frame. |
 | Glass | See-through with strong blur and a bright edge. |
-| Liquid glass | Clear glass that bends what is behind its rim. |
+| Liquid glass | Clear glass that bends what is behind its rim. A click turns it on and opens [its own page](#settings--liquid-glass). |
 | Frost | Milky glass in cold colours. |
 | Neon | Glowing pink and blue that run around the window. |
 | Rainbow | Every colour, always turning. |
@@ -2732,6 +2736,59 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 
 ---
 
+### Settings > Liquid Glass
+
+App windows as panes of glass over your desktop: what is behind them shows through, and bends at the rim. **It is off at first.** Hyprland draws the glass itself (its Acrylic blur), so nothing has to be installed. The bending rim needs Hyprland 0.57; before that the windows are see-through with a plain blur, and the page says so.
+
+While it is on, Liquid glass sets the whole look of windows: gaps, corners, borders, shadow, glow, how clear they are and the blur. [Window Look](#settings--window-look) rests meanwhile and keeps what you chose there. Turn Liquid glass off and your look is back as it was. Title bars, animations and layouts are not part of it. The Island, popups and menus have their own glass: **Settings > Appearance > Glass**.
+
+Every tab shows only the options that do something now. The arrow beside a row, and the button at the end of each tab, bring back the default.
+
+#### Glass tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Liquid glass for windows | Turns it on and off. | Off |
+| Solid windows on battery power | Rests the glass while the computer is unplugged. | Off |
+
+**Kinds of glass** sets everything on this tab with one click, and turns Liquid glass on. Gaps, borders and shadows stay.
+
+| Kind | What it is |
+|---|---|
+| Regular | Clear, and it bends what is behind its rim. |
+| Clear | Hardly there. For a calm wallpaper. |
+| Soft | Milky, and the easiest to read on. |
+| Thick | A deep rim that bends a lot. |
+| Prism | Its rim splits the light into colours. |
+| Smoked | Dark glass for bright wallpapers. |
+
+| Option | What it does | Default |
+|---|---|---|
+| Opacity of the focused window | Lower shows more of the glass, and of the desktop behind it. | 84 % |
+| Opacity of windows without focus | The same for the windows you are not using. | 72 % |
+| Acrylic clarity | How sharp things behind the glass are. | 45 % |
+| Acrylic edge bending, Acrylic edge width | How much the rim bends what is behind it, and how wide it is. | 32, 40 px |
+| Acrylic colour fringe | Splits the light at the rim into colours. | 4 % |
+| Acrylic tint | A colour in the glass, with its strength. | #EEF5FF, 8 % |
+| Blur size | How soft everything behind the glass gets. | 6 |
+| Vivid colours, Light of the blur | How strong and how bright the colours behind it are. | 35 %, 105 % |
+
+**More about the glass** has the rest: fullscreen windows, blur passes, contrast, grain, dark places, faint windows, and floating windows that show only the wallpaper.
+
+#### Gaps & corners, Borders, and Shadow & glow tabs
+
+The same options as on the tabs of [Window Look](#settings--window-look) with these names, with a look of their own that goes with the glass: 8 px between windows, corners of 26 px, a bright hairline that catches the light, a soft shadow and a faint glow.
+
+#### Apps tab
+
+Every app is glass. Choose **Solid** for one that should not be: films, photos, games. The choice is a rule on [App Rules](#settings--app-rules), **No Liquid glass**, and can be changed there too.
+
+#### When the glass rests
+
+Windows turn solid while **Gaming** or **Power saver** has the blur off, in low resource mode, with high contrast, and on battery power if you chose that. The page says which one it is. Nothing you set is changed by it, and the glass is back when it ends.
+
+---
+
 ### Settings > Window Motion
 
 How windows, workspaces and panels move.
@@ -2836,6 +2893,7 @@ An opened row has these groups:
 | Border with focus | One colour or a gradient. |
 | Border without focus | One colour or a gradient. |
 | No blur behind it | On or off. |
+| No Liquid glass | The app stays solid while [Liquid glass](#settings--liquid-glass) is on. The Apps tab there makes the same rule. |
 | No shadow | On or off. |
 | Never dimmed | On or off. |
 | No glow *(Advanced)* | On or off. Needs Hyprland 0.57. |

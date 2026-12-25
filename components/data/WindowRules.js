@@ -108,6 +108,7 @@ var EFFECTS = [
     { key: "borderActive", group: "look", type: "colours", title: "Border with focus", icon: "palette", def: { colours: ["theme"], angle: 0 } },
     { key: "borderInactive", group: "look", type: "colours", title: "Border without focus", icon: "palette", def: { colours: ["#444444"], angle: 0 } },
     { key: "noBlur", group: "look", type: "bool", lua: "no_blur", title: "No blur behind it", icon: "opacity" },
+    { key: "noGlass", group: "look", type: "bool", title: "No Liquid glass", icon: "layers", help: "It stays solid while Settings > Liquid Glass is on.", words: "liquid glass solid opaque" },
     { key: "noShadow", group: "look", type: "bool", lua: "no_shadow", title: "No shadow", icon: "shadow" },
     { key: "noDim", group: "look", type: "bool", lua: "no_dim", title: "Never dimmed", icon: "brightness", help: "It keeps its colours too, where windows without focus lose some." },
     { key: "noGlow", group: "look", type: "bool", lua: "no_glow", title: "No glow", icon: "sun", since: "0.57", adv: true },

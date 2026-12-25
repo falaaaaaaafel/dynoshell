@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.1 - unreleased
+
+### Added
+- **Settings > Liquid Glass** (R79): app windows as panes of glass, with a page of their own. Six kinds of glass, how
+  clear windows are, how the rim bends and splits the light, the tint and the blur, and gaps, corners, borders, shadow and
+  glow that go with it. It is off until you turn it on. While it is on it has the whole look of windows: Window Look
+  rests, keeps what you chose there, and gets it back when Liquid glass is off. Before, there was only a window style
+  with this name that wrote over your own look; its tile now turns the page on.
+- Apps can stay solid: on the Apps tab there, or with the new rule **No Liquid glass** in Settings > App Rules.
+- The glass rests, and windows are solid, while Gaming or Power saver has the blur off, in low resource mode, with high
+  contrast, and on battery power if you want that.
+
+### Changed
+- On Settings > Window Look the title bars stay usable while Liquid glass is on; everything else there is dimmed and says why.
+
+### Fixed
+- **Power saver and Gaming did nothing after a start** when they were on already, for example at a login on battery power.
+  DynoShell waited for its options file to be written, which never came when the file was up to date, and gave up after six
+  seconds with "The settings file was not written in time".
+
 ## 1.5.0 - 2026-12-25
 
 A new Weather popup, Settings by keyboard alone, and about a hundred bugs found and fixed in two rounds of checking

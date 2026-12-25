@@ -17,6 +17,9 @@ Column {
     // A mode (Gaming, Power saver) lets it rest.
     readonly property bool resting: root.wanted && root.manager !== null && root.manager.fade === 0
 
+    // Leave a row out while it does nothing, instead of dimming it (Settings > Liquid Glass).
+    property bool onlyInUse: false
+
     // The default (ConfigSchema.js).
     readonly property int usual: 40
 
@@ -66,6 +69,7 @@ Column {
             option: ({ type: "int", title: "Colour they lose", icon: "opacity", min: 5, max: 100, step: 5, unit: " %" })
             note: "At 100 % they are black and white."
             usable: root.manager !== null && root.wanted
+            visible: !root.onlyInUse || usable
             now: root.preferences.windowFadeAmount
             changed: root.preferences.windowFadeAmount !== root.usual
             undoWords: "Back to the default"

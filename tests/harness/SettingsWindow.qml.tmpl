@@ -15,6 +15,7 @@ import "project/components/data/UpdateModel.js" as UpdateModel
 import "project/components/data/TimeDate.js" as TimeDate
 import "project/components/data/TitleBars.js" as TitleBars
 import "project/components/data/ConfigSchema.js" as ConfigSchema
+import "project/components/data/LiquidGlass.js" as LiquidGlass
 import "project/components/settings/AboutInfo.js" as AboutInfo
 
 // Loads the REAL SettingsWindow with stand-in services, opens every page in
@@ -150,6 +151,7 @@ PREFS_PROPS
         accentColour: "#" + String(appSettings.popupColors.common.accent).slice(-6)
         onOptionsEdited: text => inputOptions.optionsText = text
         modeManager: windowModes
+        liquidText: prefs.liquidGlassJson
     }
 
     WindowModeManager {
@@ -3990,10 +3992,10 @@ PREFS_PROPS
             prefs.lowResourceMode = true; seen.push(says("Low resource mode")); prefs.lowResourceMode = false
             appSettings.onBattery = true; seen.push(says("plugged in")); prefs.glassSolidOnBattery = false; seen.push(!says("solid")); appSettings.onBattery = false
             return { ok: none && seen.every(s => s), detail: JSON.stringify([none, seen]) } } },
-        { name: "R76: the links go to the blur and to the window style", wait: 700, run: () => {
-            const link = tab => stage.collect(win.pageItem, o => o.page === "windowlook" && o.tab === tab && o.target !== undefined && o.visible)[0]
-            const both = link("blur") && link("styles")
-            if (both) link("blur").open()
+        { name: "R76: the links go to the blur and to Liquid glass", wait: 700, run: () => {
+            const link = (page, tab) => stage.collect(win.pageItem, o => o.page === page && o.tab === tab && o.target !== undefined && o.visible)[0]
+            const both = link("windowlook", "blur") && link("liquidglass", "glass")
+            if (both) link("windowlook", "blur").open()
             return { ok: !!both && win.currentPage === "windowlook" && win.pageTab === "blur" && !!rowOf("Blur size"), detail: win.currentPage + "/" + win.pageTab } } },
         { name: "R76: glass off again", run: () => {
             win.openPage("appearance"); win.showTab("glass")
@@ -4333,6 +4335,84 @@ PREFS_PROPS
             const said = tint.control.description
             inputOptions.hyprInfo = info
             return { ok: Math.abs(off - 0.45) < 0.01 && on === 1 && said.indexOf("Needs Hyprland 0.57 or newer.") === 0, detail: [off, on, said].join(" / ") } } },
+        // R79: Liquid glass for app windows, on a page of its own.
+        { name: "R79: the ready-made Liquid glass turns it on and opens its page; the look of Window Look stays", wait: 700, run: () => {
+            inputOptions.setOption("gapsIn", 17)
+            stage.optionsBefore = inputOptions.optionsText
+            win.openPage("windowlook"); win.showTab("styles")
+            stage.styleTile("Liquid glass").picked()
+            return { ok: JSON.parse(prefs.liquidGlassJson).on === true && win.currentPage === "liquidglass" && win.pageTab === "glass" && inputOptions.optionsText === stage.optionsBefore,
+                detail: [prefs.liquidGlassJson, win.currentPage, win.pageTab].join(" ") } } },
+        { name: "R79: ... every tab shows only what does something, and says nothing about Window Look's config", run: () => {
+            const seen = []
+            for (const tab of ["glass", "look", "borders", "shadow"]) {
+                win.showTab(tab)
+                stage.collect(win.pageItem, o => o.isSettingsTabPane === true && o.tab === tab)
+                    .forEach(pane => stage.collect(pane, o => o.expanded !== undefined && o.title !== undefined).forEach(e => e.expanded = true))
+                const rows = stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.visible)
+                const dimmed = stage.collect(win.pageItem, o => o.title !== undefined && o.valueEdited !== undefined && o.visible && !o.enabled)
+                seen.push([tab, rows.length, rows.filter(r => !r.usable || !r.enabled).map(r => r.option.key).concat(dimmed.map(o => o.title)).join()])
+            }
+            return { ok: seen.every(t => t[1] >= 3 && t[2] === ""), detail: JSON.stringify(seen) } } },
+        { name: "R79: ... a row changes the glass, not Window Look, and is sent", wait: 700, run: () => {
+            win.showTab("glass")
+            stage.marked = stage.collect(win.pageItem, o => o.option !== undefined && o.edited !== undefined && o.option.key === "blurSize")[0]
+            stage.marked.control.valueEdited(13)
+            return { ok: JSON.parse(prefs.liquidGlassJson).look.blurSize === 13 && stage.marked.control.value === 13 && inputOptions.optionsText === stage.optionsBefore, detail: prefs.liquidGlassJson } } },
+        { name: "R79: ... with its button back to the default", run: () => {
+            const sent = FakeSystem.hyprEvals.some(l => l.indexOf("size = 13") > 0)
+            const undo = stage.collect(win.pageItem, o => o.label === "Regular glass again")[0]
+            const could = undo.enabled
+            undo.clicked()
+            return { ok: sent && could && !undo.enabled && prefs.liquidGlassJson === '{"on":true}', detail: [sent, could, prefs.liquidGlassJson].join(" ") } } },
+        { name: "R79: ... a kind of glass is marked when it is the one", run: () => {
+            const tile = name => stage.collect(win.pageItem, o => o.look !== undefined && o.name === name)[0]
+            const usual = tile("Regular").selected && !tile("Clear").selected
+            tile("Clear").picked()
+            const clear = !tile("Regular").selected && tile("Clear").selected
+            tile("Regular").picked()
+            return { ok: usual && clear && tile("Regular").selected && prefs.liquidGlassJson === '{"on":true}', detail: [usual, clear, prefs.liquidGlassJson].join(" ") } } },
+        { name: "R79: ... an app stays solid; App Rules has the same choice", run: () => {
+            win.showTab("apps")
+            const list = stage.collect(win.pageItem, o => o.choiceFor !== undefined && o.picked !== undefined)[0]
+            list.picked("mpv", "solid")
+            const rules = JSON.stringify(inputOptions.values.windowRules)
+            const shown = list.choiceFor("mpv")
+            list.picked("mpv", "glass")
+            return { ok: rules === '[{"match":{"app":"mpv"},"set":{"noGlass":true}}]' && shown === "solid" && inputOptions.optionsText === stage.optionsBefore, detail: rules + " " + shown + " " + inputOptions.optionsText } } },
+        { name: "R79: ... it says why it rests", run: () => {
+            win.showTab("glass")
+            const says = part => stage.collect(win.pageItem, o => typeof o.text === "string" && o.visible && o.text.indexOf("Windows stay solid") === 0).some(o => o.text.indexOf(part) > 0)
+            const none = !says("")
+            const seen = []
+            prefs.contrastLevel = "high"; seen.push(says("Text contrast")); prefs.contrastLevel = "standard"
+            prefs.lowResourceMode = true; seen.push(says("Low resource mode")); prefs.lowResourceMode = false
+            inputOptions.liquidResting = true; seen.push(says("plugged in")); inputOptions.liquidResting = false
+            windowModes.toggle("gaming"); seen.push(says("Gaming")); windowModes.toggle("gaming")
+            return { ok: none && seen.every(s => s) && !says(""), detail: JSON.stringify([none, seen]) } } },
+        { name: "R79: Window Look rests meanwhile and says so, but not its title bars", run: () => {
+            win.openPage("windowlook")
+            const banner = stage.collect(win.pageItem, o => o.objectName === "liquidGlassBanner")[0]
+            const seen = ["styles", "look", "borders", "shadow", "blur", "titlebar"].map(tab => {
+                win.showTab(tab)
+                const pane = stage.collect(win.pageItem, o => o.isSettingsTabPane === true && o.tab === tab)[0]
+                return tab + ":" + banner.visible + ":" + pane.enabled
+            })
+            return { ok: seen.join() === "styles:true:false,look:true:false,borders:true:false,shadow:true:false,blur:true:false,titlebar:false:true", detail: seen.join() } } },
+        { name: "R79: ... its buttons open the page, and turn Liquid glass off", run: () => {
+            win.showTab("look")
+            const banner = () => stage.collect(win.pageItem, o => o.objectName === "liquidGlassBanner")[0]
+            banner().actionClicked()
+            const opened = win.currentPage
+            win.openPage("windowlook"); win.showTab("look")
+            banner().secondaryClicked()
+            const pane = stage.collect(win.pageItem, o => o.isSettingsTabPane === true && o.tab === "look")[0]
+            const same = inputOptions.optionsText === stage.optionsBefore
+            const off = !banner().visible && pane.enabled && pane.opacity === 1
+            inputOptions.resetOption("gapsIn")
+            const text = prefs.liquidGlassJson
+            prefs.liquidGlassJson = "{}"
+            return { ok: opened === "liquidglass" && off && same && LiquidGlass.parse(text).on === false, detail: [opened, off, same, text].join(" ") } } },
         { name: "R70: the time and the curve wait for a style to go with", run: () => {
             inputOptions.resetOptions(["windowAnimation", "workspaceAnimation", "animationSpeed", "animationCurve"])
             win.openPage("windowmotion"); win.showTab("quick")

@@ -15,8 +15,13 @@ Column {
     property string tab: ""
     readonly property bool isSettingsTabPane: true
 
+    // Its rows count for nothing now: they can be read, not changed.
+    property bool resting: false
+
     width: parent ? parent.width : 400
     spacing: parent && parent.spacing !== undefined ? parent.spacing : 18
 
     visible: parent !== null && parent.currentTab === root.tab
+    enabled: !root.resting
+    opacity: root.resting ? 0.45 : 1
 }

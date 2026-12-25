@@ -541,6 +541,7 @@ PanelWindow {
             property string terminalApp: ""
             property string inputOptionsJson: "{}"
             property string titleBarsJson: "{}"
+            property string liquidGlassJson: "{}"
             property bool windowFadeEnabled: false
             property int windowFadeAmount: 40
             property string settingsWindowJson: "{}"
@@ -670,6 +671,12 @@ PanelWindow {
         shaderDirectory: Quickshell.shellPath("assets/shaders")
 
         modeManager: windowModes
+
+        // Settings > Liquid Glass: it rests where the Island's glass does.
+        liquidText: userPreferences.liquidGlassJson
+        liquidResting: appSettings.highContrast || userPreferences.lowResourceMode
+            || (inputOptionsBackend.liquid.battery && powerBackend.runningOnBattery)
+
         glass: appSettings.glass.on
         glassXray: appSettings.glass.xray
 
@@ -900,7 +907,7 @@ PanelWindow {
         appIcons: appIconThemeBackend
         settled: false
         hyprlandOurs: hyprlandConfigBackend.ours
-        hyprlandBlurs: Glass.blurs(inputOptionsBackend.effective, inputOptionsBackend.modeOverrides)
+        hyprlandBlurs: Glass.blurs(inputOptionsBackend.liquid.on ? ({}) : inputOptionsBackend.effective, windowModes.overrides)
         onBattery: powerBackend.runningOnBattery
     }
 

@@ -29,7 +29,7 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile), ...(p.tab
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'windows', 'shell', 'connections', 'devices', 'general', 'computer']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 29));
+check(() => assert.equal(m.pages().length, 30));
 // R61: icon styles live on Look > Icons.
 check(() => assert.equal(m.page('icons').group, 'look'));
 check(() => assert.equal(m.search('phosphor')[0].page, 'icons'));
@@ -37,7 +37,7 @@ check(() => assert.equal(m.search('papirus')[0].tab, 'apps'));
 check(() => assert.equal(m.search('rollback')[0].page, 'updates', 'R54: Updates page'));
 check(() => assert.equal(m.search('upgrade')[0].page, 'updates'));
 // R71: the Windows page became a group of five, so that no page has more tabs than fit in a line.
-check(() => assert.deepEqual(plain(m.pagesInGroup('windows').map((p) => p.id)), ['windows', 'windowlook', 'windowmotion', 'workspaces', 'windowrules']));
+check(() => assert.deepEqual(plain(m.pagesInGroup('windows').map((p) => p.id)), ['windows', 'windowlook', 'liquidglass', 'windowmotion', 'workspaces', 'windowrules']));
 check(() => assert.equal(m.search('gaps')[0].page, 'windowlook'));
 check(() => assert.equal(m.search('window rule')[0].page, 'windowrules'));
 for (const [q, title, page, tab] of [['layout', 'Layout', 'windows', 'layout'], ['window shadow', 'Window shadow colour', 'windowlook', 'shadow'],
@@ -288,9 +288,10 @@ for (const id of ['display', 'sound', 'keyboard', 'pointer', 'power'])
 check(() => assert.equal(m.page('ringtones').group, 'general'));
 for (const id of ['updates', 'config', 'about'])
     check(() => assert.equal(m.page(id).group, 'computer'));
-// No group is a catch-all: every group has between 2 and 5 pages.
+// No group is a catch-all: every group has between 2 and 5 pages. Windows has a sixth since R79:
+// Liquid Glass takes the place of Window Look while it is on, so it cannot be a tab of it.
 for (const g of m.groups())
-    check(() => { const n = m.pages().filter((p) => p.group === g.id).length; assert.ok(n >= 2 && n <= 5, g.id + ': ' + n); });
+    check(() => { const n = m.pages().filter((p) => p.group === g.id).length; assert.ok(n >= 2 && n <= (g.id === 'windows' ? 6 : 5), g.id + ': ' + n); });
 check(() => assert.equal(m.search('dashboard gap')[0].page, 'island'));
 check(() => assert.equal(m.search('kernel')[0].page, 'about'));
 
