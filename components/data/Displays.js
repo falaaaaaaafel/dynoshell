@@ -106,6 +106,7 @@ function parseMonitors(jsonText) {
             focused: m.focused === true,
             vrr: m.vrr === true,
             vrrCapable: details.vrrCapable === true,
+            vrrImpossible: details.vrrCapable === false,
             tenBit: /2101010/.test(str(m.currentFormat)),
             mirrorOf: str(m.mirrorOf) === "none" ? "" : str(m.mirrorOf),
             modes: modes,
@@ -423,6 +424,58 @@ function fullRule(monitor, rule) {
     return out
 }
 
+// Is this the mode that Hyprland takes for a rule's `mode`? (As in its
+// CMonitor::applyMonitorRule: the closest one the display offers; the first
+// one is the preferred one.)
+function hasMode(monitor, mode) {
+    var modes = monitor.modes || []
+    var m = /^(\d+)x(\d+)(?:@([\d.]+))?$/.exec(mode)
+    var same = function (a) { return a.width === monitor.width && a.height === monitor.height && Math.abs(a.refresh - monitor.refresh) < 0.02 }
+
+    if (m) {
+        if (monitor.width !== Number(m[1]) || monitor.height !== Number(m[2]))
+            return false
+
+        var wanted = m[3] === undefined ? 60 : Number(m[3])
+        var gap = Math.abs(monitor.refresh - wanted)
+
+        return gap < 0.02 || gap < 1 && !modes.some(function (a) {
+            return a.width === monitor.width && a.height === monitor.height && Math.abs(a.refresh - wanted) < gap - 0.005
+        })
+    }
+
+    if (modes.length === 0)
+        return false
+    if (mode === "preferred")
+        return same(modes[0])
+
+    return same(modes.slice().sort(function (a, b) {
+        var size = b.width * b.height - a.width * a.height
+        return mode === "highrr" ? b.refresh - a.refresh || size : size || b.refresh - a.refresh
+    })[0])
+}
+
+// Is a display already as its rule wants it? Hyprland sets the mode anew for
+// every rule that is written in another way than the last one ("preferred" and
+// "2560x1440@144" are the same picture), and the screen is dark for a second
+// or two (R78).
+function meets(monitor, rule) {
+    var r = cleanRule(rule)
+
+    if (r.disabled || monitor.disabled)
+        return r.disabled === true && monitor.disabled === true
+    if (r.mirror !== undefined && r.mirror !== monitor.mirrorOf)
+        return false
+
+    return (r.mode === undefined || hasMode(monitor, r.mode))
+        && (r.scale === undefined || Math.abs(r.scale - monitor.scale) < 0.011)
+        && (r.transform === undefined || r.transform === monitor.transform)
+        // (A copy has no place of its own.)
+        && (r.position === undefined || r.position === "auto" || !!r.mirror || r.position === monitor.x + "x" + monitor.y)
+        && (r.vrr === undefined || (r.vrr === 0 ? !monitor.vrr : r.vrr === 1 && monitor.vrr || monitor.vrrImpossible))
+        && (r.bitdepth === undefined || (r.bitdepth === 10) === monitor.tenBit)
+}
+
 // The rules as they can be used now. A display that was switched off beside
 // another one has to come back when that one is unplugged (a laptop taken from
 // its desk), or no screen would be left. What is stored stays as it is.
@@ -507,9 +560,21 @@ function fileText(rules, monitors, path) {
         + HyprEval.markLine(MARK, serializeRules(rules)) + "\n"
 }
 
-// The same Lua for a start or a reload: nothing when that file has done it.
+// The same Lua for a start or a reload: nothing when that file has done it, and
+// nothing for a display that is as it should be. A rule for one that is not
+// connected does nothing to the others.
 function reapplyLua(rules, monitors) {
-    return HyprEval.unlessLoaded(MARK, HyprEval.mark(serializeRules(rules)), configLua(usableRules(rules, monitors), monitors))
+    var usable = usableRules(rules, monitors)
+    var due = {}
+
+    Object.keys(usable).forEach(function (name) {
+        var monitor = (monitors || []).filter(function (m) { return m.name === name })[0]
+
+        if (!monitor || !meets(monitor, usable[name]))
+            due[name] = usable[name]
+    })
+
+    return HyprEval.unlessLoaded(MARK, HyprEval.mark(serializeRules(rules)), configLua(due, monitors))
 }
 
 // =================================

@@ -22,6 +22,10 @@ import "../data/HyprEval.js" as HyprEval
 //   * A Hyprland config reload discards run-time rules; the `configreloaded`
 //     event makes the manager apply the stored ones again (also when the page
 //     is closed, so the choices hold while DynoShell runs).
+//   * A display that is as it should be is left alone (Displays.meets): each
+//     rule that is sent makes its screen dark for a moment, and before R78 that
+//     happened at every login. So Hyprland does not know the choice for a
+//     display then, and one that is plugged in again is looked at anew.
 //   * A display that was switched off comes back when no other one is left (a
 //     laptop taken from its desk) and goes off again with the next one.
 Item {
@@ -194,15 +198,17 @@ Item {
         root.run([{ command: HyprEval.command(c.revertLua), label: "eval" }], "The previous settings are back.")
     }
 
-    // Applies every stored rule (after start, an update or a config reload),
-    // unless Hyprland has just loaded the same from monitors.lua.
+    // Applies the stored rules (after start, an update, a config reload or a
+    // plugged-in display) that Hyprland does not follow already, unless it has
+    // just loaded them from monitors.lua.
     function applyAll() {
         if (!root.ready || root.changedCount === 0)
             return
 
         const lua = [Displays.reapplyLua(root.rules, root.monitors), Displays.plugLua(root.rules, root.monitors)].filter(t => t !== "").join("\n")
         luaFile.setText(Displays.fileText(root.rules, root.monitors, root.luaFilePath))
-        root.run([{ command: HyprEval.command(lua), label: "eval" }], "")
+        if (lua !== "")
+            root.run([{ command: HyprEval.command(lua), label: "eval" }], "")
     }
 
     // Displays that are switched off, now that one was plugged in or unplugged.
@@ -395,7 +401,9 @@ Item {
             } else if (/^monitor(added|removed)/.test(name)) {
                 if (root.monitoring)
                     root.refresh()
-                if (root.ready && root.someOff)
+                if (/^monitoradded/.test(name) && String(event.data || "").split(",").some(part => root.rules[part] !== undefined))
+                    plugged.whole = true
+                if (root.ready && (root.someOff || plugged.whole))
                     plugged.restart()
             }
         }
@@ -405,8 +413,16 @@ Item {
     Timer {
         id: plugged
 
+        // One with stored choices came, not only something for those that are off.
+        property bool whole: false
+
         interval: 300
-        onTriggered: root.readAndApply(true)
+        onTriggered: {
+            const whole = plugged.whole
+
+            plugged.whole = false
+            root.readAndApply(!whole)
+        }
     }
 
     // Closing the page does not stop "Keep these settings?": if the screen
