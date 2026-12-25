@@ -160,6 +160,7 @@ PREFS_PROPS
     QtObject {
         id: titleBars
         property string phase: "off"
+        property int fade: 0
         property string problem: ""
         property string hyprlandVersion: "0.57.2"
         property bool supported: true
@@ -3413,6 +3414,55 @@ PREFS_PROPS
             prefs.titleBarsJson = "{}"
             titleBars.phase = "off"
             return { ok: kept.indexOf('"apps":[{"app":"Code|code","as":"never"}]') > 0 && seen === "never", detail: kept } } },
+        // R77: windows without focus lose colour.
+        { name: "R77: Gaps & corners: faded colours are off by default", wait: 300, run: () => {
+            win.openPage("windowlook")
+            win.showTab("look")
+            const row = win.findItem(win.pageItem, "Fade the colours of other windows")
+            const slider = win.findItem(win.pageItem, "Colour they lose")
+            const picture = stage.collect(win.pageItem, o => o.scene === "tiles" && o.fade !== undefined && o.visible)[0]
+            const ok = row.value === false && row.enabled && !slider.enabled && slider.value === 40 && picture.fade === 0
+                && ConfigSchema.SCHEMA.filter(e => e.k === "windowFadeAmount")[0].d === 40
+            return { ok: ok && row.description.indexOf("Hyprland plugin") > 0, detail: [row.value, slider.enabled, slider.value, picture.fade, row.description].join(" ") } } },
+        { name: "R77: ... the switch and the slider are kept, and the picture shows them", run: () => {
+            const row = win.findItem(win.pageItem, "Fade the colours of other windows")
+            const slider = win.findItem(win.pageItem, "Colour they lose")
+            row.valueEdited(true)
+            slider.valueEdited(70)
+            const picture = stage.collect(win.pageItem, o => o.scene === "tiles" && o.fade !== undefined && o.visible)[0]
+            const red = picture.seen(Qt.rgba(1, 0, 0, 1), false)
+            const own = picture.seen(Qt.rgba(1, 0, 0, 1), true)
+            return { ok: prefs.windowFadeEnabled && prefs.windowFadeAmount === 70 && slider.enabled && Math.abs(picture.fade - 0.7) < 0.001
+                    && Math.abs(red.r - 0.44882) < 0.002 && Math.abs(red.g - 0.14882) < 0.002 && own.r === 1 && own.g === 0,
+                detail: [prefs.windowFadeEnabled, prefs.windowFadeAmount, picture.fade, red, own].join(" ") } } },
+        { name: "R77: ... it says what becomes of the plugin", run: () => {
+            const row = win.findItem(win.pageItem, "Fade the colours of other windows")
+            const banner = stage.collect(win.pageItem, o => o.objectName === "windowFadeProblem")[0]
+            titleBars.fade = 70
+            titleBars.phase = "building"
+            const building = row.description
+            titleBars.phase = "on"
+            const on = row.description
+            titleBars.fade = 0
+            const resting = row.description
+            titleBars.fade = 70
+            const calm = !banner.visible
+            const before = titleBars.retries
+            titleBars.problem = "The compiler is missing."
+            titleBars.phase = "problem"
+            const told = banner.visible && banner.detail === "The compiler is missing."
+            banner.actionClicked()
+            titleBars.phase = "waiting"
+            const waits = banner.visible && banner.actionLabel === ""
+            titleBars.phase = "off"
+            titleBars.fade = 0
+            return { ok: building.indexOf("0.57.2") > 0 && on.indexOf("keeps its own") > 0 && resting.indexOf("Resting") === 0 && calm && told && titleBars.retries === before + 1 && waits,
+                detail: [building, on, resting, calm, told, waits].join(" | ") } } },
+        { name: "R77: ... and off again", run: () => {
+            win.findItem(win.pageItem, "Fade the colours of other windows").valueEdited(false)
+            prefs.windowFadeAmount = 40
+            const picture = stage.collect(win.pageItem, o => o.scene === "tiles" && o.fade !== undefined && o.visible)[0]
+            return { ok: !prefs.windowFadeEnabled && picture.fade === 0, detail: String(picture.fade) } } },
         { name: "R71: the tabs of every page of the Windows group fit one line", run: () => {
             const lines = ["windows", "windowlook", "windowmotion", "workspaces", "windowrules"].map(id => { win.openPage(id); return win.tabBar.lines })
             return { ok: lines.every(n => n === 1), detail: lines.join() } } },

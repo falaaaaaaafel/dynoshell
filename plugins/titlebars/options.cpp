@@ -60,18 +60,17 @@ namespace Titlebars {
         return name == "theme" ? LOOK_THEME : name == "glass" ? LOOK_GLASS : name == "black" ? LOOK_BLACK : -1;
     }
 
-    // bar,bar of unfocused windows,text,text of unfocused windows,line,blur
+    // bar,bar of unfocused windows,text,text of unfocused windows,line
     static Palette palette(const std::string& text) {
         Palette    p;
         const auto parts = split(text, ',');
-        if (parts.size() != 6)
+        if (parts.size() != 5)
             return p;
         p.bar      = color(parts[0], p.bar);
         p.barIdle  = color(parts[1], p.barIdle);
         p.text     = color(parts[2], p.text);
         p.textIdle = color(parts[3], p.textIdle);
         p.line     = color(parts[4], p.line);
-        p.blur     = parts[5] == "1";
         return p;
     }
 
@@ -132,6 +131,10 @@ namespace Titlebars {
                 o.doubleTime = number(value, o.doubleTime, 100, 2000);
             else if (key == "hidden" && value.starts_with("special:"))
                 o.hidden = value;
+            else if (key == "bars")
+                o.bars = on;
+            else if (key == "fade")
+                o.fade = number(value, o.fade, 0, 100);
             else if (key == "app" && !value.empty())
                 o.apps.push_back(app(value));
         }

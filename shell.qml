@@ -16,6 +16,7 @@ import "components/windows"
 import "components/data/IpcRoutes.js" as IpcRoutes
 import "components/data/TimeDate.js" as TimeDate
 import "components/data/TitleBars.js" as TitleBars
+import "components/data/WindowModes.js" as WindowModes
 
 
 PanelWindow {
@@ -498,6 +499,8 @@ PanelWindow {
             property string terminalApp: ""
             property string inputOptionsJson: "{}"
             property string titleBarsJson: "{}"
+            property bool windowFadeEnabled: false
+            property int windowFadeAmount: 40
             property string settingsWindowJson: "{}"
 
             // Settings > Display: changed monitors (output -> rule) and the night light.
@@ -630,7 +633,7 @@ PanelWindow {
             userPreferences.inputOptionsJson = text
     }
 
-    // Settings > Window Look, Title bar: DynoShell's own Hyprland plugin.
+    // Settings > Window Look, title bars and faded colours: DynoShell's own Hyprland plugin.
     TitleBarManager {
         id: titleBarBackend
 
@@ -638,6 +641,8 @@ PanelWindow {
 
         ready: panel.preferencesReady
         stored: userPreferences.titleBarsJson
+        // A mode that wants nothing dimmed wants nothing faded either.
+        fade: userPreferences.windowFadeEnabled && !WindowModes.undimmed(windowModes.overrides) ? userPreferences.windowFadeAmount : 0
 
         theme: ({ bar: popup.surfaceContainer, idle: popup.surface, text: popup.text, dim: popup.secondaryText,
                   island: appSettings.idleColors.surfaceColor, islandText: appSettings.idleColors.clockColor })
@@ -1125,7 +1130,7 @@ PanelWindow {
         id: windowBackend
 
         wanted: settingsPlace.shown || panel.settingsWindowOpen || appSettings.windowPillEnabled || windowMenu.open
-        minimises: titleBarBackend.on || (appSettings.windowPillEnabled && appSettings.windowPillMinimised)
+        minimises: titleBarBackend.bars || (appSettings.windowPillEnabled && appSettings.windowPillMinimised)
         stripScreen: (panel.screen || Quickshell.screens[0] || { name: "" }).name
         stripHeight: appSettings.idleReservedTopHeight
 

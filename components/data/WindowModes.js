@@ -19,7 +19,7 @@ var EFFECTS = [
       lua: { "decoration.shadow.enabled": false, "decoration.glow.enabled": false } },
     { key: "animations", type: "bool", def: true, title: "No animations", icon: "animation", help: "Living borders, wobble and motion blur too.",
       lua: { "animations.enabled": false, "decoration.motion_blur.enabled": false } },
-    { key: "solid", type: "bool", def: false, title: "Nothing see-through or dimmed", icon: "eye",
+    { key: "solid", type: "bool", def: false, title: "Nothing see-through or dimmed", icon: "eye", help: "Windows without focus keep their colours too.",
       lua: { "decoration.active_opacity": 1, "decoration.inactive_opacity": 1, "decoration.fullscreen_opacity": 1, "decoration.dim_inactive": false } },
     { key: "edges", type: "bool", def: false, title: "No gaps and round corners", icon: "size", help: "For windows beside a game, or a small screen.",
       lua: { "general.gaps_in": 0, "general.gaps_out": 0, "decoration.rounding": 0 } }
@@ -201,6 +201,12 @@ function overrides(modes, active) {
     })
 
     return out
+}
+
+// True while a mode keeps windows from being dimmed: then nothing takes their
+// colour either (TitleBarManager.qml), which Hyprland has no option for.
+function undimmed(over) {
+    return (over || {})["decoration.dim_inactive"] === false
 }
 
 function isEmpty(over) {

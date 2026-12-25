@@ -48,7 +48,7 @@ WindowPage {
     SettingsTabPane {
         tab: "look"
 
-        WindowPageStage { page: root }
+        WindowPageStage { page: root; fade: root.preferences.windowFadeEnabled ? root.preferences.windowFadeAmount / 100 : 0 }
 
         SettingsTabIntro {
             settings: root.settings
@@ -60,6 +60,12 @@ WindowPage {
             settings: root.settings
             manager: root.inputOptionsManager
             tab: "look"
+        }
+
+        WindowFadeSettings {
+            settings: root.settings
+            preferences: root.preferences
+            manager: root.titleBarManager
         }
 
         WindowTabEnd {

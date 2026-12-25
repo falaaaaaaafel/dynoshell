@@ -61,18 +61,35 @@ const read = (text, extra) => {
     return line.slice(4).split('&').map(p => { const [k, v] = p.split('='); return [k, decodeURIComponent(v)]; });
 };
 check(() => assert.equal(t.command('{}', THEME, {}), 'off'));
+const cpp = fs.readFileSync(path.join(root, 'plugins/titlebars/options.cpp'), 'utf8');
 const said = read(apps);
 const get = key => said.filter(p => p[0] === key).map(p => p[1]);
 check(() => assert.deepEqual(get('font'), ['Inter & Co']));
 check(() => assert.deepEqual(get('height'), ['32']));
 check(() => assert.deepEqual(get('hidden'), ['special:hidden']));
-check(() => assert.deepEqual(get('theme'), ['202020ff,10101080,ffffffff,aaaaaaff,ffffff1a,0']));
-check(() => assert.equal(get('glass')[0].split(',')[5], '1'));
+check(() => assert.deepEqual(get('theme'), ['202020ff,10101080,ffffffff,aaaaaaff,ffffff1a']));
+// As many colours as the plugin wants, and glass is see-through.
+for (const look of ['theme', 'glass', 'black'])
+    check(() => assert.equal(get(look)[0].split(',').length, Number(/parts\.size\(\) != (\d)\)\s*return p;\s*p\.bar /.exec(cpp)[1]), look));
+check(() => assert.ok(parseInt(get('glass')[0].split(',')[0].slice(6), 16) < 255));
+// R77: windows without focus lose colour, with title bars and without them.
+check(() => assert.deepEqual(get('fade'), ['0'], 'nothing is faded unless it was turned on'));
+check(() => assert.deepEqual(read(on, { fade: 40 }).filter(p => p[0] === 'fade' || p[0] === 'bars'), [['fade', '40']]));
+check(() => assert.equal(t.command('{}', THEME, { fade: 40 }), 'set bars=0&fade=40'));
+check(() => assert.equal(t.command('{}', THEME, { fade: 0 }), 'off'));
+check(() => assert.equal(t.command('{}', THEME, { fade: 250 }), 'set bars=0&fade=100'));
+for (const key of ['bars', 'fade'])
+    check(() => assert.ok(cpp.includes(`key == "${key}"`), key));
+// The words under the two switches that need the plugin.
+check(() => assert.match(t.switchWords(false, 'off', '', 'x'), /builds a small Hyprland plugin.*No password/));
+check(() => assert.match(t.switchWords(true, 'building', '0.57.2', 'x'), /0\.57\.2/));
+check(() => assert.equal(t.switchWords(true, 'on', '0.57.2', 'All is well.'), 'All is well.'));
+for (const phase of ['problem', 'waiting'])
+    check(() => assert.equal(t.switchWords(true, phase, '', 'x'), '', 'a banner says it'));
 check(() => assert.deepEqual(get('app'), ['firefox|never', 'org.kde.*|auto|glass', 'org.quickshell|never'], 'the Settings window draws its own'));
 check(() => assert.deepEqual(read(on, { scale: 1.5 }).filter(p => p[0] === 'size'), [['size', '20']]));
 check(() => assert.deepEqual(read(both).filter(p => p[0] === 'app').map(p => p[1]), ['Code|never', 'code|never', 'org.quickshell|never'], 'each name'));
 // Every key is one the plugin reads.
-const cpp = fs.readFileSync(path.join(root, 'plugins/titlebars/options.cpp'), 'utf8');
 for (const key of new Set(said.map(p => p[0])))
     check(() => assert.ok(cpp.includes(`key == "${key}"`), key));
 

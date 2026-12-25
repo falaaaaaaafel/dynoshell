@@ -1,4 +1,4 @@
-// What the user chose for the title bars. Nothing in here knows Hyprland, so it
+// What the user chose for the title bars and for windows without focus. Nothing in here knows Hyprland, so it
 // is built and tested on its own (tests/titlebars).
 #pragma once
 
@@ -28,7 +28,6 @@ namespace Titlebars {
         Color text     = {1, 1, 1, 1};
         Color textIdle = {1, 1, 1, 0.5};
         Color line     = {1, 1, 1, 0.08};
-        bool  blur     = false;
 
         bool  operator==(const Palette&) const = default;
     };
@@ -79,6 +78,8 @@ namespace Titlebars {
         int                             doubleTime   = 400; // milliseconds between the two presses
         std::string                     hidden       = "special:hidden"; // where a minimised window goes
         std::vector<App>                apps;
+        bool                            bars         = true; // false: only what follows
+        int                             fade         = 0;    // how much colour windows without focus lose, of 100
 
         bool                            operator==(const Options&) const = default;
 

@@ -46,7 +46,7 @@ release=$(cat "$here/VERSION")
 # shellcheck disable=SC2089  # the quotes around the version are for the compiler
 flags="-std=c++26 -O2 -fPIC -fno-gnu-unique -Wall -Wno-narrowing -DDYNO_HYPR=$hypr -DDYNO_VERSION=\"$release\" $(pkg-config --cflags hyprland pangocairo libdrm pixman-1)"
 
-for part in options paint titlebars; do
+for part in options paint fade titlebars; do
     # shellcheck disable=SC2086,SC2090
     "$cxx" $flags -c "$here/$part.cpp" -o "$work/$part.o" 2> "$work/$part.log" &
 done
@@ -55,10 +55,10 @@ wait
 cat "$work"/*.log >&2
 # Hyprland's headers read those of other packages (glslang).
 ! grep -q 'fatal error: .*: No such file' "$work"/*.log || { echo "a header is missing" >&2; exit 4; }
-for part in options paint titlebars; do
+for part in options paint fade titlebars; do
     [ -s "$work/$part.o" ] || { echo "could not build $part" >&2; exit 1; }
 done
 # shellcheck disable=SC2046
-"$cxx" -shared -o "$work/titlebars.so" "$work/options.o" "$work/paint.o" "$work/titlebars.o" $(pkg-config --libs pangocairo)
+"$cxx" -shared -o "$work/titlebars.so" "$work/options.o" "$work/paint.o" "$work/fade.o" "$work/titlebars.o" $(pkg-config --libs pangocairo)
 mv -f "$work/titlebars.so" "$out/titlebars.so"
 echo "$out/titlebars.so"
