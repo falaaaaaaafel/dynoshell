@@ -64,6 +64,13 @@ every part. Your settings and shortcuts stay as they are.
 - **A logout within half a minute of a login was taken for a crash of the title bars** (R75), and they stayed off
   until asked for. Turning them off in that time, or logging in again before it was over, did the same.
 - The title bars could take Hyprland down when a newer version of them was loaded.
+- **On Hyprland 0.55 and 0.56 it could also crash when they were taken out** (a newer version of them, or a logout) while
+  a window was out of sight or closing: an app in the tray, a terminal behind the app it started (R77). The bar of such
+  a window stayed on it. The version before this one still does that, so there the new title bars wait for the next login,
+  once; Settings says so.
+- The plugin for title bars is not built again when Hyprland is only too busy to answer at a login, and title bars that
+  are turned off at such a moment go as well (R77).
+- Title bars that were turned off while DynoShell did not run (another settings file, say) stayed on the windows (R77).
 - **One shortcut that Hyprland refuses no longer stops the ones after it** (R75).
 - **"Remember the layout of each window" forgot every layout at the next switch** (R75). Quick changes between windows
   could also leave the layout of the one before.

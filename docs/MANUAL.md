@@ -3122,6 +3122,7 @@ A line under each tab tells you how the last change went: "Saved." or "Applied."
 | A rule for where an app opens does nothing. | It counts when a window opens. Close the app and open it again. |
 | "The compiler is missing. …" or "Files that Hyprland's own package needs are missing. …" (under **Title bars on all windows** or **Fade the colours of other windows**) | Run the command the message shows in a terminal, then press **Try again**. |
 | "Hyprland was updated. Log out and in again; …" | The running Hyprland is still the old one. The title bars and faded colours come back after the next login. |
+| "DynoShell's plugin was updated. The new one starts when you log in again." | Only on Hyprland 0.55 and 0.56, once, after an update from DynoShell 1.4 or older: taking the old plugin out could stop Hyprland. |
 | "This DynoShell has no plugin for Hyprland … yet. …" | Your Hyprland is newer than this DynoShell. Update DynoShell. |
 | A minimised window is not to be seen. | Turn on **Window pill** on **Settings > Island & Popups**, Around the Island tab, or press the shortcut **Bring back the last hidden window**. |
 | **Add rule** stays grey. | The app name is empty or not valid, or you already have 60 rules. Remove a rule first. |

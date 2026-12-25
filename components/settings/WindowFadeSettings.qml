@@ -38,7 +38,7 @@ Column {
         settings: root.settings
         tone: root.phase === "waiting" ? "info" : "warning"
         icon: root.phase === "waiting" ? "repeat" : "warning"
-        heading: root.phase === "waiting" ? "Faded colours come back after you log in again" : "Colours could not be faded"
+        heading: root.phase === "waiting" ? "Log out and in again for faded colours" : "Colours could not be faded"
         detail: root.manager ? root.manager.problem : ""
         actionLabel: root.phase === "waiting" ? "" : "Try again"
         onActionClicked: root.manager.retry()

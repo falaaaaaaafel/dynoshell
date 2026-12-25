@@ -284,6 +284,8 @@ function progress(line, version) {
 
     if (words[1] === "build")
         return { phase: words[2] === "6" ? "waiting" : "problem", problem: buildProblem(Number(words[2]) || 1, version) }
+    if (words[1] === "login")
+        return { phase: "waiting", problem: "DynoShell's plugin was updated. The new one starts when you log in again." }
     if (words[1] === "crashed")
         return { phase: "problem", problem: "Hyprland stopped while DynoShell's plugin was in it, so it was not started again. Try again if something else was the cause." }
     if (words[1] === "hyprland")

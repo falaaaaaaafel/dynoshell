@@ -87,10 +87,27 @@ Item {
     Component.onCompleted: {
         if (root.on)
             root.follow()
+        else
+            Qt.callLater(root.clean)
+    }
+
+    // Turned off while DynoShell did not run (another settings file, say):
+    // Hyprland still shows what the last start left there.
+    function clean() {
+        if (root.ready && !root.on && !taker.running)
+            root.takeAway()
+    }
+
+    function takeAway() {
+        taker.running = false
+        taker.command = ["sh", root.folder + "/titlebars.sh", "down"]
+        taker.running = true
     }
 
     function follow() {
         if (root.on) {
+            // Still asking a busy Hyprland to take them away: not any more.
+            taker.running = false
             version.running = true
             root.start(false)
             return
@@ -100,9 +117,7 @@ Item {
         loader.running = false
         root.phase = "off"
         root.problem = ""
-        taker.running = false
-        taker.command = ["sh", root.folder + "/titlebars.sh", "down"]
-        taker.running = true
+        root.takeAway()
     }
 
     Command {
@@ -240,7 +255,11 @@ Item {
         }
     }
 
-    onReadyChanged: gtkWait.restart()
+    onReadyChanged: {
+        gtkWait.restart()
+        // Later: `on` follows `ready` too.
+        Qt.callLater(root.clean)
+    }
 
     Process {
         id: gtk

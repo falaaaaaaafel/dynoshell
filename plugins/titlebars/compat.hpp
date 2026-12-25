@@ -144,6 +144,20 @@ namespace Compat {
 #endif
     }
 
+    // Takes a decoration off a window that is out of sight or closing (an app in
+    // the tray, a terminal behind the app it started). Hyprland 0.55 and 0.56 put
+    // that off until the window is seen again; when the plugin is on its way out,
+    // the code of the decoration is gone by then, and Hyprland would crash.
+    inline void takeOffUnseen(PHLWINDOW w, IHyprWindowDecoration* deco) {
+#if DYNO_HYPR < 57
+        if (w->m_isMapped && !w->isHidden())
+            return;
+        g_pDecorationPositioner->uncacheDecoration(deco);
+        std::erase(w->m_decosToRemove, deco);
+        std::erase_if(w->m_windowDecorations, [deco](const auto& own) { return own.get() == deco; });
+#endif
+    }
+
     inline std::string address(PHLWINDOW w) {
         return std::format("0x{:x}", reinterpret_cast<uintptr_t>(w.get()));
     }

@@ -49,6 +49,11 @@ if [ "$1 $2" = "plugin load" ] && [ -f "$FAKE/busy-load" ]; then
     echo "Hyprland IPC didn't respond in time"
     exit 6
 fi
+if [ "$1 $2" = "plugin load" ] && [ -f "$FAKE/lost-load" ]; then
+    rm -f "$FAKE/lost-load"
+    echo "Hyprland IPC didn't respond in time"
+    exit 6
+fi
 case "$1" in
     version) cat "$FAKE/version.json" ;;
     plugin)
@@ -177,6 +182,19 @@ def titlebars(h: Home) -> None:
     said = h.run("titlebars.sh", "up")
     check("a late answer is waited for, not taken for a refusal", said == ["loading", "ready"], said)
 
+    h.login("busier")
+    h.set("lost-load", "")
+    h.set("built", "")
+    said = h.run("titlebars.sh", "up")
+    check("no answer and nothing loaded: asked again, not built again", said == ["loading", "ready"] and h.get("built") == "", [said, h.get("built")])
+
+    # `busy`: the next question gets no answer.
+    h.set("busy", "")
+    before = len(h.get("calls").splitlines())
+    h.run("titlebars.sh", "down")
+    calls = h.get("calls").splitlines()[before:]
+    check("a busy Hyprland is asked again to take the bars away", calls == ["dynotitlebars off"] * 2, calls)
+
     # Another version of the plugin while the old one is loaded.
     h.run("titlebars.sh", "up")
     h.set("plugin-version", "0")
@@ -185,7 +203,25 @@ def titlebars(h: Home) -> None:
     calls = h.get("calls").splitlines()[before:]
     unload = next((i for i, c in enumerate(calls) if c.startswith("plugin unload /")), -1)
     check("bars of another version are turned off, then unloaded", unload > 0 and calls[unload - 1] == "dynotitlebars off", calls)
+
+    # Hyprland 0.55 and 0.56 crash when bars of version 4 or older are taken out while a window
+    # is out of sight: those stay until the session ends.
+    for number in ("0.55.4", "0.56.2"):
+        for old, stays in (("2", True), ("4", True), (str(int(VERSION) + 1), False)):
+            h.login(f"old-{number}-{old}")
+            h.hyprland("aaaa", number)
+            h.set("plugin-version", VERSION)
+            h.run("titlebars.sh", "up")
+            h.set("plugin-version", old)
+            before = len(h.get("calls").splitlines())
+            said = h.run("titlebars.sh", "up")
+            calls = h.get("calls").splitlines()[before:]
+            left = not any(c.startswith("plugin ") or c.endswith(" off") for c in calls)
+            check(f"version {old} in Hyprland {number}: {'stays until a login' if stays else 'taken out'}", left == stays and (said == ["problem login"]) == stays, [said, calls])
+    h.login("after")
     h.set("plugin-version", VERSION)
+    check("after the login the new ones start", h.run("titlebars.sh", "up") == ["loading", "ready"])
+    h.hyprland("aaaa", "0.57.2")
 
     # Hyprland was updated: first the files, then (after a login) the one that runs.
     h.login("five")

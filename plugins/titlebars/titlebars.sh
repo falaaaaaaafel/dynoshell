@@ -8,6 +8,7 @@
 #   building, loading, ready
 #   problem build <exit code of build.sh>   problem load <what Hyprland said>
 #   problem crashed                          problem hyprland
+#   problem login (an older plugin that must stay until the session ends)
 #
 # Nothing is loaded again after a crash that the title bars may have had a part
 # in, until a person asks for it (`again`): otherwise a login could crash for ever.
@@ -84,8 +85,14 @@ load() {
     echo loading
     printf '%s\n' "$session" > "$state/trying"
     printf '%s\n' "$session" > "$state/loaded"
-    said=$(hyprctl plugin load "$dir/titlebars.so" 2>&1)
-    [ "$(running | value version)" = "$wanted" ] && return 0
+    # hyprctl fails when Hyprland did not answer, at a busy login say: that is no
+    # refusal, and no reason to build again.
+    for _ in 1 2 3; do
+        said=$(hyprctl plugin load "$dir/titlebars.so" 2>&1)
+        answered=$?
+        [ "$(running | value version)" = "$wanted" ] && return 0
+        [ $answered -ne 0 ] || break
+    done
     rm -f "$state/trying"
     return 1
 }
@@ -113,6 +120,12 @@ up() {
 
     # Bars of another DynoShell version.
     path=$(printf '%s\n' "$now" | value path)
+    # Up to version 4 they could stay on a window that was out of sight (an app
+    # in the tray, say) when they were taken out, and Hyprland before 0.57 would
+    # crash as soon as that window came back: these stay until the next login.
+    if [ -n "$path" ] && [ "$(printf '%s\n' "$now" | value version | tr -dc 0-9)" -lt 5 ] 2> /dev/null; then
+        case "$(printf '%s\n' "$info" | value version)" in 0.55*|0.56*) problem login ;; esac
+    fi
     # Off first: what the bars still wanted to do is done before their code goes.
     [ -z "$path" ] || { hyprctl dynotitlebars off; hyprctl plugin unload "$path"; } > /dev/null 2>&1
 
@@ -142,7 +155,7 @@ settled() {
 
 # Hyprland that still answers has not crashed.
 down() {
-    [ -z "$(hyprctl dynotitlebars off 2> /dev/null)" ] || rm -f "$state/trying"
+    [ -z "$(ask dynotitlebars off)" ] || rm -f "$state/trying"
 }
 
 case "${1:-}" in
