@@ -202,4 +202,46 @@ check(() => assert.deepEqual(plain(m.IDENTITY_COMMAND), ['hyprctl', 'hyprsunset'
     check(() => assert.ok(m.reapplyLua(off, [panel(true)]).startsWith(`if not (DYNOSHELL_CONFIG and DYNOSHELL_MONITORS == "${mark([])}") then\nhl.monitor({ output = "eDP-1", mode`)));
 }
 
+// R78: a display that is as its rule wants it is left alone. (Every rule that is
+// sent sets the mode anew, and the screen is dark for a moment.)
+{
+    const dp = mons[1];
+    const met = (rule, monitor) => m.meets(monitor || dp, rule);
+    check(() => assert.equal(met({ mode: '2560x1440@143.97' }), true));
+    check(() => assert.equal(met({ mode: '2560x1440@144.00' }), true));       // Hyprland takes the closest
+    check(() => assert.equal(met({ mode: '2560x1440@60.00' }), false));
+    check(() => assert.equal(met({ mode: '1920x1080@60.00' }), false));
+    check(() => assert.equal(met({ mode: 'preferred' }), true));
+    check(() => assert.equal(met({ mode: 'highrr' }), true));
+    check(() => assert.equal(met({ mode: 'highres' }), false));               // 3840x1600
+    // 59.95 and 60.00 are two modes; a mode that nothing is close to is one of its own.
+    const sixty = Object.assign({}, dp, { refresh: 59.95 });
+    check(() => assert.equal(met({ mode: '2560x1440@60.00' }, sixty), false));
+    check(() => assert.equal(met({ mode: '2560x1440@59.95' }, sixty), true));
+    check(() => assert.equal(met({ mode: '2560x1440' }, Object.assign({}, dp, { refresh: 60 })), true));
+    check(() => assert.equal(met({ mode: '2560x1440@75.00' }), false));
+    check(() => assert.equal(met({ scale: 1, transform: 0, position: dp.x + 'x' + dp.y }), true));
+    check(() => assert.equal(met({ scale: 1.25 }), false));
+    check(() => assert.equal(met({ scale: 1.3333 }, Object.assign({}, dp, { scale: 1.33 })), true));   // what hyprctl prints
+    check(() => assert.equal(met({ transform: 1 }), false));
+    check(() => assert.equal(met({ position: '0x5000' }), false));
+    check(() => assert.equal(met({ position: 'auto' }), true));
+    check(() => assert.equal(met({ bitdepth: 10 }), true));
+    check(() => assert.equal(met({ bitdepth: 8 }), false));
+    check(() => assert.equal(met({ vrr: 0 }), true));
+    check(() => assert.equal(met({ vrr: 1 }), false));
+    check(() => assert.equal(met({ vrr: 1 }, Object.assign({}, dp, { vrr: true })), true));
+    check(() => assert.equal(met({ vrr: 1 }, Object.assign({}, dp, { vrrImpossible: true })), true));
+    check(() => assert.equal(met({ mirror: '' }), true));
+    check(() => assert.equal(met({ mirror: 'eDP-1' }), false));
+    check(() => assert.equal(met({ mirror: 'eDP-1', position: '9x9' }, Object.assign({}, dp, { mirrorOf: 'eDP-1' })), true));
+    check(() => assert.equal(met({ disabled: true }), false));
+    check(() => assert.equal(met({ disabled: true }, mons[2]), true));
+    check(() => assert.equal(met({ scale: 1 }, mons[2]), false));             // it is off and should be on
+
+    check(() => assert.equal(m.reapplyLua({ 'DP-1': { mode: '2560x1440@143.97', scale: 1 } }, mons), ''));
+    const lua = m.reapplyLua({ 'DP-1': { mode: '2560x1440@143.97' }, 'eDP-1': { scale: 1.5 }, 'DP-7': { scale: 2 } }, mons);
+    check(() => assert.ok(!lua.includes('"DP-1"') && lua.includes('"eDP-1"') && lua.includes('"DP-7"'), lua));
+}
+
 console.log(`ok   displays: ${cases} cases`);

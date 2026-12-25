@@ -314,6 +314,28 @@ Item {
         }, wait: 300, check: () => {
             stage.check("R75: a start away from the desk brings the only screen back", FakeSystem.hyprMonitors[0].disabled === false, stage.evals().join(" | ")) } },
 
+        { label: "R78: a start with the displays as they should be", run: () => {
+            FakeSystem.reset()
+            FakeSystem.hyprMonitors = stage.screens()
+            stage.rulesText = '{"DP-1":{"mode":"2560x1440@144.00","scale":1,"position":"1536x0"}}'
+            stage.mgr.destroy()
+            stage.mgr = managerComponent.createObject(stage, {})
+            stage.mgr.ready = true
+        }, wait: 300, check: () => {
+            stage.check("R78: a start with the displays as they should be sends nothing (the screen would be dark for a moment), but writes the file",
+                stage.count("hyprctl eval") === 0 && stage.count("hyprctl -j monitors all") === 1 && (FakeSystem.files["/cfg/monitors.lua"] || "").indexOf("@144.00") > 0,
+                FakeSystem.log.join(","))
+            Hyprland.rawEvent({ name: "configreloaded", data: "" }) } },
+
+        { label: "R78: ... a reload that changes nothing", wait: 300, check: () => {
+            stage.check("R78: ... nor does a reload that changes nothing", stage.count("hyprctl eval") === 0, FakeSystem.log.join(","))
+            stage.unplug("DP-1")
+            stage.plug(Object.assign(stage.screens()[1], { refreshRate: 60 })) } },
+
+        { label: "R78: ... plugged in again", wait: 700, check: () => {
+            stage.check("R78: ... and plugged in again, with the mode of Hyprland's own config, it gets the stored one",
+                stage.count("hyprctl eval") === 1 && stage.evals()[0].indexOf("@144.00") > 0 && stage.count("hyprctl -j monitors all") === 3, FakeSystem.log.join(",")) } },
+
         // Night light
         { label: "night light off: nothing runs", run: () => {
             FakeSystem.reset()

@@ -23,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 37
+EXPECTED_CHECKS = 40
 # Warnings the failure steps cause on purpose; each must appear exactly once.
 # Each "missing hyprsunset" step (exit 127, and one that cannot start at all) says so once.
 EXPECTED_WARNINGS = {"[NightLight] hyprsunset is not installed": 2}
