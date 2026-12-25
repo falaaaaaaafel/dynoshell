@@ -33,9 +33,9 @@ calendar, weather, notifications, search, and a Settings window for the whole de
 - **[Notifications](docs/MANUAL.md#notifications)** on the Island and in a grouped centre, with Do Not Disturb.
 - **[Lock screen](docs/MANUAL.md#lock-screen)** with a large clock and what is playing, over the blurred desktop.
 - **[Look](docs/MANUAL.md#settings-look-and-shell)**: light and dark, over 60 accent themes or the colours of the music
-  that plays, 16 icon styles, wallpaper with parallax.
+  that plays, 16 icon styles, wallpaper with parallax, and liquid glass if you like it.
 - **[Windows](docs/MANUAL.md#settings--windows)**: gaps, corners, borders, shadows, blur, animations and layouts from
-  Settings, 19 ready styles, rules made by clicking an open app, title bars like macOS.
+  Settings, 20 ready styles, rules made by clicking an open app, title bars like macOS.
 - **[Shortcuts](docs/MANUAL.md#settings--keyboard--shortcuts-the-shortcut-editor)** for every action and any app, set by
   pressing the keys.
 - **[Your computer](docs/MANUAL.md#settings-connections-and-devices)**: Wi-Fi, Bluetooth, VPN, displays, sound, keyboard,

@@ -98,7 +98,7 @@ program that cannot be started, so "busy" would never end. `Command` ends such a
 | `WindowModeManager` | Gaming and Power saver for app windows (`WindowModes.js`): looks for fullscreen apps on a screen when Hyprland sends an event (only while Gaming waits for them) and takes the battery state from `PowerManager`. `InputOptionsManager` lays its `overrides` over the options with `hyprctl eval`; Hyprland itself keeps the values from before (Lua table `dynoshell_mode`), so they come back right after a mode, a DynoShell that ended, or a crash |
 | `WindowManager` | The app windows and what can be done with one (`WindowActions.js`): while something needs them (the window pill, the menu of a window, the Settings window) it reads Hyprland's windows and workspaces shortly after an event, never on a timer, and sends one `hyprctl eval` per action. Takes the minimise request of an app and the menu request of a DynoShell title bar from Hyprland's events |
 | `AppWindowPlace` | Opens a window of DynoShell itself where it was (`WindowMemory.js`): Hyprland gets a window rule with the last place and shape before the window opens, and the place is kept while it is open |
-| `TitleBarManager` | Title bars for every app window (`TitleBars.js`), off until turned on: runs `plugins/titlebars/titlebars.sh`, which builds DynoShell's own Hyprland plugin for the Hyprland that runs (in `~/.local/state/dynoshell/titlebars`, again after an update), loads it, and keeps it from loading after a crash; then sends the look with `hyprctl dynotitlebars set …`, again after each change of theme or options. `gtk.sh` gives GTK apps with their own title bar the same buttons and gives the person's settings back |
+| `TitleBarManager` | Title bars for every app window (`TitleBars.js`) and the colour that windows without focus lose (R77), both off until turned on: runs `plugins/titlebars/titlebars.sh`, which builds DynoShell's own Hyprland plugin for the Hyprland that runs (in `~/.local/state/dynoshell/titlebars`, again after an update), loads it, and keeps it from loading after a crash; then sends the look with `hyprctl dynotitlebars set …`, again after each change of theme or options. `gtk.sh` gives GTK apps with their own title bar the same buttons and gives the person's settings back |
 | `NetworkDetailsManager` | `nmcli` (`NetworkSettings.js` builds every command from checked values): IP address, router, DNS, hardware address, saved Wi-Fi password, private Wi-Fi address, low data mode, hidden networks, hotspot, VPN import and connect. One command at a time with a time limit; saved connections found by UUID; a password goes on standard input only; after a change to the connection in use it checks the internet and puts the old settings back if it broke; a change asked for while another runs waits for it (combined with others that wait); nmcli's own wait for a connection (40 s) is shorter than the manager's limit (50 s); reads nothing until Settings is open (`ready`) and never polls |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
@@ -197,7 +197,8 @@ A page that checks typed text sets the field's `problem` and stores only what th
   `WindowPlaces.js`, `WindowStyleList.qml` and `StyleTile.qml` (Styles) from `WindowStyles.js`,
   `NewWindowSettings.qml` from `NewWindows.js`, `TitleBarSettings.qml` from `TitleBars.js` (both with `AppChoiceList.qml`, a
   list of all installed apps), `WindowShortcutList.qml` (Shortcuts, with the `ShortcutField.qml` of the Keyboard page) from `WindowShortcuts.js`,
-  `WindowModeList.qml` (Automatic) from `WindowModes.js`. `OptionRow.qml` turns one line of a table into the control for its
+  `WindowModeList.qml` (Automatic) from `WindowModes.js`. `StyleTile.qml` and the kinds of glass are both a `PictureTile.qml`;
+  `WindowFadeSettings.qml` (R77) stands under the rows of Gaps & corners. `OptionRow.qml` turns one line of a table into the control for its
   type with the arrow that takes the choice back. Rows inside something folded are built when it is first opened, and
   lists that are edited in place repeat over a number, so the row under the mouse is never built anew. Curves are
   drawn by `CurveGraph.qml`, picked in `CurveTiles.qml` and edited in `CurveEditor.qml`.
@@ -209,7 +210,9 @@ A page that checks typed text sets the field's `problem` and stores only what th
 * `plugins/titlebars/` is the only C++ in DynoShell: a Hyprland plugin built on the person's computer, never shipped as a
   binary. `compat.hpp` holds every difference between Hyprland 0.55, 0.56 and 0.57, `options.hpp` reads the one command
   that sets the look, `paint.cpp` draws title and buttons with Cairo, `titlebars.cpp` is the bar itself (place, clicks,
-  drag, double click). It opens nothing: a click on the green button is an event on Hyprland's socket
+  drag, double click). A see-through bar is blurred by the rules of the window under it (`blurs`, `blurred`). `fade.cpp`
+  (R77) takes colour out of windows without focus: one more element on top of such a window marks its shape in the stencil
+  and mixes the pixels below with their own grey, only where the frame is drawn anew. `set bars=0&fade=40` does that alone. It opens nothing: a click on the green button is an event on Hyprland's socket
   (`dynotitlebar>>menu,…`). A window with a bar has the tag `dynoshell-bar-<height>`, so placing a window in a part of
   the screen leaves room for it. Hyprland rounds all four corners of what an app draws; `CSquareTopPass` takes the place
   of that drawing and leaves the two below the bar square. Change `VERSION` there whenever the C++ changes: it decides
@@ -282,6 +285,15 @@ defaults the key is the plain theme id. `components/animations/` holds motion pr
   `scripts/build-shaders.sh`, whose `built-from.txt` lets `validate-static.py` see a stale build). With round corners, and
   with Qt's software renderer, it is a plain `Rectangle`. Surfaces filled by a path (`PopupHero`) use
   `CornerShape.path`.
+* **Liquid glass (R76).** `components/theme/Glass.js` (pure, unit-tested) holds the options, the ready-made looks and the sums:
+  how clear a pane may get before its text falls below the contrast it needs over the brightest and the darkest desktop,
+  what the rim is made of, and the layer rule for Hyprland. `GlassSettings.qml` (in `IslandSettings`) says whether glass
+  counts now and where; `ShellSurface.qml` is the surface of the pills and menus, and `corner.frag` draws the light on the
+  rim from the same distance function as the outline. A shell cannot read what is behind its window: Hyprland blurs it
+  (`InputOptionsManager.glass`, a layer rule with `ignore_alpha`, so the blur follows the shape), and only while the blur
+  of windows is on. Settings > Appearance > Glass is `GlassOptions.qml` with the picture `GlassPicture.qml`. Real bending of
+  the backdrop needs a compositor plugin; the ideas for the rim come from [hyprglass](https://github.com/hyprnux/hyprglass)
+  (BSD-3), none of its code is used.
 * **Notch (R72).** `IslandSettings.notchAmount` eases 0 to 1 and everything follows it: `islandTop` (the offset goes to 0),
   the surface's `hang`, `pillInset` (a resting notch is 8 px taller, the pills float centred beside it) and, on the lock
   screen, the pill that starts as a notch (`lockY`, `lockH` in `LockMotion.pillRect`). The pills keep clear of the shoulders

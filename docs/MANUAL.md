@@ -1624,7 +1624,7 @@ Some rows only point somewhere else. They read like "Text contrast has moved to 
 
 ### Settings > Appearance
 
-This page sets the colours of DynoShell: dark or light, the accent colour, the backgrounds, the logo on the Island, the animations and the shadows. Open it from **Look > Appearance** in the sidebar.
+This page sets the colours of DynoShell: dark or light, the accent colour, the backgrounds, the logo on the Island, the animations, the shadows and liquid glass. Open it from **Look > Appearance** in the sidebar.
 
 ![The Appearance page in dark mode, showing the accent themes](images/settings-dark.png)
 
@@ -1700,6 +1700,49 @@ The tab starts with a preview that shows the shadow.
 | Spread | Slider from 0 px to 16 px. | 0 px |
 | Horizontal offset | Slider from −24 px to 24 px. Moves the shadow left or right. | 0 px |
 | Vertical offset | Slider from −24 px to 24 px. Moves the shadow up or down. | 8 px |
+
+#### Glass tab
+
+**Liquid glass** makes panes of glass of the Island, its pills, the popups and the menus. What is behind them shows through, blurred by Hyprland, and light catches the rim. It is off at first. The picture at the top shows the glass before you turn it on.
+
+![The Glass tab in dark mode, with the ready-made kinds of glass](images/settings-glass-dark.png)
+
+The glass needs blur: turn on **Blur behind windows** on **Settings > Window Look > Blur**. Without it, and in low resource mode, everything stays solid, and this tab says so. The Settings window, the Weather popup and the lock screen are never glass.
+
+**Ready-made glass** sets all options under it with one click. What you made yourself stays there as the tile **Yours**.
+
+| Kind | What it is |
+|---|---|
+| Regular | Clear enough to see through, always easy to read. |
+| Clear | Hardly any colour. Text can be hard to read over a busy desktop. |
+| Frosted | Milky, with a fine grain and a soft rim. |
+| Tinted | Glass in the colour of your theme. |
+| Thick | A heavy pane with a wide, deep rim. |
+| Prism | The rim splits the light into a rainbow. |
+| Smoked | Dark and calm. Only a hint of what is behind it. |
+| Edge light | The whole rim glows in the colour of your theme. |
+
+| Option | What it does | Default |
+|---|---|---|
+| Liquid glass | Turns the glass on and off. | Off |
+| Glass popups, Glass pills, Glass menus | Which surfaces are glass besides the Island. | On |
+| How clear the glass is | Slider from 0 % to 100 %, for the Island and its pills. | 40 % |
+| How clear popups are | The same for popups and menus. | 40 % |
+| Keep text readable | The glass gets no clearer than its text needs over the brightest and the darkest desktop. The tab says where it is held. | On |
+| Colour in the glass, How much colour | A theme colour or your own, and how strong it is. | None (0 %) |
+| Grain | Fine specks, as on frosted glass. | 0 % |
+| Light on the rim | How bright the lit side of the rim is. | 60 % |
+| Where the light comes from | 0° is the top, 90° the right. | 330° |
+| Light on the far side | What comes out again on the other side of the pane. | 55 % |
+| Width of the rim | Slider from 50 % to 300 %. | 100 % |
+| Thickness of the glass | How deep the shade and the glow reach into the pane. | 50 % |
+| Rainbow on the rim | Splits the light into its colours. | 0 % |
+| Colour of the light | White, a theme colour or your own. | White |
+| Only the wallpaper shows through | Windows under the glass are left out. Calmer, and less work for the graphics card. | Off |
+| Solid on battery power | Rests the glass while the computer is unplugged. | Off |
+| Back to regular glass (button) | Takes every option of the glass back to its default. | – |
+
+How strong the blur is counts for windows and glass together: **Settings > Window Look > Blur**. For app windows there is the style **Liquid glass** on the Styles tab there.
 
 #### How to
 
@@ -2432,6 +2475,7 @@ One click sets gaps, borders, corners, shadow, glow, blur and animations togethe
 | Classic tiling | Square, plain and at once. |
 | Gaming | Nothing that costs a frame. |
 | Glass | See-through with strong blur and a bright edge. |
+| Liquid glass | Clear glass that bends what is behind its rim. |
 | Frost | Milky glass in cold colours. |
 | Neon | Glowing pink and blue that run around the window. |
 | Rainbow | Every colour, always turning. |
@@ -2496,7 +2540,16 @@ A style is a starting point: change any option on the other tabs afterwards. A s
 | Dim the window behind a dialog *(Advanced)* | On or off. | On |
 | Dimming around chosen windows *(Advanced)* | Slider from 0 % to 100 %. How dark the rest of the screen gets for a window rule or panel with "Dim everything around it". | 40 % |
 
-**Use my config for the look** takes back every change on this tab.
+**Faded colours**
+
+| Option | What it does | Default |
+|---|---|---|
+| Fade the colours of other windows | Windows you are not using lose some of their colour, their title bar too. The window you use, fullscreen apps and apps with the rule **Never dimmed** keep theirs. | Off |
+| Colour they lose | Slider from 5 % to 100 %. At 100 % they are black and white. | 40 % |
+
+Hyprland has no option for this. The first time you turn it on, DynoShell builds its own small Hyprland plugin on your computer, the same one as for the title bars (see [Title bar tab](#title-bar-tab)); the title bars can stay off. The colours rest while **Gaming** or **Power saver** is on with **Nothing see-through or dimmed**.
+
+**Use my config for the look** takes back every change on this tab, except the faded colours.
 
 #### Title bar tab
 
@@ -2527,7 +2580,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | Option | What it does | Default |
 |---|---|---|
 | Title bars on all windows | Turns the bars on and off. Fullscreen windows have none. | Off |
-| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. | Theme colours |
+| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. A bar that is see-through, by its colour or by the opacity of the window, is blurred like the window. | Theme colours |
 | Bar height | Slider from 24 px to 56 px. | 32 px |
 | Line under the bar | On or off. | On |
 | Only on floating windows | Windows that follow the layout have none then. | Off |
@@ -3067,9 +3120,9 @@ A line under each tab tells you how the last change went: "Saved." or "Applied."
 | Under Another app: "No quotes or backslashes." | Copy the window class exactly from `hyprctl clients`. |
 | A rule says "Finds nothing that is open now." | The app is not open, or the name differs (capital letters count). Pick it under **Open apps** instead. |
 | A rule for where an app opens does nothing. | It counts when a window opens. Close the app and open it again. |
-| "The compiler is missing. …" or "Files that Hyprland's own package needs are missing. …" (Title bar tab) | Run the command the message shows in a terminal, then press **Try again**. |
-| "Hyprland was updated. Log out and in again; …" | The running Hyprland is still the old one. The title bars come back after the next login. |
-| "This DynoShell does not know title bars for Hyprland …" | Your Hyprland is newer than this DynoShell. Update DynoShell. |
+| "The compiler is missing. …" or "Files that Hyprland's own package needs are missing. …" (under **Title bars on all windows** or **Fade the colours of other windows**) | Run the command the message shows in a terminal, then press **Try again**. |
+| "Hyprland was updated. Log out and in again; …" | The running Hyprland is still the old one. The title bars and faded colours come back after the next login. |
+| "This DynoShell has no plugin for Hyprland … yet. …" | Your Hyprland is newer than this DynoShell. Update DynoShell. |
 | A minimised window is not to be seen. | Turn on **Window pill** on **Settings > Island & Popups**, Around the Island tab, or press the shortcut **Bring back the last hidden window**. |
 | **Add rule** stays grey. | The app name is empty or not valid, or you already have 60 rules. Remove a rule first. |
 | "Too many settings to keep. Remove a rule or a style first." | The settings file has a size limit, so nothing is lost by accident. Remove something and try again. |
