@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../../layout"
 import "../../data/Displays.js" as Displays
 
 // Settings > Display: a picture of the monitors (click to pick, drag to
@@ -44,6 +45,16 @@ Column {
 
     readonly property bool brightnessUsable:
         root.levelsService !== null && root.levelsService.brightnessAvailable === true
+
+    // Each screen that can be set by itself, and the external ones that cannot.
+    readonly property var screenLevels: (root.levelsService !== null && root.levelsService.screenLevels) || []
+    readonly property var unreachableScreens: (root.levelsService !== null && root.levelsService.unreachableScreens) || []
+
+    // An output as people know it: "Dell U2723QE (DP-1)".
+    function screenName(output) {
+        const m = root.monitors.find(m => m.name === output)
+        return output === "" ? "One of the external monitors" : m ? Displays.label(m) + " (" + output + ")" : output
+    }
 
     function monitorOptions(list) {
         return list.map(m => ({ value: m.name, label: Displays.label(m) + " (" + m.name + ")", icon: "display" }))
@@ -293,7 +304,7 @@ Column {
 
             title: "Brightness"
             icon: "brightness"
-            description: "One level for the built-in screen and every external monitor that supports DDC/CI."
+            description: root.screenLevels.length > 1 ? "All screens at once." : "The built-in screen, or an external monitor that supports DDC/CI."
 
             value: root.brightnessUsable ? root.levelsService.brightness : 0
 
@@ -306,10 +317,48 @@ Column {
             onValueEdited: value => root.levelsService.setBrightness(Math.round(value))
         }
 
+        SettingsSection {
+            settings: root.settings
+            visible: root.screenLevels.length > 1
+            heading: "Each screen"
+            icon: "display"
+            description: "The brightness keys keep the difference between them. The slider above makes them the same again."
+        }
+
+        Repeater {
+            // By name: a level that is read must not take the slider out of the hand.
+            model: KeyedRows {
+                keys: root.screenLevels.length > 1 ? root.screenLevels.map(s => s.id) : []
+            }
+
+            delegate: SettingsSlider {
+                id: screenRow
+
+                required property string key
+
+                readonly property var screen: root.screenLevels.find(s => s.id === screenRow.key) || { name: "", output: "", level: 5 }
+
+                settings: root.settings
+
+                title: screenRow.screen.name
+                description: screenRow.screen.output
+                icon: "brightness"
+
+                value: screenRow.screen.level
+                minimum: 5
+                maximum: 100
+                stepSize: 1
+                unit: " %"
+
+                onValueEdited: value => root.levelsService.setScreenBrightness(screenRow.key, Math.round(value))
+            }
+        }
+
         SettingsHint {
             settings: root.settings
             size: 10
             visible: root.brightnessUsable
+                && root.screenLevels.length < 2
                 && root.levelsService.externalDisplays !== undefined
                 && root.levelsService.externalDisplays.length > 0
             text: {
@@ -323,10 +372,21 @@ Column {
 
         SettingsHint {
             settings: root.settings
-            visible: !root.brightnessUsable
+            visible: !root.brightnessUsable && root.unreachableScreens.length === 0
             text: root.levelsService !== null
                 ? "Brightness control is not available. It needs brightnessctl for a laptop screen, or ddcutil for an external monitor."
                 : "Brightness control is not available in this window."
+        }
+
+        Repeater {
+            model: root.unreachableScreens
+
+            delegate: SettingsHint {
+                required property var modelData
+
+                settings: root.settings
+                text: root.screenName(modelData.output) + ": " + modelData.reason
+            }
         }
 
         SettingsMovedLink {

@@ -192,6 +192,7 @@ PanelWindow {
     //   qs ipc call island settings
     //   qs ipc call toggles dnd | caffeine | screenshot | recording
     //   qs ipc call pointer find                (Find my cursor)
+    //   qs ipc call brightness up | down        (every screen, external monitors too)
     //   qs ipc call lock lock                   (DynoShell lock screen, or the
     //                                            lock command while it is off)
     //
@@ -292,6 +293,24 @@ PanelWindow {
         //   qs ipc call pointer zoom   (zoom in around the cursor, or back out)
         function zoom(): void {
             inputOptionsBackend.toggleZoom()
+        }
+    }
+
+    //   qs ipc call brightness up | down     (every screen, 5 % from where it is)
+    //   qs ipc call brightness set 60
+    IpcHandler {
+        target: "brightness"
+
+        function up(): void {
+            levelsBackend.stepBrightness(5)
+        }
+
+        function down(): void {
+            levelsBackend.stepBrightness(-5)
+        }
+
+        function set(percent: int): void {
+            levelsBackend.setBrightness(percent)
         }
     }
 
@@ -1476,7 +1495,7 @@ PanelWindow {
             || userPreferences.idleHudEnabled
             || (panel.settingsWindowOpen && settingsWindow.levelsWanted)
         shown: panel.activePopup === "control-centre" || (panel.settingsWindowOpen && settingsWindow.levelsWanted)
-        screenCount: Quickshell.screens.length
+        screens: Quickshell.screens.map(screen => screen.name).filter(name => name !== "")
     }
 
     // =================================

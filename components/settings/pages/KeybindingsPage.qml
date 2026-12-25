@@ -65,7 +65,8 @@ Column {
         readonly property alias fieldInput: field.input
         readonly property alias clearItem: clearButton
 
-        readonly property string needs: row.modelData.needs || ""
+        // Programs of which one has to be there.
+        readonly property var needs: row.modelData.needs || []
         // A question, a refusal and what to press stand under the field they
         // are about, not at the top of a long page (R75).
         readonly property bool asked: root.keybindingsManager.pending !== null && root.keybindingsManager.pending.id === row.modelData.id
@@ -81,7 +82,8 @@ Column {
 
         readonly property string note:
             row.app ? row.modelData.exec
-            : row.needs !== "" && root.capabilities !== null && root.capabilities.isMissing(row.needs) ? "Needs " + row.needs + ", which is not installed."
+            : row.needs.length > 0 && root.capabilities !== null && row.needs.every(name => root.capabilities.isMissing(name))
+                ? "Needs " + row.needs.join(" or ") + ", which is not installed."
             : ""
 
         width: root.width

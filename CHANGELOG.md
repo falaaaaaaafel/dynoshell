@@ -16,6 +16,10 @@ every part. Your settings and shortcuts stay as they are.
 - **Windows without focus can lose some of their colour** (R77): Settings > Window Look > Gaps & corners > Faded colours,
   with how much. The window you use, fullscreen apps and apps with the rule "Never dimmed" keep theirs. Hyprland has no
   option for it, so DynoShell's own plugin does it, the one that draws the title bars; the title bars can stay off.
+- **Each screen can have its own brightness** (R78): Settings > Display > Brightness has a slider for every screen under
+  the common one, when there is more than one. A monitor whose brightness cannot be set is named there, with the reason
+  and what to do: `ddcutil` is not installed, `i2c-dev` is not loaded, no permission, or DDC/CI is off in the monitor.
+- `qs ipc call brightness up`, `down` and `set 60`, for a shortcut or a script of your own (R78).
 - **`scripts/bug-report.sh`** writes one text file about a computer and the DynoShell on it, to send along with a bug
   report. It only reads, sends nothing and hides names, networks, places, addresses and serial numbers.
 - **Settings can be used with the keyboard alone** (R75). Tab reaches every button, switch, choice, slider, tab and
@@ -36,6 +40,15 @@ every part. Your settings and shortcuts stay as they are.
   pictures that nothing showed are gone (R75).
 
 ### Fixed
+- **The brightness keys did nothing on an external monitor** (R78). DynoShell's shortcuts for them only knew the screen of
+  a laptop. They now move every screen by 5 % from where it is, as the slider does for all, and still work for the laptop
+  screen while DynoShell does not run. On a laptop whose own screen is off, the slider shows the level of the monitor.
+- **The screen went dark for a moment at every login** when a display was set in Settings > Display and Hyprland loads a
+  config of your own (R78): DynoShell sent its settings again, and Hyprland sets the mode anew even if nothing is
+  different. A display that is as it should be is now left alone, after a reload too.
+- `ddcutil`, which talks to each monitor over its cable, ran a second time a few seconds after a login where a display is
+  switched off, and again each time the Control Centre was opened after a minute (R78). Monitors are looked for once now,
+  and again only when one is plugged in or stops answering. With only a built-in screen it does not run at all.
 - **Title bars were see-through but not blurred** when the opacity of the window made them so (R77): only the colour "Glass"
   asked for the blur. They are now blurred wherever the window is, as strongly, and the blur goes on from the bar into the
   window without a seam. The rule "No blur" and "See the wallpaper only" count for them too.

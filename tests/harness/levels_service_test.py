@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 40
+TOTAL = 65
 
 
 def main() -> int:
@@ -144,6 +144,43 @@ def main() -> int:
     expect("shown-a-minute-later", externals=0)
     expect("pactl-broken-at-login", pactlLive=False, pactlAbandoned=True)
     expect("pactl-works-again", pactlLive=True, pactlAbandoned=False)
+
+    # R78: the keys move each screen from where it is; one can be set alone.
+    expect("keys-start", levels="panel=50 6=40 9=50", brightness=50, screen="panel", unreachable="")
+    expect("key-moves-every-screen", levels="panel=55 6=45 9=55", panel=55, monitor6=45, monitor9=140, brightness=55)
+    expect("one-screen-alone", levels="panel=55 6=98 9=55", monitor6=98, panel=55, monitor9=140, panelSets=1, ddcSets=2)
+    expect("key-stops-at-the-end", levels="panel=60 6=100 9=60", monitor6=100, panel=60)
+    if refused[2:3] != ["false"]:
+        problems.append(f"setting a screen that is not there returned {refused[2:3]!r}, expected ['false']")
+    # (The panel's six steps were added up while its level was read: one set.)
+    expect("held-key", levels="panel=30 6=70 9=30", panel=60, monitor6=100, panelSets=3, ddcSets=4)
+    expect("held-key-released", panel=30, monitor6=70, monitor9=77, panelSets=3, ddcSets=5)
+    # A step starts from what the panel really has.
+    expect("key-after-another-program", levels="panel=25 6=75 9=35", panel=25)
+    expect("key-back", levels="panel=55 6=65 9=25", panel=55, monitor6=65)
+    # A laptop whose own screen is off shows and moves the level of the monitor.
+    expect("panel-off", levels="6=80", brightness=80, screen="6")
+    expect("panel-off-key", levels="6=75", brightness=75, monitor6=75)
+    # What was asked for while ddcutil was looking reaches the monitor it finds.
+    expect("key-while-looking", levels="6=50", monitor6=50)
+    expect("slider-while-looking", levels="6=35", monitor6=35)
+    # ddcutil talks to every cable: once for the screens that are there.
+    expect("only-the-built-in-screen", detects=0, unreachable="")
+    expect("asked-once", detects=1, levelReads=1, externals=1)
+    expect("own-screen-goes-off", detects=1, levelReads=1, externals=1)
+    expect("same-screens-again", detects=1, levelReads=1, externals=1)
+    expect("a-minute-later-only-the-level", detects=1, levelReads=2, levels="6=65")
+    expect("unplugged", detects=1, externals=0)
+    expect("plugged-in-again", detects=2, externals=1)
+    expect("another-bus", detects=3, externals=1, screen="panel")
+    silent = steps.get("silent-monitor", {}).get("unreachable", "")
+    if not silent.startswith("HDMI-A-1: It does not answer. Turn on DDC/CI") or "|" in silent:
+        problems.append(f"silent-monitor: {silent!r}")
+    for step, words in (("monitor-without-brightness", "DP-1: It answers, but"), ("module-not-loaded", "i2c-dev) is not loaded"), ("ddcutil-missing", "DP-1: Install ddcutil")):
+        said = steps.get(step, {}).get("unreachable", "")
+        if words not in said:
+            problems.append(f"{step}: {said!r} does not say {words!r}")
+        expect(step, available=True, externals=0)
     # Logged when the reason changes, not on every retry: two reasons, two lines.
     if len(volume_warnings) != 2:
         problems.append(f"expected 2 volume warnings (one per reason), got {len(volume_warnings)}: {volume_warnings}")

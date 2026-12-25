@@ -415,7 +415,7 @@ var ENTRIES = [
     { page: "display", title: "Variable refresh rate", keywords: "vrr adaptive sync freesync gsync tearing games" },
     { page: "display", title: "10-bit colour", keywords: "bit depth color hdr gradient banding" },
     { page: "display", title: "Mirror", keywords: "duplicate same picture projector clone" },
-    { page: "display", title: "Brightness", keywords: "screen display monitor backlight dim ddc" },
+    { page: "display", title: "Brightness", keywords: "screen display monitor backlight dim ddc external each ddcutil" },
     { page: "accessibility", tab: "colour", title: "Turn on night light", keywords: "warm blue light filter hyprsunset evening eye strain redshift temperature" },
     { page: "accessibility", tab: "colour", title: "Night light schedule", keywords: "night light time evening automatic from to" },
     { page: "accessibility", tab: "colour", title: "Night light turns on at", keywords: "night light start time evening" },

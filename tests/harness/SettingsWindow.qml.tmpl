@@ -345,6 +345,10 @@ PREFS_PROPS
         property int brightness: 60
         property bool brightnessAvailable: true
         property var externalDisplays: [{ name: "DELL U2723QE" }]
+        property var screenLevels: [{ id: "6", name: "DELL U2723QE", output: "DP-1", level: 60 }]
+        property var unreachableScreens: []
+        property var screenSets: []
+        function setScreenBrightness(id, p) { screenSets.push(id + "=" + p); return true }
         property int lastVolume: -1
         property int lastBrightness: -1
         property int muteCalls: 0
@@ -643,6 +647,7 @@ PREFS_PROPS
         height: 660
 
         property var asked: []
+        property var kept: null
         onCloseRequested: asked = asked.concat(["close"])
         onMinimiseRequested: asked = asked.concat(["minimise"])
         onMaximiseRequested: asked = asked.concat(["maximise"])
@@ -1029,7 +1034,23 @@ PREFS_PROPS
             return { ok: slider && slider.minimum === 5, detail: slider ? "" + slider.minimum : "none" } } },
         { name: "external monitors are named", run: () => {
             const text = win.findItem(win.pageItem, "External monitors: DELL U2723QE.")
-            return { ok: text !== null, detail: "" } } },
+            return { ok: text !== null && win.findItem(win.pageItem, "DELL U2723QE") === null, detail: "" } } },
+        { name: "R78: with more than one screen each has a slider, which stays while levels are read", wait: 100, run: () => {
+            levels.screenLevels = [{ id: "panel", name: "Built-in screen", output: "", level: 60 }, { id: "6", name: "DELL U2723QE", output: "DP-1", level: 30 }]
+            win.kept = win.findItem(win.pageItem, "DELL U2723QE")
+            if (!win.kept || win.kept.value !== 30 || win.kept.minimum !== 5) return { ok: false, detail: "no slider, or not at 30" }
+            win.kept.valueEdited(44)
+            levels.screenLevels = [{ id: "panel", name: "Built-in screen", output: "", level: 60 }, { id: "6", name: "DELL U2723QE", output: "DP-1", level: 44 }]
+            return { ok: levels.screenSets.join() === "6=44" && win.findItem(win.pageItem, "DELL U2723QE") === win.kept && win.kept.value === 44
+                && win.findItem(win.pageItem, "Built-in screen").value === 60, detail: levels.screenSets.join() } } },
+        { name: "R78: a monitor that cannot be set is named with the reason", wait: 100, run: () => {
+            levels.unreachableScreens = [{ output: "DP-9", reason: "It does not answer." }]
+            const said = win.findItem(win.pageItem, "DP-9: It does not answer.")
+            levels.brightnessAvailable = false
+            const generic = win.findItem(win.pageItem, "Brightness control is not available. It needs brightnessctl for a laptop screen, or ddcutil for an external monitor.")
+            levels.unreachableScreens = []; levels.brightnessAvailable = true
+            levels.screenLevels = [{ id: "6", name: "DELL U2723QE", output: "DP-1", level: 60 }]
+            return { ok: said !== null && generic === null, detail: said + "/" + generic } } },
         { name: "an unavailable volume hides the slider and says why", wait: 100, run: () => {
             win.openPage("sound")
             levels.volumeAvailable = false

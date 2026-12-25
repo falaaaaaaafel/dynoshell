@@ -640,7 +640,9 @@ From top to bottom:
 4. **Volume and brightness:**
    - **Volume** row: a speaker icon, a slider and the value. Click the icon to mute or unmute.
    - **Brightness** row: a sun icon, a slider and the value. Brightness never goes below 5%.
-   - A row shows **n/a** and is dimmed when its program (`wpctl` or `brightnessctl`) did not answer.
+     It sets every screen: the one of a laptop and each external monitor that can be set
+     ([Settings > Display](#settings--display) has a slider for each).
+   - A row shows **n/a** and is dimmed when its program (`wpctl`; `brightnessctl` or `ddcutil`) did not answer.
 5. **Wi-Fi card** and **Bluetooth card**, side by side. Each shows an icon (filled while the radio is on), its name
    and one status line:
    - **Unavailable** (no adapter),
@@ -779,7 +781,8 @@ hide the power row.
 
 - **A quick tile is dimmed and does nothing.** Its program is missing (for example `grim` for Screenshot). Install it
   and restart DynoShell. Screen readers read the reason, for example "Needs grim and wl-copy (not installed)".
-- **A slider shows n/a.** `wpctl` (volume) or `brightnessctl` (brightness) is missing or did not answer.
+- **A slider shows n/a.** `wpctl` (volume), or both `brightnessctl` (laptop screen) and `ddcutil` (external monitor) for
+  the brightness, are missing or did not answer. **Settings > Display > Brightness** says why for each monitor.
 - **A Wi-Fi row says "Incorrect password. Try again."** Type the password again in the box.
 - **A Wi-Fi row shows an error** in red at the start of its status line: **Authentication timed out**, **Device
   disconnected**, **Connection failed**, **Network lost** or **Unable to connect**. Click **Connect** to try again.
@@ -3912,7 +3915,8 @@ All options below apply to the display you picked.
 
 | Option | What it does | Default |
 |---|---|---|
-| **Brightness** (slider) | One level for the built-in screen and every external monitor that supports DDC/CI. 5 % to 100 %, in steps of 1. It never goes below 5 %, so the screen cannot go fully dark. A line lists your external monitors. | From the system |
+| **Brightness** (slider) | One level for the built-in screen and every external monitor that supports DDC/CI. 5 % to 100 %, in steps of 1. It never goes below 5 %, so the screen cannot go fully dark. With one screen, a line names your external monitor. | From the system |
+| **Each screen** (sliders) | A slider for every screen. Only with more than one. The brightness keys keep the difference between them; the slider above makes them the same again. | From the system |
 | Night light link | "Night light has moved to Accessibility". Click it to go there. | — |
 
 At the bottom you see the line to add to `hyprland.lua` to keep display changes when DynoShell is not running: `pcall(dofile, "<config folder>/monitors.lua")`, after your own monitor lines.
@@ -3941,7 +3945,16 @@ At the bottom you see the line to add to `hyprland.lua` to keep display changes 
 
 **Change brightness**
 1. Click the **Brightness** tab.
-2. Drag the **Brightness** slider.
+2. Drag the **Brightness** slider, or the one of a single screen under **Each screen**.
+
+The brightness keys of your keyboard do the same when they are set in **Settings > Keyboard > Shortcuts** (**Use
+suggested** or the rows **Brighter** and **Darker**). If your own Hyprland config binds them to `brightnessctl`, they
+only change the screen of a laptop: use `qs -c dynoshell ipc call brightness up` and `down` there instead.
+
+**Set the brightness of an external monitor for the first time**
+1. Install `ddcutil` and restart the computer once, so that Linux loads what it needs (`i2c-dev`).
+2. Open the menu of the monitor with its own buttons and turn on **DDC/CI**, if it has such an entry.
+3. Open **Settings > Display > Brightness**. If the monitor cannot be set, the reason stands there.
 
 #### If something goes wrong
 
@@ -3955,6 +3968,11 @@ At the bottom you see the line to add to `hyprland.lua` to keep display changes 
 | "The last display that is on cannot be switched off." | Turn another display on first. |
 | A screen went black after a change | Do nothing. After 15 seconds "The previous settings are back." |
 | "Brightness control is not available. It needs brightnessctl for a laptop screen, or ddcutil for an external monitor." | Install `brightnessctl` (laptop) or `ddcutil` (external monitor). |
+| "…: Install ddcutil to set its brightness here." | Install `ddcutil` and restart the computer once. |
+| "…: The part of Linux that talks to monitors (i2c-dev) is not loaded. …" | Restart the computer once after installing `ddcutil`, or run `sudo modprobe i2c-dev`. |
+| "…: Your account may not talk to monitors. …" | Restart once. If that does not help: `sudo usermod -aG i2c $USER`, then log out and in. |
+| "…: It does not answer. …" | Turn on DDC/CI in the monitor's own menu. If it is on, try another cable or adapter: some do not pass it on. |
+| "…: It answers, but its brightness cannot be set over the cable. …" | Use the buttons on the monitor. |
 
 ---
 
@@ -4133,7 +4151,7 @@ The **Remap keys** options (Caps Lock, Alt and Super, Ctrl) work in every app an
 | **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. Asks first: **Clear all shortcuts** does it, **Keep** cancels. | — |
 | Which terminal | What the **Open a terminal** shortcut starts. **Automatic** takes the first one you have. | Automatic |
 | Open an app with a shortcut | Press **Add an app**, pick it, then press the keys. | None |
-| Media and brightness keys | The volume, microphone, brightness, play, next and previous keys do what is printed on them. They also work on the lock screen. | Off; on when DynoShell is your Hyprland config |
+| Media and brightness keys | The volume, microphone, brightness, play, next and previous keys do what is printed on them. They also work on the lock screen. The brightness keys move every screen by 5 %, external monitors too. | Off; on when DynoShell is your Hyprland config |
 | **Try again** (button) | Sends all shortcuts to Hyprland again. Only shown when Hyprland did not take a change. | — |
 | Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen, Open a terminal. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
 | **Use it anyway** / **Cancel** (buttons) | Shown in the row of the shortcut when the keys are already used by another action or your Hyprland config. | — |
@@ -5038,8 +5056,9 @@ The optional programs and what each one is for:
 | wf-recorder | Screen recording |
 | pactl | Recording microphone |
 | wpctl | Volume slider |
-| brightnessctl | Brightness slider (built-in panel) |
-| ddcutil | Brightness slider (external monitors) |
+| brightnessctl | Brightness slider and keys (built-in panel) |
+| playerctl | Play, pause and track keys |
+| ddcutil | Brightness slider and keys (external monitors) |
 | lspci | GPU name in Dashboard |
 | localsend | LocalSend |
 | python3 | Updates |
@@ -5198,6 +5217,8 @@ DynoShell can be controlled with `qs ipc call` commands. **Always name DynoShell
 | `qs -c dynoshell ipc call toggles screenshot` | Takes a screenshot. |
 | `qs -c dynoshell ipc call toggles recording` | Starts (after a 3-second countdown) or stops a screen recording. |
 | `qs -c dynoshell ipc call toggles darkmode` | Switches between dark and light. |
+| `qs -c dynoshell ipc call brightness up` (`down`) | Every screen 5 % brighter (darker), external monitors too. |
+| `qs -c dynoshell ipc call brightness set 60` | Every screen to 60 %. |
 | `qs -c dynoshell ipc call pointer find` | "Find my cursor": the cursor grows for a moment. |
 | `qs -c dynoshell ipc call pointer zoom` | Zooms the screen in around the cursor, or back out. |
 | `qs -c dynoshell ipc call hyprland use` | Makes DynoShell the Hyprland config and asks **Keep this?** |

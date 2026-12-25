@@ -9,6 +9,9 @@
 //
 // An action has an `exec`, a fixed command line, or `terminal: true`. An app
 // the person chose is an action too: its id holds its name and command.
+//   ipc        DynoShell is asked first, and `exec` is for when it does not run
+//              (the brightness: only DynoShell knows the external monitors, R78)
+//   needs      programs of which one has to be installed
 //   repeating  keeps going while the key is held
 //   locked     also works on the lock screen
 //   help       a line under the name
@@ -23,15 +26,15 @@ var ACTIONS = [
       exec: "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" },
     { id: "microphone-mute", label: "Microphone off and on", group: "keys", suggested: "XF86AudioMicMute", locked: true,
       exec: "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle" },
-    { id: "brightness-up", label: "Brighter", group: "keys", suggested: "XF86MonBrightnessUp", repeating: true, locked: true, needs: "brightnessctl",
-      exec: "brightnessctl --class=backlight set 5%+" },
-    { id: "brightness-down", label: "Darker", group: "keys", suggested: "XF86MonBrightnessDown", repeating: true, locked: true, needs: "brightnessctl",
-      exec: "brightnessctl --class=backlight -n set 5%-" },
-    { id: "media-play", label: "Play or pause", group: "keys", suggested: "XF86AudioPlay", locked: true, needs: "playerctl",
+    { id: "brightness-up", label: "Brighter", group: "keys", suggested: "XF86MonBrightnessUp", repeating: true, locked: true, needs: ["brightnessctl", "ddcutil"],
+      ipc: ["brightness", "up"], exec: "brightnessctl --class=backlight set 5%+" },
+    { id: "brightness-down", label: "Darker", group: "keys", suggested: "XF86MonBrightnessDown", repeating: true, locked: true, needs: ["brightnessctl", "ddcutil"],
+      ipc: ["brightness", "down"], exec: "brightnessctl --class=backlight -n set 5%-" },
+    { id: "media-play", label: "Play or pause", group: "keys", suggested: "XF86AudioPlay", locked: true, needs: ["playerctl"],
       exec: "playerctl play-pause" },
-    { id: "media-next", label: "Next track", group: "keys", suggested: "XF86AudioNext", locked: true, needs: "playerctl",
+    { id: "media-next", label: "Next track", group: "keys", suggested: "XF86AudioNext", locked: true, needs: ["playerctl"],
       exec: "playerctl next" },
-    { id: "media-previous", label: "Previous track", group: "keys", suggested: "XF86AudioPrev", locked: true, needs: "playerctl",
+    { id: "media-previous", label: "Previous track", group: "keys", suggested: "XF86AudioPrev", locked: true, needs: ["playerctl"],
       exec: "playerctl previous" }
 ]
 
@@ -152,14 +155,15 @@ function entryCommand(entry) {
 // FOR HYPRLAND
 // =================================
 
-// What the shell of Hyprland's exec_cmd runs.
-function commandLine(action, terminal) {
+// What the shell of Hyprland's exec_cmd runs. `ask`: the command line that asks
+// DynoShell for it ("" when it is none of its own).
+function commandLine(action, terminal, ask) {
     if (action.terminal)
         return terminalLine(terminal)
     if (action.inTerminal)
         return inTerminalLine(action.exec, terminal)
 
-    return action.exec || ""
+    return (ask ? ask + " || " : "") + (action.exec || "")
 }
 
 // The options of hl.bind besides the description.

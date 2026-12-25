@@ -52,6 +52,7 @@ QtObject {
         brightness: source.brightnessLevel,
         volumeAvailable: source.volumeAvailable,
         output: source.volumeOutput || 0,
+        screen: source.brightnessScreen || "",
         brightnessAvailable: source.brightnessAvailable
     })
 

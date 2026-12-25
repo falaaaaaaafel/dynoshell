@@ -26,7 +26,9 @@ function levelChange(prev, next) {
         && (prev.volume !== next.volume || prev.muted !== next.muted))
         return "volume"
 
+    // Another screen leads (a monitor was found or unplugged, R78): the same.
     if (prev.brightnessAvailable && next.brightnessAvailable
+        && (prev.screen || "") === (next.screen || "")
         && prev.brightness !== next.brightness)
         return "brightness"
 
