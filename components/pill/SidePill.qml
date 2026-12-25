@@ -30,24 +30,14 @@ Item {
     // Kept while its fade-out runs.
     visible: pill.wanted || opacity > 0.001
 
-    GlobalShadow {
-        anchors.fill: surface
-        z: -1
-
-        shadowSettings: pill.settings.shadowSettings
-        cornerRadius: surface.roundRadius
-    }
-
-    SmoothRectangle {
-        id: surface
-
+    ShellSurface {
         anchors.fill: parent
 
-        radius: pill.settings.capsuleRadius(width, height)
-        smoothness: pill.settings.cornerSmoothness
-        color: pill.settings.idleColors.surfaceColor
+        settings: pill.settings
+        solid: pill.settings.idleColors.surfaceColor
+        place: "pill"
 
-        border.width: pill.settings.surfaceOutlineEnabled ? pill.settings.surfaceOutlineWidth : 0
+        radius: pill.settings.capsuleRadius(width, height)
         border.color: pill.settings.idleColors.outlineColor
     }
 

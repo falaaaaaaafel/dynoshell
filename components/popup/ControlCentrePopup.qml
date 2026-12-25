@@ -277,7 +277,7 @@ Item {
 
             text: "Control Centre"
 
-            color: root.settings.popupColors.controlCentre.text
+            color: root.settings.islandColors.controlCentre.text
 
             font.family: root.settings.fontFamily
             font.pixelSize: 20
@@ -302,8 +302,8 @@ Item {
 
             color:
                 powerButtonHover.hovered
-                ? root.settings.popupColors.controlCentre.card
-                : root.settings.popupColors.controlCentre.elevated
+                ? root.settings.islandColors.controlCentre.card
+                : root.settings.islandColors.controlCentre.elevated
 
             ControlCentreColorBehavior on color { settings: root.settings }
 
@@ -317,7 +317,7 @@ Item {
 
                 source: root.settings.controlCentreAssetIconSource("shutdown")
 
-                tintColor: root.settings.popupColors.controlCentre.text
+                tintColor: root.settings.islandColors.controlCentre.text
             }
 
             HoverHandler {
@@ -410,32 +410,32 @@ Item {
                     readonly property color actionBackground: {
                         switch (modelData) {
                         case "shutdown":
-                            return root.settings.popupColors.common.error
+                            return root.settings.islandColors.common.error
 
                         case "reboot":
-                            return root.settings.popupColors.common.warning
+                            return root.settings.islandColors.common.warning
 
                         case "logout":
-                            return root.settings.popupColors.common.success
+                            return root.settings.islandColors.common.success
 
                         default:
-                            return root.settings.popupColors.controlCentre.elevated
+                            return root.settings.islandColors.controlCentre.elevated
                         }
                     }
 
                     readonly property color actionForeground: {
                         switch (modelData) {
                         case "shutdown":
-                            return root.settings.popupColors.common.textOnError
+                            return root.settings.islandColors.common.textOnError
 
                         case "reboot":
-                            return root.settings.popupColors.common.textOnWarning
+                            return root.settings.islandColors.common.textOnWarning
 
                         case "logout":
-                            return root.settings.popupColors.common.textOnSuccess
+                            return root.settings.islandColors.common.textOnSuccess
 
                         default:
-                            return root.settings.popupColors.controlCentre.text
+                            return root.settings.islandColors.controlCentre.text
                         }
                     }
 

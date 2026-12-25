@@ -358,6 +358,19 @@ check(() => assert.equal(m.followsTheme({}), false));
 
 // Animations: "hyprland" writes nothing; a style adds one curve and one animation.
 check(() => assert.deepEqual(plain(m.windowLua({})), []));
+
+// R76: the blur behind DynoShell's own glass, before the person's rules for panels, which win.
+check(() => assert.deepEqual(plain(m.glassLua(false, false)), []));
+check(() => assert.match(m.glassLua(true, false)[0], /^hl\.layer_rule\(\{ name = "dynoshell-glass", enabled = true, .* blur = true, ignore_alpha = 0\.25, xray = false \}\)$/));
+check(() => assert.match(m.glassLua(true, true, true)[0], /xray = true/));
+check(() => assert.match(m.glassLua(false, true)[0], /name = "dynoshell-glass", enabled = false/, 'taken back without a reload'));
+check(() => {
+    const file = m.fileText({ layerRules: [{ match: { layer: 'quickshell' }, set: { blur: true } }] }, '', [], { glass: true });
+
+    assert.ok(file.indexOf('"dynoshell-glass"') > 0 && file.indexOf('"dynoshell-glass"') < file.indexOf('"dynoshell-panel-1"'));
+    assert.equal(m.fileText({}, '', [], { glass: false }), m.fileText({}, '', []), 'nothing is written without glass');
+    assert.equal(m.fileText({}, '').indexOf('layer_rule'), -1);
+});
 check(() => {
     const lines = m.windowLua({ windowAnimation: 'popin', workspaceAnimation: 'slidevert', animationSpeed: 4 });
     // R70: the parts too (windowsIn, ...). Hyprland's example hyprland.lua sets

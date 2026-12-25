@@ -248,7 +248,8 @@ Item {
         radius: root.settings.popupContentRadius(root.sharedSurfaceRadius, root.settings.controlCentrePadding, 0, width, height)
         smoothness: root.settings.cornerSmoothness
 
-        color: root.settings.idleColors.surfaceColor
+        // On glass the Island behind it is the surface.
+        color: root.settings.glass.on ? "transparent" : root.settings.idleColors.surfaceColor
 
         antialiasing: true
 

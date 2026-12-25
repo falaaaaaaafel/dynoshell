@@ -46,7 +46,7 @@ Item {
                         text: "Emoji"
                         height: 20
 
-                        color: controller.settings.popupColors.input.text
+                        color: controller.settings.islandColors.input.text
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 17
@@ -58,7 +58,7 @@ Item {
                         text: controller.emojiCount + " available emoji"
                         height: 12
 
-                        color: controller.settings.popupColors.input.secondaryText
+                        color: controller.settings.islandColors.input.secondaryText
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 11
@@ -75,7 +75,7 @@ Item {
 
                     radius: controller.cardRadius
                     smoothness: controller.settings.cornerSmoothness
-                    color: controller.settings.popupColors.input.card
+                    color: controller.settings.islandColors.input.card
 
                     Row {
                         anchors.fill: parent
@@ -98,7 +98,7 @@ Item {
 
                                 source: controller.settings.inputIconSource("search")
 
-                                tintColor: controller.settings.popupColors.input.secondaryText
+                                tintColor: controller.settings.islandColors.input.secondaryText
 
                             }
                         }
@@ -111,7 +111,7 @@ Item {
                                 && controller.selectedTab === "emoji"
                                 && !controller.layoutPickerOpen
 
-                            selectionColor: controller.settings.popupColors.input.accent
+                            selectionColor: controller.settings.islandColors.input.accent
                             selectedTextColor: controller.settings.textOnAccentColor
 
                             activeFocusOnPress: true
@@ -123,7 +123,7 @@ Item {
 
                             text: controller.emojiSearch
 
-                            color: controller.settings.popupColors.input.text
+                            color: controller.settings.islandColors.input.text
 
                             font.family: controller.settings.fontFamily
                             font.pixelSize: 11
@@ -138,7 +138,7 @@ Item {
 
                                 text: "Search emoji"
 
-                                color: controller.settings.popupColors.input.secondaryText
+                                color: controller.settings.islandColors.input.secondaryText
 
                                 font: emojiSearchInput.font
 
@@ -164,7 +164,7 @@ Item {
                         textFormat: Text.PlainText
                         text: "Recent"
 
-                        color: controller.settings.popupColors.input.secondaryText
+                        color: controller.settings.islandColors.input.secondaryText
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 11
@@ -189,7 +189,7 @@ Item {
                             smoothness: controller.settings.cornerSmoothness
 
                             color: recentHover.hovered
-                                ? controller.settings.popupColors.input.hover
+                                ? controller.settings.islandColors.input.hover
                                 : "transparent"
 
                             Text {
@@ -198,7 +198,7 @@ Item {
 
                                 text: recentItem.modelData
 
-                                color: controller.settings.popupColors.input.text
+                                color: controller.settings.islandColors.input.text
 
                                 font.family: "Noto Color Emoji"
                                 font.pixelSize: 19
@@ -257,8 +257,8 @@ Item {
 
                                 color:
                                     controller.selectedEmojiGroup === modelData
-                                    ? controller.settings.popupColors.input.selected
-                                    : controller.settings.popupColors.input.card
+                                    ? controller.settings.islandColors.input.selected
+                                    : controller.settings.islandColors.input.card
 
                                 Text {
                                     textFormat: Text.PlainText
@@ -268,7 +268,7 @@ Item {
 
                                     text: categoryItem.modelData
 
-                                    color: controller.settings.popupColors.input.text
+                                    color: controller.settings.islandColors.input.text
 
                                     font.family: controller.settings.fontFamily
                                     font.pixelSize: 10
@@ -332,7 +332,7 @@ Item {
                             smoothness: controller.settings.cornerSmoothness
 
                             color: emojiHover.hovered
-                                ? controller.settings.popupColors.input.hover
+                                ? controller.settings.islandColors.input.hover
                                 : "transparent"
 
                             Text {
@@ -341,7 +341,7 @@ Item {
 
                                 text: emojiCell.modelData.emoji
 
-                                color: controller.settings.popupColors.input.text
+                                color: controller.settings.islandColors.input.text
 
                                 font.family: "Noto Color Emoji"
                                 font.pixelSize: 23
@@ -366,7 +366,7 @@ Item {
 
                         text: "No emoji found"
 
-                        color: controller.settings.popupColors.input.secondaryText
+                        color: controller.settings.islandColors.input.secondaryText
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 11

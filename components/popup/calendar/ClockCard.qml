@@ -19,7 +19,7 @@ Item {
     // The card's corner, for the buttons inside it.
     property real outerRadius: 16
 
-    readonly property var colours: root.settings.popupColors.common
+    readonly property var colours: root.settings.islandColors.common
     // The accent and its text colour come as a readable pair.
     readonly property color accent: root.colours.accent
 

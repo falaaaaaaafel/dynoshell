@@ -101,6 +101,17 @@ Item {
     property string shadowColour: ""
     property real shadowOpacity: 1
 
+    // The Island and its menus are glass (Settings > Appearance, R76): Hyprland
+    // then blurs what is behind them.
+    property bool glass: false
+    property bool glassLaid: false
+
+    // Only the wallpaper shows through the glass, never a window.
+    property bool glassXray: false
+
+    onGlassChanged: root.scheduleApply()
+    onGlassXrayChanged: if (root.glass) root.scheduleApply()
+
     // The folder with the colour-filter shaders (Settings > Accessibility).
     property string shaderDirectory: ""
 
@@ -379,7 +390,9 @@ Item {
         return InputSettings.fileText(root.values, kb, root.ipcPrefix, {
             context: root.colourContext,
             shaderDir: root.shaderDirectory,
-            info: root.hyprInfo
+            info: root.hyprInfo,
+            glass: root.glass,
+            glassXray: root.glassXray
         })
     }
 
@@ -433,8 +446,11 @@ Item {
         const devices = InputSettings.deviceLua(root.values)
         const steps = [{ label: "write", text: text }]
 
-        const windowLines = InputSettings.windowLua(root.values, root.hyprInfo, root.colourContext)
+        const windowLines = InputSettings.glassLua(root.glass, root.glassLaid, root.glassXray)
+            .concat(InputSettings.windowLua(root.values, root.hyprInfo, root.colourContext))
             .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
+
+        root.glassLaid = root.glass
 
         if (lua !== "")
             steps.push({ command: HyprEval.command(lua), label: "eval", mode: withMode })

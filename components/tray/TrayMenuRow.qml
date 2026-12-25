@@ -27,8 +27,8 @@ Item {
         radius: 10
         smoothness: root.settings.cornerSmoothness
         color: tap.pressed && root.enabled
-            ? root.settings.popupColors.common.pressed
-            : root.hovered ? root.settings.popupColors.common.hover : "transparent"
+            ? root.settings.islandColors.common.pressed
+            : root.hovered ? root.settings.islandColors.common.hover : "transparent"
 
         // No fade (R57): sweeping down a menu left a trail of two or three
         // half-lit rows, and the fade from transparent black passed through
@@ -53,7 +53,7 @@ Item {
 
             AdaptiveIcon {
                 settings: root.settings
-                tintColor: root.settings.popupColors.common.text
+                tintColor: root.settings.islandColors.common.text
 
                 anchors.fill: parent
                 visible: root.back
@@ -69,9 +69,9 @@ Item {
                 width: 14
                 height: 14
                 radius: 4
-                color: root.checked ? root.settings.popupColors.common.accent : "transparent"
+                color: root.checked ? root.settings.islandColors.common.accent : "transparent"
                 border.width: root.checked ? 0 : 1.5
-                border.color: root.settings.popupColors.common.outline
+                border.color: root.settings.islandColors.common.outline
 
                 AdaptiveIcon {
                     anchors.centerIn: parent
@@ -80,7 +80,7 @@ Item {
                     height: 11
                     settings: root.settings
                     source: root.settings.inputIconSource("check")
-                    tintColor: root.settings.popupColors.common.textOnAccent
+                    tintColor: root.settings.islandColors.common.textOnAccent
                 }
             }
 
@@ -93,7 +93,7 @@ Item {
                 radius: 7
                 color: "transparent"
                 border.width: 1.5
-                border.color: root.checked ? root.settings.popupColors.common.accent : root.settings.popupColors.common.outline
+                border.color: root.checked ? root.settings.islandColors.common.accent : root.settings.islandColors.common.outline
 
                 Rectangle {
                     anchors.centerIn: parent
@@ -101,7 +101,7 @@ Item {
                     width: 7
                     height: 7
                     radius: 3.5
-                    color: root.settings.popupColors.common.accent
+                    color: root.settings.islandColors.common.accent
                 }
             }
 
@@ -123,7 +123,7 @@ Item {
             text: root.text
             elide: Text.ElideRight
 
-            color: root.settings.popupColors.common.text
+            color: root.settings.islandColors.common.text
             font.family: root.settings.fontFamily
             font.pixelSize: 12
             font.weight: root.back ? Font.DemiBold : Font.Normal
@@ -132,7 +132,7 @@ Item {
 
     AdaptiveIcon {
         settings: root.settings
-        tintColor: root.settings.popupColors.common.text
+        tintColor: root.settings.islandColors.common.text
 
         id: chevron
 

@@ -17,7 +17,7 @@ Item {
 
     // One hue per layout, from the accent's OKLCH family (equal lightness).
     readonly property var layoutHues:
-        Oklch.family(controller.settings.popupColors.input.accent, controller.settings.isDarkAppearance, 6)
+        Oklch.family(controller.settings.islandColors.input.accent, controller.settings.isDarkAppearance, 6)
 
     enabled: !controller.layoutPickerOpen
 
@@ -63,7 +63,7 @@ Item {
                 textFormat: Text.PlainText
                 text: "Keyboard input"
 
-                color: controller.settings.popupColors.input.text
+                color: controller.settings.islandColors.input.text
 
                 font.family: controller.settings.fontFamily
                 font.pixelSize: 17
@@ -74,7 +74,7 @@ Item {
                 textFormat: Text.PlainText
                 text: "Manage your active keyboard layout"
 
-                color: controller.settings.popupColors.input.secondaryText
+                color: controller.settings.islandColors.input.secondaryText
 
                 font.family: controller.settings.fontFamily
                 font.pixelSize: 11
@@ -88,7 +88,7 @@ Item {
             width: parent.width
             height: 94
 
-            accent: controller.settings.popupColors.input.accent
+            accent: controller.settings.islandColors.input.accent
             // Concentric with the popup's corner, less the content padding.
             radius: controller.cardRadius
             smoothness: controller.settings.cornerSmoothness
@@ -177,7 +177,7 @@ Item {
         textFormat: Text.PlainText
         text: "Available layouts"
 
-        color: controller.settings.popupColors.input.text
+        color: controller.settings.islandColors.input.text
 
         font.family: controller.settings.fontFamily
         font.pixelSize: 12
@@ -208,10 +208,10 @@ Item {
                 index === controller.inputManager.activeLayoutIndex
 
                 color: selected
-                    ? controller.settings.popupColors.input.selected
+                    ? controller.settings.islandColors.input.selected
                     : layoutHover.hovered
-                    ? controller.settings.popupColors.input.hover
-                    : controller.settings.popupColors.input.card
+                    ? controller.settings.islandColors.input.hover
+                    : controller.settings.islandColors.input.card
 
                 Row {
                     anchors.fill: parent
@@ -238,7 +238,7 @@ Item {
 
                             text: controller.inputManager.codeForLayout(layoutItem.modelData)
 
-                            color: Oklch.readable(parent.hue, layoutItem.color, 4.5)
+                            color: Oklch.readable(parent.hue, controller.settings.glass.on ? controller.settings.popupColors.input.card : layoutItem.color, 4.5)
 
                             font.family: controller.settings.fontFamily
                             font.pixelSize: 12
@@ -255,7 +255,7 @@ Item {
                         text:
                         controller.inputManager.layoutTitle(layoutItem.modelData)
 
-                        color: controller.settings.popupColors.input.text
+                        color: controller.settings.islandColors.input.text
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 13
@@ -267,7 +267,7 @@ Item {
 
                     AdaptiveIcon {
                         settings: controller.settings
-                        tintColor: controller.settings.popupColors.input.text
+                        tintColor: controller.settings.islandColors.input.text
 
                         width: 15
                         height: 15
@@ -300,7 +300,7 @@ Item {
             radius: controller.cardRadius
             smoothness: controller.settings.cornerSmoothness
 
-            color: controller.settings.popupColors.input.card
+            color: controller.settings.islandColors.input.card
 
             opacity: controller.inputManager.layoutConfigBusy ? 0.5 : 1
 
@@ -325,7 +325,7 @@ Item {
 
                         source: controller.settings.inputIconSource("add")
 
-                        tintColor: controller.settings.popupColors.input.accent
+                        tintColor: controller.settings.islandColors.input.accent
 
                     }
                 }
@@ -336,7 +336,7 @@ Item {
 
                     text: "Add keyboard input"
 
-                    color: controller.settings.popupColors.input.accent
+                    color: controller.settings.islandColors.input.accent
 
                     font.family: controller.settings.fontFamily
                     font.pixelSize: 13
@@ -372,7 +372,7 @@ Item {
             visible: text !== ""
             text: controller.inputManager.layoutUpdateMessage || ""
 
-            color: controller.settings.popupColors.input.secondaryText
+            color: controller.settings.islandColors.input.secondaryText
 
             font.family: controller.settings.fontFamily
             font.pixelSize: 12

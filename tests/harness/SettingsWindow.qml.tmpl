@@ -14,6 +14,7 @@ import "project/components/theme/ThemeTints.js" as ThemeTints
 import "project/components/data/UpdateModel.js" as UpdateModel
 import "project/components/data/TimeDate.js" as TimeDate
 import "project/components/data/TitleBars.js" as TitleBars
+import "project/components/data/ConfigSchema.js" as ConfigSchema
 import "project/components/settings/AboutInfo.js" as AboutInfo
 
 // Loads the REAL SettingsWindow with stand-in services, opens every page in
@@ -3896,6 +3897,87 @@ PREFS_PROPS
             prefs.cornerStyle = "squircle"
             return { ok: drawn && off && offset.enabled && offset.description.indexOf("Notch") < 0,
                      detail: JSON.stringify([island.y, island.shoulder, pill.x, pill.width, off]) } } },
+        { name: "R76: Appearance > Glass starts off, with everything under it at rest", wait: 600, run: () => {
+            win.openPage("appearance"); win.showTab("glass")
+            const pic = stage.collect(win.pageItem, o => o.paneSettings !== undefined && o.big === true)[0]
+            const waits = ["How clear the glass is", "Glass popups", "Colour in the glass", "Light on the rim", "Only the wallpaper shows through"].filter(n => rowOf(n).enabled)
+            const tiles = stage.collect(win.pageItem, o => o.pictureItem !== undefined && o.visible)
+            return { ok: rowOf("Liquid glass").value === false && waits.length === 0 && !pic.paneSettings.on && tiles.length === 8 && !tiles.some(t => t.selected),
+                     detail: JSON.stringify([waits, pic.paneSettings.on, tiles.length]) } } },
+        { name: "R76: the switch wakes them, and Regular is the look that is on", run: () => {
+            rowOf("Liquid glass").valueEdited(true)
+            const pic = stage.collect(win.pageItem, o => o.paneSettings !== undefined && o.big === true)[0]
+            const on = stage.collect(win.pageItem, o => o.pictureItem !== undefined && o.selected).map(o => o.name)
+            return { ok: prefs.glassEnabled === true && rowOf("How clear the glass is").enabled && pic.paneSettings.on && appSettings.glass.on && on.join() === "Regular",
+                     detail: JSON.stringify([prefs.glassEnabled, pic.paneSettings.on, on]) } } },
+        { name: "R76: each setting is stored, within what a settings file may hold", run: () => {
+            const rows = { "How clear the glass is": ["glassClearness", 65], "How clear popups are": ["glassPopupClearness", 20], "Keep text readable": ["glassReadable", false],
+                           "Colour in the glass": ["glassColour", "#3366FF"], "How much colour": ["glassColourStrength", 30], "Grain": ["glassGrain", 25], "Glass popups": ["glassPopups", false],
+                           "Glass pills": ["glassPills", false], "Glass menus": ["glassMenus", false], "Light on the rim": ["glassLight", 80], "Where the light comes from": ["glassLightAngle", 90],
+                           "Light on the far side": ["glassFarLight", 10], "Width of the rim": ["glassRimWidth", 200], "Thickness of the glass": ["glassThickness", 75], "Rainbow on the rim": ["glassRainbow", 40],
+                           "Colour of the light": ["glassRimColour", "theme"], "Only the wallpaper shows through": ["glassXray", true], "Solid on battery power": ["glassSolidOnBattery", true] }
+            const wrong = []
+            for (const title in rows) {
+                const row = rowOf(title), entry = ConfigSchema.SCHEMA.find(e => e.k === rows[title][0])
+                if (!row || row.value !== prefs[rows[title][0]]) { wrong.push(title + " shows " + (row ? row.value : "nothing")); continue }
+                row.valueEdited(rows[title][1])
+                if (prefs[rows[title][0]] !== rows[title][1] || row.value !== rows[title][1]) wrong.push(title)
+                if (entry.lo !== undefined && (row.minimum < entry.lo || row.maximum > entry.hi)) wrong.push(title + " goes from " + row.minimum + " to " + row.maximum)
+            }
+            return { ok: wrong.length === 0, detail: JSON.stringify(wrong) } } },
+        { name: "R76: what was set is a look of its own", run: () => {
+            const tiles = stage.collect(win.pageItem, o => o.pictureItem !== undefined && o.visible)
+            return { ok: tiles.length === 9 && tiles.filter(t => t.selected).map(t => t.name).join() === "Yours", detail: JSON.stringify(tiles.map(t => t.name + t.selected)) } } },
+        { name: "R76: a ready-made look takes over and leaves where glass is used alone", run: () => {
+            stage.collect(win.pageItem, o => o.pictureItem !== undefined && o.name === "Frosted")[0].picked()
+            const tiles = stage.collect(win.pageItem, o => o.pictureItem !== undefined && o.visible)
+            return { ok: prefs.glassGrain === 55 && prefs.glassPopups === false && prefs.glassXray === true && prefs.glassColour !== "#3366FF" && tiles.length === 9
+                         && tiles.filter(t => t.selected).map(t => t.name).join() === "Frosted",
+                     detail: JSON.stringify([prefs.glassGrain, prefs.glassPopups, tiles.filter(t => t.selected).map(t => t.name)]) } } },
+        { name: "R76: ... and one's own comes back as it was", run: () => {
+            stage.collect(win.pageItem, o => o.pictureItem !== undefined && o.name === "Yours")[0].picked()
+            return { ok: prefs.glassGrain === 25 && prefs.glassColour === "#3366FF" && prefs.glassLightAngle === 90 && prefs.glassRimColour === "theme" && prefs.glassReadable === false
+                         && stage.collect(win.pageItem, o => o.pictureItem !== undefined && o.selected).map(o => o.name).join() === "Yours",
+                     detail: JSON.stringify([prefs.glassGrain, prefs.glassColour, prefs.glassLightAngle]) } } },
+        { name: "R76: Back to regular glass", run: () => {
+            const button = () => stage.collect(win.pageItem, o => o.label === "Back to regular glass" && o.clicked !== undefined)[0]
+            const before = button().enabled
+            button().clicked()
+            return { ok: before && !button().enabled && prefs.glassGrain === 0 && prefs.glassLightAngle === 330 && prefs.glassEnabled === true, detail: JSON.stringify([before, button().enabled]) } } },
+        { name: "R76: a clearer glass than text allows is held, and says so", run: () => {
+            const said = () => stage.collect(win.pageItem, o => typeof o.text === "string" && o.visible && o.text.indexOf("Now held at") === 0).length
+            const first = said()
+            rowOf("How clear the glass is").valueEdited(100)
+            const then = said()
+            rowOf("Keep text readable").valueEdited(false)
+            const last = said()
+            rowOf("Keep text readable").valueEdited(true)
+            rowOf("How clear the glass is").valueEdited(40)
+            return { ok: first === 0 && then === 1 && last === 0, detail: JSON.stringify([first, then, last]) } } },
+        { name: "R76: a colour that is picked is seen, not left at nothing", run: () => {
+            prefs.glassColourStrength = 0
+            rowOf("Colour in the glass").valueEdited("#00AA55")
+            const ok = prefs.glassColourStrength === 50
+            prefs.glassColour = "theme"; prefs.glassColourStrength = 0
+            return { ok: ok, detail: "" } } },
+        { name: "R76: it says why the glass is solid", run: () => {
+            const says = part => stage.collect(win.pageItem, o => typeof o.text === "string" && o.visible && o.text.indexOf("Everything stays solid") === 0).map(o => o.text).join("|").indexOf(part) >= 0
+            const none = !says("solid")
+            const seen = []
+            appSettings.hyprlandBlurs = false; seen.push(says("does not blur")); appSettings.hyprlandBlurs = true
+            prefs.contrastLevel = "high"; seen.push(says("Text contrast")); prefs.contrastLevel = "standard"
+            prefs.lowResourceMode = true; seen.push(says("Low resource mode")); prefs.lowResourceMode = false
+            appSettings.onBattery = true; seen.push(says("plugged in")); prefs.glassSolidOnBattery = false; seen.push(!says("solid")); appSettings.onBattery = false
+            return { ok: none && seen.every(s => s), detail: JSON.stringify([none, seen]) } } },
+        { name: "R76: the links go to the blur and to the window style", wait: 700, run: () => {
+            const link = tab => stage.collect(win.pageItem, o => o.page === "windowlook" && o.tab === tab && o.target !== undefined && o.visible)[0]
+            const both = link("blur") && link("styles")
+            if (both) link("blur").open()
+            return { ok: !!both && win.currentPage === "windowlook" && win.pageTab === "blur" && !!rowOf("Blur size"), detail: win.currentPage + "/" + win.pageTab } } },
+        { name: "R76: glass off again", run: () => {
+            win.openPage("appearance"); win.showTab("glass")
+            for (const e of ConfigSchema.SCHEMA.filter(e => e.k.indexOf("glass") === 0)) prefs[e.k] = e.d
+            return { ok: rowOf("Liquid glass").value === false && !appSettings.glass.on, detail: "" } } },
         { name: "R53: Reduced motion is on Accessibility > Motion and Appearance links to it", run: () => {
             win.openPage("accessibility")
             win.showTab("motion")

@@ -530,6 +530,22 @@ Item {
           run: () => {},
           check: () => ({ ok: mgr.hyprValues["input:repeat_rate"] === 33 && FakeSystem.hyprSilent === 0 && mgr.readTries === 0, detail: JSON.stringify(mgr.hyprValues) + mgr.readTries }) },
 
+        { label: "R76: glass makes Hyprland blur what is behind the Island, and the file says so for the next login", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.glass = true },
+          check: () => ({ ok: stage.since().filter(l => l.indexOf('name = "dynoshell-glass", enabled = true') > 0).length === 1
+                  && stage.file().indexOf('name = "dynoshell-glass", enabled = true') > 0,
+              detail: stage.since().join("|") }) },
+
+        { label: "R76: ... without glass the blur is taken back, without a reload", wait: 700,
+          run: () => { stage.marks = stage.evals().length; stage.reloadMark = FakeSystem.hyprReloads; mgr.glass = false },
+          check: () => ({ ok: stage.since().filter(l => l.indexOf('name = "dynoshell-glass", enabled = false') > 0).length === 1
+                  && stage.file().indexOf("dynoshell-glass") < 0 && FakeSystem.hyprReloads === stage.reloadMark,
+              detail: stage.since().join("|") + "/" + (FakeSystem.hyprReloads - stage.reloadMark) }) },
+
+        { label: "R76: ... and is not named again", wait: 700,
+          run: () => { stage.marks = stage.evals().length; mgr.setOption("repeatRate", 44) },
+          check: () => ({ ok: stage.since().length > 0 && stage.since().every(l => l.indexOf("dynoshell-glass") < 0), detail: stage.since().join("|") }) },
+
         { label: "no config directory: nothing is written", wait: 500,
           run: () => { mgr.ready = false; mgr.configDirectory = ""; stage.writeMark = FakeSystem.fileWrites; stage.marks = stage.evals().length; mgr.setOption("repeatDelay", 500) },
           check: () => ({ ok: FakeSystem.fileWrites === stage.writeMark && stage.evals().length === stage.marks, detail: "" }) },

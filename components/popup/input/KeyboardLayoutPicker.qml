@@ -54,7 +54,7 @@ MotionReveal {
 
                         text: "Add keyboard input"
 
-                        color: controller.settings.popupColors.input.text
+                        color: controller.settings.islandColors.input.text
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 15
@@ -68,11 +68,11 @@ MotionReveal {
                         anchors.verticalCenter: parent.verticalCenter
                         radius: pickerRoot.cardRadius
                         settings: controller.settings
-                        hoverColor: controller.settings.popupColors.input.hover
+                        hoverColor: controller.settings.islandColors.input.hover
                         icon.width: 16
                         icon.height: 16
                         icon.source: controller.settings.inputIconSource("close")
-                        icon.tintColor: controller.settings.popupColors.input.text
+                        icon.tintColor: controller.settings.islandColors.input.text
                         onTapped: controller.layoutPickerOpen = false
                     }
                 }
@@ -85,14 +85,14 @@ MotionReveal {
                     radius: pickerRoot.cardRadius
                     smoothness: controller.settings.cornerSmoothness
 
-                    color: controller.settings.popupColors.input.card
+                    color: controller.settings.islandColors.input.card
 
                     TextInput {
                         id: layoutSearchInput
 
                         focus: controller.active && controller.layoutPickerOpen
 
-                        selectionColor: controller.settings.popupColors.input.accent
+                        selectionColor: controller.settings.islandColors.input.accent
                         selectedTextColor: controller.settings.textOnAccentColor
 
                         activeFocusOnPress: true
@@ -106,7 +106,7 @@ MotionReveal {
 
                         text: controller.layoutSearch
 
-                        color: controller.settings.popupColors.input.text
+                        color: controller.settings.islandColors.input.text
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 11
@@ -121,7 +121,7 @@ MotionReveal {
 
                             text: "Search language..."
 
-                            color: controller.settings.popupColors.input.secondaryText
+                            color: controller.settings.islandColors.input.secondaryText
 
                             font: layoutSearchInput.font
 
@@ -163,8 +163,8 @@ MotionReveal {
                             smoothness: controller.settings.cornerSmoothness
 
                             color: optionHover.hovered
-                                ? controller.settings.popupColors.input.hover
-                                : controller.settings.popupColors.input.card
+                                ? controller.settings.islandColors.input.hover
+                                : controller.settings.islandColors.input.card
 
                             Row {
                                 anchors.fill: parent
@@ -181,7 +181,7 @@ MotionReveal {
 
                                     text: layoutOption.modelData.code.toUpperCase()
 
-                                    color: controller.settings.popupColors.input.accent
+                                    color: controller.settings.islandColors.input.accent
 
                                     font.family: controller.settings.fontFamily
                                     font.pixelSize: 11
@@ -196,7 +196,7 @@ MotionReveal {
 
                                     text: layoutOption.modelData.name
 
-                                    color: controller.settings.popupColors.input.text
+                                    color: controller.settings.islandColors.input.text
 
                                     font.family: controller.settings.fontFamily
                                     font.pixelSize: 11
@@ -231,7 +231,7 @@ MotionReveal {
 
                             text: "No matching layouts"
 
-                            color: controller.settings.popupColors.input.secondaryText
+                            color: controller.settings.islandColors.input.secondaryText
 
                             font.family: controller.settings.fontFamily
                             font.pixelSize: 11

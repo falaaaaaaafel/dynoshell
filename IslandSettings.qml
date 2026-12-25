@@ -8,6 +8,7 @@ import "components/theme/idle"
 import "components/theme/pill"
 import "components/theme/popup"
 import "components/theme"
+import "components/theme/Glass.js" as Glass
 import "components/data/OsLogoCatalog.js" as OsLogoCatalog
 import "components/data/ClockFormat.js" as ClockFormat
 import "components/data/TimeDate.js" as TimeDate
@@ -187,6 +188,36 @@ QtObject {
         mediaAccent: root.mediaAccent
         mediaStrength: root.mediaAccentStrength
     }
+
+    // =================================
+    // LIQUID GLASS (R76)
+    // =================================
+
+    property GlassSettings glass: GlassSettings {
+        preferences: root.preferences
+        dark: root.isDarkAppearance
+        surface: root.idleColors.surfaceColor
+        palette: root.popupColors.resolvedPalette
+        accent: root.popupColors.common.accent
+        highContrast: root.highContrast
+        blurs: root.hyprlandBlurs
+        lowResource: root.preferences.lowResourceMode
+        onBattery: root.onBattery
+    }
+
+    // The computer runs on its battery (set by the shell).
+    property bool onBattery: false
+
+    // Hyprland blurs what is behind windows and panels (set by the shell).
+    property bool hyprlandBlurs: true
+
+    // The popup colours for what lies on the Island, a menu or another pane:
+    // see-through ones while those are glass, else `popupColors` itself. What
+    // must be solid, as a dialog over a popup, takes `popupColors`.
+    readonly property var islandColors: root.glass.on ? Glass.onPane(root.popupColors.resolvedPalette, root.appearanceMode) : root.popupColors
+
+    // The date and other quiet text of the resting Island.
+    readonly property color islandDateColor: root.glass.on ? root.islandColors.common.secondaryText : root.idleColors.dateColor
 
     // =================================
     // SEMANTIC COLOR TOKENS

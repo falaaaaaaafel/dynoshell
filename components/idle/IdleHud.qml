@@ -13,7 +13,7 @@ Item {
     required property var hud
 
     readonly property color foreground: settings.idleColors.clockColor
-    readonly property color secondary: settings.idleColors.dateColor
+    readonly property color secondary: settings.islandDateColor
 
     implicitHeight: settings.pillHeight
 

@@ -32,13 +32,13 @@ Item {
     Accessible.checked: root.checked
     Accessible.onPressAction: root.clicked()
 
-    readonly property color ink: root.danger ? root.settings.popupColors.common.error : root.settings.popupColors.common.text
+    readonly property color ink: root.danger ? root.settings.islandColors.common.error : root.settings.islandColors.common.text
 
     SmoothRectangle {
         anchors.fill: parent
         radius: 10
         smoothness: root.settings.cornerSmoothness
-        color: area.pressed ? root.settings.popupColors.common.pressed : area.containsMouse || root.current ? root.settings.popupColors.common.hover : "transparent"
+        color: area.pressed ? root.settings.islandColors.common.pressed : area.containsMouse || root.current ? root.settings.islandColors.common.hover : "transparent"
     }
 
     AdaptiveIcon {
@@ -78,7 +78,7 @@ Item {
         textFormat: Text.PlainText
         text: root.note
         wrapMode: Text.WordWrap
-        color: root.settings.popupColors.common.secondaryText
+        color: root.settings.islandColors.common.secondaryText
         font.family: root.settings.fontFamily
         font.pixelSize: root.settings.textSize(10)
     }
@@ -92,7 +92,7 @@ Item {
         rotation: root.folds && root.open ? 180 : 0
         settings: root.settings
         source: root.settings.settingsIconSource(root.folds ? "chevron-down" : "check")
-        tintColor: root.folds ? root.settings.popupColors.common.secondaryText : root.settings.popupColors.common.accent
+        tintColor: root.folds ? root.settings.islandColors.common.secondaryText : root.settings.islandColors.common.accent
 
         Behavior on rotation {
             enabled: root.settings.motion.global.motionEnabled

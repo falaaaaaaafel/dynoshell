@@ -39,21 +39,14 @@ Item {
         event.accepted = true
     }
 
-    GlobalShadow {
-        anchors.fill: background
-        z: -1
-        shadowSettings: root.settings.shadowSettings
-        cornerRadius: background.radius
-    }
-
-    Rectangle {
-        id: background
-
+    ShellSurface {
         anchors.fill: parent
+
+        settings: root.settings
+        solid: root.settings.popupColors.common.surface
+
         radius: 16
-        color: root.settings.popupColors.common.surface
-        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-        border.color: root.settings.popupColors.common.outlineVariant
+        border.color: root.settings.islandColors.common.outlineVariant
     }
 
     MouseArea {
@@ -76,7 +69,7 @@ Item {
             textFormat: Text.PlainText
             text: root.heading
             elide: Text.ElideRight
-            color: root.settings.popupColors.common.secondaryText
+            color: root.settings.islandColors.common.secondaryText
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.textSize(11)
             font.weight: Font.DemiBold

@@ -8,6 +8,7 @@
 .import "WindowPlaces.js" as WindowPlaces
 .import "WindowStyles.js" as WindowStyles
 .import "Quote.js" as Quote
+.import "../theme/Glass.js" as Glass
 
 // Keyboard, mouse and touchpad options that DynoShell can set in Hyprland.
 // Pure data and functions, unit-tested.
@@ -347,6 +348,12 @@ function withBlock(values, key, raw) {
         next.animations = WindowAnimations.cleanEntries(next.animations, next.curves)
 
     return next
+}
+
+// The blur behind DynoShell's own glass (Glass.js), before the person's rules for
+// panels, which win. `laid`: the running Hyprland has the rule.
+function glassLua(on, laid, xray) {
+    return on || laid ? [Glass.rule(on, xray)] : []
 }
 
 // The Lua lines beside hl.config: animations, then rules for panels, workspaces and
@@ -825,7 +832,7 @@ function cursorLua(values) {
 }
 
 // The file loaded from hyprland.lua.
-// `extras`: { context, shaderDir: "<path>", info } for theme colours
+// `extras`: { context, shaderDir: "<path>", info, glass, glassXray } for theme colours
 // (ThemeTints.js), the colour filter and what the running Hyprland supports
 // (all optional).
 var MARK = "DYNOSHELL_OPTIONS"
@@ -849,7 +856,7 @@ function fileText(values, currentKbOptions, ipcPrefix, extras) {
     section("-- Mice and touchpads with their own settings", devices)
     section("-- Touchpad gestures (pcall: a clash with your own gestures is skipped)", gestures)
     section("-- Cursor theme and size (used from the next login)", cursor)
-    section("-- Animations, and rules for panels, workspaces and windows", windowLua(values, more.info, more.context))
+    section("-- Animations, and rules for panels, workspaces and windows", glassLua(more.glass === true, false, more.glassXray === true).concat(windowLua(values, more.info, more.context)))
     section("-- Colour filter (Settings > Accessibility)", filterLua(values, more.shaderDir))
 
     var lines = [

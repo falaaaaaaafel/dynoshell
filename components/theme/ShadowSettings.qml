@@ -1,4 +1,5 @@
 import QtQuick
+import "Glass.js" as Glass
 import "ThemeTints.js" as ThemeTints
 
 QtObject {
@@ -15,6 +16,9 @@ QtObject {
 
     readonly property color color:
         Qt.rgba(baseColor.r, baseColor.g, baseColor.b, Math.max(0, Math.min(1, preferences.shadowOpacity)))
+
+    // Around a pane of glass: too faint for Hyprland to blur what is behind it.
+    readonly property color glassColor: Qt.rgba(color.r, color.g, color.b, Math.min(color.a, Glass.THRESHOLD - 0.01))
 
     readonly property real blur: preferences.shadowBlur
 

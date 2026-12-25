@@ -71,22 +71,14 @@ Item {
         event.accepted = true
     }
 
-    GlobalShadow {
-        anchors.fill: background
-        z: -1
-        shadowSettings: root.settings.shadowSettings
-        cornerRadius: background.roundRadius
-    }
-
-    SmoothRectangle {
-        id: background
-
+    ShellSurface {
         anchors.fill: parent
+
+        settings: root.settings
+        solid: root.settings.popupColors.common.surface
+
         radius: 16
-        smoothness: root.settings.cornerSmoothness
-        color: root.settings.popupColors.common.surface
-        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-        border.color: root.settings.popupColors.common.outlineVariant
+        border.color: root.settings.islandColors.common.outlineVariant
     }
 
     // Keeps clicks inside the menu from reaching what is under it.
@@ -111,7 +103,7 @@ Item {
             x: 8
             width: parent.width - 16
             height: 1
-            color: root.settings.popupColors.common.outlineVariant
+            color: root.settings.islandColors.common.outlineVariant
         }
     }
 
@@ -126,7 +118,7 @@ Item {
         width: (column.width - 16 - 4 * 4) / 5
         height: 34
         radius: 9
-        color: tileArea.pressed ? root.settings.popupColors.common.pressed : tileArea.containsMouse ? root.settings.popupColors.common.hover : "transparent"
+        color: tileArea.pressed ? root.settings.islandColors.common.pressed : tileArea.containsMouse ? root.settings.islandColors.common.hover : "transparent"
 
         Accessible.role: Accessible.Button
         Accessible.name: modelData.label
@@ -141,7 +133,7 @@ Item {
             radius: 4
             color: "transparent"
             border.width: 1.2
-            border.color: root.settings.popupColors.common.secondaryText
+            border.color: root.settings.islandColors.common.secondaryText
 
             Rectangle {
                 x: 2.5 + tile.part[0] * 27
@@ -149,7 +141,7 @@ Item {
                 width: Math.max(4, tile.part[2] * 27 - (tile.part[2] < 1 ? 0.5 : 0))
                 height: Math.max(4, tile.part[3] * 17 - (tile.part[3] < 1 ? 0.5 : 0))
                 radius: 2
-                color: tileArea.containsMouse ? root.settings.popupColors.common.accent : root.settings.popupColors.common.secondaryText
+                color: tileArea.containsMouse ? root.settings.islandColors.common.accent : root.settings.islandColors.common.secondaryText
             }
         }
 
@@ -174,8 +166,8 @@ Item {
 
         height: 26
         radius: 9
-        color: chip.chosen ? root.settings.popupColors.common.accent
-            : chipArea.containsMouse ? root.settings.popupColors.common.hover : root.settings.popupColors.common.surfaceContainerHigh
+        color: chip.chosen ? root.settings.islandColors.common.accent
+            : chipArea.containsMouse ? root.settings.islandColors.common.hover : root.settings.islandColors.common.surfaceContainerHigh
 
         Accessible.role: Accessible.RadioButton
         Accessible.name: chip.text
@@ -186,7 +178,7 @@ Item {
             anchors.centerIn: parent
             textFormat: Text.PlainText
             text: chip.text
-            color: chip.chosen ? root.settings.popupColors.common.textOnAccent : root.settings.popupColors.common.text
+            color: chip.chosen ? root.settings.islandColors.common.textOnAccent : root.settings.islandColors.common.text
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.textSize(11)
         }
@@ -215,7 +207,7 @@ Item {
             textFormat: Text.PlainText
             text: root.client ? root.client.title || root.client.app : ""
             elide: Text.ElideRight
-            color: root.settings.popupColors.common.secondaryText
+            color: root.settings.islandColors.common.secondaryText
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.textSize(11)
             font.weight: Font.DemiBold

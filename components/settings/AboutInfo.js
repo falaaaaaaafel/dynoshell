@@ -39,6 +39,8 @@ var WHATS_NEW_VERSION = "1.5.0"
 
 var WHATS_NEW = [
     { icon: "weather", title: "A new Weather popup", text: "The sky in the colour of the weather, the next 12 hours as a ribbon, and the days as bars. Click an hour to see it at the top." },
+    { icon: "appearance", title: "Liquid glass", text: "The Island, popups and menus as panes of glass: Settings > Appearance > Glass. Off until you turn it on, with eight ready-made kinds." },
+    { icon: "windows", title: "Faded colours", text: "Windows you are not using can lose some of their colour. Settings > Window Look > Gaps & corners." },
     { icon: "keyboard", title: "Settings by keyboard alone", text: "Tab goes to every control, Space presses, and the arrows move a slider or open the next page. A ring shows where you are." },
     { icon: "about", title: "Many bugs fixed", text: "Alarms, displays, sound, Wi-Fi, notifications, title bars and more. The whole list is in CHANGELOG.md." },
     { icon: "system", title: "Your settings are safer", text: "A damaged settings file is left alone, with a copy beside it. Before, the defaults were saved over it." },

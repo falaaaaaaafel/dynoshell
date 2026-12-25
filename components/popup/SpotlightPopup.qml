@@ -454,11 +454,11 @@ FocusScope {
             radius: root.sharedSurfaceRadius
             smoothness: root.settings.cornerSmoothness
 
-            color: root.settings.popupColors.common.surfaceContainer
+            color: root.settings.islandColors.common.surfaceContainer
 
             border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color: root.settings.popupColors.common.outline
+            border.color: root.settings.islandColors.common.outline
         }
 
         anchors.fill: parent
@@ -493,7 +493,7 @@ FocusScope {
 
                 radius: height / 2
 
-                color: root.settings.popupColors.common.surfaceContainerHigh
+                color: root.settings.islandColors.common.surfaceContainerHigh
 
                 Row {
 
@@ -506,7 +506,7 @@ FocusScope {
 
                     AdaptiveIcon {
                         settings: root.settings
-                        tintColor: root.settings.popupColors.common.text
+                        tintColor: root.settings.islandColors.common.text
 
                             id: searchIcon
                             width: 18
@@ -537,11 +537,11 @@ FocusScope {
 
                         verticalAlignment: TextInput.AlignVCenter
 
-                        color: root.settings.popupColors.common.text
+                        color: root.settings.islandColors.common.text
 
-                        selectionColor: root.settings.popupColors.common.accent
+                        selectionColor: root.settings.islandColors.common.accent
 
-                        selectedTextColor: root.settings.popupColors.common.textOnAccent
+                        selectedTextColor: root.settings.islandColors.common.textOnAccent
 
                         font.family: root.settings.fontFamily
 
@@ -583,7 +583,7 @@ FocusScope {
 
                             elide: Text.ElideRight
 
-                            color: root.settings.popupColors.common.secondaryText
+                            color: root.settings.islandColors.common.secondaryText
 
                             font.family: root.settings.fontFamily
 
@@ -606,7 +606,7 @@ FocusScope {
 
                         anchors.verticalCenter: parent.verticalCenter
 
-                        color: root.settings.popupColors.common.accentContainer
+                        color: root.settings.islandColors.common.accentContainer
 
                         Text {
                             textFormat: Text.PlainText
@@ -616,7 +616,7 @@ FocusScope {
 
                             text: "Run"
 
-                            color: root.settings.popupColors.common.textOnAccentContainer
+                            color: root.settings.islandColors.common.textOnAccentContainer
 
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -635,8 +635,8 @@ FocusScope {
                         radius: 14
                         anchors.verticalCenter: parent.verticalCenter
                         settings: root.settings
-                        hoverColor: root.settings.popupColors.common.hover
-                        icon.tintColor: root.settings.popupColors.common.text
+                        hoverColor: root.settings.islandColors.common.hover
+                        icon.tintColor: root.settings.islandColors.common.text
                         icon.width: 14
                         icon.height: 14
                         icon.source: root.settings.inputIconSource("close")
@@ -688,10 +688,10 @@ FocusScope {
 
                         color:
                             root.selectedCategory === modelData
-                            ? root.settings.popupColors.common.selected
+                            ? root.settings.islandColors.common.selected
                             : chipHover.hovered
-                            ? root.settings.popupColors.common.hover
-                            : root.settings.popupColors.common.surfaceContainerHigh
+                            ? root.settings.islandColors.common.hover
+                            : root.settings.islandColors.common.surfaceContainerHigh
 
                         Text {
                             id: chipLabel
@@ -705,8 +705,8 @@ FocusScope {
 
                             color:
                                 root.selectedCategory === modelData
-                                ? root.settings.popupColors.common.onSelected
-                                : root.settings.popupColors.common.secondaryText
+                                ? root.settings.islandColors.common.onSelected
+                                : root.settings.islandColors.common.secondaryText
 
                             font.pixelSize: 12
                             font.weight: root.selectedCategory === modelData ? Font.DemiBold : Font.Normal
@@ -739,7 +739,7 @@ FocusScope {
 
                 visible: !root.commandMode && root.query.trim().length > 0 && root.calculationResult.valid
 
-                color: root.settings.popupColors.common.accentContainer
+                color: root.settings.islandColors.common.accentContainer
 
                 Row {
 
@@ -756,7 +756,7 @@ FocusScope {
 
                         text: "Calculator"
 
-                        color: root.settings.popupColors.common.textOnAccentContainer
+                        color: root.settings.islandColors.common.textOnAccentContainer
 
                         font.pixelSize: 11
 
@@ -774,7 +774,7 @@ FocusScope {
 
                         text: String(root.calculationResult.value)
 
-                        color: root.settings.popupColors.common.textOnAccentContainer
+                        color: root.settings.islandColors.common.textOnAccentContainer
 
                         font.pixelSize: 15
                         font.weight: Font.Medium
@@ -801,7 +801,7 @@ FocusScope {
                 radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
                 smoothness: root.settings.cornerSmoothness
 
-                color: root.settings.popupColors.common.surfaceContainerHigh
+                color: root.settings.islandColors.common.surfaceContainerHigh
 
                 Column {
 
@@ -824,7 +824,7 @@ FocusScope {
                                     ? "Command output"
                                     : "Press Enter or Run to execute"
 
-                        color: root.settings.popupColors.common.secondaryText
+                        color: root.settings.islandColors.common.secondaryText
 
                         font.pixelSize: 11
                     }
@@ -836,7 +836,7 @@ FocusScope {
 
                         text: root.commandError.length > 0 ? root.commandError : root.commandOutput
 
-                        color: root.settings.popupColors.common.text
+                        color: root.settings.islandColors.common.text
 
                         font.family: "monospace"
                         font.pixelSize: 11
@@ -898,7 +898,7 @@ FocusScope {
 
                     color:
                         resultMouse.containsMouse || selected
-                        ? root.settings.popupColors.common.hover
+                        ? root.settings.islandColors.common.hover
                         : "transparent"
 
                     Row {
@@ -940,7 +940,7 @@ FocusScope {
 
                                 text: modelData.name
 
-                                color: root.settings.popupColors.common.text
+                                color: root.settings.islandColors.common.text
 
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
@@ -957,7 +957,7 @@ FocusScope {
 
                                 text: modelData.genericName || modelData.comment || ""
 
-                                color: root.settings.popupColors.common.secondaryText
+                                color: root.settings.islandColors.common.secondaryText
 
                                 font.pixelSize: 11
 
@@ -997,7 +997,7 @@ FocusScope {
                     width: parent.width
                     height: Math.min(parent.height, 168)
 
-                    accent: root.settings.popupColors.common.accent
+                    accent: root.settings.islandColors.common.accent
                     radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.spotlightPopupPadding)
                     smoothness: root.settings.cornerSmoothness
 

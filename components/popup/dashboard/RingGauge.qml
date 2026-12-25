@@ -31,7 +31,7 @@ SmoothRectangle {
     readonly property real clamped: Math.max(0, Math.min(100, percent))
 
     readonly property color arcColor: {
-        const c = root.settings.popupColors.common
+        const c = root.settings.islandColors.common
         if (!available)
             return c.secondaryText
         const bad = lowIsBad ? 100 - clamped : clamped
@@ -49,7 +49,7 @@ SmoothRectangle {
 
     readonly property real ringWidth: 8
 
-    color: Qt.tint(settings.popupColors.common.surfaceContainerHigh,
+    color: Qt.tint(settings.islandColors.common.surfaceContainerHigh,
                    Qt.rgba(root.tint.r, root.tint.g, root.tint.b, settings.isDarkAppearance ? 0.12 : 0.10))
 
     Item {
@@ -113,7 +113,7 @@ SmoothRectangle {
 
             text: root.available ? Math.round(root.clamped) + "%" : "--"
 
-            color: root.settings.popupColors.common.text
+            color: root.settings.islandColors.common.text
 
             font.family: root.settings.fontFamily
             font.pixelSize: Math.round(root.ringSize * 0.23)
@@ -136,7 +136,7 @@ SmoothRectangle {
         horizontalAlignment: Text.AlignHCenter
         leftPadding: 12
 
-        color: root.settings.popupColors.common.text
+        color: root.settings.islandColors.common.text
 
         // The metric's colour, as a dot before its name.
         Rectangle {
@@ -167,7 +167,7 @@ SmoothRectangle {
 
         horizontalAlignment: Text.AlignHCenter
 
-        color: root.settings.popupColors.common.secondaryText
+        color: root.settings.islandColors.common.secondaryText
 
         font.family: root.settings.fontFamily
         font.pixelSize: 11

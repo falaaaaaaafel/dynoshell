@@ -25,15 +25,15 @@ Rectangle {
     // OFF: elevated surface, distinguishable from OLED background.
     color:
         root.checked
-        ? root.settings.popupColors.controlCentre.accent
-        : root.settings.popupColors.controlCentre.elevated
+        ? root.settings.islandColors.controlCentre.accent
+        : root.settings.islandColors.controlCentre.elevated
 
     border.width: root.settings.controlCentreRadioToggleBorderWidth
 
     border.color:
         root.checked
-        ? root.settings.popupColors.controlCentre.accent
-        : root.settings.popupColors.controlCentre.outline
+        ? root.settings.islandColors.controlCentre.accent
+        : root.settings.islandColors.controlCentre.outline
 
     antialiasing: true
 
@@ -64,8 +64,8 @@ Rectangle {
 
         color:
             root.checked
-            ? root.settings.popupColors.common.textOnAccent
-            : root.settings.popupColors.controlCentre.text
+            ? root.settings.islandColors.common.textOnAccent
+            : root.settings.islandColors.controlCentre.text
 
         antialiasing: true
 
