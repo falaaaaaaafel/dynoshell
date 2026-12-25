@@ -29,7 +29,7 @@ Item {
         )
         smoothness: root.settings.cornerSmoothness
 
-        color: root.settings.popupColors.controlCentre.card
+        color: root.settings.islandColors.controlCentre.card
 
         antialiasing: true
     }
@@ -106,7 +106,7 @@ Item {
 
                 icon: root.settings.controlCentreAssetIconSource(row.iconName)
 
-                tintColor: root.settings.popupColors.controlCentre.text
+                tintColor: root.settings.islandColors.controlCentre.text
             }
 
             TapHandler {
@@ -165,14 +165,14 @@ Item {
                 height: track.trackHeight
                 radius: height / 2
 
-                color: root.settings.popupColors.controlCentre.mediaProgressTrack
+                color: root.settings.islandColors.controlCentre.mediaProgressTrack
 
                 Rectangle {
                     width: parent.width * track.ratio
                     height: parent.height
                     radius: parent.radius
 
-                    color: root.settings.popupColors.controlCentre.accent
+                    color: root.settings.islandColors.controlCentre.accent
 
                     opacity: row.dimmed ? 0.4 : 1
                 }
@@ -187,11 +187,12 @@ Item {
                 height: track.thumbSize
                 radius: width / 2
 
-                color: root.settings.popupColors.controlCentre.accent
+                color: root.settings.islandColors.controlCentre.accent
             }
 
             MouseArea {
                 id: drag
+                objectName: "levelArea"
 
                 anchors.fill: parent
 
@@ -225,17 +226,26 @@ Item {
                 onReleased: track.lastRequested = -1
                 onCanceled: track.lastRequested = -1
 
-                // Mouse wheel / touchpad: 2 % per notch.
+                // Mouse wheel: 2 % per notch (120). A touchpad sends many small
+                // steps, which are added up (R75).
+                property real wheelRest: 0
+
                 onWheel: wheel => {
                     // A sideways scroll (touchpad) changes nothing: before,
                     // a zero vertical delta counted as "down" (R53).
                     if (wheel.angleDelta.y === 0)
                         return
 
-                    const direction = wheel.angleDelta.y > 0 ? 1 : -1
-                    const percent = Math.max(row.minimum, Math.min(100, row.level + direction * 2))
+                    if (wheelRest * wheel.angleDelta.y < 0)
+                        wheelRest = 0
+                    wheelRest += wheel.angleDelta.y
 
-                    row.levelRequested(percent)
+                    const steps = Math.trunc(wheelRest / 60)
+                    if (steps === 0)
+                        return
+
+                    wheelRest -= steps * 60
+                    row.levelRequested(Math.max(row.minimum, Math.min(100, row.level + steps)))
                 }
             }
         }
@@ -253,7 +263,7 @@ Item {
 
             text: row.available ? row.level + "%" : "n/a"
 
-            color: root.settings.popupColors.controlCentre.secondaryText
+            color: root.settings.islandColors.controlCentre.secondaryText
 
             font.family: root.settings.fontFamily
             font.pixelSize: 11

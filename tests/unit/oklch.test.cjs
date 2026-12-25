@@ -82,19 +82,6 @@ for (const accent of ['#7C5CFF', '#FF453A', '#30D158', '#8E8E93']) {
     }
 }
 
-// gradient(): two stops, hues spread around the accent, second darker.
-const [g0, g1] = k.gradient('#0A84FF', true, 40, 0.08);
-near(k.toOklch(g0).l - k.toOklch(g1).l, 0.08, 0.02, 'second stop darker by drop');
-const spread = ((k.toOklch(g1).h - k.toOklch(g0).h) + 360) % 360;
-near(spread, 40, 4, 'hue spread');
-
-// White text on the dark-mode gradient: the header's numbers stay readable.
-for (const accent of ['#0A84FF', '#FF9F0A', '#BF5AF2', '#30D158', '#FFD60A']) {
-    const [a, b] = k.gradient(accent, true);
-    const ink = k.readable('#FFFFFF', a, 3);
-    ok(k.contrast(ink, a) >= 3, 'large text on gradient start ' + accent);
-}
-
 // wash(): a quiet tint of the surface, never far from it.
 const wash = k.wash('#1C1C1E', '#0A84FF', true, 0.04);
 near(k.toOklch(wash).l - k.toOklch('#1C1C1E').l, 0.04, 0.01, 'wash lifts the dark surface');
@@ -145,26 +132,6 @@ ok(k.toOklch(k.hero('#0A84FF').top).c >= 0.11, 'a coloured accent gives a vivid 
     ok(checked === accents.size, 'every accent checked');
 }
 console.log(`Oklch hero tests passed (${checks} checks).`);
-
-// heat(): hue falls as the temperature rises; equal lightness for every value.
-{
-    let prev = Infinity;
-    for (let t = -20; t <= 45; t += 0.5) {
-        const h = k.heatHue(t);
-        ok(h <= prev + 1e-9, 'hue never rises with temperature at ' + t);
-        prev = h;
-    }
-    near(k.heatHue(0), 240, 1e-9, 'freezing is blue');
-    near(k.heatHue(-40), 265, 1e-9, 'colder than the scale');
-    near(k.heatHue(50), 25, 1e-9, 'hotter than the scale');
-    near(k.heatHue(14), 175, 1e-9, 'between stops: linear');
-    near(k.heatHue('x'), 150, 1e-9, 'unknown: mild');
-    for (const dark of [true, false]) {
-        const ls = [-5, 5, 15, 22, 28, 36].map((t) => k.toOklch(k.heat(t, dark)).l);
-        for (const l of ls) near(l, ls[0], 0.02, 'equal lightness ' + dark);
-    }
-}
-console.log(`Oklch heat tests passed (${checks} checks).`);
 
 // glows(): neighbours of the accent's hue, never more than 80 degrees away.
 {

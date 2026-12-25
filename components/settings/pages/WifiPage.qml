@@ -1,4 +1,5 @@
 import QtQuick
+import "../../layout"
 import ".."
 import "../../data/ConnectivityModel.js" as Model
 
@@ -9,18 +10,18 @@ Column {
     id: root
 
     component NetworkRow: WifiNetworkRow {
-        required property string modelData
+        required property string key
 
-        readonly property var live: root.networkNamed(modelData)
+        readonly property var live: root.networkNamed(key)
 
         visible: live !== null
         settings: root.settings
         manager: root.connectivityManager
         detailsManager: root.detailsManager
         network: live
-        expanded: root.expandedName === modelData
+        expanded: root.expandedName === key
 
-        onExpandRequested: root.expandedName = modelData
+        onExpandRequested: root.expandedName = key
         onCollapseRequested: root.expandedName = ""
     }
 
@@ -318,7 +319,7 @@ Column {
             visible: root.connectedNames.length > 0
 
             Repeater {
-                model: root.connectedNames
+                model: KeyedRows { keys: root.connectedNames }
 
                 NetworkRow {}
             }
@@ -339,7 +340,7 @@ Column {
             visible: root.savedNames.length > 0
 
             Repeater {
-                model: root.savedNames
+                model: KeyedRows { keys: root.savedNames }
 
                 NetworkRow {}
             }
@@ -365,7 +366,7 @@ Column {
             visible: root.availableNames.length > 0
 
             Repeater {
-                model: root.availableNames
+                model: KeyedRows { keys: root.availableNames }
 
                 NetworkRow {}
             }
@@ -461,6 +462,17 @@ Column {
             settings: root.settings
             visible: root.hasDetails && root.detailsManager.available === false
             text: "Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running."
+        }
+
+        // What became of the last change: the hidden network's or the hotspot's.
+        SettingsHint {
+            objectName: "networkStatus"
+            settings: root.settings
+            visible: root.hasDetails && root.detailsManager.status !== "" && !root.detailsManager.applying
+            text: root.hasDetails ? root.detailsManager.status : ""
+            color: root.hasDetails && root.detailsManager.statusIsError
+                ? root.settings.popupColors.common.error
+                : root.settings.popupColors.common.accent
         }
 
         SettingsSection {

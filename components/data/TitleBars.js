@@ -7,6 +7,9 @@
 // what can be chosen, and what is sent to DynoShell's Hyprland plugin
 // (plugins/titlebars; its options.hpp reads the other end). Pure and unit-tested.
 //
+// The same plugin takes colour out of windows without focus (R77), with title
+// bars or without: Hyprland has no option for that.
+//
 // Kept as JSON: { on, <key of OPTIONS>: value, apps: [{ app, as }] }. A choice
 // that is as usual is left out.
 
@@ -68,10 +71,6 @@ function searchEntries() {
 
 function has(o, key) {
     return Object.prototype.hasOwnProperty.call(o, key)
-}
-
-function optionOf(key) {
-    return OPTIONS.filter(function (o) { return o.key === key })[0] || null
 }
 
 function rowsOf(section) {
@@ -182,28 +181,31 @@ function rgba(colour, alpha) {
 }
 
 // The colours of the three looks. `theme`: { bar, idle, text, dim, island, islandText }
-// as "#RRGGBB". Each: bar, bar without focus, text, text without focus, line, blur.
+// as "#RRGGBB". Each: bar, bar without focus, text, text without focus, line.
 function palettes(theme) {
     return {
-        theme: [rgba(theme.bar, 1), rgba(theme.idle, 1), rgba(theme.text, 1), rgba(theme.dim, 1), rgba(theme.text, 0.1), "0"],
-        glass: [rgba(theme.bar, 0.6), rgba(theme.idle, 0.45), rgba(theme.text, 1), rgba(theme.text, 0.6), rgba(theme.text, 0.12), "1"],
-        black: [rgba(theme.island, 1), rgba(theme.island, 1), rgba(theme.islandText, 1), rgba(theme.islandText, 0.5), rgba(theme.islandText, 0.12), "0"]
+        theme: [rgba(theme.bar, 1), rgba(theme.idle, 1), rgba(theme.text, 1), rgba(theme.dim, 1), rgba(theme.text, 0.1)],
+        glass: [rgba(theme.bar, 0.6), rgba(theme.idle, 0.45), rgba(theme.text, 1), rgba(theme.text, 0.6), rgba(theme.text, 0.12)],
+        black: [rgba(theme.island, 1), rgba(theme.island, 1), rgba(theme.islandText, 1), rgba(theme.islandText, 0.5), rgba(theme.islandText, 0.12)]
     }
 }
 
 // The text after `hyprctl dynotitlebars`: what the plugin should show now.
-// `extra`: { font, scale (of the text), doubleTime }.
+// `extra`: { font, scale (of the text), doubleTime, fade (percent of colour
+// that windows without focus lose) }.
 function command(text, theme, extra) {
     var v = values(text)
 
+    var fade = Math.round(Math.max(0, Math.min(100, extra.fade || 0)))
+
     if (!v.on)
-        return "off"
+        return fade > 0 ? "set bars=0&fade=" + fade : "off"
 
     var colours = palettes(theme)
     var pairs = [
         ["height", v.height], ["button", v.button], ["gap", v.gap], ["side", v.side], ["grey", v.grey ? 1 : 0], ["floating", v.floating ? 1 : 0],
         ["line", v.line ? 1 : 0], ["title", v.title ? 1 : 0], ["align", v.align], ["font", extra.font || "Sans"], ["size", Math.round(v.size * (extra.scale || 1))],
-        ["weight", v.weight], ["look", v.look], ["double", v.double], ["doubletime", extra.doubleTime || 400], ["hidden", WindowActions.HIDDEN]
+        ["weight", v.weight], ["look", v.look], ["double", v.double], ["doubletime", extra.doubleTime || 400], ["hidden", WindowActions.HIDDEN], ["fade", fade]
     ].concat(Object.keys(colours).map(function (look) { return [look, colours[look].join(",")] }))
         .concat(v.apps.reduce(function (all, a) {
             return all.concat(WindowRules.namesOf(a.app).map(function (name) {
@@ -262,10 +264,10 @@ function buildProblem(code, version) {
     if (code === 0) return ""
     if (code === 3) return "The compiler is missing. Install it with: sudo pacman -S --needed gcc pkgconf"
     if (code === 4) return "Files that Hyprland's own package needs are missing. Install them with: sudo pacman -S --needed hyprland glslang"
-    if (code === 6) return "Hyprland was updated. Log out and in again; the title bars are then built for the new version."
-    if (code === 5) return "This DynoShell does not know title bars for Hyprland " + (version || "of this version") + " yet. Update DynoShell; your windows stay as they are."
+    if (code === 6) return "Hyprland was updated. Log out and in again; DynoShell's plugin is then built for the new version."
+    if (code === 5) return "This DynoShell has no plugin for Hyprland " + (version || "of this version") + " yet. Update DynoShell; your windows stay as they are."
 
-    return "Building the title bars did not work. The details are in the log."
+    return "Building DynoShell's plugin did not work. The details are in the log."
 }
 
 // One line of titlebars.sh -> { phase, problem }: what the service shows.
@@ -282,12 +284,24 @@ function progress(line, version) {
 
     if (words[1] === "build")
         return { phase: words[2] === "6" ? "waiting" : "problem", problem: buildProblem(Number(words[2]) || 1, version) }
+    if (words[1] === "login")
+        return { phase: "waiting", problem: "DynoShell's plugin was updated. The new one starts when you log in again." }
     if (words[1] === "crashed")
-        return { phase: "problem", problem: "Hyprland stopped while the title bars were on, so they were not started again. Try again if something else was the cause." }
+        return { phase: "problem", problem: "Hyprland stopped while DynoShell's plugin was in it, so it was not started again. Try again if something else was the cause." }
     if (words[1] === "hyprland")
         return { phase: "problem", problem: "Hyprland does not answer." }
 
-    return { phase: "problem", problem: "Hyprland did not take the title bars: " + (words.slice(2).join(" ") || "no answer") }
+    return { phase: "problem", problem: "Hyprland did not take DynoShell's plugin: " + (words.slice(2).join(" ") || "no answer") }
+}
+
+// Under a switch that needs the plugin. `on`: what it says when all is well.
+function switchWords(wanted, phase, version, on) {
+    if (!wanted)
+        return "DynoShell builds a small Hyprland plugin on this computer first. That takes a minute or two, once, and again after an update of Hyprland. No password is needed."
+    if (phase === "building")
+        return "Building the plugin for Hyprland " + version + "… You can go on working."
+
+    return phase === "loading" ? "Starting…" : phase === "on" ? on : ""
 }
 
 // `hyprctl version -j` -> { version: "0.57.2", commit: "<hash>" }, or null.

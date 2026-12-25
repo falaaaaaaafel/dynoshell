@@ -30,14 +30,14 @@ check(() => assert.deepEqual(Object.keys(m.monitorSources(undefined)), []));
 // Nothing records.
 check(() => assert.equal(m.microphoneInUse(sources, ''), false));
 // An app records from the microphone.
-check(() => assert.equal(m.microphoneInUse(sources, '91\t-\t72\t53\tfloat32le 1ch 48000Hz\n'), true));
+check(() => assert.equal(m.microphoneInUse(sources, '91\t53\t72\tPipeWire\tfloat32le 1ch 48000Hz\n'), true));
 // A visualiser reads the speakers' monitor: no microphone.
-check(() => assert.equal(m.microphoneInUse(sources, '92\t-\t73\t52\tfloat32le 2ch 48000Hz\n'), false));
+check(() => assert.equal(m.microphoneInUse(sources, '92\t52\t73\tPipeWire\tfloat32le 2ch 48000Hz\n'), false));
 // Both at once.
-check(() => assert.equal(m.microphoneInUse(sources, '92\t-\t73\t52\tf\n91\t-\t72\t53\tf\n'), true));
+check(() => assert.equal(m.microphoneInUse(sources, '92\t52\t73\tPipeWire\tf\n91\t53\t72\tPipeWire\tf\n'), true));
 // An unknown source (read before the list of sources) counts as a microphone: never hide a recording.
-check(() => assert.equal(m.microphoneInUse(sources, '91\t-\t72\t99\tf'), true));
-check(() => assert.equal(m.microphoneInUse('', '91\t-\t72\t53\tf'), true));
+check(() => assert.equal(m.microphoneInUse(sources, '91\t99\t72\tPipeWire\tf'), true));
+check(() => assert.equal(m.microphoneInUse('', '91\t53\t72\tPipeWire\tf'), true));
 // A broken line is ignored.
 check(() => assert.equal(m.microphoneInUse(sources, 'garbage\n'), false));
 check(() => assert.equal(m.microphoneInUse(undefined, undefined), false));

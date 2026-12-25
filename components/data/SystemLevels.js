@@ -137,26 +137,38 @@ function brightnessSetCommand(percent) {
 // EXTERNAL MONITORS (DDC/CI via ddcutil)
 // =================================
 
-// `ddcutil detect --brief` lists "Display N" blocks (usable) and
-// "Invalid display" blocks (no DDC/CI), each with an "I2C bus: /dev/i2c-N"
-// line and optionally "Monitor: MFG:MODEL:SERIAL".
-// Returns [{ bus, name }] for the usable displays.
-function parseDdcDisplays(text) {
+// The outputs that are built in: eDP, LVDS and DSI.
+function isBuiltIn(output) {
+    return /^(eDP|LVDS|DSI)/i.test(String(output))
+}
+
+// Of the screens that are on ("eDP-1", "DP-1"), those with a cable. A headless
+// one has nothing that could answer.
+function externalScreens(screens) {
+    return (screens || []).filter(function (name) { return String(name) !== "" && !isBuiltIn(name) && !/^(HEADLESS|FALLBACK)/i.test(String(name)) })
+}
+
+// Is the built-in screen one of them? While they are not known, it may be.
+function builtInIsOn(screens) {
+    return !screens || screens.length === 0 || screens.some(isBuiltIn)
+}
+
+// The blocks of `ddcutil detect --brief`: "Display N" can be used, "Invalid
+// display" (3.x also "Busy display", "DDC_disabled") cannot, and a "Phantom
+// display" is another name for one that is listed anyway. Each has "I2C bus:
+// /dev/i2c-N" and mostly "DRM connector: card1-DP-1" and "Monitor:
+// MFG:MODEL:SERIAL".
+function ddcBlocks(text) {
     var lines = String(text || "").split("\n")
-    var displays = []
+    var blocks = []
     var current = null
 
     for (var i = 0; i < lines.length; ++i) {
         var line = lines[i]
 
-        if (/^Display\s+\d+/i.test(line)) {
-            current = { bus: -1, name: "" }
-            displays.push(current)
-            continue
-        }
-
-        if (/^\S/.test(line)) {          // "Invalid display", "Phantom display"...
-            current = null
+        if (/^\S/.test(line)) {
+            current = { usable: /^Display\s+\d+/i.test(line), phantom: /^Phantom/i.test(line), bus: -1, name: "", output: "" }
+            blocks.push(current)
             continue
         }
 
@@ -167,6 +179,10 @@ function parseDdcDisplays(text) {
         if (bus)
             current.bus = Number(bus[1])
 
+        var connector = /DRM connector:\s*card\d+-([A-Za-z0-9-]+)/i.exec(line)
+        if (connector)
+            current.output = connector[1]
+
         var monitor = /Monitor:\s*(.+)$/i.exec(line)
         if (monitor) {
             var parts = monitor[1].trim().split(":")
@@ -174,7 +190,55 @@ function parseDdcDisplays(text) {
         }
     }
 
-    return displays.filter(function (display) { return display.bus >= 0 })
+    return blocks.filter(function (block) { return block.bus >= 0 && !block.phantom })
+}
+
+// Returns [{ bus, name, output }] for the displays that can be used (`output`
+// is "" where the driver does not say it).
+function parseDdcDisplays(text) {
+    return ddcBlocks(text).filter(function (block) { return block.usable })
+        .map(function (block) { return { bus: block.bus, name: block.name, output: block.output } })
+}
+
+// Why `ddcutil detect` may have found less than there is: "missing" (not
+// installed), "module" (i2c-dev is not loaded), "permission", or "".
+function ddcProblem(exitCode, errorText) {
+    var text = String(errorText || "")
+
+    if (Number(exitCode) === 127)
+        return "missing"
+    if (/i2c_permissions|not readable and writable|EACCES|permission denied/i.test(text))
+        return "permission"
+    if (/No \/dev\/i2c|i2c[-_]dev/i.test(text))
+        return "module"
+
+    return ""
+}
+
+var DDC_REASONS = {
+    missing: "Install ddcutil to set its brightness here.",
+    module: "The part of Linux that talks to monitors (i2c-dev) is not loaded. Restart the computer once after installing ddcutil, or run  sudo modprobe i2c-dev",
+    permission: "Your account may not talk to monitors. Restart the computer once after installing ddcutil. If that does not help, add yourself to the group i2c.",
+    silent: "It does not answer. Turn on DDC/CI in the monitor's own menu. Some adapters, docks and TVs do not pass it on.",
+    refused: "It answers, but its brightness cannot be set over the cable. Use the buttons on the monitor."
+}
+
+// The external screens whose brightness cannot be set, and why:
+// [{ output, reason }]. `refused`: the outputs that answered without a
+// brightness. With a display whose output is not known, nobody can say which
+// one is left ("" then).
+function unreachableScreens(external, displays, problem, refused) {
+    var known = displays.map(function (d) { return d.output })
+    var nameless = known.indexOf("") >= 0
+    var left = external.filter(function (output) { return known.indexOf(output) < 0 })
+
+    if (nameless)
+        left = displays.length < external.length ? [""] : []
+
+    return left.map(function (output) {
+        var why = problem !== "" ? problem : (refused || []).indexOf(output) >= 0 ? "refused" : "silent"
+        return { output: output, reason: DDC_REASONS[why] || DDC_REASONS.silent }
+    })
 }
 
 // `ddcutil getvcp 10 --brief` -> "VCP 10 C 40 100" (current 40 of max 100).
@@ -197,16 +261,17 @@ function ddcGetCommand(bus) {
     return ["ddcutil", "--bus", String(Math.round(Number(bus))), "getvcp", "10", "--brief"]
 }
 
-// One process sets every display in turn. `displays` is [{ bus, max }]; the
-// percentage is scaled to each display's own maximum. Arguments are passed
-// as "bus:value" positional parameters, never interpolated into the script.
+// One process sets every display in turn, each to its own `percent` ([{ bus,
+// max, percent }]) or all to the one given, scaled to the display's own
+// maximum. Arguments are passed as "bus:value" positional parameters, never
+// interpolated into the script. It fails when one of them did.
 function ddcSetCommand(displays, percent) {
-    var level = clampPercent(percent, MINIMUM_BRIGHTNESS, 100)
-    var script = 'for a in "$@"; do ddcutil --bus "${a%%:*}" setvcp 10 "${a#*:}" --noverify; done'
+    var script = 'r=0; for a in "$@"; do ddcutil --bus "${a%%:*}" setvcp 10 "${a#*:}" --noverify || r=1; done; exit $r'
     var command = ["sh", "-c", script, "sh"]
 
     for (var i = 0; i < displays.length; ++i) {
         var max = Math.max(1, Math.round(Number(displays[i].max) || 100))
+        var level = clampPercent(percent !== undefined ? percent : displays[i].percent, MINIMUM_BRIGHTNESS, 100)
 
         command.push(Math.round(Number(displays[i].bus)) + ":" + Math.round(level * max / 100))
     }

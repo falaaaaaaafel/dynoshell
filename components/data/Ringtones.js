@@ -1,4 +1,5 @@
 .pragma library
+.import "TimeWindow.js" as TimeWindow
 
 // Ringtones (R63): which sound plays for which event, from which pack, how
 // loud, and when DynoShell keeps quiet. Pure logic; SoundManager plays.
@@ -419,10 +420,12 @@ function setAppTone(text, app, tone) {
     appTones(text).forEach(function (a) { map[a.app] = a.tone })
     if (!name)
         return JSON.stringify(map)
+    // "telegram" is the app that was saved as "Telegram".
+    Object.keys(map).forEach(function (saved) {
+        if (saved.toLowerCase() === name.toLowerCase()) delete map[saved]
+    })
     var t = toneFor("notification", tone)
-    if (t === "")
-        delete map[name]
-    else
+    if (t !== "")
         map[name] = t
     return JSON.stringify(map)
 }
@@ -436,20 +439,6 @@ function appTone(text, app) {
 }
 
 // ---------------------------------------------------------------- quiet
-
-// "HH:MM" -> minutes after midnight, or -1.
-function minutes(hhmm) {
-    var m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(hhmm || "").trim())
-    return m ? Number(m[1]) * 60 + Number(m[2]) : -1
-}
-
-// Quiet hours may cross midnight (22:00-07:00). Equal ends: never quiet.
-function inQuietHours(nowMinutes, from, to) {
-    var a = minutes(from), b = minutes(to), n = Number(nowMinutes)
-    if (a < 0 || b < 0 || a === b || !isFinite(n))
-        return false
-    return a < b ? (n >= a && n < b) : (n >= a || n < b)
-}
 
 function volume(percent) {
     var v = Number(percent)
@@ -475,7 +464,7 @@ function decide(eventId, ctx) {
     if (eventId === "ui-click" && p.soundUiClicks !== true) return no("interface taps are off")
     if (e.group !== "alerts") {
         if (c.dnd && p.soundDndMutes !== false) return no("Do Not Disturb")
-        if (p.soundQuietHours === true && inQuietHours(c.nowMinutes, p.soundQuietFrom, p.soundQuietTo))
+        if (p.soundQuietHours === true && TimeWindow.contains(c.nowMinutes, p.soundQuietFrom, p.soundQuietTo))
             return no("quiet hours")
         if (c.fullscreen && p.soundQuietFullscreen !== false) return no("an app is full screen")
     }

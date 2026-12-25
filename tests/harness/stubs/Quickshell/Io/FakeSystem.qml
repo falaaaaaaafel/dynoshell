@@ -9,13 +9,16 @@ QtObject {
 
     property var log: []
     property bool dndOn: false
+    property var makoModes: []                // Mako's modes other than "default" and "do-not-disturb"
     property string notificationsJson: "[]"   // what `makoctl list -j` prints
     property var longRunning: []
 
     // Screen brightness / volume model (SystemLevelsManager tests).
     property bool hasInternalPanel: true
     property int internalPercent: 50
-    property var ddcDisplays: []          // [{ bus, max, value }]
+    property var ddcDisplays: []          // [{ bus, max, value, output }]; without a value it answers, but not that
+    property var ddcSilent: []            // [{ bus, output }]: connected, no DDC/CI
+    property string ddcError: ""          // `ddcutil detect` says this and finds nothing
     property real wpctlVolume: 0.45
     // Non-empty: `wpctl get-volume` fails with this error (no output device).
     property string wpctlError: ""
@@ -101,6 +104,8 @@ QtObject {
     property var hyprClients: []
     // This many times that question gets no answer.
     property int hyprBusy: 0
+    // This many times a read of the options gets no answer.
+    property int hyprSilent: 0
     property var hyprLayers: ({})
     property var hyprAnimations: [[], []]
     property var hyprOpenWorkspaces: []
@@ -177,6 +182,7 @@ QtObject {
         nmRunning++
         nmMaxRunning = Math.max(nmMaxRunning, nmRunning)
         if (nmMissing) {
+            left(proc)
             Qt.callLater(() => { nmRunning--; proc.running = false })   // no `exited`, like a real failed start
             return
         }
@@ -194,11 +200,30 @@ QtObject {
         })
     }
 
+    // Global names of Hyprland's Lua: DYNOSHELL_CONFIG while DynoShell is its
+    // config, and the marks of the files it has loaded (HyprEval.unlessLoaded).
+    property var hyprGlobals: ({})
+    property int hyprSkipped: 0           // calls that did nothing for that reason
+
+    // What `hyprctl reload` finds: like `files`, but only once it is written.
+    property var disk: ({})
+
     function evalLua(lua) {
         hyprEvals = hyprEvals.concat([lua])
+        const guard = /^if not \(DYNOSHELL_CONFIG and (\w+) == "(\w+)"\) then\n([\s\S]*)\nend ?$/.exec(lua)
+        if (guard) {
+            if (hyprGlobals.DYNOSHELL_CONFIG && hyprGlobals[guard[1]] === guard[2]) {
+                hyprSkipped++
+                return ""
+            }
+            const seen = hyprEvals
+            const answer = evalLua(guard[3])
+            hyprEvals = seen
+            return answer
+        }
         if (gestureClash !== "" && lua.indexOf("hl.gesture({") >= 0 && lua.indexOf('direction = "' + gestureClash + '"') >= 0)
             return "error: hl.gesture: Gesture will be overshadowed by a previous gesture."
-        if (hyprEvalFails !== null) {
+        if (hyprEvalFails !== null && lua.indexOf("local bad = {}") < 0) {
             const refused = hyprEvalFails(lua)
             if (refused !== "")
                 return refused
@@ -208,17 +233,22 @@ QtObject {
             return ""
         }
         // Several binds in one call: one on each line.
-        const lines = lua.split("\n").filter(l => l.indexOf("local free = function(") !== 0)
+        const lines = lua.split("\n").filter(l => l.indexOf("local free = function(") !== 0 && l.indexOf("local bad = {}") !== 0 && l.indexOf("if #bad > 0") !== 0)
         if (lines.length > 1 && lines.every(l => /^(hl\.bind\("|free\()/.test(l))) {
             const before = hyprEvals
-            lines.forEach(l => evalLua(l))
+            let bad = ""
+            for (const l of lines) {
+                const said = evalLua(l)
+                if (said !== "" && lua.indexOf("local bad = {}") < 0) { hyprEvals = before; return said }     // the rest is not run
+                bad = bad || said
+            }
             hyprEvals = before
-            return ""
+            return bad
         }
         // free({ names of a key }, { modifiers }): the names of the bind, whatever their order.
         let m = /^free\(\{ (.*) \}, \{ (.*) \}\)$/.exec(lines[0])
         if (m) {
-            const keys = m[1].split(", "), mods = m[2].split(", ").map(t => JSON.parse(t)).sort().join()
+            const keys = m[1].split(", "), mods = m[2].trim() === "" ? "" : m[2].split(", ").map(t => JSON.parse(t)).sort().join()
             const next = Object.assign({}, hyprBinds)
             Object.keys(next).forEach(text => {
                 const parts = (text.split(" + ")), key = parts.pop()
@@ -255,7 +285,7 @@ QtObject {
         // A shortcut for windows: a dispatcher or a function (R70).
         // The wheel's name is worked out when the line runs: `"SUPER + " .. (...)`.
         lua = lua.replace(/^hl\.bind\("([^"]*)" \.\. (\(hl\.get_config.*?\)), /, (all, mods, name) => "hl.bind(" + JSON.stringify(mods + name.replace(/"/g, "'")) + ", ")
-        m = /^hl\.bind\("([^"]*)", (.*), \{ description = "([^"]*)"(?:, (?:mouse|repeating) = true)? \}\)$/.exec(lua)
+        m = /^hl\.bind\("([^"]*)", (.*), \{ description = "([^"]*)"(?:, (?:mouse|repeating|locked) = true)* \}\)$/.exec(lua)
         if (m) {
             const next = Object.assign({}, hyprBinds)
             next[m[1]] = (next[m[1]] || []).concat([m[2]])
@@ -392,6 +422,8 @@ QtObject {
                             ["mozc", "Mozc", "Mozc", "fcitx-mozc", "あ", "ja", true],
                             ["pinyin", "Pinyin", "拼音", "fcitx-pinyin", "拼", "zh_CN", true]]
     property int fcitxSetExit: 0
+    property string configStatus: "main=/h/.config/hypr/hyprland.lua\nown=no\nwanted=no\nprovider=lua\nexplicit=\nnow=lua\n"
+    property var configAsked: []
     property string dictionaryListing: "en_US.aff\nen_US.dic\nde_DE_frami.dic\nhyph_de.dic\n"
 
     function startLanguage(proc, cmd) {
@@ -448,12 +480,12 @@ QtObject {
         hyprMonitors = []; hyprMonitorsExit = 0; sunsetRunning = false; sunsetCalls = []; sunsetReply = "ok"; sunsetInstalled = true; findOutput = ""; findExit = 0; findDirs = []; timeState = { Timezone: "Asia/Jakarta", LocalRTC: "no", CanNTP: "yes", NTP: "yes", NTPSynchronized: "yes" }; timeChangeExit = 0; timedatectlInstalled = true; wallpaperTools = []; notifyInstalled = true; hypridleRunning = false
         audio = null; audioExit = 0; audioError = ""; audioCardsExit = 0; audioServices = "active\nactive\nactive\n"
         audioRestarts = 0; audioAfterRestart = null; paplayExit = 0; parecordExit = 124
-        log = []; dndOn = false; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
+        log = []; dndOn = false; makoModes = []; notificationsJson = "[]"; longRunning = []; udevAvailable = false; missingPrograms = []; handler = null; signalLog = []; ignoredSignals = []
         hyprBinds = ({}); hyprReply = "ok"; hyprExit = 0; hyprHang = false; files = ({}); fileWrites = 0; passwdLine = ""
         hyprUserBinds = []; hyprSubmap = ""; hyprSubmaps = ({}); hyprBindsExit = 0; hyprBindsHang = false
         hyprEvals = []; hyprReloads = 0; hyprDescribesOld = false; hyprOptions = ({}); hyprOptionsAfterReload = null; hyprDescribed = null; hyprDescribedAfterReload = null; hyprEvalFails = null; hyprFileAtReload = null; saveFails = false; holdReads = false; heldReads = []; layoutExit = 0
         hyprMice = []; setcursorCalls = []; gestureClash = ""; themeScanOutput = ""; themeReadOutput = ""; themeReadArgs = []
-        hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; holding = []
+        hasInternalPanel = true; internalPercent = 50; ddcDisplays = []; ddcSilent = []; ddcError = ""; holding = []
         wpctlVolume = 0.45; wpctlError = ""; holdSets = false; held = []
         screencopyReady = true
         nmHandler = null; nmMissing = false; nmCalls = []; nmRunning = 0; nmMaxRunning = 0; nmHung = []
@@ -469,7 +501,18 @@ QtObject {
 
     function ddcDisplay(bus) { return ddcDisplays.find(d => d.bus === bus) }
 
+    // Runs that still have to end. One that is stopped (`running = false`) ends with SIGTERM's
+    // code, as with Quickshell; one that never started says nothing.
+    property var alive: []
+    function left(proc) {
+        const at = alive.indexOf(proc)
+        if (at >= 0)
+            alive.splice(at, 1)
+        return at >= 0
+    }
+
     function finish(proc, code, stdoutText, errorText, apply) {
+        left(proc)
         Qt.callLater(() => {
             if (apply)
                 apply()
@@ -517,11 +560,14 @@ QtObject {
     function start(proc) {
         const cmd = proc.command || []
         log.push(cmd.join(" "))
+        left(proc)
 
         if (missingPrograms.indexOf(cmd[0]) >= 0) {
             Qt.callLater(() => { proc.running = false })
             return
         }
+
+        alive.push(proc)
 
         const own = handler ? handler(cmd) : null
         if (own && own.hold) {
@@ -532,6 +578,24 @@ QtObject {
         }
         if (own) {
             finish(proc, own.code || 0, own.out || "", own.err || "")
+            return
+        }
+
+        // Which terminals are installed (SystemShortcuts.INSTALLED_TERMINALS).
+        if (cmd[0] === "sh" && cmd[3] === "terminals") {
+            finish(proc, 0, "foot\nkitty\n")
+            return
+        }
+
+        // scripts/hyprland-config.sh: what `status` says, and what was asked.
+        if (cmd[0] === "env" && String(cmd[3]).indexOf("hyprland-config.sh") >= 0) {
+            configAsked = configAsked.concat([cmd.slice(4).join(" ")])
+            // Its file is in place after `take`; whether Hyprland loaded it is up to the test.
+            if (cmd[4] === "take")
+                configStatus = configStatus.replace("own=no", "own=yes").replace("wanted=no", "wanted=yes")
+            else if (cmd[4] === "back")
+                configStatus = configStatus.replace("own=yes", "own=no").replace("wanted=yes", "wanted=no")
+            finish(proc, 0, cmd[4] === "status" ? configStatus : cmd[4] === "read" ? "@@dynoshell home /h\n\n@@dynoshell end\n" : "")
             return
         }
 
@@ -633,7 +697,7 @@ QtObject {
                 return
             if (hyprExit === 0 && hyprReply === "ok") {
                 hyprReloads++
-                hyprFileAtReload = Object.assign({}, files)
+                hyprFileAtReload = Object.assign({}, disk)
                 // A reload makes Hyprland forget run-time options: it holds the person's own config again.
                 if (hyprOptionsAfterReload !== null)
                     hyprOptions = hyprOptionsAfterReload
@@ -652,6 +716,11 @@ QtObject {
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("hyprctl -j clients") >= 0) {
             finish(proc, 0, (cmd[3] === "dynoshell-modes" ? [hyprClients, hyprScreens] : cmd[3] === "dynoshell-windows" ? [hyprClients, hyprOpenWorkspaces] : [hyprClients, hyprLayers, hyprAnimations, hyprOpenWorkspaces, hyprScreens]).map(part => JSON.stringify(part)).join("\n" + cmd[4] + "\n") + "\n", "")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("getoption") >= 0) {
+            if (hyprSilent > 0) {
+                hyprSilent--
+                finish(proc, 0, "\n".repeat(cmd.length - 4) + "@descriptions\n\n\n@values\n")
+                return
+            }
             // One answer per option, in order (an unknown option gives an empty line).
             const answer = cmd.slice(4).map(name => hyprOptions[name] || "").join("\n") + "\n"
                 + (String(cmd[2]).indexOf("@descriptions") >= 0 ? "@descriptions\n" + (hyprDescribed !== null ? descriptionsText() : "") : "")
@@ -661,7 +730,7 @@ QtObject {
             else
                 finish(proc, 0, answer)
         } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd.length === 2) {
-            finish(proc, 0, dndOn ? "default\ndo-not-disturb\n" : "default\n")
+            finish(proc, 0, ["default"].concat(dndOn ? ["do-not-disturb"] : [], makoModes).join("\n") + "\n")
         } else if (cmd[0] === "makoctl" && cmd[1] === "list") {
             finish(proc, 0, notificationsJson)
         } else if (cmd[0] === "pactl" && cmd[1] === "--format=json") {
@@ -689,8 +758,13 @@ QtObject {
             Qt.callLater(() => proc.exited(127, 0))
         } else if (cmd[0] === "dbus-monitor" || cmd[0] === "pactl") {
             longRunning.push(proc)
-        } else if (cmd[0] === "makoctl" && cmd[1] === "mode" && cmd[2] === "-t") {
-            dndOn = !dndOn
+        } else if (cmd[0] === "makoctl" && cmd[1] === "mode") {
+            for (let i = 2; i + 1 < cmd.length; i += 2) {
+                if (cmd[i + 1] === "do-not-disturb")
+                    dndOn = cmd[i] === "-a"
+                else
+                    makoModes = makoModes.filter(m => m !== cmd[i + 1]).concat(cmd[i] === "-a" ? [cmd[i + 1]] : [])
+            }
             finish(proc, 0)
         } else if (cmd[0] === "brightnessctl" && cmd[1] !== "--class=backlight") {
             // Without the class filter a real brightnessctl would also touch LEDs.
@@ -712,13 +786,19 @@ QtObject {
             const level = parseFloat(cmd[cmd.length - 1])
             finishSet(proc, () => { wpctlVolume = level })
         } else if (cmd[0] === "ddcutil" && cmd[1] === "detect") {
-            finish(proc, 0, ddcDisplays.map((d, i) => "Display " + (i + 1) + "\n   I2C bus:  /dev/i2c-" + d.bus + "\n   Monitor:  FAK:Fake " + d.bus + ":1\n").join("\n"))
+            const about = d => "\n   I2C bus:  /dev/i2c-" + d.bus + (d.output ? "\n   DRM connector:  card1-" + d.output : "") + "\n   Monitor:  FAK:Fake " + d.bus + ":1\n"
+            if (ddcError !== "")
+                finish(proc, 1, "", ddcError + "\n")
+            else
+                finish(proc, 0, ddcDisplays.map((d, i) => "Display " + (i + 1) + about(d)).concat(ddcSilent.map(d => "Invalid display" + about(d))).join("\n"))
         } else if (cmd[0] === "ddcutil" && cmd[3] === "getvcp") {
             const display = ddcDisplay(parseInt(cmd[2]))
-            finish(proc, display ? 0 : 1, display ? "VCP 10 C " + display.value + " " + display.max + "\n" : "")
+            finish(proc, display ? 0 : 1, !display ? "" : display.value === undefined ? "VCP 10 ERR\n" : "VCP 10 C " + display.value + " " + display.max + "\n")
         } else if (cmd[0] === "sh" && cmd[1] === "-c" && String(cmd[2]).indexOf("setvcp") >= 0) {
             const targets = cmd.slice(4)
-            finishSet(proc, () => targets.forEach(t => {
+            if (!holdSets && targets.some(t => !ddcDisplay(parseInt(t))))
+                finish(proc, 1, "", "Display not found\n")
+            else finishSet(proc, () => targets.forEach(t => {
                 const parts = t.split(":")
                 const display = ddcDisplay(parseInt(parts[0]))
                 if (display)
@@ -736,6 +816,7 @@ QtObject {
     }
 
     function stop(proc) {
+        const wasAlive = left(proc)
         const held = holding.indexOf(proc)
         if (held >= 0) {
             holding.splice(held, 1)
@@ -748,8 +829,11 @@ QtObject {
             nmRunning--
         }
         const index = longRunning.indexOf(proc)
-        if (index < 0)
+        if (index < 0) {
+            if (wasAlive)
+                proc.exited(15, 1)   // Quickshell: `exited`, then the end of `running`
             return
+        }
         longRunning.splice(index, 1)
         Qt.callLater(() => proc.exited(0, 0))
     }

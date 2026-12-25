@@ -23,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 19
+EXPECTED_CHECKS = 20
 
 
 def preference_lines() -> str:

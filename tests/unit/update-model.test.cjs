@@ -106,6 +106,7 @@ eq(m.needsAttention(null), false);
 eq(m.checkArgs('main', false), ['--channel', 'main', '--json']);
 eq(m.checkArgs('x; rm -rf ~', true), ['--channel', 'stable', '--auto', '--json']);
 eq(m.applyArgs('login'), ['--apply', '--restart', 'login', '--json']);
+eq(m.applyArgs('never'), ['--apply', '--restart', 'never', '--json']);
 eq(m.applyArgs('anything'), ['--apply', '--restart', 'now', '--json']);
 eq(m.rollbackArgs(2), ['--rollback', '2', '--json']);
 eq(m.rollbackArgs(9), ['--rollback', '3', '--json']);

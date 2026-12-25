@@ -170,24 +170,23 @@ Item {
             srv.sinks[0].activePort = "analog-output-speaker"
             srv.streams[0].sink = 50
             FakeSystem.audio = srv
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 300, check: () => {
             const out = mgr.currentOutput
             stage.mark = FakeSystem.log.length
-            stage.res = [mgr.setOutputVolume(55), mgr.setOutputMuted(true), mgr.setPort("sink", out.name, "analog-output-headphones"), mgr.setOutputBalance(-0.5)]
+            stage.res = [mgr.setOutputVolume(55), mgr.setPort("sink", out.name, "analog-output-headphones"), mgr.setOutputBalance(-0.5)]
             stage.check("an output lists its ports, the plugged state and the active one; it is stereo and real",
                 out.name === "alsa_output.analog" && out.ports.length === 2 && out.ports[1].available === false
-                && out.activePort === "analog-output-speaker" && out.stereo && !out.dummy && mgr.diagnosis === null && !mgr.onlyDummy
+                && out.activePort === "analog-output-speaker" && out.stereo && !out.dummy && mgr.diagnosis === null && !mgr.outputs.every(d => d.dummy)
                 && mgr.cards.length === 0 && FakeSystem.log.filter(l => l.indexOf("systemctl") === 0).length === 0,
                 JSON.stringify(out) + " | " + FakeSystem.log.join(",")) } },
 
-        { label: "... volume, mute, port and balance are sent", wait: 300, check: () => {
+        { label: "... volume, port and balance are sent", wait: 300, check: () => {
             const sent = stage.since("pactl set-")
-            stage.check("output volume, mute, port and balance are sent to the default output",
+            stage.check("output volume, port and balance are sent to the default output",
                 stage.res.every(r => r === true)
                 && sent.indexOf("pactl set-sink-volume alsa_output.analog 55%") >= 0
-                && sent.indexOf("pactl set-sink-mute alsa_output.analog 1") >= 0
                 && sent.indexOf("pactl set-sink-port alsa_output.analog analog-output-headphones") >= 0
                 && sent.indexOf("pactl set-sink-volume alsa_output.analog 55% 28%") >= 0
                 && sent.filter(l => l.indexOf("pactl set-sink-volume") === 0).length === 2
@@ -269,12 +268,12 @@ Item {
             FakeSystem.reset()
             FakeSystem.audio = stage.dummyServer()
             FakeSystem.files = { "/proc/asound/cards": " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n" }
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
             stage.check("only a Dummy Output: the services and kernel cards are read once, and the card that is Off is found",
-                mgr.onlyDummy && mgr.outputs[0].dummy && d !== null && d.code === "card-off" && d.action === "profile"
+                mgr.outputs.every(d => d.dummy) && mgr.outputs[0].dummy && d !== null && d.code === "card-off" && d.action === "profile"
                 && d.profile === "output:analog-stereo" && mgr.cards.length === 1 && mgr.alsaCards === 1
                 && mgr.services.wireplumber === "active"
                 && stage.count("systemctl --user is-active pipewire.service pipewire-pulse.service wireplumber.service") === 1
@@ -288,7 +287,7 @@ Item {
         }, wait: 400, check: () => {
             stage.check("the fix switches the card to its best output profile; the real output replaces the Dummy",
                 stage.res[0] === true && stage.since("pactl set-card-profile alsa_card.pci-0000_00_1f.3 output:analog-stereo").length === 1
-                && !mgr.onlyDummy && mgr.diagnosis === null && mgr.currentOutput.name === "alsa_output.pci.analog-stereo"
+                && !mgr.outputs.every(d => d.dummy) && mgr.diagnosis === null && mgr.currentOutput.name === "alsa_output.pci.analog-stereo"
                 && mgr.cards[0].activeProfile === "output:analog-stereo",
                 FakeSystem.log.slice(stage.mark).join(",") + " | " + JSON.stringify(mgr.outputs)) } },
 
@@ -302,7 +301,7 @@ Item {
             const fixed = stage.server()
             FakeSystem.audioAfterRestart = fixed
             FakeSystem.files = { "/proc/asound/cards": " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n" }
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
@@ -315,7 +314,7 @@ Item {
                 stage.res[1] === true && stage.res[2] === true && FakeSystem.audioRestarts === 1
                 && stage.count("systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service") === 1
                 && !mgr.restarting && mgr.message === "The sound system was restarted."
-                && mgr.outputs.length === 2 && !mgr.onlyDummy && mgr.diagnosis === null,
+                && mgr.outputs.length === 2 && !mgr.outputs.every(d => d.dummy) && mgr.diagnosis === null,
                 mgr.message + " | " + FakeSystem.log.join(",")) } },
 
         { label: "the kernel has a card but PipeWire lists none", run: () => {
@@ -325,7 +324,7 @@ Item {
             srv.cards = []
             FakeSystem.audio = srv
             FakeSystem.files = { "/proc/asound/cards": " 0 [PCH            ]: HDA-Intel - HDA Intel PCH\n 1 [HDMI           ]: HDA-Intel - HDA HDMI\n" }
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
@@ -347,7 +346,7 @@ Item {
             FakeSystem.audioExit = 1
             FakeSystem.audioError = "Connection failure: Connection refused\n"
             FakeSystem.audioServices = "inactive\ninactive\ninactive\n"
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             const d = mgr.diagnosis
@@ -359,7 +358,7 @@ Item {
             FakeSystem.reset()
             FakeSystem.audio = stage.server()
             FakeSystem.audioCardsExit = 1
-            mgr.failures = 0
+            mgr.events.retry()
             mgr.monitoring = true
         }, wait: 400, check: () => {
             stage.check("a pactl that cannot list cards still lists the devices", mgr.available && mgr.outputs.length === 2 && mgr.cards.length === 0 && mgr.diagnosis === null, mgr.problem) } },
@@ -372,7 +371,7 @@ Item {
             mgr.monitoring = true
         }, wait: 1500, check: () => {
             stage.check("a pactl subscribe that keeps dying is given up once",
-                mgr.abandoned === true && FakeSystem.pactlProcs().length === 0, mgr.failures) } }
+                mgr.events.abandoned && FakeSystem.pactlProcs().length === 0, mgr.events.failures) } }
     ]
 
     property var res: []

@@ -25,7 +25,7 @@ Item {
         { label: "an app already recording at start shows the dot", run: () => {
             FakeSystem.reset()
             FakeSystem.pactlSources = stage.sources
-            FakeSystem.pactlRecorders = "91\t-\t72\t53\tfloat32le 1ch 48000Hz\n"
+            FakeSystem.pactlRecorders = "91\t53\t72\tPipeWire\tfloat32le 1ch 48000Hz\n"
             stage.mgr = managerComponent.createObject(stage, {})
         }, wait: 200, check: () => {
             stage.check("an app already recording at start shows the dot",
@@ -37,13 +37,13 @@ Item {
         }, wait: 400, check: () => {
             stage.check("the recording stops: an event hides the dot", mgr.microphoneInUse === false, mgr.microphoneInUse) } },
         { label: "a visualiser on the speakers' monitor is not a microphone", run: () => {
-            FakeSystem.pactlRecorders = "92\t-\t73\t52\tfloat32le 2ch 48000Hz\n"
+            FakeSystem.pactlRecorders = "92\t52\t73\tPipeWire\tfloat32le 2ch 48000Hz\n"
             FakeSystem.emitPactl("Event 'new' on source-output #92")
         }, wait: 400, check: () => {
             stage.check("a visualiser on the speakers' monitor is not a microphone", mgr.microphoneInUse === false, mgr.microphoneInUse) } },
         { label: "a burst of events is read once; playback events are ignored", run: () => {
             FakeSystem.log = []
-            FakeSystem.pactlRecorders = "93\t-\t74\t53\tf\n"
+            FakeSystem.pactlRecorders = "93\t53\t74\tPipeWire\tf\n"
             ;["new", "change", "change", "change"].forEach(k => FakeSystem.emitPactl("Event '" + k + "' on source-output #93"))
             FakeSystem.emitPactl("Event 'change' on sink #10")
             FakeSystem.emitPactl("Event 'new' on sink-input #11")
@@ -65,19 +65,27 @@ Item {
             FakeSystem.killPactl()
         }, wait: 300, check: () => {
             stage.check("pactl that dies is restarted",
-                count("pactl subscribe") === 1 && FakeSystem.pactlProcs().length === 1 && !mgr.abandoned, FakeSystem.log.join(",")) } },
+                count("pactl subscribe") === 1 && FakeSystem.pactlProcs().length === 1 && !mgr.events.abandoned, FakeSystem.log.join(",")) } },
         { label: "a missing pactl is given up after a few tries, dot hidden", run: () => {
             FakeSystem.pactlBroken = true
             FakeSystem.killPactl()
         }, wait: 1500, check: () => {
             stage.check("a missing pactl is given up after a few tries, dot hidden",
-                mgr.abandoned && mgr.microphoneInUse === false && count("pactl subscribe") <= mgr.maxFailures + 1,
-                mgr.failures + "/" + count("pactl subscribe")) } },
+                mgr.events.abandoned && mgr.microphoneInUse === false && count("pactl subscribe") <= mgr.events.maxFailures + 1,
+                mgr.events.failures + "/" + count("pactl subscribe")) } },
+        { label: "a sound server that comes back turns the dot on again", run: () => {
+            FakeSystem.pactlBroken = false
+            FakeSystem.pactlRecorders = "91\t53\t72\tPipeWire\tf\n"
+            stage.mgr.soundServerUp = false
+            stage.mgr.soundServerUp = true
+        }, wait: 300, check: () => {
+            stage.check("a sound server that comes back turns the dot on again",
+                !mgr.events.abandoned && mgr.microphoneInUse === true && FakeSystem.pactlProcs().length === 1, mgr.events.failures) } },
         { label: "no sources listed: an unknown source counts as a microphone", run: () => {
             FakeSystem.pactlBroken = false
             stage.mgr.destroy()
             FakeSystem.reset()
-            FakeSystem.pactlRecorders = "91\t-\t72\t53\tf\n"
+            FakeSystem.pactlRecorders = "91\t53\t72\tPipeWire\tf\n"
             stage.mgr = managerComponent.createObject(stage, {})
         }, wait: 200, check: () => {
             stage.check("no sources listed: an unknown source counts as a microphone", mgr.microphoneInUse === true, mgr.microphoneInUse) } },

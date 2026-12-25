@@ -52,6 +52,15 @@ Item {
     // AUTOMATIC POWER SAVER
     // =================================
 
+    // False until the stored settings are read.
+    property bool ready: true
+
+    // The mode from before the saver, kept in the settings: the system keeps the
+    // power mode over a restart, so the reason to change it back must be kept too.
+    property string saverPrevious: ""
+    signal saverPreviousEdited(string mode)
+    property bool saverRestored: false
+
     property var saverState: PowerRules.freshSaver()
     readonly property bool saverActive: root.saverState.auto
 
@@ -64,15 +73,24 @@ Item {
     })
 
     function saverStep() {
-        if (!root.powerManager)
+        // Not before the battery and the mode are known.
+        if (!root.powerManager || !root.ready || !root.hasBattery || root.mode === "unknown" && !root.saverActive)
             return
+        if (!root.saverRestored) {
+            root.saverRestored = true
+            root.saverState = PowerRules.keptSaver(root.saverPrevious)
+        }
         const step = PowerRules.saverStep(root.saverState, root.saverWanted, root.mode)
         root.saverState = step.state
+        if (step.state.previous !== root.saverPrevious)
+            root.saverPreviousEdited(step.state.previous)
         if (step.setMode !== "") {
             root.powerManager.setMode(step.setMode)
         }
     }
 
+    onReadyChanged: root.saverStep()
+    onHasBatteryChanged: root.saverStep()
     onSaverWantedChanged: root.saverStep()
     onModeChanged: root.saverStep()
 
@@ -95,7 +113,7 @@ Item {
     function noticeStep() {
         const step = PowerRules.noticeStep(root.noticeState, root.noticeInput)
         root.noticeState = step.state
-        if (step.notify === "low")
+        if (step.notify === "low" || step.notify === "critical")
             root.batteryLow()
         if (step.notify !== "")
             root.notify(PowerRules.noticeCommand(step.notify, root.noticeInput.percent,
@@ -124,7 +142,7 @@ Item {
             root.hasBattery ? root.powerManager.batteryTimeText : ""))
     }
 
-    Process {
+    Command {
         id: notifier
 
         property var queued: []
@@ -163,7 +181,7 @@ Item {
         screensProcess.running = true
     }
 
-    Process {
+    Command {
         id: screensProcess
 
         stdout: StdioCollector { id: screensOutput }
@@ -210,10 +228,18 @@ Item {
     Loader {
         active: root.sleepMinutes > 0 && root.idleAllowed
         sourceComponent: IdleMonitor {
+            id: sleepMonitor
+
             timeout: root.sleepMinutes * 60
             respectInhibitors: true
-            onIsIdleChanged: {
-                if (!isIdle)
+            onIsIdleChanged: sleepMonitor.maybeSleep()
+
+            // The charger may be pulled out while nobody is there.
+            readonly property bool onBattery: root.powerManager !== null && root.powerManager.runningOnBattery === true
+            onOnBatteryChanged: if (sleepMonitor.onBattery) sleepMonitor.maybeSleep()
+
+            function maybeSleep() {
+                if (!sleepMonitor.isIdle)
                     return
                 if (!PowerRules.suspendAllowed(root.powerManager && root.powerManager.runningOnBattery, root.sleepOnBatteryOnly, root.hasBattery))
                     return
@@ -233,7 +259,7 @@ Item {
 
     onMonitoringChanged: if (root.monitoring) hypridleFinder.running = true
 
-    Process {
+    Command {
         id: hypridleFinder
 
         command: ["pgrep", "-x", "hypridle"]

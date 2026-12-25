@@ -80,6 +80,18 @@ QtObject {
         )
     }
 
+    // The file was read; `text` is what stands in it. Quickshell only warns
+    // about text that is no JSON and leaves every setting at its default: saved
+    // over the file, that would be the end of the person's settings.
+    function fileLoaded(text) {
+        const problem = ConfigStore.settingsProblem(text)
+
+        if (problem !== "")
+            root.loadFailed(problem)
+        else
+            root.normalizeLoaded()
+    }
+
     // After the file was loaded: migrate old versions, fix invalid values.
     // schemaVersion is 0 when the file has no such field (a pre-0.3 file).
     function normalizeLoaded() {
@@ -166,7 +178,7 @@ QtObject {
         root.report(
             "Imported " + count + " changed setting(s)"
             + (result.problems.length > 0
-                ? ", " + result.problems.length + " problem(s) were corrected."
+                ? "; " + result.problems.length + " that this version does not know or take were left out or corrected."
                 : "."),
             false
         )

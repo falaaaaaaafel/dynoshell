@@ -26,7 +26,9 @@ function levelChange(prev, next) {
         && (prev.volume !== next.volume || prev.muted !== next.muted))
         return "volume"
 
+    // Another screen leads (a monitor was found or unplugged, R78): the same.
     if (prev.brightnessAvailable && next.brightnessAvailable
+        && (prev.screen || "") === (next.screen || "")
         && prev.brightness !== next.brightness)
         return "brightness"
 
@@ -61,12 +63,4 @@ function mediaPresent(title) {
 // mode: its cover and waveform decorate the idle surface (see IdleContent).
 function pickMode(hudActive) {
     return hudActive ? "hud" : ""
-}
-
-// Width/height of the idle surface while a mode is shown (null otherwise).
-function surfaceSize(mode, sizes) {
-    if (mode === "hud")
-        return { width: sizes.hudWidth, height: sizes.pillHeight }
-
-    return null
 }

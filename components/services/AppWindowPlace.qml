@@ -90,7 +90,7 @@ Item {
             soon.restart()
     }
 
-    Process {
+    Command {
         id: rule
 
         onExited: (exitCode, exitStatus) => {

@@ -26,10 +26,6 @@ function minutesLabel(minutes) {
     return Math.floor(m / 60) + " h " + (m % 60) + " min"
 }
 
-function validMinutes(minutes) {
-    return IDLE_CHOICES.indexOf(Number(minutes)) >= 0
-}
-
 // Dropdown options; the values are strings, as SettingsDropdown compares them.
 function idleOptions(after) {
     var options = []
@@ -62,6 +58,18 @@ function saverWanted(s) {
 
 function freshSaver() {
     return { auto: false, previous: "", pending: false, settled: false }
+}
+
+// After a restart: `previous` as it was stored, "" when the saver was not on.
+function keptSaver(previous) {
+    var state = freshSaver()
+
+    if (previous === "lite" || previous === "max") {
+        state.auto = true
+        state.previous = previous
+    }
+
+    return state
 }
 
 // One step of the automatic power saver.

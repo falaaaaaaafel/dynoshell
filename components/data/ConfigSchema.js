@@ -14,6 +14,9 @@
 
 var HHMM = "^([01]\\d|2[0-3]):[0-5]\\d$"
 
+// A colour of ThemeTints.js (R70): "#RRGGBB", "black", "white" or a theme colour, with a tint strength.
+var TINT = "^(#[0-9A-Fa-f]{6}|black|white|theme(-(light|dark|left|right|opposite))?)(~(100|[1-9]?[0-9]))?$"
+
 var SCHEMA = [
     { k: "osLogoId", t: "string", d: "cachyos", maxLength: 64 },
     // Icon styles (R61): the style id, single-icon swaps, and the icon theme for app icons ("" = the system's).
@@ -47,10 +50,31 @@ var SCHEMA = [
     { k: "contrastLevel", t: "string", d: "standard", oneOf: ["standard", "high"] },
     { k: "darkSurfaceStyle", t: "string", d: "black", oneOf: ["black", "graphite"] },
 
+    // Liquid glass for the Island, its pills, popups and menus (R76).
+    { k: "glassEnabled", t: "bool", d: false },
+    { k: "glassPills", t: "bool", d: true },
+    { k: "glassPopups", t: "bool", d: true },
+    { k: "glassMenus", t: "bool", d: true },
+    { k: "glassClearness", t: "int", d: 40, min: 0, max: 100 },
+    { k: "glassPopupClearness", t: "int", d: 40, min: 0, max: 100 },
+    { k: "glassReadable", t: "bool", d: true },
+    { k: "glassColour", t: "string", d: "theme", pattern: TINT },
+    { k: "glassColourStrength", t: "int", d: 0, min: 0, max: 100 },
+    { k: "glassGrain", t: "int", d: 0, min: 0, max: 100 },
+    { k: "glassLight", t: "int", d: 60, min: 0, max: 100 },
+    { k: "glassLightAngle", t: "int", d: 330, min: 0, max: 355 },
+    { k: "glassFarLight", t: "int", d: 55, min: 0, max: 100 },
+    { k: "glassRimWidth", t: "int", d: 100, min: 50, max: 300 },
+    { k: "glassRimColour", t: "string", d: "white", pattern: TINT },
+    { k: "glassThickness", t: "int", d: 50, min: 0, max: 100 },
+    { k: "glassRainbow", t: "int", d: 0, min: 0, max: 100 },
+    { k: "glassXray", t: "bool", d: false },
+    { k: "glassSolidOnBattery", t: "bool", d: false },
+    // The look the person had made before picking a ready-made one (Glass.lookText).
+    { k: "glassOwnLook", t: "string", d: "", maxLength: 1024 },
+
     { k: "shadowEnabled", t: "bool", d: true },
-    // A colour of ThemeTints.js (R70): "#RRGGBB", "black", "white" or a theme colour, with a tint strength.
-    { k: "shadowColor", t: "string", d: "theme~70",
-      pattern: "^(#[0-9A-Fa-f]{6}|black|white|theme(-(light|dark|left|right|opposite))?)(~(100|[1-9]?[0-9]))?$" },
+    { k: "shadowColor", t: "string", d: "theme~70", pattern: TINT },
     { k: "shadowOpacity", t: "real", d: 0.28, min: 0, max: 1 },
     { k: "shadowBlur", t: "real", d: 24, min: 0, max: 48 },
     { k: "shadowSpread", t: "real", d: 0, min: 0, max: 16 },
@@ -146,12 +170,22 @@ var SCHEMA = [
     { k: "keyboardLayoutPerWindow", t: "bool", d: false },
     { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },
-    { k: "keybindingsJson", t: "string", d: "{}", maxLength: 4096 },
+    // 1.4.0: longer, because apps can have a shortcut (their command is in it).
+    { k: "keybindingsJson", t: "string", d: "{}", maxLength: 65536 },
+    { k: "terminalApp", t: "string", d: "", pattern: "^[A-Za-z0-9._+/-]{0,120}$" },
     { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 131072 },
     // R71 title bars (TitleBars.js) and where the Settings window was (WindowMemory.js).
     { k: "titleBarsJson", t: "string", d: "{}", maxLength: 16384 },
+    // R77 windows without focus lose colour (the same plugin): how much, in percent.
+    { k: "windowFadeEnabled", t: "bool", d: false },
+    { k: "windowFadeAmount", t: "int", d: 40, min: 5, max: 100 },
     { k: "settingsWindowJson", t: "string", d: "{}", maxLength: 512 },
     { k: "displaySettingsJson", t: "string", d: "{}", maxLength: 4096 },
+    // 1.4.0 DynoShell as the Hyprland config (HyprlandSetup.js).
+    { k: "environmentJson", t: "string", d: "[]", maxLength: 524288 },
+    { k: "startupAppsJson", t: "string", d: "[]", maxLength: 262144 },
+    { k: "adminWindowEnabled", t: "bool", d: true },
+    { k: "hyprlandConfigJson", t: "string", d: "{}", maxLength: 32768 },
     { k: "nightLightEnabled", t: "bool", d: false },
     { k: "nightLightMode", t: "string", d: "always", oneOf: ["always", "schedule"] },
     { k: "nightLightFrom", t: "string", d: "20:00", pattern: HHMM },
@@ -159,6 +193,8 @@ var SCHEMA = [
     { k: "nightLightTemperature", t: "int", d: 4000, min: 1500, max: 6500 },
     { k: "powerSaverOnBattery", t: "bool", d: false },
     { k: "powerSaverBelow", t: "int", d: 0, min: 0, max: 50 },
+    // Written by DynoShell: the mode to go back to while its power saver is on.
+    { k: "powerSaverPrevious", t: "string", d: "", oneOf: ["", "lite", "max"] },
     { k: "batteryLowNotice", t: "bool", d: false },
     { k: "batteryLowLevel", t: "int", d: 15, min: 5, max: 50 },
     { k: "batteryFullNotice", t: "bool", d: false },

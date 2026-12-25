@@ -4,7 +4,8 @@ import "../data/HyprEval.js" as HyprEval
 import "../data/TitleBars.js" as TitleBars
 
 // Title bars for every app window (R71, Settings > Window Look > Title bar):
-// DynoShell's own Hyprland plugin. Off until a person turns it on.
+// DynoShell's own Hyprland plugin. It also takes colour out of windows without
+// focus (R77). Off until a person turns one of the two on.
 //
 // plugins/titlebars/titlebars.sh builds it for the Hyprland that runs (again
 // after an update of Hyprland), loads it, and keeps it from being loaded after
@@ -28,9 +29,13 @@ Item {
     // How much larger or smaller DynoShell's text is.
     property real textScale: 1
     property int doubleTime: 400
+    // How much colour windows without focus lose, in percent.
+    property int fade: 0
 
     readonly property var values: TitleBars.values(root.stored)
-    readonly property bool on: root.ready && root.values.on
+    readonly property bool bars: root.ready && root.values.on
+    // The plugin is wanted, for whatever.
+    readonly property bool on: root.bars || (root.ready && root.fade > 0)
 
     // "off", "building", "loading", "on", "waiting" (for a new login), "problem".
     property string phase: "off"
@@ -43,7 +48,7 @@ Item {
 
     readonly property string folder: decodeURIComponent(String(Qt.resolvedUrl("../../plugins/titlebars")).replace(/^file:\/\//, ""))
 
-    readonly property string command: TitleBars.command(root.stored, root.plainTheme, { font: root.font, scale: root.textScale, doubleTime: root.doubleTime })
+    readonly property string command: TitleBars.command(root.stored, root.plainTheme, { font: root.font, scale: root.textScale, doubleTime: root.doubleTime, fade: root.fade })
     readonly property var plainTheme: {
         const plain = {}
         for (const key of ["bar", "idle", "text", "dim", "island", "islandText"]) {
@@ -55,7 +60,7 @@ Item {
     }
 
     // "" while the buttons of GTK apps are left alone.
-    readonly property string gtkLayout: root.on && root.values.gtk ? TitleBars.gtkLayout(root.stored) : ""
+    readonly property string gtkLayout: root.bars && root.values.gtk ? TitleBars.gtkLayout(root.stored) : ""
     readonly property var gtkCss: root.gtkLayout !== "" ? [TitleBars.gtkCss(root.stored, 3), TitleBars.gtkCss(root.stored, 4)] : []
 
     // Once more after a problem, also after a crash.
@@ -82,10 +87,27 @@ Item {
     Component.onCompleted: {
         if (root.on)
             root.follow()
+        else
+            Qt.callLater(root.clean)
+    }
+
+    // Turned off while DynoShell did not run (another settings file, say):
+    // Hyprland still shows what the last start left there.
+    function clean() {
+        if (root.ready && !root.on && !taker.running)
+            root.takeAway()
+    }
+
+    function takeAway() {
+        taker.running = false
+        taker.command = ["sh", root.folder + "/titlebars.sh", "down"]
+        taker.running = true
     }
 
     function follow() {
         if (root.on) {
+            // Still asking a busy Hyprland to take them away: not any more.
+            taker.running = false
             version.running = true
             root.start(false)
             return
@@ -95,12 +117,10 @@ Item {
         loader.running = false
         root.phase = "off"
         root.problem = ""
-        taker.running = false
-        taker.command = ["sh", root.folder + "/titlebars.sh", "down"]
-        taker.running = true
+        root.takeAway()
     }
 
-    Process {
+    Command {
         id: loader
 
         // The command to start when the one before has ended, or null.
@@ -140,7 +160,7 @@ Item {
         id: taker
     }
 
-    Process {
+    Command {
         id: version
 
         command: ["hyprctl", "version", "-j"]
@@ -186,7 +206,7 @@ Item {
         onTriggered: root.send()
     }
 
-    Process {
+    Command {
         id: sender
 
         property int misses: 0
@@ -207,7 +227,7 @@ Item {
             sender.misses = 0
             if (root.phase === "on" && root.on && answer.text.trim() !== "ok") {
                 root.phase = "problem"
-                root.problem = "The title bars are not in Hyprland any more."
+                root.problem = "DynoShell's plugin is not in Hyprland any more."
             }
         }
     }
@@ -235,7 +255,11 @@ Item {
         }
     }
 
-    onReadyChanged: gtkWait.restart()
+    onReadyChanged: {
+        gtkWait.restart()
+        // Later: `on` follows `ready` too.
+        Qt.callLater(root.clean)
+    }
 
     Process {
         id: gtk

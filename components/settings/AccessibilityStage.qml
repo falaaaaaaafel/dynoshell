@@ -242,7 +242,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
-                text: root.zoom > 1.01 ? "×" + (Math.round(root.zoom * 10) / 10) : "×1"
+                text: root.zoom > 1.01 ? "×" + (Math.round(root.zoom * 100) / 100) : "×1"
                 color: root.colors.text
                 font.family: root.settings.fontFamily
                 font.pixelSize: 15
@@ -352,7 +352,9 @@ Rectangle {
 
                 required property real modelData
 
-                readonly property real level: Math.max(0.15, Math.min(1, 1 + speaker.modelData * root.balance))
+                readonly property real heard: Math.max(0, Math.min(1, 1 + speaker.modelData * root.balance))
+                // A silent side is still drawn.
+                readonly property real level: Math.max(0.15, speaker.heard)
 
                 x: speaker.modelData < 0 ? parent.width * 0.22 - 30 : parent.width * 0.78 - 30
                 y: 70
@@ -386,7 +388,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     textFormat: Text.PlainText
-                    text: (speaker.modelData < 0 ? "L " : "R ") + Math.round(speaker.level * 100) + "%"
+                    text: (speaker.modelData < 0 ? "L " : "R ") + Math.round(speaker.heard * 100) + "%"
                     color: root.colors.secondaryText
                     font.family: root.settings.fontFamily
                     font.pixelSize: 10

@@ -1,25 +1,28 @@
-
 import QtQuick
 import QtQml
-import QtQuick.Effects
 import "../layout"
 import "../animations/containers"
-import "../theme/Oklch.js" as Oklch
 import "../theme"
+import "weather"
+import "../data/WeatherStory.js" as Story
 
+// The Weather popup (R74): the sky from edge to edge with the weather now, the
+// next twelve hours as a ribbon, and the next days as bars, each under one short
+// sentence. Its colours follow the weather instead of the accent. It only shows:
+// fetching, reading and keeping the forecast is WeatherManager's.
 Item {
     id: root
 
     required property var settings
+    required property var manager
 
     property real sharedSurfaceParentRadius: settings.weatherPopupRadius
-
     property real sharedSurfaceSideInset: 0
 
     readonly property real sharedSurfaceRadius:
         settings.concentricRadius(sharedSurfaceParentRadius, sharedSurfaceSideInset, width, height)
 
-    // Controlled by Island.qml later.
+    // The popup is open.
     property bool active: false
 
     implicitWidth: settings.weatherPopupWidth
@@ -29,67 +32,67 @@ Item {
     height: implicitHeight
 
     // =================================
-    // WEATHER STATE (owned by WeatherManager)
+    // WHAT IS SHOWN
     // =================================
 
-    // The popup only renders; fetching, parsing and caching are in
-    // components/services/WeatherManager.qml.
-    required property var manager
-
-    readonly property string status: manager.status
-    // idle, loading, ready, error
-
-    readonly property string errorMessage: manager.errorMessage
     // The forecast on hand stays up while it is refreshed, and when a refresh fails (R67).
-    readonly property bool hasForecast: manager.hasForecast === true
-    readonly property string locationLabel: manager.locationLabel
+    readonly property bool ready: manager.status === "ready" || manager.hasForecast === true
+    readonly property bool failed: !ready && manager.status === "error"
 
-    readonly property var currentWeather: manager.currentWeather
-    readonly property var hourlyForecast: manager.hourlyForecast
-    readonly property var dailyForecast: manager.dailyForecast
+    readonly property var current: manager.currentWeather || ({})
+    readonly property var hours: Story.hours(current, manager.hourlyForecast)
+    readonly property var days: manager.dailyForecast
+
+    // The hour the person picked in the ribbon; the first one is now.
+    property int chosen: 0
+    readonly property var hour: chosen < hours.length ? hours[chosen] : null
+
+    onHoursChanged: chosen = 0
+
+    function choose(index) {
+        const before = sky.look.scene
+
+        root.chosen = index
+        if (sky.look.scene !== before)
+            sky.play()
+    }
 
     // =================================
-    // UNITS
+    // WORDS
     // =================================
 
-    readonly property string temperatureUnit: settings.weatherTemperatureUnit === "fahrenheit" ? "°F" : "°C"
+    readonly property string windUnit: ({ ms: "m/s", mph: "mph", kn: "kn" })[settings.weatherWindSpeedUnit] || "km/h"
+    readonly property bool fahrenheit: settings.weatherTemperatureUnit === "fahrenheit"
 
     // A reading in Celsius, whichever unit the forecast is in.
     function celsius(value) {
-        return root.settings.weatherTemperatureUnit === "fahrenheit"
-            ? (Number(value) - 32) * 5 / 9
-            : Number(value)
+        return root.fahrenheit ? (Number(value) - 32) * 5 / 9 : Number(value)
     }
 
-    readonly property string windUnit:
-        settings.weatherWindSpeedUnit === "ms"
-        ? "m/s"
-        : settings.weatherWindSpeedUnit === "mph"
-          ? "mph"
-          : settings.weatherWindSpeedUnit === "kn"
-            ? "kn"
-            : "km/h"
+    readonly property string details: {
+        if (!root.hour)
+            return ""
 
-    // =================================
-    // HELPERS
-    // =================================
+        const parts = []
 
-    function weatherIcon(code, isDay) {
-        return settings.weatherIconForCode(Number(code), Boolean(isDay))
-    }
+        if (root.chosen > 0) {
+            parts.push(root.hour.time)
+            if (Story.finite(root.hour.precipitation))
+                parts.push(Math.round(root.hour.precipitation) + "% chance of " + (sky.look.scene === "snow" ? "snow" : "rain"))
+            return parts.join(" · ")
+        }
 
-    // Shared scale for the daily range bars.
-    readonly property real weekMinimum: dailyForecast.reduce((low, day) => Math.min(low, Number(day.minimum)), Infinity)
-
-    readonly property real weekMaximum:
-        dailyForecast.reduce((high, day) => Math.max(high, Number(day.maximum)), -Infinity)
-
-    function formatTemperature(value) {
-        return Math.round(Number(value)) + temperatureUnit
+        if (Story.finite(root.current.apparent_temperature))
+            parts.push("Feels " + Story.degrees(root.current.apparent_temperature))
+        if (Story.finite(root.current.relative_humidity_2m))
+            parts.push(Math.round(root.current.relative_humidity_2m) + "%")
+        if (Story.finite(root.current.wind_speed_10m))
+            parts.push(Math.round(root.current.wind_speed_10m) + " " + root.windUnit)
+        return parts.join(" · ")
     }
 
     // =================================
-    // REFRESH
+    // FETCH WHEN OPENED
     // =================================
 
     function refreshWeather(forceRefresh) {
@@ -106,15 +109,20 @@ Item {
         }
     }
 
-    // =================================
-    // FETCH WHEN OPENED
-    // =================================
-
     onActiveChanged: {
         if (active) {
+            chosen = 0
             refreshWeather(false)
-            heroSky.play()
+            sky.play()
+        } else {
+            sky.rest()
         }
+    }
+
+    // The forecast arrived while the popup was open: its sky comes in now.
+    onReadyChanged: {
+        if (active && ready)
+            sky.play()
     }
 
     Component.onCompleted: {
@@ -123,27 +131,73 @@ Item {
     }
 
     // =================================
-    // MAIN SURFACE
+    // SURFACE AND SKY
     // =================================
 
-    SmoothRectangle {     
+    readonly property var look: sky.look
+    readonly property color secondaryText: settings.highContrast ? look.text : look.secondaryText
+
+    SmoothRectangle {
+        id: surface
+
         anchors.fill: parent
 
         radius: root.sharedSurfaceRadius
         smoothness: root.settings.cornerSmoothness
+        color: root.look.surface
+    }
 
-        color: root.settings.popupColors.weather.surface 
+    WeatherSky {
+        id: sky
+
+        width: parent.width
+
+        // Clouds until there is a forecast.
+        code: root.ready && root.hour ? Number(root.hour.code) : 3
+        isDay: root.ready && root.hour ? root.hour.isDay : true
+        dark: root.settings.isDarkAppearance
+
+        reach: Math.max(0, surface.corners.upper)
+        power: surface.power
+
+        motionEnabled: root.settings.motion.global.motionEnabled
+    }
+
+    // The outline lies on the sky.
+    SmoothRectangle {
+        anchors.fill: parent
+
+        visible: root.settings.surfaceOutlineEnabled
+        radius: root.sharedSurfaceRadius
+        smoothness: root.settings.cornerSmoothness
+        color: "transparent"
 
         border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-
         border.color: root.settings.popupColors.common.outline
     }
 
     // =================================
-    // WEATHER CONTENT MOTION
+    // CONTENT
     // =================================
 
+    component Line: Text {
+        textFormat: Text.PlainText
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+        width: parent.width
+
+        color: root.look.text
+        font.family: root.settings.fontFamily
+    }
+
+    // Stands in for a part of the forecast that is on its way.
+    component Blank: Rectangle {
+        radius: Math.min(width, height) / 2
+        color: root.look.rail
+    }
+
     MotionReveal {
+        id: reveal
 
         anchors.fill: parent
 
@@ -151,124 +205,233 @@ Item {
         active: root.active
         profile: "popup"
 
-    // =================================
-    // LOADING AND ERROR STATES (R56)
-    // =================================
+        Item {
+            id: page
 
-    // A coloured card with the cloud, what is happening and, after an error,
-    // the way out.
-    Column {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.margins: root.settings.weatherContentPadding
-        anchors.verticalCenter: parent.verticalCenter
+            readonly property real margin: 24
 
-        spacing: 12
+            x: margin
+            width: parent.width - 2 * margin
+            height: parent.height
 
-        visible: (root.status === "loading" || root.status === "error") && !root.hasForecast
+            Line {
+                objectName: "weatherPlace"
+                y: 18
+                height: 22
 
-        PopupHero {
-            id: stateHero
+                text: root.manager.locationLabel
 
-            width: parent.width
-            height: 188
+                color: root.look.ink
+                font.pixelSize: 13
+                font.weight: Font.Medium
+            }
 
-            accent: root.settings.popupColors.weather.accent
-            radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.weatherContentPadding)
-            smoothness: root.settings.cornerSmoothness
+            // NOW, OR THE HOUR THAT WAS PICKED
+
+            Line {
+                objectName: "weatherTemperature"
+                x: -3
+                y: 42
+                height: 67
+
+                visible: root.ready
+                text: root.hour ? Story.degrees(root.hour.temperature) : ""
+
+                color: root.look.ink
+                font.pixelSize: 68
+                font.weight: Font.ExtraLight
+                font.letterSpacing: -3
+                font.features: { "tnum": 1 }
+            }
+
+            Blank {
+                y: 50
+                width: 84
+                height: 52
+                radius: 14
+
+                visible: !root.ready && !root.failed
+                color: Qt.rgba(1, 1, 1, 0.16)
+            }
+
+            Line {
+                y: 110
+                height: 18
+
+                visible: !root.failed
+                text: !root.ready ? "Loading the forecast"
+                    : root.hour ? root.settings.weatherDescription(Number(root.hour.code)) : ""
+
+                color: root.look.ink
+                font.pixelSize: 14
+                font.weight: Font.Medium
+            }
+
+            Line {
+                objectName: "weatherDetails"
+                y: 129
+                height: 14
+
+                visible: root.ready
+                text: root.details
+
+                color: root.look.soft
+                font.pixelSize: 11
+                font.features: { "tnum": 1 }
+            }
+
+            // THE NEXT HOURS
+
+            Line {
+                objectName: "weatherHoursSentence"
+                y: 186
+                height: 16
+
+                visible: root.ready
+                text: Story.hourSentence(root.hours)
+
+                font.pixelSize: 13
+                font.weight: Font.Medium
+            }
+
+            WeatherRibbon {
+                y: 210
+                width: parent.width
+
+                visible: root.ready
+                settings: root.settings
+                look: root.look
+                secondaryText: root.secondaryText
+                hours: root.hours
+                chosen: root.chosen
+                onPicked: index => root.choose(index)
+            }
+
+            // THE NEXT DAYS
+
+            Line {
+                objectName: "weatherDaysSentence"
+                y: 284
+                height: 16
+
+                visible: root.ready
+                text: Story.daySentence(root.days, root.fahrenheit ? 32 : 0)
+
+                font.pixelSize: 13
+                font.weight: Font.Medium
+            }
+
+            WeatherDays {
+                y: 305
+                width: parent.width
+
+                visible: root.ready
+                settings: root.settings
+                look: root.look
+                secondaryText: root.secondaryText
+                days: root.days
+                now: root.current.temperature_2m
+                celsius: root.celsius
+            }
+
+            // LOADING
+
+            Item {
+                y: 186
+                width: parent.width
+                visible: !root.ready && !root.failed
+
+                Blank { y: 2; width: 150; height: 12 }
+                Blank { y: 24; width: parent.width; height: 28; radius: 10 }
+                Blank { y: 100; width: 130; height: 12 }
+
+                Repeater {
+                    model: 5
+
+                    delegate: Item {
+                        required property int index
+
+                        x: index * parent.width / 5
+                        y: 124
+
+                        Blank { width: 36; height: 10 }
+                        Blank { y: 26; width: 7; height: 60 }
+                    }
+                }
+            }
+
+            // NO FORECAST
 
             Column {
-                anchors.centerIn: parent
-                width: parent.width - 32
-                spacing: 6
+                y: 186
+                width: parent.width
+                visible: root.failed
 
-                AdaptiveIcon {
-                    settings: root.settings
-                    tintColor: stateHero.ink
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 46
-                    height: 46
-                    source: root.weatherIcon(3, true)
+                Line {
+                    height: 27
+                    text: "Weather unavailable"
+
+                    font.pixelSize: 22
+                    font.weight: Font.Light
+                    font.letterSpacing: -0.5
                 }
 
-                Text {
-                    textFormat: Text.PlainText
-                    width: parent.width
-
-                    text: root.status === "loading" ? "Loading the forecast" : "Weather unavailable"
-
-                    color: stateHero.ink
-
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 16
-                    font.weight: Font.DemiBold
-
-                    horizontalAlignment: Text.AlignHCenter
-                }
+                Item { width: 1; height: 7 }
 
                 Text {
-                    textFormat: Text.PlainText
+                    objectName: "weatherProblem"
                     width: parent.width
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: 18
 
-                    text: root.status === "loading" ? (root.locationLabel || "Your location") : root.errorMessage
+                    text: root.manager.errorMessage + (root.manager.errorMessage.indexOf("Settings") >= 0 ? ""
+                        : "\nCheck that you are online, or set your location in Settings.")
 
-                    color: stateHero.inkSoft
-
+                    color: root.secondaryText
                     font.family: root.settings.fontFamily
                     font.pixelSize: 12
-
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
                 }
 
-                Item { width: 1; height: 2 }
+                Item { width: 1; height: 16 }
 
                 Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-
-                    visible: root.status === "error"
-                    width: retryRow.implicitWidth + 28
-                    height: 32
+                    objectName: "weatherRetry"
+                    width: retryLabel.implicitWidth + 36
+                    height: 34
                     radius: height / 2
 
-                    color: stateHero.chip
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, retryHover.hovered ? 0.5 : 0.28)
+                    color: root.look.text
+                    opacity: retryPointer.hovered ? 0.9 : 1
                     scale: retryTap.pressed ? 0.96 : 1
-                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-                    Row {
-                        id: retryRow
-                        anchors.centerIn: parent
-                        spacing: 6
+                    Accessible.role: Accessible.Button
+                    Accessible.name: retryLabel.text
+                    Accessible.onPressAction: root.refreshWeather(true)
 
-                        AdaptiveIcon {
-                            settings: root.settings
-                            tintColor: stateHero.ink
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 14
-                            height: 14
-                            source: root.settings.inputIconSource("refresh")
-                        }
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            text: "Try again"
-
-                            color: stateHero.ink
-
-                            font.family: root.settings.fontFamily
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: 150
+                            easing.type: Easing.OutCubic
                         }
                     }
 
+                    Text {
+                        id: retryLabel
+
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: "Try again"
+
+                        color: root.look.surface
+                        font.family: root.settings.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                    }
+
                     HoverHandler {
-                        id: retryHover
+                        id: retryPointer
                         cursorShape: Qt.PointingHandCursor
                     }
 
@@ -278,397 +441,67 @@ Item {
                     }
                 }
             }
-        }
 
-        // What to check, in words.
-        Text {
-            width: parent.width
-            visible: root.status === "error"
-            textFormat: Text.PlainText
-            wrapMode: Text.WordWrap
+            // FOOTER
 
-            text: "Check that you are online, or set your location in Settings."
+            Line {
+                objectName: "weatherFooter"
+                y: 416
+                width: parent.width - 34
+                height: 22
 
-            color: root.settings.popupColors.weather.secondaryText
+                // A refresh that failed leaves the older forecast on screen.
+                text: root.ready && root.manager.status === "error"
+                    ? "Not updated. " + root.manager.errorMessage : root.settings.weatherAttribution
 
-            font.family: root.settings.fontFamily
-            font.pixelSize: 12
-            horizontalAlignment: Text.AlignHCenter
-        }
-    }
-
-    // =================================
-    // WEATHER CONTENT
-    // =================================
-
-    Column {
-
-        anchors.fill: parent
-        anchors.margins: root.settings.weatherContentPadding
-
-        spacing: 6
-
-        visible: root.status === "ready" || root.hasForecast
-
-        // HEADER
-        Item {
-            width: parent.width
-            height: 26
-
-            Text {
-                objectName: "weatherPlace"
-                textFormat: Text.PlainText
-                anchors.left: parent.left
-                anchors.right: refreshButton.left
-                anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter
-
-                // A long place name stops short of the refresh button (R67: it ran underneath).
-                elide: Text.ElideRight
-
-                text: root.locationLabel
-
-                color: root.settings.popupColors.weather.text
-
-                font.family: root.settings.fontFamily
-                font.pixelSize: 13
-                font.weight: Font.Medium
+                color: root.secondaryText
+                font.pixelSize: 11
             }
 
-            Item {
-                id: refreshButton
+            Rectangle {
                 objectName: "weatherRefresh"
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
+                x: parent.width - 20
+                y: 414
                 width: 26
                 height: 26
+                radius: width / 2
+
+                visible: root.ready
+                color: refreshPointer.hovered ? root.look.rail : "transparent"
+
+                Accessible.role: Accessible.Button
+                Accessible.name: "Refresh the weather"
+                Accessible.onPressAction: root.refresh()
 
                 AdaptiveIcon {
-                    settings: root.settings
-                    tintColor: root.settings.popupColors.weather.text
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
+                    width: 15
+                    height: 15
+
+                    settings: root.settings
+                    tintColor: root.look.text
                     source: root.settings.inputIconSource("refresh")
+
+                    // Waiting for the answer.
+                    opacity: root.manager.status === "loading" ? 0.5 : 1
                 }
 
                 HoverHandler {
+                    id: refreshPointer
                     cursorShape: Qt.PointingHandCursor
                 }
 
                 TapHandler {
-                    onTapped: root.refreshWeather(true)
+                    onTapped: root.refresh()
                 }
             }
-        }
-
-        // CURRENT CONDITIONS
-        Rectangle {
-            id: conditionCard
-
-            width: parent.width
-            height: 104
-
-            // Concentric with the popup's corner (R59): its radius less the inset.
-            radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.weatherContentPadding)
-
-            color: "transparent"
-
-            // The sky (R60): gradient, glow, haze and texture by the weather
-            // and the time of day; settles in once each time the popup opens.
-            WeatherSky {
-                id: heroSky
-
-                anchors.fill: parent
-
-                code: Number(root.currentWeather.weather_code) || 0
-                isDay: root.currentWeather.is_day === 1
-                radius: conditionCard.radius
-                smoothness: root.settings.cornerSmoothness
-                motionEnabled: root.settings.motion.global.motionEnabled
-            }
-
-            Column {
-                anchors.left: parent.left
-                anchors.leftMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-
-                spacing: 2
-
-                Text {
-                    textFormat: Text.PlainText
-                    text: root.formatTemperature(root.currentWeather.temperature_2m)
-
-                    color: "#FFFFFF"
-
-                    // Large and thin (R60).
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 40
-                    font.weight: Font.Light
-                    font.letterSpacing: -0.8
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    text: root.settings.weatherDescription(root.currentWeather.weather_code)
-
-                    color: "#F2F2F2"
-
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    text:
-                        "Feels " + root.formatTemperature(root.currentWeather.apparent_temperature)
-                        + "  ·  " + root.currentWeather.relative_humidity_2m + "%"
-                        + "  ·  " + Math.round(root.currentWeather.wind_speed_10m) + " " + root.windUnit
-
-                    color: "#E6E6E6"
-
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 11
-                }
-            }
-        }
-
-        // HOURLY TITLE
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-            height: 18
-
-            text: "Hourly forecast"
-
-            color: root.settings.popupColors.weather.text
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: 12
-            font.weight: Font.Medium
-        }
-
-        // HOURLY FORECAST
-        Row {
-            id: hourlyRow
-
-            width: parent.width
-            height: 64
-
-            Repeater {
-                model: root.hourlyForecast
-
-                delegate: Column {
-                    required property var modelData
-
-                    width: hourlyRow.width
-                           / Math.max(1, root.hourlyForecast.length)
-
-                    spacing: 4
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.horizontalCenter: parent.horizontalCenter
-
-                        text: modelData.time
-
-                        color: root.settings.popupColors.weather.secondaryText
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    AdaptiveIcon {
-                        anchors.horizontalCenter: parent.horizontalCenter
-
-                        settings: root.settings
-
-                        width: 26
-                        height: 26
-
-                        tintColor: root.settings.popupColors.weather.icon
-
-                        source: root.weatherIcon(modelData.code, modelData.isDay)
-
-                        asynchronous: true
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.horizontalCenter: parent.horizontalCenter
-
-                        text: root.formatTemperature(modelData.temperature)
-
-                        color: root.settings.popupColors.weather.text
-
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                    }
-                }
-            }
-        }
-
-        // DAILY TITLE
-        Text {
-            textFormat: Text.PlainText
-            width: parent.width
-            height: 18
-
-            text: settings.weatherForecastDays + "-day forecast"
-
-            color: root.settings.popupColors.weather.text
-
-            font.family: root.settings.fontFamily
-            font.pixelSize: 12
-            font.weight: Font.Medium
-        }
-
-        // DAILY FORECAST
-        // Columns: day | icon | low | range bar | high
-        Column {
-            id: dailyList
-
-            width: parent.width
-            spacing: 2
-
-            Repeater {
-                model: root.dailyForecast
-
-                delegate: Item {
-                    id: dayRow
-
-                    required property var modelData
-
-                    width: dailyList.width
-                    height: 26
-
-                    readonly property real span: Math.max(1, root.weekMaximum - root.weekMinimum)
-
-                    readonly property real startRatio: (Number(modelData.minimum) - root.weekMinimum) / span
-
-                    readonly property real endRatio: (Number(modelData.maximum) - root.weekMinimum) / span
-
-                    Text {
-                        textFormat: Text.PlainText
-                        x: 0
-                        width: 64
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: modelData.day
-
-                        color: root.settings.popupColors.weather.text
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-
-                        elide: Text.ElideRight
-                    }
-
-                    AdaptiveIcon {
-                        x: 68
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        settings: root.settings
-
-                        width: 20
-                        height: 20
-
-                        tintColor: root.settings.popupColors.weather.icon
-
-                        source: root.weatherIcon(modelData.code, true)
-
-                        asynchronous: true
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        id: lowText
-
-                        x: 96
-                        width: 34
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: root.formatTemperature(modelData.minimum)
-
-                        horizontalAlignment: Text.AlignRight
-
-                        color: root.settings.popupColors.weather.secondaryText
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        id: highText
-
-                        anchors.right: parent.right
-                        width: 34
-
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        text: root.formatTemperature(modelData.maximum)
-
-                        horizontalAlignment: Text.AlignRight
-
-                        color: root.settings.popupColors.weather.text
-                        font.family: root.settings.fontFamily
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                    }
-
-                    Item {
-
-                        x: lowText.x + lowText.width + 8
-                        width: highText.x - 8 - x
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: 5
-
-                        Rectangle {
-                            anchors.fill: parent
-
-                            radius: height / 2
-
-                            color: root.settings.popupColors.common.surfaceContainerHigh
-                        }
-
-                        Rectangle {
-                            x: parent.width * dayRow.startRatio
-
-                            width: Math.max(parent.height, parent.width * (dayRow.endRatio - dayRow.startRatio))
-
-                            height: parent.height
-                            radius: height / 2
-
-                            // From the day's low to its high, each end in
-                            // its temperature's colour.
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Oklch.heat(root.celsius(dayRow.modelData.minimum), root.settings.isDarkAppearance) }
-                                GradientStop { position: 1; color: Oklch.heat(root.celsius(dayRow.modelData.maximum), root.settings.isDarkAppearance) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ATTRIBUTION
-        Text {
-            textFormat: Text.PlainText
-            font.family: root.settings.fontFamily
-            width: parent.width
-            height: 12
-
-            text: root.settings.weatherAttribution
-
-            color: root.settings.popupColors.weather.secondaryText
-
-            font.pixelSize: 10
         }
     }
-}
+
+    // The refresh button: ask again, and let the sky come in again.
+    function refresh() {
+        root.chosen = 0
+        root.refreshWeather(true)
+        sky.play()
+    }
 }

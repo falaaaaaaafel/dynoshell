@@ -1,6 +1,7 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
 .import "../theme/ThemeTints.js" as ThemeTints
+.import "Quote.js" as Quote
 
 // Rules for the windows of one app, and for panels and other layers, in
 // Settings > Windows (R70). Pure data and functions, unit-tested.
@@ -108,7 +109,7 @@ var EFFECTS = [
     { key: "borderInactive", group: "look", type: "colours", title: "Border without focus", icon: "palette", def: { colours: ["#444444"], angle: 0 } },
     { key: "noBlur", group: "look", type: "bool", lua: "no_blur", title: "No blur behind it", icon: "opacity" },
     { key: "noShadow", group: "look", type: "bool", lua: "no_shadow", title: "No shadow", icon: "shadow" },
-    { key: "noDim", group: "look", type: "bool", lua: "no_dim", title: "Never dimmed", icon: "brightness" },
+    { key: "noDim", group: "look", type: "bool", lua: "no_dim", title: "Never dimmed", icon: "brightness", help: "It keeps its colours too, where windows without focus lose some." },
     { key: "noGlow", group: "look", type: "bool", lua: "no_glow", title: "No glow", icon: "sun", since: "0.57", adv: true },
     { key: "plain", group: "look", type: "bool", title: "No decoration at all", icon: "windows", help: "No border, shadow, glow or group bar." },
     { key: "dimAround", group: "look", type: "bool", lua: "dim_around", title: "Dim everything around it", icon: "brightness" },
@@ -488,10 +489,6 @@ function wordsOf(table, set, most) {
     return text + (words.length > shown.length ? " and " + (words.length - shown.length) + " more" : "")
 }
 
-function changedIn(kind, rule, group) {
-    return tables(kind).effects.filter(function (o) { return o.group === group && has(rule.set, o.key) }).length
-}
-
 // ---------------------------------------------------------------------------
 // Lua
 
@@ -515,7 +512,7 @@ function containing(text) {
 }
 
 function pair(x, y) {
-    return "{ " + WindowOptions.luaString(x) + ", " + WindowOptions.luaString(y) + " }"
+    return "{ " + Quote.lua(x) + ", " + Quote.lua(y) + " }"
 }
 
 // "1280 x 720" -> { "1280", "720" }
@@ -595,7 +592,7 @@ function opacityText(set) {
 
 function matchLua(kind, match) {
     var out = []
-    var text = WindowOptions.luaString
+    var text = Quote.lua
 
     if (kind === "layer")
         return has(match, "layer") ? ["namespace = " + text(exactly(match.layer))] : []
@@ -619,7 +616,7 @@ function matchLua(kind, match) {
 // not know is left out: one unknown field is an error message on every start.
 function effectsLua(kind, set, info, context, everyOne) {
     var out = []
-    var text = WindowOptions.luaString
+    var text = Quote.lua
     var table = tables(kind).effects
     var shown = shownPart(table, set)
     var floats = set.mode === "float"
@@ -723,7 +720,7 @@ function rulesLua(kind, rules, info, context, everyOne) {
         var effects = effectsLua(kind, rule.set, info, context, everyOne === true)
 
         if (match.length > 0 && effects.length > 0)
-            lines.push("hl." + (kind === "layer" ? "layer" : "window") + "_rule({ name = " + WindowOptions.luaString("dynoshell-" + (kind === "layer" ? "panel" : "rule") + "-" + (i + 1))
+            lines.push("hl." + (kind === "layer" ? "layer" : "window") + "_rule({ name = " + Quote.lua("dynoshell-" + (kind === "layer" ? "panel" : "rule") + "-" + (i + 1))
                 + ", match = { " + match.join(", ") + " }, " + effects.join(", ") + " })")
     })
 

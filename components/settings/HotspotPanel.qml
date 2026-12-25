@@ -24,7 +24,7 @@ Column {
 
     readonly property bool active: root.manager.hotspotActive
     readonly property bool passwordShown: root.manager.hotspotUuid !== "" && root.manager.passwordUuid === root.manager.hotspotUuid
-    readonly property string nameProblem: NetworkSettings.ssidProblem(root.hotspotName)
+    readonly property string nameProblem: NetworkSettings.ssidProblem(root.hotspotName.trim())
 
     SettingsHint {
         settings: root.settings
@@ -44,6 +44,7 @@ Column {
 
         value: root.hotspotName
 
+        onTextTyped: text => root.hotspotName = text
         onValueEdited: nextValue => root.hotspotName = nextValue
     }
 
@@ -76,7 +77,7 @@ Column {
 
             onClicked: {
                 root.forceActiveFocus()
-                root.manager.startHotspot(root.hotspotName, root.device)
+                root.manager.startHotspot(root.hotspotName.trim(), root.device)
             }
         }
 

@@ -5,6 +5,7 @@ This is not a replacement for qmllint or a Quickshell runtime test.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import re
 import shutil
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 errors: list[str] = []
 warnings: list[str] = []
 
+@functools.lru_cache(maxsize=None)     # the same files are asked for again and again
 def strip_comments_and_strings(source: str) -> str:
     pattern = re.compile(
         r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'"""
@@ -124,32 +126,30 @@ icon_root = ROOT / 'assets' / 'icons'
 if (icon_root / 'light').exists():
     errors.append('assets/icons/light/: icons are tinted at runtime; remove the light copies')
 
-# 8. Check popup viewport geometry: width-derived insets must never size height.
-# Each viewport's height comes from PopupViewport (surface height minus its
-# `y` and `bottomInset`); the inset given to it must be the vertical one.
-layer_path = ROOT / 'components' / 'island' / 'IslandPopupLayer.qml'
-layer_text = layer_path.read_text(encoding='utf-8', errors='replace')
+# 8. Popup geometry: every popup of the Island has a viewport that is given
+# that same popup, and a height comes from the surface minus the popup's own
+# margin, never from an inset that follows the width.
+layer_text = (ROOT / 'components' / 'island' / 'IslandPopupLayer.qml').read_text(encoding='utf-8', errors='replace')
 viewport_text = (ROOT / 'components' / 'island' / 'PopupViewport.qml').read_text(encoding='utf-8', errors='replace')
-if not re.search(r'height\s*:\s*Math\.max\(\s*0\s*,\s*surfaceItem\.height\s*-\s*y\s*-\s*bottomInset\s*\)', viewport_text):
-    errors.append('PopupViewport.qml: height must be the surface height minus y and bottomInset')
-for popup in ('dashboard', 'spotlight', 'calendar', 'weather', 'power', 'input'):
-    marker = f'id: {popup}Viewport'
-    start = layer_text.find(marker)
+island_text = (ROOT / 'components' / 'Island.qml').read_text(encoding='utf-8', errors='replace')
+if not re.search(r'height\s*:\s*Math\.max\(\s*0\s*,\s*surfaceItem\.height\s*-\s*y\s*-\s*popup\.outerInset\s*\)', viewport_text):
+    errors.append('PopupViewport.qml: height must be the surface height minus y and the popup\'s outerInset')
+island_popups = re.findall(r'^    readonly property IslandPopup (\w+)Popup: IslandPopup \{(.*?)^    \}', island_text, re.M | re.S)
+if len(island_popups) < 8:
+    errors.append('Island.qml: cannot find its popups')
+for popup, body in island_popups:
+    if not re.search(r'^\s*outerInset\s*:\s*settings\.\w+OuterInset$', body, re.M):
+        errors.append(f'Island.qml: {popup}Popup needs its own outerInset from the settings')
+    if not re.search(rf'\b{popup}Popup\b', island_text[island_text.index('readonly property var popups: ['):][:400]):
+        errors.append(f'Island.qml: {popup}Popup is not in the list of popups')
+    start = layer_text.find(f'id: {popup}Viewport')
     if start < 0:
         errors.append(f'IslandPopupLayer.qml: missing {popup}Viewport')
         continue
     next_item = layer_text.find('\n    // =================================', start)
     block = layer_text[start: next_item if next_item >= 0 else len(layer_text)]
-    inset_match = re.search(r'^\s*bottomInset\s*:\s*(.+)$', block, re.M)
-    if not inset_match:
-        errors.append(f'IslandPopupLayer.qml: cannot inspect {popup}Viewport bottomInset binding')
-        continue
-    inset_binding = inset_match.group(1)
-    if f'{popup}PopupSideInset' not in inset_binding:
-        errors.append(f'IslandPopupLayer.qml: {popup}Viewport height must use vertical SideInset')
-    if f'{popup}PopupHorizontalInset' in inset_binding:
-        errors.append(f'IslandPopupLayer.qml: {popup}Viewport height incorrectly uses HorizontalInset')
-    # The viewport itself must not override the height PopupViewport computes.
+    if not re.search(rf'^        popup\s*:\s*controller\.{popup}Popup$', block, re.M):
+        errors.append(f'IslandPopupLayer.qml: {popup}Viewport is not given {popup}Popup')
     if re.search(r'^        height\s*:', block, re.M):
         errors.append(f'IslandPopupLayer.qml: {popup}Viewport overrides the height PopupViewport computes')
 
@@ -158,7 +158,7 @@ for path in qml_files:
     if 'components' not in path.parts or 'services' in path.parts:
         continue
     text = path.read_text(encoding='utf-8', errors='replace')
-    if re.search(r'\bProcess\s*\{|\.startDetached\s*\(|Quickshell\.execDetached\s*\(|\.execute\s*\(\s*\)', text):
+    if re.search(r'\b(?:Process|Command)\s*\{|\.startDetached\s*\(|Quickshell\.execDetached\s*\(|\.execute\s*\(\s*\)', text):
         errors.append(f'{path.relative_to(ROOT)}: OS/process execution belongs in a service, not a visual component')
 
 # 10. Validate dynamic icon helper calls against the built-in assets.
@@ -238,13 +238,11 @@ for path in sorted(logo_dir.glob('*.svg')):
 
 # 15. Every component under components/ must be used by some other QML file.
 qml_sources = {path: path.read_text(encoding='utf-8', errors='replace') for path in qml_files}
+qml_words = {path: set(re.findall(r'\w+', strip_comments_and_strings(text))) for path, text in qml_sources.items()}
 for path in qml_files:
     if path.parent == ROOT:
         continue  # shell.qml / IslandSettings.qml are entry points
-    type_name = path.stem
-    pattern = re.compile(rf'\b{re.escape(type_name)}\b')
-    if not any(pattern.search(strip_comments_and_strings(text))
-               for other, text in qml_sources.items() if other != path):
+    if not any(path.stem in words for other, words in qml_words.items() if other != path):
         errors.append(f'{path.relative_to(ROOT)}: component is never instantiated (orphan file)')
 
 # 16. No duplicate import lines inside one QML file.
@@ -343,7 +341,7 @@ for key in sorted(reserved_icons):
 # 10 MiB since R61: the packed icon styles (about 0.8 MiB of SVG text) are built in.
 # 11 MiB since R63: DynoShell's own sound packs (about 0.9 MiB of OGG, assets/sounds/) are built in.
 # 24 MiB since R66: 24 stereo ringtones (about 5.1 MiB), 24 more sound packs (about
-# 5.3 MiB) and 60 alert sounds (about 0.9 MiB), all made by scripts/make-sounds.py.
+# 20.3 MiB) and 60 alert sounds (about 0.9 MiB), all made by scripts/make-sounds.py.
 BUDGET_BYTES = 24 * 1024 * 1024
 # Caches and local notes are not part of the source.
 SKIPPED_PARTS = {'.git', '__pycache__', '.afk', 'dist'}
@@ -354,7 +352,7 @@ if total_bytes > BUDGET_BYTES:
         'did a third-party asset tree get vendored again?'
     )
 
-# 20. DynoShell's own shaders are used as the .qsb built from them, and Qt says
+# 21. DynoShell's own shaders are used as the .qsb built from them, and Qt says
 # little when one is missing or old: the shape is simply not drawn right.
 shaders_dir = ROOT / 'assets' / 'ui-shaders'
 sums_file = shaders_dir / 'built-from.txt'
@@ -367,7 +365,7 @@ for shader in sorted(shaders_dir.glob('*.frag')):
     elif built_from.get(shader.name) != hashlib.sha256(shader.read_bytes()).hexdigest():
         errors.append(f'assets/ui-shaders/{shader.name}: changed since its .qsb was built; run scripts/build-shaders.sh')
 
-# 12. ConfigSchema.js must describe exactly the JsonAdapter in shell.qml
+# 22. ConfigSchema.js must describe exactly the JsonAdapter in shell.qml
 # (names, types, defaults); every preference then has validation, reset and
 # profile support in one place.
 shell_source = (ROOT / 'shell.qml').read_text(encoding='utf-8')
@@ -406,14 +404,14 @@ for name in schema:
 # 13a. pactl translates its output; the services that parse it must run it
 # with LC_ALL=C, or the microphone dot and the live volume stop updating on a
 # non-English system (R53).
-for name in ('PrivacyManager', 'AudioDevicesManager', 'SystemLevelsManager'):
+for name in ('PactlEvents', 'PrivacyManager', 'AudioDevicesManager', 'SystemLevelsManager'):
     text = (ROOT / 'components' / 'services' / f'{name}.qml').read_text(encoding='utf-8')
-    blocks = re.split(r'\bProcess \{', text)[1:]
+    blocks = re.split(r'\b(?:Process|Command) \{', text)[1:]
     for index, block in enumerate(blocks, 1):
         if 'LC_ALL: "C"' not in block[:400]:
             errors.append(f'{name}.qml: Process #{index} does not set LC_ALL=C for its parsed output')
 
-# 13. Documentation parity: every service and every harness scenario must be
+# 23. Documentation parity: every service and every harness scenario must be
 # described, so docs do not drift from the code on later updates.
 architecture_doc = (ROOT / 'docs' / 'ARCHITECTURE.md').read_text(encoding='utf-8')
 for service in sorted((ROOT / 'components' / 'services').glob('*.qml')):
@@ -427,7 +425,7 @@ for unit_test in sorted((ROOT / 'tests' / 'unit').glob('*.test.cjs')):
     if module not in testing_doc and unit_test.name not in testing_doc:
         warnings.append(f'docs/TESTING.md does not mention {module}')
 
-# 14. Text from outside the project (notifications, SSIDs, media titles,
+# 24. Text from outside the project (notifications, SSIDs, media titles,
 # clipboard, command output) must never be parsed as rich text: every Text
 # item declares its textFormat.
 for qml_file in sorted(ROOT.rglob('*.qml')):
@@ -468,6 +466,38 @@ for name in sorted(capability_names | deps_names):
     if f'`{name}`' not in compat_text:
         errors.append(f'docs/COMPATIBILITY.md does not list `{name}`')
 
+
+# 25. A function or value asked of a JavaScript module must exist there: QML
+# and JavaScript notice it only when the line runs, which may be a rare one
+# (R75). A module that is imported and not used is left over from a change.
+IMPORT_JS = re.compile(r'^\s*\.?import\s+"([^"]+\.js)"\s+as\s+(\w+)', re.M)
+module_names = {
+    path.resolve(): set(re.findall(r'^(?:function\*?|var|let|const)\s+(\w+)', path.read_text(encoding='utf-8'), re.M))
+    for path in js_files
+}
+for path in qml_files + js_files:
+    source = path.read_text(encoding='utf-8')
+    code = re.sub(r'(^|\s)//.*$', '', IMPORT_JS.sub('', source), flags=re.M)
+    for file, alias in IMPORT_JS.findall(source):
+        module = (path.parent / file).resolve()
+        if module not in module_names:
+            errors.append(f'{path.relative_to(ROOT)}: imports {file}, which does not exist')
+            continue
+        asked = set(re.findall(rf'(?<![\w.]){alias}\.(\w+)', code))
+        for name in sorted(asked - module_names[module]):
+            errors.append(f'{path.relative_to(ROOT)}: {alias}.{name} does not exist in {module.name}')
+        if not asked:
+            errors.append(f'{path.relative_to(ROOT)}: {alias} is imported but not used')
+
+# 26. The network, Bluetooth, battery, players, login and the sound server are
+# asked in components/services only (CONTRIBUTING.md). The tray pill shows the
+# tray's own items, so it reads them itself.
+for path in qml_files:
+    name = path.relative_to(ROOT).as_posix()
+    if name.startswith(('components/services/', 'tests/')) or name == 'components/tray/SystemTrayPill.qml':
+        continue
+    for module in re.findall(r'^import (Quickshell\.(?:Networking|Bluetooth|Services\.\w+))', path.read_text(encoding='utf-8'), re.M):
+        errors.append(f'{name}: imports {module}, which belongs in components/services')
 
 if warnings:
     for warning in warnings:

@@ -25,8 +25,9 @@ var SNOOZE_MINUTES = 10
 var LATE_MS = 2 * 60 * 1000
 // An early alert later than this is skipped.
 var EARLY_LATE_MS = 15 * 60 * 1000
-// The service's timer never waits longer than this (clock changes, sleep).
-var MAX_WAIT_MS = 60 * 60 * 1000
+// The service's timer never waits longer than this: the time asleep does not
+// count for a timer, so it has to look at the clock again.
+var MAX_WAIT_MS = 60 * 1000
 var MAX_STEPS = 20000
 
 function pad(n) { return (n < 10 ? "0" : "") + n }
@@ -131,6 +132,12 @@ function nth(r, n) {
     }
 }
 
+// Until when a one-off can still be made: one for all day until that day ends.
+function lastMoment(r) {
+    var p = parts(r.at)
+    return r.allDay ? new Date(p.y, p.mo, p.d + 1).getTime() - 1 : nth(r, 0).getTime()
+}
+
 // The first occurrence at or after `fromMs` (ms), or 0 when there is none.
 function occurrenceFrom(r, fromMs) {
     if (r.repeat === "none") {
@@ -188,7 +195,8 @@ function pendingAlerts(r) {
     return out
 }
 
-// How long the service's one timer should wait from `now` (ms), at most MAX_WAIT_MS.
+// How long the service's one timer should wait from `now` (ms), at most
+// MAX_WAIT_MS; 0 when there is nothing to wait for.
 function waitMs(list, now) {
     var next = 0
     for (var i = 0; i < list.length; ++i) {
@@ -198,7 +206,7 @@ function waitMs(list, now) {
                 next = alerts[j].time
     }
     if (next === 0)
-        return MAX_WAIT_MS
+        return 0
     return Math.max(1000, Math.min(MAX_WAIT_MS, next - now))
 }
 
@@ -285,7 +293,8 @@ function removed(list, id) {
 }
 
 // Adds or replaces (by id) a reminder from a form. Returns { list, error }.
-// A changed time starts the reminder afresh (nothing alerted yet).
+// A changed time starts the reminder afresh (nothing alerted yet); other words
+// for one that has passed change nothing about its alerts.
 function saved(list, form, now) {
     var r = clean({
         id: form.id || ("r" + now.toString(36) + Math.floor(Math.random() * 1e6).toString(36)),
@@ -300,7 +309,11 @@ function saved(list, form, now) {
     var i = find(list, r.id)
     if (i < 0 && list.length >= MAX_REMINDERS)
         return { list: list, error: "There are already " + MAX_REMINDERS + " reminders. Remove some first." }
-    if (r.repeat === "none" && nth(r, 0).getTime() < now - 60000)
+    var old = i < 0 ? null : list[i]
+    if (old !== null && old.at === r.at && old.allDay === r.allDay && old.repeat === r.repeat)
+        r = copy(r, { created: old.created, handled: old.handled, snoozeUntil: old.snoozeUntil, done: old.done,
+            earlyHandled: old.early === r.early ? old.earlyHandled : 0 })
+    else if (r.repeat === "none" && lastMoment(r) < now - 60000)
         return { list: list, error: "That time has already passed." }
     var out = list.slice()
     if (i < 0)
@@ -364,7 +377,7 @@ function missedCommand(missed, clockFormat) {
     })
     if (missed.length > 5)
         lines.push("and " + (missed.length - 5) + " more")
-    return ["notify-send", "--app-name=DynoShell", "--icon=appointment-missed", "--urgency=normal", "--",
+    return ["notify-send", "--app-name=DynoShell", "--icon=appointment-missed", "--wait", "--urgency=normal", "--",
             missed.length === 1 ? "Missed reminder" : missed.length + " missed reminders", lines.join("\n")]
 }
 

@@ -135,4 +135,16 @@ check(() => assert.deepEqual(ids(m.audibleCandidates(own, '["Mail"]')), []));
 check(() => assert.deepEqual(ids(m.bannerCandidates(own, '[]', false)), [7, 8, 9]));   // still shown
 check(() => assert.deepEqual(ids(m.audibleCandidates(undefined, '[]')), []));
 
+// R75: the lines of a real dbus-monitor as a program takes and loses the name.
+{
+    const head = 'signal time=1798133438.774948 sender=org.freedesktop.DBus -> destination=(null destination) serial=3 path=/org/freedesktop/DBus; interface=org.freedesktop.DBus; member=';
+    const owners = (lines) => { let state = 0; const out = []; for (const l of lines) { const r = m.ownerLine(state, l); state = r.state; if (r.owner !== null) out.push(r.owner); } return out; };
+    assert.deepEqual(owners([head + 'NameAcquired', '   string ":1.0"', head + 'NameLost', '   string ":1.0"',
+        head + 'NameOwnerChanged', '   string "org.freedesktop.Notifications"', '   string ""', '   string ":1.1"',
+        head + 'NameOwnerChanged', '   string "org.freedesktop.Notifications"', '   string ":1.1"', '   string ""',
+        head + 'PropertiesChanged', '   string "fr.emersion.Mako"', '   array [', '   ]']), [':1.1', '']);
+    assert.deepEqual(m.changedItems([{ id: 1, summary: 'a' }, { id: 2, summary: 'b' }, { id: 3, summary: 'c' }],
+        [{ id: 1, summary: 'a' }, { id: 2, summary: 'B' }]).map((i) => i.id), [2, 3]);
+}
+
 console.log(`NotificationModel tests passed (${cases} cases).`);

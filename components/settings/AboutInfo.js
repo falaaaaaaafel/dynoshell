@@ -35,17 +35,17 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.3.0"
+var WHATS_NEW_VERSION = "1.5.0"
 
 var WHATS_NEW = [
-    { icon: "island", title: "A new shape for the Island", text: "Smooth corners like a phone's icons, or a notch at the top edge. Round is still there. Settings > Island & Popups > Shape." },
-    { icon: "appearance", title: "Shadows in colour", text: "They follow your theme, are black or white, or take a colour of your own. Settings > Appearance > Shadows." },
-    { icon: "windows", title: "Settings is an ordinary window", text: "Move it, resize it, tile it or minimise it. It opens again the way you left it." },
-    { icon: "windows", title: "Title bars like macOS", text: "For every app, with a red, a yellow and a green button. Turn them on in Settings > Window Look > Title bar." },
-    { icon: "island", title: "Window pill", text: "Left of the Island: the active window, the layout, and minimised windows. A click brings one back." },
-    { icon: "palette", title: "Over 230 window options", text: "19 complete styles, every tiling layout, how new windows open, and rules you make by picking an open app. On five pages." },
-    { icon: "keyboard", title: "Shortcuts for windows", text: "130 things for keys, mouse buttons and the wheel. None is set until you choose it." },
-    { icon: "power", title: "Gaming and Power saver", text: "Window effects go off in fullscreen games or on battery, and come back afterwards." }
+    { icon: "weather", title: "A new Weather popup", text: "The sky in the colour of the weather, the next 12 hours as a ribbon, and the days as bars. Click an hour to see it at the top." },
+    { icon: "appearance", title: "Liquid glass", text: "The Island, popups and menus as panes of glass: Settings > Appearance > Glass. Off until you turn it on, with eight ready-made kinds." },
+    { icon: "windows", title: "Faded colours", text: "Windows you are not using can lose some of their colour. Settings > Window Look > Gaps & corners." },
+    { icon: "keyboard", title: "Settings by keyboard alone", text: "Tab goes to every control, Space presses, and the arrows move a slider or open the next page. A ring shows where you are." },
+    { icon: "about", title: "Many bugs fixed", text: "Alarms, displays, sound, Wi-Fi, notifications, title bars and more. The whole list is in CHANGELOG.md." },
+    { icon: "system", title: "Your settings are safer", text: "A damaged settings file is left alone, with a copy beside it. Before, the defaults were saved over it." },
+    { icon: "backup", title: "Safer updates", text: "The updater makes sure that DynoShell is running at the end, and starts it itself if need be." },
+    { icon: "notifications", title: "Bug reports in one command", text: "scripts/bug-report.sh writes one text file to send along. It hides names, networks and addresses, and sends nothing." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

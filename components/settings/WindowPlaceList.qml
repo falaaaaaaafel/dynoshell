@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 import "../data/WindowPlaces.js" as WindowPlaces
 
 // The Workspaces tab of Settings > Windows (R70): settings of their own for a

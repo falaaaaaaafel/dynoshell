@@ -84,10 +84,17 @@ function isName(name) {
     return /^[A-Za-z0-9][A-Za-z0-9_.:,-]{0,80}$/.test(String(name || ""))
 }
 
+// A group has the name a person gave it ("Work laptop"), so anything on one
+// line, but nothing that busctl would take for an option (R75).
+function isGroupName(name) {
+    var text = String(name || "")
+    return text.length <= 80 && /^[^\x00-\x1f\x7f-][^\x00-\x1f\x7f]*$/.test(text)
+}
+
 // The SetInputMethodGroupInfo call for `items` in this order; null when a
 // name is not valid. fcitx5 needs at least one entry.
 function setGroupCall(group, defaultLayout, items) {
-    if (!isName(group) && group !== "Default")
+    if (!isGroupName(group))
         return null
     if (!items || items.length === 0)
         return null
@@ -119,19 +126,6 @@ function withAdded(items, name) {
 function withRemoved(items, name) {
     var list = (items || []).filter(function (e) { return e.name !== name })
     return list.length > 0 ? list : (items || []).slice()
-}
-
-// The group with `name` one place earlier (-1) or later (+1).
-function withMoved(items, name, direction) {
-    var list = (items || []).slice()
-    var from = indexOf(list, name)
-    var to = from + (direction < 0 ? -1 : 1)
-    if (from < 0 || to < 0 || to >= list.length)
-        return list
-    var e = list[from]
-    list[from] = list[to]
-    list[to] = e
-    return list
 }
 
 // Input methods matching every word of `query` (label, native name, name,

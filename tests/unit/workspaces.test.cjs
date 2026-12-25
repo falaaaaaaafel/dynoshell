@@ -41,6 +41,7 @@ check(() => assert.equal(m.badgeFor(1, 2, '2'), '2'));
 check(() => assert.equal(m.badgeFor(2, 2, '2'), ''));
 check(() => assert.equal(m.badgeFor(undefined, 2, '2'), ''));
 check(() => assert.equal(m.badgeFor(NaN, 2, '2'), ''));
+check(() => assert.equal(m.badgeFor(0, 2, '2'), '', 'the first answer after a start'));
 check(() => assert.equal(m.badgeFor(2, -98, 'special:magic'), ''));
 check(() => assert.equal(m.badgeFor(-98, 4, '4'), '4'));
 

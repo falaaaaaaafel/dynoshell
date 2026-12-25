@@ -8,6 +8,7 @@ import "components/theme/idle"
 import "components/theme/pill"
 import "components/theme/popup"
 import "components/theme"
+import "components/theme/Glass.js" as Glass
 import "components/data/OsLogoCatalog.js" as OsLogoCatalog
 import "components/data/ClockFormat.js" as ClockFormat
 import "components/data/TimeDate.js" as TimeDate
@@ -171,6 +172,9 @@ QtObject {
 
     readonly property bool isDarkAppearance: appearanceMode !== "light"
 
+    // Settings > Accessibility > Contrast, for colours that are not the theme's.
+    readonly property bool highContrast: root.preferences.contrastLevel === "high"
+
     // =================================
     // POPUP COLOR SYSTEM
     // =================================
@@ -186,10 +190,39 @@ QtObject {
     }
 
     // =================================
+    // LIQUID GLASS (R76)
+    // =================================
+
+    property GlassSettings glass: GlassSettings {
+        preferences: root.preferences
+        dark: root.isDarkAppearance
+        surface: root.idleColors.surfaceColor
+        palette: root.popupColors.resolvedPalette
+        accent: root.popupColors.common.accent
+        highContrast: root.highContrast
+        blurs: root.hyprlandBlurs
+        lowResource: root.preferences.lowResourceMode
+        onBattery: root.onBattery
+    }
+
+    // The computer runs on its battery (set by the shell).
+    property bool onBattery: false
+
+    // Hyprland blurs what is behind windows and panels (set by the shell).
+    property bool hyprlandBlurs: true
+
+    // The popup colours for what lies on the Island, a menu or another pane:
+    // see-through ones while those are glass, else `popupColors` itself. What
+    // must be solid, as a dialog over a popup, takes `popupColors`.
+    readonly property var islandColors: root.glass.on ? Glass.onPane(root.popupColors.resolvedPalette, root.appearanceMode) : root.popupColors
+
+    // The date and other quiet text of the resting Island.
+    readonly property color islandDateColor: root.glass.on ? root.islandColors.common.secondaryText : root.idleColors.dateColor
+
+    // =================================
     // SEMANTIC COLOR TOKENS
     // =================================
 
-    readonly property color surfaceContainerHighColor: colorManager.surfaceContainerHigh
 
     readonly property color surfaceOutlineColor: colorManager.surfaceOutline
 
@@ -495,6 +528,10 @@ QtObject {
     readonly property bool notch: cornerStyle === "notch"
     property real notchAmount: notch ? 1 : 0
 
+    // Hyprland loads DynoShell's config (HyprlandConfigManager): Settings then
+    // does not ask for lines in the person's own hyprland.lua.
+    property bool hyprlandOurs: false
+
     // False until the settings file is read, so that the Island starts in its
     // shape and does not turn into it.
     property bool settled: true
@@ -755,7 +792,7 @@ QtObject {
     // (LayoutMath.dashboardLayout); the gauge row follows the popup width.
     // `dashboardInfoRows` is the number of hardware chip rows (4 chips, 2 columns).
     readonly property int dashboardIdentityHeight: 64
-    readonly property int dashboardLiveHeight: 88
+    readonly property int dashboardLiveHeight: 98
     readonly property int dashboardInfoRowHeight: 46
     readonly property int dashboardInfoRows: 2
 
@@ -865,7 +902,7 @@ QtObject {
 
     // Forecast options
     property int weatherForecastDays: 5
-    property int weatherHourlyItems: 6
+    property int weatherHourlyItems: 12
 
     property string weatherTemperatureUnit: root.preferences.weatherTemperatureUnit
 
@@ -879,9 +916,6 @@ QtObject {
     property int weatherPopupHeight: 448
     property int weatherPopupGap: root.preferences.popupGap
 
-    readonly property real weatherContentPadding:
-        concentricPopupPadding(weatherPopupRadius, weatherPopupOuterInset, weatherPopupWidth, weatherPopupHeight)
-    
     property int weatherPopupOuterInset: 20
     property int weatherPopupRadius: 36
 
@@ -929,8 +963,9 @@ QtObject {
         if (code === 0)
             return isDay ? "clear-day.svg" : "clear-night.svg"
 
+        // The picture of a few clouds has the sun in it.
         if (code === 1 || code === 2)
-            return "partly-cloudy.svg"
+            return isDay ? "partly-cloudy.svg" : "clear-night.svg"
 
         if (code === 3)
             return "cloudy.svg"
@@ -1154,22 +1189,20 @@ QtObject {
     })
 
     // =================================
-    // POWER ACTION CONFIRMATION
+    // CONTROL CENTRE — DIALOGS
     // =================================
 
-    property int controlCentrePowerDialogMaxWidth: 320
+    property int controlCentreDialogInset: 12
+    property int controlCentreDialogContentInset: 14
+    property int controlCentreDialogSpacing: 8
 
-    property int controlCentrePowerDialogInset: 12
-    property int controlCentrePowerDialogContentInset: 14
-    property int controlCentrePowerDialogSpacing: 8
+    property int controlCentreDialogButtonWidth: 82
+    property int controlCentreDialogButtonHeight: 28
 
-    property int controlCentrePowerDialogButtonWidth: 82
-    property int controlCentrePowerDialogButtonHeight: 28
+    property int controlCentreDialogTitleFontSize: 14
+    property int controlCentreDialogFontSize: 11
 
-    property int controlCentrePowerDialogTitleFontSize: 14
-    property int controlCentrePowerDialogFontSize: 11
-
-    property real controlCentrePowerDialogBackdropOpacity: 0.76
+    property real controlCentreDialogBackdropOpacity: 0.76
 
     // =================================
     // CONTROL CENTRE — ICON ASSETS
@@ -1220,7 +1253,6 @@ QtObject {
     property int controlCentreQuickToggleSpacing: 8
     property int controlCentreQuickToggleIconSize: 30
 
-    property string controlCentreDndMode: "do-not-disturb"
 
     // Accessible names are not rendered as labels.
     // They remain available to accessibility tools.
@@ -1260,81 +1292,6 @@ QtObject {
         }
     ]
 
-    // =================================
-    // QUICK TOGGLE COMMANDS
-    // =================================
-
-    readonly property var controlCentreDndQueryCommand: ["makoctl", "mode"]
-
-    readonly property var controlCentreDndToggleCommand: ["makoctl", "mode", "-t", controlCentreDndMode]
-
-    readonly property var controlCentreCaffeineCommand: [
-        "systemd-inhibit",
-        "--what=idle",
-        "--mode=block",
-        "--who=DynoShell",
-        "--why=Prevent automatic idle",
-        "sleep",
-        "infinity"
-    ]
-
-    readonly property var controlCentreLocalSendCommand: ["localsend"]
-
-    // =================================
-    // QUICK TOGGLE OUTPUT DIRECTORIES
-    // =================================
-
-    function controlCentreUserDirectory(variable, fallback) {
-        const configured = Quickshell.env(variable)
-
-        if (configured && configured.length > 0)
-            return configured
-
-        return (Quickshell.env("HOME") || ".") + "/" + fallback
-    }
-
-    readonly property string controlCentreScreenshotDirectory:
-        controlCentreUserDirectory("XDG_PICTURES_DIR", "Pictures") + "/Screenshots"
-
-    readonly property string controlCentreRecordingDirectory:
-        controlCentreUserDirectory("XDG_VIDEOS_DIR", "Videos") + "/ScreenRecordings"
-
-    // =================================
-    // SCREENSHOT SCRIPT
-    // =================================
-
-    readonly property string controlCentreScreenshotScript:
-        "set -euo pipefail\n"
-        + "mkdir -p -- \"$OUTPUT_DIR\"\n"
-        + "output=\"$OUTPUT_DIR/screenshot-$(date +%Y%m%d-%H%M%S).png\"\n"
-        + "grim \"$output\"\n"
-        + "wl-copy --type image/png < \"$output\""
-
-    readonly property var controlCentreScreenshotCommand: ["bash", "-c", controlCentreScreenshotScript]
-
-    // =================================
-    // SCREEN RECORDING SCRIPT
-    // =================================
-    property bool controlCentreRecordingMicEnabled: false
-
-    readonly property string controlCentreRecordingScript:
-        "set -euo pipefail\n"
-        + "mkdir -p -- \"$OUTPUT_DIR\"\n"
-        // MKV stays playable when the recorder has to be ended by force.
-        + "output=\"$OUTPUT_DIR/recording-$(date +%Y%m%d-%H%M%S).mkv\"\n"
-        + "printf '%s\\n' \"$output\"\n"
-        + "args=(-f \"$output\")\n"
-        + "if [[ \"${RECORD_MIC:-0}\" == \"1\" ]]; then\n"
-        + "    args+=(\"--audio=${RECORDING_AUDIO_SOURCE}\")\n"
-        + "fi\n"
-        + "exec wf-recorder \"${args[@]}\""
-
-    readonly property var controlCentreRecordingCommand: ["bash", "-c", controlCentreRecordingScript]
-
-    // Linux SIGINT. Used to finalize WF-recorder.
-    property int controlCentreRecordingStopSignal: 2
-
-
     // Compact card (thumbnail) or large card (blurred artwork background).
     property bool controlCentreMediaLarge: root.preferences.controlCentreMediaLarge
 
@@ -1350,30 +1307,6 @@ QtObject {
     property int controlCentreDetailsHeaderFontSize: 15
     property int controlCentreDetailsActionsHeight: 34
     property int controlCentreDetailsContentSpacing: 8
-
-    // =================================
-    // CONNECTIVITY FORGET DIALOG
-    // =================================
-
-    property int controlCentreForgetDialogMaxWidth: 300
-    property int controlCentreForgetDialogHeight: 150
-    property int controlCentreForgetDialogHorizontalInset: 12
-    property int controlCentreForgetDialogContentInset: 14
-
-    property int controlCentreForgetDialogSpacing: 7
-
-    property int controlCentreForgetDialogTitleHeight: 20
-    property int controlCentreForgetDialogMessageHeight: 36
-    property int controlCentreForgetDialogErrorHeight: 14
-
-    property int controlCentreForgetDialogButtonWidth: 72
-    property int controlCentreForgetDialogButtonHeight: 28
-
-    property int controlCentreForgetDialogTitleFontSize: 14
-    property int controlCentreForgetDialogFontSize: 11
-    property int controlCentreForgetDialogErrorFontSize: 11
-
-    property real controlCentreForgetBackdropOpacity: 0.76
 
     property real controlCentreExpandedDimOpacity: 0.40
 

@@ -112,6 +112,8 @@ def invariant_violations(step: dict) -> list[str]:
     stale = [name for name, closing in step["closing"].items() if closing]
     if stale:
         found.append("stale closing flags: " + ", ".join(stale))
+    if len(step["viewports"]) != 8:
+        found.append(f"only {len(step['viewports'])} of 8 popup viewports found: the checks on them prove nothing")
     visible = [name for name, vp in step["viewports"].items() if vp["visible"]]
     if len(visible) > 1:
         found.append("several popup viewports visible: " + ", ".join(visible))
@@ -465,21 +467,75 @@ def icon_style_problems(steps: list[dict]) -> list[str]:
 
 
 def weather_sky_problems(steps: list[dict]) -> list[str]:
-    """R60: the Weather hero is a drawn sky. While the popup is open it is at rest by the end of a
-    step (it settles in once, in half a second, and then nothing moves); with motion turned off it
-    never animates; its corner is concentric with the popup's (at least 4 px)."""
+    """R74: the Weather popup's sky moves only while the popup is open, and never with motion turned
+    off; its upper corners are those of the popup (at least 4 px). How long it moves, and that it then
+    rests, is in weather_popup_test.py."""
     found = []
     for step in steps:
         s = step.get("weatherSky")
-        if not s or step.get("activePopup") != "weather":
+        if not s:
             continue
         label = step["label"]
-        if s["settling"] or s["settle"] != 1:
-            found.append(f"step '{label}': the weather sky is still moving (settle {s['settle']})")
-        if s["radius"] < 4:
-            found.append(f"step '{label}': the weather sky's corner is {s['radius']} px, expected at least 4")
+        if step.get("activePopup") != "weather" or not s["motion"]:
+            if s["settling"] or s["settle"] != 1:
+                found.append(f"step '{label}': the weather sky moves unasked (settle {s['settle']})")
+        if step.get("activePopup") != "weather":
+            continue
+        if s["reach"] < 4:
+            found.append(f"step '{label}': the weather sky's corner is {s['reach']} px, expected at least 4")
         if not s["kind"]:
             found.append(f"step '{label}': the weather sky has no kind")
+    return found
+
+
+def glass_problems(steps: list[dict], scenario: str) -> list[str]:
+    """R76: the Island, its pills and its menus are glass only when that was asked for and nothing
+    speaks against it. Solid means as it was before there was glass: the same colours, no light on
+    the rim, and the shadow under it. Glass casts its shadow itself, so there is none under it."""
+    found = []
+    for step in steps:
+        g = step["glass"]
+        on = (g["on"] and g["blurs"] and not g["contrast"] and not g["low"]
+              and not (g["battery"] and g["batteryOff"]))
+        popup = step["moduleOpen"]
+        # The clearest the text allows is not known here (glass.test.cjs has it), only that it is glass.
+        faces = {"surface": (on and (g["popups"] or not popup), g["popupClear"] if popup else g["clear"]),
+                 "pill": (on and g["pills"], g["clear"]), "menu": (on and g["menus"], g["popupClear"])}
+        for name, (glass, clear) in faces.items():
+            face, label = g[name], f"step '{step['label']}': the {name}"
+            asked = round(0.92 - clear / 100 * (0.92 - 0.37), 2)
+            if not glass:
+                if face["alpha"] != 1 or face["light"] != 0:
+                    found.append(f"{label} should be solid, but is {face['alpha']} opaque with light {face['light']}")
+                # What is not on the screen has no shadow either.
+                if face["shown"] and not face["shadow"]:
+                    found.append(f"{label} is solid and has lost its shadow")
+                continue
+            if face["alpha"] > 0.93 or face["alpha"] < asked - 0.02:
+                found.append(f"{label} should be glass at {asked} or a little less clear, not {face['alpha']}")
+            if not g["readable"] and abs(face["alpha"] - asked) > 0.02:
+                found.append(f"{label} is {face['alpha']} opaque, but {asked} was asked for")
+            if abs(face["light"] - g["strength"] / 100) > 0.02:
+                found.append(f"{label} has light {face['light']}, expected {g['strength'] / 100}")
+            if face["shadow"]:
+                found.append(f"{label} is glass with a shadow under it")
+        if g["outerShadow"] == faces["surface"][0]:
+            found.append(f"step '{step['label']}': the shadow under the Island is {'on' if g['outerShadow'] else 'off'}")
+        if not on and g["cards"] != g["solidCards"]:
+            found.append(f"step '{step['label']}': the cards are {g['cards']} without glass, expected {g['solidCards']}")
+        if on and g["cards"] == g["solidCards"]:
+            found.append(f"step '{step['label']}': the cards on glass are solid")
+
+    if scenario == "glass":
+        seen = {(s["glass"]["surface"]["light"] > 0, s["moduleOpen"]) for s in steps}
+        if len(seen) != 4:
+            found.append(f"not both glass and solid were seen open and closed: {sorted(seen)}")
+        if len({s["glass"]["menu"]["light"] > 0 for s in steps if s["glass"]["menu"]["shown"]}) != 2:
+            found.append("the menu was not seen open as glass and solid")
+        before = steps[0]["glass"]["surface"]
+        after = steps[-1]["glass"]["surface"]
+        if before != after:
+            found.append(f"glass off again is not what it was: {before} and {after}")
     return found
 
 
@@ -830,23 +886,16 @@ def accent_problems(steps: list[dict]) -> list[str]:
 
 
 def weather_header_problems(steps: list[dict]) -> list[str]:
-    """R67: a long place name in the Weather header stops short of the refresh button."""
+    """R67: a long place name in the Weather popup is cut short before the popup's edge."""
     found = []
-    seen = False
     for step in steps:
         h = step.get("weatherHeader")
-        if not h:
-            continue
-        seen = True
-        if h["drawnRight"] > h["buttonLeft"] + 0.5 or h["placeRight"] > h["buttonLeft"] + 0.5:
-            found.append(f"step '{step['label']}': the place name reaches x={h['drawnRight']} "
-                         f"under the refresh button at x={h['buttonLeft']}")
-    if any(s["label"] == "weather-long-place" for s in steps):
-        long_step = next(s for s in steps if s["label"] == "weather-long-place")
-        if not long_step.get("weatherHeader"):
-            found.append("step 'weather-long-place': no forecast header shown")
-        elif not long_step["weatherHeader"]["truncated"]:
-            found.append("step 'weather-long-place': the long place name is not cut short")
+        if h and step.get("activePopup") == "weather" and h["drawnRight"] > h["popupRight"] - 20:
+            found.append(f"step '{step['label']}': the place name reaches x={h['drawnRight']}, "
+                         f"the popup ends at x={h['popupRight']}")
+    long_step = next((s for s in steps if s["label"] == "weather-long-place"), None)
+    if long_step and not (long_step.get("weatherHeader") or {}).get("truncated"):
+        found.append("step 'weather-long-place': the long place name is not cut short")
     return found
 
 
@@ -893,6 +942,7 @@ def main() -> int:
         problems.extend(workspace_problems(run["results"]))
         problems.extend(waveform_problems(run["results"]))
         problems.extend(shape_problems(run["results"], run["scenario"]))
+        problems.extend(glass_problems(run["results"], run["scenario"]))
         problems.extend(tray_problems(run["results"]))
         problems.extend(weather_sky_problems(run["results"]))
         problems.extend(weather_header_problems(run["results"]))

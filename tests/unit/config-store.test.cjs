@@ -117,6 +117,12 @@ check(() => {
     const old = '{"Old":{"schemaVersion":1,"values":{"topOffset":20,"lockScreenEnabled":false,"idleSleepOnBatteryOnly":false}}}';
     assert.deepEqual(plain(store.profileForApply(old, 'Old', SCHEMA).values), { topOffset: 20 });
 });
+// R75: nor habits: an old "look" switched the recording of copied items on again.
+check(() => {
+    const habits = { clipboardRecordingEnabled: true, updateChannel: 'main', worldClocksJson: '["Europe/Paris"]', soundQuietHours: true, dndScheduleEnabled: true, nightLightEnabled: true, batteryLowNotice: true };
+    assert.deepEqual(JSON.parse(store.saveProfile('{}', 'Look', { ...habits, topOffset: 20, wallpaperPath: '/a.png', soundPack: 'glass' }, SCHEMA).text).Look.values, { soundPack: 'glass', topOffset: 20, wallpaperPath: '/a.png' });
+    assert.deepEqual(plain(store.profileForApply(JSON.stringify({ Old: { schemaVersion: 1, values: { ...habits, topOffset: 20 } } }), 'Old', SCHEMA).values), { topOffset: 20 });
+});
 // R53: a profile that would make the stored text too long is refused and the
 // existing profiles are kept (over the limit they would all be dropped on load).
 check(() => {
@@ -124,7 +130,7 @@ check(() => {
     let text = '{}';
     let refused = null;
     for (let i = 0; i < 400 && !refused; i++) {
-        const r = store.saveProfile(text, 'p' + i, { worldClocksJson: 'x'.repeat(1000), topOffset: 20 }, SCHEMA);
+        const r = store.saveProfile(text, 'p' + i, { iconOverridesJson: 'x'.repeat(1000), topOffset: 20 }, SCHEMA);
         if (r.ok) { assert.ok(r.text.length <= limit); text = r.text; } else refused = r;
     }
     assert.ok(refused, 'a save was refused before the limit');
@@ -223,7 +229,7 @@ check(() => {
     now.profilesJson = text;
     text = store.saveProfile(text, 'Home', now, SCHEMA).text;
     const saved = JSON.parse(text).Work.values;
-    for (const key of ['profilesJson', 'alarmsJson', 'typingResultsJson'])
+    for (const key of ['profilesJson', 'alarmsJson', 'typingResultsJson', 'powerSaverPrevious'])
         check(() => assert.equal(saved[key], undefined, `a profile does not save ${key}`));
     const old = JSON.stringify({ Work: { schemaVersion: store.SCHEMA_VERSION, values: { topOffset: 9, profilesJson: '{}', alarmsJson: '[]' } } });
     const applied = store.profileForApply(old, 'Work', SCHEMA);
@@ -231,7 +237,12 @@ check(() => {
     check(() => assert.equal(applied.values.profilesJson, undefined, 'an old profile does not wipe the profile list'));
     check(() => assert.equal(applied.values.alarmsJson, undefined, 'an old profile does not roll back alarms'));
     check(() => assert.equal(applied.values.topOffset, 9, 'its look still applies'));
-    check(() => assert.deepEqual(plain(store.USER_DATA), ['profilesJson', 'alarmsJson', 'typingResultsJson']));
+    check(() => assert.deepEqual(plain(store.USER_DATA), ['profilesJson', 'alarmsJson', 'typingResultsJson', 'powerSaverPrevious']));
 })();
+
+// A damaged settings file must never be taken for an empty one (R75).
+for (const [text, wrong] of [['', false], ['  \n', false], [undefined, false], ['{}', false], ['{"a":1}', false],
+                             ['{"a":1', true], ['{ "schemaVersion": 2, "soundVolume": 12,', true], ['[]', true], ['null', true], ['7', true], ['settings', true]])
+    check(() => assert.equal(store.settingsProblem(text) !== '', wrong, JSON.stringify(text)));
 
 console.log(`ConfigStore tests passed (${cases} cases).`);

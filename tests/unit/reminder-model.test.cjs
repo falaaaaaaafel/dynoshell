@@ -16,7 +16,7 @@ let count = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); count += 1; };
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const eq = (a, b, msg) => { assert.deepEqual(plain(a), plain(b), msg); count += 1; };
-const t = (y, mo, d, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+const t = (y, mo, d, h = 0, mi = 0, s = 0) => new Date(y, mo - 1, d, h, mi, s).getTime();
 const base = (extra) => Object.assign({ id: 'a', title: 'Dentist', at: '2026-03-27T09:00', created: t(2026, 3, 1) }, extra);
 
 // ---- lateness boundary: within 2 min is shown, later is a missed one -------
@@ -66,24 +66,24 @@ eq(m.occurrenceFrom(allDay, 0), t(2026, 3, 27, 9), 'an all-day reminder alerts a
 // ---- alerts ---------------------------------------------------------------
 {
     let list = m.parse(JSON.stringify([base({ early: 15 })]));
-    eq(m.waitMs(list, t(2026, 3, 27, 8)), 45 * 60000, 'the timer waits for the early alert');
-    eq(m.waitMs(list, t(2026, 3, 20)), m.MAX_WAIT_MS, 'never longer than an hour');
-    eq(m.waitMs([], 0), m.MAX_WAIT_MS);
+    eq(m.waitMs(list, t(2026, 3, 27, 8, 44, 20)), 40000, 'the timer waits for the early alert');
+    eq(m.waitMs(list, t(2026, 3, 20)), 60000, 'never longer than a minute: a timer stands still while the computer sleeps (R75)');
+    eq(m.waitMs([], 0), 0, 'nothing to wait for: no timer');
     let c = m.collect(list, t(2026, 3, 27, 8, 45));
     eq(c.show.map((s) => s.kind), ['early'], 'early alert at 08:45');
     eq(c.missed, []);
     c = m.collect(c.list, t(2026, 3, 27, 8, 46));
     eq(c.show, [], 'shown once');
-    eq(m.waitMs(c.list, t(2026, 3, 27, 8, 46)), 14 * 60000);
+    eq(m.waitMs(c.list, t(2026, 3, 27, 8, 59, 46)), 14000);
     c = m.collect(c.list, t(2026, 3, 27, 9, 0, 30));
     eq(c.show.map((s) => s.kind), ['due'], 'due at 09:00');
     c = m.collect(c.list, t(2026, 3, 27, 9, 5));
     eq(c.show, [], 'due shown once');
-    eq(m.waitMs(c.list, t(2026, 3, 27, 9, 5)), m.MAX_WAIT_MS, 'a finished one-off waits for nothing');
+    eq(m.waitMs(c.list, t(2026, 3, 27, 9, 5)), 0, 'a finished one-off waits for nothing');
 
     // Snooze.
     list = m.snoozed(c.list, 'a', t(2026, 3, 27, 9, 1));
-    eq(m.waitMs(list, t(2026, 3, 27, 9, 1)), 10 * 60000, 'snooze 10 minutes');
+    eq(m.waitMs(list, t(2026, 3, 27, 9, 10, 30)), 30000, 'snooze 10 minutes');
     c = m.collect(list, t(2026, 3, 27, 9, 11));
     eq(c.show.map((s) => s.kind), ['snooze']);
     eq(c.list[0].snoozeUntil, 0);
@@ -101,7 +101,7 @@ eq(m.occurrenceFrom(allDay, 0), t(2026, 3, 27, 9), 'an all-day reminder alerts a
     eq(c.show, [], 'nothing shown alone after a long gap');
     eq(c.missed.map((x) => [x.id, x.occurrence]), [['a', t(2026, 4, 2, 9)], ['b', t(2026, 3, 27, 9)]]);
     eq(m.collect(c.list, t(2026, 4, 2, 12, 1)).missed, [], 'missed reported once');
-    eq(m.waitMs(c.list, t(2026, 4, 2, 12, 1)), m.MAX_WAIT_MS, 'next daily is tomorrow: wait the hour cap');
+    eq(m.waitMs(c.list, t(2026, 4, 2, 12, 1)), m.MAX_WAIT_MS, 'next daily is tomorrow: look again in a minute');
     const next = m.collect(c.list, t(2026, 4, 3, 9, 0, 10));
     eq(next.show.map((s) => [s.id, s.kind]), [['a', 'due']], 'the daily one carries on the next day');
 }
@@ -133,6 +133,24 @@ eq(m.occurrenceFrom(allDay, 0), t(2026, 3, 27, 9), 'an all-day reminder alerts a
     eq(m.saved([], { title: 'x', at: '2026-13-02T09:00' }, now).error, 'Use a real date and time.');
     eq(m.saved([], { title: 'x', at: '2026-05-01T09:00' }, now).error, 'That time has already passed.');
     eq(m.saved([], { title: 'x', at: '2026-05-01T09:00', repeat: 'daily' }, now).error, '', 'a repeating one may start in the past');
+
+    // R75: one for all day can be made until the day ends, and does not say at once that it was missed.
+    const noon = t(2026, 5, 1, 12);
+    const today = m.saved([], { title: 'Bins', at: '2026-05-01T09:00', allDay: true }, noon);
+    eq(today.error, '');
+    const seen = m.collect(today.list, noon + 1000);
+    eq([seen.show.length, seen.missed.length], [0, 0]);
+    eq(m.saved([], { title: 'Bins', at: '2026-04-30T09:00', allDay: true }, noon).error, 'That time has already passed.');
+
+    // R75: the words of one that has passed can be changed; what was alerted and ticked off stays so.
+    let past = m.parse(JSON.stringify([base({ handled: t(2026, 3, 27, 9), earlyHandled: t(2026, 3, 27, 9), done: true })]));
+    let edited = m.saved(past, { id: 'a', title: 'Dentist, 2nd floor', at: '2026-03-27T09:00' }, noon);
+    eq(edited.error, '');
+    eq([edited.list[0].title, edited.list[0].done, edited.list[0].created], ['Dentist, 2nd floor', true, t(2026, 3, 1)]);
+    eq(m.collect(edited.list, noon).missed, []);
+    eq(m.saved(past, { id: 'a', title: 'Dentist', at: '2026-03-28T09:00' }, noon).error, 'That time has already passed.', 'a new time in the past is still refused');
+    past = m.saved(past, { id: 'a', title: 'Dentist', at: '2026-05-02T09:00' }, noon);
+    eq([past.list[0].done, past.list[0].handled], [false, 0], 'a new time starts afresh');
     eq(m.removed(res.list, id), []);
     eq(m.newForm(new Date(2026, 4, 1), now).at, '2026-05-01T11:00', 'a new reminder today starts at the next hour');
     eq(m.newForm(new Date(2026, 4, 9), now).at, '2026-05-09T09:00', 'another day at 09:00');

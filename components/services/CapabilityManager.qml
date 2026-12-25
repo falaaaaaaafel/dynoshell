@@ -26,8 +26,9 @@ QtObject {
         { name: "pw-play", feature: "Ringtones and sounds (PipeWire)" },
         { name: "paplay", feature: "Ringtones and sounds (without PipeWire)" },
         { name: "wpctl", feature: "Volume slider" },
-        { name: "brightnessctl", feature: "Brightness slider (built-in panel)" },
-        { name: "ddcutil", feature: "Brightness slider (external monitors)" },
+        { name: "brightnessctl", feature: "Brightness slider and keys (built-in panel)" },
+        { name: "playerctl", feature: "Play, pause and track keys" },
+        { name: "ddcutil", feature: "Brightness slider and keys (external monitors)" },
         { name: "lspci", feature: "GPU name in Dashboard" },
         { name: "localsend", feature: "LocalSend" },
         { name: "python3", feature: "Updates" },
@@ -53,6 +54,12 @@ QtObject {
         return root.ready
             && root.catalog.some(item => item.name === program)
             && root.available.indexOf(program) < 0
+    }
+
+    // Looks again (Settings opened); until the answer is there the last one counts.
+    function refresh() {
+        if (!root.detectProcess.running)
+            root.detectProcess.running = true
     }
 
     readonly property var detectProcess: Process {

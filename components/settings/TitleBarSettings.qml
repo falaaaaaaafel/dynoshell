@@ -41,7 +41,7 @@ Column {
         settings: root.settings
         tone: root.phase === "waiting" ? "info" : "warning"
         icon: root.phase === "waiting" ? "repeat" : "warning"
-        heading: root.phase === "waiting" ? "Title bars come back after you log in again" : "Title bars could not be started"
+        heading: root.phase === "waiting" ? "Log out and in again for title bars" : "Title bars could not be started"
         detail: root.manager ? root.manager.problem : ""
         actionLabel: root.phase === "waiting" ? "" : "Try again"
         onActionClicked: root.manager.retry()
@@ -64,11 +64,7 @@ Column {
         title: "Title bars on all windows"
         icon: "windows"
         description: root.manager === null ? "Not available in this window."
-            : !root.values.on ? "DynoShell builds a small Hyprland plugin on this computer first. That takes a minute or two, once, and again after an update of Hyprland. No password is needed."
-            : root.phase === "building" ? "Building the plugin for Hyprland " + root.manager.hyprlandVersion + "… You can go on working."
-            : root.phase === "loading" ? "Starting…"
-            : root.phase === "on" ? "On. Fullscreen windows and apps that draw their own bar have none."
-            : ""
+            : TitleBars.switchWords(root.values.on, root.phase, root.manager.hyprlandVersion, "On. Fullscreen windows and apps that draw their own bar have none.")
         enabled: root.manager !== null
         value: root.values.on
         onValueEdited: next => root.set("on", next ? true : undefined)
@@ -137,12 +133,12 @@ Column {
     }
 
     // Under the rows, as on the other tabs.
-    SettingsButton {
+    SettingsConfirmButton {
         settings: root.settings
         label: "Usual title bars again"
+        sure: "Forget my title bars"
         icon: "reset"
-        danger: true
         enabled: Object.keys(root.chosen).some(k => k !== "on")
-        onClicked: root.preferences.titleBarsJson = root.values.on ? '{"on":true}' : "{}"
+        onConfirmed: root.preferences.titleBarsJson = root.values.on ? '{"on":true}' : "{}"
     }
 }

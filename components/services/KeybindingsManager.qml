@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "../data/Keybindings.js" as Keybindings
+import "../data/SystemShortcuts.js" as SystemShortcuts
 
 // Shell keyboard shortcuts for Hyprland with a Lua config (0.55+). The stored
 // text (a preference) is the source of truth. Every change is
@@ -29,7 +30,8 @@ import "../data/Keybindings.js" as Keybindings
 //
 // Shortcuts for windows (Settings > Windows > Shortcuts, WindowShortcuts.js)
 // are kept and bound together with the shell's own, so two never use the same
-// keys; "Use suggested" and "Clear all" act on one of the two kinds.
+// keys; "Use suggested" and "Clear all" act on one of the two kinds. The ones
+// that open apps, and the media keys (SystemShortcuts.js), count as the shell's.
 //
 // Clashes: a shortcut that another action or the person's own Hyprland config
 // (read from `hyprctl binds` when a capture starts) already uses is not
@@ -51,6 +53,23 @@ QtObject {
 
     readonly property var ipcPrefix: Keybindings.ipcPrefix(root.shellQmlPath, root.configHome)
 
+    // The terminal that "Open a terminal" opens: a program, or "" for the first
+    // that is installed.
+    property string terminal: ""
+    signal terminalEdited(string terminal)
+
+    // What a bind needs besides its keys. (No binding: it must be new already
+    // when onTerminalChanged runs.)
+    function context() {
+        return { qs: root.ipcPrefix, terminal: root.terminal }
+    }
+
+    // The terminals that are installed, once someone asked (readTerminals).
+    property var terminals: []
+
+    // The apps that have a shortcut (Keybindings.actionsOf).
+    readonly property var apps: Keybindings.actionsOf(root.bindings).filter(a => a.app === true)
+
     readonly property string luaFilePath: root.configDirectory + "/keybinds.lua"
 
     property string status: ""
@@ -59,9 +78,6 @@ QtObject {
     // The action the status is about ("" when it is about all of them), and
     // why a suggestion was skipped, { action id: reason }.
     property string statusId: ""
-    // It is about shortcuts for windows: said in Settings > Windows, not on the
-    // Keyboard page.
-    readonly property bool statusAboutWindows: root.statusId === "windows" || root.statusId.indexOf("win-") === 0
     property var skippedWhy: ({})
 
     signal bindingsEdited(string text)
@@ -85,6 +101,9 @@ QtObject {
     // A hyprctl call that has not answered by then is given up (it would block
     // every later shortcut change).
     property int commandTimeoutMs: 8000
+
+    // DynoShell is the Hyprland config (HyprlandConfigManager).
+    property bool ownConfig: false
 
     // The person's own Hyprland shortcuts, { spec: label }, read when a
     // capture starts and before "Use suggested".
@@ -160,7 +179,7 @@ QtObject {
             root.bindingsText, id, input, { foreign: root.foreign })
 
         if (result.conflict) {
-            const question = Keybindings.conflictQuestion(result.conflict, id)
+            const question = Keybindings.conflictQuestion(result.conflict, id, root.ownConfig)
 
             root.pending = {
                 id: id,
@@ -213,6 +232,9 @@ QtObject {
 
         root.withoutWhy(p.id)
 
+        if (root.ownConfig && p.kind !== "action")
+            root.run([Keybindings.evalCommand(Keybindings.TAKE_BACK_LUA)])
+
         root.bindingsEdited(result.text)
         return true
     }
@@ -256,7 +278,8 @@ QtObject {
                 result.skipped.length === 0
                 ? "Suggested shortcuts applied."
                 : "Suggested shortcuts applied, except "
-                  + result.skipped.join(", ")
+                  + result.skipped.slice(0, 5).join(", ")
+                  + (result.skipped.length > 5 ? " and " + (result.skipped.length - 5) + " more" : "")
                   + " (its keys are already used by another action or by your Hyprland config).",
                 false,
                 "shell"
@@ -290,13 +313,14 @@ QtObject {
     }
 
     function run(commands) {
-        root.queue = root.queue.concat(Keybindings.packed(commands))
+        root.queue = root.queue.concat(commands)
         root.next()
     }
 
     // The call that is running now (null when idle). Every call is its own
     // Process, so one that was given up on can never be mistaken for the next.
     property var current: null
+    readonly property bool sending: root.current !== null || root.queue.length > 0
 
     function next() {
         if (root.current !== null || root.queue.length === 0)
@@ -325,12 +349,19 @@ QtObject {
         if (!Keybindings.evalSucceeded(exitCode, output)) {
             const detail = String(output || errorText || "").trim()
 
-            root.fail(
-                "Hyprland did not accept the shortcut"
-                + (detail ? " (" + detail + ")" : "")
-                + ". It needs Hyprland 0.55+ with a Lua config. The shortcut is saved; fix the problem and press Try again."
-            )
+            // The other shortcuts are still made; the reason is said at the end.
+            if (Keybindings.onlyThisRefused(call.command, exitCode, output) && root.queue.length > 0) {
+                root.refused = root.refused || detail
+                root.next()
+                return
+            }
 
+            root.failFor(root.refused || detail)
+            return
+        }
+
+        if (root.queue.length === 0 && root.refused !== "") {
+            root.failFor(root.refused)
             return
         }
 
@@ -345,6 +376,17 @@ QtObject {
         root.next()
     }
 
+    // What Hyprland said about the first shortcut it refused in this queue.
+    property string refused: ""
+
+    function failFor(detail) {
+        root.fail(
+            "Hyprland did not accept the shortcut"
+            + (detail ? " (" + detail + ")" : "")
+            + ". It needs Hyprland 0.55+ with a Lua config. The shortcut is saved; fix the problem and press Try again."
+        )
+    }
+
     function sync() {
         if (!root.ready)
             return
@@ -355,12 +397,12 @@ QtObject {
             return
         }
 
-        confFile.setText(Keybindings.confText(root.bindings, root.ipcPrefix))
+        confFile.setText(Keybindings.confText(root.bindings, root.context()))
 
         root.touch(root.applied)
         root.touch(root.bindings)
 
-        root.run(Keybindings.liveCommands(root.applied, root.bindings, root.ipcPrefix))
+        root.run(Keybindings.packed(Keybindings.liveCommands(root.applied, root.bindings, root.context())))
         root.applied = root.bindings
     }
 
@@ -380,6 +422,7 @@ QtObject {
     // repeat) and remember that Hyprland's binds are unknown.
     function fail(message) {
         root.queue = []
+        root.refused = ""
         root.needsResync = true
         root.pending = null     // the error takes the place of a question that waits
         root.report(message, true)
@@ -530,12 +573,29 @@ QtObject {
 
     onBindingsChanged: root.sync()
 
+    // The command of the binds changed, not their keys.
+    onTerminalChanged: {
+        if (root.ready && Keybindings.actionsOf(root.bindings).some(a => root.bindings[a.id] !== undefined && (a.terminal || a.inTerminal)))
+            root.applyAll()
+    }
+
+    function readTerminals() {
+        root.terminalQuery.running = true
+    }
+
+    readonly property var terminalQuery: Process {
+        command: SystemShortcuts.INSTALLED_TERMINALS
+        stdout: StdioCollector {
+            onStreamFinished: root.terminals = this.text.split("\n").filter(t => t !== "")
+        }
+    }
+
     onReadyChanged: {
         if (!root.ready)
             return
 
         // First time: unbind before bind in case a sourced file set them.
-        root.applyAll()
+        root.applyAll(true)
 
         // A previous run may have stopped in the middle of a capture.
         root.helper("check", ["hyprctl", "submap"])
@@ -549,16 +609,20 @@ QtObject {
         }
     }
 
-    // Writes the file and binds everything (start, or after a reload).
-    function applyAll() {
-        confFile.setText(Keybindings.confText(root.bindings, root.ipcPrefix))
+    // Writes the file and binds everything. `fresh`: Hyprland has just loaded
+    // its config (a start, a reload), and maybe exactly this with it.
+    function applyAll(fresh) {
+        const text = Keybindings.confText(root.bindings, root.context())
+
+        confFile.setText(text)
 
         root.touch(root.bindings)
 
         // Whatever was still queued is replaced by the full set.
         root.queue = []
 
-        const commands = Keybindings.resyncCommands(root.touched, root.bindings, root.ipcPrefix)
+        const all = Keybindings.packed(Keybindings.resyncCommands(root.touched, root.bindings, root.context()))
+        const commands = fresh === true ? Keybindings.checked(all, text) : all
 
         if (commands.length === 0 && root.current === null) {
             // Nothing to send, so nothing can fail: the state is known.
@@ -581,7 +645,12 @@ QtObject {
                 // The reload dropped the capture submap and its Escape bind.
                 root.captureDefined = false
                 root.stopCapture()
-                root.applyAll()
+                // It also dropped every key DynoShell had bound. Freeing one
+                // now would take it from the config that was just loaded; only
+                // a command that is still on its way may bind an old key again.
+                if (root.current === null)
+                    root.touched = {}
+                root.applyAll(true)
                 return
             }
 
@@ -617,7 +686,7 @@ QtObject {
     }
 
     property Component callTemplate: Component {
-        Process {
+        Command {
             id: call
 
             stdout: StdioCollector {
@@ -657,7 +726,7 @@ QtObject {
     }
 
     property Component helperTemplate: Component {
-        Process {
+        Command {
             id: helperCall
 
             property string kind: ""

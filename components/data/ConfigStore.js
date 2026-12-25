@@ -204,6 +204,21 @@ function exportText(values, schema) {
     }, null, 2)
 }
 
+// Why `text` cannot be a settings file; "" when it can. An empty file holds
+// nothing that could be lost.
+function settingsProblem(text) {
+    if (String(text || "").trim() === "")
+        return ""
+
+    try {
+        var data = JSON.parse(text)
+    } catch (e) {
+        return "it is not valid JSON"
+    }
+
+    return data !== null && typeof data === "object" && !Array.isArray(data) ? "" : "it does not hold settings"
+}
+
 // Returns { ok, error, values, problems, migratedFrom }.
 function importText(text, schema, migrations) {
     var parsed
@@ -305,9 +320,15 @@ function profileNames(text) {
 // The user's own data kept in the settings file: saved profiles, alarms and typing-test results. A profile never
 // saves or applies them (applying an old profile used to bring back its old profile list, wiping the newer ones,
 // and roll back alarms), and "Reset to defaults" keeps them (R67).
-var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson"]
+// The mode to go back to after the automatic power saver is no choice of a look either (R75).
+var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson", "powerSaverPrevious"]
 
-var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "inputOptionsJson", "titleBarsJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
+var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "terminalApp", "environmentJson", "startupAppsJson", "adminWindowEnabled", "hyprlandConfigJson", "inputOptionsJson", "titleBarsJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
+    // Habits and safety, not a look (R75): a profile saved before "Record copied items" was turned off must not turn it on.
+    "clipboardRecordingEnabled", "updateChannel", "updateAutoCheck", "worldClocksJson", "alarmRiseSeconds", "alarmSnoozeMinutes", "alarmRingMinutes",
+    "soundQuietHours", "soundQuietFrom", "soundQuietTo", "dndScheduleEnabled", "dndScheduleStart", "dndScheduleEnd", "caffeineAutoStopMinutes",
+    "nightLightEnabled", "nightLightMode", "nightLightFrom", "nightLightTo", "nightLightTemperature",
+    "batteryLowNotice", "batteryLowLevel", "batteryFullNotice", "notificationSuppressDaemonBanners",
     "lockScreenEnabled", "lockBeforeSleep", "idleLockMinutes", "idleScreensOffMinutes", "idleSleepMinutes", "idleSleepOnBatteryOnly", "powerSaverOnBattery", "powerSaverBelow"])
 
 function profileValues(values, schema) {

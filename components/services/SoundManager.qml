@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Hyprland
 import Quickshell.Io
 import "../data/Ringtones.js" as Ringtones
 
@@ -17,7 +16,7 @@ QtObject {
     property var capabilities: null
     // Do Not Disturb, bound from the notification service.
     property bool dnd: false
-    // An app is full screen (followed through Hyprland's events).
+    // An app is full screen, bound from FullscreenWatcher.
     property bool fullscreen: false
     property var clock: function () { return Date.now() }
 
@@ -39,9 +38,6 @@ QtObject {
     // Why the last event stayed quiet ("" when it played); shown in Settings.
     property string lastReason: ""
 
-    // For tests and the Settings page: every sound that starts.
-    signal played(string eventId, string path, real volume)
-
     // Start-up reads (battery, volume, lock state) are not events: the shell
     // plays sounds for changes only once this is true, four seconds in.
     property bool armed: false
@@ -50,8 +46,6 @@ QtObject {
         running: true
         onTriggered: root.armed = true
     }
-    // The volume last heard (-1: not watched), so a first read is no tick.
-    property int heardVolume: -1
 
     // ---------------------------------------------------------------- one-off
 
@@ -115,7 +109,6 @@ QtObject {
         proc.running = true
         root.previewProc = proc
         root.previewTone = String(tone || "")
-        root.played("preview", path, volume)
         return true
     }
 
@@ -142,7 +135,6 @@ QtObject {
             return false
         proc.command = root.commandFor(path, volume)
         proc.running = true
-        root.played(eventId, path, volume)
         return true
     }
 
@@ -154,7 +146,7 @@ QtObject {
     }
 
     readonly property Component playerProcess: Component {
-        Process {
+        Command {
             stderr: StdioCollector { id: playerErrors }
             onExited: exitCode => {
                 if (exitCode !== 0 && exitCode !== 15) {
@@ -174,7 +166,7 @@ QtObject {
     // end, so there are three). When the playing one ends by itself, the
     // page is told nothing plays any more.
     readonly property Component previewProcess: Component {
-        Process {
+        Command {
             id: previewPlayer
             property string path: ""
             stderr: StdioCollector { id: previewErrors }
@@ -209,27 +201,40 @@ QtObject {
     property int ringFailures: 0
     readonly property bool ringing: root.ringKey !== ""
 
+    // Whether the tone starts again when it is over.
+    property bool ringRepeats: true
+
     // Starts (or takes over) the ring. tone "" uses the event's own choice.
     function ring(key, eventId, tone) {
         const prefs = root.preferences || {}
         const d = Ringtones.decide(eventId, root.context({}))
         root.lastReason = d.reason
-        if (!d.play && d.reason !== "")
-            return false
         const own = String(tone || "")
-        const path = own !== "" && Ringtones.cleanTone(own) !== ""
+        const hasOwn = own !== "" && Ringtones.cleanTone(own) !== ""
+        // An alarm with a tone of its own rings also when the others are silent.
+        if (!d.play && d.reason !== "" && !(hasOwn && d.reason === "silent"))
+            return false
+        const path = hasOwn
             ? Ringtones.tonePath(own, prefs.soundPack, eventId, root.soundsDir)
             : d.path
-        if (path === "")
+        if (path === "" || root.player === "")
             return false
         root.stopRing("")
         root.ringKey = String(key)
         root.ringEvent = eventId
         root.ringPath = path
+        root.ringRepeats = true
         root.ringFailures = 0
         root.ringStartedAt = root.clock()
         root.ringOnce()
         return true
+    }
+
+    // A reminder: its tone plays once, and stopRing() ends a long one. An
+    // alarm or a timer that rings is loud enough for both.
+    function ringForReminder() {
+        if (!root.ringing && root.ring("reminder", "reminder", ""))
+            root.ringRepeats = false
     }
 
     function stopRing(key) {
@@ -237,8 +242,10 @@ QtObject {
             return
         root.ringKey = ""
         root.ringGap.stop()
-        if (root.ringProcess.running)
+        if (root.ringProcess.running) {
+            root.ringProcess.stopped = true
             root.ringProcess.signal(15)
+        }
     }
 
     function ringVolume() {
@@ -250,30 +257,41 @@ QtObject {
     }
 
     function ringOnce() {
-        if (!root.ringing || root.player === "")
+        // The ring before is still ending: its end starts this one. (Quickshell would
+        // keep a second start for later, and play it after Stop; R75.)
+        if (!root.ringing || root.player === "" || root.ringProcess.running)
             return
         const prefs = root.preferences || {}
         const limit = Math.max(1, Number(prefs.alarmRingMinutes || 10)) * 60000
         if (root.clock() - root.ringStartedAt > limit) {
-            root.ringTimedOut(root.ringKey)
+            // First quiet, then the word: whoever hears it may start the next ring.
+            const key = root.ringKey
             root.stopRing("")
+            root.ringTimedOut(key)
             return
         }
         const v = root.ringVolume()
+        root.ringProcess.stopped = false
         root.ringProcess.command = root.commandFor(root.ringPath, v)
         root.ringProcess.running = true
-        root.played(root.ringEvent, root.ringPath, v)
     }
 
     // A ring nobody answered stops after alarmRingMinutes.
     signal ringTimedOut(string key)
 
-    readonly property var ringProcess: Process {
+    readonly property var ringProcess: Command {
+        // Ended by stopRing(): not a failure of the ring that came after it.
+        property bool stopped: false
+
         stderr: StdioCollector { id: ringErrors }
         onExited: exitCode => {
             if (!root.ringing)
                 return
-            if (exitCode === 0 || exitCode === 15) {
+            if (exitCode === 0 && !root.ringRepeats && !root.ringProcess.stopped) {
+                root.stopRing("")
+                return
+            }
+            if (exitCode === 0 || exitCode === 15 || root.ringProcess.stopped) {
                 root.ringFailures = 0
                 root.ringGap.restart()
                 return
@@ -289,6 +307,8 @@ QtObject {
             }
             if (root.ringFailures < 3)
                 root.ringGap.restart()
+            else
+                root.stopRing("")
         }
     }
 
@@ -343,38 +363,6 @@ QtObject {
         onTriggered: {
             root.usbRestarts++
             root.usbEvents.running = root.usbWanted
-        }
-    }
-
-    // ---------------------------------------------------------------- full screen
-
-    readonly property var fullscreenEvents: Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (!event)
-                return
-            if (event.name === "fullscreen")
-                root.fullscreen = String(event.data) !== "0"
-            // "fullscreen" only tells of a change to a window's own state: focus moving to another window or
-            // monitor, or the full-screen window closing, has to be asked about (R67: sounds stayed quiet).
-            else if (["workspace", "workspacev2", "activewindowv2", "focusedmon", "focusedmonv2", "closewindow"]
-                     .indexOf(event.name) >= 0)
-                root.fullscreenQuery.running = true
-        }
-    }
-
-    readonly property var fullscreenQuery: Process {
-        running: true
-        command: ["hyprctl", "-j", "activewindow"]
-        stdout: StdioCollector { id: windowOutput }
-        onExited: exitCode => {
-            let full = false
-            try {
-                full = exitCode === 0 && Number(JSON.parse(windowOutput.text || "{}").fullscreen || 0) > 0
-            } catch (e) {
-                full = false
-            }
-            root.fullscreen = full
         }
     }
 }

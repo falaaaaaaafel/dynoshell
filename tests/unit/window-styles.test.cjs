@@ -52,6 +52,17 @@ for (const style of m.STYLES.filter((s) => s.id !== 'phone')) {
     check(() => assert.notEqual(seen('Active'), seen('Inactive'), `${style.id}: the window with focus looks different`));
 }
 
+// Liquid glass (R76): see-through, blurred, and with the bending rim of Hyprland's acrylic.
+check(() => {
+    const v = m.valuesOf(m.STYLES.find((s) => s.id === 'liquid'));
+    const kind = W.option('blurKind').choices.find((c) => c[0] === v.blurKind);
+
+    assert.ok(v.windowBlur && v.blurSize > 0 && v.blurPasses > 0);
+    assert.equal(kind && kind[1], 'Acrylic');
+    assert.ok(v.acrylicRefraction > 0 && v.acrylicBulb > 0);
+    assert.ok(v.inactiveOpacity < v.activeOpacity && v.activeOpacity < 1);
+});
+
 // ---- putting one on, and back -----------------------------------------------------------
 const mine = stored({ repeatRate: 30, gapsIn: 9, gapsOutTop: 50, windowLayout: 'master', animations: { fadeIn: { on: false } }, windowRules: [{ match: { app: 'foot' }, set: { float: true } }] });
 const gnome = m.valuesOf(m.STYLES.find((s) => s.id === 'gnome'));

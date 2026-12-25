@@ -167,6 +167,14 @@ Column {
                     }
                 }
 
+                KeyFocus {
+                    settings: root.settings
+                    role: Accessible.RadioButton
+                    words: root.title + ": " + option.modelData.label
+                    Accessible.checked: option.selected
+                    onActivated: root.valueEdited(option.modelData.value)
+                }
+
                 MouseArea {
                     id: optionArea
 

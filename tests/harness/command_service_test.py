@@ -54,6 +54,10 @@ def main() -> int:
         ("stop-when-idle-does-nothing:returned", lambda r: r["value"] is False),
         # (The stand-in does not stream output, so a finished command reads "Command completed.".)
         ("next-runs", lambda r: not r["running"] and r["error"] == "" and r["last"] == "echo hi" and r["output"] != ""),
+        # CommandQueue: in order, a program that hangs is stopped, an answer that fails does not stop the queue.
+        ("queue", lambda r: r["answers"] == [["one", 0, "one"], ["hangs", 124, "timed out"], ["three"], ["five", 0]]
+            and not r["queueBusy"] and r["queueWaiting"] == 0),
+        ("queue-later", lambda r: r["answers"][-1] == ["six", 0] and not r["queueBusy"]),
     ]
     problems = []
     for name, ok in checks:
@@ -64,6 +68,13 @@ def main() -> int:
             problems.append(f"{name}: {json.dumps(record)}")
         else:
             print(f"ok   {name}")
+    # The queue says in the log what went wrong, and nothing else warns.
+    for said in ("[Test] Took too long and was stopped: prog", "[Test] The result of prog could not be used"):
+        told = [w for w in warnings if said in w]
+        if len(told) == 1:
+            warnings.remove(told[0])
+        else:
+            problems.append(f"warning: expected once in the log: {said}")
     problems += [f"warning: {w}" for w in warnings]
 
     passed = len(checks) - len([p for p in problems if not p.startswith("warning")])

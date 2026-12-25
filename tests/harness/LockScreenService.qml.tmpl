@@ -157,6 +157,42 @@ PREFS_PROPS
     }
     property var second: null
 
+    // R75: the card with the song covered the user's picture on low screens.
+    QtObject {
+        id: song
+        property bool available: true
+        property string trackTitle: "A song"
+        property string trackArtist: "Someone"
+        property string trackArtUrl: ""
+        property bool isPlaying: true
+        property bool playing: true
+        property bool canGoNext: true
+        property bool canGoPrevious: true
+        property bool canTogglePlaying: true
+    }
+    Component {
+        id: lowScreen
+
+        LockScreenContent {
+            settings: appSettings
+            manager: lockManager
+            mediaManager: song
+            showIsland: true
+            animate: false
+            t: 1
+        }
+    }
+    // "card shown, its distance to the user's picture, the date's to the pill"
+    function onScreen(width, height) {
+        const c = lowScreen.createObject(stage, { width: width, height: height })
+        const top = item => item.mapToItem(c, 0, 0).y
+        const card = c.mediaCard
+        const words = [card.visible, Math.round(top(c.userItem) - (card.visible ? top(card) + card.height : top(c.dateItem))),
+                       Math.round(top(c.dateItem) - c.pill.y - c.pill.h)]
+        c.destroy()
+        return words
+    }
+
     readonly property var steps: [
         // ---- off: the configured command runs ------------------------------
         { wait: 50, run: () => {
@@ -578,6 +614,24 @@ PREFS_PROPS
         } },
         { wait: 60, run: () => {
             FakeSystem.log = []
+            lock.slow = true
+            actions.runAction("suspend")
+        } },
+        { wait: 60, run: () => {
+            check("lock before sleep: the lock does not cover the screens yet, so it does not sleep (R75)",
+                  lock.locked && !lock.secure && FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 0, FakeSystem.log.join(" | "))
+            lock.cover()
+        } },
+        { wait: 60, run: () => {
+            check("lock before sleep: every screen is covered, then it sleeps (R75)",
+                  FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 1 && !actions.lockWait.running, FakeSystem.log.join(" | "))
+            lock.slow = false
+            lock.compositorUnlock()
+            actions.actionFinished("suspend", true, "")
+            actions.busy = false
+        } },
+        { wait: 60, run: () => {
+            FakeSystem.log = []
             actions.lockBeforeSuspend = false
             actions.runAction("suspend")
             check("without it, suspend does not lock", !lock.locked && FakeSystem.log.filter(l => l.indexOf("systemctl suspend") >= 0).length === 1, FakeSystem.log.join(" | "))
@@ -596,6 +650,10 @@ PREFS_PROPS
         } },
         { wait: 60, run: () => {
             check("nothing locked at the very end", lockManager.phase === "unlocked" && !lock.locked && !lockManager.capturing, lockManager.phase)
+
+            const big = onScreen(1024, 576), low = onScreen(960, 540), lowest = onScreen(911, 512)
+            check("the song's card shows where it fits", big[0] && big[1] >= 4 && big[2] >= 5, big.join())
+            check("on a low screen it is left out, and the date stays below the pill", !low[0] && low[1] > 0 && low[2] >= 5 && !lowest[0] && lowest[2] >= 5, low.join() + " / " + lowest.join())
         } }
     ]
     property int index: -1

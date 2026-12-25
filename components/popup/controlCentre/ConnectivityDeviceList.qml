@@ -1,20 +1,18 @@
-
 import QtQuick
 import ".."
+import "../../layout"
 
 Item {
     id: root
 
     required property var settings
     required property var controller
-    required property var entries
-    required property bool isWifi
 
     // =================================
     // LIST CONFIGURATION
     // =================================
 
-    readonly property int entryCount: root.entries ? root.entries.length : 0
+    readonly property int entryCount: root.controller.entries.length
 
     readonly property int rowHeight: root.settings.controlCentreDeviceRowHeight
 
@@ -72,12 +70,13 @@ Item {
             spacing: root.rowSpacing
 
             Repeater {
-                model: root.entries || []
+                // Rows stay while the signal of a network changes (R75: all of
+                // them were built anew, and the list jumped to its start).
+                model: KeyedRows { keys: root.controller.entries.map(entry => entry.key) }
 
                 delegate: ConnectivityDeviceRow {
-                    controller: root.controller
-
                     width: listColumn.width
+                    controller: root.controller
                 }
             }
         }
@@ -93,9 +92,9 @@ Item {
 
         visible: root.entryCount === 0
 
-        text: root.isWifi ? "No networks found. Try scanning." : "No Bluetooth devices found."
+        text: root.controller.isWifi ? "No networks found. Try scanning." : "No Bluetooth devices found."
 
-        color: root.settings.popupColors.controlCentre.secondaryText
+        color: root.settings.islandColors.controlCentre.secondaryText
 
         font.family: root.settings.fontFamily
 

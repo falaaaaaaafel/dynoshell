@@ -48,7 +48,7 @@ Item {
                 Text {
                     textFormat: Text.PlainText
                     text: "Clipboard"
-                    color: controller.settings.popupColors.input.text
+                    color: controller.settings.islandColors.input.text
                     font.family: controller.settings.fontFamily
                     font.pixelSize: 17
                     font.weight: Font.Medium
@@ -59,7 +59,7 @@ Item {
                     text: controller.inputManager.clipboardItems.length
                         + " saved items"
 
-                    color: controller.settings.popupColors.input.secondaryText
+                    color: controller.settings.islandColors.input.secondaryText
 
                     font.family: controller.settings.fontFamily
                     font.pixelSize: 11
@@ -78,7 +78,7 @@ Item {
                 smoothness: controller.settings.cornerSmoothness
 
                 color: clearHover.hovered
-                    ? controller.settings.popupColors.input.hover
+                    ? controller.settings.islandColors.input.hover
                     : "transparent"
 
                 Text {
@@ -87,7 +87,7 @@ Item {
 
                     text: "Clear"
 
-                    color: controller.settings.popupColors.input.accent
+                    color: controller.settings.islandColors.input.accent
 
                     font.family: controller.settings.fontFamily
                     font.pixelSize: 11
@@ -112,7 +112,7 @@ Item {
             radius: controller.cardRadius
             smoothness: controller.settings.cornerSmoothness
 
-            color: controller.settings.popupColors.input.card
+            color: controller.settings.islandColors.input.card
 
                 Row {
                     anchors.fill: parent
@@ -135,7 +135,7 @@ Item {
 
                             source: controller.settings.inputIconSource("search")
 
-                            tintColor: controller.settings.popupColors.input.secondaryText
+                            tintColor: controller.settings.islandColors.input.secondaryText
 
                         }
                     }
@@ -153,7 +153,7 @@ Item {
                             && controller.selectedTab === "clipboard"
                             && !controller.layoutPickerOpen
 
-                        selectionColor: controller.settings.popupColors.input.accent
+                        selectionColor: controller.settings.islandColors.input.accent
                         selectedTextColor: controller.settings.textOnAccentColor
 
                         activeFocusOnPress: true
@@ -165,7 +165,7 @@ Item {
 
                         text: controller.clipboardSearch
 
-                        color: controller.settings.popupColors.input.text
+                        color: controller.settings.islandColors.input.text
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 11
@@ -181,7 +181,7 @@ Item {
 
                             text: "Search clipboard"
 
-                            color: controller.settings.popupColors.input.secondaryText
+                            color: controller.settings.islandColors.input.secondaryText
 
                             font: clipboardSearchInput.font
 
@@ -209,7 +209,19 @@ Item {
                     spacing: 6
                     clip: true
 
-                    model: controller.filteredClipboardItems
+                    readonly property ListPlace place: ListPlace {
+                        view: clipboardListView
+                        items: controller.filteredClipboardItems
+                    }
+
+                    // Another search starts at the top.
+                    Connections {
+                        target: controller
+
+                        function onClipboardSearchChanged() {
+                            Qt.callLater(clipboardListView.positionViewAtBeginning)
+                        }
+                    }
 
                     delegate: SmoothRectangle {
                         id: clipboardItem
@@ -223,8 +235,8 @@ Item {
                         smoothness: controller.settings.cornerSmoothness
 
                         color: clipboardHover.hovered
-                            ? controller.settings.popupColors.input.hover
-                            : controller.settings.popupColors.input.card
+                            ? controller.settings.islandColors.input.hover
+                            : controller.settings.islandColors.input.card
 
                         Row {
                             anchors.fill: parent
@@ -242,7 +254,7 @@ Item {
                                 radius: controller.settings.rowRadius(clipboardItem.radius, 10)
                                 smoothness: controller.settings.cornerSmoothness
 
-                                color: controller.settings.popupColors.input.hover
+                                color: controller.settings.islandColors.input.hover
 
                                 anchors.verticalCenter: parent.verticalCenter
 
@@ -260,7 +272,7 @@ Item {
                                         : "text"
                                     )
 
-                                    tintColor: controller.settings.popupColors.input.secondaryText
+                                    tintColor: controller.settings.islandColors.input.secondaryText
 
                                 }
                             }
@@ -281,7 +293,7 @@ Item {
 
                                     text: clipboardItem.modelData.preview
 
-                                    color: controller.settings.popupColors.input.text
+                                    color: controller.settings.islandColors.input.text
 
                                     font.family: controller.settings.fontFamily
                                     font.pixelSize: 11
@@ -298,7 +310,7 @@ Item {
 
                                     text: clipboardItem.modelData.mime
 
-                                    color: controller.settings.popupColors.input.secondaryText
+                                    color: controller.settings.islandColors.input.secondaryText
 
                                     font.family: controller.settings.fontFamily
                                     font.pixelSize: 10
@@ -324,7 +336,7 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: width / 2
-                                color: controller.settings.popupColors.input.accent
+                                color: controller.settings.islandColors.input.accent
                                 opacity: deleteHover.hovered ? 0.22 : 0
                             }
 
@@ -338,7 +350,7 @@ Item {
 
                                 source: controller.settings.inputIconSource("trash")
 
-                                tintColor: controller.settings.popupColors.input.secondaryText
+                                tintColor: controller.settings.islandColors.input.secondaryText
 
                             }
 
@@ -382,7 +394,7 @@ Item {
                         text: controller.inputManager.clipboardError
                             || "No clipboard items"
 
-                        color: controller.settings.popupColors.input.secondaryText
+                        color: controller.settings.islandColors.input.secondaryText
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 11

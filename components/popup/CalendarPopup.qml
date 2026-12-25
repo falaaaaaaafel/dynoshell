@@ -84,7 +84,7 @@ Item {
 
     // ---- reminders -----------------------------------------------------------
 
-    readonly property var colours: root.settings.popupColors.common
+    readonly property var colours: root.settings.islandColors.common
     readonly property bool dark: root.settings.isDarkAppearance
 
     // Today's number in the accent, made readable on the popup (4.5:1).
@@ -102,7 +102,7 @@ Item {
     readonly property var editor: editorLoader.item
 
     function reminderColour(name) {
-        return Reminders.colourValue(name, root.dark) || root.settings.popupColors.calendar.accent
+        return Reminders.colourValue(name, root.dark) || root.settings.islandColors.calendar.accent
     }
 
     function addReminder() {
@@ -185,11 +185,11 @@ Item {
             radius: root.sharedSurfaceRadius
             smoothness: root.settings.cornerSmoothness
 
-            color: root.settings.popupColors.calendar.surface
+            color: root.settings.islandColors.calendar.surface
 
             border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color: root.settings.popupColors.common.outline
+            border.color: root.settings.islandColors.common.outline
         }
 
     // =================================
@@ -228,7 +228,7 @@ Item {
                 width: parent.width
                 height: root.settings.calendarHeroHeight
 
-                accent: root.settings.popupColors.calendar.accent
+                accent: root.settings.islandColors.calendar.accent
                 // Concentric with the popup: its corner minus the gap to it.
                 radius: root.settings.nestedRadius(root.sharedSurfaceRadius, root.settings.calendarContentPadding)
                 smoothness: root.settings.cornerSmoothness
@@ -333,7 +333,7 @@ Item {
                         "MMMM yyyy"
                     )
 
-                    color: root.settings.popupColors.calendar.text
+                    color: root.settings.islandColors.calendar.text
 
                     font.family: root.settings.fontFamily
                     font.pixelSize: 16
@@ -351,8 +351,8 @@ Item {
                         height: 34
                         radius: width / 2
                         settings: root.settings
-                        hoverColor: root.settings.popupColors.common.hover
-                        icon.tintColor: root.settings.popupColors.common.text
+                        hoverColor: root.settings.islandColors.common.hover
+                        icon.tintColor: root.settings.islandColors.common.text
                         icon.width: 14
                         icon.height: 14
                         icon.source: root.settings.controlCentreAssetIconSource("chevron-right")
@@ -365,8 +365,8 @@ Item {
                         height: 34
                         radius: width / 2
                         settings: root.settings
-                        hoverColor: root.settings.popupColors.common.hover
-                        icon.tintColor: root.settings.popupColors.common.text
+                        hoverColor: root.settings.islandColors.common.hover
+                        icon.tintColor: root.settings.islandColors.common.text
                         icon.width: 14
                         icon.height: 14
                         icon.source: root.settings.controlCentreAssetIconSource("chevron-right")
@@ -391,7 +391,7 @@ Item {
 
                     text: shortName
 
-                    color: root.settings.popupColors.calendar.secondaryText
+                    color: root.settings.islandColors.calendar.secondaryText
 
                     font.family: root.settings.fontFamily
                     font.pixelSize: 11
@@ -429,7 +429,7 @@ Item {
                         root.gridLocale.firstDayOfWeek)
                     textFormat: Text.PlainText
 
-                    color: root.settings.popupColors.calendar.secondaryText
+                    color: root.settings.islandColors.calendar.secondaryText
                     opacity: 0.7
 
                     font.family: root.settings.fontFamily
@@ -476,7 +476,7 @@ Item {
                         color: "transparent"
                         gradient: chosen ? chosenGradient : null
                         border.width: !chosen && dayDelegate.isToday ? 1.5 : 0
-                        border.color: root.settings.popupColors.calendar.accent
+                        border.color: root.settings.islandColors.calendar.accent
                     }
 
                     Text {
@@ -491,7 +491,7 @@ Item {
                         ? hero.ink
                         : dayDelegate.isToday
                         ? root.todayInk
-                        : root.settings.popupColors.calendar.text
+                        : root.settings.islandColors.calendar.text
 
                         opacity:
                             dayDelegate.model.month === monthGrid.month
@@ -560,7 +560,7 @@ Item {
                     elide: Text.ElideRight
                     text: root.dayTitle(root.selectedDate)
 
-                    color: root.settings.popupColors.calendar.text
+                    color: root.settings.islandColors.calendar.text
                     font.family: root.settings.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
@@ -601,7 +601,7 @@ Item {
                                 textFormat: Text.PlainText
                                 // A running one shows a dot.
                                 text: (switchChip.modelData.busy && !switchChip.chosen ? "• " : "") + switchChip.modelData.label
-                                color: switchChip.chosen ? root.colours.textOnAccent : root.settings.popupColors.calendar.accent
+                                color: switchChip.chosen ? root.colours.textOnAccent : root.settings.islandColors.calendar.accent
                                 font.family: root.settings.fontFamily
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
@@ -625,7 +625,7 @@ Item {
                     textFormat: Text.PlainText
                     text: "Today"
 
-                    color: root.settings.popupColors.calendar.accent
+                    color: root.settings.islandColors.calendar.accent
                     opacity: todayHover.hovered ? 0.75 : 1
                     font.family: root.settings.fontFamily
                     font.pixelSize: 13
@@ -675,12 +675,17 @@ Item {
 
                 ListView {
                     id: reminderList
+                    objectName: "reminderList"
 
                     anchors.fill: parent
                     anchors.topMargin: 3
                     anchors.bottomMargin: 3
                     visible: root.cardMode === "reminders" && !(root.reminders && root.reminders.problem !== "")
-                    model: root.dayItems
+                    readonly property ListPlace place: ListPlace {
+                        view: reminderList
+                        items: root.dayItems
+                        subject: root.selectedDate.toDateString()
+                    }
                     boundsBehavior: Flickable.StopAtBounds
                     interactive: contentHeight > height
 
@@ -776,7 +781,11 @@ Item {
 
                         HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler {
-                            onTapped: root.openEditor(Reminders.formOf(row.reminder))
+                            // The ring marks it as done, and opens nothing (R75).
+                            onTapped: eventPoint => {
+                                if (!row.oneOff || !ring.contains(ring.mapFromItem(row, eventPoint.position)))
+                                    root.openEditor(Reminders.formOf(row.reminder))
+                            }
                         }
                     }
                 }

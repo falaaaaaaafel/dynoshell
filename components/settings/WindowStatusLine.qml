@@ -10,6 +10,21 @@ Text {
     readonly property var manager: root.page.inputOptionsManager
     readonly property var colors: root.page.settings.popupColors.common
 
+    // "Applied." is about the tab it was said on; a problem stays (R75).
+    function done() {
+        if (root.manager !== null && !root.manager.statusIsError && root.manager.status !== "")
+            root.manager.report("", false)
+    }
+
+    Component.onDestruction: root.done()
+
+    Connections {
+        target: root.page
+        ignoreUnknownSignals: true
+
+        function onCurrentTabChanged() { root.done() }
+    }
+
     // Words between the cards, not a row in one.
     readonly property bool boxedByItself: true
 

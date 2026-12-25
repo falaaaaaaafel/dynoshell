@@ -28,6 +28,9 @@ Item {
     readonly property int lineHeight: 26
     readonly property int gap: 2
 
+    // The tab is being changed with the arrows: the ring goes along.
+    property bool byKeys: false
+
     // How wide the words of each tab are; read again when the tabs or the font
     // change.
     property var words: []
@@ -127,6 +130,27 @@ Item {
                         font.family: name.font.family
                         font.pixelSize: name.font.pixelSize
                         font.weight: Font.DemiBold
+                    }
+
+                    // The open tab is the one stop of the bar; the arrows go on from it.
+                    KeyFocus {
+                        id: tabKeys
+
+                        settings: root.settings
+                        role: Accessible.PageTab
+                        words: tab.label
+                        gap: 2
+                        activeFocusOnTab: tab.selected
+                        onStepped: by => {
+                            const next = root.tabs[(tab.index + by + root.tabs.length) % root.tabs.length]
+
+                            root.byKeys = true
+                            root.picked(next.id)
+                            root.byKeys = false
+                        }
+
+                        readonly property bool open: tab.selected
+                        onOpenChanged: if (tabKeys.open && root.byKeys) Qt.callLater(tabKeys.forceActiveFocus)
                     }
 
                     HoverHandler {

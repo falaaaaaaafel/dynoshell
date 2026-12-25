@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import "../data/Displays.js" as Displays
+import "../data/TimeWindow.js" as TimeWindow
 
 // Night light (Settings > Display): a warmer screen, always or from a start
 // to an end time, with hyprsunset.
@@ -48,9 +49,9 @@ Item {
         }
 
         const now = new Date()
-        root.inHours = Displays.inSchedule(now.getHours() * 60 + now.getMinutes(), root.from, root.to)
+        root.inHours = TimeWindow.contains(TimeWindow.ofDay(now), root.from, root.to)
 
-        const wait = Displays.msUntilChange(now, root.from, root.to)
+        const wait = TimeWindow.msUntilChange(now, root.from, root.to)
         if (wait < 0) {
             schedule.stop()
             return
@@ -113,7 +114,7 @@ Item {
         onTriggered: root.apply(false)
     }
 
-    Process {
+    Command {
         id: finder
 
         command: ["pgrep", "-x", "hyprsunset"]
@@ -131,37 +132,19 @@ Item {
         }
     }
 
-    function checkOwnStartFailed() {
-        if (own.running || own.exitSeen || !root.active || root.external)
-            return
-        own.exitSeen = true
-        root.missing = true
-        root.problem = "hyprsunset is not installed. Install it to use the night light."
-        console.warn("[NightLight]", root.problem)
-    }
-
-    Process {
+    Command {
         id: own
 
         stderr: StdioCollector { id: ownErrors }
 
-        // True once this run sent `exited`. Quickshell sends none for a
-        // program that cannot be started (not installed): it only stops
-        // running, which is then reported as missing (R53).
-        property bool exitSeen: false
-
         onRunningChanged: {
             if (running) {
-                own.exitSeen = false
                 root.missing = false
                 root.problem = ""
-            } else {
-                Qt.callLater(root.checkOwnStartFailed)
             }
         }
 
         onExited: (exitCode, exitStatus) => {
-            own.exitSeen = true
             if (!root.active)
                 return
             // It stopped while it should run: say why, do not loop.
@@ -173,7 +156,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: ipc
 
         property var queued: []

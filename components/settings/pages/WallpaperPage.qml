@@ -45,6 +45,16 @@ Column {
         }
     }
 
+    // Without a picture: the plain colour, or on one display the common picture.
+    function clearPicture() {
+        if (root.target === "") {
+            root.preferences.wallpaperPath = ""
+            root.wallpaperManager.slideshowPath = ""
+        } else {
+            root.preferences.wallpaperPerMonitorJson = Wallpaper.withScreen(root.wallpaperManager.perScreen, root.target, "")
+        }
+    }
+
     function choose(path) {
         const p = Wallpaper.cleanPath(path)
         if (p === "")
@@ -82,7 +92,8 @@ Column {
         visible: root.on && root.wallpaperManager.others.length > 0
 
         heading: root.usable ? root.wallpaperManager.others.join(" and ") + " also draws a wallpaper" : ""
-        detail: "Both draw at the same time, so either one may cover the other. Stop it here, and remove the line that starts it from hyprland.lua so it does not come back at the next login."
+        detail: "Both draw at the same time, so either one may cover the other. Stop it here, and "
+            + (root.settings.hyprlandOurs ? "switch it off in Hyprland > Startup apps" : "remove the line that starts it from hyprland.lua") + " so it does not come back at the next login."
         actionLabel: root.usable && root.wallpaperManager.others.length > 0 ? "Stop " + root.wallpaperManager.others[0] : ""
 
         onActionClicked: root.wallpaperManager.stopOther(root.wallpaperManager.others[0])
@@ -223,6 +234,8 @@ Column {
         }
 
         SettingsTextField {
+            id: pictureField
+
             settings: root.settings
             visible: root.usable
 
@@ -233,10 +246,20 @@ Column {
             maximumLength: 1024
 
             value: root.currentPath
-            problem: value !== "" && Wallpaper.cleanPath(value) === "" && Wallpaper.expandHome(value, root.wallpaperManager ? root.wallpaperManager.home : "") === ""
-                ? "Use a full path, for example ~/Pictures/forest.jpg." : ""
+            onValueChanged: pictureField.problem = ""
 
-            onValueEdited: next => root.choose(Wallpaper.expandHome(next, root.wallpaperManager.home))
+            // A path that cannot be one stays, with the reason (it went without a word; R75).
+            onValueEdited: next => {
+                if (next.trim() === "") {
+                    root.clearPicture()
+                    return
+                }
+
+                const path = Wallpaper.expandHome(next, root.wallpaperManager.home)
+
+                pictureField.problem = Wallpaper.cleanPath(path) !== "" ? "" : "Use a full path, for example ~/Pictures/forest.jpg."
+                root.choose(path)
+            }
         }
 
         Row {

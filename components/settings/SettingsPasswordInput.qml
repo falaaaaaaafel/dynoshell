@@ -19,8 +19,10 @@ Column {
     width: parent ? parent.width : 360
     spacing: 6
 
-    // A box that has just appeared is ready to type into.
-    onVisibleChanged: if (visible) input.forceActiveFocus()
+    // A box that was asked for is ready to type into as it appears; one that is
+    // always on its page leaves the keyboard where it is.
+    property bool takesFocus: true
+    onVisibleChanged: if (visible && root.takesFocus) input.forceActiveFocus()
 
     function clear() {
         input.text = ""

@@ -25,7 +25,14 @@ Item {
     property real morphToRadius: 0
 
     property real morphProgress: 1
-    onMorphProgressChanged: root.updateSystemTrayReveal()
+    onMorphProgressChanged: {
+        // Only what a running morph has shown counts: at the moment of opening
+        // the last morph, which is complete, still looks like this one.
+        if (island.moduleOpen && morphAnimation.running)
+            root.revealed = Math.max(root.revealed, root.openingReveal)
+
+        root.updateSystemTrayReveal()
+    }
     property bool morphReturningToCompact: false
 
     // =================================
@@ -52,7 +59,16 @@ Item {
     // MODULE CONTENT REVEAL
     // =================================
 
-    readonly property real moduleRevealProgress: {
+    // Content that is there stays: a popup that changes its size while the Island
+    // still opens starts another morph, and the modules blinked (R75).
+    readonly property real moduleRevealProgress:
+        island.moduleOpen ? Math.max(root.openingReveal, root.revealed) : 0
+
+    property real revealed: 0
+    readonly property bool opening: island.moduleOpen
+    onOpeningChanged: root.revealed = 0
+
+    readonly property real openingReveal: {
         if (!island.moduleOpen)
             return 0
 

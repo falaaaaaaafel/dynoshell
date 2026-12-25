@@ -277,7 +277,7 @@ Item {
 
             text: "Control Centre"
 
-            color: root.settings.popupColors.controlCentre.text
+            color: root.settings.islandColors.controlCentre.text
 
             font.family: root.settings.fontFamily
             font.pixelSize: 20
@@ -302,8 +302,8 @@ Item {
 
             color:
                 powerButtonHover.hovered
-                ? root.settings.popupColors.controlCentre.card
-                : root.settings.popupColors.controlCentre.elevated
+                ? root.settings.islandColors.controlCentre.card
+                : root.settings.islandColors.controlCentre.elevated
 
             ControlCentreColorBehavior on color { settings: root.settings }
 
@@ -317,7 +317,7 @@ Item {
 
                 source: root.settings.controlCentreAssetIconSource("shutdown")
 
-                tintColor: root.settings.popupColors.controlCentre.text
+                tintColor: root.settings.islandColors.controlCentre.text
             }
 
             HoverHandler {
@@ -410,32 +410,32 @@ Item {
                     readonly property color actionBackground: {
                         switch (modelData) {
                         case "shutdown":
-                            return root.settings.popupColors.common.error
+                            return root.settings.islandColors.common.error
 
                         case "reboot":
-                            return root.settings.popupColors.common.warning
+                            return root.settings.islandColors.common.warning
 
                         case "logout":
-                            return root.settings.popupColors.common.success
+                            return root.settings.islandColors.common.success
 
                         default:
-                            return root.settings.popupColors.controlCentre.elevated
+                            return root.settings.islandColors.controlCentre.elevated
                         }
                     }
 
                     readonly property color actionForeground: {
                         switch (modelData) {
                         case "shutdown":
-                            return root.settings.popupColors.common.textOnError
+                            return root.settings.islandColors.common.textOnError
 
                         case "reboot":
-                            return root.settings.popupColors.common.textOnWarning
+                            return root.settings.islandColors.common.textOnWarning
 
                         case "logout":
-                            return root.settings.popupColors.common.textOnSuccess
+                            return root.settings.islandColors.common.textOnSuccess
 
                         default:
-                            return root.settings.popupColors.controlCentre.text
+                            return root.settings.islandColors.controlCentre.text
                         }
                     }
 
@@ -580,13 +580,13 @@ Item {
 
             offIconSource: root.settings.controlCentreAssetIconSource("wifi-off")
 
-            available: root.manager.wifiAvailable
+            available: root.manager.connectivityService.wifiAvailable
 
-            radioEnabled: root.manager.wifiEnabled
+            radioEnabled: root.manager.connectivityService.wifiEnabled
 
-            connected: root.manager.connectedWifiNetwork !== null
+            connected: root.manager.connectivityService.connectedWifiNetwork !== null
 
-            statusText: root.manager.connectedWifiNetwork ? root.manager.connectedWifiNetwork.name : ""
+            statusText: root.manager.connectivityService.connectedWifiNetwork ? root.manager.connectivityService.connectedWifiNetwork.name : ""
 
             selected: root.expandedSection === "wifi"
 
@@ -618,15 +618,15 @@ Item {
 
             offIconSource: root.settings.controlCentreAssetIconSource("bluetooth-off")
 
-            available: root.manager.bluetoothAvailable
+            available: root.manager.connectivityService.bluetoothAvailable
 
-            radioEnabled: root.manager.bluetoothEnabled
+            radioEnabled: root.manager.connectivityService.bluetoothEnabled
 
-            connected: root.manager.connectedBluetoothDevices.length > 0
+            connected: root.manager.connectivityService.connectedBluetoothDevices.length > 0
 
             statusText:
-                root.manager.connectedBluetoothDevices.length > 0
-                ? root.manager.connectedBluetoothDevices[0].name
+                root.manager.connectivityService.connectedBluetoothDevices.length > 0
+                ? root.manager.connectivityService.connectedBluetoothDevices[0].name
                 : ""
 
             selected: root.expandedSection === "bluetooth"
@@ -659,7 +659,13 @@ Item {
 
         visible: root.connectivityDetailsVisible
 
-        clip: true
+        // The list is cut off while it opens and closes. A dialog in it dims the
+        // whole popup, so then nothing is cut, and it lies over the tiles (R75:
+        // only a box around the list was dimmed).
+        readonly property bool dialogShown: connectivityDetails.modalDialogOpen && root.expandedSection !== ""
+
+        clip: !dialogShown
+        z: dialogShown ? 1 : 0
 
         opacity: root.expandedSection !== "" ? 1 : 0
 
@@ -691,8 +697,7 @@ Item {
             }
         }
 
-        // Sembunyikan container setelah
-        // tinggi animasinya benar-benar mencapai nol.
+        // Hidden once its height has really reached zero.
         onHeightChanged: {
             if (
                 root.expandedSection === ""
@@ -714,12 +719,11 @@ Item {
 
             width: parent.width
 
-            // Pertahankan tinggi asli konten.
-            // Parent akan melakukan clipping.
+            // The full height; the parent cuts it off while it opens.
             height: root.settings.controlCentreConnectivityDetailsHeight
 
             settings: root.settings
-            manager: root.manager
+            manager: root.manager.connectivityService
 
             sharedSurfaceRadius: root.sharedSurfaceRadius
 

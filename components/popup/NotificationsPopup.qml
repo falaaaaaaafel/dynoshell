@@ -71,7 +71,7 @@ Item {
     readonly property alias panelSurface: panelSurface
     readonly property alias clearAllButton: clearAllButton
 
-    readonly property var colors: settings.popupColors.common
+    readonly property var colors: settings.islandColors.common
 
     // =================================
     // ICON RESOLUTION
@@ -335,7 +335,10 @@ Item {
                 spacing: root.settings.notificationsPopupRowSpacing
                 boundsBehavior: Flickable.StopAtBounds
 
-                model: root.manager.notifications
+                readonly property ListPlace place: ListPlace {
+                    view: notificationList
+                    items: root.manager.notifications
+                }
 
                 // One header per application: name, count and mute.
                 section.property: "app"

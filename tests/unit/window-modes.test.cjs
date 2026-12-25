@@ -95,6 +95,11 @@ for (const [modes, f, on, why] of [
 
 // ---- overrides and Lua ---------------------------------------------------------------------------------
 const over = (modes, ...ids) => plain(m.overrides(modes, ids.map((id) => ({ id }))));
+// R77: a mode that wants nothing dimmed also keeps the colours of windows without focus.
+check(() => assert.equal(m.undimmed(over({ gaming: { solid: true } }, 'gaming')), true));
+check(() => assert.equal(m.undimmed(over({ gaming: { solid: true } }, 'saver')), false, 'only while it is on'));
+check(() => assert.equal(m.undimmed(over({}, 'gaming', 'saver')), false));
+check(() => assert.equal(m.undimmed(undefined), false));
 check(() => assert.deepEqual(over({}, 'gaming'), { 'decoration.blur.enabled': false, 'decoration.shadow.enabled': false, 'decoration.glow.enabled': false, 'animations.enabled': false, 'decoration.motion_blur.enabled': false }));
 check(() => assert.deepEqual(over({}), {}));
 check(() => assert.deepEqual(over({ gaming: { blur: false, shadow: false, animations: false }, saver: { blur: false, shadow: false, animations: false, edges: true } }, 'gaming', 'saver'), { 'general.gaps_in': 0, 'general.gaps_out': 0, 'decoration.rounding': 0 }, 'both together'));

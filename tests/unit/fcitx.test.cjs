@@ -54,18 +54,18 @@ check(() => eq(m.withAdded(group.items, 'rime').map((e) => e.name), ['keyboard-u
 check(() => eq(m.withAdded(group.items, 'mozc').map((e) => e.name), ['keyboard-us', 'mozc', 'pinyin']));
 check(() => eq(m.withRemoved(group.items, 'mozc').map((e) => e.name), ['keyboard-us', 'pinyin']));
 check(() => eq(m.withRemoved([{ name: 'keyboard-us', layout: '' }], 'keyboard-us').map((e) => e.name), ['keyboard-us']));
-check(() => eq(m.withMoved(group.items, 'pinyin', -1).map((e) => e.name), ['keyboard-us', 'pinyin', 'mozc']));
-check(() => eq(m.withMoved(group.items, 'keyboard-us', -1).map((e) => e.name), ['keyboard-us', 'mozc', 'pinyin']));
 check(() => eq(m.withMovedTo(group.items, 'keyboard-us', 2).map((e) => e.name), ['mozc', 'pinyin', 'keyboard-us']));
 check(() => eq(m.withMovedTo(group.items, 'pinyin', 0).map((e) => e.name), ['pinyin', 'keyboard-us', 'mozc']));
 check(() => eq(m.withMovedTo(group.items, 'mozc', 9).map((e) => e.name), ['keyboard-us', 'pinyin', 'mozc']));
 check(() => eq(m.withMovedTo(group.items, 'nope', 0).map((e) => e.name), ['keyboard-us', 'mozc', 'pinyin']));
-check(() => eq(m.withMoved(group.items, 'nope', 1).map((e) => e.name), ['keyboard-us', 'mozc', 'pinyin']));
 check(() => eq(m.setGroupCall('Default', 'keyboard-us', group.items).slice(7),
     ['SetInputMethodGroupInfo', 'ssa(ss)', 'Default', 'keyboard-us', '3', 'keyboard-us', '', 'mozc', '', 'pinyin', 'cn']));
 check(() => assert.equal(m.setGroupCall('Default', 'keyboard-us', []), null));
 check(() => assert.equal(m.setGroupCall('Default', 'keyboard-us', [{ name: 'a b', layout: '' }]), null));
-check(() => assert.equal(m.setGroupCall('bad group', 'keyboard-us', group.items), null));
+// R75: a group has the name a person gave it.
+check(() => eq(m.setGroupCall('Kerja di rumah é', 'keyboard-us', group.items).slice(7, 9), m.setGroupCall('Default', 'keyboard-us', group.items).slice(7, 9).map(a => a === 'Default' ? 'Kerja di rumah é' : a)));
+for (const bad of ['', '-x', 'two\nlines', 'a\tb', 'x'.repeat(81), null])
+    check(() => assert.equal(m.setGroupCall(bad, 'keyboard-us', group.items), null, JSON.stringify(bad)));
 check(() => assert.equal(m.setGroupCall('Default', 'x', [{ name: 'mozc', layout: 'us;rm' }]), null));
 
 // Search.

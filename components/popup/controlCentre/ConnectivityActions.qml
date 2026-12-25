@@ -23,12 +23,12 @@ Item {
             if (manager.wifiScanning)
                 manager.stopWifiScan()
             else
-                manager.scanWifi()
+                manager.startWifiScan()
         } else {
             if (manager.bluetoothScanning)
                 manager.stopBluetoothScan()
             else
-                manager.scanBluetooth()
+                manager.startBluetoothScan()
         }
     }
 
@@ -84,8 +84,8 @@ Item {
 
             tintColor:
                 root.scanning
-                ? root.settings.popupColors.controlCentre.accent
-                : root.settings.popupColors.controlCentre.text
+                ? root.settings.islandColors.controlCentre.accent
+                : root.settings.islandColors.controlCentre.text
         }
 
         RotationAnimation {

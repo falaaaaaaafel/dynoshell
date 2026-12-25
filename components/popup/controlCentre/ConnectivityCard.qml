@@ -53,17 +53,17 @@ Item {
 
     readonly property color currentCardColor:
         pointerTap.pressed
-        ? settings.popupColors.common.pressed
+        ? settings.islandColors.common.pressed
         : pointerHover.hovered
-            ? settings.popupColors.controlCentre.card
-            : settings.popupColors.controlCentre.elevated
+            ? settings.islandColors.controlCentre.card
+            : settings.islandColors.controlCentre.elevated
 
     readonly property color currentStatusColor:
         connected
-        ? settings.popupColors.common.success
+        ? settings.islandColors.common.success
         : radioEnabled
-            ? settings.popupColors.controlCentre.accent
-            : settings.popupColors.common.outline
+            ? settings.islandColors.controlCentre.accent
+            : settings.islandColors.common.outline
 
     // =================================
     // CARD SURFACE
@@ -84,8 +84,8 @@ Item {
 
         border.color:
             root.selected
-            ? root.settings.popupColors.controlCentre.accent
-            : root.settings.popupColors.controlCentre.outline
+            ? root.settings.islandColors.controlCentre.accent
+            : root.settings.islandColors.controlCentre.outline
 
         // =================================
         // CARD CONTENT
@@ -112,8 +112,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
 
                 color: root.radioEnabled && root.available
-                    ? root.settings.popupColors.controlCentre.accent
-                    : root.settings.popupColors.common.hover
+                    ? root.settings.islandColors.controlCentre.accent
+                    : root.settings.islandColors.common.hover
 
                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -127,8 +127,8 @@ Item {
                     icon: root.radioEnabled || String(root.offIconSource) === "" ? root.iconSource : root.offIconSource
 
                     tintColor: root.radioEnabled && root.available
-                        ? root.settings.popupColors.common.textOnAccent
-                        : root.settings.popupColors.controlCentre.secondaryText
+                        ? root.settings.islandColors.common.textOnAccent
+                        : root.settings.islandColors.controlCentre.secondaryText
 
                 }
             }
@@ -142,7 +142,7 @@ Item {
                     textFormat: Text.PlainText
                     width: parent.width
                     text: root.title
-                    color: root.settings.popupColors.controlCentre.text
+                    color: root.settings.islandColors.controlCentre.text
                     font.family: root.settings.fontFamily
                     font.pixelSize: root.settings.controlCentreMediaTitleFontSize
                     font.weight: Font.DemiBold
@@ -177,7 +177,7 @@ Item {
                             return "Not connected"
                         }
 
-                        color: root.settings.popupColors.controlCentre.secondaryText
+                        color: root.settings.islandColors.controlCentre.secondaryText
                         font.family: root.settings.fontFamily
                         font.pixelSize: 12
                         elide: Text.ElideRight

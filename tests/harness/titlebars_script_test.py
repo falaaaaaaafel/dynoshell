@@ -49,6 +49,11 @@ if [ "$1 $2" = "plugin load" ] && [ -f "$FAKE/busy-load" ]; then
     echo "Hyprland IPC didn't respond in time"
     exit 6
 fi
+if [ "$1 $2" = "plugin load" ] && [ -f "$FAKE/lost-load" ]; then
+    rm -f "$FAKE/lost-load"
+    echo "Hyprland IPC didn't respond in time"
+    exit 6
+fi
 case "$1" in
     version) cat "$FAKE/version.json" ;;
     plugin)
@@ -59,7 +64,9 @@ case "$1" in
             [ "$(cat "$FAKE/plugin")" = "$3" ] && rm -f "$FAKE/plugin"; echo ok
         fi ;;
     dynotitlebars)
+        [ -f "$FAKE/gone" ] && exit 1
         if [ ! -f "$FAKE/plugin" ]; then echo "unknown request"; exit 0; fi
+        [ "$2" = off ] && echo ok
         [ "$2" = state ] && echo "{\\"version\\": \\"$(cat "$FAKE/plugin-version")\\", \\"path\\": \\"$(cat "$FAKE/plugin")\\", \\"on\\": true, \\"windows\\": []}" ;;
 esac
 exit 0
@@ -175,14 +182,46 @@ def titlebars(h: Home) -> None:
     said = h.run("titlebars.sh", "up")
     check("a late answer is waited for, not taken for a refusal", said == ["loading", "ready"], said)
 
+    h.login("busier")
+    h.set("lost-load", "")
+    h.set("built", "")
+    said = h.run("titlebars.sh", "up")
+    check("no answer and nothing loaded: asked again, not built again", said == ["loading", "ready"] and h.get("built") == "", [said, h.get("built")])
+
+    # `busy`: the next question gets no answer.
+    h.set("busy", "")
+    before = len(h.get("calls").splitlines())
+    h.run("titlebars.sh", "down")
+    calls = h.get("calls").splitlines()[before:]
+    check("a busy Hyprland is asked again to take the bars away", calls == ["dynotitlebars off"] * 2, calls)
+
     # Another version of the plugin while the old one is loaded.
     h.run("titlebars.sh", "up")
     h.set("plugin-version", "0")
     before = len(h.get("calls").splitlines())
     said = h.run("titlebars.sh", "up")
     calls = h.get("calls").splitlines()[before:]
-    check("bars of another version are unloaded first", any(c.startswith("plugin unload /") for c in calls), calls)
+    unload = next((i for i, c in enumerate(calls) if c.startswith("plugin unload /")), -1)
+    check("bars of another version are turned off, then unloaded", unload > 0 and calls[unload - 1] == "dynotitlebars off", calls)
+
+    # Hyprland 0.55 and 0.56 crash when bars of version 4 or older are taken out while a window
+    # is out of sight: those stay until the session ends.
+    for number in ("0.55.4", "0.56.2"):
+        for old, stays in (("2", True), ("4", True), (str(int(VERSION) + 1), False)):
+            h.login(f"old-{number}-{old}")
+            h.hyprland("aaaa", number)
+            h.set("plugin-version", VERSION)
+            h.run("titlebars.sh", "up")
+            h.set("plugin-version", old)
+            before = len(h.get("calls").splitlines())
+            said = h.run("titlebars.sh", "up")
+            calls = h.get("calls").splitlines()[before:]
+            left = not any(c.startswith("plugin ") or c.endswith(" off") for c in calls)
+            check(f"version {old} in Hyprland {number}: {'stays until a login' if stays else 'taken out'}", left == stays and (said == ["problem login"]) == stays, [said, calls])
+    h.login("after")
     h.set("plugin-version", VERSION)
+    check("after the login the new ones start", h.run("titlebars.sh", "up") == ["loading", "ready"])
+    h.hyprland("aaaa", "0.57.2")
 
     # Hyprland was updated: first the files, then (after a login) the one that runs.
     h.login("five")
@@ -233,6 +272,53 @@ def titlebars(h: Home) -> None:
     check("still not at the next login", h.run("titlebars.sh", "up") == ["problem crashed"])
     said = h.run("titlebars.sh", "up", "again")
     check("until a person asks", said == ["loading", "ready"], said)
+
+    # A logout soon after a login is no crash: Hyprland takes its lock file away first.
+    def session(name: str, seconds: float) -> tuple[subprocess.Popen, Path]:
+        h.login(name)
+        lock = h.home / "run/hypr" / name / "hyprland.lock"
+        lock.parent.mkdir(parents=True)
+        lock.write_text("77\nwayland-1\n")
+        run = subprocess.Popen(["sh", str(SCRIPTS / "titlebars.sh"), "up"], stdout=subprocess.PIPE, text=True, env={
+            "PATH": f"{h.bin}:/usr/bin:/bin", "HOME": str(h.home), "FAKE": str(h.fake), "HYPRLAND_INSTANCE_SIGNATURE": name,
+            "XDG_RUNTIME_DIR": str(h.home / "run"), "DYNOSHELL_TITLEBARS_SETTLE": str(seconds)})
+        while run.stdout.readline().strip() != "ready":
+            pass
+        return run, lock
+
+    run, lock = session("out", 20)
+    marked = (h.state / "trying").exists()
+    lock.unlink()
+    run.terminate()
+    run.wait(timeout=10)
+    check("a logout within half a minute is no crash", marked and not (h.state / "trying").exists(), marked)
+    run, lock = session("out2", 0.4)
+    lock.unlink()
+    h.set("gone", "")
+    run.wait(timeout=20)
+    h.drop("gone")
+    check("... also when the script outlives the session", not (h.state / "trying").exists())
+    # In again before the half minute is over: the marker is still there then.
+    run, lock = session("quick", 20)
+    lock.unlink()
+    again, _ = session("quick2", 0.2)
+    again.wait(timeout=10)
+    run.kill()
+    check("... also when the next login comes sooner", again.returncode == 0 and not (h.state / "trying").exists())
+    run, lock = session("fell", 20)
+    run.kill()
+    h.login("fell2")
+    said = h.run("titlebars.sh", "up", XDG_RUNTIME_DIR=str(h.home / "run"))
+    check("... and a session that left its lock file crashed", said == ["problem crashed"], said)
+    (h.state / "trying").unlink()
+    run, lock = session("down", 20)
+    run.terminate()
+    run.wait(timeout=10)
+    check("DynoShell ending is no reason to trust them yet", (h.state / "trying").exists())
+    h.run("titlebars.sh", "down")
+    check("turning them off while Hyprland runs: no crash either", not (h.state / "trying").exists())
+    h.login("back")
+    check("... so they start at the next login", h.run("titlebars.sh", "up")[-1] == "ready")
 
     report = h.reports / "hyprlandCrashReport77.txt"
     old = time.time() - 60

@@ -69,6 +69,12 @@ Rectangle {
         }
     }
 
+    KeyFocus {
+        settings: root.settings
+        words: root.label
+        onActivated: root.clicked()
+    }
+
     HoverHandler {
         id: hover
 

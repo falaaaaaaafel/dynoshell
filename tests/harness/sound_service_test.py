@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the real SoundManager (Ringtones) with fake players and a movable clock.
+"""Runs the real SoundManager (Ringtones) and SoundEvents with fake players and a movable clock.
 usage: sound_service_test.py [--python PY]
 
 What this proves: each event plays the chosen pack's sound with pw-play at the set volume, an app's
@@ -7,7 +7,8 @@ own tone wins, Do Not Disturb and full screen keep ordinary sounds quiet but not
 USB plugs ring and the udev watcher runs only while wanted, interface taps are off until turned on and never pile up, a preview plays whatever the quiet rules,
 one preview plays at a time and can be stopped, alarms and timers ring the default ringtone, a ringtone is never used for a notification,
 an alarm repeats, starts soft and grows louder, stops only for its own key and stops by itself after
-the set minutes, paplay is used without pw-play, and a failing or missing player is shown as a problem.
+the set minutes, paplay is used without pw-play, and a failing or missing player is shown as a problem;
+the real SoundEvents turns each event of the shell into its sound, and the first reads after the start into none.
 It does not prove that a real speaker makes a sound."""
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 28
+EXPECTED_CHECKS = 38
 # Warnings the failure steps cause on purpose; each must appear exactly once.
 EXPECTED_WARNINGS = ()
 

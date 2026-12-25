@@ -81,6 +81,7 @@ Item {
             font.pixelSize: root.settings.moduleClockFontSize
             font.weight: root.settings.mediumFontWeight
             font.letterSpacing: root.settings.letterSpacing
+            font.features: { "tnum": 1 }
 
             anchors.verticalCenter: parent.verticalCenter
 
@@ -105,7 +106,7 @@ Item {
             color:
                 root.highlighted
                 ? root.settings.pillColors.activeColor
-                : root.settings.pillColors.moduleSecondaryColor
+                : root.settings.glass.on ? root.settings.islandDateColor : root.settings.pillColors.moduleSecondaryColor
 
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.moduleDateFontSize

@@ -29,7 +29,7 @@ const pageSource = (p) => [pageFile(p), ...embedded(p).map(embedFile), ...(p.tab
 
 check(() => assert.deepEqual(plain(m.groups().map((g) => g.id)), ['look', 'windows', 'shell', 'connections', 'devices', 'general', 'computer']));
 check(() => assert.equal(m.pageIds().length, new Set(m.pageIds()).size, 'page ids are unique'));
-check(() => assert.equal(m.pages().length, 28));
+check(() => assert.equal(m.pages().length, 29));
 // R61: icon styles live on Look > Icons.
 check(() => assert.equal(m.page('icons').group, 'look'));
 check(() => assert.equal(m.search('phosphor')[0].page, 'icons'));
@@ -277,6 +277,8 @@ check(() => assert.equal(m.canonicalPage('popups'), 'island'));
 check(() => assert.equal(m.legacyTab('popups'), 'popups'));
 check(() => assert.equal(m.canonicalPage('system'), 'about'));
 check(() => assert.equal(m.legacyTab('system'), 'computer'));
+check(() => assert.equal(m.legacyTab('keybindings'), 'shortcuts'));
+check(() => assert.equal(m.legacyTab('idle'), 'idle'));
 check(() => assert.equal(m.page('popups'), null));
 check(() => assert.equal(m.page('system'), null));
 for (const id of ['island', 'controlcentre', 'notifications', 'lockscreen', 'weather'])

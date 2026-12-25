@@ -37,6 +37,11 @@ QtObject {
             HarnessCompositor.exclusiveKeyboardTaken.connect(root.compositorClear)
     }
 
+    Component.onDestruction: {
+        if (typeof HarnessCompositor !== "undefined")
+            HarnessCompositor.exclusiveKeyboardTaken.disconnect(root.compositorClear)
+    }
+
     function compositorClear() {
         if (!grabbed)
             return

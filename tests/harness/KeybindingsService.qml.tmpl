@@ -70,7 +70,8 @@ Item {
             foreign: mgr.foreign,
             why: mgr.skippedWhy,
             statusId: mgr.statusId,
-            ended: stage.ended
+            ended: stage.ended,
+            evals: FakeSystem.hyprEvals.slice(stage.evals0)
         }))
     }
 
@@ -80,6 +81,13 @@ Item {
         // Nothing is sent before the config directory is known.
         { name: "not-ready-sends-nothing", run: () => { mgr.setBinding("spotlight", "SUPER+space") } },
         { name: "ready-binds-once", run: () => { mgr.ready = true } },
+        // DynoShell is the config and Hyprland has loaded this very file: what custom.lua did after it stays.
+        { name: "loaded-file-is-not-bound-again", run: () => {
+            FakeSystem.hyprGlobals = { DYNOSHELL_CONFIG: "/cfg", DYNOSHELL_KEYS: (/^DYNOSHELL_KEYS = "(\w+)"$/m.exec(FakeSystem.files["/cfg/keybinds.lua"]) || [])[1] }
+            FakeSystem.hyprBinds = { "SUPER + space": ["from custom.lua"] }
+            Hyprland.rawEvent({ name: "configreloaded" }) } },
+        { name: "retry-binds-in-any-case", run: () => { mgr.retry() } },
+        { name: "loaded-reset", run: () => { FakeSystem.hyprGlobals = ({}) } },
         // keybinds.lua was already loaded by hyprland.lua; the shell learns its shortcuts later.
         { name: "late-load-does-not-double-bind", run: () => {
             FakeSystem.hyprBinds = { "SUPER + C": ["from keybinds.lua"], "SUPER + space": ["from keybinds.lua"] }
@@ -168,8 +176,32 @@ Item {
         { name: "window-refusal-names-its-row", run: () => { mgr.setBinding("win-drag", "SUPER+X") } },
         { name: "window-reload-binds-again", run: () => {
             FakeSystem.hyprBinds = ({}); Hyprland.rawEvent({ name: "configreloaded" }) } },
-        { name: "shell-clear-all-keeps-windows", run: () => { mgr.clearAll() } }
+        { name: "shell-clear-all-keeps-windows", run: () => { mgr.clearAll() } },
+        // SUPER+X was DynoShell's for a moment. The config that is loaded now has it, and keeps it.
+        // R75: a key Hyprland does not know (an old settings file) stops no other shortcut.
+        { name: "one-refused-the-others-bound", run: () => {
+            FakeSystem.hyprEvalFails = lua => lua.indexOf("hl.bind(\"XF86Nonsense\"") === 0 ? "error: invalid key XF86Nonsense" : ""
+            mgr.bindingsText = JSON.stringify(Object.assign({}, mgr.bindings, { spotlight: "XF86Nonsense", dashboard: "SUPER+D", weather: "SUPER+W" })) } },
+        { name: "one-refused-the-others-bound (reload)", run: () => {
+            FakeSystem.hyprBinds = ({})
+            Hyprland.rawEvent({ name: "configreloaded" }) } },
+        { name: "refused-one-repaired", run: () => {
+            FakeSystem.hyprEvalFails = null
+            mgr.bindingsText = JSON.stringify(Object.assign({}, mgr.bindings, { spotlight: "", dashboard: "", weather: "" })) } },
+        { name: "reload-frees-no-key-of-the-config", run: () => {
+            mgr.setBinding("dnd", "SUPER+Z"); mgr.setBinding("dnd", "SUPER+Y") } },
+        { name: "reload-frees-no-key-of-the-config (2)", run: () => {
+            FakeSystem.hyprBinds = ({ "SUPER + X": ["config"], "SUPER + Z": ["config"], "SUPER + F": ["config"] })
+            Hyprland.rawEvent({ name: "configreloaded" }) } },
+        // R75: DynoShell is the Hyprland config; the key stands in custom.lua, which has the last word.
+        { name: "key-of-custom-lua", run: () => {
+            mgr.ownConfig = true; FakeSystem.hyprUserBinds = [{ modmask: 64, key: "q", submap: "", dispatcher: "killactive", arg: "" }]
+            mgr.beginCapture("weather"); stage.askSoon.start() } },
+        { name: "key-of-custom-lua-taken-back", run: () => { stage.evals0 = FakeSystem.hyprEvals.length; mgr.confirmPending() } }
     ]
+
+    property int evals0: 0
+    property var askSoon: Timer { interval: 150; onTriggered: mgr.setBinding("weather", "SUPER+Q") }
 
     property int index: -1
 

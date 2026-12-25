@@ -7,7 +7,11 @@
 // by DynoShell, which hears about the click as an event on Hyprland's socket:
 //   dynotitlebar>>menu,<window>,<x>,<y>      (where the menu should appear)
 // Without a set command no window gets a bar.
+//
+// It also takes some colour out of windows without focus (R77, fade.cpp), which
+// Hyprland has no option for. That needs no bars: `set bars=0&fade=40`.
 #include "compat.hpp"
+#include "fade.hpp"
 #include "options.hpp"
 #include "paint.hpp"
 
@@ -28,6 +32,7 @@ namespace {
     constexpr const char* COMMAND      = "dynotitlebars";
     constexpr const char* PASS         = "DynoTitlebar";
     constexpr const char* PASS_WINDOW  = "DynoTitlebarWindow";
+    constexpr const char* PASS_FADE    = "DynoFade";
     constexpr int         DRAG_START   = 5;   // logical pixels before a press becomes a drag
     constexpr int         RESIZE_EDGE  = 4;   // the top of the bar resizes the window
 
@@ -35,6 +40,7 @@ namespace {
 
     HANDLE                       g_handle = nullptr;
     bool                         g_on     = false; // DynoShell has said what the bars look like
+    bool                         g_leaving = false; // being unloaded: nothing may be left to run later
     Options                      g_options;
     std::vector<WP<CTitlebar>>   g_bars;
     WP<CTitlebar>                g_hovered;
@@ -154,9 +160,10 @@ namespace {
         // Hyprland calls this often (moves, sizes, focus): a good moment to see
         // whether the app changed its mind about drawing its own bar.
         void updateWindow(PHLWINDOW) override {
+            aim(Desktop::focusState()->window());
             const bool WAS = m_shown;
             decide();
-            if (WAS == m_shown)
+            if (WAS == m_shown || g_leaving)
                 return;
             m_shown = WAS; // not in the middle of Hyprland's own update
             g_pEventLoopManager->doLater([self = m_self] {
@@ -191,6 +198,7 @@ namespace {
             damageEntire();
             decide();
             tag();
+            aim(Desktop::focusState()->window());
             m_buttonsKey.reset();
             m_titleKey.reset();
             g_pDecorationPositioner->repositionDeco(this);
@@ -209,9 +217,28 @@ namespace {
             return box;
         }
 
-        bool blurs(float alpha) const {
+        // Whatever makes the bar see-through, its colour or the opacity of the
+        // window: what shows through is blurred where it is behind the window too.
+        bool blurs(Frame frame, float alpha) const {
             static auto BLUR = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
-            return palette().blur && *BLUR && barColor().a * alpha < 1;
+            return *BLUR && barColor().a * alpha < 1 && !snapshot(frame) && validMapped(m_window) && !m_window->m_ruleApplicator->noBlur().valueOrDefault();
+        }
+
+        // How much colour the window should lose now. A fullscreen window keeps
+        // its own: that is a film or a game, perhaps on another screen. So does
+        // one with the rule against dimming.
+        void aim(PHLWINDOW focus) {
+            if (!m_faded || !validMapped(m_window))
+                return;
+            const auto  WINDOW = m_window.lock();
+            const bool  KEEPS  = WINDOW == focus || g_leaving || fullscreen(WINDOW) || WINDOW->m_ruleApplicator->noDim().valueOrDefault();
+            const float GOAL   = KEEPS ? 0.F : g_options.fade / 100.F;
+            if (m_faded->goal() != GOAL)
+                *m_faded = GOAL;
+        }
+
+        float faded() const {
+            return m_faded ? m_faded->value() : 0.F;
         }
 
         // A tag on the window says that there is a bar above it and how high it
@@ -278,6 +305,7 @@ namespace {
         WP<CTitlebar>       m_self;
         PHLWINDOWREF        m_window;
         bool                m_shown = false;
+        PHLANIMVAR<float>   m_faded;
         CHyprSignalListener m_asksToMinimise;
 
       private:
@@ -403,6 +431,32 @@ namespace {
         return CHANGE.enabled && !CHANGE.modifs.empty();
     }
 
+    // ---- a shape in the stencil ----------------------------------------------
+    // What is drawn between these two is not seen, only marked.
+    void markBegin() {
+        // Hyprland may leave the stencil mask at 0 after a blur.
+        glStencilMask(0xFF);
+        glClearStencil(0);
+        glClear(GL_STENCIL_BUFFER_BIT);
+        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, true);
+        glStencilFunc(GL_ALWAYS, 1, 0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+        glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+    }
+
+    // What follows shows on the marked pixels (GL_EQUAL) or on the others (GL_NOTEQUAL).
+    void markEnd(GLenum shows) {
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glStencilFunc(shows, 1, 0xFF);
+        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+    }
+
+    void markForget() {
+        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, false);
+        glClear(GL_STENCIL_BUFFER_BIT);
+        glStencilFunc(GL_ALWAYS, 1, 0xFF);
+    }
+
     class CTitlebarPass : public IPassElement {
       public:
         CTitlebarPass(WP<CTitlebar> bar, float alpha) : m_bar(bar), m_alpha(alpha) {}
@@ -414,10 +468,10 @@ namespace {
             return {};
         }
         bool needsLiveBlur(DYNO_FRAME_ONLY) override {
-            return m_bar && m_bar->blurs(m_alpha);
+            return m_bar && m_bar->blurs(frame, m_alpha) && !blurIsKept(frame, m_bar->m_window.lock());
         }
         bool needsPrecomputeBlur(DYNO_FRAME_ONLY) override {
-            return false;
+            return m_bar && m_bar->blurs(frame, m_alpha) && blurIsKept(frame, m_bar->m_window.lock());
         }
         std::optional<CBox> boundingBox(DYNO_FRAME_ONLY) override {
             // Bigger than the bar: it also fills the corners of the window below.
@@ -547,6 +601,65 @@ namespace {
         UP<IPassElement> m_original;
     };
 
+    // Lies on a window without focus, in its shape, and takes colour out of
+    // everything below: the window, its bar, and what shows through them.
+    class CFadePass : public IPassElement {
+      public:
+        // `box`: on its screen, in logical pixels. `rounding`: in those of the screen.
+        CFadePass(PHLWINDOW window, const CBox& box, int rounding, float power, float strength) :
+            m_window(window), m_box(box), m_rounding(rounding), m_power(power), m_strength(strength) {}
+        virtual ~CFadePass() = default;
+
+        std::vector<UP<IPassElement>> draw(DYNO_FRAME_ONLY) override {
+            const auto MONITOR = monitorOf(frame);
+            if (!MONITOR)
+                return {};
+
+            CBox box = m_box;
+            box.scale(MONITOR->m_scale).round();
+            const CBox SCREEN = {{}, MONITOR->m_transformedSize};
+            // Only what is drawn in this frame: the rest has lost its colour before.
+            CRegion    area   = renderData(frame).damage.copy().intersect(zoomed(frame) ? SCREEN : box);
+            if (area.empty() || box.w < 1 || box.h < 1)
+                return {};
+            const CBox AREA = area.getExtents();
+
+            scissor(frame, AREA);
+            markBegin();
+            // Marks what it covers of the damage and nothing else.
+            rect(frame, box, CHyprColor(0, 0, 0, 0), {.round = m_rounding, .roundingPower = m_power});
+            markEnd(GL_EQUAL);
+            scissor(frame, AREA);
+            fadeColours(m_strength);
+            markForget();
+            noScissor(frame);
+            return {};
+        }
+        bool needsLiveBlur(DYNO_FRAME_ONLY) override {
+            return false;
+        }
+        bool needsPrecomputeBlur(DYNO_FRAME_ONLY) override {
+            return false;
+        }
+        std::optional<CBox> boundingBox(DYNO_FRAME_ONLY) override {
+            return m_box.copy().expand(1);
+        }
+        const char* passName() override {
+            return PASS_FADE;
+        }
+        ePassElementType type() override {
+            return EK_CUSTOM;
+        }
+
+        PHLWINDOWREF m_window;
+
+      private:
+        CBox  m_box;
+        int   m_rounding = 0;
+        float m_power    = 2;
+        float m_strength = 0;
+    };
+
     void CTitlebar::draw(DYNO_FRAME_AND PHLMONITOR, const float& alpha DYNO_FRAME_END) {
         if (m_shown && validMapped(m_window))
             addToPass(frame, makeUnique<CTitlebarPass>(m_self, alpha));
@@ -585,28 +698,30 @@ namespace {
             return;
 
         const int ROUND = std::lround(ROUNDING * SCALE);
-        scissor(frame, corners);
 
-        // Hyprland may leave the stencil mask at 0 after a blur.
-        glStencilMask(0xFF);
-        glClearStencil(0);
-        glClear(GL_STENCIL_BUFFER_BIT);
-        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, true);
-        glStencilFunc(GL_ALWAYS, 1, 0xFF);
-        glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
-        glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+        // As Hyprland blurs behind the window: an opacity that was chosen does
+        // not make the blur weaker (unless `ignore_opacity` is off), an
+        // animation does. Before the stencil, which blurring turns off.
+        static auto  IGNORE_OPACITY = CConfigValue<Config::INTEGER>("decoration:blur:ignore_opacity");
+        const float  OWN            = ownAlpha(WINDOW);
+        const float  FADE           = OWN > 0 ? std::min(1.F, alpha / OWN) : alpha;
+        const auto   BEHIND         = blurs(frame, alpha) ? blurred(frame, WINDOW, FADE, bar, ROUND, POWER) : nullptr;
+
+        scissor(frame, corners);
+        markBegin();
+        rect(frame, bar, CHyprColor(0, 0, 0, 0), {.round = ROUND, .roundingPower = POWER});
+        glStencilFunc(GL_ALWAYS, 0, 0xFF);
         rect(frame, hole, CHyprColor(0, 0, 0, 0), {.round = square ? 0 : std::max(0, ROUND - 1), .roundingPower = POWER});
-        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-        glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-        glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+        markEnd(GL_EQUAL);
+
+        if (BEHIND)
+            showBlurred(frame, BEHIND, corners, *IGNORE_OPACITY ? FADE : alpha);
 
         auto color = hyprColor(barColor());
         color.a *= alpha;
-        rect(frame, bar, color, {.round = ROUND, .roundingPower = POWER, .blur = blurs(alpha), .blurA = alpha});
+        rect(frame, bar, color, {.round = ROUND, .roundingPower = POWER});
 
-        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, false);
-        glClear(GL_STENCIL_BUFFER_BIT);
-        glStencilFunc(GL_ALWAYS, 1, 0xFF);
+        markForget();
         noScissor(frame);
 
         if (g_options.line && palette().line.a > 0) {
@@ -680,6 +795,36 @@ namespace {
         });
     }
 
+    // A window that loses colour gets one more element, on top of its own. A
+    // tiled window is listed twice, first itself and then its menus: the second
+    // time it has that element already.
+    void fadeWindow(PHLWINDOW window, const EachElement& each, const AddElement& add) {
+        const auto* BAR = barOf(window);
+        if (!BAR || BAR->faded() <= 0)
+            return;
+        std::optional<CSurfacePassElement::SRenderData> found;
+        bool                                            done = false;
+        each([&](UP<IPassElement>& element) {
+            if (element->type() == EK_CUSTOM && element->passName() == PASS_FADE)
+                done = done || static_cast<CFadePass*>(element.get())->m_window == window;
+            else if (!found && element->type() == EK_SURFACE) {
+                if (const auto& data = static_cast<CSurfacePassElement*>(element.get())->m_data; data.pWindow == window && data.mainSurface && !data.popup)
+                    found = data;
+            }
+        });
+        // Without `decorate` it is fullscreen, a menu of an old app, or a picture
+        // of the window for someone it is shared with: that has all its colours.
+        if (done || !found || !found->decorate || !found->pMonitor)
+            return;
+
+        CBox box = {found->pos.x - found->pMonitor->m_position.x, found->pos.y - found->pMonitor->m_position.y, found->w, found->h};
+        if (BAR->m_shown) {
+            box.y -= g_options.height;
+            box.h += g_options.height;
+        }
+        add(makeUnique<CFadePass>(window, box, found->dontRound ? 0 : found->rounding, found->roundingPower, BAR->faded() * found->fadeAlpha));
+    }
+
     void addBar(PHLWINDOW w) {
         if (!validMapped(w) || barOf(w))
             return;
@@ -689,6 +834,7 @@ namespace {
         auto bar = makeUnique<CTitlebar>(w);
 #endif
         bar->m_self = bar;
+        animate(bar->m_faded, w);
         bar->tag();
         bar->m_asksToMinimise = onMinimiseRequest(w, [self = bar->m_self] {
             if (self)
@@ -776,15 +922,16 @@ namespace {
         // Where Hyprland loaded this from: it is unloaded by its path.
         Dl_info     here;
         const bool  KNOWN = dladdr(rc<void*>(&onCommandAnchor), &here) != 0 && here.dli_fname;
-        std::string out   = std::format("{{\"version\": \"{}\", \"path\": {}, \"on\": {}, \"windows\": [", DYNO_VERSION, jsonString(KNOWN ? here.dli_fname : ""), g_on);
+        std::string out   = std::format("{{\"version\": \"{}\", \"path\": {}, \"on\": {}, \"fade\": {}, \"windows\": [", DYNO_VERSION, jsonString(KNOWN ? here.dli_fname : ""), g_on,
+                                        g_options.fade);
         bool        any = false;
         for (const auto& bar : g_bars) {
             if (!bar || !valid(bar->m_window))
                 continue;
             const auto WINDOW = bar->m_window.lock();
             const auto BOX    = bar->m_shown ? bar->onScreen() : CBox{};
-            out += std::format("{}{{\"address\": \"{}\", \"class\": {}, \"bar\": {}, \"box\": [{}, {}, {}, {}]}}", any ? ", " : "", address(WINDOW), jsonString(windowClass(WINDOW)),
-                               bar->m_shown, std::lround(BOX.x), std::lround(BOX.y), std::lround(BOX.w), std::lround(BOX.h));
+            out += std::format("{}{{\"address\": \"{}\", \"class\": {}, \"bar\": {}, \"faded\": {:.2f}, \"box\": [{}, {}, {}, {}]}}", any ? ", " : "", address(WINDOW), jsonString(windowClass(WINDOW)),
+                               bar->m_shown, bar->faded(), std::lround(BOX.x), std::lround(BOX.y), std::lround(BOX.w), std::lround(BOX.h));
             any = true;
         }
         return out + "]}";
@@ -799,15 +946,16 @@ namespace {
         if (rest == "state")
             return state();
         if (rest == "off") {
+            g_options.fade = 0;
             turn(false);
             refreshAll();
             return "ok";
         }
         if (rest.starts_with("set ")) {
             const auto OPTIONS = parseOptions(rest.substr(4));
-            if (!g_on || !(OPTIONS == g_options)) {
+            if (g_on != OPTIONS.bars || !(OPTIONS == g_options)) {
                 g_options = OPTIONS;
-                turn(true);
+                turn(OPTIONS.bars);
                 refreshAll();
             }
             return "ok";
@@ -838,15 +986,21 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_listeners.push_back(events.window.updateRules.listen([](PHLWINDOW w) { refreshLater(w); }));
     g_listeners.push_back(events.window.active.listen([last = PHLWINDOWREF{}](PHLWINDOW w, Desktop::eFocusReason) mutable {
         for (const auto& window : {last.lock(), w}) {
-            if (auto* bar = window ? barOf(window) : nullptr; bar)
+            if (auto* bar = window ? barOf(window) : nullptr; bar) {
+                bar->aim(w);
                 bar->damageEntire();
+            }
         }
         last = w;
     }));
     g_listeners.push_back(events.input.mouse.move.listen([](Vector2D at, Event::SCallbackInfo&) { onMove(at); }));
     g_listeners.push_back(events.input.mouse.button.listen([](IPointer::SButtonEvent event, Event::SCallbackInfo&) { onButton(event); }));
 
-    g_listeners.push_back(onWindowListed(squareTop));
+    // The colours first: after that some elements are not Hyprland's own any more.
+    g_listeners.push_back(onWindowListed([](PHLWINDOW w, const EachElement& each, const AddElement& add) {
+        fadeWindow(w, each, add);
+        squareTop(w, each);
+    }));
 
     registerCommand(handle, COMMAND, onCommand);
 
@@ -859,11 +1013,19 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 APICALL EXPORT void PLUGIN_EXIT() {
     // Hyprland removes the bars, the command and nothing else: the listeners are
     // gone first, so no event reaches code that is no longer there.
+    g_leaving = true;
     g_listeners.clear();
     turn(false);
     clearPass(PASS);
     clearPass(PASS_WINDOW);
+    clearPass(PASS_FADE);
     refreshAll();
+    g_pHyprOpenGL->makeEGLCurrent();
+    for (const auto& bar : std::vector<WP<CTitlebar>>(g_bars)) {
+        if (const auto WINDOW = bar ? bar->m_window.lock() : nullptr; WINDOW)
+            takeOffUnseen(WINDOW, bar.get());
+    }
+    forgetFade();
     g_press   = {};
     g_hovered = {};
 }

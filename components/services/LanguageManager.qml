@@ -203,25 +203,11 @@ Item {
         return root.fcitxSetItems(Fcitx.withRemoved(root.fcitxItems, name), "Input method removed.")
     }
 
-    function fcitxMove(name, direction) {
-        const next = Fcitx.withMoved(root.fcitxItems, name, direction)
-        if (JSON.stringify(next) === JSON.stringify(root.fcitxItems))
-            return false
-        return root.fcitxSetItems(next, "Order changed.")
-    }
-
     function fcitxMoveTo(name, index) {
         const next = Fcitx.withMovedTo(root.fcitxItems, name, index)
         if (JSON.stringify(next) === JSON.stringify(root.fcitxItems))
             return false
         return root.fcitxSetItems(next, "Order changed.")
-    }
-
-    function fcitxActivate(name) {
-        if (!Fcitx.isName(name) || !root.fcitxRunning)
-            return false
-        root.fcitxCall("SetCurrentIM", "s", [name], () => root.refreshFcitx())
-        return true
     }
 
     function fcitxToggle() {
@@ -277,79 +263,9 @@ Item {
     // COMMANDS, ONE AT A TIME
     // =================================
 
-    property var queue: []
-    property var current: null
+    readonly property var commands: CommandQueue { name: "Language" }
 
     function run(command, timeout, done) {
-        root.queue = root.queue.concat([{ command: command, timeout: timeout, done: done }])
-        if (root.current === null)
-            root.next()
-    }
-
-    function next() {
-        if (root.queue.length === 0) {
-            root.current = null
-            return
-        }
-        const job = root.queue[0]
-        root.queue = root.queue.slice(1)
-        const proc = callTemplate.createObject(root, { job: job })
-        root.current = proc
-        watchdog.interval = job.timeout
-        watchdog.restart()
-        proc.command = job.command
-        proc.running = true
-    }
-
-    function finished(proc, code, out, err) {
-        if (root.current !== proc)
-            return
-        watchdog.stop()
-        root.current = null
-        const job = proc.job
-        proc.destroy(1000)
-        try {
-            job.done(code, out || "", err || "")
-        } catch (error) {
-            console.warn("[Language] A command result could not be read:", error)
-        }
-        // The result may have started the next command already.
-        if (root.current === null)
-            root.next()
-    }
-
-    Timer {
-        id: watchdog
-        repeat: false
-        onTriggered: {
-            const stuck = root.current
-            if (stuck === null)
-                return
-            console.warn("[Language] Command timed out: " + stuck.job.command[0])
-            root.current = null
-            stuck.running = false
-            stuck.destroy(2000)
-            try {
-                stuck.job.done(124, "", "timed out")
-            } catch (error) {
-                console.warn("[Language] A timed-out command could not be reported:", error)
-            }
-            if (root.current === null)
-                root.next()
-        }
-    }
-
-    property Component callTemplate: Component {
-        Process {
-            id: call
-
-            property var job: null
-
-            stdout: StdioCollector { id: callOut }
-            stderr: StdioCollector { id: callErr }
-
-            onExited: (exitCode, exitStatus) =>
-                root.finished(call, exitCode, callOut.text, callErr.text)
-        }
+        root.commands.run(command, timeout, done)
     }
 }

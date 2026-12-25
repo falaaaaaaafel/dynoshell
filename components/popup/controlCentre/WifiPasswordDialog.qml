@@ -1,34 +1,11 @@
-
 import QtQuick
-import "../../animations"
-import "../../animations/containers"
 import ".."
-import "../../theme"
 
-FocusScope {
+// "Connect to Wi-Fi": asks for the password of a network.
+ControlCentreDialog {
     id: root
 
-    property bool active: visible
-
-    focus: active
-
-    onActiveChanged: {
-        if (active) {
-            passwordVisible = false
-
-            Qt.callLater(() => {
-                if (root.active)
-                    passwordInput.forceActiveFocus()
-            })
-        }
-    }   
-
-    required property var settings
-
-    property real sharedSurfaceRadius: settings.controlCentreRadius
-
     property string networkName: ""
-    property string errorText: ""
     property bool submitting: false
     property bool passwordVisible: false
 
@@ -36,266 +13,140 @@ FocusScope {
 
     signal cancelled()
     signal submitted(string password)
-    signal closeAnimationFinished()
+    // The owner of errorText clears it: setting it here would cut the tie to the
+    // owner, and no later error would show (R75).
+    signal passwordEdited()
+
+    maximumWidth: 340
+    title: "Connect to Wi-Fi"
+
+    // A click beside it would throw away what was typed.
+    closesOnOutsideClick: false
+
+    focus: root.open
+
+    function takeFocus() {
+        if (!root.open)
+            return
+
+        root.passwordVisible = false
+
+        Qt.callLater(() => {
+            if (root.open)
+                passwordInput.forceActiveFocus()
+        })
+    }
+
+    onOpenChanged: root.takeFocus()
+    Component.onCompleted: root.takeFocus()
 
     // The Connect button and Enter in the password field (R67: Enter did nothing).
     function submit() {
-        if (root.active && passwordInput.text.trim().length > 0 && !root.submitting)
+        if (root.open && passwordInput.text.trim().length > 0 && !root.submitting)
             root.submitted(passwordInput.text)
     }
 
-    // Dimmed background.
-    SurfaceScrim {
-
-        z: 0
-
-        color: root.settings.popupColors.common.scrim
-
-        opacity: root.active ? 0.78 : 0
-
-        Behavior on opacity {
-            enabled: root.settings.motion.global.motionEnabled
-
-            IslandTransitionAnimation {
-                id: backdropFadeAnimation
-
-                settings: root.settings
-                channel: "dialog-fade"
-            }
-        }
-    }
-
-    // Dialog surface.
-    MotionReveal {
-
-        anchors.fill: parent
-
-        z: 1
-
+    DialogText {
         settings: root.settings
-        active: root.active
-        profile: "dialog"
+        text: root.networkName
+        wrapMode: Text.NoWrap
+        elide: Text.ElideRight
+    }
 
-        externalTransitionRunning: backdropFadeAnimation.running
+    Rectangle {
+        width: parent.width
+        height: 34
 
-        onTransitionFinished: function(isActive) {
-            if (!isActive)
-                root.closeAnimationFinished()
-        }
+        radius: root.settings.capsuleRadius(width, height)
+        color: root.settings.popupColors.controlCentre.card
 
-        SmoothRectangle {
-            id: dialog
+        border.width: 1
+        border.color:
+            passwordInput.activeFocus
+            ? root.settings.popupColors.controlCentre.accent
+            : root.settings.popupColors.controlCentre.outline
 
-        width: Math.min(340, Math.max(0, parent.width - 24))
+        TextInput {
+            id: passwordInput
 
-        height: 176
-
-        anchors.centerIn: parent
-
-        radius: root.settings.popupContentRadius(
-            root.sharedSurfaceRadius,
-            root.settings.controlCentrePadding,
-            0,
-            width,
-            height
-        )
-        smoothness: root.settings.cornerSmoothness
-
-        color: root.settings.surfaceContainerHighColor
-
-        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-
-        border.color: root.settings.popupColors.controlCentre.outline
-
-        Column {
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.leftMargin: 10
+            anchors.rightMargin: 52
 
-            spacing: 6
+            focus: root.open
+            activeFocusOnPress: true
+            selectByMouse: true
+            cursorVisible: activeFocus
+            clip: true
 
-            // Title.
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                height: 18
+            echoMode: root.passwordVisible ? TextInput.Normal : TextInput.Password
 
-                text: "Connect to Wi-Fi"
+            color: root.settings.popupColors.controlCentre.text
+            selectionColor: root.settings.popupColors.controlCentre.accent
+            selectedTextColor: root.settings.popupColors.common.textOnAccent
 
-                color: root.settings.popupColors.controlCentre.text
+            font.family: root.settings.fontFamily
+            font.pixelSize: root.settings.controlCentreDialogFontSize
 
-                font.family: root.settings.fontFamily
-                font.pixelSize: 14
-                font.weight: Font.Medium
-            }
+            verticalAlignment: TextInput.AlignVCenter
 
-            // Network name.
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-                height: 16
+            onTextEdited: root.passwordEdited()
+            onAccepted: root.submit()
+        }
 
-                text: root.networkName
+        Text {
+            textFormat: Text.PlainText
+            anchors.fill: parent
+            anchors.leftMargin: 10
 
-                color: root.settings.popupColors.controlCentre.secondaryText
+            visible: passwordInput.text.length === 0
+            text: "Password"
 
-                font.family: root.settings.fontFamily
-                font.pixelSize: 11
+            color: root.settings.popupColors.controlCentre.secondaryText
 
-                elide: Text.ElideRight
-            }
+            font.family: root.settings.fontFamily
+            font.pixelSize: root.settings.controlCentreDialogFontSize
 
-            // Password input.
-            Rectangle {
-                width: parent.width
-                height: 34
+            verticalAlignment: Text.AlignVCenter
+        }
 
-                radius: root.settings.capsuleRadius(width, height)
+        CapsuleButton {
+            anchors.right: parent.right
+            anchors.rightMargin: 5
+            anchors.verticalCenter: parent.verticalCenter
 
-                color: root.settings.popupColors.controlCentre.card
+            width: 42
+            height: 24
 
-                border.width: 1
+            color: "transparent"
+            settings: root.settings
+            text: root.passwordVisible ? "Hide" : "Show"
+            textColor: root.settings.popupColors.controlCentre.accent
+            fontSize: root.settings.controlCentreDialogFontSize
+            weight: Font.Medium
+            tapEnabled: root.open && !root.submitting
 
-                border.color:
-                    passwordInput.activeFocus
-                    ? root.settings.popupColors.controlCentre.accent
-                    : root.settings.popupColors.controlCentre.outline
-
-                TextInput {
-                    id: passwordInput
-
-                    anchors.fill: parent
-
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 52
-
-                    focus: root.active
-
-                    activeFocusOnPress: true
-                    selectByMouse: true
-                    cursorVisible: activeFocus
-
-                    echoMode: root.passwordVisible ? TextInput.Normal : TextInput.Password
-
-                    color: root.settings.popupColors.controlCentre.text
-
-                    selectionColor: root.settings.popupColors.controlCentre.accent
-
-                    selectedTextColor: root.settings.popupColors.common.textOnAccent
-
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 11
-
-                    verticalAlignment: TextInput.AlignVCenter
-
-                    onTextChanged: root.errorText = ""
-
-                    onAccepted: root.submit()
-                }
-
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.fill: parent
-
-                    anchors.leftMargin: 10
-
-                    text: "Password"
-
-                    visible: passwordInput.text.length === 0
-
-                    color: root.settings.popupColors.controlCentre.secondaryText
-
-                    font.family: root.settings.fontFamily
-                    font.pixelSize: 11
-
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                CapsuleButton {
-                    width: 42
-                    height: 24
-                    anchors.right: parent.right
-                    anchors.rightMargin: 5
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: "transparent"
-                    settings: root.settings
-                    text: root.passwordVisible ? "Hide" : "Show"
-                    textColor: root.settings.popupColors.controlCentre.accent
-                    fontSize: 11
-                    weight: Font.Medium
-                    tapEnabled: root.active && !root.submitting
-                    onTapped: {
-                        root.passwordVisible = !root.passwordVisible
-                        passwordInput.forceActiveFocus()
-                    }
-                }
-            }
-
-            // Connection error.
-            Text {
-                textFormat: Text.PlainText
-                width: parent.width
-
-                height: root.errorText.length > 0 ? 14 : 0
-
-                visible: root.errorText.length > 0
-
-                text: root.errorText
-
-                color: root.settings.popupColors.common.error
-
-                font.family: root.settings.fontFamily
-                font.pixelSize: 11
-
-                elide: Text.ElideRight
-            }
-
-            // Actions.
-            Row {
-                id: actions
-
-                width: parent.width
-                height: 28
-
-                spacing: 8
-
-                Item {
-                    width: Math.max(0, actions.width - cancelButton.width - connectButton.width - actions.spacing * 2)
-
-                    height: 1
-                }
-
-                // Cancel.
-                CapsuleButton {
-                    id: cancelButton
-                    width: 70
-                    height: 28
-                    color: root.settings.popupColors.controlCentre.card
-                    settings: root.settings
-                    text: "Cancel"
-                    textColor: root.settings.popupColors.controlCentre.text
-                    fontSize: 11
-                    tapEnabled: root.active && !root.submitting
-                    onTapped: root.cancelled()
-                }
-
-                // Connect.
-                CapsuleButton {
-                    id: connectButton
-                    width: 82
-                    height: 28
-                    color: root.settings.popupColors.controlCentre.accent
-                    opacity: passwordInput.text.length > 0 && !root.submitting ? 1 : 0.45
-                    settings: root.settings
-                    text: root.submitting ? "Connecting..." : "Connect"
-                    textColor: root.settings.popupColors.common.textOnAccent
-                    fontSize: 11
-                    weight: Font.Medium
-                    tapEnabled: root.active && passwordInput.text.trim().length > 0 && !root.submitting
-                    onTapped: root.submit()
-                }
+            onTapped: {
+                root.passwordVisible = !root.passwordVisible
+                passwordInput.forceActiveFocus()
             }
         }
     }
-    }
-}
 
+    buttons: [
+        DialogButton {
+            settings: root.settings
+            text: "Cancel"
+            tapEnabled: root.open && !root.submitting
+            onTapped: root.cancelled()
+        },
+        DialogButton {
+            settings: root.settings
+            prominent: true
+            opacity: passwordInput.text.trim().length > 0 && !root.submitting ? 1 : 0.45
+            text: root.submitting ? "Connecting..." : "Connect"
+            tapEnabled: root.open && passwordInput.text.trim().length > 0 && !root.submitting
+            onTapped: root.submit()
+        }
+    ]
+}

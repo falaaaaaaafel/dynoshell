@@ -34,7 +34,7 @@ Item {
 
         verticalAlignment: Text.AlignVCenter
 
-        color: root.settings.idleColors.dateColor
+        color: root.settings.islandDateColor
 
         font.family: root.settings.fontFamily
 

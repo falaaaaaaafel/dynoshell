@@ -118,19 +118,6 @@ function getPopupPalette(
         },
 
         // =================================
-        // WEATHER
-        // =================================
-
-        weather: {
-            surface: popupContainer,
-            text: base.textOnSurface,
-            secondaryText: base.textOnSurfaceVariant,
-
-            accent: base.primary,
-            icon: base.primary
-        },
-
-        // =================================
         // POWER MANAGEMENT
         // =================================
 

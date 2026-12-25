@@ -16,8 +16,6 @@
 // Highest volume offered (PulseAudio allows boosting past 100 %).
 var MAXIMUM_PERCENT = 150
 
-var SUBSCRIBE_COMMAND = ["pactl", "subscribe"]
-
 function parseJson(text) {
     try {
         var value = JSON.parse(String(text === undefined || text === null ? "" : text))
@@ -50,11 +48,18 @@ function property(object, key) {
     var props = object && object.properties
     var value = props && typeof props === "object" ? props[key] : undefined
 
-    return value === undefined || value === null ? "" : String(value)
+    return text(value)
 }
 
+// Some versions of pactl write "(null)" for a name with letters outside ASCII.
 function text(value) {
-    return value === undefined || value === null ? "" : String(value)
+    return value === undefined || value === null || value === "(null)" ? "" : String(value)
+}
+
+// What a device is called, for people.
+function deviceLabel(item) {
+    return text(item.description) || property(item, "device.description") || property(item, "node.nick")
+        || property(item, "alsa.card_name") || text(item.name)
 }
 
 // { defaultSink, defaultSource } from `pactl --format=json info`.
@@ -108,7 +113,7 @@ function parseDevices(jsonText, defaultName, kind) {
         devices.push({
             index: Number(item.index),
             name: name,
-            label: text(item.description) || property(item, "device.description") || name,
+            label: deviceLabel(item),
             volume: volumePercent(item.volume),
             muted: item.mute === true,
             isDefault: name === String(defaultName || ""),
@@ -249,6 +254,14 @@ function safeName(name) {
     return /^[A-Za-z0-9_][A-Za-z0-9_.:@+-]*$/.test(value) ? value : ""
 }
 
+// The name of a port or a profile. ALSA's newer profiles are written for people:
+// "[Out] Speaker", "HiFi (HDMI1, HDMI2, Mic1, Speaker)".
+function safeLabel(name) {
+    var value = text(name)
+
+    return /^[^-\u0000-\u001f\u007f][^\u0000-\u001f\u007f]{0,300}$/.test(value) ? value : ""
+}
+
 function safeIndex(index) {
     var number = Number(index)
 
@@ -381,14 +394,14 @@ function parseCards(jsonText) {
 
 function setCardProfileCommand(card, profile) {
     var c = safeName(card)
-    var p = safeName(profile)
+    var p = safeLabel(profile)
 
     return c === "" || p === "" ? [] : ["pactl", "set-card-profile", c, p]
 }
 
 function setPortCommand(kind, device, port) {
     var d = safeName(device)
-    var p = safeName(port)
+    var p = safeLabel(port)
 
     if (d === "" || p === "" || (kind !== "sink" && kind !== "source"))
         return []

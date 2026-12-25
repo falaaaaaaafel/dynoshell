@@ -1,5 +1,258 @@
 # Changelog
 
+## 1.5.0 - 2026-12-25
+
+A new Weather popup, Settings by keyboard alone, and about a hundred bugs found and fixed in two rounds of checking
+every part. Your settings and shortcuts stay as they are.
+
+### Added
+- **Liquid glass** (R76), off until you turn it on in Settings > Appearance > Glass. The Island, its pills, the popups
+  and the menus become panes of glass over your desktop: blurred behind, with light that catches the rim and a shade that
+  gives them depth. Eight ready-made kinds (regular, clear, frosted, tinted, thick, prism, smoked, edge light) and every
+  part of them on its own: how clear, a colour, grain, the light and where it comes from, the width and colour of the rim,
+  thickness, a rainbow. "Keep text readable" stops the glass where its text would get hard to read, whatever is behind
+  it. Without blur in Hyprland, and in low resource mode, the surfaces stay solid.
+- A window style **Liquid glass** (Settings > Window Look > Styles) for the app windows, the twentieth.
+- **Windows without focus can lose some of their colour** (R77): Settings > Window Look > Gaps & corners > Faded colours,
+  with how much. The window you use, fullscreen apps and apps with the rule "Never dimmed" keep theirs. Hyprland has no
+  option for it, so DynoShell's own plugin does it, the one that draws the title bars; the title bars can stay off.
+- **Each screen can have its own brightness** (R78): Settings > Display > Brightness has a slider for every screen under
+  the common one, when there is more than one. A monitor whose brightness cannot be set is named there, with the reason
+  and what to do: `ddcutil` is not installed, `i2c-dev` is not loaded, no permission, or DDC/CI is off in the monitor.
+- `qs ipc call brightness up`, `down` and `set 60`, for a shortcut or a script of your own (R78).
+- **`scripts/bug-report.sh`** writes one text file about a computer and the DynoShell on it, to send along with a bug
+  report. It only reads, sends nothing and hides names, networks, places, addresses and serial numbers.
+- **Settings can be used with the keyboard alone** (R75). Tab reaches every button, switch, choice, slider, tab and
+  page, a ring shows where you are, Space presses, and the arrows move a slider or go to the next tab or page.
+- Settings > Island > Popups has the height of Spotlight.
+- Settings > Mouse & Touchpad can also set Hyprland's way of scrolling the window under the mouse without giving it
+  the keyboard.
+
+### Changed
+- **A new Weather popup** (R74). The sky fills the top from edge to edge and melts into a surface in the colour of the
+  weather, in light and dark mode: slate blue in the rain, violet in a storm, navy at night. Sun rays, stars, clouds,
+  fog, rain or snow move for five seconds as the popup opens, then everything is still. The next **12 hours** are a
+  ribbon of small skies, and **a click on an hour** shows that hour at the top with its chance of rain. The next days
+  are bars on one scale, coloured by temperature, with a dot for now. One short sentence sums up the hours ("Rain
+  easing around 18:00") and one the days ("Dry again from Saturday"). A refresh that fails says so and keeps the
+  forecast. The width setting works as before.
+- The README is short and has new pictures. Everything it said in detail is in the manual; old audit reports and
+  pictures that nothing showed are gone (R75).
+
+### Fixed
+- **The brightness keys did nothing on an external monitor** (R78). DynoShell's shortcuts for them only knew the screen of
+  a laptop. They now move every screen by 5 % from where it is, as the slider does for all, and still work for the laptop
+  screen while DynoShell does not run. On a laptop whose own screen is off, the slider shows the level of the monitor.
+- **The screen went dark for a moment at every login** when a display was set in Settings > Display and Hyprland loads a
+  config of your own (R78): DynoShell sent its settings again, and Hyprland sets the mode anew even if nothing is
+  different. A display that is as it should be is now left alone, after a reload too.
+- `ddcutil`, which talks to each monitor over its cable, ran a second time a few seconds after a login where a display is
+  switched off, and again each time the Control Centre was opened after a minute (R78). Monitors are looked for once now,
+  and again only when one is plugged in or stops answering. With only a built-in screen it does not run at all.
+- **Title bars were see-through but not blurred** when the opacity of the window made them so (R77): only the colour "Glass"
+  asked for the blur. They are now blurred wherever the window is, as strongly, and the blur goes on from the bar into the
+  window without a seam. The rule "No blur" and "See the wallpaper only" count for them too.
+- A night with a few clouds showed the icon with a sun in it.
+- **A damaged settings file was replaced by the defaults** (R75). Quickshell reads a file that is no valid JSON as "no
+  settings", and DynoShell then saved the defaults over it. It is now left alone, with a copy beside it, and so are
+  the files for Hyprland.
+- **Changed displays were set twice at every login, with two Hyprland reloads** (R75): the settings were used before
+  they had been read. Shortcuts and options for Hyprland were sent twice for the same reason.
+- **A laptop taken from its desk could be left without a screen** (R75). A display that is switched off in Settings
+  comes back when no other one is left, and goes off again when one is plugged in.
+- **`custom.lua` did not have the last word** (R75) when DynoShell is the Hyprland config: after each start and reload
+  DynoShell sent its settings once more, on top of it. It now sees that Hyprland has just loaded them.
+- "Reset this display" lost a change of another display that still waited for "Keep", and Hyprland could reload the
+  old `monitors.lua`.
+- A display change that Hyprland refuses no longer asks to be kept.
+- **An update could leave no shell running** (R75). When Hyprland refused to start it, or the old one was still on its
+  way out, nothing started again. The updater now waits, looks at what Hyprland really answered and starts it itself
+  if need be.
+- **"At next login" could not be taken back**, and was still remembered after "Go back" or another update. There is a
+  button for it now.
+- "Update now" kept waiting when the full-screen window was closed instead of leaving full screen.
+- An update from a text console was undone after 30 seconds, because no shell could start there.
+- An update check that stopped with an unexpected error said nothing. The Updates page shows the reason now, and the
+  self-test of a downloaded update takes a few seconds instead of half a minute.
+- **A logout within half a minute of a login was taken for a crash of the title bars** (R75), and they stayed off
+  until asked for. Turning them off in that time, or logging in again before it was over, did the same.
+- The title bars could take Hyprland down when a newer version of them was loaded.
+- **On Hyprland 0.55 and 0.56 it could also crash when they were taken out** (a newer version of them, or a logout) while
+  a window was out of sight or closing: an app in the tray, a terminal behind the app it started (R77). The bar of such
+  a window stayed on it. The version before this one still does that, so there the new title bars wait for the next login,
+  once; Settings says so.
+- The plugin for title bars is not built again when Hyprland is only too busy to answer at a login, and title bars that
+  are turned off at such a moment go as well (R77).
+- Title bars that were turned off while DynoShell did not run (another settings file, say) stayed on the windows (R77).
+- **One shortcut that Hyprland refuses no longer stops the ones after it** (R75).
+- **"Remember the layout of each window" forgot every layout at the next switch** (R75). Quick changes between windows
+  could also leave the layout of the one before.
+- **Keyboard layouts were lost when Hyprland reloaded its config** (R75), without Settings noticing, for people with a
+  config of their own.
+- At a login a busy Hyprland answers nothing. The keyboard layouts and options are asked for again then, and a layout
+  added in that moment no longer replaces the ones there are.
+- "Keep these settings?" running out switched variable refresh off on a display where your own config had set it.
+- The number of a workspace no longer flashes in the Island at every start.
+- The uninstaller left the command `dynoshell-update` behind, pointing at nothing.
+- **Alarms, the timer and reminders could ring late or not at all after sleep** (R75). A timer of the system stands
+  still while the computer sleeps; the clock is looked at now at least once a minute, and only while something is set.
+- **An alarm that came due while another one rang was lost** (R75). It rings after that one now, as does a timer or an
+  early alert, and each keeps its own snooze.
+- A reminder for the whole day could not be made for today, and changing the words of a past reminder made it ring
+  again.
+- **Do Not Disturb went wrong when Mako or DynoShell restarted** (R75): the schedule forgot what it had switched on,
+  and what you had switched on by hand was taken back. A notification that a program replaces is shown again with its
+  new text, without a sound.
+- **"Loading" could stay for ever when a program is not installed** (R75), such as `cliphist`, `pactl` or `python3`.
+  DynoShell now hears about it and says which one to install.
+- **A pause handed the media card to another player** (R75).
+- **The microphone dot was on for music visualisers** (R75), which listen to the speakers and not to the microphone.
+- Sound cards with newer drivers call their outputs "[Out] Speaker": choosing such an output or profile did nothing.
+  Devices whose name has an accent showed "(null)".
+- **A monitor connected later could not be dimmed** (R75), nor one that needed a moment at login. DynoShell looks
+  again when a screen comes or goes, and when the Control Centre or the Displays page opens.
+- **The power saver lost the mode from before** (R75) when DynoShell or the computer restarted on battery, and stayed
+  on. "Sleep when idle" is decided again when the charger is pulled out.
+- The notice "battery almost empty" played no sound.
+- **A slideshow that changes once a day never changed** (R75) on a computer that is switched off at night.
+- Lock before sleep: the computer now sleeps when the lock covers every screen. The desktop could show for a moment
+  after waking up.
+- Networks and connections with an accent in their name were shown and looked up with a wrong name.
+- The Island follows the layout of the keyboard you switched, not only of the first one.
+- With an old `cliphist`, copied images were listed as text.
+- Stop on an alarm could be followed by one more ring.
+- The network speed counted VPN traffic twice.
+- An fcitx5 group with a space in its name could not be changed.
+- **A wrong Wi-Fi password said nothing** (R75) after the first letter had been typed. The reason is shown every time
+  now.
+- **The lock waited for a notification to go away by itself** (R75), and for the menu of a tray icon.
+- **On a low screen popups were cut off at the bottom** (R75), such as the Control Centre and the Calendar on 1366 x
+  768 or at a scale of 150 %. They are drawn a little smaller there.
+- **Escape in Spotlight closed it and left a command running** (R75). It stops the command first now, as the manual
+  says.
+- **An alarm that rings can be stopped while the Island is open** (R75). "+1 min" on a timer that rings starts a new
+  minute and stops the ring.
+- Lists of notifications, copied items and reminders jumped to the top when one item went away.
+- A click inside the question before Sleep, Restart or Shut Down, beside its buttons, cancelled it.
+- A touchpad changed the volume and the brightness far too fast.
+- The menu of a tray icon closes with Escape.
+- Marking a reminder as done also opened it.
+- With several keyboard layouts "Add keyboard input" was out of reach. The page scrolls now, and it opens without the
+  search from last time.
+- The gear in the dashboard left the dashboard open, which kept the pointer from the Settings window.
+- A wallpaper that changed twice in a row flashed. The modules blinked when a popup changed its size while the Island
+  opened.
+- A button on a notification left its banner up. The Enter key of the number block works in Spotlight, which opens at
+  the top of its list again.
+- Why the dashboard could not read the system was written below its edge.
+- **A saved Wi-Fi network whose password had changed could not be joined** (R75): nothing asked for the new one. The
+  box opens on its row now.
+- **"Use my config for the curve" deleted all your own curves** (R75). "Remove all rules", "Usual title bars again"
+  and "Clear all" for the shortcuts now ask first.
+- **Lists were built again under the hand** (R75): the volume of an app jumped back while it was dragged, and the rows
+  of Wi-Fi and Bluetooth jumped during a search. The rows stay now, and so does the list of apps while the pointer is
+  on it.
+- A typed date or time was wiped when the minute changed, and stayed after it was set.
+- The balance under Accessibility > Hearing was missing until the Sound page had been open.
+- **A "look" profile also changed habits** (R75), for example it switched the recording of copied items on again.
+  Profiles leave out the clipboard, update channel, clocks, alarms, quiet hours, night light and battery notices now,
+  also those saved before. Saving over a profile says so, and "Reset to defaults" names everything that goes.
+- **Another update channel left the update of the last one ready to be installed** (R75). It is dropped, and the new
+  channel is looked at at once.
+- The panel of a connection folded up and opened again each time it was read, and buttons beside a text field needed a
+  click elsewhere first.
+- The question about a shortcut that is taken, and what is wrong with one, stood at the top of the page. It stands in
+  the row of the shortcut now. Changing one app's shortcut no longer makes another one listen.
+- **A mirrored display was not shown as one** (R75), and taking a change back could mirror a display that does not
+  exist.
+- Escape in the key tester and the typing test closed Settings, and long titles ran under their values.
+- "Settings..." in the menu of a window opened the wrong tab, and searching for "hidden network" too.
+- A programme, input method or dictionary installed while DynoShell ran was not seen until the next login. Opening
+  Settings looks again.
+- Messages: a wrong wallpaper path vanished without a word, "Applied." stayed on other tabs, an error stayed after the
+  value was right, and what became of the hotspot stood under the hidden network.
+- Settings > Weather says which place was found, and that the country code limits the search when none was.
+- An app that is no longer muted vanished from the list at once when it had no notification left.
+- The colour filter and the zoom show the size of their steps.
+- A pale outline around the battery in the pill bar is gone (R75).
+- The CPU and network charts in the System Dashboard no longer run through the text above them (R75).
+- The microphone dot stayed off until the next login once the sound server had been away for more than a few seconds
+  (R75).
+- A search in Settings could stop beside the setting on a slow computer; the page now follows until the setting is in
+  view (R75).
+- Screenshots and recordings go to your own Pictures and Videos folder when the system names them in another language;
+  before, a second `Pictures` folder was made beside `Gambar` (R75).
+- The window pill can be clicked where it is drawn, also after the Island has moved (for example to the top edge as a
+  notch): its click area was the only one that was not worked out again (R75).
+- A question over the list of networks or devices in the Control Centre ("Forget network?", the Wi-Fi password) dims
+  the whole popup; it dimmed only a square box around the list. The boxes are as high as their text, a click beside a
+  "Forget" question closes it, and a long error is shown whole (R75).
+- Control Centre, Wi-Fi: an Enterprise network that was never set up had a **Connect** button that could not work, and
+  its password box did not help. It now says where to set it up.
+- Control Centre, Wi-Fi: while signals changed, the list was built anew all the time: it jumped to its start and could
+  miss a click. Hidden networks no longer show as "Unknown device".
+- Control Centre, Wi-Fi: a password that is too short is said to be so before it is sent, and a connection that is
+  being made can be cancelled. The words are the same as in Settings now.
+- **An alarm could stay silent** (R75). When a timer or alarm that nobody answered gave up, the next one was stopped
+  with it, and every later one waited behind it. A ring without a sound, such as a timer whose sound is off, held them
+  up as well.
+- A snoozed alarm that was turned off, changed or removed still rang. Settings > Ringtones shows a snooze now and can
+  end it.
+- A one-off alarm whose time went by while the computer was off rang a day later, and a repeating one was missed after
+  a sleep over two of its times.
+- Alarms from imported settings could ring at once or be turned off.
+- A long ringtone for reminders could not be stopped. It ends as you answer the reminder.
+- An alarm with a tone of its own was silent when the other alarms have no sound.
+- A typed path to an OpenVPN file was imported as WireGuard.
+- Do Not Disturb could be lost when Mako restarted (R75), and Settings now says which of its two Mako modes is
+  missing.
+- On low screens the song on the lock screen covered your picture, and the date touched the pill. A long prompt ran
+  out of the password field.
+- The desktop flashed in the background colour as a wallpaper setting was changed, and Centre and Tile drew the
+  picture too big on a scaled display.
+- An emptied Picture file field brought the old picture back; now it leaves the plain colour.
+- "Show all apps" stopped at 60, another day in the calendar opened scrolled down, and a new notification tone for an
+  app was ignored when its name was typed in other letters.
+- Hyprland config: when DynoShell's config went back by itself on a slow computer, the shortcuts of your own config
+  that use the same keys as DynoShell stopped working until the next login.
+- Hyprland config: a key you bind in `custom.lua` does only that now. DynoShell's shortcut on the same key ran as
+  well.
+
+## 1.4.0 - 2026-12-24
+
+DynoShell can be your whole Hyprland config. It never happens by itself: a first install asks, and after an update
+nothing changes until you press a button in Settings. Your old config is kept and comes back whenever you like.
+
+### Added
+- **DynoShell as the Hyprland config** (R73, new page **Settings > Hyprland**). Hyprland then loads DynoShell's
+  `hyprland.lua` instead of yours, and screens, keyboard, shortcuts, windows, login apps and environment variables are
+  all set in Settings. Your screens, keyboard layouts and typing options, environment variables and the list of login
+  apps are copied from the config you had, `hyprland.lua` or `hyprland.conf`; what could not be read is listed.
+  Shortcuts, look and window rules start fresh.
+- **Keep this?** After the change DynoShell asks for 20 seconds. Without an answer your config is back, also when
+  DynoShell itself has stopped. **Go back to the config from before** does the same at any later time, and
+  `scripts/hyprland-config.sh back` does it from a text console.
+- **`custom.lua`** for lines of your own: loaded last, never overwritten. A mistake in one file does not keep the
+  others from loading, and Hyprland names the file.
+- **When another program replaces `hyprland.lua`** later, a card on the page says so and offers to put DynoShell's
+  back. Nothing is overwritten without that click.
+- **Startup apps** and **Environment** tabs: what starts at login, with the apps from your old config in the list but
+  switched off, and variables for apps and drivers, with the ones Hyprland asks for on NVIDIA cards.
+- **Open a terminal** and **any app** with a shortcut, and the volume, microphone, brightness and **media keys**
+  (**Settings > Keyboard > Shortcuts**). They work while DynoShell is not running, and the media keys on the lock
+  screen.
+- `install.sh --hyprland-config` and `--no-hyprland-config`, and `qs -c dynoshell ipc call hyprland use` and `back`.
+
+### Changed
+- `uninstall.sh` puts the Hyprland config from before back.
+- The suggested shortcut for **Make it the main window** is SUPER+M; SUPER+Return opens a terminal. A shortcut you
+  have set stays.
+- The hints that ask for a line in `hyprland.lua` are gone while DynoShell is the Hyprland config.
+
+### Fixed
+- After Hyprland reads its config again, DynoShell no longer switches off a shortcut of your config that has the keys
+  one of its own had before.
+
 ## 1.3.0 - 2026-12-24
 
 Shadows in the theme colour, title bars like macOS, Settings as an ordinary window, and window management in full: over

@@ -1,7 +1,6 @@
 import QtQuick
-import "../animations"
-import "../theme"
 import "../layout"
+import "../pill"
 import "../data/Alarms.js" as Alarms
 
 // The timer, stopwatch and alarm as their own small pill, right of the
@@ -10,12 +9,8 @@ import "../data/Alarms.js" as Alarms
 // rings; then it widens with Snooze and Stop. A click on the rest of it
 // opens the Calendar popup, where the timer and stopwatch live. Its one
 // timer ticks once a second only while it is shown and counting.
-Item {
+SidePill {
     id: root
-
-    required property var settings
-    required property bool moduleOpen
-    required property bool systemTrayReady
 
     // AlarmManager (may be null in tests of other parts).
     property var alarms: null
@@ -25,8 +20,12 @@ Item {
     readonly property bool ringing: !!root.alarms && root.alarms.ringing !== null
     readonly property bool counting: !!root.alarms
         && (root.alarms.timer !== null || root.alarms.stopwatchRunning || root.alarms.snoozed !== null)
-    readonly property bool shownNow: (root.ringing || root.counting) && root.systemTrayReady && !root.moduleOpen
-    readonly property bool pointerHovered: hover.hovered
+
+    wanted: root.ringing || root.counting
+    pointerShape: Qt.PointingHandCursor
+
+    // What rings can be stopped with the Island open as well (R75).
+    shownNow: root.ringing || (root.counting && root.systemTrayReady && !root.moduleOpen)
 
     // What it shows: "ring", "timer", "stopwatch", "snooze" or "".
     readonly property string mode: root.ringing ? "ring"
@@ -59,12 +58,6 @@ Item {
     readonly property real endPadding: root.ringing ? (root.height - root.buttonHeight) / 2 : root.padding
 
     width: Math.round(row.implicitWidth + root.padding + root.endPadding)
-    height: root.settings.systemTrayHeight
-
-    opacity: root.shownNow ? 1 : 0
-    visible: root.shownNow || opacity > 0.001
-    enabled: root.shownNow
-    z: 4
 
     Timer {
         interval: 1000
@@ -78,24 +71,6 @@ Item {
             if (root.alarms && root.alarms.catchUp)
                 root.alarms.catchUp()
         }
-    }
-
-    GlobalShadow {
-        anchors.fill: surface
-        z: -1
-        shadowSettings: root.settings.shadowSettings
-        cornerRadius: surface.roundRadius
-    }
-
-    SmoothRectangle {
-        id: surface
-
-        anchors.fill: parent
-        radius: root.settings.capsuleRadius(width, height)
-        smoothness: root.settings.cornerSmoothness
-        color: root.settings.idleColors.surfaceColor
-        border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
-        border.color: root.settings.idleColors.outlineColor
     }
 
     Row {
@@ -114,7 +89,7 @@ Item {
             source: root.settings.iconUrl(root.mode === "timer" || root.mode === "stopwatch" ? "settings/timer" : "settings/clock")
             tintColor: root.ringing || (root.mode === "timer" && root.alarms && !root.alarms.timerRunning)
                 ? root.settings.pillColors.activeColor
-                : root.settings.popupColors.common.accent
+                : root.settings.islandColors.common.accent
 
             // A gentle sway while something rings (none under reduced motion).
             SequentialAnimation on rotation {
@@ -191,14 +166,6 @@ Item {
         }
     }
 
-    HoverHandler {
-        id: hover
-
-        enabled: root.enabled
-        blocking: false
-        cursorShape: Qt.PointingHandCursor
-    }
-
     // A click outside the buttons opens the Calendar popup.
     TapHandler {
         enabled: root.enabled && !root.ringing
@@ -209,15 +176,5 @@ Item {
     Behavior on width {
         enabled: root.settings.motion.global.motionEnabled && root.shownNow
         NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
-    }
-
-    Behavior on opacity {
-        enabled: root.settings.motion.global.motionEnabled
-
-        IslandTransitionAnimation {
-            settings: root.settings
-            channel: "pill"
-            durationOverride: root.settings.systemTrayFadeDuration
-        }
     }
 }

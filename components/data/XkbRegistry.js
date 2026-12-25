@@ -65,18 +65,6 @@ function languageName(code) {
     return ""
 }
 
-// The three-letter code for a two-letter one ("de" -> "deu"); the code
-// itself when it already has three letters; "" if unknown.
-function languageCode3(code) {
-    var c = String(code || "").toLowerCase()
-    if (c.length === 3)
-        return c
-    for (var k in LANGUAGES)
-        if (LANGUAGES[k][0] === c)
-            return k
-    return ""
-}
-
 function decode(text) {
     return String(text)
         .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -252,24 +240,6 @@ function search(list, query, limit) {
         return a.label.localeCompare(b.label)
     })
     return hits.slice(0, max)
-}
-
-// The layouts grouped by language for browsing: [{ language, entries }],
-// sorted by language name; a layout for several languages is in each group.
-function byLanguage(list) {
-    var groups = {}
-    for (var i = 0; i < (list || []).length; i++) {
-        var e = list[i]
-        if (e.variant !== "" || e.exotic)
-            continue
-        var names = e.languages.length > 0 ? e.languages : [e.label]
-        for (var j = 0; j < names.length; j++) {
-            if (!groups[names[j]])
-                groups[names[j]] = []
-            groups[names[j]].push(e)
-        }
-    }
-    return Object.keys(groups).sort().map(function (k) { return { language: k, entries: groups[k] } })
 }
 
 // The variants of one layout as entries (the plain layout first).

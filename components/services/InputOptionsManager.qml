@@ -101,6 +101,17 @@ Item {
     property string shadowColour: ""
     property real shadowOpacity: 1
 
+    // The Island and its menus are glass (Settings > Appearance, R76): Hyprland
+    // then blurs what is behind them.
+    property bool glass: false
+    property bool glassLaid: false
+
+    // Only the wallpaper shows through the glass, never a window.
+    property bool glassXray: false
+
+    onGlassChanged: root.scheduleApply()
+    onGlassXrayChanged: if (root.glass) root.scheduleApply()
+
     // The folder with the colour-filter shaders (Settings > Accessibility).
     property string shaderDirectory: ""
 
@@ -298,24 +309,27 @@ Item {
         return true
     }
 
-    function resetAll() {
-        if (root.changedCount === 0)
-            return false
-
-        root.optionsEdited("{}")
-        root.reloadPending = true
-        root.scheduleApply()
-
-        return true
-    }
-
     // =================================
     // APPLYING
     // =================================
 
     function scheduleApply() {
+        root.fresh = false
+
         if (root.ready)
             applyTimer.restart()
+    }
+
+    // True while the next batch only follows a start or a reload: Hyprland has
+    // just loaded its config, and maybe exactly these options with it.
+    property bool fresh: false
+
+    function scheduleReapply() {
+        // An edit that waits is sent in any case.
+        if (!applyTimer.running)
+            root.fresh = true
+
+        applyTimer.restart()
     }
 
     // One batch for a burst of edits (a slider drag).
@@ -360,6 +374,7 @@ Item {
             // what Hyprland has now may be DynoShell's own choice, so the
             // person's are read after the reload and written then.
             root.phase = "clearing"
+            root.fresh = true
             root.queue = [
                 { label: "write", text: root.luaText(null) },
                 { command: ["hyprctl", "reload"], label: "reload" }
@@ -375,7 +390,9 @@ Item {
         return InputSettings.fileText(root.values, kb, root.ipcPrefix, {
             context: root.colourContext,
             shaderDir: root.shaderDirectory,
-            info: root.hyprInfo
+            info: root.hyprInfo,
+            glass: root.glass,
+            glassXray: root.glassXray
         })
     }
 
@@ -411,7 +428,11 @@ Item {
         root.appliedValues = InputSettings.parse(root.optionsText)
 
         const kb = root.currentKbOptions()
-        let lua = InputSettings.configLua(root.values, kb, root.hyprInfo, root.colourContext)
+        const text = root.luaText(kb)
+        const once = root.fresh ? lua => InputSettings.unlessLoaded(text, lua) : lua => lua
+        let lua = once(InputSettings.configLua(root.values, kb, root.hyprInfo, root.colourContext))
+
+        root.fresh = false
 
         // The options belong under a mode that is on: off, changed, on again
         // in one go, so nothing of it is seen.
@@ -423,23 +444,26 @@ Item {
         }
 
         const devices = InputSettings.deviceLua(root.values)
-        const steps = [{ label: "write", text: root.luaText(kb) }]
+        const steps = [{ label: "write", text: text }]
 
-        const windowLines = InputSettings.windowLua(root.values, root.hyprInfo, root.colourContext)
+        const windowLines = InputSettings.glassLua(root.glass, root.glassLaid, root.glassXray)
+            .concat(InputSettings.windowLua(root.values, root.hyprInfo, root.colourContext))
             .concat(InputSettings.filterLua(root.values, root.shaderDirectory))
+
+        root.glassLaid = root.glass
 
         if (lua !== "")
             steps.push({ command: HyprEval.command(lua), label: "eval", mode: withMode })
 
         if (devices.length > 0)
-            steps.push({ command: HyprEval.command(devices.join("\n")), label: "devices" })
+            steps.push({ command: HyprEval.command(once(devices.join("\n"))), label: "devices" })
 
-        for (const text of InputSettings.gestureEvals(root.values, root.ipcPrefix))
-            steps.push({ command: HyprEval.command(text), label: "gesture" })
+        for (const gesture of InputSettings.gestureEvals(root.values, root.ipcPrefix))
+            steps.push({ command: HyprEval.command(once(gesture)), label: "gesture" })
 
         // Animations, window rules and the colour filter.
         if (windowLines.length > 0)
-            steps.push({ command: HyprEval.command(windowLines.join("\n")), label: "windows" })
+            steps.push({ command: HyprEval.command(once(windowLines.join("\n"))), label: "windows" })
 
         let cursor = InputSettings.cursorChoice(root.values, root.sessionCursorTheme, root.sessionCursorSize)
 
@@ -563,7 +587,7 @@ Item {
         const rest = root.failures.length > 1 ? " (" + (root.failures.length - 1) + " more did not work either.)" : ""
 
         if (first.label === "gesture")
-            return first.message + " A gesture in your hyprland.lua probably uses the same fingers and direction"
+            return first.message + " A gesture in your own Hyprland config probably uses the same fingers and direction"
                 + " (for example a \"swipe\" gesture). Turn that one off there, then reload Hyprland." + rest
 
         if (first.label === "cursor")
@@ -581,7 +605,7 @@ Item {
         root.statusIsError = isError
     }
 
-    Process {
+    Command {
         id: runner
 
         stdout: StdioCollector {
@@ -662,7 +686,19 @@ Item {
     readonly property var optionNames: InputSettings.hyprNames()
 
     function refresh() {
+        root.readTries = 0
         root.startReader(false)
+    }
+
+    // Hyprland says nothing while it is very busy (at a login). That is no
+    // reading: what was known stays, and it is asked again a few times.
+    property int readTries: 0
+
+    Timer {
+        id: readRetry
+
+        interval: 500 * root.readTries
+        onTriggered: root.startReader(false)
     }
 
     // `fresh` marks a read that was started after a reload; one that was
@@ -708,7 +744,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: reader
 
         stdout: StdioCollector {
@@ -722,12 +758,18 @@ Item {
                 return
             }
 
-            // A read that was stopped (the watchdog) or failed leaves the
-            // values as they were rather than storing a partial snapshot.
-            if (exitCode !== 0) {
+            const read = InputSettings.parseReading(readerOutput.text, root.optionNames)
+
+            // A read that was stopped (the watchdog), failed or got no answer
+            // leaves the values as they were rather than storing nothing.
+            if (exitCode !== 0 || Object.keys(read.values).length === 0) {
                 root.modeDoubt = true
+                if (root.phase !== "reading" && root.readTries < 4) {
+                    root.readTries++
+                    readRetry.restart()
+                }
             } else {
-                const read = InputSettings.parseReading(readerOutput.text, root.optionNames)
+                root.readTries = 0
 
                 // An answer without the descriptions keeps the limits known so far.
                 if (read.info !== null)
@@ -798,7 +840,7 @@ Item {
         openReader.running = true
     }
 
-    Process {
+    Command {
         id: openReader
 
         command: ["sh", "-c", "hyprctl -j clients; echo \"$1\"; hyprctl -j layers; echo \"$1\"; hyprctl -j animations; echo \"$1\"; hyprctl -j workspaces; echo \"$1\"; hyprctl -j monitors", "dynoshell", InputSettings.PART_MARK]
@@ -834,7 +876,7 @@ Item {
         devicesReader.running = true
     }
 
-    Process {
+    Command {
         id: devicesReader
 
         command: ["hyprctl", "-j", "devices"]
@@ -943,7 +985,7 @@ Item {
         themeScanner.running = true
     }
 
-    Process {
+    Command {
         id: themeScanner
 
         stdout: StdioCollector {
@@ -972,7 +1014,7 @@ Item {
         }
     }
 
-    Process {
+    Command {
         id: themeReader
 
         stdout: StdioCollector {
@@ -994,7 +1036,7 @@ Item {
 
         // Make the file exist and apply what is stored (after an update).
         if (root.changedCount > 0)
-            root.scheduleApply()
+            root.scheduleReapply()
     }
 
     property bool ownReload: false
@@ -1012,7 +1054,7 @@ Item {
             root.refresh()
 
         if (root.changedCount > 0)
-            root.scheduleApply()
+            root.scheduleReapply()
     }
 
     // At the end of a batch: true when there was such a reload.

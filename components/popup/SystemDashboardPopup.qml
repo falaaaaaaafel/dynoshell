@@ -95,7 +95,7 @@ Item {
     readonly property color upColor: DashboardModel.seriesColor("up", root.dark)
 
     function statusColor(level) {
-        const c = root.settings.popupColors.common
+        const c = root.settings.islandColors.common
         if (level === "critical") return c.error
         if (level === "warning") return c.warning
         if (level === "good") return c.success
@@ -142,11 +142,11 @@ Item {
             radius: root.sharedSurfaceRadius
             smoothness: root.settings.cornerSmoothness
 
-            color: root.settings.popupColors.common.surfaceContainer
+            color: root.settings.islandColors.common.surfaceContainer
 
             border.width: root.settings.surfaceOutlineEnabled ? root.settings.surfaceOutlineWidth : 0
 
-            border.color: root.settings.popupColors.common.outline
+            border.color: root.settings.islandColors.common.outline
         }
 
 
@@ -174,8 +174,8 @@ Item {
                     height: 32
                     radius: 16
                     settings: root.settings
-                    hoverColor: root.settings.popupColors.common.hover
-                    icon.tintColor: root.settings.popupColors.common.text
+                    hoverColor: root.settings.islandColors.common.hover
+                    icon.tintColor: root.settings.islandColors.common.text
                     icon.width: 18
                     icon.height: 18
                     icon.source: root.settings.inputIconSource("search")
@@ -183,14 +183,15 @@ Item {
                 }
 
                 Text {
+                    id: title
+
                     textFormat: Text.PlainText
-                    width: parent.width - 84
 
                     height: parent.height
 
                     text: "System Information"
 
-                    color: root.settings.popupColors.common.text
+                    color: root.settings.islandColors.common.text
 
                     font.family: root.settings.fontFamily
 
@@ -201,14 +202,35 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                 }
 
+                // Reading, or why it could not be read. (It was below the cards,
+                // where the popup ends; R75.)
+                Text {
+                    textFormat: Text.PlainText
+                    width: parent.width - 84 - title.width - parent.spacing
+                    height: parent.height
+
+                    text: root.systemInfo.errorMessage || (root.systemInfo.loading ? "Updating..." : "")
+
+                    color: root.systemInfo.errorMessage ? root.settings.islandColors.common.error : root.settings.islandColors.common.secondaryText
+
+                    font.family: root.settings.fontFamily
+                    font.pixelSize: 11
+
+                    horizontalAlignment: Text.AlignRight
+                    verticalAlignment: Text.AlignVCenter
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+
                 // Settings button.
                 IconButton {
                     width: 32
                     height: 32
                     radius: 16
                     settings: root.settings
-                    hoverColor: root.settings.popupColors.common.hover
-                    icon.tintColor: root.settings.popupColors.common.text
+                    hoverColor: root.settings.islandColors.common.hover
+                    icon.tintColor: root.settings.islandColors.common.text
                     icon.width: 17
                     icon.height: 17
                     icon.source: root.settings.generalIconSource("settings")
@@ -224,7 +246,7 @@ Item {
                         radius: 3.5
                         x: parent.width - width - 5
                         y: 5
-                        color: root.settings.popupColors.common.accent
+                        color: root.settings.islandColors.common.accent
                     }
                 }
             }
@@ -318,7 +340,7 @@ Item {
                     height: 24
                     radius: 12
 
-                    color: root.settings.popupColors.common.surfaceContainer
+                    color: root.settings.islandColors.common.surfaceContainer
 
                     Text {
                         textFormat: Text.PlainText
@@ -331,7 +353,7 @@ Item {
                             ? "Uptime unknown"
                             : "Up " + root.systemInfo.uptimeText
 
-                        color: root.settings.popupColors.common.text
+                        color: root.settings.islandColors.common.text
 
                         font.family: root.settings.fontFamily
                         font.pixelSize: 11
@@ -498,7 +520,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             textFormat: Text.PlainText
                             text: root.metrics.tempC === null ? "" : Math.round(root.metrics.tempC) + "°"
-                            color: root.settings.popupColors.common.text
+                            color: root.settings.islandColors.common.text
                             font.family: root.settings.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -586,32 +608,6 @@ Item {
                         }
                     }
                 }
-            }
-
-            Text {
-                textFormat: Text.PlainText
-                font.family: root.settings.fontFamily
-                visible: root.systemInfo.loading
-
-                text: "Updating system information..."
-
-                color: root.settings.popupColors.common.secondaryText
-
-                font.pixelSize: 11
-            }
-
-            Text {
-                textFormat: Text.PlainText
-                font.family: root.settings.fontFamily
-                visible: root.systemInfo.errorMessage.length > 0
-
-                text: root.systemInfo.errorMessage
-
-                color: root.settings.popupColors.common.error
-
-                font.pixelSize: 11
-
-                wrapMode: Text.WordWrap
             }
         }
     }

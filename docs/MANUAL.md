@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.0.0: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.5.0: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -85,6 +85,7 @@ light colours. Defaults are the values a fresh install starts with.
   - [Settings > Date & Time](#settings--date--time)
   - [Settings > Ringtones](#settings--ringtones)
   - [Settings > Accessibility](#settings--accessibility)
+  - [Settings > Hyprland](#settings--hyprland)
   - [Settings > Updates](#settings--updates)
   - [Settings > Backup & Reset](#settings--backup--reset)
   - [Settings > About](#settings--about)
@@ -124,9 +125,9 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.0.0** (it is written in the file `VERSION`).
+The current version is **1.5.0** (it is written in the file `VERSION`).
 
-![DynoShell: the Island with a playing cover, the open pill bar, the System Dashboard, the notification centre and the Weather popup](images/hero-dark.png)
+![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
 ### What you need
 
@@ -134,7 +135,7 @@ You need these three things. Without them DynoShell does not run.
 
 | You need | Notes |
 |---|---|
-| Hyprland **0.55 or newer**, set up with the **Lua** config file (`~/.config/hypr/hyprland.lua`) | The older `hyprland.conf` format is not supported. |
+| Hyprland **0.55 or newer**, with the **Lua** config file (`~/.config/hypr/hyprland.lua`) | No Lua config, or still an old `hyprland.conf`? Let DynoShell be your Hyprland config: the installer asks, and **Settings > Hyprland** offers it later. Your old file is kept. |
 | Quickshell **0.3.x**, built for Qt **6.12** | Quickshell gives you the `qs` command. |
 | A Wayland session | DynoShell shows one Island, on the main screen. Several monitors are not supported yet. |
 
@@ -209,9 +210,11 @@ The installer works in five steps and shows a progress bar:
 2. **Installing the shell.** It copies DynoShell to `~/.config/quickshell/dynoshell`. If an older copy is there, it is
    moved to a backup folder first (nothing is deleted). It also adds the `dynoshell-update` command to
    `~/.local/bin`.
-3. **Autostart and shortcuts.** It asks: "Write `~/.config/dynoshell/autostart.lua` so DynoShell starts with
-   Hyprland?" (default: yes). If you say yes and you have a `hyprland.lua`, it asks a second question: "Add this line
-   to `hyprland.lua`? (a backup is kept)" (default: no).
+3. **Hyprland: config, autostart and shortcuts.** On a first install it asks whether DynoShell may be your Hyprland
+   config (default: yes). Your old config is kept and can come back at any time; see
+   [Settings > Hyprland](#settings--hyprland). If you say no, it asks: "Write `~/.config/dynoshell/autostart.lua` so
+   DynoShell starts with Hyprland?" (default: yes), and then "Add this line to `hyprland.lua`? (a backup is kept)"
+   (default: no). On an update it does not ask about the config.
 4. **Notifications (Mako).** If your Mako config does not have DynoShell's two sections, it warns that "without it
    every notification shows twice" and asks to add them (default: yes, a backup is kept).
 5. **Done.** A box shows how to start DynoShell, whether autostart is set up, and how to remove it again.
@@ -223,7 +226,8 @@ letter in `[Y/n]` or `[y/N]`).
 
 | Option | What it does |
 |---|---|
-| `-y`, `--yes` | Asks nothing. Every question gets its default, but none of the extras (autostart, Mako, `hyprland.lua`) is added unless you also give its option. |
+| `-y`, `--yes` | Asks nothing. Every question gets its default, but none of the extras (Hyprland config, autostart, Mako, `hyprland.lua`) is added unless you also give its option. |
+| `--hyprland-config` / `--no-hyprland-config` | Make DynoShell the Hyprland config (or do not, and do not ask). |
 | `--autostart` / `--no-autostart` | Write (or do not write) `autostart.lua`. |
 | `--mako` / `--no-mako` | Add (or do not add) the DynoShell sections to the Mako config. |
 | `--add-to-hyprland` / `--no-hyprland` | Add (or do not add) one `dofile` line to `hyprland.lua`. |
@@ -251,7 +255,9 @@ qs --path "$PWD" --no-duplicate
 
 #### Start DynoShell with Hyprland every time
 
-If you let the installer write `autostart.lua` and add its line to `hyprland.lua`, DynoShell starts by itself when
+If DynoShell is your Hyprland config (**Settings > Hyprland**), it starts by itself. Nothing more to do.
+
+With a config of your own: if you let the installer write `autostart.lua` and add its line to `hyprland.lua`, DynoShell starts by itself when
 Hyprland starts. Nothing more to do.
 
 If you said yes to `autostart.lua` but no to editing `hyprland.lua`, add this line to `~/.config/hypr/hyprland.lua`
@@ -317,8 +323,9 @@ Inside Settings:
 | Screenshots | `~/Pictures/Screenshots` |
 | Screen recordings | `~/Videos/ScreenRecordings` |
 
-If you set `XDG_CONFIG_HOME`, DynoShell uses that folder instead of `~/.config`. The screenshot and recording folders
-follow `XDG_PICTURES_DIR` and `XDG_VIDEOS_DIR` when those are set.
+If you set `XDG_CONFIG_HOME`, DynoShell uses that folder instead of `~/.config`. Screenshots and
+recordings go to your own Pictures and Videos folder, also when it has another name (`~/Gambar`): `XDG_PICTURES_DIR` and
+`XDG_VIDEOS_DIR` from the environment, or else from `~/.config/user-dirs.dirs`.
 
 Good to know about `settings.json`:
 
@@ -383,13 +390,16 @@ Do this instead:
 ### Remove DynoShell
 
 Run `scripts/uninstall.sh` from the DynoShell folder. It asks first (add `--yes` to skip the question). It moves
-DynoShell to a backup instead of deleting it, and lists what it leaves behind.
+DynoShell to a backup instead of deleting it, and lists what it leaves behind. If DynoShell is your Hyprland config, the
+config you had before is put back first.
 
 ### If something goes wrong
 
 - **"Quickshell (qs) was not found."** Install Quickshell (a build that matches your Qt version), then run the
   installer again.
-- **"Found hyprland.conf but no hyprland.lua."** DynoShell works only with the Lua config of Hyprland 0.55+.
+- **Shortcuts and window settings do nothing, and you have a `hyprland.conf`.** DynoShell needs the Lua config of
+  Hyprland 0.55 or newer. Open **Settings > Hyprland** and press **Use DynoShell's config**, then log out and in again.
+  Your old file is kept, and you can go back to it.
 - **Every notification shows twice.** Mako still draws its own banner. Run the installer again and answer yes to the
   Mako question, or use **Settings > Notifications > Hide Mako's own banners**.
 - **DynoShell crashes or stops after a system update.** Quickshell is built for one exact Qt version. After Qt is
@@ -593,7 +603,8 @@ Control Centre, inside lists, and on the time field of the reminder form.
 
 ## Popups
 
-Each popup opens out of the Island. This chapter has one section per popup.
+Each popup opens out of the Island. This chapter has one section per popup. On a screen that is too low for a popup,
+such as 1366 x 768 or a high scale, it is drawn a little smaller, so that all of it fits.
 
 ### Control Centre
 
@@ -607,7 +618,7 @@ menu.
 - From a terminal: `qs -c dynoshell ipc call island toggle control-centre`
 - With a shortcut (suggested: **SUPER+C**, after you set it in Settings > Keyboard > Shortcuts).
 
-![The Control Centre with the media card, volume and brightness, Wi-Fi and Bluetooth, and the quick buttons](images/manual-popup-control-centre-dark.png)
+![The Control Centre with the media card, volume and brightness, Wi-Fi and Bluetooth, and the quick buttons](images/manual-popup-control-centre-dark.webp)
 
 #### What you see
 
@@ -629,7 +640,9 @@ From top to bottom:
 4. **Volume and brightness:**
    - **Volume** row: a speaker icon, a slider and the value. Click the icon to mute or unmute.
    - **Brightness** row: a sun icon, a slider and the value. Brightness never goes below 5%.
-   - A row shows **n/a** and is dimmed when its program (`wpctl` or `brightnessctl`) did not answer.
+     It sets every screen: the one of a laptop and each external monitor that can be set
+     ([Settings > Display](#settings--display) has a slider for each).
+   - A row shows **n/a** and is dimmed when its program (`wpctl`; `brightnessctl` or `ddcutil`) did not answer.
 5. **Wi-Fi card** and **Bluetooth card**, side by side. Each shows an icon (filled while the radio is on), its name
    and one status line:
    - **Unavailable** (no adapter),
@@ -768,7 +781,8 @@ hide the power row.
 
 - **A quick tile is dimmed and does nothing.** Its program is missing (for example `grim` for Screenshot). Install it
   and restart DynoShell. Screen readers read the reason, for example "Needs grim and wl-copy (not installed)".
-- **A slider shows n/a.** `wpctl` (volume) or `brightnessctl` (brightness) is missing or did not answer.
+- **A slider shows n/a.** `wpctl` (volume), or both `brightnessctl` (laptop screen) and `ddcutil` (external monitor) for
+  the brightness, are missing or did not answer. **Settings > Display > Brightness** says why for each monitor.
 - **A Wi-Fi row says "Incorrect password. Try again."** Type the password again in the box.
 - **A Wi-Fi row shows an error** in red at the start of its status line: **Authentication timed out**, **Device
   disconnected**, **Connection failed**, **Network lost** or **Unable to connect**. Click **Connect** to try again.
@@ -912,19 +926,26 @@ account or key is needed.
 - Click the Island, then the **weather icon** in the pill bar.
 - From a terminal: `qs -c dynoshell ipc call island toggle weather`
 
-![The Weather popup with current conditions, hourly and 5-day forecast](images/weather-dark.png)
+![The Weather popup on a rainy afternoon: the sky with the weather now, the next hours as a ribbon and five days as bars](images/weather-dark.webp)
 
 #### What you see
 
-1. **Header:** your location (by default "Jakarta, Indonesia") and a **refresh** button.
-2. **Now:** a soft sky that matches the weather and the time of day (blue by day, deep navy at night, grey when
-   overcast, violet in a storm, with faint rain streaks or snow dots), the temperature in large thin figures, a
-   description (for example "Partly cloudy"), and a line with "Feels" temperature · humidity · wind speed. The sky
-   settles in once as the popup opens, then stays still.
-3. **Hourly forecast:** the next 6 hours, each with the time, an icon and the temperature.
-4. **5-day forecast:** one row per day: the day, an icon, the lowest temperature, a coloured bar from low to high, and
-   the highest temperature.
-5. **"Weather data by Open-Meteo"** at the bottom.
+The popup takes its colours from the weather, not from your theme: slate blue in the rain, bright blue on a clear day,
+violet in a storm, deep navy at night. The part below the sky is light or dark, as you chose in **Settings >
+Appearance**.
+
+1. **The sky:** your location (by default "Jakarta, Indonesia"), the temperature in large thin figures, the weather
+   in words (for example "Partly cloudy") and a line with "Feels" temperature · humidity · wind speed. Behind it the
+   sky moves for five seconds as the popup opens: sun rays or stars turn, clouds and fog drift, rain or snow falls,
+   and a storm flashes twice. Then it stays still. With motion turned off it does not move at all.
+2. **The next 12 hours:** one sentence, for example "Rain easing around 18:00", and a ribbon with a piece of sky for
+   each change of weather. Every other hour has its temperature and time below. **Click an hour** to see that hour at
+   the top: its temperature, its weather and the chance of rain. A small mark shows which hour you see.
+3. **The next 5 days:** one sentence, for example "Dry again from Saturday", and a column for each day: the weather,
+   the highest temperature, a bar and the lowest temperature. All bars share one scale, so a warmer day stands higher.
+   Their colour is the temperature itself: blue when it freezes, yellow when it is mild, orange when it is hot. The
+   dot on today's bar is the temperature now.
+4. **"Weather data by Open-Meteo"** and a **refresh** button at the bottom.
 
 #### How to set your location and units
 
@@ -935,13 +956,16 @@ account or key is needed.
 
 #### How to refresh
 
-The forecast is kept for 30 minutes. To get a new one sooner, click the **refresh** button in the header.
+The forecast is kept for 30 minutes. To get a new one sooner, click the **refresh** button at the bottom. It
+also goes back to the weather now.
+
+If a refresh fails, the older forecast stays, and the line at the bottom says "Not updated" with the reason.
 
 #### If something goes wrong
 
-While loading, the popup shows **Loading the forecast** and your location. If it fails, it shows **Weather
-unavailable**, the reason, a **Try again** button, and "Check that you are online, or set your location in
-Settings." The reasons are:
+While loading, the popup shows **Loading the forecast** and your location. Without any forecast to show it says
+**Weather unavailable**, the reason, and "Check that you are online, or set your location in Settings.", with a
+**Try again** button. The reasons are:
 
 | Message | What to do |
 |---|---|
@@ -965,7 +989,7 @@ Settings.
 - From a terminal: `qs -c dynoshell ipc call island toggle dashboard`
 - With a shortcut (suggested: **SUPER+D**).
 
-![The System Dashboard](images/dashboard-dark.png)
+![The System Dashboard](images/dashboard-dark.webp)
 
 #### What you see
 
@@ -1047,7 +1071,7 @@ arrives (a visual alert).
 - Click a banner.
 - From a terminal: `qs -c dynoshell ipc call island toggle notifications`
 
-![The notification centre with notifications grouped by app](images/notifications-dark.png)
+![The notification centre with notifications grouped by app](images/notifications-dark.webp)
 
 **What you see:**
 
@@ -1111,7 +1135,7 @@ Spotlight is a search box. Use it to start apps, do quick sums and run terminal 
 
 The search field is ready for typing as soon as Spotlight opens.
 
-![Spotlight with the search field, the category chips and app results](images/manual-popup-spotlight-dark.png)
+![Spotlight with the search field and the category chips](images/manual-popup-spotlight-dark.webp)
 
 #### What you see
 
@@ -1160,7 +1184,7 @@ Spotlight runs only what you type and submit. It never runs anything with admini
 | Typing | Searches. |
 | **Down** / **Up** | Selects the next or previous app result. |
 | **Enter** | Opens the selected (or first) app, or runs the command in command mode. |
-| **Escape** | Closes Spotlight. |
+| **Escape** | Stops the command that runs. Without one it closes Spotlight. |
 
 #### If something goes wrong
 
@@ -1241,9 +1265,9 @@ The clipboard history keeps what you copy (text and pictures) so you can copy it
 - Everything: click **Clear**. This happens at once, without a question.
 
 **Privacy:** recording is on by default. The history is stored **unencrypted** in your cache folder by `cliphist`.
-Copies that a password manager marks as secret are never stored. To stop recording, turn off **Settings > Control
-Centre > Record clipboard history**. If you already run your own `wl-paste --watch cliphist store`, DynoShell does not
-start a second one.
+Copies that a password manager marks as secret (the type `x-kde-passwordManagerHint`) are never stored. To stop
+recording, turn off **Settings > Control Centre > Record clipboard history**. If you already run your own
+`wl-paste --watch cliphist store`, DynoShell does not start a second one.
 
 **If something goes wrong:**
 
@@ -1284,7 +1308,7 @@ The Power popup shows your battery and lets you choose a power mode.
 - Click the Island, then the **battery** in the pill bar.
 - From a terminal: `qs -c dynoshell ipc call island toggle power`
 
-![The Power popup with the battery gauge, the three power modes and battery details](images/manual-popup-power-dark.png)
+![The Power popup with the battery gauge, the three power modes and battery details](images/manual-popup-power-dark.webp)
 
 #### What you see
 
@@ -1413,7 +1437,7 @@ Turn off **Settings > Lock Screen > Use DynoShell lock screen**. Locking then ru
 | Message | What it means |
 |---|---|
 | Incorrect password. Try again. | The password was wrong. Type it again. |
-| Too many attempts. Wait a moment, then try again. | The system paused attempts after several wrong passwords. Wait. |
+| Too many attempts. Wait a moment, then try again. | The system paused attempts after several wrong passwords (often `pam_faillock`). Wait. |
 | The password check did not answer. Try again. | The check took too long. Try again. |
 | The password check could not start. | The system's password check (PAM) could not start. |
 | The password could not be checked. | Another problem. Your system's own message may be shown instead, which says more. |
@@ -1494,7 +1518,7 @@ The sidebar on the left lists every page, in seven groups. The group names are s
 | Connections | Wi-Fi, Bluetooth, Network, VPN |
 | Devices | Display, Sound, Keyboard, Mouse & Touchpad, Power |
 | General | Date & Time, Ringtones, Accessibility |
-| This computer | Updates, Backup & Reset, About |
+| This computer | Hyprland, Updates, Backup & Reset, About |
 
 Click a page to open it. The page name and a one-line summary appear at the top of the page. The sidebar scrolls
 when there are more pages than fit.
@@ -1537,8 +1561,9 @@ If nothing matches, the list says `No settings match "…".` Press **Escape** on
 | Ctrl+Page Up or Ctrl+Shift+Tab | Previous page in the sidebar |
 | Ctrl+1 … Ctrl+9 | Open the first … ninth tab of the page |
 | Ctrl+Shift+Page Down, Ctrl+Shift+Page Up | Next, previous tab of the page |
-| Tab | Move to the next control |
-| Space or Enter | Open a dropdown list |
+| Tab, Shift+Tab | Move to the next, previous control. A ring shows where you are |
+| Space or Enter | Press the button, flip the switch, pick the choice, open the dropdown list |
+| Arrow keys | Move a slider one step; on the sidebar or the tabs, go to the next page or tab |
 | Up, Down, Page Up, Page Down, Home, End | Move in an open dropdown list |
 | A few letters | Jump to an entry in a long dropdown list (for example the font list) |
 | Escape | Close a dropdown, clear the search, or close Settings |
@@ -1602,7 +1627,7 @@ Some rows only point somewhere else. They read like "Text contrast has moved to 
 
 ### Settings > Appearance
 
-This page sets the colours of DynoShell: dark or light, the accent colour, the backgrounds, the logo on the Island, the animations and the shadows. Open it from **Look > Appearance** in the sidebar.
+This page sets the colours of DynoShell: dark or light, the accent colour, the backgrounds, the logo on the Island, the animations, the shadows and liquid glass. Open it from **Look > Appearance** in the sidebar.
 
 ![The Appearance page in dark mode, showing the accent themes](images/settings-dark.png)
 
@@ -1678,6 +1703,49 @@ The tab starts with a preview that shows the shadow.
 | Spread | Slider from 0 px to 16 px. | 0 px |
 | Horizontal offset | Slider from −24 px to 24 px. Moves the shadow left or right. | 0 px |
 | Vertical offset | Slider from −24 px to 24 px. Moves the shadow up or down. | 8 px |
+
+#### Glass tab
+
+**Liquid glass** makes panes of glass of the Island, its pills, the popups and the menus. What is behind them shows through, blurred by Hyprland, and light catches the rim. It is off at first. The picture at the top shows the glass before you turn it on.
+
+![The Glass tab in dark mode, with the ready-made kinds of glass](images/settings-glass-dark.png)
+
+The glass needs blur: turn on **Blur behind windows** on **Settings > Window Look > Blur**. Without it, and in low resource mode, everything stays solid, and this tab says so. The Settings window, the Weather popup and the lock screen are never glass.
+
+**Ready-made glass** sets all options under it with one click. What you made yourself stays there as the tile **Yours**.
+
+| Kind | What it is |
+|---|---|
+| Regular | Clear enough to see through, always easy to read. |
+| Clear | Hardly any colour. Text can be hard to read over a busy desktop. |
+| Frosted | Milky, with a fine grain and a soft rim. |
+| Tinted | Glass in the colour of your theme. |
+| Thick | A heavy pane with a wide, deep rim. |
+| Prism | The rim splits the light into a rainbow. |
+| Smoked | Dark and calm. Only a hint of what is behind it. |
+| Edge light | The whole rim glows in the colour of your theme. |
+
+| Option | What it does | Default |
+|---|---|---|
+| Liquid glass | Turns the glass on and off. | Off |
+| Glass popups, Glass pills, Glass menus | Which surfaces are glass besides the Island. | On |
+| How clear the glass is | Slider from 0 % to 100 %, for the Island and its pills. | 40 % |
+| How clear popups are | The same for popups and menus. | 40 % |
+| Keep text readable | The glass gets no clearer than its text needs over the brightest and the darkest desktop. The tab says where it is held. | On |
+| Colour in the glass, How much colour | A theme colour or your own, and how strong it is. | None (0 %) |
+| Grain | Fine specks, as on frosted glass. | 0 % |
+| Light on the rim | How bright the lit side of the rim is. | 60 % |
+| Where the light comes from | 0° is the top, 90° the right. | 330° |
+| Light on the far side | What comes out again on the other side of the pane. | 55 % |
+| Width of the rim | Slider from 50 % to 300 %. | 100 % |
+| Thickness of the glass | How deep the shade and the glow reach into the pane. | 50 % |
+| Rainbow on the rim | Splits the light into its colours. | 0 % |
+| Colour of the light | White, a theme colour or your own. | White |
+| Only the wallpaper shows through | Windows under the glass are left out. Calmer, and less work for the graphics card. | Off |
+| Solid on battery power | Rests the glass while the computer is unplugged. | Off |
+| Back to regular glass (button) | Takes every option of the glass back to its default. | – |
+
+How strong the blur is counts for windows and glass together: **Settings > Window Look > Blur**. For app windows there is the style **Liquid glass** on the Styles tab there.
 
 #### How to
 
@@ -1759,7 +1827,7 @@ If another wallpaper program is running at the same time, a warning box appears 
 | Set the picture for | One picture for every display, or a different one for each. Choices: **Every display**, then the name of each connected display. | Every display |
 | Picture folder | The folder that holds your wallpapers, for example `~/Pictures/Wallpapers`. Its pictures, and the pictures in the folders inside it, are shown below and used by the slideshow. The line under the field says how many pictures were found (at most the first 2000). | Empty. When the page opens, DynoShell looks for a wallpaper folder by itself (your Pictures folder, `~/Pictures/Wallpapers` and the like) and fills it in. |
 | Pictures | Small pictures (thumbnails) from the folder. Click one to use it. 18 are shown at first; click **Show more (…)** to see more. Only shown when the folder holds pictures. | – |
-| Picture file | Or type the full path of one picture, for example `~/Pictures/Wallpapers/forest.jpg`, and press Enter. | Empty |
+| Picture file | Or type the full path of one picture, for example `~/Pictures/Wallpapers/forest.jpg`, and press Enter. Empty the field to show only the **Background colour**; with one display chosen above, that display goes back to the common picture. | Empty |
 | Use the common picture here (button) | Only shown when **Set the picture for** names one display and that display has its own picture. Removes that display's own picture, so it shows the picture used for every display. | – |
 
 #### Look tab
@@ -2410,6 +2478,7 @@ One click sets gaps, borders, corners, shadow, glow, blur and animations togethe
 | Classic tiling | Square, plain and at once. |
 | Gaming | Nothing that costs a frame. |
 | Glass | See-through with strong blur and a bright edge. |
+| Liquid glass | Clear glass that bends what is behind its rim. |
 | Frost | Milky glass in cold colours. |
 | Neon | Glowing pink and blue that run around the window. |
 | Rainbow | Every colour, always turning. |
@@ -2474,7 +2543,16 @@ A style is a starting point: change any option on the other tabs afterwards. A s
 | Dim the window behind a dialog *(Advanced)* | On or off. | On |
 | Dimming around chosen windows *(Advanced)* | Slider from 0 % to 100 %. How dark the rest of the screen gets for a window rule or panel with "Dim everything around it". | 40 % |
 
-**Use my config for the look** takes back every change on this tab.
+**Faded colours**
+
+| Option | What it does | Default |
+|---|---|---|
+| Fade the colours of other windows | Windows you are not using lose some of their colour, their title bar too. The window you use, fullscreen apps and apps with the rule **Never dimmed** keep theirs. | Off |
+| Colour they lose | Slider from 5 % to 100 %. At 100 % they are black and white. | 40 % |
+
+Hyprland has no option for this. The first time you turn it on, DynoShell builds its own small Hyprland plugin on your computer, the same one as for the title bars (see [Title bar tab](#title-bar-tab)); the title bars can stay off. The colours rest while **Gaming** or **Power saver** is on with **Nothing see-through or dimmed**.
+
+**Use my config for the look** takes back every change on this tab, except the faded colours.
 
 #### Title bar tab
 
@@ -2496,7 +2574,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | The ten pictures | Floats the window and puts it on a half, a quarter, the centre or all of the free screen, with your gaps around it. |
 | Maximise, Fullscreen, Floating | On or off. |
 | Always on top | A small window over all others, on every workspace. |
-| Move to workspace | Sends the window to another workspace and goes there with it. |
+| Move to workspace | Sends the window to another workspace. You stay where you are. |
 | Always open like this | How this app opens from now on: the same choice as on **Settings > Windows**, New windows tab. |
 | Minimise, Close | As the yellow and the red button. |
 
@@ -2505,7 +2583,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | Option | What it does | Default |
 |---|---|---|
 | Title bars on all windows | Turns the bars on and off. Fullscreen windows have none. | Off |
-| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. | Theme colours |
+| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. A bar that is see-through, by its colour or by the opacity of the window, is blurred like the window. | Theme colours |
 | Bar height | Slider from 24 px to 56 px. | 32 px |
 | Line under the bar | On or off. | On |
 | Only on floating windows | Windows that follow the layout have none then. | Off |
@@ -2517,7 +2595,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | Double click on the bar | **Maximises the window**, **Minimises the window** or **Does nothing**. | Maximises the window |
 | Match apps with their own bar | See below. | On |
 | Apps with another title bar | A list of all apps: no title bar, always one, or other colours for one of them. | As usual |
-| Usual title bars again (button) | Takes back every choice on this tab, except whether the bars are on. | – |
+| Usual title bars again (button) | Takes back every choice on this tab, except whether the bars are on. Asks first: **Forget my title bars** does it, **Keep** cancels. | – |
 
 **Apps that draw their own title bar** (GNOME apps, many GTK apps, Firefox, Chrome, VS Code) get no second one. With **Match apps with their own bar** on, the buttons of GTK apps move to the same side and get the same three colours. Firefox and Chrome move their buttons too when they show them; VS Code and others decide for themselves. The minimise button of these apps works too: the window goes into the window pill (Hyprland alone does nothing with it). DynoShell keeps a copy of your GTK settings and puts them back when you turn this off. An app that is already open changes when it is started again.
 
@@ -2811,7 +2889,7 @@ A rule says what happens to the windows of one app, or to all windows with a cer
 | Another app | For an app that is not open: its window class, as `hyprctl clients` shows it. `*` stands for anything, so `steam_app_*` finds every Steam game. **Add rule** adds it. |
 | Rule without an app (button) | A rule that looks for something else, such as a title, dialogs or X11 apps. |
 | Ready-made rules | See below. **Add** puts them with your rules, where you can change them. |
-| Remove all rules (button) | Deletes every rule. |
+| Remove all rules (button) | Deletes every rule. Asks first; **Keep** cancels. |
 
 An opened rule has these groups. A row you change gets an arrow, which takes it out of the rule again. **Duplicate**, **Move up**, **Move down** and **Remove rule** stand below them.
 
@@ -3045,9 +3123,10 @@ A line under each tab tells you how the last change went: "Saved." or "Applied."
 | Under Another app: "No quotes or backslashes." | Copy the window class exactly from `hyprctl clients`. |
 | A rule says "Finds nothing that is open now." | The app is not open, or the name differs (capital letters count). Pick it under **Open apps** instead. |
 | A rule for where an app opens does nothing. | It counts when a window opens. Close the app and open it again. |
-| "The compiler is missing. …" or "Files that Hyprland's own package needs are missing. …" (Title bar tab) | Run the command the message shows in a terminal, then press **Try again**. |
-| "Hyprland was updated. Log out and in again; …" | The running Hyprland is still the old one. The title bars come back after the next login. |
-| "This DynoShell does not know title bars for Hyprland …" | Your Hyprland is newer than this DynoShell. Update DynoShell. |
+| "The compiler is missing. …" or "Files that Hyprland's own package needs are missing. …" (under **Title bars on all windows** or **Fade the colours of other windows**) | Run the command the message shows in a terminal, then press **Try again**. |
+| "Hyprland was updated. Log out and in again; …" | The running Hyprland is still the old one. The title bars and faded colours come back after the next login. |
+| "DynoShell's plugin was updated. The new one starts when you log in again." | Only on Hyprland 0.55 and 0.56, once, after an update from DynoShell 1.4 or older: taking the old plugin out could stop Hyprland. |
+| "This DynoShell has no plugin for Hyprland … yet. …" | Your Hyprland is newer than this DynoShell. Update DynoShell. |
 | A minimised window is not to be seen. | Turn on **Window pill** on **Settings > Island & Popups**, Around the Island tab, or press the shortcut **Bring back the last hidden window**. |
 | **Add rule** stays grey. | The app name is empty or not valid, or you already have 60 rules. Remove a rule first. |
 | "Too many settings to keep. Remove a rule or a style first." | The settings file has a size limit, so nothing is lost by accident. Remove something and try again. |
@@ -3149,6 +3228,7 @@ How the popups sit around the Island. The tab starts with a preview.
 | Dashboard width | Slider from 360 px to 640 px, in steps of 10 px. | 460 px |
 | Match Pill Module width | Spotlight uses the same width as the active Pill Module. | On |
 | Spotlight width | Slider from 420 px to 800 px, in steps of 10 px. Only works while **Match Pill Module width** is off. | 560 px |
+| Spotlight height | Slider from 360 px to 900 px, in steps of 10 px. A lower screen shows it a little smaller. | 500 px |
 | Notification centre width | Slider from 340 px to 520 px, in steps of 10 px. | 400 px |
 | Calendar width | Slider from 340 px to 460 px, in steps of 10 px. | 360 px |
 | Weather width | Slider from 340 px to 460 px, in steps of 10 px. | 360 px |
@@ -3308,6 +3388,7 @@ A muted app raises no banner. Its notifications are still kept in the list.
 |---|---|
 | "Mako config: checking..." | The page is still reading your Mako config. Wait a moment. |
 | "Mako config: the dynoshell mode is missing, so Mako still draws a second banner." | Click **Add to Mako config**. |
+| "Mako config: the do-not-disturb mode is missing, so Do Not Disturb hides nothing." | Click **Add to Mako config**. |
 | "Mako config: no file found, so Mako still draws a second banner." | You have no Mako config file yet. Click **Add to Mako config**. |
 | "Added to … (a backup was kept next to it) and Mako was reloaded." | It worked. The `…` is the path of your Mako config. |
 | "Could not update the Mako config: …" | The file could not be changed. The message ends with the reason. You can do it by hand: add the contents of `config/mako-dynoshell.conf` (in the DynoShell folder) to the end of `~/.config/mako/config`, then run `makoctl reload`. |
@@ -3438,7 +3519,8 @@ The page itself only checks the country code. Problems with the location show up
 |---|---|---|
 | ""…" is not a two-letter country code, for example DE or US. Leave it empty to search worldwide." | Under Country code | Type exactly two letters, or clear the field. |
 | "Set a location in Settings > Weather." | Weather popup | The Location field is empty. Type a town. |
-| "Location not found." or "Unable to find the location." | Weather popup | Check the spelling of the town. Try another country code, or clear it to search worldwide. |
+| "Location not found." or "Unable to find the location." | Under Country code, and the Weather popup | Check the spelling of the town. Try another country code, or clear it to search worldwide. |
+| "The weather is for …." | Under Country code | The place that was found. If it is another one with the same name, type its country code. |
 | "Network connection failed." | Weather popup | The computer is offline. Check your Wi-Fi or cable. |
 | "The weather service did not answer in time." | Weather popup | The service is slow or down. Try again later. |
 | "Unable to load weather forecast.", "Weather data is incomplete." or "Invalid weather response." | Weather popup | The service sent back an error or bad data. Try again later. |
@@ -3577,7 +3659,7 @@ The hidden network form and the hotspot need NetworkManager's `nmcli` program.
 | "Wi-Fi is switched off" / "Switched off by a hardware switch or a key on this computer. Switch it on there first." | Look for a Wi-Fi switch or a key with an aerial symbol (often with Fn). Also check **Airplane mode** on the Network page. |
 | "No other networks found. Press Scan for networks to look again." | Press **Scan for networks**. Move closer to the router. |
 | "Enter the password." / "A WPA password has at least 8 characters." / "A WPA password has at most 63 characters." / "A WEP key has 5 or 13 characters, or 10 or 26 hex digits." | The password is too short, too long or empty. Type it again. |
-| "The password was not accepted. Check it and try again." | The password is wrong. Press **Show** and check capital letters. |
+| "The password was not accepted. Check it and try again." | The password is wrong. Press **Show** and check capital letters. For a saved network the box opens by itself: type the new password. |
 | "Authentication timed out." / "The connection failed." / "Could not connect." | Try again. Move closer to the router. |
 | "The Wi-Fi adapter disconnected." / "The network is no longer in range." | The network went away. Wait, then press **Scan for networks**. |
 | "Network details, hidden networks and the hotspot need NetworkManager's nmcli program. Install NetworkManager and make sure it is running." | Install the NetworkManager package and start its service. |
@@ -3833,7 +3915,8 @@ All options below apply to the display you picked.
 
 | Option | What it does | Default |
 |---|---|---|
-| **Brightness** (slider) | One level for the built-in screen and every external monitor that supports DDC/CI. 5 % to 100 %, in steps of 1. It never goes below 5 %, so the screen cannot go fully dark. A line lists your external monitors. | From the system |
+| **Brightness** (slider) | One level for the built-in screen and every external monitor that supports DDC/CI. 5 % to 100 %, in steps of 1. It never goes below 5 %, so the screen cannot go fully dark. With one screen, a line names your external monitor. | From the system |
+| **Each screen** (sliders) | A slider for every screen. Only with more than one. The brightness keys keep the difference between them; the slider above makes them the same again. | From the system |
 | Night light link | "Night light has moved to Accessibility". Click it to go there. | — |
 
 At the bottom you see the line to add to `hyprland.lua` to keep display changes when DynoShell is not running: `pcall(dofile, "<config folder>/monitors.lua")`, after your own monitor lines.
@@ -3862,7 +3945,16 @@ At the bottom you see the line to add to `hyprland.lua` to keep display changes 
 
 **Change brightness**
 1. Click the **Brightness** tab.
-2. Drag the **Brightness** slider.
+2. Drag the **Brightness** slider, or the one of a single screen under **Each screen**.
+
+The brightness keys of your keyboard do the same when they are set in **Settings > Keyboard > Shortcuts** (**Use
+suggested** or the rows **Brighter** and **Darker**). If your own Hyprland config binds them to `brightnessctl`, they
+only change the screen of a laptop: use `qs -c dynoshell ipc call brightness up` and `down` there instead.
+
+**Set the brightness of an external monitor for the first time**
+1. Install `ddcutil` and restart the computer once, so that Linux loads what it needs (`i2c-dev`).
+2. Open the menu of the monitor with its own buttons and turn on **DDC/CI**, if it has such an entry.
+3. Open **Settings > Display > Brightness**. If the monitor cannot be set, the reason stands there.
 
 #### If something goes wrong
 
@@ -3876,6 +3968,11 @@ At the bottom you see the line to add to `hyprland.lua` to keep display changes 
 | "The last display that is on cannot be switched off." | Turn another display on first. |
 | A screen went black after a change | Do nothing. After 15 seconds "The previous settings are back." |
 | "Brightness control is not available. It needs brightnessctl for a laptop screen, or ddcutil for an external monitor." | Install `brightnessctl` (laptop) or `ddcutil` (external monitor). |
+| "…: Install ddcutil to set its brightness here." | Install `ddcutil` and restart the computer once. |
+| "…: The part of Linux that talks to monitors (i2c-dev) is not loaded. …" | Restart the computer once after installing `ddcutil`, or run `sudo modprobe i2c-dev`. |
+| "…: Your account may not talk to monitors. …" | Restart once. If that does not help: `sudo usermod -aG i2c $USER`, then log out and in. |
+| "…: It does not answer. …" | Turn on DDC/CI in the monitor's own menu. If it is on, try another cable or adapter: some do not pass it on. |
+| "…: It answers, but its brightness cannot be set over the cable. …" | Use the buttons on the monitor. |
 
 ---
 
@@ -4051,10 +4148,13 @@ The **Remap keys** options (Caps Lock, Alt and Super, Ctrl) work in every app an
 |---|---|---|
 | **All shortcuts at a glance** (cheat sheet) | Every shortcut in one place, DynoShell's own and the ones in your Hyprland config. Click the sheet and hold a modifier key, or tap a modifier chip, to see only the shortcuts that use it. | — |
 | **Use suggested** (button) | Sets the suggested shortcuts: Spotlight SUPER+space, Control Centre SUPER+C, System dashboard SUPER+D, Emoji and clipboard SUPER+period. It skips keys your Hyprland config already uses. | — |
-| **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. | — |
+| **Clear all** (button) | Removes every shortcut in this list. Those for windows stay. Asks first: **Clear all shortcuts** does it, **Keep** cancels. | — |
+| Which terminal | What the **Open a terminal** shortcut starts. **Automatic** takes the first one you have. | Automatic |
+| Open an app with a shortcut | Press **Add an app**, pick it, then press the keys. | None |
+| Media and brightness keys | The volume, microphone, brightness, play, next and previous keys do what is printed on them. They also work on the lock screen. The brightness keys move every screen by 5 %, external monitors too. | Off; on when DynoShell is your Hyprland config |
 | **Try again** (button) | Sends all shortcuts to Hyprland again. Only shown when Hyprland did not take a change. | — |
-| Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
-| **Use it anyway** / **Cancel** (buttons) | Shown when the keys are already used by another action or your Hyprland config. | — |
+| Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen, Open a terminal. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
+| **Use it anyway** / **Cancel** (buttons) | Shown in the row of the shortcut when the keys are already used by another action or your Hyprland config. | — |
 
 A shortcut needs SUPER, CTRL or ALT. While a field listens, Hyprland's own shortcuts are paused, so keys like SUPER+Q reach the field. Escape cancels.
 
@@ -4137,7 +4237,7 @@ Most tabs have a moving picture at the top. Press its round **Play** button to s
 |---|---|---|
 | **Mouse speed** (slider) | Left is slower, right is faster. −1.0 to 1.0, steps of 0.1. Zero is Hyprland's normal speed. | Your Hyprland setting (normally 0) |
 | **Mouse acceleration** (choice) | **Adaptive** goes further when you move fast. **Flat (none)** moves the same for every speed (good for games). | Your Hyprland setting (normally Adaptive) |
-| **Focus follows mouse** (choice) | **Click to focus** or **Follow the mouse** (the window under the pointer gets the keys). | Your Hyprland setting (normally Follow the mouse) |
+| **Focus follows mouse** (choice) | **Click to focus**, **Follow the mouse** (the window under the pointer gets the keys) or **Scroll only** (it scrolls; a click gives it the keys). | Your Hyprland setting (normally Follow the mouse) |
 | **Mouse scroll speed** (slider) | How far one turn of the wheel scrolls. 0.1x to 5.0x, steps of 0.1. | Your Hyprland setting (normally 1.0x) |
 | **Natural scrolling (mouse)** (toggle) | Content follows the wheel, like on a phone. | Your Hyprland setting (normally off) |
 | **Left-handed mouse** (toggle) | Swaps the left and right buttons. | Your Hyprland setting (normally off) |
@@ -4337,8 +4437,8 @@ Video players and games that keep the screen awake are respected. While Keep awa
 
 ## Settings: General and Computer
 
-This part covers the **General** group (Date & Time, Ringtones, Accessibility), the **This computer** group (Updates,
-Backup & Reset, About), and the shortcut editor on **Settings > Keyboard > Shortcuts**.
+This part covers the **General** group (Date & Time, Ringtones, Accessibility), the **This computer** group (Hyprland,
+Updates, Backup & Reset, About), and the shortcut editor on **Settings > Keyboard > Shortcuts**.
 
 ### Settings > Date & Time
 
@@ -4460,7 +4560,8 @@ click to stop. Leaving the tab stops a long preview.
 
 ![Settings > Ringtones, Ringtones tab](images/settings-ringtones-list-dark.png)
 
-24 long ringtones, about 25 seconds each, that start softly and loop until you answer them. They are grouped by mood:
+24 long ringtones, about 25 seconds each, that start softly. Alarms and the timer repeat them until you answer; a
+reminder plays its ringtone once, and it stops as soon as you answer or close the reminder. They are grouped by mood:
 **Gentle**, **Bright**, **Playful**, **Dreamy**, **Groove** and **Bold**. Type in the search field to find one by
 name, mood or sound (for example "harp" or "bells").
 
@@ -4512,8 +4613,12 @@ itself off), give it an **Alarm label** and an **Alarm tone** if you like, and p
 | Snooze for | How long **Snooze** waits. | 9 min |
 | Stop ringing after | An alarm or timer that nobody answers stops ringing after this. | 10 min |
 
-Alarms also ring on the lock screen. An alarm whose time passed while the computer slept rings when it wakes, but
-only if it is at most ten minutes late; an older one is skipped, so you are not woken hours late.
+**Snooze** on a ringing alarm shows on its row here, with **End snooze**. Changing, turning off or removing an alarm
+ends its snooze too.
+
+Alarms also ring on the lock screen. An alarm whose time passed while the computer slept or was off rings when it is
+back, but only if it is at most ten minutes late; an older one is skipped, so you are not woken hours late. A one-off
+alarm that was skipped turns itself off; it does not ring a day later.
 
 #### Quiet tab
 
@@ -4653,6 +4758,103 @@ pcall(dofile, "/home/yourname/.config/dynoshell/input-options.lua")
 
 (Settings > Mouse & Touchpad shows the line with your own folder.)
 
+### Settings > Hyprland
+
+DynoShell can be the config that Hyprland loads. Screens, keyboard, shortcuts, windows, login apps and environment
+variables are then all set here in Settings, and you write no config file. DynoShell does not do this by itself: the
+installer asks on a first install, and after an update nothing changes until you press the button on this page.
+
+![The Hyprland page in dark mode, Config tab, before DynoShell is the config](images/settings-hyprland-dark.png)
+
+#### Config tab
+
+| On this page | What it does |
+|---|---|
+| **Use DynoShell's config** | Puts DynoShell's `hyprland.lua` in place of yours. Yours is kept, but not loaded. |
+| **Hyprland loads** | Shown when DynoShell is the config. |
+| **Copied** | What came over from the config you had. |
+| **From before** | Where the config you had is kept. |
+| "Not copied, because it is worked out by code or not connected" | Lines DynoShell could not read as a plain value. Set them here, or write them into `custom.lua`. |
+| **Go back to the config from before** | Puts your old config back, at any time. |
+| **custom.lua** > **Open** | A file for your own lines. It is loaded last, so it wins, and DynoShell never writes to it. A key you bind there does only that: DynoShell's shortcut on the same key is left out. |
+| **Use DynoShell's again** / **Leave it** | Shown when another program (for example a set of dotfiles) has replaced `hyprland.lua`. Nothing is changed until you choose. |
+
+What is copied, and what starts fresh:
+
+| Copied from your config | Starts fresh |
+|---|---|
+| Your screens: resolution, place, scale, rotation | Shortcuts: the suggested ones and those below |
+| Keyboard layouts and typing options | The look of windows: gaps, borders, blur, animations |
+| Environment variables | Window rules and layer rules |
+| The list of login apps, all **switched off** | Everything else |
+
+The shortcuts you have right after the switch:
+
+| Keys | What they do |
+|---|---|
+| SUPER+Return | A terminal |
+| SUPER+space, SUPER+C, SUPER+D, SUPER+period | Spotlight, Control Centre, dashboard, emoji and clipboard |
+| SUPER+L, Print | Lock the screen, take a screenshot |
+| Volume, brightness and media keys | What is printed on them |
+| SUPER+Q, SUPER+arrows, SUPER+1 … 9 and others | Windows and workspaces: the suggested list on **Settings > Windows > Shortcuts** |
+
+A shortcut you had already set in DynoShell stays as it is.
+
+#### Startup apps tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Administrator password window | Starts the program that shows the password window when an app needs it. The page says when none is installed. | On |
+| Apps | What starts once when you log in. Those from your old config are in the list, switched off, so an old bar or wallpaper does not get in DynoShell's way. | Empty |
+| **Add an app** | Pick an installed app, or type a command. | — |
+
+DynoShell itself always starts. A change counts from your next login.
+
+#### Environment tab
+
+Variables that apps and drivers read when they start. **Add a variable** asks for a name and a value; `$NAME` in a
+value stands for another variable, for example `$HOME/bin:$PATH`. With an NVIDIA card a card offers the variables that
+Hyprland asks for. A change counts from your next login.
+
+#### How to
+
+**Make DynoShell your Hyprland config**
+1. Open **Settings > Hyprland** and press **Use DynoShell's config**.
+2. The screen changes, and DynoShell asks **Keep this?** Try SUPER+Return for a terminal and click around.
+3. Press **Keep it**. If you do nothing, your old config is back after 20 seconds. If the question does not appear at
+   all, wait: it is back within a minute.
+
+If you still use the old `hyprland.conf`, Hyprland cannot change over while it runs: log out and in again.
+
+**Go back to your own config**
+1. Open **Settings > Hyprland**, press **Go back to the config from before**, then **Yes, go back**.
+
+**Go back when you see no screen at all**
+1. Press Ctrl+Alt+F3 and sign in with your name and password.
+2. Run:
+   ```sh
+   sh ~/.config/quickshell/dynoshell/scripts/hyprland-config.sh back
+   ```
+3. Press Ctrl+Alt+F1 (or F2) to return, or restart the computer.
+
+**Use a line from your old config**
+1. Copy the line from the file shown at **From before**.
+2. Press **Open** next to `custom.lua`, paste it there and save. Hyprland reads it at once.
+
+#### If something goes wrong
+
+| Message | What to do |
+|---|---|
+| "This computer took too long, so your config from before is already back. Try it again." | The computer was too busy to show the question in time. Close a few apps and try again. |
+| "Nobody answered, so your config from before is back." | The question was not answered within 20 seconds. Nothing is lost; try again. |
+| "Hyprland did not load DynoShell's config, so yours is back." | Try again, or look for a mistake in `custom.lua`. |
+| "Hyprland does not answer right now. Try it again in a moment." | The computer is very busy. Wait a little and press the button again. |
+| "Hyprland was started with its own config file" | You start Hyprland with `--config` or `HYPRLAND_CONFIG`. Remove that first. |
+| "It starts after your next login" | Hyprland runs a `hyprland.conf` now. Log out and in again. |
+| A red bar from Hyprland that names a DynoShell file | That part is skipped and the rest is loaded. The usual cause is a line in `custom.lua`. |
+
+---
+
 ### Settings > Updates
 
 The version you have, the newest version on offer, what is new in it, one button to install it, and a way back.
@@ -4670,6 +4872,7 @@ This page has no tabs.
 | Status line | One line that says where things stand, for example "DynoShell is up to date." or "DynoShell 1.0.1 is ready to install." | — |
 | Update now | Installs the ready update and restarts DynoShell. Shown only when an update is ready. | — |
 | At next login | Installs the ready update the next time you log in. | — |
+| Not at next login | Shown after **At next login**: the update stays ready and waits for you. | — |
 | Check now | Looks for a new version now. Shows "Checking…" while it works. | — |
 | **This computer** | | |
 | Installed version | The version you run, with its build code in brackets when known. | — |
@@ -4744,18 +4947,19 @@ This page has no tabs. The line at the top says where your settings are stored:
 | Option | What it does | Default |
 |---|---|---|
 | Picture | Shows a settings file going from this computer to a backup. | — |
-| **Profiles** | A profile stores appearance, layout, motion and popup sizes. | |
+| **Profiles** | A profile stores how DynoShell looks and moves: appearance, wallpaper, layout, motion, sounds and popup sizes. | |
 | (one row per profile) | The profile's name. **Apply** loads it. **Delete** asks once more: **Delete profile** removes it, **Keep** cancels. | No profiles yet. |
 | Save current settings as | Type a name for a new profile, 1 to 32 characters, for example `Work`. | Empty |
-| Save profile | Button. Saves the current settings under that name. Enter does the same. | — |
+| Save profile | Button. Saves the current settings under that name. Enter does the same. It says **Replace profile** when there is one with this name. | — |
 | **Backup** | | |
 | Export | Writes your settings to `~/.config/dynoshell/export.json`. Saved profiles are not included. | — |
 | Import | Reads `~/.config/dynoshell/import.json` and uses the settings in it. Your saved profiles are kept. | — |
-| Reset to defaults | Asks once more: "Reset every setting to its default? Saved profiles are kept. Export first if you may want the current settings back." **Reset everything** does it; **Cancel** stops. | — |
+| Reset to defaults | Asks once more: "Reset every setting to its default? Your shortcuts, screens, startup apps, environment, app rules, window styles, curves, world clocks and wallpaper choice go too. Saved profiles and alarms are kept. Export first if you may want the current settings back." **Reset everything** does it; **Cancel** stops. | — |
 
 **What a profile leaves out.** The weather location, muted apps and the OS logo are not in a profile. Shortcuts,
 Hyprland input options, display settings, per-display wallpapers, the lock screen switches and the idle and power
-options are not in a profile either. So applying a "look" profile never turns your lock screen off.
+options are not in a profile either, nor are the clipboard, the update channel, clocks and alarms, quiet hours, the
+night light and the battery notices. So applying a "look" profile never turns your lock screen off.
 
 #### How to
 
@@ -4787,7 +4991,7 @@ options are not in a profile either. So applying a "look" profile never turns yo
 | The file is not valid JSON. | `import.json` is damaged or not a settings file. |
 | Unexpected file content. / This is not a DynoShell settings file. | The file is not a DynoShell export. |
 | The file was written by a newer DynoShell (schema …). | Update DynoShell first, then import. |
-| Imported … changed setting(s), … problem(s) were corrected. | The import worked. Some values were out of range and were set to safe values. |
+| Imported … changed setting(s); … that this version does not know or take were left out or corrected. | The import worked. Settings of another version were left out, and values out of range were set to safe ones. |
 | Could not write …/export.json: … | The export file could not be written. Check that the folder is writable. |
 | Use 1 to 32 characters for the profile name. | Pick a shorter name. |
 | There is no room for another profile. Delete one first. | Delete a profile you do not need. |
@@ -4852,8 +5056,9 @@ The optional programs and what each one is for:
 | wf-recorder | Screen recording |
 | pactl | Recording microphone |
 | wpctl | Volume slider |
-| brightnessctl | Brightness slider (built-in panel) |
-| ddcutil | Brightness slider (external monitors) |
+| brightnessctl | Brightness slider and keys (built-in panel) |
+| playerctl | Play, pause and track keys |
+| ddcutil | Brightness slider and keys (external monitors) |
 | lspci | GPU name in Dashboard |
 | localsend | LocalSend |
 | python3 | Updates |
@@ -4900,7 +5105,7 @@ From top to bottom:
 | Status line | The result of your last change, or a question. | — |
 | Use it anyway / Cancel | Shown when the keys are already taken. **Use it anyway** takes them; **Cancel** keeps things as they were. | — |
 | Use suggested | Gives the suggested shortcut to each action that has one (see the table below). Shortcuts you set for other actions stay. | — |
-| Clear all | Removes every DynoShell shortcut. | — |
+| Clear all | Removes every DynoShell shortcut. Asks first; **Keep** cancels. | — |
 | Try again | Shown only when Hyprland did not take a change. Binds everything again. | — |
 | (one row per action) | The action's name, a field with its shortcut, and **Clear**. An empty field says "Not set". | Not set |
 
@@ -4925,7 +5130,8 @@ The actions, in screen order, and their suggested keys:
 | Dark mode | — |
 | Find my cursor | — |
 | Zoom the screen | — |
-| Lock screen | — (never suggested, so it cannot clash with a SUPER+L your `hyprland.lua` already gives to another locker) |
+| Lock screen | — (not suggested, so it cannot clash with a SUPER+L your `hyprland.lua` already gives to another locker) |
+| Open a terminal | — |
 
 **Rules for a shortcut**
 - It needs **SUPER, CTRL or ALT**. A shortcut with only SHIFT would block typing capital letters.
@@ -4972,6 +5178,7 @@ The actions, in screen order, and their suggested keys:
 | Use modifiers and a key, e.g. SUPER+SHIFT+space. | The typed text is not a valid shortcut. |
 | … is already used by …. Move it to …? … will then have no shortcut. | Click **Use it anyway** to move the keys, or **Cancel**. |
 | … is used by your Hyprland config (…). Use it for … anyway? Your Hyprland shortcut stops working while DynoShell uses these keys. | Click **Use it anyway** or **Cancel**. A Hyprland reload brings your own shortcut back once DynoShell no longer uses the keys. |
+| … is used by your custom.lua (…). Use it for … anyway? Take the line out of custom.lua too, or it wins again at the next login. | Click **Use it anyway**, then remove the line from `custom.lua` (**Settings > Hyprland**, **Open**). |
 | … moved from …. / … now belongs to DynoShell. | The keys were taken as you asked. |
 | Hyprland did not accept the shortcut (…). It needs Hyprland 0.55+ with a Lua config. The shortcut is saved; fix the problem and press Try again. | Check your Hyprland version and that you use `hyprland.lua`, then click **Try again**. |
 | Hyprland did not answer within … seconds. The shortcut is saved; press Try again. | Click **Try again**. |
@@ -5010,8 +5217,12 @@ DynoShell can be controlled with `qs ipc call` commands. **Always name DynoShell
 | `qs -c dynoshell ipc call toggles screenshot` | Takes a screenshot. |
 | `qs -c dynoshell ipc call toggles recording` | Starts (after a 3-second countdown) or stops a screen recording. |
 | `qs -c dynoshell ipc call toggles darkmode` | Switches between dark and light. |
+| `qs -c dynoshell ipc call brightness up` (`down`) | Every screen 5 % brighter (darker), external monitors too. |
+| `qs -c dynoshell ipc call brightness set 60` | Every screen to 60 %. |
 | `qs -c dynoshell ipc call pointer find` | "Find my cursor": the cursor grows for a moment. |
 | `qs -c dynoshell ipc call pointer zoom` | Zooms the screen in around the cursor, or back out. |
+| `qs -c dynoshell ipc call hyprland use` | Makes DynoShell the Hyprland config and asks **Keep this?** |
+| `qs -c dynoshell ipc call hyprland back` | Puts the Hyprland config from before back. |
 | `qs -c dynoshell ipc call lock lock` | Locks the screen (runs `hyprlock` while the DynoShell lock screen is off). |
 | `qs -c dynoshell ipc call lock isLocked` | Answers `true` or `false`: is the DynoShell lock screen active? |
 
@@ -5051,7 +5262,12 @@ These are the actions and the suggested shortcuts:
 | Dark mode | none |
 | Find my cursor | none |
 | Zoom the screen | none |
-| Lock screen | none (Settings > Lock Screen shows SUPER+L as an example, but never binds it by itself) |
+| Lock screen | none (Settings > Lock Screen shows SUPER+L as an example) |
+| Open a terminal | none |
+
+When DynoShell is your Hyprland config, four more are set at the start: SUPER+Return for a terminal, SUPER+L for the
+lock screen, Print for a screenshot, and the volume, brightness and media keys. See
+[Settings > Hyprland](#settings--hyprland).
 
 ![The Shortcuts tab in Settings > Keyboard](images/manual-settings-keyboard-shortcuts-dark.png)
 
@@ -5157,6 +5373,9 @@ DynoShell keeps your settings apart from the program. An update or reinstall nev
 | `input.lua` | Your keyboard layouts, for Hyprland. |
 | `input-options.lua` | Hyprland input options: mouse, touchpad, cursor, zoom, key repeat, colour filter, windows. |
 | `monitors.lua` | Your display settings, for Hyprland. |
+| `hyprland.lua` | DynoShell's Hyprland config, when it is in use (Settings > Hyprland). It loads the other files. |
+| `startup.lua`, `environment.lua` | Your login apps and environment variables, for Hyprland. |
+| `custom.lua` | Your own Hyprland lines. DynoShell never writes to it. |
 | `autostart.lua` | Written by the installer only if you agree. Starts DynoShell with Hyprland and loads `keybinds.lua`. |
 
 ### The program: `~/.config/quickshell/dynoshell/`
@@ -5171,6 +5390,7 @@ The installer copies DynoShell here. `qs -c dynoshell` runs this copy, not the f
 | `backups/dynoshell-<date>-…` | Earlier installs, moved here by the installer and the updater. Nothing is deleted. |
 | `backups/dynoshell-uninstalled-<date>-…` | The install moved away by `scripts/uninstall.sh`. |
 | `backups/settings-<date>-…` | A copy of your settings folder, taken before each update. |
+| `backups/hyprland-<date>-…` | The Hyprland config you had before DynoShell's took its place. |
 | `backups/hyprland.lua.<date>-…` | A copy of `hyprland.lua`, taken before the installer added a line to it. |
 | `update/state.json`, `update/history.json` | What the updater checked, what is ready, and the earlier versions for **Go back**. |
 
@@ -5184,7 +5404,7 @@ ready). Your own downloaded copy is never touched. The command `dynoshell-update
 | Place | What is there |
 |---|---|
 | `~/.config/mako/config` | Mako's settings. DynoShell can add two sections to it. Before that, a copy is saved as `config.dynoshell-bak.<date>`. |
-| `~/.config/hypr/hyprland.lua` | Your Hyprland settings. DynoShell only adds a line if you agree, and keeps a backup. |
+| `~/.config/hypr/hyprland.lua` | Your Hyprland settings. DynoShell adds a line or takes its place only if you agree, and keeps a backup. |
 | Your cache folder (normally `~/.cache`) | Clipboard history. The program `cliphist` stores it there, **not encrypted**. `cliphist wipe` deletes it. |
 | `$XDG_RUNTIME_DIR/dynoshell-lock-state` | Remembers that the screen is locked, so a restarted DynoShell locks again. |
 | `$XDG_RUNTIME_DIR/dynoshell-mic-test.wav` | A short recording made by the microphone test in Settings > Sound. |
@@ -5200,7 +5420,21 @@ qs -c dynoshell --no-duplicate
 ```
 
 The messages appear in the terminal. You can also read recent messages of a running DynoShell with
-`qs log -c dynoshell`. When you report a problem, copy the lines printed around it.
+`qs log -c dynoshell`.
+
+### Reporting a problem
+
+One command collects what is needed to find a bug: versions, screens, sound devices, the settings you changed and
+DynoShell's messages. It opens and closes each popup once, takes less than a minute and writes one text file,
+`dynoshell-report.txt`, in your home folder:
+
+```sh
+bash ~/.config/quickshell/dynoshell/scripts/bug-report.sh
+```
+
+It only reads and sends nothing: look at the file, then attach it to your report. Passwords, clipboard, notifications,
+window titles and the contents of your files are never in it. Your name, computer, networks, Bluetooth devices, place,
+addresses and serial numbers are replaced by words such as `<network>`. `--quiet` leaves the popups closed.
 
 ---
 
@@ -5236,6 +5470,10 @@ Run `scripts/uninstall.sh`. It moves the program to a backup and deletes nothing
 sections, the line in `hyprland.lua` (remove it, or Hyprland reports an error for the missing file) and your
 clipboard history. It prints the list at the end.
 
+**How do I get my old Hyprland config back?**
+Open **Settings > Hyprland** and press **Go back to the config from before**. Without a screen: press Ctrl+Alt+F3, sign
+in, and run `sh ~/.config/quickshell/dynoshell/scripts/hyprland-config.sh back`.
+
 **DynoShell does not start with Hyprland.**
 Run the installer again with `scripts/install.sh --autostart`, or add these lines to `hyprland.lua`:
 
@@ -5246,8 +5484,8 @@ hl.on("hyprland.start", function () hl.exec_cmd("qs -c dynoshell --no-duplicate"
 Check the exact names against the Hyprland wiki for your version; they changed during the 0.5x series.
 
 **Which systems does DynoShell work on?**
-It needs Hyprland 0.55 or newer with the **Lua** config (`hyprland.lua`), Quickshell 0.3.x and Qt 6.12. The old
-`hyprland.conf` format is not supported. It is developed on CachyOS (Arch). Fedora, Ubuntu, Debian, openSUSE, other
+It needs Hyprland 0.55 or newer with the **Lua** config (`hyprland.lua`), Quickshell 0.3.x and Qt 6.12. If you
+have an old `hyprland.conf`, DynoShell can be your Hyprland config instead (**Settings > Hyprland**). It is developed on CachyOS (Arch). Fedora, Ubuntu, Debian, openSUSE, other
 compositors, GNOME, KDE and ARM64 are not tested. X11 is not supported.
 
 **DynoShell crashes after a system upgrade.**
@@ -5373,7 +5611,7 @@ missing program and points to Settings > Lock Screen.
 ### Shortcuts and the command line
 
 **My shortcuts are gone after a restart.**
-Add the line that loads `keybinds.lua` to `hyprland.lua` (see [the shortcut editor](#settings--keyboard--shortcuts-the-shortcut-editor)),
+If DynoShell is your Hyprland config, they load by themselves. With a config of your own, add the line that loads `keybinds.lua` to `hyprland.lua` (see [the shortcut editor](#settings--keyboard--shortcuts-the-shortcut-editor)),
 or let the installer write `autostart.lua`.
 
 **`qs ipc call …` does nothing.**

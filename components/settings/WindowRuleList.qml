@@ -1,4 +1,5 @@
 import QtQuick
+import "../layout"
 import "../data/WindowRules.js" as WindowRules
 
 // The Rules and Panels tabs of Settings > Windows (R70): the rules
@@ -31,6 +32,21 @@ Column {
         root.forceActiveFocus()
     }
 
+    // A rule that opens from below comes into view (R75).
+    function show(index) {
+        root.openRule = index
+        Qt.callLater(() => {
+            const row = ruleRows.itemAt(index)
+
+            for (let p = root.parent; p && row; p = p.parent) {
+                if (typeof p.showItem === "function") {
+                    p.showItem(row)
+                    return
+                }
+            }
+        })
+    }
+
     function store(next) {
         root.manager.setBlock(root.key, next)
     }
@@ -40,9 +56,11 @@ Column {
     }
 
     function add(match) {
+        const at = root.rules.length
+
         root.finishTyping()
-        root.openRule = root.rules.length
         root.store(root.rules.concat([{ match: match, set: {} }]))
+        root.show(at)
     }
 
     // Index of a rule for exactly this app or panel, or -1.
@@ -72,6 +90,8 @@ Column {
         width: parent.width
 
         Repeater {
+            id: ruleRows
+
             model: KeyedRows {
                 keys: root.rules.map((rule, i) => String(i))
             }
@@ -143,7 +163,7 @@ Column {
                 actions: [openRow.existing >= 0 ? { id: "edit", label: "Edit rule" } : { id: "add", label: "New rule", prominent: true }]
                 onActionTriggered: actionId => {
                     if (openRow.existing >= 0)
-                        root.openRule = openRow.existing
+                        root.show(openRow.existing)
                     else if (!root.full)
                         root.add(root.kind === "layer" ? { layer: openRow.name } : { app: openRow.name })
                 }
@@ -211,13 +231,13 @@ Column {
             onClicked: root.add({})
         }
 
-        SettingsButton {
+        SettingsConfirmButton {
             visible: root.rules.length > 0
             settings: root.settings
             label: "Remove all rules"
+            sure: "Remove " + (root.rules.length === 1 ? "1 rule" : root.rules.length + " rules")
             icon: "reset"
-            danger: true
-            onClicked: {
+            onConfirmed: {
                 root.openRule = -1
                 root.store([])
             }

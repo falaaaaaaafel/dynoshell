@@ -30,7 +30,7 @@ Column {
     property bool everything: false
 
     property var apps: []
-    readonly property var shown: root.everything || search.text !== "" ? root.apps.slice(0, 60) : root.apps.slice(0, Math.max(root.few, root.apps.filter(a => a.mode !== "").length))
+    readonly property var shown: search.text !== "" ? root.apps.slice(0, 60) : root.everything ? root.apps : root.apps.slice(0, Math.max(root.few, root.apps.filter(a => a.mode !== "").length))
 
     // SettingsBoxedLists draws its cards around the rows inside.
     readonly property bool holdsSettingsRows: true
@@ -43,7 +43,27 @@ Column {
     }
 
     readonly property string openText: root.openClasses.join("\n")
-    onOpenTextChanged: root.sort()
+    // An app that opens or closes waits while the pointer is on the list: the
+    // row under it would become another one (R75).
+    property bool waiting: false
+    onOpenTextChanged: {
+        if (pointer.hovered)
+            root.waiting = true
+        else
+            root.sort()
+    }
+
+    HoverHandler {
+        id: pointer
+
+        onHoveredChanged: {
+            if (pointer.hovered || !root.waiting)
+                return
+            root.waiting = false
+            root.sort()
+        }
+    }
+
     onVisibleChanged: root.sort()
     Component.onCompleted: root.sort()
 

@@ -18,6 +18,9 @@ check(() => assert.equal(m.levelChange(r({}), r({ volume: 41 })), 'volume'));
 check(() => assert.equal(m.levelChange(r({}), r({ muted: true })), 'volume'));
 check(() => assert.equal(m.levelChange(r({}), r({ brightness: 70 })), 'brightness'));
 check(() => assert.equal(m.levelChange(r({}), r({ volume: 50, brightness: 70 })), 'volume'));
+// A monitor that was found has its own level: no change that anyone made (R78).
+check(() => assert.equal(m.levelChange(r({ screen: 'panel' }), r({ screen: '6', brightness: 70 })), ''));
+check(() => assert.equal(m.levelChange(r({ screen: '6' }), r({ screen: '6', brightness: 70 })), 'brightness'));
 check(() => assert.equal(m.levelChange(r({}), r({ volume: 50, volumeAvailable: false })), ''));
 check(() => assert.equal(m.levelChange(r({}), r({ brightness: 5, brightnessAvailable: false })), ''));
 
@@ -47,9 +50,5 @@ check(() => assert.equal(m.mediaPresent(null), false));
 check(() => assert.equal(m.pickMode(true), 'hud'));
 check(() => assert.equal(m.pickMode(false), ''));
 check(() => assert.equal(m.visibleMode, undefined));                   // hover no longer swaps the player for the clock
-const sizes = { hudWidth: 220, pillHeight: 30 };
-check(() => assert.deepEqual(plain(m.surfaceSize('hud', sizes)), { width: 220, height: 30 }));
-check(() => assert.equal(m.surfaceSize('media', sizes), null));
-check(() => assert.equal(m.surfaceSize('', sizes), null));
 
 console.log(`IdleTransient tests passed (${cases} cases).`);

@@ -12,6 +12,14 @@ const plain = (v) => JSON.parse(JSON.stringify(v));
 let cases = 0;
 const check = (fn) => { fn(); cases++; };
 
+// What SystemShortcuts.js suggests (1.4.0).
+const SYSTEM = {
+    terminal: 'SUPER+Return',
+    'volume-up': 'XF86AudioRaiseVolume', 'volume-down': 'XF86AudioLowerVolume', 'volume-mute': 'XF86AudioMute', 'microphone-mute': 'XF86AudioMicMute',
+    'brightness-up': 'XF86MonBrightnessUp', 'brightness-down': 'XF86MonBrightnessDown',
+    'media-play': 'XF86AudioPlay', 'media-next': 'XF86AudioNext', 'media-previous': 'XF86AudioPrev',
+};
+
 // Normalisation
 check(() => assert.equal(m.normalizeSpec('super+space'), 'SUPER+space'));
 check(() => assert.equal(m.normalizeSpec('Alt + Shift + super + k'), 'SUPER+SHIFT+ALT+K'));
@@ -38,16 +46,10 @@ check(() => assert.equal(m.setBinding('{"dnd":"SUPER+N"}', 'dnd', '').text, '{}'
 check(() => assert.equal(m.setBinding('{}', 'dnd', 'oops').ok, false));
 check(() => assert.equal(m.setBinding('{}', 'bogus', 'SUPER+N').ok, false));
 check(() => assert.equal(m.setBinding('{"dnd":"SUPER+N"}', 'dnd', 'super+n').ok, true));   // same action, same key is not a clash
-check(() => assert.deepEqual(plain(m.parseBindings(m.suggested())), { spotlight: 'SUPER+space', 'control-centre': 'SUPER+C', dashboard: 'SUPER+D', input: 'SUPER+period' }));
+check(() => assert.deepEqual(plain(m.parseBindings(m.suggested())), { spotlight: 'SUPER+space', 'control-centre': 'SUPER+C', dashboard: 'SUPER+D', input: 'SUPER+period', ...SYSTEM }));
 
 // Shell quoting and the qs selector
 const pre = ['qs', '-c', 'dynoshell'];
-check(() => assert.equal(m.shellQuote('island'), 'island'));
-check(() => assert.equal(m.shellQuote('/home/u/.config/x'), '/home/u/.config/x'));
-check(() => assert.equal(m.shellQuote('/home/u/my shell'), "'/home/u/my shell'"));
-check(() => assert.equal(m.shellQuote("it's"), "'it'\\''s'"));
-check(() => assert.equal(m.shellQuote('a;rm -rf ~'), "'a;rm -rf ~'"));
-check(() => assert.equal(m.shellQuote('$(x)'), "'$(x)'"));
 check(() => assert.deepEqual(plain(m.ipcPrefix('/home/u/.config/quickshell/dynoshell/shell.qml', '/home/u/.config')), ['qs', '-c', 'dynoshell']));
 check(() => assert.deepEqual(plain(m.ipcPrefix('/home/u/.config/quickshell/other/shell.qml', '/home/u/.config')), ['qs', '-c', 'other']));
 check(() => assert.deepEqual(plain(m.ipcPrefix('/home/u/src/dynoshell/shell.qml', '/home/u/.config')), ['qs', '-p', '/home/u/src/dynoshell']));
@@ -58,12 +60,6 @@ check(() => assert.equal(m.ipcCommandLine('dnd', ['qs', '-p', '/x/y z']), "qs -p
 check(() => assert.equal(m.ipcCommandLine('bogus', pre), ''));
 
 // Lua output
-check(() => assert.equal(m.luaString('plain'), '"plain"'));
-check(() => assert.equal(m.luaString('a"b'), '"a\\"b"'));
-check(() => assert.equal(m.luaString('a\\b'), '"a\\\\b"'));
-check(() => assert.equal(m.luaString('l1\nl2\r'), '"l1\\nl2\\r"'));
-check(() => assert.equal(m.luaString('x\u0001y'), '"x\\001y"'));
-check(() => assert.equal(m.luaString('q]]--[['), '"q]]--[["'));
 check(() => assert.equal(m.bindLua('spotlight', 'SUPER+space', pre), 'hl.bind("SUPER + space", hl.dsp.exec_cmd("qs -c dynoshell ipc call island toggle spotlight"), { description = "DynoShell: Spotlight" })'));
 check(() => assert.equal(m.bindLua('dnd', 'SUPER+SHIFT+N', pre), 'hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("qs -c dynoshell ipc call toggles dnd"), { description = "DynoShell: Do Not Disturb" })'));
 // A path with quotes and spaces is escaped for the shell first, then for Lua.
@@ -165,7 +161,7 @@ check(() => assert.equal(m.hasCommandModifier('SHIFT+F5'), false));
 // "Use suggested" keeps what the user set for actions that have no suggestion
 check(() => {
     const r = plain(m.applySuggested(JSON.stringify({ calendar: 'SUPER+K', spotlight: 'CTRL+space' })));
-    assert.deepEqual(plain(m.parseBindings(r.text)), { spotlight: 'SUPER+space', 'control-centre': 'SUPER+C', dashboard: 'SUPER+D', input: 'SUPER+period', calendar: 'SUPER+K' });
+    assert.deepEqual(plain(m.parseBindings(r.text)), { spotlight: 'SUPER+space', 'control-centre': 'SUPER+C', dashboard: 'SUPER+D', input: 'SUPER+period', calendar: 'SUPER+K', ...SYSTEM });
     assert.deepEqual(r.skipped, []);
 });
 check(() => assert.deepEqual(plain(m.parseBindings(m.applySuggested('{}').text)), plain(m.parseBindings(m.suggested()))));
@@ -219,7 +215,7 @@ check(() => assert.equal(m.conflictQuestion({ kind: 'action', spec: 'X', label: 
 check(() => {
     const r = plain(m.applySuggested('{}', { 'SUPER+D': 'exec rofi', 'SUPER+C': '' }));
     assert.deepEqual(r.skipped, ['Control Centre', 'System dashboard']);
-    assert.deepEqual(plain(m.parseBindings(r.text)), { spotlight: 'SUPER+space', input: 'SUPER+period' });
+    assert.deepEqual(plain(m.parseBindings(r.text)), { spotlight: 'SUPER+space', input: 'SUPER+period', ...SYSTEM });
 });
 check(() => {
     // Already its own key: kept, not skipped.
@@ -233,7 +229,9 @@ check(() => assert.equal(m.specFromHypr(64, 'q'), 'SUPER+Q'));
 check(() => assert.equal(m.specFromHypr(64 | 1, '1'), 'SUPER+SHIFT+1'));
 check(() => assert.equal(m.specFromHypr(4 | 8, 'Delete'), 'CTRL+ALT+Delete'));
 check(() => assert.equal(m.specFromHypr(64, 'Return'), 'SUPER+Return'));
-check(() => assert.equal(m.specFromHypr(0, 'Print'), ''));          // no modifier: never a DynoShell shortcut
+check(() => assert.equal(m.specFromHypr(0, 'Q'), ''));          // no modifier: never a DynoShell shortcut
+check(() => assert.equal(m.specFromHypr(0, 'Print'), 'Print'));   // but for the keys nobody types with
+check(() => assert.equal(m.specFromHypr(0, 'XF86AudioMute'), 'XF86AudioMute'));
 check(() => assert.equal(m.specFromHypr(64 | 16, 'q'), ''));        // Num Lock bit
 check(() => assert.equal(m.specFromHypr(64 | 2, 'q'), ''));         // Caps Lock bit
 check(() => assert.equal(m.specFromHypr(64, '', 24), ''));          // the place of a key that is no digit
@@ -374,5 +372,127 @@ for (const id of plain(m.actionIds())) {
 check(() => assert.equal(new Set(plain(m.actionIds())).size, m.actionIds().length));
 const sugg = Object.values(plain(m.parseBindings(m.suggested())));
 check(() => assert.equal(new Set(sugg).size, sugg.length));
+
+// ---- apps, terminal and media keys (SystemShortcuts.js) ----
+const sys = load('components/data/SystemShortcuts.js');
+// A key that nobody types with needs no modifier; every other does.
+check(() => assert.equal(m.normalizeSpec('print'), 'Print'));
+check(() => assert.equal(m.normalizeSpec('XF86AudioMute'), 'XF86AudioMute'));
+check(() => assert.equal(m.normalizeSpec('XF86Launch1'), 'XF86Launch1'));
+for (const bad of ['Return', 'F5', 'A', '1', 'number', 'mouse-left', 'wheel-up', 'XF86', 'XF86-x'])
+    check(() => assert.equal(m.normalizeSpec(bad), '', bad));
+check(() => assert.equal(m.setBinding('{}', 'screenshot', 'Print').text, '{"screenshot":"Print"}'));
+check(() => assert.equal(m.setBinding('{}', 'screenshot', 'SHIFT+Print').ok, true));
+check(() => assert.match(m.setBinding('{}', 'screenshot', 'SHIFT+F5').error, /only SHIFT/));
+check(() => assert.equal(m.specFromQtKey(0x01000072, 0, 0), 'XF86AudioRaiseVolume'));
+check(() => assert.equal(m.specFromQtKey(0x01000009, 0, 0), 'Print'));
+check(() => assert.equal(m.specFromQtKey(0x41, 0, 0), ''));
+
+const both = { qs: pre, terminal: '' };
+check(() => assert.equal(m.bindLua('volume-down', 'XF86AudioLowerVolume', both),
+    'hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { description = "DynoShell: Volume down", repeating = true, locked = true })'));
+check(() => assert.equal(m.unbindLua('XF86AudioMute'), 'free({ "XF86AudioMute" }, {  })'));
+// R78: DynoShell is asked first, because only it knows the external monitors.
+check(() => assert.ok(m.bindLua('brightness-up', 'XF86MonBrightnessUp', { qs: ['qs', '-p', '/x/my shell'] })
+    .includes('hl.dsp.exec_cmd("qs -p \'/x/my shell\' ipc call brightness up || brightnessctl --class=backlight set 5%+")')));
+check(() => assert.ok(m.bindLua('brightness-down', 'XF86MonBrightnessDown', ['qs']).includes('"qs ipc call brightness down || brightnessctl --class=backlight -n set 5%-"')));
+// Play also takes Pause: some keyboards and headsets send that.
+check(() => assert.deepEqual(m.bindLua('media-play', 'XF86AudioPlay', both).split('\n').map(l => l.slice(0, 24)), ['hl.bind("XF86AudioPlay",', 'hl.bind("XF86AudioPause"']));
+check(() => assert.deepEqual(plain(m.eachSpec('SUPER+XF86AudioPlay')), ['SUPER+XF86AudioPlay', 'SUPER+XF86AudioPause']));
+// The selector alone still works, and the object gives the same command.
+check(() => assert.equal(m.bindLua('dnd', 'SUPER+N', both), m.bindLua('dnd', 'SUPER+N', pre)));
+
+// The terminal: the chosen one first, and the same list as config/hyprland.lua.
+const base = fs.readFileSync(path.join(__dirname, '../../config/hyprland.lua'), 'utf8');
+check(() => assert.ok(base.includes('[[' + sys.terminalLine('') + ']]')));
+check(() => assert.match(sys.terminalLine('kitty'), /^for t in kitty "\$TERMINAL" xdg-terminal-exec ghostty alacritty /));
+check(() => assert.equal(sys.terminalLine('x; rm -rf ~'), sys.terminalLine('')));
+check(() => assert.ok(m.bindLua('terminal', 'SUPER+Return', { qs: pre, terminal: 'foot' }).includes('for t in foot \\"$TERMINAL\\"')));
+
+// Apps: the id holds the name and the command.
+const firefox = sys.appId('Fire: fox', 'firefox --new-window', false);
+const htop = sys.appId('htop', 'htop', true);
+check(() => assert.equal(firefox, 'run:Fire%3A%20fox:firefox --new-window'));
+check(() => assert.equal(m.action(firefox).label, 'Fire: fox'));
+check(() => assert.equal(m.action(firefox).exec, 'firefox --new-window'));
+for (const bad of ['run:x', 'run::', 'run:%zz:a', 'run:a b:c', 'run:a: c', 'run:a:b\nc', 'other:a:b', 'run:' + 'x'.repeat(70) + ':a'])
+    check(() => assert.equal(m.action(bad), null, bad));
+check(() => assert.equal(sys.appId('x', 'y'.repeat(401), false), ''));
+check(() => assert.equal(sys.appId('x', ' ', false), ''));
+check(() => assert.equal(sys.entryCommand({ command: ['/opt/my app/run', '--x=1', "it's"] }), "'/opt/my app/run' --x=1 'it'\\''s'"));
+check(() => assert.equal(sys.entryCommand(null), ''));
+let apps = m.setBinding('{"dnd":"SUPER+N"}', firefox, 'SUPER+B').text;
+apps = m.setBinding(apps, htop, 'SUPER+SHIFT+M').text;
+check(() => assert.deepEqual(plain(m.parseBindings(apps)), { dnd: 'SUPER+N', [firefox]: 'SUPER+B', [htop]: 'SUPER+SHIFT+M' }));
+check(() => assert.match(m.setBinding(apps, 'weather', 'SUPER+B').error, /already used by Fire: fox/));
+check(() => assert.equal(m.setBinding(apps, firefox, '').text, JSON.stringify({ dnd: 'SUPER+N', [htop]: 'SUPER+SHIFT+M' })));
+check(() => assert.ok(m.confText(m.parseBindings(apps), both).includes('hl.bind("SUPER + B", hl.dsp.exec_cmd("firefox --new-window"), { description = "DynoShell: Fire: fox" })\n')));
+check(() => assert.match(m.confText(m.parseBindings(apps), both), /kitty\|foot\) exec \\"\$t\\" htop;;/));
+check(() => assert.equal(m.liveCommands(m.parseBindings(apps), {}, both).length, 3));
+check(() => assert.equal(m.startupCommands(m.parseBindings(apps), both).length, 6));
+check(() => assert.deepEqual(Object.keys(plain(m.specSet(m.parseBindings(apps)))).sort(), ['SUPER+B', 'SUPER+N', 'SUPER+SHIFT+M']));
+check(() => assert.ok(plain(m.cheatSheet(m.parseBindings(apps), {})).some(e => e.label === 'Fire: fox' && e.key === 'B')));
+check(() => assert.equal(plain(m.parseBindings(m.applySuggested(apps, {}).text))[firefox], 'SUPER+B'));
+check(() => assert.equal(m.cleared(apps, false), '{}'));
+check(() => assert.equal(m.cleared(apps, true), m.serialize(m.parseBindings(apps))));
+// No more than 40, and the ones there are can still change.
+check(() => {
+    const many = Object.fromEntries(Array.from({ length: 45 }, (_, i) => [sys.appId('a' + i, 'a' + i, false), 'SUPER+XF86Launch' + i]));
+    const text = JSON.stringify(many);
+    const kept = Object.keys(plain(m.parseBindings(text)));
+    assert.equal(kept.length, 40);
+    assert.match(m.setBinding(text, firefox, 'SUPER+B').error, /40 apps/);
+    assert.equal(m.setBinding(text, kept[0], 'SUPER+B').ok, true);
+});
+
+check(() => assert.equal(m.shownSpec('XF86AudioRaiseVolume'), 'Volume up key'));
+check(() => assert.equal(m.shownSpec('SUPER+XF86Launch1'), 'SUPER+Launch1 key'));
+check(() => assert.equal(m.shownSpec('SUPER+B'), 'SUPER+B'));
+
+// R75: what Hyprland gets is run by a real Lua where there is one: one bind that
+// is refused leaves the others, and is named at the end.
+{
+    const cp = require('node:child_process');
+    const lua = ['lua', 'lua5.4', 'lua5.5'].find(name => cp.spawnSync(name, ['-v']).status === 0);
+    const binds = m.parseBindings(JSON.stringify({ spotlight: 'SUPER+space', dnd: 'XF86Nonsense', weather: 'SUPER+W' }));
+    const run = (text) => cp.spawnSync(lua, ['-'], { encoding: 'utf8', input: `
+        hl = { dsp = { exec_cmd = function(c) return c end }, get_config = function() end,
+               unbind = function() end, bind = function(k) if k:find("Nonsense") then error("invalid key") end io.write(k, ";") end }
+        ${text}` });
+    const file = m.confText(binds, ['qs']);
+    const packed = m.packed(Array(5).fill(m.startupCommands(binds, ['qs'])).flat()).map(c => c[2]);
+
+    check(() => assert.ok(file.trim().split('\n').pop().startsWith('if DYNOSHELL_CONFIG then if #bad > 0')));
+    check(() => assert.equal(packed.length, 1));
+    if (lua) {
+        const own = run('DYNOSHELL_CONFIG = "/c"\n' + file), theirs = run(file + '\nio.write("after")'), many = run(packed[0]);
+        check(() => assert.equal(own.stdout, 'SUPER + space;SUPER + W;'));
+        check(() => assert.match(own.stderr, /XF86Nonsense: .*invalid key/));
+        check(() => assert.deepEqual([theirs.stdout, theirs.status], ['SUPER + space;SUPER + W;after', 0]));
+        check(() => assert.equal(many.stdout, 'SUPER + space;SUPER + W;'.repeat(5)));
+        check(() => assert.match(many.stderr, /XF86Nonsense: .*invalid key/));
+
+        // A key that custom.lua took over is not freed, however it is written there.
+        const freed = (before) => cp.spawnSync(lua, ['-'], { encoding: 'utf8', input:
+            `hl = { unbind = function(k) io.write(k, ";") end }\n${before}\n${m.FREE_LUA}\n${m.unbindLua('SUPER+W')}\n${m.unbindLua('SUPER+Prior')}` }).stdout.split(';');
+        const names = ['WIN + W', 'LOGO + W', 'MOD4 + W', 'META + W', 'SUPER + Prior', 'WIN + Page_Up'];
+        check(() => assert.ok(['SUPER + W', ...names].every(k => freed('').includes(k))));
+        const kept = freed('DYNOSHELL_YIELDED = { ["SUPER+W"] = true, ["WIN+W"] = true, ["SUPER+PAGE_UP"] = true }');
+        check(() => assert.deepEqual([kept.includes('SUPER + W'), kept.includes('WIN + W'), kept.includes('SUPER + Page_Up'), kept.includes('SUPER + Prior')], [false, false, false, true]));
+        check(() => assert.ok(freed('DYNOSHELL_YIELDED = { ["SUPER+W"] = true }\n' + m.TAKE_BACK_LUA).includes('SUPER + W')));
+    }
+}
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 0, 'error: invalid key'), true));
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 0, 'eval is only supported with the lua config manager'), false));
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 0, ''), false));
+check(() => assert.equal(m.onlyThisRefused(['hyprctl', 'eval', 'hl.bind("A", x)'], 4, 'error'), false));
+
+check(() => assert.equal(m.onlyThisRefused(m.liveCommands({}, { spotlight: 'SUPER+space' }, ['qs'])[0], 0, 'error: boom'), false));
+
+{
+    const theirs = { kind: 'hyprland', spec: 'SUPER+D', label: 'my menu' };
+    check(() => assert.match(m.conflictQuestion(theirs, 'dashboard'), /^SUPER\+D is used by your Hyprland config \(my menu\)\. .*stops working while/));
+    check(() => assert.match(m.conflictQuestion(theirs, 'dashboard', true), /^SUPER\+D is used by your custom\.lua \(my menu\)\. .*Take the line out of custom\.lua too/));
+}
 
 console.log(`Keybindings tests passed (${cases} cases).`);

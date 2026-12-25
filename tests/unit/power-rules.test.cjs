@@ -16,7 +16,6 @@ check(() => assert.equal(m.minutesLabel(15), '15 minutes'));
 check(() => assert.equal(m.minutesLabel(60), '1 hour'));
 check(() => assert.equal(m.minutesLabel(120), '2 hours'));
 check(() => assert.equal(m.minutesLabel(90), '1 h 30 min'));
-check(() => assert.ok(m.validMinutes(5) && m.validMinutes(0) && !m.validMinutes(7) && !m.validMinutes(-1)));
 check(() => {
     const options = plain(m.idleOptions('After'));
     assert.equal(options.length, m.IDLE_CHOICES.length);
@@ -180,5 +179,12 @@ check(() => {
 check(() => assert.equal(m.blinkPulse(100, 0), 1));
 check(() => assert.equal(m.blinkPulse('x', 2000), 1));
 check(() => assert.equal(m.blinkPulse(100, -5), 1));
+
+// R75: the saver after a restart
+check(() => assert.deepEqual(plain(m.keptSaver('')), plain(m.freshSaver())));
+check(() => assert.deepEqual(plain(m.keptSaver('eco')), plain(m.freshSaver())));
+check(() => assert.equal(m.saverStep(m.keptSaver('max'), false, 'eco').setMode, 'max'));
+check(() => assert.equal(m.saverStep(m.keptSaver('max'), false, 'lite').setMode, '', 'changed by hand meanwhile'));
+check(() => assert.equal(m.saverStep(m.keptSaver('max'), true, 'eco').setMode, ''));
 
 console.log(`ok   power-rules: ${cases} cases`);

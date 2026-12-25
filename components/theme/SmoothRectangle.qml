@@ -1,13 +1,17 @@
 import QtQuick
 import "../layout/CornerShape.js" as CornerShape
+import "Glass.js" as Glass
 
 // A Rectangle with the corners chosen in Settings > Island > Shape. `radius`
 // means what it means for a Rectangle; `smoothness` makes a squircle of it that
 // looks as round (CornerShape.reach). With `hang` it becomes a notch: its top
 // edge lies against the screen's, with shoulders that curve outwards.
 //
-// Without either it is a plain Rectangle, and also with Qt's software renderer,
-// which has no shaders.
+// With `glass` it is a pane of liquid glass with a lit rim, and casts its shadow
+// itself (`shade`).
+//
+// Without any of these it is a plain Rectangle, and also with Qt's software
+// renderer, which has no shaders.
 Item {
     id: root
 
@@ -27,6 +31,16 @@ Item {
     // corners grow round.
     property real hang: 0
 
+    // How strong the light on the rim of a glass pane is, 0 (no glass) to 1.
+    // The colour says how clear the pane is.
+    property real glass: 0
+
+    // How that rim looks and where the light comes from (Glass.rimOf), or null.
+    property var pane: null
+
+    // The shadow around a glass pane (ShadowSettings), or null.
+    property var shade: null
+
     // border.width and border.color, inside the edge as in a Rectangle.
     readonly property SmoothBorder border: SmoothBorder {}
 
@@ -39,7 +53,7 @@ Item {
     // The corner of a plain rounded rectangle that looks the same.
     readonly property real roundRadius: CornerShape.roundRadius(root.corners.lower, root.power)
 
-    readonly property bool shaded: (root.smoothness > 0 || root.hang > 0) && GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property bool shaded: (root.smoothness > 0 || root.hang > 0 || root.glass > 0) && GraphicsInfo.api !== GraphicsInfo.Software
 
     antialiasing: true
 
@@ -71,12 +85,18 @@ Item {
     Loader {
         active: root.shaded
 
-        // One pixel around the shape for its soft edge, and the shoulders.
-        // Nothing above a notch: that is where the screen ends.
-        x: -1 - root.shoulder
-        y: root.corners.upper > 0 || root.hang <= 0 ? -1 : 0
+        readonly property var shade: root.glass > 0 && root.shade && root.shade.enabled ? root.shade : null
+
+        // One pixel around the shape for its soft edge, more for the shadow, and
+        // the shoulders. Nothing above a notch: that is where the screen ends.
+        readonly property real room: shade ? 1 + Math.max(0, shade.blur + shade.spread) : 1
+        readonly property real shadeX: shade ? shade.offsetX : 0
+        readonly property real shadeY: shade ? shade.offsetY : 0
+
+        x: Math.floor(-room - root.shoulder - Math.abs(shadeX))
+        y: root.corners.upper > 0 || root.hang <= 0 ? Math.floor(-room - Math.max(0, -shadeY)) : 0
         width: root.width - 2 * x
-        height: root.height + 1 - y
+        height: Math.ceil(root.height + room + Math.max(0, shadeY)) - y
 
         sourceComponent: ShaderEffect {
             readonly property real power: root.power
@@ -89,6 +109,19 @@ Item {
             readonly property color fillEnd: root.endColor
             readonly property point along: root.sideways ? Qt.point(1, 0) : Qt.point(0, 1)
             readonly property color stroke: root.border.color
+            readonly property real glass: root.glass
+            readonly property var pane: root.pane || Glass.PLAIN_RIM
+            readonly property point light: Qt.point(pane.lightX, pane.lightY)
+            readonly property real farLight: pane.far
+            readonly property real rimWidth: pane.width
+            readonly property color rimColour: pane.colour
+            readonly property real thickness: pane.thickness
+            readonly property real rainbow: pane.rainbow
+            readonly property real grain: pane.grain
+            readonly property color shade: parent.shade ? parent.shade.glassColor : "transparent"
+            readonly property real shadeBlur: parent.shade ? parent.shade.blur : 0
+            readonly property real shadeSpread: parent.shade ? parent.shade.spread : 0
+            readonly property point shadeOffset: Qt.point(parent.shadeX, parent.shadeY)
 
             fragmentShader: Qt.resolvedUrl("../../assets/ui-shaders/corner.frag.qsb")
         }

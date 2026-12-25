@@ -139,20 +139,11 @@ let apps = m.setAppTone('{}', ' Telegram ', 'pack:bubbles/message');
 apps = m.setAppTone(apps, 'mail', 'pack:bells/notification');
 eq(m.appTones(apps).map((a) => a.app), ['mail', 'Telegram'], 'sorted, trimmed');
 eq(m.appTone(apps, 'telegram'), 'pack:bubbles/message', 'case does not matter');
+eq(m.appTones(m.setAppTone(apps, 'telegram', 'pack:wood/message')).map((a) => a.app + ' ' + a.tone), ['mail pack:bells/notification', 'telegram pack:wood/message'],
+    'also as a new tone is saved: the old one used to win (R75)');
 apps = m.setAppTone(apps, 'Telegram', '');
 eq(m.appTones(apps).length, 1, 'empty tone removes');
 eq(m.appTones('{"x":"bad"}'), []);
-
-// Quiet hours.
-eq(m.minutes('07:05'), 425);
-eq(m.minutes('24:00'), -1);
-ok(m.inQuietHours(23 * 60, '22:00', '07:00'));
-ok(m.inQuietHours(6 * 60 + 59, '22:00', '07:00'));
-ok(!m.inQuietHours(7 * 60, '22:00', '07:00'), 'the end is not quiet');
-ok(m.inQuietHours(13 * 60, '12:00', '14:00'));
-ok(!m.inQuietHours(11 * 60, '12:00', '14:00'));
-ok(!m.inQuietHours(600, '10:00', '10:00'), 'equal ends: never');
-ok(!m.inQuietHours(600, 'x', '10:00'));
 
 // decide().
 const prefs = { soundsEnabled: true, soundPack: 'wood', soundVolume: 80, soundEventsJson: '{}', soundAppTonesJson: '{}',

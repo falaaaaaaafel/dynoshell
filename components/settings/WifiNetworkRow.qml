@@ -30,6 +30,11 @@ SettingsListRow {
     property bool submitting: false
     property bool confirmingForget: false
 
+    // The saved password was refused (it was changed at the router): the box is
+    // offered for a saved network too (R75).
+    property bool passwordRefused: false
+    readonly property bool wantsPassword: Model.needsPassword(kind, known && !passwordRefused)
+
     readonly property var actionLabels: ({
         connect: "Connect",
         disconnect: "Disconnect",
@@ -62,7 +67,7 @@ SettingsListRow {
         if (actionId === "connect") {
             failure = ""
 
-            if (Model.needsPassword(kind, known))
+            if (wantsPassword)
                 expandRequested()
             else
                 manager.connectWifi(network, "")
@@ -150,6 +155,7 @@ SettingsListRow {
     onRowStateChanged: {
         if (rowState === "connected") {
             failure = ""
+            passwordRefused = false
 
             // The details stay open: changing the address restarts the connection.
             if (expanded && !showingDetails)
@@ -178,7 +184,12 @@ SettingsListRow {
 
             row.submitting = false
 
-            if (reasonKind === "needs-password" && !row.expanded && Model.needsPassword(row.kind, false))
+            if (reasonKind !== "needs-password")
+                return
+
+            row.passwordRefused = true
+
+            if (!row.expanded && row.wantsPassword)
                 row.expandRequested()
         }
     }
@@ -201,7 +212,7 @@ SettingsListRow {
     Column {
         width: parent.width
         spacing: 8
-        visible: row.expanded && Model.needsPassword(row.kind, row.known)
+        visible: row.expanded && row.wantsPassword && !row.showingDetails
 
         SettingsPasswordInput {
             id: passwordBox

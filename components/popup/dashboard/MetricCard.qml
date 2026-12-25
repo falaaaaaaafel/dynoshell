@@ -1,8 +1,8 @@
 import QtQuick
 import "../../theme"
 
-// Live metric card: caption, large value, secondary line and a sparkline that
-// sits behind the text at the bottom of the card.
+// Live metric card: caption, large value, secondary line and a sparkline in
+// the room that is left under the text.
 SmoothRectangle {
     id: root
 
@@ -21,23 +21,29 @@ SmoothRectangle {
     property real floor: 1
 
     property color accentColor: settings.dashboardAccent
-    property color accent2Color: settings.popupColors.common.secondaryText
+    property color accent2Color: settings.islandColors.common.secondaryText
 
     // Colour dots before the value and the detail line say which line is
     // which (the detail line is the second series, when there is one).
     property bool legendDots: false
 
-    color: Qt.tint(settings.popupColors.common.surfaceContainerHigh,
+    color: Qt.tint(settings.islandColors.common.surfaceContainerHigh,
                    Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, settings.isDarkAppearance ? 0.12 : 0.10))
     clip: true
     antialiasing: true
+
+    // Under the text, never behind it: the chart is scaled to its peak, so
+    // its line would cross the last line of text again and again.
+    readonly property real chartHeight: Math.max(0, height - textBlock.y - textBlock.height - 3)
+    readonly property alias textItem: textBlock
+    readonly property alias chartItem: chart
 
     Sparkline {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        height: parent.height * 0.5
+        height: root.chartHeight
         bottomRadius: root.corners.lower
         cornerPower: root.power
 
@@ -50,11 +56,13 @@ SmoothRectangle {
     }
 
     Sparkline {
+        id: chart
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        height: parent.height * 0.5
+        height: root.chartHeight
         bottomRadius: root.corners.lower
         cornerPower: root.power
 
@@ -66,6 +74,8 @@ SmoothRectangle {
     }
 
     Column {
+        id: textBlock
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -81,7 +91,7 @@ SmoothRectangle {
 
             text: root.label
 
-            color: root.settings.popupColors.common.secondaryText
+            color: root.settings.islandColors.common.secondaryText
 
             font.family: root.settings.fontFamily
             font.pixelSize: root.settings.dashboardPopupLabelFontSize
@@ -96,7 +106,7 @@ SmoothRectangle {
             text: root.value
             leftPadding: root.legendDots ? 13 : 0
 
-            color: root.settings.popupColors.common.text
+            color: root.settings.islandColors.common.text
 
             Rectangle {
                 visible: root.legendDots
@@ -121,7 +131,7 @@ SmoothRectangle {
             text: root.detail
             leftPadding: root.legendDots ? 13 : 0
 
-            color: root.settings.popupColors.common.secondaryText
+            color: root.settings.islandColors.common.secondaryText
 
             Rectangle {
                 visible: root.legendDots

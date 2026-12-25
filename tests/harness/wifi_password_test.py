@@ -17,7 +17,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-STEPS = ["empty-enter-sends-nothing", "enter-connects", "enter-while-connecting-waits"]
+STEPS = ["empty-enter-sends-nothing", "enter-connects", "enter-while-connecting-waits", "a refused password says why", "typing clears it",
+         "R75: the box grows with its content and leaves no empty strip", "R75: and the next refusal is shown as well"]
 
 
 def main() -> int:

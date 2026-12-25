@@ -27,11 +27,25 @@ Item {
     property var mgr: null
     property var night: null
     property int mark: 0
+    property string before: ""
+
+    Timer {
+        id: later
+        property var act: null
+        interval: 200
+        onTriggered: act()
+    }
     property var res: []
 
     function since(prefix) { return FakeSystem.log.slice(stage.mark).filter(l => l.indexOf(prefix) === 0) }
     function count(prefix) { return FakeSystem.log.filter(l => l.indexOf(prefix) === 0).length }
-    function evals() { return FakeSystem.hyprEvals }
+    // The Lua inside HyprEval.unlessLoaded.
+    function evals() { return FakeSystem.hyprEvals.map(l => l.replace(/^if not \(DYNOSHELL_CONFIG[^\n]*\n([\s\S]*)\nend$/, "$1")) }
+    function onDisk() { return (FakeSystem.hyprFileAtReload || {})["/cfg/monitors.lua"] || "" }
+    function unplug(name) { FakeSystem.hyprMonitors = FakeSystem.hyprMonitors.filter(m => m.name !== name)
+        Hyprland.rawEvent({ name: "monitorremoved", data: name }); Hyprland.rawEvent({ name: "monitorremovedv2", data: "1," + name + ",x" }) }
+    function plug(screen) { FakeSystem.hyprMonitors = FakeSystem.hyprMonitors.concat([screen])
+        Hyprland.rawEvent({ name: "monitoradded", data: screen.name }); Hyprland.rawEvent({ name: "monitoraddedv2", data: "2," + screen.name + ",x" }) }
 
     function screens() {
         return [
@@ -164,6 +178,28 @@ Item {
             FakeSystem.hyprReply = "ok"
             stage.check("a change Hyprland refuses says so", mgr.statusIsError && mgr.status.indexOf("invalid monitor rule") > 0, mgr.status) } },
 
+        { label: "R75: a risky change that Hyprland refuses", run: () => {
+            FakeSystem.hyprReply = "error: invalid monitor rule"
+            stage.before = stage.rulesText
+            mgr.setScale("DP-1", 1.5)
+        }, wait: 300, check: () => {
+            FakeSystem.hyprReply = "ok"
+            stage.check("R75: a risky change that Hyprland refuses does not ask to keep it, and the reason stays",
+                mgr.confirm === null && mgr.statusIsError && mgr.status.indexOf("invalid monitor rule") > 0 && stage.rulesText === stage.before, mgr.status) } },
+
+        { label: "R75: a risky change that is not answered", run: () => {
+            FakeSystem.hyprHang = true
+            mgr.setScale("DP-1", 1.5)
+        }, wait: 1800, check: () => {
+            stage.check("R75: without an answer the reason is said once, and the change still asks (it may have come through)",
+                mgr.confirm !== null && mgr.status.indexOf("did not answer in time") > 0, mgr.status)
+            FakeSystem.hyprHang = false } },
+
+        { label: "R75: ... and goes back by itself", wait: 1600, check: () => {
+            stage.check("R75: ... and goes back by itself, with the old scale sent to Hyprland",
+                mgr.confirm === null && stage.evals().slice(-1)[0].indexOf('scale = "1.25"') > 0 && stage.rulesText === stage.before && mgr.status === "The previous settings are back.",
+                mgr.status + " | " + stage.evals().slice(-1)[0]) } },
+
         { label: "a config reload applies the stored displays again", run: () => {
             stage.mark = FakeSystem.log.length
             FakeSystem.hyprMonitors = stage.screens()
@@ -176,8 +212,14 @@ Item {
 
         { label: "Reset this display reloads Hyprland and forgets it", run: () => {
             stage.mark = FakeSystem.log.length
-            stage.res = [mgr.resetDisplay("DP-1")]
-        }, wait: 300, check: () => {
+            mgr.setMode("eDP-1", "1920x1200", "48.00")
+            later.act = () => stage.res = [mgr.resetDisplay("DP-1")]
+            later.restart()
+        }, wait: 500, check: () => {
+            stage.check("R75: Reset keeps a change of another display that still waited, and Hyprland reloads the new file",
+                JSON.parse(stage.rulesText)["eDP-1"].mode === "1920x1200@48.00" && mgr.confirm === null
+                && stage.onDisk().indexOf("DP-1") > 0 && stage.onDisk().indexOf('output = "DP-1"') < 0 && stage.onDisk().indexOf("@48.00") > 0,
+                stage.rulesText + " | " + stage.onDisk())
             stage.check("Reset this display forgets its changes and reloads Hyprland once",
                 stage.res[0] === true && JSON.parse(stage.rulesText)["DP-1"] === undefined && JSON.parse(stage.rulesText)["eDP-1"] !== undefined
                 && stage.since("hyprctl reload").length === 1, stage.rulesText) } },
@@ -188,7 +230,8 @@ Item {
         }, wait: 300, check: () => {
             const file = FakeSystem.files["/cfg/monitors.lua"] || ""
             stage.check("after a reset or import monitors.lua no longer holds the old displays and Hyprland reloads once",
-                file.indexOf("eDP-1") < 0 && file.indexOf("DP-1") < 0 && stage.since("hyprctl reload").length === 1, file) } },
+                file.indexOf("eDP-1") < 0 && file.indexOf("DP-1") < 0 && stage.since("hyprctl reload").length === 1
+                && stage.onDisk() === file, file + " | " + stage.onDisk()) } },
 
         { label: "a monitor event while the page is open reads again", run: () => {
             stage.mark = FakeSystem.log.length
@@ -222,6 +265,76 @@ Item {
             stage.check("at start the stored displays are read and applied once",
                 stage.count("hyprctl eval") === 1 && FakeSystem.hyprMonitors[1].scale === 2 && stage.count("hyprctl -j monitors all") === 1,
                 FakeSystem.log.join(",")) } },
+
+        { label: "R75: a reload that loaded this very file", run: () => {
+            const file = FakeSystem.files["/cfg/monitors.lua"]
+            FakeSystem.hyprGlobals = { DYNOSHELL_CONFIG: "/cfg", DYNOSHELL_MONITORS: (/^DYNOSHELL_MONITORS = "(\w+)"$/m.exec(file) || [])[1] }
+            FakeSystem.hyprMonitors[1].scale = 1.5     // custom.lua, loaded after it
+            Hyprland.rawEvent({ name: "configreloaded", data: "" })
+        }, wait: 300, check: () => {
+            stage.check("R75: a reload that loaded this very file (DynoShell is the config) leaves what custom.lua says",
+                FakeSystem.hyprSkipped === 1 && FakeSystem.hyprMonitors[1].scale === 1.5, FakeSystem.hyprSkipped + " " + FakeSystem.hyprMonitors[1].scale)
+            FakeSystem.hyprGlobals = ({}) } },
+
+        { label: "R75: laptop on a desk", run: () => {
+            FakeSystem.reset()
+            FakeSystem.hyprMonitors = stage.screens()
+            stage.rulesText = '{"eDP-1":{"disabled":true,"scale":1.5}}'
+            stage.mgr.destroy()
+            stage.mgr = managerComponent.createObject(stage, {})
+            stage.mgr.ready = true
+        }, wait: 300, check: () => {
+            stage.check("R75: the panel that was switched off goes off at the start beside another display",
+                FakeSystem.hyprMonitors[0].disabled === true && !FakeSystem.hyprMonitors[1].disabled, FakeSystem.log.join(","))
+            stage.unplug("DP-1") } },
+
+        { label: "R75: ... taken from the desk", wait: 700, check: () => {
+            stage.check("R75: ... with the other one unplugged it comes back, with its own scale; what is stored stays",
+                FakeSystem.hyprMonitors[0].disabled === false && FakeSystem.hyprMonitors[0].scale === 1.5 && JSON.parse(stage.rulesText)["eDP-1"].disabled === true
+                && (FakeSystem.files["/cfg/monitors.lua"] || "").indexOf("disabled = true") > 0, stage.evals().slice(-1)[0])
+            stage.mark = FakeSystem.log.length
+            Hyprland.rawEvent({ name: "configreloaded", data: "" }) } },
+
+        { label: "R75: ... a reload there", wait: 400, check: () => {
+            stage.check("R75: ... a reload away from the desk does not switch the only screen off",
+                FakeSystem.hyprMonitors[0].disabled === false && stage.evals().every((l, i) => i < 2 || l.indexOf("disabled = true") < 0), stage.evals().join(" | "))
+            stage.mark = FakeSystem.log.length
+            stage.plug(stage.screens()[1]) } },
+
+        { label: "R75: ... back on the desk", wait: 700, check: () => {
+            stage.check("R75: ... and back on the desk it goes off again, with one read",
+                FakeSystem.hyprMonitors[0].disabled === true && stage.since("hyprctl -j monitors all").length === 1 && stage.since("hyprctl eval").length === 1, stage.evals().slice(-1)[0]) } },
+
+        { label: "R75: a start away from the desk", run: () => {
+            FakeSystem.reset()
+            FakeSystem.hyprMonitors = [Object.assign(stage.screens()[0], { disabled: true })]      // monitors.lua did that
+            stage.mgr.destroy()
+            stage.mgr = managerComponent.createObject(stage, {})
+            stage.mgr.ready = true
+        }, wait: 300, check: () => {
+            stage.check("R75: a start away from the desk brings the only screen back", FakeSystem.hyprMonitors[0].disabled === false, stage.evals().join(" | ")) } },
+
+        { label: "R78: a start with the displays as they should be", run: () => {
+            FakeSystem.reset()
+            FakeSystem.hyprMonitors = stage.screens()
+            stage.rulesText = '{"DP-1":{"mode":"2560x1440@144.00","scale":1,"position":"1536x0"}}'
+            stage.mgr.destroy()
+            stage.mgr = managerComponent.createObject(stage, {})
+            stage.mgr.ready = true
+        }, wait: 300, check: () => {
+            stage.check("R78: a start with the displays as they should be sends nothing (the screen would be dark for a moment), but writes the file",
+                stage.count("hyprctl eval") === 0 && stage.count("hyprctl -j monitors all") === 1 && (FakeSystem.files["/cfg/monitors.lua"] || "").indexOf("@144.00") > 0,
+                FakeSystem.log.join(","))
+            Hyprland.rawEvent({ name: "configreloaded", data: "" }) } },
+
+        { label: "R78: ... a reload that changes nothing", wait: 300, check: () => {
+            stage.check("R78: ... nor does a reload that changes nothing", stage.count("hyprctl eval") === 0, FakeSystem.log.join(","))
+            stage.unplug("DP-1")
+            stage.plug(Object.assign(stage.screens()[1], { refreshRate: 60 })) } },
+
+        { label: "R78: ... plugged in again", wait: 700, check: () => {
+            stage.check("R78: ... and plugged in again, with the mode of Hyprland's own config, it gets the stored one",
+                stage.count("hyprctl eval") === 1 && stage.evals()[0].indexOf("@144.00") > 0 && stage.count("hyprctl -j monitors all") === 3, FakeSystem.log.join(",")) } },
 
         // Night light
         { label: "night light off: nothing runs", run: () => {

@@ -23,6 +23,7 @@ Item {
         id: prefs
         property string alarmsJson: "[]"
         property int alarmSnoozeMinutes: 9
+        property real alarmRingMinutes: 10
     }
 
     QtObject {
@@ -30,8 +31,19 @@ Item {
         property var rings: []
         property var stops: []
         signal ringTimedOut(string key)
-        function ring(key, eventId, tone) { rings = rings.concat([key + "|" + eventId + "|" + tone]); return true }
-        function stopRing(key) { stops = stops.concat([key]) }
+        // What can be heard now, and whether anything can.
+        property string ringKey: ""
+        property bool silent: false
+        function ring(key, eventId, tone) {
+            rings = rings.concat([key + "|" + eventId + "|" + tone])
+            ringKey = silent ? "" : key
+            return !silent
+        }
+        function stopRing(key) {
+            stops = stops.concat([key])
+            if (key === ringKey)
+                ringKey = ""
+        }
     }
 
     AlarmManager {
@@ -46,6 +58,7 @@ Item {
     }
 
     property string problem: ""
+    property string kept: ""
 
     readonly property var steps: [
         { label: "bad form", run: () => { stage.problem = m.save({ time: "later" }) }, wait: 50, check: () => {
@@ -121,7 +134,7 @@ Item {
 
         { label: "snooze and alarm", run: () => {
             fakeSounds.rings = []
-            m.snoozed = { id: "old", label: "Old", tone: "", at: stage.now() + 60000 }
+            m.snoozes = [{ id: "old", label: "Old", tone: "", at: stage.now() + 60000 }]
             m.checkedTo = stage.now()
             stage.offset += 24 * 3600000 - 2 * 60000
             m.wake() }, wait: 100, check: () => {
@@ -130,6 +143,122 @@ Item {
                 fakeSounds.rings.join(" / ") + " " + JSON.stringify(m.ringing))
             m.dismiss()
             prefs.alarmsJson = "[]" } },
+
+        // R75: only the first of two alarms of one minute rang; the other was lost (and a one-off rang the next day).
+        { label: "two at once", run: () => {
+            fakeSounds.rings = []
+            const at = stage.soon()
+            m.save({ time: at, label: "Wake up" })
+            m.save({ time: at, label: "Medicine" }) }, wait: 2600, check: () => {
+            const first = m.ringing ? m.ringing.label : ""
+            const off = m.alarms.every(a => !a.on)
+            m.snooze()
+            const second = m.ringing ? m.ringing.label : ""
+            stage.check("two alarms of the same minute ring one after the other, and both turn themselves off",
+                fakeSounds.rings.length === 2 && first === "Wake up" && second === "Medicine" && off, first + "/" + second + " " + prefs.alarmsJson) } },
+        { label: "two snoozes", run: () => { m.snooze(); stage.kept = m.snoozes.map(s => s.label).join() ; stage.offset += 9 * 60000 + 1000; fakeSounds.rings = []; m.wake() }, wait: 50, check: () => {
+            const first = m.ringing ? m.ringing.label : ""
+            m.dismiss()
+            const second = m.ringing ? m.ringing.label : ""
+            m.dismiss()
+            stage.check("both can be snoozed, and both come back", stage.kept === "Wake up,Medicine" && first === "Wake up" && second === "Medicine" && !m.ringing && !m.snoozed,
+                stage.kept + " " + first + "/" + second) } },
+        { label: "missed once", run: () => {
+            fakeSounds.rings = []
+            m.setOn(m.alarms[0].id, true)
+            stage.offset += 24 * 3600000 + 3 * 3600000
+            m.wake() }, wait: 50, check: () => {
+            stage.check("a one-off missed by hours does not ring the next day instead", fakeSounds.rings.length === 0 && !m.alarms[0].on, prefs.alarmsJson)
+            prefs.alarmsJson = "[]" } },
+        { label: "asleep", run: () => {
+            m.save({ time: stage.hhmm(stage.now() + 2 * 3600000), label: "Later" }) }, wait: 50, check: () => {
+            // The interval is all a sleeping computer leaves of the wait.
+            stage.check("the clock is looked at at least once a minute while an alarm is set", m.alarmTimer.running && m.alarmTimer.interval <= 60000, m.alarmTimer.interval)
+            m.startTimer(3600000, "Roast")
+            stage.check("... and while a timer runs", m.timerEnd.running && m.timerEnd.interval <= 60000, m.timerEnd.interval)
+            m.cancelTimer()
+            prefs.alarmsJson = "[]" } },
+        // R75: a snooze kept an alarm that was turned off or removed.
+        { label: "snooze, then off", run: () => {
+            fakeSounds.rings = []
+            m.save({ time: stage.hhmm(stage.now() + 5 * 3600000), label: "Off" })
+            m.save({ time: stage.hhmm(stage.now() + 6 * 3600000), label: "Gone" })
+            for (const a of m.alarms) {
+                m.startRing({ kind: "alarm", id: a.id, label: a.label, tone: "" })
+                m.snooze()
+            }
+            const ids = m.alarms.map(a => a.id)
+            stage.kept = m.snoozes.length + " " + (m.snoozedUntil(ids[0]) > stage.now())
+            m.setOn(ids[0], false)
+            m.remove(ids[1])
+            stage.kept += " " + m.snoozes.length
+            stage.offset += 10 * 60000
+            fakeSounds.rings = []
+            m.wake() }, wait: 50, check: () => {
+            stage.check("a snoozed alarm that is turned off or removed does not come back", stage.kept === "2 true 0" && fakeSounds.rings.length === 0 && !m.ringing,
+                stage.kept + " " + fakeSounds.rings.join(" / ")) } },
+        { label: "ringing, then off", run: () => {
+            m.setOn(m.alarms[0].id, true)
+            m.startRing({ kind: "alarm", id: m.alarms[0].id, label: "Off", tone: "" })
+            m.setOn(m.alarms[0].id, false) }, wait: 50, check: () => {
+            stage.check("one that rings stops as it is turned off", !m.ringing && fakeSounds.ringKey === "", fakeSounds.ringKey)
+            prefs.alarmsJson = "[]" } },
+
+        // R75: a timer without a sound, that nobody saw, kept every later alarm quiet.
+        { label: "silent ring", run: () => {
+            fakeSounds.rings = []
+            fakeSounds.silent = true
+            m.startRing({ kind: "timer", id: "timer", label: "Tea", tone: "" })
+            fakeSounds.silent = false
+            m.startRing({ kind: "alarm", id: "up", label: "Up", tone: "" }) }, wait: 50, check: () => {
+            const shown = m.ringing ? m.ringing.label : ""
+            m.dismiss()
+            stage.check("an alarm does not wait behind a ring that makes no sound; that one comes back after it",
+                shown === "Up" && fakeSounds.rings[1] === "alarm:up|alarm|" && m.ringing && m.ringing.label === "Tea", shown + " " + fakeSounds.rings.join(" / "))
+            m.dismiss() } },
+        { label: "silent ring ends", run: () => {
+            fakeSounds.silent = true
+            prefs.alarmRingMinutes = 0.01
+            m.startRing({ kind: "alarm", id: "up", label: "Up", tone: "" })
+            stage.kept = m.ringLimit.interval + ""
+            m.ringLimit.stop()
+            m.ringLimit.triggered() }, wait: 50, check: () => {
+            stage.check("a ring that nobody hears ends after the set minutes as well", !m.ringing && stage.kept === "60000", stage.kept)
+            fakeSounds.silent = false
+            prefs.alarmRingMinutes = 10 } },
+
+        // R75: two hours after its time DynoShell starts; one-off alarms used to ring the next day.
+        { label: "over before the start", run: () => {
+            fakeSounds.rings = []
+            m.save({ time: stage.hhmm(stage.now() + 3600000), label: "Train" })
+            stage.kept = prefs.alarmsJson
+            prefs.alarmsJson = "[]"
+            stage.offset += 3 * 3600000
+            prefs.alarmsJson = stage.kept }, wait: 800, check: () => {
+            stage.check("a one-off alarm whose time went by while nothing ran turns itself off", fakeSounds.rings.length === 0 && m.alarms.length === 1 && !m.alarms[0].on,
+                prefs.alarmsJson)
+            prefs.alarmsJson = "[]" } },
+        // R75: the list was empty for hours, then settings with alarms are imported (a list of 1.4.0 has no days).
+        { label: "import", run: () => {
+            fakeSounds.rings = []
+            m.checkedTo = stage.now()
+            stage.offset += 5 * 3600000
+            prefs.alarmsJson = JSON.stringify([{ id: "h", time: stage.hhmm(stage.now() - 3600000), on: true }, { id: "f", time: stage.hhmm(stage.now() - 5 * 60000), on: true }])
+            m.wake() }, wait: 50, check: () => {
+            stage.check("imported alarms count from now: none rings at once or is turned off", fakeSounds.rings.length === 0 && m.alarms.every(a => a.on), prefs.alarmsJson)
+            prefs.alarmsJson = "[]" } },
+
+        { label: "nothing set", run: () => {}, wait: 50, check: () => {
+            stage.check("without an alarm no timer runs", !m.alarmTimer.running && !m.timerEnd.running, "") } },
+        { label: "timer during an alarm", run: () => {
+            fakeSounds.rings = []
+            m.startRing({ kind: "alarm", id: "x", label: "Up", tone: "" })
+            m.startTimer(1000, "Eggs") }, wait: 1500, check: () => {
+            const first = m.ringing.label
+            m.dismiss()
+            stage.check("a timer that ends during an alarm waits for it", first === "Up" && m.ringing && m.ringing.label === "Eggs" && fakeSounds.rings.length === 2, first)
+            m.dismiss()
+            stage.check("and its end clears it", !m.ringing && m.timer === null, "") } },
 
         { label: "timer after sleep", run: () => {
             fakeSounds.rings = []

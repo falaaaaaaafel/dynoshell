@@ -8,6 +8,7 @@ QtObject {
     // SERVICE REFERENCES
     // =================================
 
+    // The popup asks this one itself.
     required property var connectivityService
     required property var mediaService
     required property var systemActionsService
@@ -37,10 +38,7 @@ QtObject {
     readonly property int volumeOutput: levelsService.volumeOutput
     readonly property int brightnessLevel: levelsService.brightness
     readonly property bool brightnessAvailable: levelsService.brightnessAvailable
-
-    function refreshLevels() {
-        levelsService.refresh()
-    }
+    readonly property string brightnessScreen: levelsService.brightnessScreen
 
     function setVolume(percent) {
         return levelsService.setVolume(percent)
@@ -89,86 +87,6 @@ QtObject {
 
             root.systemActionDispatched(action)
         }
-    }
-
-    // =================================
-    // WIFI
-    // =================================
-
-    readonly property bool wifiAvailable: connectivityService.wifiAvailable
-
-    readonly property bool wifiEnabled: connectivityService.wifiEnabled
-
-    readonly property bool wifiScanning: connectivityService.wifiScanning
-
-    readonly property var wifiNetworks: connectivityService.wifiNetworks
-
-    readonly property var connectedWifiNetwork: connectivityService.connectedWifiNetwork
-
-    function setWifiEnabled(enabled) {
-        return connectivityService.setWifiEnabled(enabled)
-    }
-
-    function scanWifi() {
-        return connectivityService.startWifiScan()
-    }
-
-    function stopWifiScan() {
-        connectivityService.stopWifiScan()
-    }
-
-    function connectWifi(network, password) {
-        return connectivityService.connectWifi(network, password)
-    }
-
-    function disconnectWifi(network) {
-        return connectivityService.disconnectWifi(network)
-    }
-
-    function removeSavedWifiNetwork(network) {
-        return connectivityService.removeSavedWifiNetwork(network)
-    }
-
-    function forgetBluetooth(device) {
-        return connectivityService.forgetBluetooth(device)
-    }
-
-    // =================================
-    // BLUETOOTH
-    // =================================
-
-    readonly property bool bluetoothAvailable: connectivityService.bluetoothAvailable
-
-    readonly property bool bluetoothEnabled: connectivityService.bluetoothEnabled
-
-    readonly property bool bluetoothScanning: connectivityService.bluetoothScanning
-
-    readonly property var bluetoothDevices: connectivityService.bluetoothDevices
-
-    readonly property var connectedBluetoothDevices: connectivityService.connectedBluetoothDevices
-
-    function setBluetoothEnabled(enabled) {
-        return connectivityService.setBluetoothEnabled(enabled)
-    }
-
-    function scanBluetooth() {
-        return connectivityService.startBluetoothScan()
-    }
-
-    function stopBluetoothScan() {
-        connectivityService.stopBluetoothScan()
-    }
-
-    function connectBluetooth(device) {
-        return connectivityService.connectBluetooth(device)
-    }
-
-    function disconnectBluetooth(device) {
-        return connectivityService.disconnectBluetooth(device)
-    }
-
-    function pairBluetooth(device) {
-        return connectivityService.pairBluetooth(device)
     }
 
     // =================================

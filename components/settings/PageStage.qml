@@ -22,6 +22,8 @@ import "../animations/Spring.js" as Spring
 //   motion         a card travelling at the animation speed (or fading)
 //   shadows        a card lifting off the page with its shadow
 //   updates        the installed version making way for the new one
+//   hyprland       the config that Hyprland loads in front of the other one,
+//                  and the desktop that comes out of it
 //   ringtones      the Island ringing: rings spread from it in the pack's
 //                  colours (quiet and grey when sounds are off)
 Rectangle {
@@ -114,7 +116,7 @@ Rectangle {
     readonly property int sceneDuration:
         root.mode === "motion" ? Math.round((root.reduced ? 300 : 700) / Math.max(0.25, root.speed))
         : root.mode === "about" || root.mode === "updates" ? 1100
-        : root.mode === "weather" || root.mode === "backup" ? 1200
+        : root.mode === "weather" || root.mode === "backup" || root.mode === "hyprland" ? 1200
         : 750
 
     SequentialAnimation {
@@ -281,7 +283,7 @@ Rectangle {
                 y: 70
                 width: root.width - 28
                 horizontalAlignment: Text.AlignHCenter
-                text: root.on ? "Quiet hours now: banners wait in the notification centre" : "A new notification opens as a banner from the Island"
+                text: root.on ? "In quiet hours, banners wait in the notification centre" : "A new notification opens as a banner from the Island"
             }
 
             Row {
@@ -954,6 +956,141 @@ Rectangle {
                 width: root.width - 28
                 horizontalAlignment: Text.AlignHCenter
                 text: parent.offer ? "A new version is ready when you are" : "You have the newest version"
+            }
+        }
+    }
+
+    // ---- hyprland --------------------------------------------------------------
+
+    // Built only while this mode is shown.
+    Loader {
+        active: root.mode === "hyprland"
+        anchors.fill: parent
+
+        sourceComponent: Item {
+            id: configScene
+
+            // 0: DynoShell's file behind, 1: in front.
+            readonly property real front: root.on ? root.part(0, 0.5) : 1 - root.part(0, 0.5)
+            readonly property real fed: root.part(0.35, 0.8)
+            readonly property real filesX: root.width * 0.26
+            readonly property real desktopX: root.width * 0.72
+
+            Repeater {
+                model: [{ own: true, n: "DynoShell" }, { own: false, n: "Your config" }]
+
+                delegate: Item {
+                    id: file
+
+                    required property var modelData
+                    // 1 in front, 0 behind.
+                    readonly property real shown: file.modelData.own ? configScene.front : 1 - configScene.front
+
+                    x: configScene.filesX - 24 + (file.modelData.own ? -1 : 1) * 34
+                    y: 34 + 8 * (1 - file.shown)
+                    z: file.shown
+                    width: 48
+                    height: 60
+                    scale: 0.8 + 0.2 * file.shown
+                    opacity: 0.45 + 0.55 * file.shown
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 9
+                        color: root.colors.surfaceContainerHigh
+                        gradient: file.shown > 0.5 ? heroFill : null
+                        border.width: 1
+                        border.color: root.colors.outlineVariant
+
+                        Column {
+                            x: 10
+                            y: 14
+                            spacing: 6
+
+                            Repeater {
+                                model: [28, 20, 25, 14]
+
+                                delegate: Rectangle {
+                                    required property real modelData
+                                    width: modelData
+                                    height: 3
+                                    radius: 1.5
+                                    color: file.shown > 0.5 ? root.colors.textOnAccent : root.colors.secondaryText
+                                    opacity: 0.8
+                                }
+                            }
+                        }
+                    }
+
+                    Caption {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height + 10
+                        text: file.modelData.n
+                    }
+                }
+            }
+
+            // What Hyprland reads.
+            Repeater {
+                model: 5
+
+                delegate: Rectangle {
+                    required property int index
+
+                    x: configScene.filesX + 78 + (configScene.desktopX - 70 - configScene.filesX - 78 - 14) * (index + 0.5) / 5
+                    y: 64 - height / 2
+                    width: 5
+                    height: 5
+                    radius: 2.5
+                    color: root.accent
+                    opacity: configScene.fed * 5 > index ? 1 : 0.2
+                }
+            }
+
+            // The desktop that comes out of it.
+            Rectangle {
+                x: configScene.desktopX - 70
+                y: 24
+                width: 140
+                height: 84
+                radius: 12
+                color: root.faint
+                border.width: 1
+                border.color: root.colors.outlineVariant
+
+                Rectangle {
+                    x: (parent.width - width) / 2
+                    y: 6
+                    width: 40
+                    height: 8
+                    radius: 4
+                    color: "#0b0b0d"
+                }
+
+                Repeater {
+                    model: [{ x: 8, y: 20, w: 72, h: 56 }, { x: 84, y: 20, w: 48, h: 26 }, { x: 84, y: 50, w: 48, h: 26 }]
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        readonly property real open: root.part(0.45 + 0.12 * index, 0.76 + 0.12 * index)
+
+                        x: modelData.x
+                        y: modelData.y
+                        width: modelData.w
+                        height: modelData.h
+                        radius: 6
+                        scale: 0.8 + 0.2 * open
+                        opacity: open
+                        color: root.hues[index % root.hues.length]
+                    }
+                }
+            }
+
+            Caption {
+                x: configScene.desktopX - width / 2
+                y: 118
+                text: "Hyprland"
             }
         }
     }

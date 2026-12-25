@@ -4,7 +4,7 @@ usage: title_bar_service_test.py [--python PY]
 
 What this proves: title bars are off until a person turns them on; then the plugin's script is
 started once and each thing it says is shown; the look is sent when the plugin is loaded and once
-per change, GTK apps are changed and given back only when that is needed; a problem is said in
+per change, bars that an earlier start left in Hyprland go when they are not wanted, GTK apps are changed and given back only when that is needed; a problem is said in
 words and "Try again" starts over; turning the bars off stops everything. The scripts themselves
 are tested in titlebars_script_test.py; what the plugin does was tried in real sessions."""
 from __future__ import annotations
@@ -21,7 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 25
+EXPECTED_CHECKS = 41
 
 
 def main() -> int:

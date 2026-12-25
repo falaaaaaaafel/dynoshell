@@ -58,6 +58,31 @@ eq(m.due([weekday], t(2026, 12, 22, 7, 0), t(2026, 12, 22, 7, 1)).length, 0, 'no
 eq(m.due([weekday], t(2026, 12, 22, 6, 0), t(2026, 12, 22, 7, 5)).length, 1, 'woke 5 min late: still rings');
 eq(m.due([weekday], t(2026, 12, 22, 6, 0), t(2026, 12, 22, 9, 0)).length, 0, '2 h late: skipped');
 eq(m.soonest([weekday, once], t(2026, 12, 22, 5, 0)).alarm.id, 'o');
+
+// R75: asleep over two of its times, the second one just now.
+const daily = { id: 'd', time: '07:00', days: [0, 1, 2, 3, 4, 5, 6], label: '', tone: '', on: true };
+eq(m.due([daily], t(2026, 12, 25, 18, 0), t(2026, 12, 27, 7, 5)).length, 1, 'the last of several times counts');
+eq(m.due([daily], t(2026, 12, 25, 18, 0), t(2026, 12, 27, 7, 15)).length, 0, '... unless it is too late as well');
+eq(m.due([daily], t(2026, 12, 27, 7, 0), t(2026, 12, 27, 7, 5)).length, 0, '... and not one that was looked at');
+
+// R75: a one-off alarm belongs to one day; it does not ring a day later when nothing ran at its time.
+{
+    const text = m.save('[]', { time: '07:00', label: 'Train' }, t(2026, 12, 25, 22, 0)).text;
+    const train = m.parse(text)[0];
+    eq(train.date, '2026-12-26', 'the next 07:00');
+    eq(m.nextFire(train, t(2026, 12, 25, 22, 0)), t(2026, 12, 26, 7, 0));
+    eq(m.nextFire(train, t(2026, 12, 26, 9, 0)), -1, 'not the day after');
+    eq(m.due([train], t(2026, 12, 26, 7, 4), t(2026, 12, 26, 7, 4)).length, 1, 'started 4 minutes late: rings');
+    eq(m.due([train], t(2026, 12, 26, 9, 0), t(2026, 12, 26, 9, 0)).length, 0, 'started two hours late: does not');
+    eq(m.passed([train], t(2026, 12, 26, 9, 0), t(2026, 12, 26, 9, 0)).length, 1, '... but it is over');
+    eq(m.passed([train], t(2026, 12, 25, 22, 0), t(2026, 12, 25, 23, 0)).length, 0, 'before its time it is not');
+    const off = m.setOn(text, train.id, false, t(2026, 12, 26, 9, 0));
+    ok(!('date' in m.parse(off)[0]), 'off: no day');
+    eq(m.parse(m.setOn(off, train.id, true, t(2026, 12, 26, 9, 0)))[0].date, '2026-12-27', 'on again: the next 07:00');
+    ok(!('date' in m.parse(m.save(text, Object.assign({}, train, { days: [1] }), t(2026, 12, 26, 9, 0)).text)[0]), 'repeating: no day');
+    ok(!('date' in m.parse(JSON.stringify([Object.assign({}, train, { date: 'soon' })]))[0]), 'a bad day is dropped');
+    eq(m.passed([Object.assign({}, train, { on: false })], t(2026, 12, 27), t(2026, 12, 27)).length, 0, 'one that is off is not over');
+}
 eq(m.soonest([], 0), null);
 
 // Words.
@@ -111,8 +136,6 @@ eq(sw.laps, [10000, 5000]);
 sw = m.stopwatchStart(sw, 30000);
 sw = m.stopwatchLap(sw, 34000);
 eq(sw.laps, [10000, 5000, 7000], 'laps continue after a pause');
-eq(m.lapMarks(sw.laps), { fastest: 1, slowest: 0 });
-eq(m.lapMarks([1, 2]), { fastest: -1, slowest: -1 });
 eq(m.stopwatchLap(m.stopwatchPause(sw, 40000), 50000).laps.length, 3, 'no lap while paused');
 
 // R67: past 99 laps each lap is still the time since the one before, and the numbers go on.

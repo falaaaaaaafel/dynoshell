@@ -1,5 +1,6 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
+.import "Quote.js" as Quote
 
 // The animations of Hyprland for Settings > Windows (R70): which ones there
 // are, their styles, the curves (ready-made and own) and the Lua. Pure data
@@ -516,7 +517,7 @@ function curveLua(name, curve) {
         ? "type = \"spring\", mass = " + curve.mass + ", stiffness = " + curve.stiffness + ", damping = " + curve.damping + ", dampening = " + curve.damping
         : "type = \"bezier\", points = { { " + curve.points[0] + ", " + curve.points[1] + " }, { " + curve.points[2] + ", " + curve.points[3] + " } }"
 
-    return "hl.curve(" + WindowOptions.luaString(name) + ", { " + body + " })"
+    return "hl.curve(" + Quote.lua(name) + ", { " + body + " })"
 }
 
 // The animations that the stored values set. One that is in this list before a
@@ -545,25 +546,25 @@ function lua(values, info) {
 
     function nameOf(id) {
         if (NAMED.test(id))
-            return WindowOptions.luaString(NAMED.exec(id)[1])
+            return Quote.lua(NAMED.exec(id)[1])
         if (!has(names, id)) {
             names[id] = id === "dynoshell" ? "dynoshell" : INLINE.test(id) ? "dynoshell-config-" + (Object.keys(names).length + 1) : "dynoshell-" + id
             curves.push(curveLua(names[id], curveOf(id, own)))
         }
 
-        return WindowOptions.luaString(names[id])
+        return Quote.lua(names[id])
     }
 
     function on(name, speed, curve, style) {
         var kind = curveOf(curve, own).type
-        var body = "{ leaf = " + WindowOptions.luaString(name) + ", enabled = true, speed = " + speed
-            + ", " + kind + " = " + nameOf(curve) + (style ? ", style = " + WindowOptions.luaString(style) : "") + " }"
+        var body = "{ leaf = " + Quote.lua(name) + ", enabled = true, speed = " + speed
+            + ", " + kind + " = " + nameOf(curve) + (style ? ", style = " + Quote.lua(style) : "") + " }"
 
         lines.push("hl.animation(" + body + ")")
     }
 
     function off(name) {
-        lines.push("hl.animation({ leaf = " + WindowOptions.luaString(name) + ", enabled = false })")
+        lines.push("hl.animation({ leaf = " + Quote.lua(name) + ", enabled = false })")
     }
 
     var speed = has(v, "animationSpeed") ? v.animationSpeed : 5

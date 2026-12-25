@@ -7,8 +7,6 @@
 
 var EXTENSIONS = ["jpg", "jpeg", "png", "webp", "bmp", "gif"]
 
-var FILLS = ["fill", "fit", "stretch", "center", "tile"]
-
 var FILL_OPTIONS = [
     { value: "fill", label: "Fill the screen (crop)" },
     { value: "fit", label: "Fit inside (bars)" },
@@ -104,19 +102,6 @@ function parseList(output, folder) {
 
     out.sort(function (a, b) { return key(a).localeCompare(key(b)) || a.localeCompare(b) })
     return out
-}
-
-// Where a picture is inside the folder: "" directly in it, else "nature/".
-function subfolder(path, folder) {
-    var base = cleanPath(folder)
-    var p = String(path || "")
-
-    if (base === "" || p.indexOf(base + "/") !== 0)
-        return ""
-
-    var inside = p.slice(base.length + 1)
-    var cut = inside.lastIndexOf("/")
-    return cut > 0 ? inside.slice(0, cut + 1) : ""
 }
 
 // Lists the pictures in `folder` and its folders (up to MAX_DEPTH), following
@@ -222,6 +207,43 @@ function shufflePath(list, current, random) {
     // Pick among the others: skip over the current one.
     var j = Math.floor(r * (list.length - 1))
     return list[j >= i ? j + 1 : j]
+}
+
+// The slideshow's turn that `ms` is in, counted in local time, so that a picture
+// for each day changes at midnight.
+function turnAt(ms, minutes, zoneMinutes) {
+    return Math.floor((ms - (Number(zoneMinutes) || 0) * 60000) / (Math.max(1, minutes) * 60000))
+}
+
+// The picture a slideshow starts with. It depends only on the time: a computer
+// that is started every day still gets another picture each day. Shuffled, every
+// picture has its turn before one comes again.
+function startPath(list, turn, shuffled) {
+    var n = list ? list.length : 0
+    if (n === 0)
+        return ""
+
+    var at = ((turn % n) + n) % n
+    if (!shuffled)
+        return list[at]
+
+    // The order of this round: the pictures sorted by a number made of name and round.
+    var round = Math.floor(turn / n)
+    var order = list.map(function (path) { return { path: path, key: mixed(round + "|" + path) } })
+    order.sort(function (a, b) { return a.key - b.key || (a.path < b.path ? -1 : 1) })
+
+    return order[at].path
+}
+
+// A number that says nothing about the text it was made of (FNV-1a, then stirred).
+function mixed(text) {
+    var h = 2166136261
+
+    for (var i = 0; i < text.length; ++i)
+        h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+
+    h = Math.imul(h ^ (h >>> 16), 2246822507)
+    return (h ^ (h >>> 13)) >>> 0
 }
 
 // Whether the slideshow timer may run: on, more than one picture, and not
@@ -333,7 +355,6 @@ function stopCommand(name) {
 // screen's workspace changes (workspace 1 at one end, the last at the other).
 // ---------------------------------------------------------------------------
 
-var PARALLAX_DIRECTIONS = ["horizontal", "vertical"]
 var PARALLAX_DEFAULT_WORKSPACES = 10
 
 // Where workspace `id` sits on the slide, 0..1; -1 for a special workspace

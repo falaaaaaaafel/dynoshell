@@ -16,12 +16,22 @@ import "components/windows"
 import "components/data/IpcRoutes.js" as IpcRoutes
 import "components/data/TimeDate.js" as TimeDate
 import "components/data/TitleBars.js" as TitleBars
+import "components/data/WindowModes.js" as WindowModes
+import "components/theme/Glass.js" as Glass
 
 
 PanelWindow {
     id: panel
 
     property bool settingsWindowOpen: false
+    // Something can have been installed since the last time.
+    onSettingsWindowOpenChanged: if (panel.settingsWindowOpen) capabilityBackend.refresh()
+
+    // The preferences are read, and are the person's. Before that they are the
+    // defaults: a manager that starts with those writes files for Hyprland, and
+    // sends it things, that nobody chose. A settings file that cannot be read
+    // leaves those files as they are.
+    readonly property bool preferencesReady: appSettings.settled && !configBackend.saveBlocked
 
     // Open already: it comes to this workspace and to the front.
     function openSettings() {
@@ -63,24 +73,51 @@ PanelWindow {
     WlrLayershell.keyboardFocus:
         keyboardExclusive
         ? WlrKeyboardFocus.Exclusive
-        : activePopup !== ""
+        : activePopup !== "" || island.trayMenuOpen
           ? WlrKeyboardFocus.OnDemand
           : WlrKeyboardFocus.None
 
-    // Escape closes whichever popup is open; in the Calendar's reminder form
-    // it closes only the form.
+    // Escape closes whichever popup is open, or the menu of a tray icon. The
+    // Calendar's reminder form goes first, and in Spotlight a running command is
+    // stopped first (R67; handled here, because a Shortcut gets the key before
+    // any text field does).
     Shortcut {
         sequence: "Escape"
-        enabled: panel.activePopup !== ""
+        enabled: panel.activePopup !== "" || island.trayMenuOpen
 
         onActivated: {
-            if (island.calendarEditorOpen) {
+            if (island.trayMenuOpen)
+                island.closeTrayMenu()
+            else if (island.calendarEditorOpen)
                 island.closeCalendarEditor()
-                return
-            }
-            panel.activePopup = ""
-            island.closeModules()
+            else if (panel.activePopup !== "spotlight" || !commandBackend.stop())
+                panel.closePopup()
         }
+    }
+
+    // Opens a popup, or closes it when it is the open one: the module row, the
+    // pills, shortcuts and IPC all come here. The module row opens with it,
+    // because without it the popup cannot show, yet would still grab the pointer.
+    function togglePopup(id) {
+        const opening = panel.activePopup !== id
+
+        if (opening && !island.moduleOpen)
+            island.openModules()
+
+        panel.activePopup = opening ? id : ""
+    }
+
+    function closePopup() {
+        panel.activePopup = ""
+        island.closeModules()
+    }
+
+    // What the lock screen waits for: also a banner, which would stay for
+    // seconds, and the menu of a tray icon (R75).
+    function closeAll() {
+        panel.closePopup()
+        island.closeTrayMenu()
+        notificationBackend.closeBanner()
     }
 
     // While a popup is open DynoShell owns the pointer and the keyboard: no
@@ -96,8 +133,7 @@ PanelWindow {
 
         onDismissed: {
             island.closeTrayMenu()
-            panel.activePopup = ""
-            island.closeModules()
+            panel.closePopup()
         }
     }
 
@@ -107,140 +143,42 @@ PanelWindow {
     // WINDOW INPUT MASK
     // =================================
 
+    // The window takes clicks only where one of these is; everywhere else they
+    // go to the application below.
     mask: Region {
+        id: inputMask
 
-        intersection: Intersection.Combine
+        // While a popup opens, is open or closes: the whole surface.
+        Region { item: island.popupSurfaceInputActive ? island.surfaceInputRegion : null }
 
-        // =================================
-        // SHARED SURFACE
-        // =================================
+        // The resting island, or the module row.
+        Region { item: !island.moduleOpen ? island.idleHoverInputRegion : null }
 
-        Region {
-            id: surfaceMaskRegion
+        Region { item: island.moduleOpen ? island.moduleHoverInputRegion : null }
 
-            item: island.popupSurfaceInputActive ? island.surfaceInputRegion : null
+        // The pills beside the resting island.
+        Region { item: island.workspacePillShown ? island.workspacePillItem : null }
 
-            intersection: Intersection.Combine
-        }
+        Region { item: island.windowPillShown ? island.windowPillItem : null }
 
-        // =================================
-        // IDLE INPUT
-        // =================================
+        Region { item: island.clockPillShown ? island.clockPillItem : null }
 
-        Region {
-            id: idleHoverMaskRegion
-
-            item: !island.moduleOpen ? island.idleHoverInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // PILL MODULE INPUT
-        // =================================
+        Region { item: island.waveformPillShown ? island.waveformPillItem : null }
 
         Region {
-            id: moduleHoverMaskRegion
-
-            item: island.moduleOpen ? island.moduleHoverInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // SYSTEM TRAY INPUT
-        // =================================
-
-        Region {
-            id: systemTrayMaskRegion
-
-            item: !island.moduleOpen
-                && island.systemTrayReady
-                && island.systemTrayHasItems
-                ? island.systemTrayInputRegion
-                : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // WORKSPACE PILL INPUT
-        // =================================
-
-        Region {
-            id: workspaceMaskRegion
-
-            item: island.workspacePillShown ? island.workspacePillItem : null
-
-            intersection: Intersection.Combine
+            item: !island.moduleOpen && island.systemTrayReady && island.systemTrayHasItems
+                ? island.systemTrayInputRegion : null
         }
 
         Region {
-            id: windowPillMaskRegion
-
-            item: island.windowPillShown ? island.windowPillItem : null
-
-            intersection: Intersection.Combine
+            item: !island.moduleOpen && island.systemTrayReady && island.notificationCentreHasNotifications
+                ? island.notificationCentreInputRegion : null
         }
 
-        // =================================
-        // WAVEFORM PILL INPUT
-        // =================================
+        // The menu of a tray icon, and a notification banner.
+        Region { item: island.trayMenuOpen ? island.trayMenuInputRegion : null }
 
-        Region {
-            id: clockPillMaskRegion
-
-            item: island.clockPillShown ? island.clockPillItem : null
-
-            intersection: Intersection.Combine
-        }
-
-        Region {
-            id: waveformMaskRegion
-
-            item: island.waveformPillShown ? island.waveformPillItem : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // TRAY MENU INPUT
-        // =================================
-
-        Region {
-            item: island.trayMenuOpen ? island.trayMenuInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // NOTIFICATION BANNER INPUT
-        // =================================
-
-        Region {
-            id: bannerMaskRegion
-
-            item: island.bannerShown ? island.bannerInputRegion : null
-
-            intersection: Intersection.Combine
-        }
-
-        // =================================
-        // NOTIFICATION CENTRE INPUT
-        // =================================
-
-        Region {
-            id: notificationCentreMaskRegion
-
-            item:
-                !island.moduleOpen
-                && island.systemTrayReady
-                && island.notificationCentreHasNotifications
-                ? island.notificationCentreInputRegion
-                : null
-
-            intersection: Intersection.Combine
-        }
+        Region { item: island.bannerShown ? island.bannerInputRegion : null }
     }
 
     // =================================
@@ -254,6 +192,7 @@ PanelWindow {
     //   qs ipc call island settings
     //   qs ipc call toggles dnd | caffeine | screenshot | recording
     //   qs ipc call pointer find                (Find my cursor)
+    //   qs ipc call brightness up | down        (every screen, external monitors too)
     //   qs ipc call lock lock                   (DynoShell lock screen, or the
     //                                            lock command while it is off)
     //
@@ -271,10 +210,7 @@ PanelWindow {
                 return
             }
 
-            if (!island.moduleOpen)
-                island.openModules()
-
-            panel.activePopup = panel.activePopup === id ? "" : id
+            panel.togglePopup(id)
         }
 
         function close(): void {
@@ -360,6 +296,24 @@ PanelWindow {
         }
     }
 
+    //   qs ipc call brightness up | down     (every screen, 5 % from where it is)
+    //   qs ipc call brightness set 60
+    IpcHandler {
+        target: "brightness"
+
+        function up(): void {
+            levelsBackend.stepBrightness(5)
+        }
+
+        function down(): void {
+            levelsBackend.stepBrightness(-5)
+        }
+
+        function set(percent: int): void {
+            levelsBackend.setBrightness(percent)
+        }
+    }
+
     //   qs ipc call windows gaming   (effects off for a game, or back on)
     //   qs ipc call windows saver
     IpcHandler {
@@ -386,7 +340,7 @@ PanelWindow {
 
     // Creates the directory and, once, copies the settings.json that older
     // builds wrote next to shell.qml. The file is opened only afterwards.
-    Process {
+    Command {
         id: configPrepare
 
         command: [
@@ -428,7 +382,7 @@ PanelWindow {
         onAdapterUpdated: preferencesSaveTimer.restart()
 
         onLoaded: {
-            configBackend.normalizeLoaded()
+            configBackend.fileLoaded(preferencesFile.text())
             Qt.callLater(() => appSettings.settled = true)
         }
 
@@ -502,6 +456,28 @@ PanelWindow {
             property real shadowOffsetX: 0
             property real shadowOffsetY: 8
 
+            // Settings > Appearance > Glass (R76).
+            property bool glassEnabled: false
+            property bool glassPills: true
+            property bool glassPopups: true
+            property bool glassMenus: true
+            property int glassClearness: 40
+            property int glassPopupClearness: 40
+            property bool glassReadable: true
+            property string glassColour: "theme"
+            property int glassColourStrength: 0
+            property int glassGrain: 0
+            property int glassLight: 60
+            property int glassLightAngle: 330
+            property int glassFarLight: 55
+            property int glassRimWidth: 100
+            property string glassRimColour: "white"
+            property int glassThickness: 50
+            property int glassRainbow: 0
+            property bool glassXray: false
+            property bool glassSolidOnBattery: false
+            property string glassOwnLook: ""
+
             // Settings > Island > Shape (R72).
             property string cornerStyle: "squircle"
             property int cornerSmoothness: 60
@@ -562,12 +538,21 @@ PanelWindow {
 
             property string profilesJson: "{}"
             property string keybindingsJson: "{}"
+            property string terminalApp: ""
             property string inputOptionsJson: "{}"
             property string titleBarsJson: "{}"
+            property bool windowFadeEnabled: false
+            property int windowFadeAmount: 40
             property string settingsWindowJson: "{}"
 
             // Settings > Display: changed monitors (output -> rule) and the night light.
             property string displaySettingsJson: "{}"
+
+            // Settings > Hyprland (1.4.0).
+            property string environmentJson: "[]"
+            property string startupAppsJson: "[]"
+            property bool adminWindowEnabled: true
+            property string hyprlandConfigJson: "{}"
             property bool nightLightEnabled: false
             property string nightLightMode: "always"
             property string nightLightFrom: "20:00"
@@ -578,6 +563,7 @@ PanelWindow {
             // idle actions (all off by default).
             property bool powerSaverOnBattery: false
             property int powerSaverBelow: 0
+            property string powerSaverPrevious: ""
             property bool batteryLowNotice: false
             property int batteryLowLevel: 15
             property bool batteryFullNotice: false
@@ -646,17 +632,19 @@ PanelWindow {
         id: keybindingsBackend
 
         bindingsText: userPreferences.keybindingsJson
+        terminal: userPreferences.terminalApp
 
         configDirectory: panel.configDirectory
 
         shellQmlPath: Quickshell.shellPath("shell.qml")
         configHome: Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")
 
-        // Only once the config directory exists (see configPrepare).
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
+        ownConfig: hyprlandConfigBackend.ours
 
         onBindingsEdited: text =>
             userPreferences.keybindingsJson = text
+        onTerminalEdited: terminal => userPreferences.terminalApp = terminal
     }
 
     InputOptionsManager {
@@ -666,8 +654,7 @@ PanelWindow {
 
         configDirectory: panel.configDirectory
 
-        // Only once the config directory exists (see configPrepare).
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
 
         // Gestures that open a popup call this shell through `qs ipc`.
         ipcPrefix: keybindingsBackend.ipcPrefix
@@ -683,19 +670,23 @@ PanelWindow {
         shaderDirectory: Quickshell.shellPath("assets/shaders")
 
         modeManager: windowModes
+        glass: appSettings.glass.on
+        glassXray: appSettings.glass.xray
 
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
     }
 
-    // Settings > Window Look, Title bar: DynoShell's own Hyprland plugin.
+    // Settings > Window Look, title bars and faded colours: DynoShell's own Hyprland plugin.
     TitleBarManager {
         id: titleBarBackend
 
         readonly property var popup: appSettings.popupColors.common
 
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
         stored: userPreferences.titleBarsJson
+        // A mode that wants nothing dimmed wants nothing faded either.
+        fade: userPreferences.windowFadeEnabled && !WindowModes.undimmed(windowModes.overrides) ? userPreferences.windowFadeAmount : 0
 
         theme: ({ bar: popup.surfaceContainer, idle: popup.surface, text: popup.text, dim: popup.secondaryText,
                   island: appSettings.idleColors.surfaceColor, islandText: appSettings.idleColors.clockColor })
@@ -723,11 +714,35 @@ PanelWindow {
         configDirectory: panel.configDirectory
         monitoring: panel.settingsWindowOpen && settingsWindow.displayWanted
 
-        // Only once the config directory exists (see configPrepare).
-        ready: preferencesFile.path !== ""
+        ready: panel.preferencesReady
 
         onRulesEdited: text =>
             userPreferences.displaySettingsJson = text
+    }
+
+    // Settings > Hyprland: DynoShell as the Hyprland config (1.4.0).
+    HyprlandConfigManager {
+        id: hyprlandConfigBackend
+
+        preferences: userPreferences
+        configDirectory: panel.configDirectory
+        scriptPath: Quickshell.shellPath("scripts/hyprland-config.sh")
+        ready: panel.preferencesReady
+        sending: keybindingsBackend.sending
+    }
+
+    //   qs -c dynoshell ipc call hyprland use    (DynoShell's config; asks "Keep this?")
+    //   qs -c dynoshell ipc call hyprland back   (the config from before)
+    IpcHandler {
+        target: "hyprland"
+
+        function use(): void {
+            hyprlandConfigBackend.takeOver()
+        }
+
+        function back(): void {
+            hyprlandConfigBackend.goBack("")
+        }
     }
 
     // =================================
@@ -796,6 +811,12 @@ PanelWindow {
 
         preferences: userPreferences
         locked: lockScreenManager.active
+        fullscreen: fullscreenWatcher.fullscreen
+    }
+
+    // One look at the window in front for everything that waits or stays quiet.
+    FullscreenWatcher {
+        id: fullscreenWatcher
     }
 
     NightLightManager {
@@ -853,7 +874,7 @@ PanelWindow {
             configBackend.report("Could not write " + exportFile.path + ": " + FileViewError.toString(error) + ".", true)
     }
 
-    Process {
+    Command {
         id: importReader
 
         command: ["cat", panel.configDirectory + "/import.json"]
@@ -878,6 +899,9 @@ PanelWindow {
         iconStyles: iconStyleBackend
         appIcons: appIconThemeBackend
         settled: false
+        hyprlandOurs: hyprlandConfigBackend.ours
+        hyprlandBlurs: Glass.blurs(inputOptionsBackend.effective, inputOptionsBackend.modeOverrides)
+        onBattery: powerBackend.runningOnBattery
     }
 
     // App icons from an installed icon theme ("" = the system's).
@@ -917,14 +941,14 @@ PanelWindow {
         id: island
 
         settings: appSettings
+        screenHeight: panel.screen ? panel.screen.height : 0
         systemInfoManager: systemInfoBackend
         idleTransient: idleTransientBackend
         alarmManager: alarmBackend
         updateAttention: updateBackend.attention
         commandManager: commandBackend
         applicationManager: applicationBackend
-        dashboardPopupOpen: panel.activePopup === "dashboard"
-        spotlightPopupOpen: panel.activePopup === "spotlight"
+        activePopup: panel.activePopup
         powerManager: powerBackend
         inputManager: inputService
         weatherManager: weatherBackend
@@ -955,19 +979,6 @@ PanelWindow {
             windowMenu.openAt(kind, address, at.x + screen.x, at.y + screen.y)
         }
 
-        // Connect Calendar state.
-        calendarPopupOpen: panel.activePopup === "calendar-clock"
-
-        weatherPopupOpen: panel.activePopup === "weather"
-
-        powerPopupOpen: panel.activePopup === "power-management"
-
-        inputPopupOpen: panel.activePopup === "input-keyboard"
-
-        controlCentrePopupOpen: panel.activePopup === "control-centre"
-
-        notificationsPopupOpen: panel.activePopup === "notifications"
-
         anchors.horizontalCenter: parent.horizontalCenter
 
         y: appSettings.islandTop
@@ -981,55 +992,17 @@ PanelWindow {
 
             if (targetId === "settings") {
 
+                // An open popup would keep the pointer from the window.
+                panel.closePopup()
                 panel.openSettings()
 
                 return
             }    
 
-            // =================================
-            // DASHBOARD AND SPOTLIGHT
-            // =================================
-
-            if (
-                targetId === "dashboard"
-                || targetId === "spotlight"
-                || targetId === "notifications"
-            ) {
-
-                // Dashboard can be launched directly
-                // from Idle, before PillModule is open.
-                if (!island.moduleOpen)
-                    island.openModules()
-
-                panel.activePopup = panel.activePopup === targetId ? "" : targetId
-
-                return
-            }
-
-            // =================================
-            // EXISTING POPUPS
-            // =================================
-
-            if (
-                targetId === "calendar-clock"
-                || targetId === "weather"
-                || targetId === "power-management"
-                || targetId === "input-keyboard"
-                || targetId === "control-centre"
-            ) {
-
-                // These can also be asked for while the module is closed (the
-                // waveform pill, a shortcut, IPC). Without the module open the
-                // popup cannot show, yet it would still grab the pointer.
-                if (!island.moduleOpen && panel.activePopup !== targetId)
-                    island.openModules()
-
-                panel.activePopup = panel.activePopup === targetId ? "" : targetId
-
-                return
-            }
-
-            console.warn("[Shell] Unknown module requested:", requestedId)
+            if (IpcRoutes.isPopup(targetId))
+                panel.togglePopup(targetId)
+            else
+                console.warn("[Shell] Unknown module requested:", requestedId)
         }
     }
 
@@ -1086,121 +1059,26 @@ PanelWindow {
     }
 
     // =================================
-    // ISLAND PARENT POSITION TRACKING
+    // WINDOW INPUT MASK: FOLLOWING THE ISLAND
     // =================================
+
+    // Quickshell hears of a region's own item (another one, moved, resized) but
+    // not of what that item sits in. So when the Island moves, or the parts in
+    // it have changed places, the mask is worked out again, all of it: a list of
+    // regions here had forgotten the window pill (R75).
+    function refreshInputMask() {
+        inputMask.changed()
+    }
 
     Connections {
         target: island
 
-        function onXChanged() {
-            surfaceMaskRegion.changed()
-            idleHoverMaskRegion.changed()
-            moduleHoverMaskRegion.changed()
-            systemTrayMaskRegion.changed()
-            workspaceMaskRegion.changed()
-            waveformMaskRegion.changed()
-            clockPillMaskRegion.changed()
-            notificationCentreMaskRegion.changed()
-        }
-
-        function onYChanged() {
-            surfaceMaskRegion.changed()
-            idleHoverMaskRegion.changed()
-            moduleHoverMaskRegion.changed()
-            systemTrayMaskRegion.changed()
-            workspaceMaskRegion.changed()
-            waveformMaskRegion.changed()
-            clockPillMaskRegion.changed()
-            notificationCentreMaskRegion.changed()
-        }
-
-        // Notification pill visibility changes.
-        function onSystemTrayReadyChanged() {
-            Qt.callLater(() => {
-                notificationCentreMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-                workspaceMaskRegion.changed()
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-            })
-        }
-
-        function onNotificationCentreHasNotificationsChanged() {
-            Qt.callLater(() => {
-                notificationCentreMaskRegion.changed()
-            })
-        }
-
-        // The workspace pill appears or goes; the tray moves with it.
-        function onWorkspacePillShownChanged() {
-            Qt.callLater(() => {
-                workspaceMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-            })
-        }
-
-        // The clock pill appears, goes or widens (ringing); the pills right of it move.
-        function onClockPillShownChanged() {
-            Qt.callLater(() => {
-                clockPillMaskRegion.changed()
-                waveformMaskRegion.changed()
-                notificationCentreMaskRegion.changed()
-            })
-        }
-
-        function onClockPillWidthChanged() {
-            clockPillMaskRegion.changed()
-            waveformMaskRegion.changed()
-            notificationCentreMaskRegion.changed()
-        }
-
-        // The waveform pill appears or goes; the notification pill moves with it.
-        function onWaveformPillShownChanged() {
-            Qt.callLater(() => {
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-                notificationCentreMaskRegion.changed()
-            })
-        }
-
-        // Interaction ownership changes.
-        function onModuleOpenChanged() {
-            Qt.callLater(() => {
-                idleHoverMaskRegion.changed()
-                moduleHoverMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-                workspaceMaskRegion.changed()
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-                notificationCentreMaskRegion.changed()
-                bannerMaskRegion.changed()
-            })
-        }
-
-        // Update geometry only after Island morph completes.
-        function onSurfaceMorphFinished() {
-            Qt.callLater(() => {
-                notificationCentreMaskRegion.changed()
-                systemTrayMaskRegion.changed()
-                workspaceMaskRegion.changed()
-                waveformMaskRegion.changed()
-                clockPillMaskRegion.changed()
-                bannerMaskRegion.changed()
-            })
-        }
-
-        function onBannerShownChanged() {
-            Qt.callLater(() => bannerMaskRegion.changed())
-        }
-    }
-
-    // The banner's input region follows the island as it grows and shrinks.
-    Connections {
-        target: notificationBackend
-
-        function onBannerVisibleChanged() {
-            Qt.callLater(() => bannerMaskRegion.changed())
-        }
+        function onXChanged() { panel.refreshInputMask() }
+        function onYChanged() { panel.refreshInputMask() }
+        function onModuleOpenChanged() { Qt.callLater(panel.refreshInputMask) }
+        function onSystemTrayReadyChanged() { Qt.callLater(panel.refreshInputMask) }
+        function onSurfaceMorphFinished() { Qt.callLater(panel.refreshInputMask) }
+        function onBannerShownChanged() { Qt.callLater(panel.refreshInputMask) }
     }
 
     PowerManager {
@@ -1218,6 +1096,9 @@ PanelWindow {
 
         saverOnBattery: userPreferences.powerSaverOnBattery
         saverBelow: userPreferences.powerSaverBelow
+        saverPrevious: userPreferences.powerSaverPrevious
+        onSaverPreviousEdited: mode => userPreferences.powerSaverPrevious = mode
+        ready: panel.preferencesReady
         lowNotice: userPreferences.batteryLowNotice
         lowLevel: userPreferences.batteryLowLevel
         fullNotice: userPreferences.batteryFullNotice
@@ -1295,7 +1176,7 @@ PanelWindow {
         id: windowBackend
 
         wanted: settingsPlace.shown || panel.settingsWindowOpen || appSettings.windowPillEnabled || windowMenu.open
-        minimises: titleBarBackend.on || (appSettings.windowPillEnabled && appSettings.windowPillMinimised)
+        minimises: titleBarBackend.bars || (appSettings.windowPillEnabled && appSettings.windowPillMinimised)
         stripScreen: (panel.screen || Quickshell.screens[0] || { name: "" }).name
         stripHeight: appSettings.idleReservedTopHeight
 
@@ -1312,10 +1193,16 @@ PanelWindow {
         modeManager: windowModes
 
         onSettingsRequested: (page, tab) => {
-            settingsWindow.openPage(page)
-            settingsWindow.showTab(tab)
+            settingsWindow.openPage(page, tab)
             panel.openSettings()
         }
+    }
+
+    // "Keep this?" after DynoShell became the Hyprland config.
+    HyprlandQuestionLayer {
+        settings: appSettings
+        manager: hyprlandConfigBackend
+        bindings: keybindingsBackend.bindings
     }
 
     // =================================
@@ -1395,8 +1282,10 @@ PanelWindow {
             timeDateManager: timeDateBackend
             powerAutomation: powerAutomation
             updateManager: updateBackend
+            hyprlandConfig: hyprlandConfigBackend
             soundManager: soundBackend
             alarmManager: alarmBackend
+            weatherManager: weatherBackend
             configDirectory: panel.configDirectory
             appVersion: versionFile.loaded ? versionFile.text().trim() : ""
 
@@ -1446,13 +1335,11 @@ PanelWindow {
             || island.anyPopupClosing
             || island.moduleOpen
             || island.bannerShown
+            || island.trayMenuOpen
             || Math.abs(island.surfaceInputRegion.width - island.targetSurfaceWidth) > 1
             || Math.abs(island.surfaceInputRegion.height - island.targetSurfaceHeight) > 1
 
-        onPrepareToLock: {
-            panel.activePopup = ""
-            island.closeModules()
-        }
+        onPrepareToLock: panel.closeAll()
 
         surfaceComponent: Component {
             LockSurface {
@@ -1467,52 +1354,12 @@ PanelWindow {
         // Close what is open and remember where the Island is, so the lock
         // pill starts on top of it and grows back into its resting shape.
         onAboutToLock: {
-            const surface = island.surfaceInputRegion
-            const topLeft = surface.mapToItem(null, 0, 0)
+            lockScreenManager.islandStart = island.currentBox()
 
-            lockScreenManager.islandStart = {
-                x: topLeft.x,
-                y: topLeft.y,
-                w: surface.width,
-                h: surface.height,
-                r: island.surfaceCornerRadius
-            }
+            panel.closeAll()
 
-            panel.activePopup = ""
-            island.closeModules()
-
-            const restingWidth = island.targetSurfaceWidth
-            const restingHeight = island.targetSurfaceHeight
-
-            lockScreenManager.islandGeometry = {
-                x: topLeft.x + (surface.width - restingWidth) / 2,
-                y: topLeft.y,
-                w: restingWidth,
-                h: restingHeight,
-                r: island.targetSurfaceRadius,
-                // The lock pill floats: a notch hands over to one where the
-                // Island of the other shapes is.
-                lockY: appSettings.topOffset,
-                lockH: appSettings.notch ? appSettings.pillHeight : 0
-            }
-
-            // The Island and the bubbles beside it, as the desktop copy shows them.
-            const shown = [surface, island.systemTrayInputRegion, island.notificationCentreInputRegion, island.workspacePillItem, island.windowPillItem,
-                           island.waveformPillItem, island.clockPillItem]
-                .filter(item => item && item.visible && item.opacity > 0.01 && item.width > 0 && item.height > 0)
-                .map(item => {
-                    const corner = item.mapToItem(null, 0, 0)
-                    const wider = item === surface ? surface.shoulder : 0
-                    return { x: corner.x - wider, y: corner.y, w: item.width + 2 * wider, h: item.height }
-                })
-            const left = Math.min(...shown.map(r => r.x))
-            const top = Math.min(...shown.map(r => r.y))
-            const right = Math.max(...shown.map(r => r.x + r.w))
-            const bottom = Math.max(...shown.map(r => r.y + r.h))
-
-            lockScreenManager.islandCoverArea = shown.length > 0
-                ? { x: left, y: top, w: right - left, h: bottom - top }
-                : { x: 0, y: 0, w: 0, h: 0 }
+            lockScreenManager.islandGeometry = island.restingBox()
+            lockScreenManager.islandCoverArea = island.coveredArea()
 
             lockScreenManager.islandScreenName =
                 panel.screen ? panel.screen.name
@@ -1552,6 +1399,7 @@ PanelWindow {
         preferences: userPreferences
         capabilities: capabilityBackend
         dnd: controlCentreManager.quickToggleDndEnabled
+        fullscreen: fullscreenWatcher.fullscreen
     }
 
     // Alarms, the timer and the stopwatch: one timer to the next alarm only.
@@ -1562,70 +1410,34 @@ PanelWindow {
         sounds: soundBackend
     }
 
+    // Which event makes which sound.
+    SoundEvents {
+        sounds: soundBackend
+
+        notifications: notificationBackend
+        reminders: reminderBackend
+        power: powerBackend
+        automation: powerAutomation
+        toggles: quickToggleBackend
+        lockScreen: lockScreenManager
+        levels: levelsBackend
+        updates: updateBackend
+
+        popupOpen: island.anyPopupOpen
+        tapsWanted: userPreferences.soundUiClicks
+    }
+
     Connections {
         target: notificationBackend
-        function onArrived(app) { soundBackend.play("notification", app) }
+        function onDaemonStarted() { quickToggleBackend.daemonStarted() }
     }
-    Connections {
-        target: reminderBackend
-        function onAlerted() { soundBackend.play("reminder") }
-    }
-    // Taps in the interface (off by default): a soft tap as a popup opens or closes.
-    Connections {
-        target: island
-        enabled: userPreferences.soundUiClicks === true
-        function onAnyPopupOpenChanged() { soundBackend.play("ui-click") }
-    }
-    Connections {
-        target: powerAutomation
-        function onBatteryLow() { soundBackend.play("battery-low") }
-    }
-    Connections {
-        target: powerBackend
-        function onRunningOnBatteryChanged() {
-            if (soundBackend.armed && powerBackend.batteryAvailable)
-                soundBackend.play(powerBackend.runningOnBattery ? "charger-off" : "charger-on")
-        }
-    }
-    Connections {
-        target: quickToggleBackend
-        function onScreenshotTaken() { soundBackend.play("screenshot") }
-    }
+
+    // Unlocking is the usual way back from sleep: catch up on alarms.
     Connections {
         target: lockScreenManager
         function onPhaseChanged() {
-            if (lockScreenManager.phase === "locking")
-                soundBackend.play("lock")
-            else if (lockScreenManager.phase === "unlocking")
-                soundBackend.play("unlock")
-            // Unlocking is the usual way back from sleep: catch up on alarms.
-            else if (lockScreenManager.phase === "unlocked")
+            if (lockScreenManager.phase === "unlocked")
                 alarmBackend.wake()
-        }
-        function onFailuresChanged() {
-            if (lockScreenManager.failures > 0)
-                soundBackend.play("wrong-password")
-        }
-    }
-    Connections {
-        target: levelsBackend
-        function onVolumeChanged() {
-            // A new output device's own volume is no change of the user's: no tick (R67).
-            if (soundBackend.armed && soundBackend.heardVolume >= 0 && levelsBackend.volume !== soundBackend.heardVolume
-                    && !levelsBackend.volumeFromSwitch)
-                soundBackend.play("volume")
-            soundBackend.heardVolume = levelsBackend.monitoring ? levelsBackend.volume : -1
-        }
-        function onMonitoringChanged() {
-            if (!levelsBackend.monitoring)
-                soundBackend.heardVolume = -1
-        }
-    }
-    Connections {
-        target: updateBackend
-        function onAttentionChanged() {
-            if (soundBackend.armed && updateBackend.attention)
-                soundBackend.play("update-ready")
         }
     }
 
@@ -1657,6 +1469,8 @@ PanelWindow {
 
     PrivacyManager {
         id: privacyBackend
+
+        soundServerUp: levelsBackend.volumeAvailable
     }
 
     // =================================
@@ -1680,6 +1494,8 @@ PanelWindow {
             panel.activePopup === "control-centre"
             || userPreferences.idleHudEnabled
             || (panel.settingsWindowOpen && settingsWindow.levelsWanted)
+        shown: panel.activePopup === "control-centre" || (panel.settingsWindowOpen && settingsWindow.levelsWanted)
+        screens: Quickshell.screens.map(screen => screen.name).filter(name => name !== "")
     }
 
     // =================================

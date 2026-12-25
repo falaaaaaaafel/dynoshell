@@ -14,6 +14,7 @@ metered connection; downloads from anywhere but GitHub over HTTPS are refused.
 usage: updater_test.py"""
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -78,12 +79,19 @@ def run_all(root: Path) -> None:
     (bin_dir / "qs").write_text(f"""#!/bin/sh
 echo "qs $*" >> {root}/qs.log
 case "$1" in
-  list) [ -f {root}/running ] && echo "dynoshell running" ;;
-  kill) rm -f {root}/running ;;
-  -c) touch {root}/running
+  list) if [ -f {root}/running ]; then printf 'Instance abc:\n  Process ID: 42\n'
+        else printf 'No running instances for "shell.qml"\nUse --all to list all instances.\n'; fi ;;
+  kill) (sleep 0.7; rm -f {root}/running) >/dev/null 2>&1 & ;;
+  -c) [ -f {root}/running ] && {{ echo "REFUSED" >> {root}/qs.log; exit 0; }}
+      touch {root}/running
       if [ -f {root}/confirm ]; then HOME={home} {UPDATER} --confirm >/dev/null 2>&1; fi ;;
 esac
 exit 0
+""")
+    # hyprctl always exits with 0; what it prints tells whether Hyprland did it.
+    (bin_dir / "hyprctl").write_text(f"""#!/bin/sh
+echo "hyprctl $*" >> {root}/hyprctl.log
+if [ -f {root}/hypr-ok ]; then echo ok; (qs -c dynoshell --no-duplicate) >/dev/null 2>&1 & else echo "error: no lua config"; fi
 """)
     (bin_dir / "notify-send").write_text(f"#!/bin/sh\necho \"$*\" >> {root}/notify.log\n")
     (bin_dir / "busctl").write_text(f"#!/bin/sh\ncat {root}/metered 2>/dev/null || echo 'u 4'\n")
@@ -97,6 +105,7 @@ exit 0
                DYNOSHELL_UPDATE_TEST_GRACE="3", GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
                GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
     env.pop("XDG_RUNTIME_DIR", None)
+    env.pop("WAYLAND_DISPLAY", None)
 
     # A copy of this project as "GitHub": tracked and new files (so work not yet committed is tested too).
     # From an extracted release archive (no .git) every file in the tree is the package.
@@ -174,6 +183,19 @@ exit 0
     check("Go back can be undone", [h["commit"] for h in state.get("history", [])] == [commit_b])
     state, _ = update("--rollback", "1", "--no-restart")
     check("forward again to B", (target / "BUILD").read_text().strip() == commit_b)
+    state, _ = update("--rollback", "1")
+    state, _ = update("--rollback", "1")
+    check("Go back starts no shell where none runs",
+          (target / "BUILD").read_text().strip() == commit_b and " -c dynoshell --no" not in (root / "qs.log").read_text(),
+          (root / "qs.log").read_text()[-200:])
+
+    # A second updater while the first one works says so, and leaves the state to the first.
+    with open(home / ".local/state/dynoshell/update/lock", "w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        state, proc = update("--channel", "main")
+    check("a second updater is refused", proc.returncode == 1 and "Another update is running" in state.get("problem", ""), str(state))
+    state, _ = update("--status")
+    check("... and that is no problem to remember", state.get("problem") == "", str(state.get("problem")))
 
     # R67: a Go back whose copy fails leaves the installed version in place (a fifo cannot be copied).
     history = json.loads((home / ".local/state/dynoshell/update/history.json").read_text())
@@ -212,7 +234,10 @@ exit 0
     check("the reason is kept", "did not start" in final.get("problem", ""), str(final.get("problem")))
     notices = (root / "notify.log").read_text() if (root / "notify.log").exists() else ""
     check("one notice explains why", notices.count("did not start") == 1, notices[-200:])
-    check("shell restarted twice (new, then back)", (root / "qs.log").read_text().count("qs -c dynoshell") == 2)
+    qs_log = (root / "qs.log").read_text()
+    check("shell restarted twice (new, then back), though Hyprland refuses to start it",
+          qs_log.count("qs -c dynoshell") == 2 and "hyprctl eval" in (root / "hyprctl.log").read_text(), qs_log[-300:])
+    check("the old shell is gone before the new one starts", "REFUSED" not in qs_log, qs_log[-300:])
     state, _ = update("--channel", "main")
     check("a version that failed to start is not offered again", state.get("result") == "skipped-failed",
           str(state.get("result")))
@@ -221,10 +246,25 @@ exit 0
     commit_e = commit("E: good", lambda: (work / "CHANGES-TEST.txt").write_text("e\n"))
     state, _ = update("--channel", "main")
     (root / "confirm").touch()
+    (root / "hypr-ok").touch()
+    before = (root / "qs.log").read_text().count("qs -c dynoshell")
     state, proc = update("--apply", "--restart", "now")
+    check("a shell that Hyprland started is not started twice",
+          (root / "qs.log").read_text().count("qs -c dynoshell") == before + 1, (root / "qs.log").read_text()[-300:])
     check("E that started fine stays", (target / "BUILD").read_text().strip() == commit_e and state.get("pending") is False,
           f"{state.get('problem')} {proc.stderr[-300:]}")
     check("Go back keeps at most 3 versions", len(state.get("history", [])) <= 3)
+
+    # From a text console, with no shell and no session: nothing to wait for, so nothing to undo.
+    commit_e2 = commit("E2: from a console", lambda: (work / "CHANGES-TEST.txt").write_text("e2\n"))
+    update("--channel", "main")
+    (root / "running").unlink()
+    state, proc = update("--apply", "--restart", "now")
+    check("an update from a text console stays and is confirmed at the next login",
+          (target / "BUILD").read_text().strip() == commit_e2 and state.get("pending") is True and "next login" in proc.stderr,
+          f"{state.get('problem')} {proc.stderr[-200:]}")
+    update("--confirm")
+    commit_e = commit_e2
 
     # A rewritten history is refused.
     commit("F: unrelated", lambda: (sh(["git", "reset", "-q", "--soft", commit_a], cwd=work, env=env),
@@ -289,6 +329,19 @@ exit 0
     check("a wrong SHA-256 is refused", "SHA-256" in state.get("problem", ""), str(state.get("problem")))
     check("nothing ready after a wrong SHA-256", not state.get("prepared"))
     check("matching archive hash", sums.read_text().split()[0] == hashlib.sha256(archive.read_bytes()).hexdigest())
+    # R75: what the other channel had ready is gone as soon as this one is looked at, also without an answer.
+    commit("G: ready on main", lambda: (sh(["git", "reset", "-q", "--soft", commit_e], cwd=work, env=env),
+                                        (work / "CHANGES-TEST.txt").write_text("g\n")))
+    state, _ = update("--channel", "main")
+    was_ready = bool(state.get("prepared"))
+    update("--apply", "--restart", "login")
+    env["DYNOSHELL_UPDATE_TEST_RELEASES"] = (release / "no-such-file.json").as_uri()
+    state, _ = update("--channel", "stable")
+    env["DYNOSHELL_UPDATE_TEST_RELEASES"] = releases.as_uri()
+    check("another channel drops what the last one had ready, and its wish for the next login",
+          was_ready and state.get("result") == "problem" and not state.get("prepared") and not state.get("available")
+          and state.get("installAtLogin") is False, f"{was_ready} {state}")
+
     publish(sums)
     state, proc = update("--channel", "stable")
     check("a matching release is ready", state.get("result") == "ready" and (state.get("available") or {}).get("version") == "9.0.0",
@@ -296,6 +349,21 @@ exit 0
     check("release notes are kept", (state.get("available") or {}).get("notes") == "Big release")
     state, _ = update("--apply", "--restart", "login")
     check("At next login waits", state.get("installAtLogin") is True and (target / "VERSION").read_text().strip() != "9.0.0")
+    state, _ = update("--apply", "--restart", "never")
+    check("... and can be taken back", state.get("installAtLogin") is False and bool(state.get("prepared"))
+          and (target / "VERSION").read_text().strip() != "9.0.0", str(state))
+    update("--apply", "--restart", "login")
+    state, _ = update("--rollback", "1", "--no-restart")
+    check("Go back forgets the wish for the next login", state.get("installAtLogin") is False, str(state))
+    state, _ = update("--rollback", "1", "--no-restart")
+    good = releases.read_text()
+    releases.write_text("<html>Too many requests</html>")
+    state, proc = update("--channel", "stable")
+    check("an answer that is no JSON is a problem to show, not a crash",
+          state.get("result") == "problem" and state.get("problem", "").startswith("The updater stopped:"), f"{state} {proc.stderr[-300:]}")
+    releases.write_text(good)
+    state, _ = update("--channel", "stable")
+    check("... and the next check clears it", state.get("result") == "ready" and state.get("problem") == "", str(state.get("problem")))
     state, _ = update("--apply", "--no-restart")
     check("the release installs", (target / "VERSION").read_text().strip() == "9.0.0", str(state.get("problem")))
 

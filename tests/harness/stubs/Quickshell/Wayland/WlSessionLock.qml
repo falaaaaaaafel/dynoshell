@@ -19,6 +19,9 @@ QtObject {
 
     // Test controls.
     property bool refuse: false
+    // The compositor has not covered the screens yet: `secure` comes with cover().
+    property bool slow: false
+    function cover() { secure = locked }
     property var screens: Quickshell.screens
     property var surfaces: []
     property int lockCount: 0
@@ -41,7 +44,7 @@ QtObject {
         if (locked) {
             lockCount++
             surfaces = screens.map(s => surface.createObject(null, { screen: s }))
-            secure = true
+            secure = !slow
         } else {
             surfaces.forEach(s => { if (s) s.destroy() })
             surfaces = []

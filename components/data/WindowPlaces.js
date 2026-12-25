@@ -1,7 +1,7 @@
 .pragma library
 .import "WindowOptions.js" as WindowOptions
 .import "WindowRules.js" as WindowRules
-.import "WindowAnimations.js" as WindowAnimations
+.import "Quote.js" as Quote
 
 // Settings of their own for one workspace, one screen, the scratchpad, and
 // for a window that is alone on its workspace (Settings > Windows, R70). Pure
@@ -389,10 +389,10 @@ function homeSelector(at) {
 function homeLua(set) {
     var out = []
 
-    if (has(set, "screen")) out.push("monitor = " + WindowOptions.luaString(set.screen))
+    if (has(set, "screen")) out.push("monitor = " + Quote.lua(set.screen))
     if (has(set, "screen") && set.first) out.push("default = true")
     if (set.keep) out.push("persistent = true")
-    if (has(set, "label")) out.push("default_name = " + WindowOptions.luaString(set.label))
+    if (has(set, "label")) out.push("default_name = " + Quote.lua(set.label))
 
     return out
 }
@@ -401,9 +401,9 @@ function spaceLua(set) {
     var out = []
     var opts = []
 
-    if (has(set, "layout")) out.push("layout = " + WindowOptions.luaString(set.layout))
-    if (has(set, "side")) opts.push("orientation = " + WindowOptions.luaString(set.side))
-    if (has(set, "direction")) opts.push("direction = " + WindowOptions.luaString(set.direction))
+    if (has(set, "layout")) out.push("layout = " + Quote.lua(set.layout))
+    if (has(set, "side")) opts.push("orientation = " + Quote.lua(set.side))
+    if (has(set, "direction")) opts.push("direction = " + Quote.lua(set.direction))
     if (opts.length > 0) out.push("layout_opts = { " + opts.join(", ") + " }")
 
     if (has(set, "gapsIn")) out.push("gaps_in = " + set.gapsIn)
@@ -412,7 +412,7 @@ function spaceLua(set) {
     else if (has(set, "gapsOut"))
         out.push("gaps_out = " + set.gapsOut)
     if (has(set, "gapsFloat")) out.push("float_gaps = " + set.gapsFloat)
-    if (has(set, "switchStyle")) out.push("animation = " + WindowOptions.luaString(set.switchStyle))
+    if (has(set, "switchStyle")) out.push("animation = " + Quote.lua(set.switchStyle))
 
     return out
 }
@@ -431,15 +431,15 @@ function lua(places, info, context) {
         })
 
         var effects = WindowRules.effectsLua("window", look, info, context)
-        var where = WindowOptions.luaString(selector(place.at))
+        var where = Quote.lua(selector(place.at))
 
         if (home.length > 0)
-            lines.push("hl.workspace_rule({ workspace = " + WindowOptions.luaString(homeSelector(place.at)) + ", " + home.join(", ") + " })")
+            lines.push("hl.workspace_rule({ workspace = " + Quote.lua(homeSelector(place.at)) + ", " + home.join(", ") + " })")
         if (space.length > 0)
             lines.push("hl.workspace_rule({ workspace = " + where + ", " + space.join(", ") + " })")
         // A floating window over the one that is alone keeps its look.
         if (effects.length > 0)
-            lines.push("hl.window_rule({ name = " + WindowOptions.luaString("dynoshell-" + place.at) + ", match = { workspace = " + where
+            lines.push("hl.window_rule({ name = " + Quote.lua("dynoshell-" + place.at) + ", match = { workspace = " + where
                 + (kindOf(place.at) === "alone" ? ", float = false" : "") + " }, " + effects.join(", ") + " })")
     })
 

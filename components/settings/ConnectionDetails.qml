@@ -22,10 +22,10 @@ Column {
     readonly property var profile: details.profile === undefined ? null : details.profile
     readonly property var live: details.live === undefined ? null : details.live
     readonly property var accessPoint: details.accessPoint === undefined ? null : details.accessPoint
-    readonly property bool ready: details.found === true && details.loading !== true && profile !== null
+    readonly property bool ready: details.found === true && profile !== null
     readonly property bool isWifi: details.kind === "wifi"
     readonly property bool addressable: details.kind === "wifi" || details.kind === "ethernet"
-    readonly property bool working: manager.busy || manager.applying
+    readonly property bool working: manager.busy || manager.applying || details.loading === true
 
     // What the person is typing (the fields below send it on Enter).
     property string ipMode: "auto"
@@ -147,7 +147,7 @@ Column {
     }
 
     Text {
-        visible: root.details.loading === true
+        visible: root.details.loading === true && !root.ready
 
         width: parent.width
         textFormat: Text.PlainText
@@ -367,6 +367,7 @@ Column {
 
             value: root.draftAddress
 
+            onTextTyped: text => root.draftAddress = text
             onValueEdited: nextValue => root.draftAddress = nextValue
         }
 
@@ -379,6 +380,7 @@ Column {
 
             value: root.draftMask
 
+            onTextTyped: text => root.draftMask = text
             onValueEdited: nextValue => root.draftMask = nextValue
         }
 
@@ -391,6 +393,7 @@ Column {
 
             value: root.draftRouter
 
+            onTextTyped: text => root.draftRouter = text
             onValueEdited: nextValue => root.draftRouter = nextValue
         }
 
@@ -471,6 +474,7 @@ Column {
 
             value: root.draftDns
 
+            onTextTyped: text => root.draftDns = text
             onValueEdited: nextValue => root.draftDns = nextValue
         }
 

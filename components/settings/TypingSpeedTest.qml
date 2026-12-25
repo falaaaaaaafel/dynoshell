@@ -296,6 +296,8 @@ Column {
 
                 onTextEdited: root.takeTyping(field.text)
 
+                // It starts the test again; Settings stays open (R75).
+                Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape
                 Keys.onEscapePressed: event => {
                     root.restart()
                     event.accepted = true

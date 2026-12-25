@@ -33,15 +33,15 @@ Item {
 
     readonly property color currentSurfaceColor:
         active
-        ? settings.popupColors.controlCentre.accent
+        ? settings.islandColors.controlCentre.accent
         : pointerHover.hovered
-            ? settings.popupColors.common.hover
-            : settings.popupColors.controlCentre.elevated
+            ? settings.islandColors.common.hover
+            : settings.islandColors.controlCentre.elevated
 
     readonly property color currentIconColor:
         active
-        ? settings.popupColors.common.textOnAccent
-        : settings.popupColors.controlCentre.text
+        ? settings.islandColors.common.textOnAccent
+        : settings.islandColors.controlCentre.text
 
     // =================================
     // TILE SURFACE

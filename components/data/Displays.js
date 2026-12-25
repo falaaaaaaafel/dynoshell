@@ -1,14 +1,19 @@
 .pragma library
+.import "HyprEval.js" as HyprEval
+.import "Quote.js" as Quote
 
 // Monitors for Settings > Display: what `hyprctl -j monitors all` reports,
 // the choices a person can make (resolution, refresh rate, scale, rotation,
 // position, variable refresh rate, 10-bit colour, mirroring, on/off), the
 // Hyprland Lua that applies them (`hl.monitor({...})`, field names read in
-// Hyprland's LuaBindingsConfigRules.cpp), and the night-light schedule.
+// Hyprland's LuaBindingsConfigRules.cpp), and the night light.
 //
 // Only what a person changed is stored, per output name, as JSON text
 // (the `displaySettingsJson` preference); everything else stays as
 // Hyprland has it.
+
+// What monitors.lua calls itself in Hyprland (HyprEval.markLine).
+var MARK = "DYNOSHELL_MONITORS"
 
 // =================================
 // READING HYPRLAND
@@ -101,6 +106,7 @@ function parseMonitors(jsonText) {
             focused: m.focused === true,
             vrr: m.vrr === true,
             vrrCapable: details.vrrCapable === true,
+            vrrImpossible: details.vrrCapable === false,
             tenBit: /2101010/.test(str(m.currentFormat)),
             mirrorOf: str(m.mirrorOf) === "none" ? "" : str(m.mirrorOf),
             modes: modes,
@@ -111,6 +117,17 @@ function parseMonitors(jsonText) {
             logicalHeight: Math.round((sideways ? width : height) / scale)
         })
     }
+
+    // Hyprland names the mirrored display by its number (R75: the choice stood
+    // on nothing, and taking a change back mirrored a display called "0").
+    out.forEach(function (m) {
+        var source = /^\d+$/.test(m.mirrorOf) ? out.find(function (o) { return o.id === Number(m.mirrorOf) }) : null
+
+        if (source)
+            m.mirrorOf = source.name
+        else if (m.mirrorOf !== "" && !safeName(m.mirrorOf) || /^\d+$/.test(m.mirrorOf))
+            m.mirrorOf = ""
+    })
 
     out.sort(function (a, b) { return a.disabled - b.disabled || a.x - b.x || a.y - b.y || a.name.localeCompare(b.name) })
     return out
@@ -407,25 +424,102 @@ function fullRule(monitor, rule) {
     return out
 }
 
-function luaString(text) {
-    return "\"" + String(text).replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\n/g, "\\n") + "\""
+// Is this the mode that Hyprland takes for a rule's `mode`? (As in its
+// CMonitor::applyMonitorRule: the closest one the display offers; the first
+// one is the preferred one.)
+function hasMode(monitor, mode) {
+    var modes = monitor.modes || []
+    var m = /^(\d+)x(\d+)(?:@([\d.]+))?$/.exec(mode)
+    var same = function (a) { return a.width === monitor.width && a.height === monitor.height && Math.abs(a.refresh - monitor.refresh) < 0.02 }
+
+    if (m) {
+        if (monitor.width !== Number(m[1]) || monitor.height !== Number(m[2]))
+            return false
+
+        var wanted = m[3] === undefined ? 60 : Number(m[3])
+        var gap = Math.abs(monitor.refresh - wanted)
+
+        return gap < 0.02 || gap < 1 && !modes.some(function (a) {
+            return a.width === monitor.width && a.height === monitor.height && Math.abs(a.refresh - wanted) < gap - 0.005
+        })
+    }
+
+    if (modes.length === 0)
+        return false
+    if (mode === "preferred")
+        return same(modes[0])
+
+    return same(modes.slice().sort(function (a, b) {
+        var size = b.width * b.height - a.width * a.height
+        return mode === "highrr" ? b.refresh - a.refresh || size : size || b.refresh - a.refresh
+    })[0])
+}
+
+// Is a display already as its rule wants it? Hyprland sets the mode anew for
+// every rule that is written in another way than the last one ("preferred" and
+// "2560x1440@144" are the same picture), and the screen is dark for a second
+// or two (R78).
+function meets(monitor, rule) {
+    var r = cleanRule(rule)
+
+    if (r.disabled || monitor.disabled)
+        return r.disabled === true && monitor.disabled === true
+    if (r.mirror !== undefined && r.mirror !== monitor.mirrorOf)
+        return false
+
+    return (r.mode === undefined || hasMode(monitor, r.mode))
+        && (r.scale === undefined || Math.abs(r.scale - monitor.scale) < 0.011)
+        && (r.transform === undefined || r.transform === monitor.transform)
+        // (A copy has no place of its own.)
+        && (r.position === undefined || r.position === "auto" || !!r.mirror || r.position === monitor.x + "x" + monitor.y)
+        && (r.vrr === undefined || (r.vrr === 0 ? !monitor.vrr : r.vrr === 1 && monitor.vrr || monitor.vrrImpossible))
+        && (r.bitdepth === undefined || (r.bitdepth === 10) === monitor.tenBit)
+}
+
+// The rules as they can be used now. A display that was switched off beside
+// another one has to come back when that one is unplugged (a laptop taken from
+// its desk), or no screen would be left. What is stored stays as it is.
+function usableRules(rules, monitors) {
+    var connected = (monitors || []).filter(function (m) { return !/^(HEADLESS|FALLBACK)/i.test(m.name) })
+    var left = connected.some(function (m) {
+        var rule = (rules || {})[m.name]
+        return rule ? !rule.disabled : !m.disabled
+    })
+
+    if (connected.length === 0 || left)
+        return rules
+
+    return connected.reduce(function (next, m) { return withChange(next, m.name, { disabled: null }) }, rules)
+}
+
+// The Lua that switches displays on or off after one was plugged in or
+// unplugged; "" when each is as it should be.
+function plugLua(rules, monitors) {
+    var usable = usableRules(rules, monitors)
+
+    return (monitors || []).filter(function (m) {
+        var stored = (rules || {})[m.name]
+        return stored !== undefined && stored.disabled === true && m.disabled !== ((usable[m.name] || {}).disabled === true)
+    }).map(function (m) {
+        return monitorLua(fullRule(m, usable[m.name] || {}))
+    }).join("\n")
 }
 
 // One `hl.monitor({...})` call. Scale is sent as text, as Hyprland's Lua
 // config reads it ("1.25"); mode and position are text too.
 function monitorLua(rule) {
-    var fields = ["output = " + luaString(rule.output)]
+    var fields = ["output = " + Quote.lua(rule.output)]
 
     if (rule.disabled) {
         fields.push("disabled = true")
     } else {
-        if (rule.mode !== undefined) fields.push("mode = " + luaString(rule.mode))
-        if (rule.position !== undefined) fields.push("position = " + luaString(rule.position))
-        if (rule.scale !== undefined) fields.push("scale = " + luaString(String(rule.scale)))
+        if (rule.mode !== undefined) fields.push("mode = " + Quote.lua(rule.mode))
+        if (rule.position !== undefined) fields.push("position = " + Quote.lua(rule.position))
+        if (rule.scale !== undefined) fields.push("scale = " + Quote.lua(String(rule.scale)))
         if (rule.transform !== undefined) fields.push("transform = " + Number(rule.transform))
         if (rule.vrr !== undefined) fields.push("vrr = " + Number(rule.vrr))
         if (rule.bitdepth !== undefined) fields.push("bitdepth = " + Number(rule.bitdepth))
-        if (rule.mirror !== undefined) fields.push("mirror = " + luaString(rule.mirror))
+        if (rule.mirror !== undefined) fields.push("mirror = " + Quote.lua(rule.mirror))
     }
 
     return "hl.monitor({ " + fields.join(", ") + " })"
@@ -461,8 +555,26 @@ function fileText(rules, monitors, path) {
 
     return "-- Written by DynoShell (Settings > Display). Changes here are replaced.\n"
         + "-- To use these settings without DynoShell running, add to hyprland.lua:\n"
-        + "--   pcall(dofile, " + luaString(path) + ")\n"
+        + "--   pcall(dofile, " + Quote.lua(path) + ")\n"
         + (body !== "" ? body + "\n" : "")
+        + HyprEval.markLine(MARK, serializeRules(rules)) + "\n"
+}
+
+// The same Lua for a start or a reload: nothing when that file has done it, and
+// nothing for a display that is as it should be. A rule for one that is not
+// connected does nothing to the others.
+function reapplyLua(rules, monitors) {
+    var usable = usableRules(rules, monitors)
+    var due = {}
+
+    Object.keys(usable).forEach(function (name) {
+        var monitor = (monitors || []).filter(function (m) { return m.name === name })[0]
+
+        if (!monitor || !meets(monitor, usable[name]))
+            due[name] = usable[name]
+    })
+
+    return HyprEval.unlessLoaded(MARK, HyprEval.mark(serializeRules(rules)), configLua(due, monitors))
 }
 
 // =================================
@@ -536,12 +648,23 @@ function overlapsAny(rects, index, x, y) {
 }
 
 // What brings a display back to how it is now (`monitor` read before a
-// change): for "Keep these settings?" when the time runs out.
-function revertRule(monitor) {
+// change): for "Keep these settings?" when the time runs out. `tried` is the
+// rule that was tried and `stored` the one from before: variable refresh, 10 bit
+// and mirroring are only spoken of when that change did, because the person's
+// own config may say more about them than on or off.
+function revertRule(monitor, tried, stored) {
     if (monitor.disabled)
         return { output: monitor.name, disabled: true }
 
-    return fullRule(monitor, { vrr: monitor.vrr ? 1 : 0, bitdepth: monitor.tenBit ? 10 : 8, mirror: monitor.mirrorOf })
+    var now = { vrr: monitor.vrr ? 1 : 0, bitdepth: monitor.tenBit ? 10 : 8, mirror: monitor.mirrorOf }
+    var before = cleanRule(stored || {})
+    var back = {}
+
+    for (var key in now)
+        if (tried[key] !== undefined)
+            back[key] = before[key] !== undefined ? before[key] : now[key]
+
+    return fullRule(monitor, back)
 }
 
 // Can `output` be switched off? Not the last display that is on.
@@ -572,56 +695,6 @@ function bounds(rects) {
 
 var TEMPERATURE_MIN = 1500
 var TEMPERATURE_MAX = 6500
-var HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/
-
-// "7:30" or " 07:30 " as "07:30"; "" when it is not a time of day (R67).
-function normalTime(text) {
-    var m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(str(text))
-    if (!m) return ""
-    var t = (m[1].length === 1 ? "0" : "") + m[1] + ":" + m[2]
-    return HHMM.test(t) ? t : ""
-}
-
-function minutes(hhmm) {
-    var m = HHMM.exec(str(hhmm))
-    return m ? Number(m[1]) * 60 + Number(m[2]) : -1
-}
-
-// Is `now` (minutes after midnight) inside from..to? Over midnight works
-// (20:00..07:00). from === to means never.
-function inSchedule(now, from, to) {
-    var a = minutes(from)
-    var b = minutes(to)
-
-    if (a < 0 || b < 0 || a === b)
-        return false
-
-    return a < b ? now >= a && now < b : now >= a || now < b
-}
-
-// Milliseconds from `date` to the next start or end of the schedule (at
-// least one second, so a Timer never fires in a loop).
-function msUntilChange(date, from, to) {
-    var a = minutes(from)
-    var b = minutes(to)
-
-    if (a < 0 || b < 0 || a === b)
-        return -1
-
-    var nowMs = ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) * 1000 + date.getMilliseconds()
-    var day = 24 * 60 * 60 * 1000
-    var best = day
-
-    var edges = [a, b]
-    for (var i = 0; i < edges.length; ++i) {
-        var gap = (edges[i] * 60000 - nowMs + day) % day
-        if (gap === 0)
-            gap = day
-        best = Math.min(best, gap)
-    }
-
-    return Math.max(1000, best)
-}
 
 function clampTemperature(kelvin) {
     var k = Math.round(num(kelvin, 4000) / 100) * 100

@@ -10,7 +10,7 @@ QtObject {
 
     required property var settings
 
-    // ControlCentreManager: levels, media and refreshLevels().
+    // ControlCentreManager: levels and media.
     required property var source
 
     // True while the island is closed (idle). Popups never get a HUD.
@@ -52,6 +52,7 @@ QtObject {
         brightness: source.brightnessLevel,
         volumeAvailable: source.volumeAvailable,
         output: source.volumeOutput || 0,
+        screen: source.brightnessScreen || "",
         brightnessAvailable: source.brightnessAvailable
     })
 

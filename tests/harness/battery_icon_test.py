@@ -18,7 +18,17 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-TOTAL = 11
+TOTAL = 12
+
+
+# The most any channel differs between the two batteries on the sheet, left of the bolt in the middle.
+EDGE = """
+import sys
+from PySide6.QtGui import QImage
+i = QImage(sys.argv[1])
+print(-1 if i.isNull() else max(abs(a - b) for y in range(60) for x in range(16)
+      for a, b in zip(i.pixelColor(2 + x, y).getRgb(), i.pixelColor(62 + x, y).getRgb())))
+"""
 
 
 def mix(base: str, accent: str, k: float) -> str:
@@ -43,11 +53,13 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="battery-test-"))
     try:
         (work / "project").symlink_to(PROJECT)
-        qml = (HERE / "BatteryIcon.qml.tmpl").read_text().replace("@PINK@", pink).replace("@LIGHTTINT@", light_tint)
+        qml = (HERE / "BatteryIcon.qml.tmpl").read_text().replace("@PINK@", pink).replace("@LIGHTTINT@", light_tint).replace(
+            "@SHEET@", str(work / "sheet.png"))
         (work / "Test.qml").write_text(qml)
         proc = subprocess.run(
             [args.python, str(HERE / "qt_runner.py"), str(HERE / "stubs"), str(work / "Test.qml"), "30"],
             capture_output=True, text=True, timeout=90)
+        edge = subprocess.run([args.python, "-c", EDGE, str(work / "sheet.png")], capture_output=True, text=True)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -87,6 +99,12 @@ def main() -> int:
             problems.append(f"{name}: tinted {record['tinted']}, expected {want_tint}")
         else:
             print(f"ok   {name}: tinted {want_tint}")
+
+    difference = int(edge.stdout or -1)
+    if 0 <= difference <= 3:
+        print("ok   edge: no pale outline around the fill")
+    else:
+        problems.append(f"edge: the fill has an outline in the track's colour (difference {difference})")
 
     # The pill must tell the glyph its surface instead of leaving it to guess from a tinted colour.
     pill = (PROJECT / "components/pill/PillModule.qml").read_text()

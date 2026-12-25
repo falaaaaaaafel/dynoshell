@@ -23,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 21
+EXPECTED_CHECKS = 25
 # Warnings the failure steps cause on purpose; each must appear exactly once.
 EXPECTED_WARNINGS = ("[Power] notify-send is not installed",)
 

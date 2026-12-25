@@ -4,7 +4,9 @@
 // keeps the state and rings through SoundManager.
 //
 // An alarm: { id, time: "HH:MM", days: [0..6] (0 = Sunday; empty = once),
-//             label, tone, on }
+//             label, tone, on, date }
+// date: the day a one-off alarm is meant for, "YYYY-MM-DD"; not there when it
+// is off, repeats, or was saved before 1.5.0 (it then rings at the next such time).
 
 var DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 var MAX_ALARMS = 30
@@ -40,7 +42,7 @@ function cleanAlarm(a, index) {
     if (!time)
         return null
     var id = String(a.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40)
-    return {
+    var out = {
         id: id || ("a" + (index || 0)),
         time: time,
         days: cleanDays(a.days),
@@ -48,6 +50,20 @@ function cleanAlarm(a, index) {
         tone: String(a.tone || "").slice(0, 1100),
         on: a.on !== false
     }
+    if (out.on && out.days.length === 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(a.date || "")))
+        out.date = String(a.date)
+    return out
+}
+
+// A one-off alarm that is on belongs to one day, so that it does not ring a day
+// later when nothing ran at its time.
+function dated(a, nowMs) {
+    delete a.date
+    if (!a.on || a.days.length > 0)
+        return a
+    var d = new Date(nextFire(a, nowMs))
+    a.date = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())
+    return a
 }
 
 // Sorted by time; bad entries dropped; ids unique.
@@ -86,6 +102,7 @@ function save(text, alarm, nowMs) {
     if (!a)
         return { text: String(text || "[]"), problem: "Pick a time for the alarm." }
     if (!alarm.id) a.id = newId(list, nowMs)
+    dated(a, nowMs)
     var found = false
     list = list.map(function (x) {
         if (x.id === a.id) { found = true; return a }
@@ -103,17 +120,29 @@ function remove(text, id) {
     return stringify(parse(text).filter(function (a) { return a.id !== id }))
 }
 
-function setOn(text, id, on) {
+function setOn(text, id, on, nowMs) {
     return stringify(parse(text).map(function (a) {
-        if (a.id === id) a.on = !!on
-        return a
+        if (a.id !== id) return a
+        a.on = !!on
+        return dated(a, nowMs)
     }))
+}
+
+// The day of a one-off alarm at its time, in ms; -1 without one.
+function datedTime(alarm) {
+    if (!alarm.date)
+        return -1
+    var day = alarm.date.split("-")
+    var time = alarm.time.split(":")
+    return new Date(Number(day[0]), Number(day[1]) - 1, Number(day[2]), Number(time[0]), Number(time[1]), 0, 0).getTime()
 }
 
 // The next time (ms) the alarm rings strictly after nowMs; -1 when off.
 function nextFire(alarm, nowMs) {
     if (!alarm || !alarm.on)
         return -1
+    if (alarm.date)
+        return datedTime(alarm) > Number(nowMs) ? datedTime(alarm) : -1
     var parts = String(alarm.time).split(":")
     var days = cleanDays(alarm.days)
     var now = new Date(Number(nowMs))
@@ -130,14 +159,22 @@ function nextFire(alarm, nowMs) {
 
 // Alarms that should ring in (fromMs, toMs]: a check that runs once a minute,
 // or after the computer wakes, catches each alarm exactly once. Alarms more
-// than graceMs late (a long sleep) are left out.
+// than graceMs late (a long sleep) are left out. A one-off alarm whose day and
+// time came before fromMs counts as well: nothing ran then.
 function due(list, fromMs, toMs, graceMs) {
     var grace = Number(graceMs)
     if (!isFinite(grace)) grace = 10 * 60 * 1000
+    // Of several times that went by, the last one may still be fresh.
+    var from = Math.max(Number(fromMs), toMs - grace - 1)
     return (list || []).filter(function (a) {
-        var t = nextFire(a, fromMs)
+        var t = a.on && a.date ? datedTime(a) : nextFire(a, from)
         return t > 0 && t <= toMs && toMs - t <= grace
     })
+}
+
+// Alarms whose time came in (fromMs, toMs], however late it is now.
+function passed(list, fromMs, toMs) {
+    return due(list, fromMs, toMs, Number.MAX_VALUE)
 }
 
 // The soonest alarm: { alarm, at } or null.
@@ -272,16 +309,4 @@ function stopwatchLap(sw, nowMs) {
 function lapNumber(sw, index) {
     if (!sw) return index + 1
     return lapCount(sw) - (sw.laps.length - 1 - index)
-}
-
-// Fastest and slowest lap indexes (only with 3 laps or more), for colour.
-function lapMarks(laps) {
-    var l = laps || []
-    if (l.length < 3) return { fastest: -1, slowest: -1 }
-    var fast = 0, slow = 0
-    for (var i = 1; i < l.length; i++) {
-        if (l[i] < l[fast]) fast = i
-        if (l[i] > l[slow]) slow = i
-    }
-    return { fastest: fast, slowest: slow }
 }
