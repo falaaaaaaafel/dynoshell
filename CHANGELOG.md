@@ -24,6 +24,10 @@
   gets the focus and is solid. Anywhere else a see-through title bar blurs what is behind it by itself.
 - **The buttons of GTK apps are as far apart as those of DynoShell's title bars**, and in GTK 4 apps the pointer on one
   shows the signs of all three.
+- **Screen recordings are MP4 files** (R69) that phones, chat apps and video editors open: H.264 and AAC, an even 60
+  pictures a second, and the colours of the screen; before, they looked a little pale and asked for more than most phones
+  can play. While it records the file is still an MKV, which survives a recorder that has to be ended; the MP4 is made of
+  it without loss. That needs `ffmpeg`; without it the MKV stays.
 - The title bar plugin is built again once after the update; that takes some seconds at the first login.
 
 ### Fixed

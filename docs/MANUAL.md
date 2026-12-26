@@ -154,6 +154,7 @@ table below shows which program each feature uses.
 | `makoctl`, `dbus-monitor` | The notification list, dismissing, Do Not Disturb and live updates (Mako only) |
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history; copying a screenshot |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, the microphone for recordings |
+| `ffmpeg` | Screen recordings as MP4 files; without it they stay MKV files |
 | `wpctl`, `brightnessctl` | The volume and brightness sliders in the Control Centre |
 | `ddcutil` | The brightness slider also changes external monitors |
 | `lspci` | The graphics card name in the System Dashboard |
@@ -736,9 +737,13 @@ Click the Wi-Fi or Bluetooth card again to close its details. Closing the Contro
 3. Recording starts. The tile is highlighted and an orange dot appears on the Island.
 4. To stop, click the tile again (or use the "Screen recording" shortcut or `ipc call toggles recording`). The tile
    dims while the video is being finished; more clicks then do nothing.
-5. The video is saved as `~/Videos/ScreenRecordings/recording-DATE-TIME.mkv`, and a notification says **Recording
-   saved** with the file name. MKV plays in most video players (mpv, VLC, Celluloid) and editors; to get an MP4 file,
-   run `ffmpeg -i recording.mkv -c copy recording.mp4`.
+5. The video is saved as `~/Videos/ScreenRecordings/recording-DATE-TIME.mp4`, and a notification says **Recording
+   saved** with the file name. It is an MP4 file (H.264 video, AAC sound, 60 pictures a second), which phones, chat apps
+   and video editors open.
+
+While it records, the file is an MKV, because that one survives when the recorder or the computer stops halfway. The MP4
+is made of it afterwards, without any loss, and takes its place. This needs `ffmpeg`; without it, or when it fails, the
+MKV stays and the notification names it. MKV plays in most video players (mpv, VLC, Celluloid), but not on every phone.
 
 With the microphone on, wf-recorder never finishes by itself (a limit of wf-recorder), so DynoShell ends it after
 about 3 seconds; the notification still says **Recording saved**. Without the microphone, if the recorder has not
@@ -5158,6 +5163,7 @@ The optional programs and what each one is for:
 | cliphist | Clipboard history |
 | grim | Screenshot |
 | wf-recorder | Screen recording |
+| ffmpeg | Screen recordings as MP4 (MKV without it) |
 | pactl | Recording microphone |
 | wpctl | Volume slider |
 | brightnessctl | Brightness slider and keys (built-in panel) |

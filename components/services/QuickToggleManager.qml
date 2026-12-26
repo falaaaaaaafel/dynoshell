@@ -50,13 +50,46 @@ QtObject {
             if (!root.recordingStopRequested && exitCode !== 0) {
                 root.reportError("Screen Recording", String(recordingError.text))
             } else {
-                root.showRecordingNotice(Recording.noticeCommand(
-                    Recording.savedPath(recordingOutput.text), root.recordingForced, root.recordingWithMic))
+                const path = Recording.savedPath(recordingOutput.text)
+                if (path !== "") {
+                    root.recordingFinishProcess.path = path
+                    root.recordingFinishProcess.command = Recording.finishCommand(path)
+                    root.recordingFinishProcess.running = true
+                    return
+                }
+                root.recordingSaved("")
             }
 
             root.recordingStopRequested = false
             root.recordingForced = false
         }
+    }
+
+    // Makes an MP4 of it. Whatever happens here, the recording itself is kept.
+    property var recordingFinishProcess: Command {
+        property string path: ""
+
+        stdout: StdioCollector {
+            id: recordingFinishOutput
+        }
+
+        stderr: StdioCollector {
+            id: recordingFinishError
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            const saved = Recording.finishedPath(recordingFinishOutput.text, path)
+            if (saved === path)
+                root.reportError("Screen Recording", "No MP4 could be made, so the recording stays an MKV file: "
+                    + (String(recordingFinishError.text || "").trim() || "ffmpeg is not installed, or a file of that name is there already."))
+            root.recordingSaved(saved)
+            root.recordingStopRequested = false
+            root.recordingForced = false
+        }
+    }
+
+    function recordingSaved(path) {
+        root.showRecordingNotice(Recording.noticeCommand(path, root.recordingForced, root.recordingWithMic))
     }
 
     property var recordingStopTimer: Timer {
@@ -166,7 +199,7 @@ QtObject {
     
     readonly property bool recordingPending: recordingCountdown > 0 || recordingSourceProcess.running
 
-    readonly property bool recordingBusy: recordingPending || recordingProcess.running
+    readonly property bool recordingBusy: recordingPending || recordingProcess.running || recordingFinishProcess.running
 
     readonly property bool caffeineEnabled: caffeineProcess.running
 
@@ -174,8 +207,8 @@ QtObject {
 
     readonly property bool recordingActive: recordingProcess.running
 
-    // Stop was pressed and wf-recorder is still finishing the file.
-    readonly property bool recordingStopping: recordingStopRequested && recordingProcess.running
+    // Stop was pressed and the file is still being finished.
+    readonly property bool recordingStopping: (recordingStopRequested && recordingProcess.running) || recordingFinishProcess.running
 
     property bool recordingMicEnabled: false
 
@@ -382,6 +415,10 @@ QtObject {
             recordingStopTimer.start()
             return
         }
+
+        // The last one is still being finished.
+        if (recordingFinishProcess.running)
+            return
 
         // Start countdown.
         recordingCountdown = 3
