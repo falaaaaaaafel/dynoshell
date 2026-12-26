@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.1 - 2026-12-27
 
 ### Added
 - **The clipboard history and the emoji paste right away**: a click closes the popup and puts the item into the window you

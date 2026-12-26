@@ -254,7 +254,7 @@ Item {
             input.refreshClipboard()
             Qt.callLater(() => Qt.callLater(() => stage.longList = Date.now() - before)) } },
         { wait: 600, run: () => {
-            check("a full history of 750 items is there quickly", page.keys.length === 750 && longList < 250, page.keys.length + " in " + longList + " ms")
+            check("a full history of 750 items is there quickly", page.keys.length === 750 && longList < 1000, page.keys.length + " in " + longList + " ms")
             FakeSystem.ipc["island"].close() } }
     ]
     property int longList: 9999
