@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.5.2-brightgreen)
+![Version](https://img.shields.io/badge/version-1.6.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -26,8 +26,8 @@ calendar, weather, notifications, search, and a Settings window for the whole de
 
 ## Features
 
-- **[The Island](docs/MANUAL.md#the-island)** with pills beside it for workspaces, tray, music, timers and
-  notifications, in three shapes: squircle, notch or round.
+- **[The Island](docs/MANUAL.md#the-island)** with the battery in it and pills beside it for workspaces, tray, music,
+  timers and notifications, in three shapes: squircle, notch or round.
 - **[Popups](docs/MANUAL.md#popups)**: Control Centre, Calendar with reminders and a timer, Weather, System Dashboard,
   Spotlight search, clipboard and emoji, Power.
 - **[Notifications](docs/MANUAL.md#notifications)** on the Island and in a grouped centre, with Do Not Disturb.

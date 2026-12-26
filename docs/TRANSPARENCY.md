@@ -1,7 +1,7 @@
 # Transparency
 
 What DynoShell connects to, what it keeps, what it changes on your computer, what can go wrong, and what nobody has
-tried yet. Written for version 1.5.2 and checked against its code.
+tried yet. Written for version 1.6.0 and checked against its code.
 
 - [Internet and your data](#internet-and-your-data)
 - [What it changes on your computer](#what-it-changes-on-your-computer)

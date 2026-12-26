@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 - 2026-12-26
 
 ### Added
 - **The battery on the resting Island**: a ring right of the clock, as full as the battery, with the percentage in it. It
