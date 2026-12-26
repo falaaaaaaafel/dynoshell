@@ -280,6 +280,16 @@ PREFS_PROPS
         return null
     }
 
+    // A Text with several texts, longest first, shows one of them to its end: "truncated" is true for the shorter ones too.
+    TextMetrics { id: lineMetrics }
+    function showsWholeText(item) {
+        lineMetrics.font = item.font
+        return item.text.split("\u009c").some(text => {
+            lineMetrics.text = text
+            return Math.abs(lineMetrics.advanceWidth - item.contentWidth) < 1.5
+        })
+    }
+
     // The power popup beside the resting Island.
     function powerMenuState() {
         const m = island.powerMenuItem
@@ -297,7 +307,7 @@ PREFS_PROPS
                  x: r2(at.x), y: r2(at.y), w: r2(m.width), h: r2(m.height),
                  surfaceRight: r2(s.x + surface.width), surfaceY: r2(s.y), gap: appSettings.notificationCentreGap, inset: appSettings.pillInset,
                  windowW: r2(stage.width), windowH: r2(stage.height),
-                 title: part("powerMenuTitle").text, line: part("powerMenuLine").text, cut: part("powerMenuLine").truncated,
+                 title: part("powerMenuTitle").text, line: part("powerMenuLine").text.split("\u009c")[0], whole: showsWholeText(part("powerMenuLine")),
                  mode: ["lite", "eco", "max"].filter(id => on("powerMenuMode-" + id)).join(),
                  on: ["EcoOnBattery", "EcoBelow", "SaverNow", "SaverWithEco", "GamingNow", "GamingFullscreen"].filter(n => on("powerMenu" + n)),
                  below: part("powerMenuEcoBelow").text, choosing: m.choosingLevel })

@@ -60,13 +60,14 @@ Item {
     }
 
     readonly property string title: root.hasBattery ? root.powerManager.batteryStatus : "Power"
-    readonly property string line: !root.hasBattery ? "No battery" : PowerRules.batteryLine({
+    // Several texts in one, longest first: Text shows the first that fits.
+    readonly property string line: !root.hasBattery ? "No battery" : PowerRules.batteryLines({
         status: root.powerManager.batteryStatus,
         chargeMode: root.powerManager.chargeMode,
         time: root.powerManager.batteryTimeText,
         rate: root.powerManager.batteryRateText,
         health: root.powerManager.batteryHealthText
-    })
+    }).join("\u009c")
 
     // =================================
     // LOOK

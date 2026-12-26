@@ -413,7 +413,7 @@ def power_menu_problems(steps: list[dict], scenario: str) -> list[str]:
             found.append(f"step '{label}': the popup leaves the window")
         if menu["h"] != steps[1]["powerMenu"]["h"]:
             found.append(f"step '{label}': the popup changed its height to {menu['h']}")
-        if menu["cut"]:
+        if not menu["whole"]:
             found.append(f"step '{label}': the line about the battery is cut short")
     return found
 
@@ -423,7 +423,7 @@ NO_MODES: dict = {"onBattery": False, "below": 0, "modes": {}}
 POWER_MENU_STEPS = {
     "rest": {"open": False, "settingsAsked": 0, "stored": NO_MODES, "rightPills": 1},
     "open": {"open": True, "mode": "lite", "on": [], "below": "Below\u2026", "choosing": False, "title": "On battery",
-             "line": "3 hr 12 min remaining  \u00b7  8.4 W  \u00b7  Health 91%", "rightPills": 0},
+             "line": "3 hr 12 min left  \u00b7  8.4 W  \u00b7  Health 91%", "rightPills": 0},
     "pointer-leaves": {},
     "eco-on-battery": {"on": ["EcoOnBattery"], "stored": {**NO_MODES, "onBattery": True}},
     "choose-level": {"choosing": True},

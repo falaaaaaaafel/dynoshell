@@ -287,9 +287,11 @@ function ringShown(choice, s) {
 }
 
 // The line under the state of the battery: what is left, how fast, how healthy.
-// The texts are PowerManager's; what it does not know is left out.
-function batteryLine(s) {
-    var time = String(s.time || "")
+// The texts are PowerManager's; what it does not know is left out. Longest
+// first: where a font is too wide for all of it, the last part goes, not the
+// end of a word.
+function batteryLines(s) {
+    var time = String(s.time || "").replace(/ remaining$/, " left")
     var watts = /[0-9.]+ W$/.exec(String(s.rate || ""))
     var parts = []
 
@@ -302,5 +304,7 @@ function batteryLine(s) {
     if (/^[0-9]/.test(String(s.health || "")))
         parts.push("Health " + s.health)
 
-    return parts.join("  \u00b7  ")
+    return parts.map(function (part, dropped) {
+        return parts.slice(0, parts.length - dropped).join("  \u00b7  ")
+    })
 }

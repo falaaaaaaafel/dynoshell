@@ -210,12 +210,15 @@ check(() => {
 });
 check(() => {
     const dot = '  \u00b7  ';
-    const line = (s) => m.batteryLine(Object.assign({ status: 'On battery', chargeMode: '', time: '', rate: '', health: '' }, s));
-    assert.equal(line({ time: '3 hr 12 min remaining', rate: 'Using 8.4 W', health: '91%' }), ['3 hr 12 min remaining', '8.4 W', 'Health 91%'].join(dot));
+    const lines = (s) => plain(m.batteryLines(Object.assign({ status: 'On battery', chargeMode: '', time: '', rate: '', health: '' }, s)));
+    const line = (s) => lines(s)[0] || '';
+    assert.equal(line({ time: '3 hr 12 min remaining', rate: 'Using 8.4 W', health: '91%' }), ['3 hr 12 min left', '8.4 W', 'Health 91%'].join(dot));
     assert.equal(line({ status: 'Charging', chargeMode: 'charging', time: 'Full in 48 min', rate: 'Charging at 21.0 W', health: '91%' }), ['Full in 48 min', '21.0 W', 'Health 91%'].join(dot));
     assert.equal(line({ status: 'Fully charged', chargeMode: 'plugged', time: 'Fully charged', rate: 'Power rate unavailable', health: '91%' }), 'Plugged in' + dot + 'Health 91%');
     assert.equal(line({ status: 'Plugged in', chargeMode: 'plugged', time: 'Plugged in', rate: '--', health: 'Unavailable' }), '');
     assert.equal(line({ time: 'On battery', health: 'Unavailable' }), '', 'the state is not said twice');
+    assert.deepEqual(lines({ time: '3 hr 12 min remaining', rate: 'Using 8.4 W', health: '91%' }),
+                     ['3 hr 12 min left' + dot + '8.4 W' + dot + 'Health 91%', '3 hr 12 min left' + dot + '8.4 W', '3 hr 12 min left'], 'shorter ones for a wide font');
 });
 check(() => assert.ok(m.SAVER_LEVELS[0] === 0 && m.SAVER_LEVELS.slice(1).every((n) => n >= m.LOW_MIN && n <= m.LOW_MAX)));
 
