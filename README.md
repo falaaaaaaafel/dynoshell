@@ -103,9 +103,9 @@ Hyprland config comes back.
 
 ## Transparency
 
-- **Internet:** no account and no telemetry. It asks Open-Meteo for the weather when you open that popup, GitHub for
-  updates once a day, and loads the cover of what is playing when the player names a web address.
-- **Your data stays on your computer**, not encrypted. The clipboard history is recorded from the start; you can turn it off.
+- **Internet:** no account and no telemetry. It asks Open-Meteo for the weather of the place you set when you open that
+  popup, GitHub for updates once a day, and loads the cover of what is playing when the player names a web address.
+- **On your computer**, not encrypted: your settings, and the clipboard history, which is recorded until you turn it off.
 - **Your files:** it lives in your home folder, never runs as an administrator, asks before it touches your Hyprland or
   Mako config, and keeps a copy of what it replaces.
 - **Plugins:** title bars, faded colours and HyprGlass run inside Hyprland, where a fault can end your session. They are off
