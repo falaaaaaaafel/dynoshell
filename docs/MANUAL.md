@@ -5034,6 +5034,7 @@ dynoshell-update --rollback   # go back to the version before
 | Another update is running; try again in a moment. | Wait and try again. |
 | Following the main branch needs git; install git or use stable releases. | Install `git`, or choose **Stable releases**. |
 | The installed version is not part of the main branch; install from your own clone, or switch to stable releases. | Your copy was installed from somewhere else. |
+| The main branch history was rewritten since the last check; refused (…) | The history on GitHub does not continue the one your computer knows. That happened once, on 2026-12-26, and was announced with 1.5.1. Choose **Stable releases**. To follow main again, delete `~/.local/state/dynoshell/update/state.json`. |
 | Release … has no checked archive yet (the archive and its SHA-256 file); it will be offered once it has. | The release is not ready yet. Try again later. |
 | The download does not match its published SHA-256; refused. Nothing was changed. | The download was damaged or changed. Nothing was installed. |
 | The new version failed its self-test (…) | The new version did not pass its checks, so it was not installed. |

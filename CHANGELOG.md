@@ -30,6 +30,9 @@
   pictures a second, and the colours of the screen; before, they looked a little pale and asked for more than most phones
   can play. While it records the file is still an MKV, which survives a recorder that has to be ended; the MP4 is made of
   it without loss. That needs `ffmpeg`; without it the MKV stays.
+- **The project's Git history was written anew** on 2026-12-26; the files are the same. Stable releases update as always.
+  Who follows main has to choose **Stable releases** once, and who has a clone has to clone again: see the
+  [notes of this release](docs/release-notes/1.5.1.md#good-to-know).
 - The title bar plugin is built again once after the update; that takes some seconds at the first login.
 
 ### Fixed
