@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.1 - unreleased
+## 1.5.1 - 2026-12-26
 
 ### Added
 - **Settings > Liquid Glass** (R79): app windows as panes of glass, with a page of their own. Six kinds of glass, how
@@ -14,6 +14,8 @@
   never again by itself after a crash. Without it, or after an update of Hyprland that it does not fit yet, Hyprland's
   own glass takes its place.
 - Apps can stay solid: on the Apps tab there, or with the new rule **No Liquid glass** in Settings > App Rules.
+- **[docs/TRANSPARENCY.md](docs/TRANSPARENCY.md)** says what DynoShell connects to, keeps and changes on your computer, what
+  its plugins can do to a session, and what nobody has tried yet. The README has the short version.
 - The glass rests, and windows are solid, while Gaming or Power saver has the blur off, in low resource mode, with high
   contrast, and on battery power if you want that.
 

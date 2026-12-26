@@ -36,6 +36,9 @@ calendar, weather, notifications, search, and a Settings window for the whole de
   that plays, 16 icon styles, wallpaper with parallax, and liquid glass if you like it.
 - **[Windows](docs/MANUAL.md#settings--windows)**: gaps, corners, borders, shadows, blur, animations and layouts from
   Settings, 20 ready styles, rules made by clicking an open app, title bars like macOS.
+- **[Liquid glass for app windows](docs/MANUAL.md#settings--liquid-glass)**: panes that bend the light at their rim, drawn by
+  [HyprGlass](https://github.com/hyprnux/hyprglass) if you install it, or by Hyprland itself.
+- **[Screenshots and screen recordings](docs/MANUAL.md#how-to-record-the-screen)** from the Control Centre; recordings are MP4.
 - **[Shortcuts](docs/MANUAL.md#settings--keyboard--shortcuts-the-shortcut-editor)** for every action and any app, set by
   pressing the keys.
 - **[Your computer](docs/MANUAL.md#settings-connections-and-devices)**: Wi-Fi, Bluetooth, VPN, displays, sound, keyboard,
@@ -95,7 +98,21 @@ Hyprland config comes back.
 | [User manual](docs/MANUAL.md) | every feature and every setting, commands for the terminal, troubleshooting |
 | [Notifications with Mako](docs/MAKO.md) | how DynoShell and Mako work together |
 | [Compatibility](docs/COMPATIBILITY.md) | systems, versions, and the optional programs |
+| [Transparency](docs/TRANSPARENCY.md) | what it connects to, keeps and changes, and what is untested |
 | [Architecture](docs/ARCHITECTURE.md) and [Testing](docs/TESTING.md) | for people who read or change the code |
+
+## Transparency
+
+- **Internet:** no account and no telemetry. It asks Open-Meteo for the weather when you open that popup, GitHub for
+  updates once a day, and loads the cover of what is playing when the player names a web address.
+- **Your data stays on your computer**, not encrypted. The clipboard history is recorded from the start; you can turn it off.
+- **Your files:** it lives in your home folder, never runs as an administrator, asks before it touches your Hyprland or
+  Mako config, and keeps a copy of what it replaces.
+- **Plugins:** title bars, faded colours and HyprGlass run inside Hyprland, where a fault can end your session. They are off
+  until you turn them on, and are left out after a crash.
+- **Tested** in daily use on one computer with one screen, and in virtual machines. A second real screen has never been tried.
+
+**[The whole story](docs/TRANSPARENCY.md)**
 
 ## Limits
 
@@ -119,3 +136,5 @@ problem.
 
 GPL-3.0-or-later, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the bundled icons and logos; each OS logo is a trademark
 of its owner. The default icons are based on [Lucide](https://lucide.dev) (ISC).
+
+DynoShell is made with the help of AI ([Claude](https://claude.com/claude-code)).

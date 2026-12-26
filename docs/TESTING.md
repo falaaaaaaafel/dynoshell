@@ -119,7 +119,8 @@ was looked for in recordings of `wf-recorder` (Settings closed and opened again 
 resizing, colours changing behind a bar): a picture by `grim` makes Hyprland draw everything anew and never shows it. On 0.55 and 0.56 this version of the title bars was only compiled.
 
 **Never tried:** 0.55 and 0.56 on a real graphics card (how blur, glow and motion blur look and what they cost), a second
-real screen, a login manager other than a text console, uwsm.
+real screen, a login manager other than a text console, uwsm, and a screen recording on a phone or in a video editor (its format,
+picture rate and colours were checked with `ffprobe` and against the screen).
 
 ## What still needs a real desktop
 

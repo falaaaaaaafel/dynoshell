@@ -42,7 +42,8 @@ var WHATS_NEW = [
     { icon: "layers", title: "With HyprGlass, if you have it", text: "The plugin by hyprnux bends the light best, and all its options are on the page. Without it Hyprland draws the glass." },
     { icon: "palette", title: "Your own look is kept", text: "While Liquid glass is on, Window Look rests. Turn it off and everything you chose there is back as it was." },
     { icon: "windows", title: "Apps that stay solid", text: "Films, photos and games need no glass: choose Solid for them on the Apps tab, or in App Rules." },
-    { icon: "power", title: "It rests when it should", text: "Windows are solid while Gaming or Power saver has the blur off, and on battery power if you want that." }
+    { icon: "power", title: "It rests when it should", text: "Windows are solid while Gaming or Power saver has the blur off, and on battery power if you want that." },
+    { icon: "display", title: "Screen recordings as MP4", text: "Ready for a phone or a video editor, in the colours of the screen. This needs ffmpeg; without it they stay MKV." }
 ]
 
 // Whether the page may open a link: only https links to the project's own
