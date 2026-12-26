@@ -322,7 +322,9 @@ defaults the key is the plain theme id. `components/animations/` holds motion pr
   `RectangularShadow`. `assets/ui-shaders/corner.frag` draws it (one distance function, so the outline follows; built with
   `scripts/build-shaders.sh`, whose `built-from.txt` lets `validate-static.py` see a stale build). With round corners, and
   with Qt's software renderer, it is a plain `Rectangle`. Surfaces filled by a path (`PopupHero`) use
-  `CornerShape.path`.
+  `CornerShape.path`. It is also the mask of rounded pictures (`CoverArtwork`), an item with `visible: false` and a layer.
+  Parts inside such a mask that come and go do so by `opacity`: Qt does not draw one again that `visible` turned off and on
+  while its parent is hidden.
 * **Liquid glass (R76).** `components/theme/Glass.js` (pure, unit-tested) holds the options, the ready-made looks and the sums:
   how clear a pane may get before its text falls below the contrast it needs over the brightest and the darkest desktop,
   what the rim is made of, and the layer rule for Hyprland. `GlassSettings.qml` (in `IslandSettings`) says whether glass

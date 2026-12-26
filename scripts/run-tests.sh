@@ -84,6 +84,7 @@ qt "dashboard: the chart stays under the text" metric_card_test.py
 qt "wifi password: Enter connects" wifi_password_test.py
 qt "command service: a command can be stopped" command_service_test.py
 qt "render: icon tint exact (OpenGL)" icon_tint_test.py
+qt "render: the cover stays on the island (OpenGL)" cover_artwork_test.py
 qt "icons: on/off swap fades once" swap_icon_test.py
 qt "service: volume and brightness HUD" idle_hud_test.py
 qt "service: popup input grab" popup_grab_test.py

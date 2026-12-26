@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **The cover of the music was missing on the resting Island** once the pointer had been on it or a popup had been open, until
+  the shell started again. It stays now.
+
 ## 1.5.1 - 2026-12-26
 
 ### Added
