@@ -30,6 +30,7 @@ using namespace Titlebars;
 namespace {
     constexpr const char* NAME         = "DynoShell title bar";
     constexpr const char* COMMAND      = "dynotitlebars";
+    constexpr const char* MENU         = "dynoshell-menu"; // the layer of WindowMenuLayer.qml
     constexpr const char* PASS         = "DynoTitlebar";
     constexpr const char* PASS_WINDOW  = "DynoTitlebarWindow";
     constexpr const char* PASS_FADE    = "DynoFade";
@@ -39,6 +40,9 @@ namespace {
     constexpr int         GLASS_REACH  = 60;  // how far around a pane HyprGlass looks, in pixels of the screen
 
     class CTitlebar;
+
+    void          pointerAgain();
+    WP<CTitlebar> barUnder(const Vector2D& at);
 
     // What the bar is drawn on.
     struct Place {
@@ -54,6 +58,7 @@ namespace {
     Options                      g_options;
     std::vector<WP<CTitlebar>>   g_bars;
     WP<CTitlebar>                g_hovered;
+    WP<CTitlebar>                g_menuOf; // its green button asked for the menu
     std::vector<CHyprSignalListener> g_listeners;
 #if DYNO_HYPR >= 57
     ChangeWatcher                g_changes;
@@ -75,9 +80,30 @@ namespace {
         return CHyprColor(c.r, c.g, c.b, c.a);
     }
 
+    // After what Hyprland is busy with. What still waits when the plugin goes is dropped with it: its code is gone then.
+    struct {
+        std::vector<std::function<void()>> all;
+        uint64_t                           id = 0;
+    } g_waiting;
+
+    void later(std::function<void()> action) {
+        g_waiting.all.push_back(std::move(action));
+        if (g_waiting.all.size() == 1)
+            g_waiting.id = g_pEventLoopManager->doLater([] {
+                for (const auto& each : std::exchange(g_waiting.all, {}))
+                    each();
+            });
+    }
+
+    void dropWaiting() {
+        if (!g_waiting.all.empty())
+            g_pEventLoopManager->removeDoLater(g_waiting.id);
+        g_waiting.all.clear();
+    }
+
     // Later, because an action may destroy the bar that asked for it.
     void dispatchLater(const std::string& lua) {
-        g_pEventLoopManager->doLater([lua] { HyprlandAPI::invokeHyprctlCommand("dispatch", lua); });
+        later([lua] { HyprlandAPI::invokeHyprctlCommand("dispatch", lua); });
     }
 
     std::string luaWindow(PHLWINDOW w) {
@@ -179,7 +205,7 @@ namespace {
             if (WAS == m_shown || g_leaving)
                 return;
             m_shown = WAS; // not in the middle of Hyprland's own update
-            g_pEventLoopManager->doLater([self = m_self] {
+            later([self = m_self] {
                 if (self)
                     self->refresh();
             });
@@ -334,6 +360,16 @@ namespace {
             damageButtons();
         }
 
+        // Its menu is open: the buttons look as they did when that was asked for, wherever the pointer goes.
+        void hold(bool on) {
+            if (on == m_held)
+                return;
+            m_held = on;
+            damageButtons();
+        }
+
+        bool held() const { return m_held; }
+
         void damageButtons() {
             if (!validMapped(m_window))
                 return;
@@ -355,6 +391,7 @@ namespace {
                 case BUTTON_CLOSE: dispatchLater("hl.dsp.window.close({ " + luaWindow(WINDOW) + " })"); break;
                 case BUTTON_MINIMISE: minimise(); break;
                 default:
+                    g_menuOf = m_self;
                     openMenu(BOX.x + buttonsLeft(g_options, shape(BOX)) + 2 * (g_options.button + g_options.gap) + g_options.button / 2.0, BOX.y + BOX.h);
                     break;
             }
@@ -442,6 +479,7 @@ namespace {
             focusAndRaise(WINDOW);
 
             if (event.button == BTN_RIGHT) {
+                g_menuOf.reset();
                 openMenu(at.x, std::max(at.y, BOX.y + BOX.h));
                 return;
             }
@@ -473,6 +511,8 @@ namespace {
         CBox                m_assigned;
         std::string         m_tag;
         bool                m_buttonsHovered = false;
+        bool                m_held           = false;
+        bool                m_belowPointer   = false;
         std::optional<App>  m_app;
         std::optional<bool> m_x11DrawsItsOwn;
 
@@ -861,8 +901,18 @@ namespace {
     };
 
     void CTitlebar::draw(DYNO_FRAME_AND PHLMONITOR, const float& alpha DYNO_FRAME_END) {
-        if (m_shown && validMapped(m_window))
-            addToPass(frame, makeUnique<CTitlebarPass>(m_self, alpha));
+        if (!m_shown || !validMapped(m_window))
+            return;
+        addToPass(frame, makeUnique<CTitlebarPass>(m_self, alpha));
+
+        // It may have come to a pointer that rests, or left it, as when a window on top closes.
+        if (!atRest(m_window.lock()))
+            return;
+        const auto AT = g_pInputManager->getMouseCoordsInternal();
+        if (const bool BELOW = onScreen().containsPoint(AT) && barUnder(AT) == m_self; BELOW != m_belowPointer) {
+            m_belowPointer = BELOW;
+            later([] { pointerAgain(); });
+        }
     }
 
     void CTitlebar::render(Frame frame, float alpha, const Place& place) {
@@ -972,7 +1022,7 @@ namespace {
             }
         }
 
-        const ButtonsKey KEY = {.state = {.focused = focused(), .hovered = m_buttonsHovered, .pressed = g_press.bar == m_self ? g_press.button : BUTTON_NONE}, .scale = SCALE};
+        const ButtonsKey KEY = {.state = {.focused = focused(), .hovered = m_buttonsHovered || m_held, .pressed = g_press.bar == m_self ? g_press.button : BUTTON_NONE}, .scale = SCALE};
         if (KEY != m_buttonsKey) {
             auto* painted = paintButtons(g_options, KEY.state, SCALE);
             m_buttons     = g_pHyprRenderer->createTexture(painted);
@@ -1138,7 +1188,7 @@ namespace {
     }
 
     void refreshLater(PHLWINDOW w) {
-        g_pEventLoopManager->doLater([ref = PHLWINDOWREF{w}] {
+        later([ref = PHLWINDOWREF{w}] {
             if (auto* bar = ref ? barOf(ref.lock()) : nullptr; bar)
                 bar->refresh();
         });
@@ -1147,6 +1197,24 @@ namespace {
     // ---- the pointer ---------------------------------------------------------
     // Presses arrive through onInputOnDeco, after Hyprland has worked out which
     // window is under the pointer. These two follow the pointer from there.
+    WP<CTitlebar> barUnder(const Vector2D& at) {
+        if (!g_on || g_pInputManager->m_lastFocusOnLS)
+            return {};
+        // Cheap first: most of the time the pointer is on no bar at all.
+        if (std::ranges::none_of(g_bars, [&](const auto& bar) { return bar && bar->m_shown && bar->onScreen().containsPoint(at); }))
+            return {};
+        auto* bar = barOf(windowAt(at));
+        return bar && bar->m_shown && bar->onScreen().containsPoint(at) ? bar->m_self : WP<CTitlebar>{};
+    }
+
+    // Hyprland shows an arrow on a bar each time the pointer moves there. In between the app below
+    // may ask for its own again, for a text say: it hears that the pointer is back when a menu closes.
+    // And after a drag Hyprland itself shows the app's.
+    void keepArrow() {
+        if (!(g_pInputManager.get()->*memberOf(CursorTakenTag{})) && barUnder(g_pInputManager->getMouseCoordsInternal()))
+            g_pHyprRenderer->setCursorFromName("left_ptr");
+    }
+
     void onMove(const Vector2D& at) {
         if (g_press.bar && !g_press.dragging && g_press.button == BUTTON_NONE && at.distance(g_press.at) > DRAG_START) {
             const auto WINDOW = g_press.bar->m_window.lock();
@@ -1158,15 +1226,9 @@ namespace {
                 g_press = {};
         }
 
-        WP<CTitlebar> under;
-        if (g_on && !g_press.dragging && !g_pInputManager->m_lastFocusOnLS) {
-            // Cheap first: most of the time the pointer is on no bar at all.
-            const auto INSIDE = std::ranges::find_if(g_bars, [&](const auto& bar) { return bar && bar->m_shown && bar->onScreen().containsPoint(at); });
-            if (INSIDE != g_bars.end()) {
-                if (auto* bar = barOf(windowAt(at)); bar && bar->m_shown && bar->onScreen().containsPoint(at))
-                    under = bar->m_self;
-            }
-        }
+        const WP<CTitlebar> under = g_press.dragging ? WP<CTitlebar>{} : barUnder(at);
+        if (g_menuOf && !g_menuOf->held() && under != g_menuOf)
+            g_menuOf.reset(); // no menu came
         if (g_hovered && g_hovered != under)
             g_hovered->hover(false, at);
         g_hovered = under;
@@ -1186,6 +1248,30 @@ namespace {
         g_press        = {};
         if (BAR)
             BAR->damageButtons();
+    }
+
+    // Hyprland says nothing while the pointer rests.
+    void pointerAgain() {
+        onMove(g_pInputManager->getMouseCoordsInternal());
+        keepArrow();
+    }
+
+    // The menu lies over the whole screen. Hyprland only finds that out when the pointer moves: a
+    // click before that would still go to the bar below, and the arrow would be the app's.
+    void onLayer(PHLLS layer, bool opened) {
+        const bool IS_MENU = layer && layer->m_namespace == MENU;
+        if (IS_MENU && opened && g_menuOf)
+            g_menuOf->hold(true);
+        later([IS_MENU, opened] {
+            if (IS_MENU && opened)
+                g_pInputManager->simulateMouseMovement();
+            pointerAgain();
+            if (!IS_MENU || opened)
+                return;
+            if (g_menuOf)
+                g_menuOf->hold(false);
+            g_menuOf.reset();
+        });
     }
 
     // ---- hyprctl dynotitlebars … ---------------------------------------------
@@ -1269,6 +1355,13 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_listeners.push_back(events.input.mouse.move.listen([](Vector2D at, Event::SCallbackInfo&) { onMove(at); }));
     g_listeners.push_back(events.input.mouse.button.listen([](IPointer::SButtonEvent event, Event::SCallbackInfo&) { onButton(event); }));
 
+    g_listeners.push_back(events.layer.opened.listen([](PHLLS layer) { onLayer(layer, true); }));
+    g_listeners.push_back(events.layer.closed.listen([](PHLLS layer) { onLayer(layer, false); }));
+    // Both ways for an app to ask, and the end of a drag. Hyprland heard it first.
+    g_listeners.push_back(g_pSeatManager->m_events.setCursor.listen([](const CSeatManager::SSetCursorEvent&) { keepArrow(); }));
+    g_listeners.push_back(PROTO::cursorShape->m_events.setShape.listen([](const CCursorShapeProtocol::SSetShapeEvent&) { keepArrow(); }));
+    g_listeners.push_back(cursorOverride()->m_events.overrideChanged.listen([](const std::string&) { keepArrow(); }));
+
     // The colours first: after that some elements are not Hyprland's own any more.
     onWindowListed(g_listeners, [](const Listed& listed) {
         fadeWindow(listed.window, listed.each, listed.add);
@@ -1317,4 +1410,5 @@ APICALL EXPORT void PLUGIN_EXIT() {
     forgetFade();
     g_press   = {};
     g_hovered = {};
+    dropWaiting();
 }

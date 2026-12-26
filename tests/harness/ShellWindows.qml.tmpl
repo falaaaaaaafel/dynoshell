@@ -175,6 +175,20 @@ Item {
             check("a click beside the menu closes it and does nothing else", menuLayer().kind === "" && sent() === "", sent())
             Hyprland.rawEvent({ name: "dynotitlebar", data: "menu,0xa1,300,300" })
         } },
+        { wait: 400, run: () => {
+            check("the green button opens the menu", menuLayer().kind === "window" && menuLayer().visible, menuLayer().kind)
+            Hyprland.rawEvent({ name: "dynotitlebar", data: "menu,0xa1,300,300" })
+        } },
+        { wait: 300, run: () => {
+            check("a second click on it closes the menu, which stays closed", menuLayer().kind === "" && !menuLayer().visible, menuLayer().kind)
+            Hyprland.rawEvent({ name: "dynotitlebar", data: "menu,0xa1,300,300" })
+        } },
+        { wait: 300, run: () => {
+            Hyprland.rawEvent({ name: "dynotitlebar", data: "menu,0xa1,340,300" })
+        } },
+        { wait: 300, run: () => {
+            check("asked for at another place it moves there", menuLayer().kind === "window" && menuLayer().at.x === 340, menuLayer().kind + " " + menuLayer().at.x)
+        } },
         { wait: 400, run: () => { press(menuLayer().menu, "Up"); press(menuLayer().menu, "Up"); markNow(); press(menuLayer().menu, "Enter") } },
         { wait: 400, run: () => {
             check("the arrow keys and Enter work: Minimise", sent().indexOf('workspace = "special:hidden", follow = false') > 0, sent())

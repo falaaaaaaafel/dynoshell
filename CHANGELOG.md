@@ -30,6 +30,11 @@
 - **A title bar was much too high while its window wobbled** (Wobbly windows), and round corners showed in the middle of
   the window.
 - **A second picture showed behind the green button of GTK apps** with some themes, in a tiled window or under the pointer.
+- **The green button of a title bar flickered when it was clicked** (R71): without a move in between, a second click closed
+  the menu and opened it again, and the signs on the buttons went and came. Now a second click closes the menu, and the
+  signs stay for as long as it is open.
+- **The pointer could stay the I of a text over a title bar** until it moved again: after the menu closed, after the bar
+  had been dragged, or when a window on top closed (R71).
 - A logout within half a minute after a login could be taken for a crash of the title bar plugin, which then stayed off
   until you pressed "Try again".
 - **Power saver and Gaming did nothing after a start** when they were on already, for example at a login on battery power.

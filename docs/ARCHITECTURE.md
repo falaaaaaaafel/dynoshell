@@ -209,6 +209,12 @@ A page that checks typed text sets the field's `problem` and stores only what th
   bar's height. HyprGlass leaves the pane out while a window is solid, which comes and goes with the focus; the bar, its
   shadow and its glow then stay as they are on a pane (`Place::whole`, `Compat::glassRests`), or the line below the bar would
   come late, when the opacity has got there. On 0.55 and 0.56 there are no elements to wrap; the bar blurs for itself as it does without HyprGlass.
+* The pointer over a title bar (R79): Hyprland works out what is below the pointer only when it moves, so the plugin asks
+  again when that may have changed under a resting one. The menu is a layer over the whole screen (`dynoshell-menu`): when
+  it opens, the plugin has Hyprland look anew, or the next click would still reach the bar, and it holds the signs on the
+  buttons until the menu closes (`onLayer`). An app may ask for its own cursor while the pointer is on its bar, and Hyprland
+  goes back to it after a drag; `keepArrow` hears both. A bar that comes to a resting pointer finds that out as it is drawn.
+  There is no polling. What the plugin puts off for a moment goes through `later()`, which forgets it when the plugin is unloaded.
 * A window that wobbles is drawn into a picture of its own first, which has no stencil and nothing behind the window.
   There (`Place::apart`) the bar is cut off straight by its region, and Hyprland's blur behind the whole reaches up to its
   top. HyprGlass's pane is outside of that picture, so it stays straight.

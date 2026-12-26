@@ -22,6 +22,8 @@
 #include <hyprland/src/layout/target/Target.hpp>
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
+#include <hyprland/src/managers/SeatManager.hpp>
+#include <hyprland/src/protocols/CursorShape.hpp>
 #include <hyprland/src/protocols/ServerDecorationKDE.hpp>
 #include <hyprland/src/protocols/XDGDecoration.hpp>
 #include <hyprland/src/protocols/XDGShell.hpp>
@@ -34,6 +36,12 @@
 #include <hyprland/src/render/pass/SurfacePassElement.hpp>
 #include <hyprland/src/xwayland/XSurface.hpp>
 #include <hyprland/src/xwayland/XWayland.hpp>
+
+#if DYNO_HYPR >= 56
+#include <hyprland/src/pointer/cursor/CursorShapeOverrideController.hpp>
+#else
+#include <hyprland/src/managers/cursor/CursorShapeOverrideController.hpp>
+#endif
 
 #if DYNO_HYPR >= 57
 #include <hyprland/src/config/ConfigManager.hpp>
@@ -96,6 +104,7 @@ namespace Compat {
     using KdeDecorations = std::vector<UP<CServerDecorationKDE>>;
     DYNO_EXPOSE(XdgDecorationsTag, XdgDecorations, CXDGDecorationProtocol, m_decorations)
     DYNO_EXPOSE(KdeDecorationsTag, KdeDecorations, CServerDecorationKDEProtocol, m_decos)
+    DYNO_EXPOSE(CursorTakenTag, bool, CInputManager, m_cursorImageOverridden)
     DYNO_EXPOSE(ToplevelResourceTag, SP<CXdgToplevel>, CXDGToplevelResource, m_resource)
 #if DYNO_HYPR >= 57
     DYNO_EXPOSE(X11SurfaceTag, WP<CXWaylandSurface>, Desktop::View::CX11Backend, m_xwaylandSurface)
@@ -206,6 +215,23 @@ namespace Compat {
     inline bool        noBorder(PHLWINDOW w) { return w->m_X11DoesntWantBorders || w->isX11OverrideRedirect(); }
     inline SP<CXWaylandSurface> x11Surface(PHLWINDOW w) { return w->m_isX11 ? w->m_xwaylandSurface.lock() : nullptr; }
 #endif
+
+    // Says when Hyprland wants a cursor of its own, as in a drag, and when that ends.
+#if DYNO_HYPR >= 56
+    inline auto& cursorOverride() { return Pointer::Cursor::overrideController; }
+#else
+    inline auto& cursorOverride() { return Cursor::overrideController; }
+#endif
+
+    // Whether nothing moves the window over the screen now.
+    inline bool atRest(PHLWINDOW w) {
+#if DYNO_HYPR >= 56
+        const bool MOVES = w->positionAnimation()->isBeingAnimated() || w->sizeAnimation()->isBeingAnimated();
+#else
+        const bool MOVES = w->m_realPosition->isBeingAnimated() || w->m_realSize->isBeingAnimated();
+#endif
+        return !MOVES && !(w->m_workspace && w->m_workspace->m_renderOffset->isBeingAnimated());
+    }
 
     // Whether HyprGlass, a plugin of someone else, looks after this window.
     inline bool hasGlass(PHLWINDOW w) {

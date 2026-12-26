@@ -2568,7 +2568,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 |---|---|
 | Red button | Closes the window. |
 | Yellow button | Minimises the window. It goes into the [window pill](#around-the-island-tab) beside the Island; a click on its icon there brings it back. |
-| Green button, or a right click on the bar | Opens the menu of the window (table below). |
+| Green button, or a right click on the bar | Opens the menu of the window (table below). A second click on the green button closes it. |
 | Dragging the bar | Moves the window. A tiled one changes places with another. |
 | The upper edge of the bar | Resizes the window, when **Resize by dragging the border** (Moving tab) is on. |
 | Double click on the bar | Maximises the window, and back. |

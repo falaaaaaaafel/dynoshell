@@ -257,8 +257,8 @@ function gtkCss(text, version) {
         var pointed = old ? button + ":hover" + picture : "windowcontrols:hover button" + name + picture
         var idle = old ? button + ":backdrop:not(:hover)" + picture : "windowcontrols:not(:hover) button" + name + ":backdrop" + picture
 
-        out.push(button + " { background: none; box-shadow: none; border: none; outline: none; padding: 0; margin: " + margin + "; " + size + "}")
-        out.push(button + picture + " { background: " + light[1] + "; color: transparent; box-shadow: none; border-radius: 99px; padding: 0; margin: 0; "
+        out.push(button + " { background: none; box-shadow: none; border: none; outline: none; transition: none; padding: 0; margin: " + margin + "; " + size + "}")
+        out.push(button + picture + " { background: " + light[1] + "; color: transparent; box-shadow: none; transition: none; border-radius: 99px; padding: 0; margin: 0; "
             + size + (old ? "" : "-gtk-icon-size: " + Math.max(6, v.button - 4) + "px; ") + "}")
         out.push(pointed + " { color: " + light[2] + "; }")
         out.push(button + ":active" + picture + " { background: shade(" + light[1] + ", 0.8); }")
