@@ -14,26 +14,33 @@ ListModel {
     onKeysChanged: root.sync()
     Component.onCompleted: root.sync()
 
-    function indexOfKey(key, from) {
-        for (let i = from; i < root.count; i++)
-            if (root.get(i).key === key)
-                return i
-
-        return -1
-    }
+    // The keys the rows have now: asking the ListModel is slow in a long list.
+    property var shown: []
 
     function sync() {
-        for (let i = root.count - 1; i >= 0; i--)
-            if (root.keys.indexOf(root.get(i).key) < 0)
+        const wanted = new Set(root.keys)
+        const shown = root.shown
+
+        for (let i = shown.length - 1; i >= 0; i--)
+            if (!wanted.has(shown[i])) {
+                shown.splice(i, 1)
                 root.remove(i)
+            }
 
         root.keys.forEach((key, i) => {
-            const at = root.indexOfKey(key, i)
+            if (shown[i] === key)
+                return
 
-            if (at < 0)
+            const at = shown.indexOf(key, i)
+
+            if (at < 0) {
+                shown.splice(i, 0, key)
                 root.insert(i, { key: key })
-            else if (at > i)
+            } else {
+                shown.splice(at, 1)
+                shown.splice(i, 0, key)
                 root.move(at, i, 1)
+            }
         })
     }
 }

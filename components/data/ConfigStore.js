@@ -325,7 +325,7 @@ var USER_DATA = ["profilesJson", "alarmsJson", "typingResultsJson", "powerSaverP
 
 var PROFILE_EXCLUDED = USER_DATA.concat(["weatherLocationName", "weatherCountryCode", "notificationMutedApps", "osLogoId", "keybindingsJson", "terminalApp", "environmentJson", "startupAppsJson", "adminWindowEnabled", "hyprlandConfigJson", "inputOptionsJson", "titleBarsJson", "liquidGlassJson", "settingsWindowJson", "displaySettingsJson", "wallpaperPerMonitorJson",
     // Habits and safety, not a look (R75): a profile saved before "Record copied items" was turned off must not turn it on.
-    "clipboardRecordingEnabled", "updateChannel", "updateAutoCheck", "worldClocksJson", "alarmRiseSeconds", "alarmSnoozeMinutes", "alarmRingMinutes",
+    "clipboardRecordingEnabled", "clipboardPasteEnabled", "updateChannel", "updateAutoCheck", "worldClocksJson", "alarmRiseSeconds", "alarmSnoozeMinutes", "alarmRingMinutes",
     "soundQuietHours", "soundQuietFrom", "soundQuietTo", "dndScheduleEnabled", "dndScheduleStart", "dndScheduleEnd", "caffeineAutoStopMinutes",
     "nightLightEnabled", "nightLightMode", "nightLightFrom", "nightLightTo", "nightLightTemperature",
     "batteryLowNotice", "batteryLowLevel", "batteryFullNotice", "notificationSuppressDaemonBanners",

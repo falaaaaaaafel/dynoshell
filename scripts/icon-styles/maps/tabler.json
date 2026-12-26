@@ -40,6 +40,7 @@
  "input/clipboard": "clipboard",
  "input/close": "x",
  "input/emoji": "mood-smile",
+ "input/folder": "folder",
  "input/image": "photo",
  "input/keyboard": "keyboard",
  "input/refresh": "refresh",

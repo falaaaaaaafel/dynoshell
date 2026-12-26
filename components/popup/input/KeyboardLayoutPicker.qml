@@ -17,6 +17,10 @@ MotionReveal {
 
     z: 20
 
+    // Closed it is only see-through and disabled, and its rows would still take
+    // the pointer from the page below.
+    visible: active || shownOpacity > 0
+
     // =================================
     // PUBLIC SEARCH FOCUS
     // =================================

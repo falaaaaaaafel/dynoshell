@@ -1276,20 +1276,36 @@ To remove or reorder layouts, use **Settings > Keyboard > Layouts**.
 
 #### Clipboard page
 
-The clipboard history keeps what you copy (text and pictures) so you can copy it again later.
+The clipboard history keeps what you copy (text, pictures, files and folders) so you can use it again later.
 
 **What you see:**
 
 - **Clipboard** title and a **Clear** button.
-- A search field ("Search clipboard").
-- The list of copied items, newest first. A **delete** button appears on the right of a row when you hover it.
+- A search field ("Search clipboard"). You can type at once.
+- The list of copied items, newest first. A picture shows a small image of itself; files and folders show their name and
+  where they are. A **delete** button appears on the right of the selected row.
 
-**How to copy an old item again:**
+**How to paste an old item:**
 
 1. Open the Clipboard page.
-2. Optional: type in the search field to find it.
-3. Click the item. It is put back on the clipboard.
-4. Paste it in your app as usual (for example Ctrl+V).
+2. Optional: type to find it.
+3. Click the item, or choose it with the **Up** and **Down** arrow keys and press **Enter**.
+
+The popup closes and the item is pasted into the window you were in:
+
+| Item | In an app | In a terminal |
+|---|---|---|
+| Text | Ctrl+V | Ctrl+Shift+V |
+| Picture | Ctrl+V | Ctrl+V (for programs that take pictures, such as Claude Code) |
+| Files and folders | Ctrl+V: a file manager copies them there | their paths, in quotes where needed |
+
+**Enter** is never sent to the terminal. If no window is active, the item is only copied.
+
+**Only copy, do not paste:** hold **Shift** while you click or press Enter. The popup stays open and says **Copied**. To
+always only copy, turn off **Settings > Control Centre > Paste right away**.
+
+**Files and folders:** the history remembers *where* they are, not what is in them. If they were moved or deleted since, the
+row says **Not found** and nothing is pasted. Files that you had cut are pasted as a copy.
 
 **How to delete items:**
 
@@ -1303,6 +1319,9 @@ recording, turn off **Settings > Control Centre > Record clipboard history**. If
 
 **If something goes wrong:**
 
+- **"This item is no longer in the history"**: it was deleted meanwhile. What is on the clipboard stays.
+- **"Not found: it was moved or deleted"**: the files are not where they were when you copied them.
+- **The popup closes but nothing appears in the app**: the item is on the clipboard; paste it with the app's own shortcut.
 - **"No clipboard items"**: nothing copied yet, or recording is off.
 - **"Unable to read clipboard history"**: `cliphist` is missing or failed.
 
@@ -1320,8 +1339,8 @@ recording, turn off **Settings > Control Centre > Record clipboard history**. If
 
 1. Open the Emoji page.
 2. Type a word in the search field (for example `heart`), or click a category.
-3. Click the emoji. It is copied to the clipboard and added to **Recent**.
-4. Paste it in your app (for example Ctrl+V).
+3. Click the emoji. The popup closes, the emoji is pasted into the window you were in and added to **Recent**. With **Shift**
+   held it is only copied and the popup stays open.
 
 If the search finds nothing it says **No emoji found**. Emoji are drawn with the "Noto Color Emoji" font; install it if
 emoji look like empty boxes.
@@ -3419,7 +3438,7 @@ This page shows no error messages. If an option seems to do nothing:
 
 ### Settings > Control Centre
 
-This page sets three things about the Control Centre: the media card, how long Caffeine stays on, and the clipboard history. Open it from **DynoShell > Control Centre** in the sidebar. This page has no tabs. It starts with a preview of the Control Centre.
+This page sets the media card, how long Caffeine stays on, and the clipboard history. Open it from **DynoShell > Control Centre** in the sidebar. This page has no tabs. It starts with a preview of the Control Centre.
 
 ![The Control Centre page in dark mode](images/manual-settings-controlcentre-dark.png)
 
@@ -3431,8 +3450,10 @@ This page sets three things about the Control Centre: the media card, how long C
 | Large media card | Shows the track artwork as a blurred, darkened background on the media card. | Off |
 | **Stay awake** | | |
 | Caffeine turns itself off after | How long Caffeine (which keeps the computer awake) stays on before it turns itself off. Choices: **Never**, **30 min**, **1 hour**, **2 hours**. | Never |
+| **Clipboard** | | |
+| Paste right away | Picking an item of the clipboard history or an emoji closes the popup and pastes it into the active window. With Shift it is only copied. | On |
 | **Privacy** | | |
-| Record clipboard history | Keeps what you copy (text and images) in the Input popup. Password-manager copies are skipped. Turn off to stop recording; existing history stays until you clear it. | On |
+| Record clipboard history | Keeps what you copy (text, images, and where files and folders are) in the Input popup. Password-manager copies are skipped. Turn off to stop recording; existing history stays until you clear it. | On |
 
 #### How to
 

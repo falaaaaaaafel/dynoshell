@@ -40,6 +40,7 @@
  "input/clipboard": "clipboard",
  "input/close": "x-mark",
  "input/emoji": "face-smile",
+ "input/folder": "folder",
  "input/image": "photo",
  "input/keyboard": "command-line",
  "input/refresh": "arrow-path",

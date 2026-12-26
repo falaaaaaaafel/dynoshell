@@ -599,6 +599,7 @@ PanelWindow {
 
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
+            property bool clipboardPasteEnabled: true
             property bool keyboardLayoutPerWindow: false
             property string keyboardIndicatorStyle: "both"
             property bool idleMediaMiniEnabled: true
@@ -1149,7 +1150,16 @@ PanelWindow {
         settings: appSettings
         configDirectory: panel.configDirectory
         clipboardRecordingEnabled: userPreferences.clipboardRecordingEnabled
+        clipboardPasteEnabled: userPreferences.clipboardPasteEnabled
+        terminalApp: userPreferences.terminalApp
         layoutPerWindow: userPreferences.keyboardLayoutPerWindow
+    }
+
+    // The window gets the keyboard back before something is pasted into it.
+    Connections {
+        target: inputService.clipboard
+
+        function onPasteStarting() { panel.closePopup() }
     }
 
     // The Keyboard page's system side (locale, fcitx5, keyboard picture);

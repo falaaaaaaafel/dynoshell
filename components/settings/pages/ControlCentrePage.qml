@@ -61,6 +61,25 @@ Column {
 
     SettingsSection {
         settings: root.settings
+        heading: "Clipboard"
+        icon: "layers"
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Paste right away"
+        icon: "text"
+        description: "Picking an item of the clipboard history or an emoji closes the popup and pastes it into the active window. With Shift it is only copied."
+
+        value: root.preferences.clipboardPasteEnabled
+
+        onValueEdited: value =>
+            root.preferences.clipboardPasteEnabled = value
+    }
+
+    SettingsSection {
+        settings: root.settings
         heading: "Privacy"
         icon: "shield"
     }
@@ -70,7 +89,7 @@ Column {
 
         title: "Record clipboard history"
         icon: "layers"
-        description: "Keeps what you copy (text and images) in the Input popup. Password-manager copies are skipped. Turn off to stop recording; existing history stays until you clear it."
+        description: "Keeps what you copy (text, images, and where files and folders are) in the Input popup. Password-manager copies are skipped. Turn off to stop recording; existing history stays until you clear it."
 
         value: root.preferences.clipboardRecordingEnabled
 

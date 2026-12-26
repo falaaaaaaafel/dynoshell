@@ -55,10 +55,11 @@ Item {
 
                     Text {
                         textFormat: Text.PlainText
-                        text: controller.emojiCount + " available emoji"
+                        text: controller.inputManager.clipboard.notice
+                            || controller.emojiCount + " available emoji"
                         height: 12
 
-                        color: controller.settings.islandColors.input.secondaryText
+                        color: controller.noticeColor
 
                         font.family: controller.settings.fontFamily
                         font.pixelSize: 11
@@ -106,10 +107,6 @@ Item {
                         TextInput {
                             id: emojiSearchInput
 
-                            focus:
-                                controller.active
-                                && controller.selectedTab === "emoji"
-                                && !controller.layoutPickerOpen
 
                             selectionColor: controller.settings.islandColors.input.accent
                             selectedTextColor: controller.settings.textOnAccentColor
@@ -210,7 +207,14 @@ Item {
                             }
 
                             TapHandler {
-                                onTapped: controller.copyEmoji(recentItem.modelData)
+                                acceptedModifiers: Qt.NoModifier
+                                onTapped: controller.pickEmoji(recentItem.modelData, false)
+                            }
+
+                            // Only copied.
+                            TapHandler {
+                                acceptedModifiers: Qt.ShiftModifier
+                                onTapped: controller.pickEmoji(recentItem.modelData, true)
                             }
 
                         }
@@ -353,7 +357,14 @@ Item {
                             }
 
                             TapHandler {
-                                onTapped: controller.copyEmoji(emojiCell.modelData.emoji)
+                                acceptedModifiers: Qt.NoModifier
+                                onTapped: controller.pickEmoji(emojiCell.modelData.emoji, false)
+                            }
+
+                            // Only copied.
+                            TapHandler {
+                                acceptedModifiers: Qt.ShiftModifier
+                                onTapped: controller.pickEmoji(emojiCell.modelData.emoji, true)
                             }
                         }
                     }

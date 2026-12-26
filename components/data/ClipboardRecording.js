@@ -10,19 +10,27 @@
 // type. A clipboard offer that lists it is never stored.
 var SENSITIVE_MIME = "x-kde-passwordManagerHint"
 
-// Shell fragment: exit quietly when the current clipboard offer is sensitive.
-var SKIP_IF_SENSITIVE = "wl-paste --list-types 2>/dev/null | grep -qx '" + SENSITIVE_MIME + "' && exit 0"
+// Shell fragment: reads what the clipboard offers, and exits quietly when it is sensitive.
+var SKIP_IF_SENSITIVE = "t=$(wl-paste --list-types 2>/dev/null); printf '%s\\n' \"$t\" | grep -qx '" + SENSITIVE_MIME + "' && exit 0"
 
-// Run by `wl-paste --watch`: the new clipboard content arrives on stdin.
-var STORE_SCRIPT = SKIP_IF_SENSITIVE + "; exec cliphist store"
+// Files copied in a file manager are stored as their addresses (file://...),
+// so that they can be pasted as files again; as text they are only paths.
+var FILES = "f=; printf '%s\\n' \"$t\" | grep -qx text/uri-list"
+    + " && f=$(wl-paste --type text/uri-list 2>/dev/null | tr -d '\\r' | grep '^file://')"
+    + "; if [ -n \"$f\" ]; then printf '%s' \"$f\" | cliphist store; else "
+
+// Run by `wl-paste --watch`: the new clipboard content arrives on stdin. The
+// line it prints says that the history has changed.
+var STORE_SCRIPT = SKIP_IF_SENSITIVE + "; " + FILES + "cliphist store; fi; echo stored"
+var STORE_IMAGE_SCRIPT = SKIP_IF_SENSITIVE + "; cliphist store; echo stored"
 
 // Stores whatever is in the clipboard right now (once, at start).
-var SEED_SCRIPT = SKIP_IF_SENSITIVE + "; wl-paste --no-newline 2>/dev/null | cliphist store >/dev/null 2>&1 || true"
+var SEED_SCRIPT = SKIP_IF_SENSITIVE + "; " + FILES + "wl-paste --no-newline 2>/dev/null | cliphist store; fi >/dev/null 2>&1 || true"
 
 // kind: "text" or "image".
 function watcherCommand(kind) {
     return ["wl-paste", "--type", kind === "image" ? "image" : "text",
-            "--watch", "sh", "-c", STORE_SCRIPT]
+            "--watch", "sh", "-c", kind === "image" ? STORE_IMAGE_SCRIPT : STORE_SCRIPT]
 }
 
 function seedCommand() {

@@ -119,7 +119,7 @@ check(() => {
 });
 // R75: nor habits: an old "look" switched the recording of copied items on again.
 check(() => {
-    const habits = { clipboardRecordingEnabled: true, updateChannel: 'main', worldClocksJson: '["Europe/Paris"]', soundQuietHours: true, dndScheduleEnabled: true, nightLightEnabled: true, batteryLowNotice: true };
+    const habits = { clipboardRecordingEnabled: true, clipboardPasteEnabled: true, updateChannel: 'main', worldClocksJson: '["Europe/Paris"]', soundQuietHours: true, dndScheduleEnabled: true, nightLightEnabled: true, batteryLowNotice: true };
     assert.deepEqual(JSON.parse(store.saveProfile('{}', 'Look', { ...habits, topOffset: 20, wallpaperPath: '/a.png', soundPack: 'glass' }, SCHEMA).text).Look.values, { soundPack: 'glass', topOffset: 20, wallpaperPath: '/a.png' });
     assert.deepEqual(plain(store.profileForApply(JSON.stringify({ Old: { schemaVersion: 1, values: { ...habits, topOffset: 20 } } }), 'Old', SCHEMA).values), { topOffset: 20 });
 });

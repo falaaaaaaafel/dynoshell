@@ -166,6 +166,7 @@ var SCHEMA = [
     { k: "bluetoothHideUnnamed", t: "bool", d: false },
     { k: "idleMediaArtPadding", t: "int", d: 3, min: 0, max: 8 },
     { k: "clipboardRecordingEnabled", t: "bool", d: true },
+    { k: "clipboardPasteEnabled", t: "bool", d: true },
     { k: "keyboardLayoutPerWindow", t: "bool", d: false },
     { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },

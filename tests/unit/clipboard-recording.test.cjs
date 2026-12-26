@@ -28,6 +28,7 @@ program('wl-paste', `
 case "$1" in
   --list-types) printf '%s\\n' $FAKE_TYPES ;;
   --no-newline) printf '%s' "$FAKE_CLIPBOARD" ;;
+  --type) printf '%s' "$FAKE_URIS" ;;
 esac`);
 program('cliphist', `[ "$1" = store ] && cat >> "${stored}"`);
 program('ps', `printf '%s\\n' "$FAKE_PS"`);
@@ -61,6 +62,17 @@ try {
     check(() => assert.equal(run(store, { FAKE_TYPES: 'text/plain x-kde-passwordManagerHint' }, 'hunter2').status, 0));
     // A type that merely contains the marker text is not the marker.
     check(() => assert.equal(run(store, { FAKE_TYPES: 'text/x-kde-passwordManagerHint-not' }, 'ok').stored, 'ok'));
+
+    // Files are stored as addresses, so that they can be pasted as files.
+    const files = { FAKE_TYPES: 'text/plain;charset=utf-8 text/uri-list', FAKE_URIS: 'file:///a%20b\r\nfile:///c\r\n' };
+    check(() => assert.equal(run(store, files, '/a b\n/c').stored, 'file:///a%20b\nfile:///c'));
+    check(() => assert.equal(run(store, { ...files, FAKE_URIS: 'https://x.org' }, 'https://x.org').stored, 'https://x.org'));
+    check(() => assert.equal(run(store, { ...files, FAKE_TYPES: files.FAKE_TYPES + ' x-kde-passwordManagerHint' }, 'x').stored, null));
+    check(() => assert.equal(run(plain(m.seedCommand()), { ...files, FAKE_CLIPBOARD: '/a b' }).stored, 'file:///a%20b\nfile:///c'));
+    check(() => assert.equal(run(m.watcherCommand('image').slice(4), files, 'PNG').stored, 'PNG'));
+    // It says when something new is there.
+    check(() => assert.equal(run(store, { FAKE_TYPES: 'text/plain' }, 'x').stdout, 'stored\n'));
+    check(() => assert.equal(run(store, { FAKE_TYPES: 'x-kde-passwordManagerHint' }, 'x').stdout, ''));
 
     // Seed.
     const seed = plain(m.seedCommand());

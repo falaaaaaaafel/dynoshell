@@ -40,6 +40,7 @@
  "input/clipboard": "paste-clipboard",
  "input/close": "xmark",
  "input/emoji": "emoji",
+ "input/folder": "folder",
  "input/image": "media-image",
  "input/keyboard": "key-command",
  "input/refresh": "refresh",

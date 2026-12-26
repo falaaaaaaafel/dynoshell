@@ -40,6 +40,7 @@
  "input/clipboard": "clipboard",
  "input/close": "x",
  "input/emoji": "smiley",
+ "input/folder": "folder",
  "input/image": "image",
  "input/keyboard": "keyboard",
  "input/refresh": "arrows-clockwise",

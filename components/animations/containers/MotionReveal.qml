@@ -16,6 +16,9 @@ Item {
     // Supported profiles:
     // popup, dialog, input-popup, control-centre
     property string profile: "popup"
+    // How much of the content is seen: 0 once it has closed.
+    readonly property real shownOpacity: contentLayer.opacity
+
     signal transitionFinished(bool isActive)
     property bool transitionReported: true
 
