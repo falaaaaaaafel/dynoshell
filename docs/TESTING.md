@@ -106,8 +106,15 @@ can be told from them):
 | 0.55.4, 0.57.2 | GTK 3 and GTK 4 apps under DynoShell's title bars; taking over from a `hyprland.lua`, "Keep this?" without an answer (also with DynoShell frozen) and with **Keep it**, going back by command and from a text console |
 | 0.56.2 | Taking over from a `hyprland.conf`, and back at the next login |
 
-**Never tried:** a real graphics card (how blur, glow and motion blur look and what they cost), a second real screen, a
-login manager other than a text console, uwsm.
+On a computer with a graphics card, in a separate Hyprland 0.57.2 inside the running one (R79): a window with its title bar
+on one pane of HyprGlass against a window without a bar of the same size, pixel by pixel, at scale 1, 1.25 and 1.6, with
+round and square corners, glow, borders and shadows; after moving, resizing, maximising, fullscreen, another workspace and
+a change of focus against a picture drawn anew; wobble and motion blur; both plugins loaded in either order, HyprGlass
+taken out, and version 6 of the title bars replaced by version 7 while windows were open. On 0.55 and 0.56 this version of
+the title bars was only compiled.
+
+**Never tried:** 0.55 and 0.56 on a real graphics card (how blur, glow and motion blur look and what they cost), a second
+real screen, a login manager other than a text console, uwsm.
 
 ## What still needs a real desktop
 

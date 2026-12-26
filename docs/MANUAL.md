@@ -2587,9 +2587,9 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | Option | What it does | Default |
 |---|---|---|
 | Title bars on all windows | Turns the bars on and off. Fullscreen windows have none. | Off |
-| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. A bar that is see-through, by its colour or by the opacity of the window, is blurred like the window. | Theme colours |
+| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. A bar that is see-through, by its colour or by the opacity of the window, is blurred like the window. With HyprGlass (see [Liquid Glass](#settings--liquid-glass)) the bar and the window are one pane of glass. | Theme colours |
 | Bar height | Slider from 24 px to 56 px. | 32 px |
-| Line under the bar | On or off. | On |
+| Line under the bar | On or off. Never drawn on a window that is one pane with its bar. | On |
 | Only on floating windows | Windows that follow the layout have none then. | Off |
 | Where the buttons are | **Left, like macOS** or **Right**. | Left |
 | Button size | Slider from 10 px to 22 px. | 13 px |
@@ -2743,7 +2743,7 @@ App windows as panes of glass over your desktop: what is behind them shows throu
 - **HyprGlass**, a Hyprland plugin by hyprnux, bends the light best and has the most to set. You install it once, see [below](#installing-hyprglass).
 - **Hyprland itself** (its Acrylic blur). Nothing has to be installed, and it is less work for the graphics card. It is used while there is no HyprGlass that fits, and when you choose it. The bending rim needs Hyprland 0.57; before that the windows are see-through with a plain blur, and the page says so.
 
-While it is on, Liquid glass sets the whole look of windows: gaps, corners, borders, shadow, glow, how clear they are and the blur. [Window Look](#settings--window-look) rests meanwhile and keeps what you chose there. Turn Liquid glass off and your look is back as it was. Title bars, animations and layouts are not part of it. The Island, popups and menus have their own glass: **Settings > Appearance > Glass**.
+While it is on, Liquid glass sets the whole look of windows: gaps, corners, borders, shadow, glow, how clear they are and the blur. [Window Look](#settings--window-look) rests meanwhile and keeps what you chose there. Turn Liquid glass off and your look is back as it was. Title bars, animations and layouts are not part of it: the bars keep the colours of the [Title bar tab](#title-bar-tab), and with HyprGlass on Hyprland 0.57 a window and its bar are one pane, with the rim around both. While a window wobbles (**Wobbly windows**), HyprGlass draws its glass as a straight pane that does not bend with it. The Island, popups and menus have their own glass: **Settings > Appearance > Glass**.
 
 Every tab shows only the options that do something now. The arrow beside a row, and the button at the end of each tab, bring back the default.
 

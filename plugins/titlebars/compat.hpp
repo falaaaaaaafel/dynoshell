@@ -36,12 +36,18 @@
 #include <hyprland/src/xwayland/XWayland.hpp>
 
 #if DYNO_HYPR >= 57
+#include <hyprland/src/desktop/view/LayerSurface.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowMetadata.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/desktop/view/window/X11Backend.hpp>
 #include <hyprland/src/ipc/s1/S1.hpp>
 #include <hyprland/src/ipc/s2/S2.hpp>
+#include <hyprland/src/render/decorations/CHyprDropShadowDecoration.hpp>
+#include <hyprland/src/render/decorations/CHyprInnerGlowDecoration.hpp>
+#include <hyprland/src/render/pass/InnerGlowPassElement.hpp>
+#include <hyprland/src/render/pass/ShadowPassElement.hpp>
+#include <hyprland/src/render/pass/TransformedWindowPassElement.hpp>
 #else
 #include <hyprland/src/debug/HyprCtl.hpp>
 #include <hyprland/src/desktop/view/Window.hpp>
@@ -60,7 +66,9 @@
 
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <string>
+#include <unordered_map>
 
 namespace Compat {
     using namespace Render;
@@ -90,6 +98,16 @@ namespace Compat {
     DYNO_EXPOSE(ToplevelResourceTag, SP<CXdgToplevel>, CXDGToplevelResource, m_resource)
 #if DYNO_HYPR >= 57
     DYNO_EXPOSE(X11SurfaceTag, WP<CXWaylandSurface>, Desktop::View::CX11Backend, m_xwaylandSurface)
+    DYNO_EXPOSE(MovesTag, bool, Hyprutils::Animation::CBaseAnimatedVariable, m_bIsBeingAnimated)
+    DYNO_EXPOSE(ShadowColoursTag, CAnimatedDecorationGradient, CHyprDropShadowDecoration, m_gradient)
+    DYNO_EXPOSE(GlowColoursTag, CAnimatedDecorationGradient, CHyprInnerGlowDecoration, m_gradient)
+    // The one of two with this name that fades from one colour to another.
+    struct ShadowTag {
+        using Type = void (CHyprDropShadowDecoration::*)(CRenderContext&, const CBox&, int, float, int, const Config::CGradientValueData&, const Config::CGradientValueData&, float,
+                                                         float, const SWindowRenderPresentation&);
+        friend Type memberOf(ShadowTag);
+    };
+    template struct Expose<ShadowTag, &CHyprDropShadowDecoration::drawShadowInternal>;
 #endif
 #ifndef NO_XWAYLAND
     struct XcbTag {
@@ -210,6 +228,176 @@ namespace Compat {
             rule.unset(Desktop::Types::PRIORITY_SET_PROP);
         return rule.valueOrDefault();
     }
+
+    // The name HyprGlass gives its pane in the list of what is drawn. It takes them out by this name
+    // before its code goes, so what stands in for one has the same name.
+    constexpr const char* PASS_GLASS = "CGlassPassElement";
+
+#if DYNO_HYPR >= 57
+    // HyprGlass asks Hyprland where the window is each time it draws, and leaves room in its own
+    // code for a plugin that answers something else meanwhile. While this lives the window reaches
+    // higher up, by its bar. `anew`: it also counts as moving, so HyprGlass looks again at what is
+    // behind it, and not at the picture it kept. Nothing hears of either, and both are put back.
+    class Taller {
+      public:
+        Taller(PHLWINDOW w, double by, bool anew) :
+            m_window(w), m_position(w->positionAnimation()->value()), m_size(w->sizeAnimation()->value()), m_moves(moves()) {
+            w->positionAnimation()->value().y -= by;
+            w->sizeAnimation()->value().y += by;
+            moves() = m_moves || anew;
+        }
+        ~Taller() {
+            m_window->positionAnimation()->value() = m_position;
+            m_window->sizeAnimation()->value()     = m_size;
+            moves()                                = m_moves;
+        }
+        Taller(const Taller&)            = delete;
+        Taller& operator=(const Taller&) = delete;
+
+      private:
+        bool& moves() const {
+            return static_cast<Hyprutils::Animation::CBaseAnimatedVariable&>(*m_window->positionAnimation()).*memberOf(MovesTag{});
+        }
+
+        PHLWINDOW m_window;
+        Vector2D  m_position, m_size;
+        bool      m_moves;
+    };
+
+    // A window that wobbles, or leaves a trail, has a list of its own inside the list.
+    inline void nested(IPassElement& element, const std::function<void(UP<IPassElement>&)>& look) {
+        if (element.type() != EK_TRANSFORMED_WINDOW)
+            return;
+        if (auto* pass = static_cast<CTransformedWindowPassElement&>(element).m_data.pass.get(); pass) {
+            for (auto& entry : elementsOf(*pass))
+                look(entry.element);
+        }
+    }
+
+    // Hyprland blurs behind such a window as a whole, in the shape it bends into. `by`: how much
+    // higher that shape is, in pixels of the screen. `wanted`: also if the app itself is solid.
+    inline void blurHigher(IPassElement& element, double by, bool wanted) {
+        if (element.type() != EK_TRANSFORMED_WINDOW)
+            return;
+        auto& data = static_cast<CTransformedWindowPassElement&>(element).m_data;
+        data.blurBox.y -= by;
+        data.blurBox.h += by;
+        if (wanted && !data.blur)
+            data.blur = data.blurUsesLive = true;
+    }
+
+    // As CHyprDropShadowDecoration::render() does it. The window is cut out of its shadow, and only
+    // for that it reaches up by its bar: the size of the shadow has the bar in it already.
+    inline void drawShadow(CRenderContext& frame, const CShadowPassElement& element, PHLWINDOW w, double by) {
+        const auto& DATA    = element.m_data;
+        const auto  DECO    = DATA.deco.lock();
+        const auto  MONITOR = frame.m_data.pMonitor.lock();
+        if (!DECO || !MONITOR)
+            return;
+        const auto SHADOW = DECO->getRenderData(frame, MONITOR, DATA.a, DATA.presentation);
+        if (!SHADOW.valid)
+            return;
+        g_pHyprOpenGL->scissor(frame, nullptr);
+        const auto                       COLOURS = (DECO.get()->*memberOf(ShadowColoursTag{})).renderState();
+        const Config::CGradientValueData NONE;
+        {
+            const Taller MEANWHILE(w, by, false);
+            const double SCALE = MONITOR->m_scale;
+            (DECO.get()->*memberOf(ShadowTag{}))(frame, SHADOW.fullBox, SHADOW.rounding * SCALE, SHADOW.roundingPower, SHADOW.size * SCALE,
+                                                 COLOURS.transitioning ? COLOURS.previous : COLOURS.current, COLOURS.transitioning ? COLOURS.current : NONE,
+                                                 COLOURS.transitioning ? COLOURS.progress : 0.F, DATA.a, DATA.presentation);
+        }
+        DECO->reposition(frame);
+    }
+
+    // The glow inside the edge of the window, which is the edge of its bar at the top. Gives the
+    // colours it had: Hyprland draws the window anew when they change, and not the bar.
+    using GlowColours = CAnimatedDecorationGradient::SRenderState;
+    inline std::optional<GlowColours> drawGlow(CRenderContext& frame, UP<IPassElement>& element, PHLWINDOW w, double by) {
+        const auto DECO = static_cast<CInnerGlowPassElement*>(element.get())->m_data.deco.lock();
+        if (!DECO)
+            return {};
+        {
+            const Taller MEANWHILE(w, by, false);
+            DECO->updateWindow(w); // it draws where it saw the window last
+            g_pHyprRenderer->draw(frame, element, frame.m_data.damage.copy());
+        }
+        DECO->updateWindow(w);
+        return (DECO.get()->*memberOf(GlowColoursTag{})).renderState();
+    }
+    inline bool same(const GlowColours& a, const GlowColours& b) {
+        return a.current == b.current && a.transitioning == b.transitioning && (!a.transitioning || (a.previous == b.previous && a.progress == b.progress));
+    }
+
+    // Calls `then` with the place on the desktop of whatever an app or a panel has just drawn anew,
+    // and with the window it is, if it is one. Not for what is out of sight, nor for panels above
+    // all windows: those are never behind one.
+    class ChangeWatcher {
+        static constexpr uint32_t LAYER_TOP = 2; // background, bottom, top, overlay
+
+      public:
+        void start(std::function<void(PHLWINDOW, const CBox&)> then) {
+            m_then = std::move(then);
+            // Popups and what is inside a window come through the first, an X11 window only gets
+            // its surface later.
+            m_created = Event::bus()->m_events.view.create.listen([this](const PHLVIEW& view) { watch(view ? view->resource() : nullptr); });
+            m_opened  = Event::bus()->m_events.window.open.listen([this](PHLWINDOW w) { watch(w ? w->resource() : nullptr); });
+            if (PROTO::compositor)
+                PROTO::compositor->forEachSurface([this](SP<CWLSurfaceResource> surface) { watch(surface); });
+        }
+
+        void stop() {
+            m_created.reset();
+            m_opened.reset();
+            m_watched.clear();
+        }
+
+        // Asked first: most of the time nobody wants to know.
+        std::function<bool()> m_wanted;
+
+      private:
+        struct Watched {
+            CHyprSignalListener commit, destroy;
+        };
+
+        void watch(SP<CWLSurfaceResource> surface) {
+            if (!surface || m_watched.contains(surface.get()))
+                return;
+            auto& one   = m_watched[surface.get()];
+            one.commit  = surface->m_events.commit.listen([this, ref = WP<CWLSurfaceResource>{surface}] { changed(ref.lock()); });
+            // Whoever calls these two holds on to them for as long as that takes.
+            one.destroy = surface->m_events.destroy.listen([this, key = surface.get()] { m_watched.erase(key); });
+        }
+
+        void changed(SP<CWLSurfaceResource> surface) {
+            if (!surface || !surface->m_current.updated.bits.damage || !m_wanted || !m_wanted())
+                return;
+            const auto OURS = Desktop::View::CWLSurface::fromResource(surface);
+            const auto VIEW = OURS ? OURS->view() : nullptr;
+            if (!VIEW)
+                return;
+            const auto WINDOW = Desktop::View::CWindow::fromView(VIEW);
+            if (WINDOW && (!validMapped(WINDOW) || WINDOW->isHidden() || (WINDOW->m_workspace && !WINDOW->m_workspace->visible())))
+                return;
+            if (const auto PANEL = Desktop::View::CLayerSurface::fromView(VIEW); PANEL && PANEL->m_layer >= LAYER_TOP)
+                return;
+            const auto BOX = OURS->getSurfaceBoxGlobal();
+            if (!BOX)
+                return;
+            CRegion damage = OURS->computeDamage(BOX);
+            // Hyprland may have used it up already: all of it, then.
+            if (damage.empty())
+                damage = CRegion(CBox{0, 0, BOX->w, BOX->h});
+            m_then(WINDOW, damage.translate(BOX->pos()).getExtents());
+        }
+
+        std::function<void(PHLWINDOW, const CBox&)>      m_then;
+        CHyprSignalListener                              m_created, m_opened;
+        std::unordered_map<CWLSurfaceResource*, Watched> m_watched;
+    };
+#endif
+    // The HyprGlass for 0.55 and 0.56 has not been tried with a bar in its pane: there the bar
+    // fills the two corners between them.
 
     // Calls `then` when the app asks to be minimised: its own yellow button, or
     // a menu of its own. Hyprland gets to know and does nothing with it.
@@ -430,33 +618,70 @@ namespace Compat {
     // one on top.
     using EachElement = std::function<void(const std::function<void(UP<IPassElement>&)>&)>;
     using AddElement  = std::function<void(UP<IPassElement>&&)>;
-    inline CHyprSignalListener onWindowListed(std::function<void(PHLWINDOW, const EachElement&, const AddElement&)> then) {
-#if DYNO_HYPR >= 57
-        return Event::bus()->m_events.render.stage.listen([then](const Event::SRenderStageEvent& event) {
-            if (event.stage != RENDER_POST_WINDOW || !event.context)
+    enum For {
+        FOR_SCREEN,
+        FOR_FADE,    // a picture of a window that closes
+        FOR_SOMEONE, // a screenshot, a window that is shared, an overview
+    };
+    struct Listed {
+        PHLWINDOW   window;
+        EachElement each; // everything so far, also below this window
+        EachElement own;  // only what this window has added
+        AddElement  add;
+        For         why = FOR_SCREEN;
+    };
+    inline void onWindowListed(std::vector<CHyprSignalListener>& listeners, std::function<void(const Listed&)> then) {
+        // Where the elements of the window begin.
+        struct Begin {
+            CRenderPass* pass  = nullptr;
+            size_t       count = 0;
+        };
+        auto begin = std::make_shared<Begin>();
+        auto look  = [then, begin](PHLWINDOW window, CRenderPass& pass, bool before, For why) {
+            if (before) {
+                *begin = {.pass = &pass, .count = elementsOf(pass).size()};
                 return;
-            auto& context = event.context->get();
-            auto& pass    = IHyprRenderer::currentPass(context);
-            auto  window  = context.m_data.currentWindow.lock();
+            }
+            const Begin BEGAN = std::exchange(*begin, {});
+            if (!window)
+                return;
+            then({.window = window,
+                  .each =
+                      [&pass](const std::function<void(UP<IPassElement>&)>& look) {
+                          for (auto& entry : elementsOf(pass))
+                              look(entry.element);
+                      },
+                  .own =
+                      [&pass, BEGAN](const std::function<void(UP<IPassElement>&)>& look) {
+                          auto& all = elementsOf(pass);
+                          for (size_t i = BEGAN.pass == &pass ? BEGAN.count : all.size(); i < all.size(); i++)
+                              look(all[i].element);
+                      },
+                  .add = [&pass](UP<IPassElement>&& element) { pass.add(std::move(element)); },
+                  .why = why});
+        };
+#if DYNO_HYPR >= 57
+        listeners.push_back(Event::bus()->m_events.render.stage.listen([look](const Event::SRenderStageEvent& event) {
+            if ((event.stage != RENDER_PRE_WINDOW && event.stage != RENDER_POST_WINDOW) || !event.context)
+                return;
+            auto&      context = event.context->get();
+            const auto WINDOW  = context.m_data.currentWindow.lock();
+            look(WINDOW, IHyprRenderer::currentPass(context), event.stage == RENDER_PRE_WINDOW,
+                 context.m_renderingSnapshot                                                         ? FOR_FADE :
+                     context.m_renderingCapture || context.m_data.projectionType != RPT_MONITOR ? FOR_SOMEONE :
+                                                                                                  FOR_SCREEN);
+        }));
 #else
-        return Event::bus()->m_events.render.stage.listen([then](eRenderStage stage) {
-            if (stage != RENDER_POST_WINDOW)
+        listeners.push_back(Event::bus()->m_events.render.stage.listen([look](eRenderStage stage) {
+            if (stage != RENDER_PRE_WINDOW && stage != RENDER_POST_WINDOW)
                 return;
 #if DYNO_HYPR >= 56
             auto& pass = g_pHyprRenderer->currentPass();
 #else
             auto& pass = g_pHyprRenderer->m_renderPass;
 #endif
-            auto window = g_pHyprRenderer->m_renderData.currentWindow.lock();
+            look(g_pHyprRenderer->m_renderData.currentWindow.lock(), pass, stage == RENDER_PRE_WINDOW, g_pHyprRenderer->m_bRenderingSnapshot ? FOR_FADE : FOR_SCREEN);
+        }));
 #endif
-            if (window)
-                then(
-                    window,
-                    [&pass](const std::function<void(UP<IPassElement>&)>& look) {
-                        for (auto& entry : elementsOf(pass))
-                            look(entry.element);
-                    },
-                    [&pass](UP<IPassElement>&& element) { pass.add(std::move(element)); });
-        });
     }
 }

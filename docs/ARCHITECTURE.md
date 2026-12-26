@@ -199,6 +199,17 @@ A page that checks typed text sets the field's `problem` and stores only what th
   and the changes" and sends every value, for both themes. `enabled` goes apart from them, in the same step as the modes,
   so that Gaming laid over it wins. HyprGlass wants Hyprland's shadow on; "no shadow" is a shadow of nothing meanwhile
   (`LiquidGlass.FAINT`). A window that stays solid gets the plugin's own tag `hyprglass_disabled` by a window rule.
+* A window and its title bar on one pane of HyprGlass (R79, `plugins/titlebars`, Hyprland 0.57): HyprGlass works out its
+  pane from the place and size of the window each time it draws. When a window has been listed for drawing, `onePane()` looks
+  for its pane, its shadow and its glow, and wraps them in elements that draw them while the window is said to be higher
+  by its bar (`Compat::Taller`, undone before anything else runs). The bar then draws no blur, no line and no corners of
+  its own, and the window below has none at the top (`squareTop`). HyprGlass keeps the picture behind a pane until something
+  behind it changes, and does not look above the window for that: `Compat::ChangeWatcher` hears what apps and panels draw,
+  and only for bars on a pane. There is no polling. HyprGlass's option `self_sample` (off) would stretch the window by the
+  bar's height. On 0.55 and 0.56 there are no elements to wrap; the bar blurs for itself as it does without HyprGlass.
+* A window that wobbles is drawn into a picture of its own first, which has no stencil and nothing behind the window.
+  There (`Place::apart`) the bar is cut off straight by its region, and Hyprland's blur behind the whole reaches up to its
+  top. HyprGlass's pane is outside of that picture, so it stays straight.
 * Loading a plugin (`plugins/guard.sh`): a marker names the session for the first half minute. It is taken away when the
   half minute is over or the person logs out (Hyprland removes its lock file first), so a marker of another session means
   that Hyprland went down; so does a crash report with the plugin in its backtrace. After either, only a person can load

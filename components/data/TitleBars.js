@@ -19,7 +19,8 @@ var OPTIONS = [
       choices: [["theme", "Theme colours"], ["glass", "Glass"], ["black", "Black, like the Island"]],
       help: "Glass needs the blur of the Blur tab.", words: "title bar style glass black theme transparent" },
     { key: "height", section: "look", type: "int", min: 24, max: 56, def: 32, unit: " px", title: "Bar height", icon: "size", words: "title bar" },
-    { key: "line", section: "look", type: "bool", def: true, title: "Line under the bar", icon: "region", words: "title bar separator" },
+    { key: "line", section: "look", type: "bool", def: true, title: "Line under the bar", icon: "region", words: "title bar separator",
+      help: "Not where HyprGlass draws the glass: there the bar and the window are one pane." },
     { key: "floating", section: "look", type: "bool", def: false, title: "Only on floating windows", icon: "layers", words: "title bar tiled",
       help: "Windows that follow the layout have none then." },
 
