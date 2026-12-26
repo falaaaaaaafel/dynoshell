@@ -2,7 +2,9 @@
 
 DynoShell runs as your user inside your Wayland session. It starts helper programs (for example `wl-paste`, `cliphist`,
 `makoctl`, `hyprctl`) and records clipboard history unless you turn that off. It opens no network ports. It makes
-outgoing HTTPS requests to the public Open-Meteo API (weather) and to this repository on GitHub (updates).
+outgoing HTTPS requests to the public Open-Meteo API (weather) and to this repository on GitHub (updates), and loads the
+cover of what is playing from the address that the music player names. [docs/TRANSPARENCY.md](docs/TRANSPARENCY.md) has the
+whole list.
 
 ## Reporting a vulnerability
 

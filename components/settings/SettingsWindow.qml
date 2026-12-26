@@ -29,6 +29,7 @@ Item {
     property var inputManager: null
     property var inputOptionsManager: null
     property var titleBarManager: null
+    property var hyprGlassManager: null
     // The system language, input methods and keyboard picture (LanguageManager).
     property var languageManager: null
     property var notificationManager: null
@@ -1231,6 +1232,7 @@ Item {
         island: islandPage,
         windows: windowsPage,
         windowlook: windowLookPage,
+        liquidglass: liquidGlassPage,
         windowmotion: windowMotionPage,
         workspaces: workspacesPage,
         windowrules: windowRulesPage,
@@ -1344,6 +1346,18 @@ Item {
             settings: root.settings
             preferences: root.preferences
             titleBarManager: root.titleBarManager
+            inputOptionsManager: root.inputOptionsManager
+        }
+    }
+
+    Component {
+        id: liquidGlassPage
+
+        LiquidGlassPage {
+            settings: root.settings
+            preferences: root.preferences
+            titleBarManager: root.titleBarManager
+            hyprGlassManager: root.hyprGlassManager
             inputOptionsManager: root.inputOptionsManager
         }
     }

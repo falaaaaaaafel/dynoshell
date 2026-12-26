@@ -1,4 +1,5 @@
 .pragma library
+.import "../data/HyprGlass.js" as HyprGlass
 .import "../data/WindowOptions.js" as WindowOptions
 .import "../data/TitleBars.js" as TitleBars
 
@@ -44,6 +45,10 @@ var PAGES = [
       component: "WindowLookPage",
       tables: ["WindowOptions", "WindowAnimations", "TitleBars"], parts: ["WindowStyleList", "TitleBarSettings", "WindowFadeSettings"],
       subtitle: "Complete styles, title bars, gaps, corners, borders, shadow, glow and glass." },
+    { id: "liquidglass", group: "windows", label: "Liquid Glass", icon: "opacity",
+      component: "LiquidGlassPage",
+      tables: ["WindowOptions", "LiquidGlass", "HyprGlass"], parts: ["HyprGlassOptions", "WindowFadeSettings"],
+      subtitle: "App windows as panes of glass, with gaps, corners, borders and shadow of their own." },
     { id: "windowmotion", group: "windows", label: "Window Motion", icon: "animation",
       component: "WindowMotionPage",
       tables: ["WindowAnimations"], parts: ["CurveTiles"],
@@ -199,6 +204,12 @@ var ENTRIES = [
     { page: "windowlook", title: "Window styles", keywords: "preset theme look one click macos gnome windows 11 glass frost neon rainbow aurora sunset minimal gaming jelly comic focus phone tiling rice", top: true, tab: "styles" },
     { page: "windows", title: "How new windows open", keywords: "floating tiled layout maximised maximized fullscreen default always app start", tab: "new" },
     { page: "windows", title: "Size of floating windows", keywords: "new windows open big small half", tab: "new" },
+    { page: "liquidglass", title: "Liquid glass for windows", keywords: "liquid glass hyprglass acrylic transparent see-through refraction blur app windows macos tahoe", top: true, tab: "glass" },
+    { page: "liquidglass", title: "Solid windows on battery power", keywords: "liquid glass rest battery unplugged power save", tab: "glass" },
+    { page: "liquidglass", title: "Whose glass", keywords: "liquid glass hyprglass hyprland acrylic plugin engine", tab: "glass" },
+    { page: "liquidglass", title: "Ready-made glass", keywords: "liquid glass preset kinds regular clear soft thick prism smoked pomme subtle contrast hyprglass plugin engine", top: true, tab: "glass" },
+    { page: "liquidglass", title: "More about the glass", keywords: "liquid glass advanced passes contrast grain fullscreen wallpaper xray", tab: "glass" },
+    { page: "liquidglass", title: "Apps that stay solid", keywords: "liquid glass exception exclude app opaque video game", top: true, tab: "apps" },
     { page: "windowlook", title: "Title bars on all windows", keywords: "titlebar macos tahoe traffic lights red yellow green close minimise maximise header hyprbars plugin csd", tab: "titlebar" },
     { page: "windows", title: "Keys and mouse for windows", keywords: "window shortcuts keybindings binds hyprland move focus resize close float fullscreen mouse suggested", top: true, tab: "shortcuts" },
     { page: "windows", title: "Go to a window", keywords: "focus next previous alt tab switch shortcut keys", tab: "shortcuts" },
@@ -663,9 +674,9 @@ function canonicalPage(id) {
     return PAGES[0].id
 }
 
-// The rows of the Windows group are listed in WindowOptions.js and
-// TitleBars.js, with their search words.
-var ALL_ENTRIES = ENTRIES.concat(WindowOptions.searchEntries(), TitleBars.searchEntries())
+// The rows of the Windows group are listed in WindowOptions.js, TitleBars.js
+// and HyprGlass.js, with their search words.
+var ALL_ENTRIES = ENTRIES.concat(WindowOptions.searchEntries(), TitleBars.searchEntries(), HyprGlass.searchEntries())
 
 function entries() {
     return ALL_ENTRIES.slice()

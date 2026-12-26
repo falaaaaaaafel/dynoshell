@@ -857,6 +857,7 @@ function fileText(values, currentKbOptions, ipcPrefix, extras) {
     section("-- Touchpad gestures (pcall: a clash with your own gestures is skipped)", gestures)
     section("-- Cursor theme and size (used from the next login)", cursor)
     section("-- Animations, and rules for panels, workspaces and windows", glassLua(more.glass === true, false, more.glassXray === true).concat(windowLua(values, more.info, more.context)))
+    section("-- HyprGlass (Settings > Liquid Glass)", more.glassPlugin || [])
     section("-- Colour filter (Settings > Accessibility)", filterLua(values, more.shaderDir))
 
     var lines = [

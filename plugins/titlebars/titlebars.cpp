@@ -30,13 +30,27 @@ using namespace Titlebars;
 namespace {
     constexpr const char* NAME         = "DynoShell title bar";
     constexpr const char* COMMAND      = "dynotitlebars";
+    constexpr const char* MENU         = "dynoshell-menu"; // the layer of WindowMenuLayer.qml
     constexpr const char* PASS         = "DynoTitlebar";
     constexpr const char* PASS_WINDOW  = "DynoTitlebarWindow";
     constexpr const char* PASS_FADE    = "DynoFade";
+    constexpr const char* PASS_EDGE    = "DynoEdge";
     constexpr int         DRAG_START   = 5;   // logical pixels before a press becomes a drag
     constexpr int         RESIZE_EDGE  = 4;   // the top of the bar resizes the window
+    constexpr int         GLASS_REACH  = 60;  // how far around a pane HyprGlass looks, in pixels of the screen
 
     class CTitlebar;
+
+    void          pointerAgain();
+    WP<CTitlebar> barUnder(const Vector2D& at);
+
+    // What the bar is drawn on.
+    struct Place {
+        bool square  = false; // the window below has no round corners at the top
+        bool onGlass = false; // one pane of HyprGlass lies behind both
+        bool whole   = false; // they look like one pane: also while a solid window needs no glass
+        bool apart   = false; // into a picture of the window alone, which then wobbles
+    };
 
     HANDLE                       g_handle = nullptr;
     bool                         g_on     = false; // DynoShell has said what the bars look like
@@ -44,7 +58,11 @@ namespace {
     Options                      g_options;
     std::vector<WP<CTitlebar>>   g_bars;
     WP<CTitlebar>                g_hovered;
+    WP<CTitlebar>                g_menuOf; // its green button asked for the menu
     std::vector<CHyprSignalListener> g_listeners;
+#if DYNO_HYPR >= 57
+    ChangeWatcher                g_changes;
+#endif
 
     // One press at a time, whichever bar it started on.
     struct {
@@ -62,9 +80,30 @@ namespace {
         return CHyprColor(c.r, c.g, c.b, c.a);
     }
 
+    // After what Hyprland is busy with. What still waits when the plugin goes is dropped with it: its code is gone then.
+    struct {
+        std::vector<std::function<void()>> all;
+        uint64_t                           id = 0;
+    } g_waiting;
+
+    void later(std::function<void()> action) {
+        g_waiting.all.push_back(std::move(action));
+        if (g_waiting.all.size() == 1)
+            g_waiting.id = g_pEventLoopManager->doLater([] {
+                for (const auto& each : std::exchange(g_waiting.all, {}))
+                    each();
+            });
+    }
+
+    void dropWaiting() {
+        if (!g_waiting.all.empty())
+            g_pEventLoopManager->removeDoLater(g_waiting.id);
+        g_waiting.all.clear();
+    }
+
     // Later, because an action may destroy the bar that asked for it.
     void dispatchLater(const std::string& lua) {
-        g_pEventLoopManager->doLater([lua] { HyprlandAPI::invokeHyprctlCommand("dispatch", lua); });
+        later([lua] { HyprlandAPI::invokeHyprctlCommand("dispatch", lua); });
     }
 
     std::string luaWindow(PHLWINDOW w) {
@@ -166,7 +205,7 @@ namespace {
             if (WAS == m_shown || g_leaving)
                 return;
             m_shown = WAS; // not in the middle of Hyprland's own update
-            g_pEventLoopManager->doLater([self = m_self] {
+            later([self = m_self] {
                 if (self)
                     self->refresh();
             });
@@ -189,7 +228,42 @@ namespace {
             return true;
         }
 
-        void     render(Frame frame, float alpha, bool square);
+        void     render(Frame frame, float alpha, const Place& place);
+
+        // One pane of HyprGlass lies under the bar and the window now, or no more.
+        void onGlass(bool is, bool whole) {
+            if (m_onGlass == is && m_whole == whole)
+                return;
+            m_onGlass = is;
+            m_whole   = whole;
+            m_stale   = false;
+            damageEntire();
+        }
+
+#if DYNO_HYPR >= 57
+        // The glow was drawn with these colours, on the window and as much of the bar as was drawn.
+        void glowed(std::optional<GlowColours> colours) {
+            if (!colours || (m_glow && same(*m_glow, *colours)))
+                return;
+            m_glow = std::move(colours);
+            damageEntire();
+        }
+#endif
+
+        // Something changed at `changed`. HyprGlass notices that itself around the window. It does
+        // not know that the pane goes on behind the bar, and looks around that one too.
+        void changedBehind(PHLWINDOW which, const CBox& changed) {
+            if (!m_onGlass || !m_shown || !validMapped(m_window) || m_window == which)
+                return;
+            const auto   WINDOW  = m_window.lock();
+            const auto   MONITOR = WINDOW->m_monitor.lock();
+            const double REACH   = GLASS_REACH / (MONITOR ? MONITOR->m_scale : 1.0);
+            const CBox   BAR     = onScreen();
+            const CBox   PANE    = {BAR.x, BAR.y, BAR.w, BAR.h + box(WINDOW).h};
+            const CBox   KNOWN   = {BAR.x, BAR.y + BAR.h, PANE.w, PANE.h - BAR.h};
+            if (PANE.copy().expand(REACH).overlaps(changed) && !KNOWN.copy().expand(REACH).overlaps(changed))
+                m_stale = true;
+        }
 
         // Works out again whether this window has a bar, and gives it its room.
         void refresh() {
@@ -220,8 +294,26 @@ namespace {
         // Whatever makes the bar see-through, its colour or the opacity of the
         // window: what shows through is blurred where it is behind the window too.
         bool blurs(Frame frame, float alpha) const {
+            return barColor().a * alpha < 1 && mayBlur(frame);
+        }
+
+        // A pane of HyprGlass has four round corners. The app below a bar has
+        // none at the top, so there the desktop would show through it as it is:
+        // the bar goes on behind these two.
+        bool blursCorners(Frame frame, bool square) const {
+            return square && mayBlur(frame) && glassed(m_window.lock());
+        }
+
+        bool mayBlur() const {
             static auto BLUR = CConfigValue<Config::INTEGER>("decoration:blur:enabled");
-            return *BLUR && barColor().a * alpha < 1 && !snapshot(frame) && validMapped(m_window) && !m_window->m_ruleApplicator->noBlur().valueOrDefault();
+            return *BLUR && validMapped(m_window) && !noBlur(m_window.lock());
+        }
+        bool mayBlur(Frame frame) const {
+            return mayBlur() && !snapshot(frame);
+        }
+        // Whatever the opacity of the window.
+        bool alwaysBlurs() const {
+            return barColor().a < 1 && mayBlur();
         }
 
         // How much colour the window should lose now. A fullscreen window keeps
@@ -268,6 +360,16 @@ namespace {
             damageButtons();
         }
 
+        // Its menu is open: the buttons look as they did when that was asked for, wherever the pointer goes.
+        void hold(bool on) {
+            if (on == m_held)
+                return;
+            m_held = on;
+            damageButtons();
+        }
+
+        bool held() const { return m_held; }
+
         void damageButtons() {
             if (!validMapped(m_window))
                 return;
@@ -289,6 +391,7 @@ namespace {
                 case BUTTON_CLOSE: dispatchLater("hl.dsp.window.close({ " + luaWindow(WINDOW) + " })"); break;
                 case BUTTON_MINIMISE: minimise(); break;
                 default:
+                    g_menuOf = m_self;
                     openMenu(BOX.x + buttonsLeft(g_options, shape(BOX)) + 2 * (g_options.button + g_options.gap) + g_options.button / 2.0, BOX.y + BOX.h);
                     break;
             }
@@ -305,6 +408,12 @@ namespace {
         WP<CTitlebar>       m_self;
         PHLWINDOWREF        m_window;
         bool                m_shown = false;
+        bool                m_onGlass = false; // as onGlass() was told last
+        bool                m_whole   = false; // the same
+        bool                m_stale   = false; // HyprGlass has to look at the desktop again
+#if DYNO_HYPR >= 57
+        std::optional<GlowColours> m_glow;
+#endif
         PHLANIMVAR<float>   m_faded;
         CHyprSignalListener m_asksToMinimise;
 
@@ -370,6 +479,7 @@ namespace {
             focusAndRaise(WINDOW);
 
             if (event.button == BTN_RIGHT) {
+                g_menuOf.reset();
                 openMenu(at.x, std::max(at.y, BOX.y + BOX.h));
                 return;
             }
@@ -401,6 +511,8 @@ namespace {
         CBox                m_assigned;
         std::string         m_tag;
         bool                m_buttonsHovered = false;
+        bool                m_held           = false;
+        bool                m_belowPointer   = false;
         std::optional<App>  m_app;
         std::optional<bool> m_x11DrawsItsOwn;
 
@@ -429,6 +541,11 @@ namespace {
     bool zoomed(Frame frame) {
         const auto& CHANGE = renderData(frame).renderModif;
         return CHANGE.enabled && !CHANGE.modifs.empty();
+    }
+    // Only moved: a window that wobbles is drawn into a picture of its own first.
+    bool moved(Frame frame) {
+        const auto& CHANGE = renderData(frame).renderModif;
+        return CHANGE.enabled && std::ranges::all_of(CHANGE.modifs, [](const auto& one) { return one.first == SRenderModifData::RMOD_TYPE_TRANSLATE; });
     }
 
     // ---- a shape in the stencil ----------------------------------------------
@@ -464,14 +581,14 @@ namespace {
 
         std::vector<UP<IPassElement>> draw(DYNO_FRAME_ONLY) override {
             if (m_bar)
-                m_bar->render(frame, m_alpha, m_square && !zoomed(frame));
+                m_bar->render(frame, m_alpha, {.square = m_place.square && (!zoomed(frame) || moved(frame)), .onGlass = m_place.onGlass, .whole = m_place.whole, .apart = m_place.apart});
             return {};
         }
         bool needsLiveBlur(DYNO_FRAME_ONLY) override {
-            return m_bar && m_bar->blurs(frame, m_alpha) && !blurIsKept(frame, m_bar->m_window.lock());
+            return blurs(DYNO_FRAME_PASS) && !blurIsKept(frame, m_bar->m_window.lock());
         }
         bool needsPrecomputeBlur(DYNO_FRAME_ONLY) override {
-            return m_bar && m_bar->blurs(frame, m_alpha) && blurIsKept(frame, m_bar->m_window.lock());
+            return blurs(DYNO_FRAME_PASS) && blurIsKept(frame, m_bar->m_window.lock());
         }
         std::optional<CBox> boundingBox(DYNO_FRAME_ONLY) override {
             // Bigger than the bar: it also fills the corners of the window below.
@@ -485,9 +602,14 @@ namespace {
         }
 
         WP<CTitlebar> m_bar;
-        bool          m_square = false; // the window below has no round corners here
+        Place         m_place;
 
       private:
+        // On the last two someone else does that.
+        bool blurs(DYNO_FRAME_ONLY) {
+            return m_bar && !m_place.onGlass && !m_place.apart && (m_bar->blurs(frame, m_alpha) || m_bar->blursCorners(frame, m_place.square));
+        }
+
         float m_alpha = 1;
     };
 
@@ -523,11 +645,14 @@ namespace {
             const double              SIZE  = DATA.rounding;
             const std::array<CBox, 2> BOXES = {CBox{box.x, box.y, SIZE, SIZE}, CBox{box.x + box.w - SIZE, box.y, SIZE, SIZE}};
             CRegion                   corners;
-            for (const auto& one : BOXES)
+            for (CBox one : BOXES) {
+                if (zoomed(frame))
+                    state.renderModif.applyToBox(one);
                 corners.add(one);
+            }
             corners.intersect(DAMAGE);
 
-            if (corners.empty() || zoomed(frame)) {
+            if (corners.empty() || (zoomed(frame) && !moved(frame))) {
                 Compat::draw(frame, m_original, DAMAGE);
                 return {};
             }
@@ -601,6 +726,121 @@ namespace {
         UP<IPassElement> m_original;
     };
 
+#if DYNO_HYPR >= 57
+    // The pane of HyprGlass behind a window with a bar: drawn by HyprGlass as always, only that
+    // the window reaches up to the top of its bar meanwhile. So both are on one pane, with round
+    // corners and a rim where the window ends for a person.
+    class COnePanePass : public IPassElement {
+        bool stale() const {
+            return m_bar && m_bar->m_stale;
+        }
+
+        auto tall(auto&& ask) {
+            const auto WINDOW = m_bar && m_bar->m_shown ? m_bar->m_window.lock() : nullptr;
+            if (!validMapped(WINDOW))
+                return ask();
+            const Taller MEANWHILE(WINDOW, m_bar->onScreen().h, stale());
+            return ask();
+        }
+
+      public:
+        COnePanePass(UP<IPassElement>&& original, WP<CTitlebar> bar) : m_original(std::move(original)), m_bar(bar) {}
+        virtual ~COnePanePass() = default;
+
+        std::vector<UP<IPassElement>> draw(DYNO_FRAME_ONLY) override {
+            // All it looks at has to be drawn anew, or HyprGlass keeps the old picture and asks for the rest.
+            const bool LOOKS = stale() && covered(frame);
+            auto       more  = tall([&] { return m_original->draw(DYNO_FRAME_PASS); });
+            if (LOOKS)
+                m_bar->m_stale = false;
+            return more;
+        }
+        bool needsLiveBlur(DYNO_FRAME_ONLY) override {
+            return tall([&] { return m_original->needsLiveBlur(DYNO_FRAME_PASS); });
+        }
+        bool needsPrecomputeBlur(DYNO_FRAME_ONLY) override {
+            return tall([&] { return m_original->needsPrecomputeBlur(DYNO_FRAME_PASS); });
+        }
+        void discard(DYNO_FRAME_ONLY) override {
+            m_original->discard(DYNO_FRAME_PASS);
+        }
+        bool undiscardable(DYNO_FRAME_ONLY) override {
+            return m_original->undiscardable(DYNO_FRAME_PASS);
+        }
+        bool disableSimplification(DYNO_FRAME_ONLY) override {
+            return m_original->disableSimplification(DYNO_FRAME_PASS);
+        }
+        bool requiresFullDamage(DYNO_FRAME_ONLY) override {
+            return m_original->requiresFullDamage(DYNO_FRAME_PASS);
+        }
+        std::optional<CBox> boundingBox(DYNO_FRAME_ONLY) override {
+            return tall([&] { return m_original->boundingBox(DYNO_FRAME_PASS); });
+        }
+        CRegion opaqueRegion(DYNO_FRAME_ONLY) override {
+            return tall([&] { return m_original->opaqueRegion(DYNO_FRAME_PASS); });
+        }
+        const char* passName() override {
+            return PASS_GLASS;
+        }
+        ePassElementType type() override {
+            return EK_CUSTOM;
+        }
+
+      private:
+        bool covered(Frame frame) {
+            const auto MONITOR = monitorOf(frame);
+            auto       box     = boundingBox(frame);
+            if (!MONITOR || !box)
+                return false;
+            const CBox SCREEN = {{}, MONITOR->m_transformedSize};
+            return CRegion(box->scale(MONITOR->m_scale).round().intersection(SCREEN)).subtract(renderData(frame).damage).empty();
+        }
+
+        UP<IPassElement> m_original;
+        WP<CTitlebar>    m_bar;
+    };
+#endif
+
+#if DYNO_HYPR >= 57
+    // The shadow of a window on one pane, or the glow inside its edge: around the bar too.
+    class COnePaneEdgePass : public IPassElement {
+      public:
+        COnePaneEdgePass(UP<IPassElement>&& original, WP<CTitlebar> bar) : m_original(std::move(original)), m_bar(bar) {}
+        virtual ~COnePaneEdgePass() = default;
+
+        static bool fits(IPassElement& element) {
+            return element.type() == EK_SHADOW || element.type() == EK_INNER_GLOW;
+        }
+
+        std::vector<UP<IPassElement>> draw(DYNO_FRAME_ONLY) override {
+            const auto WINDOW = m_bar && m_bar->m_shown ? m_bar->m_window.lock() : nullptr;
+            if (!validMapped(WINDOW))
+                Compat::draw(frame, m_original, renderData(frame).damage.copy());
+            else if (m_original->type() == EK_SHADOW)
+                drawShadow(frame, *static_cast<CShadowPassElement*>(m_original.get()), WINDOW, m_bar->onScreen().h);
+            else
+                m_bar->glowed(drawGlow(frame, m_original, WINDOW, m_bar->onScreen().h));
+            return {};
+        }
+        bool needsLiveBlur(DYNO_FRAME_ONLY) override {
+            return m_original->needsLiveBlur(DYNO_FRAME_PASS);
+        }
+        bool needsPrecomputeBlur(DYNO_FRAME_ONLY) override {
+            return m_original->needsPrecomputeBlur(DYNO_FRAME_PASS);
+        }
+        const char* passName() override {
+            return PASS_EDGE;
+        }
+        ePassElementType type() override {
+            return EK_CUSTOM;
+        }
+
+      private:
+        UP<IPassElement> m_original;
+        WP<CTitlebar>    m_bar;
+    };
+#endif
+
     // Lies on a window without focus, in its shape, and takes colour out of
     // everything below: the window, its bar, and what shows through them.
     class CFadePass : public IPassElement {
@@ -661,11 +901,22 @@ namespace {
     };
 
     void CTitlebar::draw(DYNO_FRAME_AND PHLMONITOR, const float& alpha DYNO_FRAME_END) {
-        if (m_shown && validMapped(m_window))
-            addToPass(frame, makeUnique<CTitlebarPass>(m_self, alpha));
+        if (!m_shown || !validMapped(m_window))
+            return;
+        addToPass(frame, makeUnique<CTitlebarPass>(m_self, alpha));
+
+        // It may have come to a pointer that rests, or left it, as when a window on top closes.
+        if (!atRest(m_window.lock()))
+            return;
+        const auto AT = g_pInputManager->getMouseCoordsInternal();
+        if (const bool BELOW = onScreen().containsPoint(AT) && barUnder(AT) == m_self; BELOW != m_belowPointer) {
+            m_belowPointer = BELOW;
+            later([] { pointerAgain(); });
+        }
     }
 
-    void CTitlebar::render(Frame frame, float alpha, bool square) {
+    void CTitlebar::render(Frame frame, float alpha, const Place& place) {
+        const auto& [square, onGlass, whole, apart] = place;
         const auto WINDOW  = m_window.lock();
         const auto MONITOR = monitorOf(frame);
         if (!WINDOW || !MONITOR)
@@ -692,8 +943,10 @@ namespace {
         corners.h += ROUNDING + 1;
         corners.scale(SCALE).round();
         hole.scale(SCALE).round();
-        // One pixel smaller than the window, so no line of the desktop shows between them.
-        hole.expand(-1);
+        // One pixel smaller than the window, so no line of the desktop shows between them. On one
+        // pane there is glass between them, and the bar on that pixel would be the line.
+        if (!onGlass)
+            hole.expand(-1);
         if (bar.w < 1 || visible.h < 1 || hole.w < 1 || hole.h < 1)
             return;
 
@@ -705,26 +958,41 @@ namespace {
         static auto  IGNORE_OPACITY = CConfigValue<Config::INTEGER>("decoration:blur:ignore_opacity");
         const float  OWN            = ownAlpha(WINDOW);
         const float  FADE           = OWN > 0 ? std::min(1.F, alpha / OWN) : alpha;
-        const auto   BEHIND         = blurs(frame, alpha) ? blurred(frame, WINDOW, FADE, bar, ROUND, POWER) : nullptr;
-
-        scissor(frame, corners);
-        markBegin();
-        rect(frame, bar, CHyprColor(0, 0, 0, 0), {.round = ROUND, .roundingPower = POWER});
-        glStencilFunc(GL_ALWAYS, 0, 0xFF);
-        rect(frame, hole, CHyprColor(0, 0, 0, 0), {.round = square ? 0 : std::max(0, ROUND - 1), .roundingPower = POWER});
-        markEnd(GL_EQUAL);
-
-        if (BEHIND)
-            showBlurred(frame, BEHIND, corners, *IGNORE_OPACITY ? FADE : alpha);
-
-        auto color = hyprColor(barColor());
+        const bool   CORNERS        = !onGlass && !apart && blursCorners(frame, square);
+        const auto   BEHIND         = CORNERS || (!onGlass && !apart && blurs(frame, alpha)) ? blurred(frame, WINDOW, FADE, bar, ROUND, POWER) : nullptr;
+        auto         color          = hyprColor(barColor());
         color.a *= alpha;
-        rect(frame, bar, color, {.round = ROUND, .roundingPower = POWER});
 
-        markForget();
+        if (apart || (onGlass && square)) {
+            // It ends in a straight line where the window begins. The picture of a window that
+            // wobbles has no stencil either.
+            CBox cut = visible;
+            if (zoomed(frame))
+                renderData(frame).renderModif.applyToBox(cut);
+            const CRegion AREA = renderData(frame).damage.copy().intersect(cut);
+            rect(frame, bar, color, {.damage = &AREA, .round = ROUND, .roundingPower = POWER});
+        } else {
+            scissor(frame, corners);
+            markBegin();
+            rect(frame, bar, CHyprColor(0, 0, 0, 0), {.round = ROUND, .roundingPower = POWER});
+            glStencilFunc(GL_ALWAYS, 0, 0xFF);
+            if (CORNERS)
+                hole = CBox{hole.x - 1, hole.y, hole.w + 2, hole.h};
+            rect(frame, hole, CHyprColor(0, 0, 0, 0), {.round = square && !CORNERS ? 0 : std::max(0, CORNERS || onGlass ? ROUND : ROUND - 1), .roundingPower = POWER});
+            // Nor is there any bar under the corners, or beside the pane of glass they belong to: that
+            // pixel would be a dark line down the sides of a see-through window.
+            rect(frame, CBox{bar.x, corners.y + corners.h, bar.w, bar.h}, CHyprColor(0, 0, 0, 0), {});
+            markEnd(GL_EQUAL);
+
+            if (BEHIND)
+                showBlurred(frame, BEHIND, corners, *IGNORE_OPACITY ? FADE : alpha);
+            rect(frame, bar, color, {.round = ROUND, .roundingPower = POWER});
+            markForget();
+        }
         noScissor(frame);
 
-        if (g_options.line && palette().line.a > 0) {
+        // One pane has no seam.
+        if (g_options.line && !whole && palette().line.a > 0) {
             auto line = hyprColor(palette().line);
             line.a *= alpha;
             const double THICK = std::max(1.0, std::floor(SCALE));
@@ -754,7 +1022,7 @@ namespace {
             }
         }
 
-        const ButtonsKey KEY = {.state = {.focused = focused(), .hovered = m_buttonsHovered, .pressed = g_press.bar == m_self ? g_press.button : BUTTON_NONE}, .scale = SCALE};
+        const ButtonsKey KEY = {.state = {.focused = focused(), .hovered = m_buttonsHovered || m_held, .pressed = g_press.bar == m_self ? g_press.button : BUTTON_NONE}, .scale = SCALE};
         if (KEY != m_buttonsKey) {
             auto* painted = paintButtons(g_options, KEY.state, SCALE);
             m_buttons     = g_pHyprRenderer->createTexture(painted);
@@ -788,11 +1056,66 @@ namespace {
                     mine = bar;
             } else if (mine && element->type() == EK_SURFACE) {
                 if (auto* surface = static_cast<CSurfacePassElement*>(element.get()); CSquareTopPass::fits(*surface, window)) {
-                    mine->m_square = mine->m_square || surface->m_data.mainSurface;
-                    element        = makeUnique<CSquareTopPass>(std::move(element));
+                    mine->m_place.square = mine->m_place.square || surface->m_data.mainSurface;
+                    element              = makeUnique<CSquareTopPass>(std::move(element));
                 }
             }
         });
+    }
+
+    // Puts the window and its bar on one pane of HyprGlass, where it has drawn one.
+    void onePane(const Listed& listed) {
+#if DYNO_HYPR >= 57
+        auto* bar = barOf(listed.window);
+        if (!bar)
+            return;
+        UP<IPassElement>*              pane = nullptr;
+        CTitlebarPass*                 mine = nullptr;
+        std::vector<UP<IPassElement>*> edges;
+        const EachElement              WOBBLING = [&](const auto& look) { listed.own([&](UP<IPassElement>& element) { nested(*element, look); }); };
+        const auto                     LOOK     = [&](UP<IPassElement>& element) {
+            if (COnePaneEdgePass::fits(*element))
+                edges.push_back(&element);
+            else if (element->type() != EK_CUSTOM)
+                return;
+            else if (std::string_view{element->passName()} == PASS_GLASS)
+                pane = &element;
+            else if (element->passName() == PASS && static_cast<CTitlebarPass*>(element.get())->m_bar.get() == bar)
+                mine = static_cast<CTitlebarPass*>(element.get());
+        };
+        listed.own(LOOK);
+        const bool AT_REST = mine;
+        WOBBLING(LOOK);
+        const bool APART = mine && !AT_REST && g_on && bar->m_shown;
+
+        // HyprGlass has no pane for a window that closes. It looks as it did until then.
+        const bool SHOWN = g_on && bar->m_shown;
+        const bool IS    = SHOWN && (listed.why == FOR_FADE ? bar->m_onGlass : pane != nullptr);
+        // Nothing of the bar changes when the pane goes because the window has become solid.
+        const bool WHOLE = IS || (SHOWN && (listed.why == FOR_SCREEN ? glassRests(listed.window) : bar->m_whole));
+        // A tiled window is listed a second time for its menus, without any of this.
+        if (listed.why == FOR_SCREEN && (mine || pane))
+            bar->onGlass(IS, WHOLE);
+        if (mine) {
+            mine->m_place.onGlass = IS;
+            mine->m_place.whole   = WHOLE;
+        }
+        if (APART) {
+            const auto   MONITOR = listed.window->m_monitor.lock();
+            const double HIGHER  = std::round(g_options.height * (MONITOR ? MONITOR->m_scale : 1.0));
+            const bool   BLURS   = !IS && listed.why != FOR_FADE && bar->alwaysBlurs();
+            mine->m_place.apart  = true;
+            squareTop(listed.window, WOBBLING);
+            listed.own([&](UP<IPassElement>& element) { blurHigher(*element, HIGHER, BLURS); });
+        }
+        if (IS && pane)
+            *pane = makeUnique<COnePanePass>(std::move(*pane), bar->m_self);
+        for (auto* edge : edges) {
+            // The bar of a window that wobbles does not hide the shadow behind it with a blur.
+            if (IS || (WHOLE && listed.why != FOR_SOMEONE) || (APART && (*edge)->type() == EK_SHADOW))
+                *edge = makeUnique<COnePaneEdgePass>(std::move(*edge), bar->m_self);
+        }
+#endif
     }
 
     // A window that loses colour gets one more element, on top of its own. A
@@ -865,7 +1188,7 @@ namespace {
     }
 
     void refreshLater(PHLWINDOW w) {
-        g_pEventLoopManager->doLater([ref = PHLWINDOWREF{w}] {
+        later([ref = PHLWINDOWREF{w}] {
             if (auto* bar = ref ? barOf(ref.lock()) : nullptr; bar)
                 bar->refresh();
         });
@@ -874,6 +1197,24 @@ namespace {
     // ---- the pointer ---------------------------------------------------------
     // Presses arrive through onInputOnDeco, after Hyprland has worked out which
     // window is under the pointer. These two follow the pointer from there.
+    WP<CTitlebar> barUnder(const Vector2D& at) {
+        if (!g_on || g_pInputManager->m_lastFocusOnLS)
+            return {};
+        // Cheap first: most of the time the pointer is on no bar at all.
+        if (std::ranges::none_of(g_bars, [&](const auto& bar) { return bar && bar->m_shown && bar->onScreen().containsPoint(at); }))
+            return {};
+        auto* bar = barOf(windowAt(at));
+        return bar && bar->m_shown && bar->onScreen().containsPoint(at) ? bar->m_self : WP<CTitlebar>{};
+    }
+
+    // Hyprland shows an arrow on a bar each time the pointer moves there. In between the app below
+    // may ask for its own again, for a text say: it hears that the pointer is back when a menu closes.
+    // And after a drag Hyprland itself shows the app's.
+    void keepArrow() {
+        if (!(g_pInputManager.get()->*memberOf(CursorTakenTag{})) && barUnder(g_pInputManager->getMouseCoordsInternal()))
+            g_pHyprRenderer->setCursorFromName("left_ptr");
+    }
+
     void onMove(const Vector2D& at) {
         if (g_press.bar && !g_press.dragging && g_press.button == BUTTON_NONE && at.distance(g_press.at) > DRAG_START) {
             const auto WINDOW = g_press.bar->m_window.lock();
@@ -885,15 +1226,9 @@ namespace {
                 g_press = {};
         }
 
-        WP<CTitlebar> under;
-        if (g_on && !g_press.dragging && !g_pInputManager->m_lastFocusOnLS) {
-            // Cheap first: most of the time the pointer is on no bar at all.
-            const auto INSIDE = std::ranges::find_if(g_bars, [&](const auto& bar) { return bar && bar->m_shown && bar->onScreen().containsPoint(at); });
-            if (INSIDE != g_bars.end()) {
-                if (auto* bar = barOf(windowAt(at)); bar && bar->m_shown && bar->onScreen().containsPoint(at))
-                    under = bar->m_self;
-            }
-        }
+        const WP<CTitlebar> under = g_press.dragging ? WP<CTitlebar>{} : barUnder(at);
+        if (g_menuOf && !g_menuOf->held() && under != g_menuOf)
+            g_menuOf.reset(); // no menu came
         if (g_hovered && g_hovered != under)
             g_hovered->hover(false, at);
         g_hovered = under;
@@ -913,6 +1248,30 @@ namespace {
         g_press        = {};
         if (BAR)
             BAR->damageButtons();
+    }
+
+    // Hyprland says nothing while the pointer rests.
+    void pointerAgain() {
+        onMove(g_pInputManager->getMouseCoordsInternal());
+        keepArrow();
+    }
+
+    // The menu lies over the whole screen. Hyprland only finds that out when the pointer moves: a
+    // click before that would still go to the bar below, and the arrow would be the app's.
+    void onLayer(PHLLS layer, bool opened) {
+        const bool IS_MENU = layer && layer->m_namespace == MENU;
+        if (IS_MENU && opened && g_menuOf)
+            g_menuOf->hold(true);
+        later([IS_MENU, opened] {
+            if (IS_MENU && opened)
+                g_pInputManager->simulateMouseMovement();
+            pointerAgain();
+            if (!IS_MENU || opened)
+                return;
+            if (g_menuOf)
+                g_menuOf->hold(false);
+            g_menuOf.reset();
+        });
     }
 
     // ---- hyprctl dynotitlebars … ---------------------------------------------
@@ -996,11 +1355,28 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_listeners.push_back(events.input.mouse.move.listen([](Vector2D at, Event::SCallbackInfo&) { onMove(at); }));
     g_listeners.push_back(events.input.mouse.button.listen([](IPointer::SButtonEvent event, Event::SCallbackInfo&) { onButton(event); }));
 
+    g_listeners.push_back(events.layer.opened.listen([](PHLLS layer) { onLayer(layer, true); }));
+    g_listeners.push_back(events.layer.closed.listen([](PHLLS layer) { onLayer(layer, false); }));
+    // Both ways for an app to ask, and the end of a drag. Hyprland heard it first.
+    g_listeners.push_back(g_pSeatManager->m_events.setCursor.listen([](const CSeatManager::SSetCursorEvent&) { keepArrow(); }));
+    g_listeners.push_back(PROTO::cursorShape->m_events.setShape.listen([](const CCursorShapeProtocol::SSetShapeEvent&) { keepArrow(); }));
+    g_listeners.push_back(cursorOverride()->m_events.overrideChanged.listen([](const std::string&) { keepArrow(); }));
+
     // The colours first: after that some elements are not Hyprland's own any more.
-    g_listeners.push_back(onWindowListed([](PHLWINDOW w, const EachElement& each, const AddElement& add) {
-        fadeWindow(w, each, add);
-        squareTop(w, each);
-    }));
+    onWindowListed(g_listeners, [](const Listed& listed) {
+        fadeWindow(listed.window, listed.each, listed.add);
+        squareTop(listed.window, listed.each);
+        onePane(listed);
+    });
+#if DYNO_HYPR >= 57
+    g_changes.m_wanted = [] { return std::ranges::any_of(g_bars, [](const auto& bar) { return bar && bar->m_onGlass; }); };
+    g_changes.start([](PHLWINDOW which, const CBox& changed) {
+        for (const auto& bar : g_bars) {
+            if (bar)
+                bar->changedBehind(which, changed);
+        }
+    });
+#endif
 
     registerCommand(handle, COMMAND, onCommand);
 
@@ -1015,6 +1391,12 @@ APICALL EXPORT void PLUGIN_EXIT() {
     // gone first, so no event reaches code that is no longer there.
     g_leaving = true;
     g_listeners.clear();
+#if DYNO_HYPR >= 57
+    g_changes.stop();
+    clearPass(PASS_GLASS);
+    clearPass(PASS_EDGE);
+    clearPass("CTransformedWindowPassElement"); // has a list of its own, with some of ours in it
+#endif
     turn(false);
     clearPass(PASS);
     clearPass(PASS_WINDOW);
@@ -1028,4 +1410,5 @@ APICALL EXPORT void PLUGIN_EXIT() {
     forgetFade();
     g_press   = {};
     g_hovered = {};
+    dropWaiting();
 }

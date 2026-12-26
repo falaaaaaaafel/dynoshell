@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../../data/LiquidGlass.js" as LiquidGlass
 import "../../data/WindowOptions.js" as WindowOptions
 
 // Settings > Window Look (R71): complete styles, gaps and corners, borders,
@@ -13,7 +14,24 @@ WindowPage {
     required property var preferences
     property var titleBarManager: null
 
+    // Settings > Liquid Glass has the look of windows. Title bars stay as they are.
+    readonly property bool taken: root.preferences.liquidGlassJson !== undefined && LiquidGlass.parse(root.preferences.liquidGlassJson).on
+
     watchesOpen: root.visible && ["titlebar", "borders", "shadow"].indexOf(root.currentTab) >= 0
+
+    SettingsBanner {
+        objectName: "liquidGlassBanner"
+        settings: root.settings
+        visible: root.taken && root.currentTab !== "titlebar"
+        tone: "info"
+        icon: "layers"
+        heading: "Liquid glass sets how windows look"
+        detail: "What you chose here is kept, and counts again when Liquid glass is off."
+        actionLabel: "Open Liquid Glass"
+        secondaryLabel: "Turn it off"
+        onActionClicked: root.goTo("liquidglass", "", "glass")
+        onSecondaryClicked: root.preferences.liquidGlassJson = LiquidGlass.withFlag(root.preferences.liquidGlassJson, "on", false)
+    }
 
     // =================================
     // STYLES
@@ -21,6 +39,7 @@ WindowPage {
 
     SettingsTabPane {
         tab: "styles"
+        resting: root.taken
 
         WindowPageStage {
             page: root
@@ -36,6 +55,10 @@ WindowPage {
             visible: root.hasOptions
             settings: root.settings
             manager: root.inputOptionsManager
+            onLiquidPicked: {
+                root.preferences.liquidGlassJson = LiquidGlass.withFlag(root.preferences.liquidGlassJson, "on", true)
+                root.goTo("liquidglass", "", "glass")
+            }
         }
 
         WindowStatusLine { page: root }
@@ -47,6 +70,7 @@ WindowPage {
 
     SettingsTabPane {
         tab: "look"
+        resting: root.taken
 
         WindowPageStage { page: root; fade: root.preferences.windowFadeEnabled ? root.preferences.windowFadeAmount / 100 : 0 }
 
@@ -104,6 +128,7 @@ WindowPage {
 
     SettingsTabPane {
         tab: "borders"
+        resting: root.taken
 
         WindowPageStage { page: root; scene: "zoom" }
 
@@ -144,6 +169,7 @@ WindowPage {
 
     SettingsTabPane {
         tab: "shadow"
+        resting: root.taken
 
         WindowPageStage { page: root; scene: "zoom" }
 
@@ -201,6 +227,7 @@ WindowPage {
 
     SettingsTabPane {
         tab: "blur"
+        resting: root.taken
 
         WindowPageStage { page: root; scene: "zoom"; glassy: true }
 

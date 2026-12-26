@@ -384,10 +384,10 @@ Column {
     SettingsMovedLink {
         settings: root.settings
         name: "Liquid glass for app windows"
-        verb: "is a style in"
-        page: "windowlook"
-        tab: "styles"
-        target: "Window styles"
+        verb: "has a page of its own:"
+        page: "liquidglass"
+        tab: "glass"
+        target: "Liquid glass for windows"
     }
 
     SettingsButton {

@@ -48,7 +48,14 @@ for (const kind of ['window', 'layer']) {
 const example = (o) => o.type === 'bool' ? true : o.choices ? o.choices[1][0] : o.type === 'text' ? o.placeholder
     : o.type === 'colours' ? { colours: ['#FF0000', 'theme'], angle: 45 } : Math.min(o.max, o.def + 1);
 // These only change another effect, so they give nothing on their own.
-const HELPERS = new Set(['margin', 'quietly', 'opacityExact', 'ignoreAlpha', 'borderInactive']);
+const HELPERS = new Set(['margin', 'quietly', 'opacityExact', 'ignoreAlpha', 'borderInactive', 'noGlass']);
+// R79: noGlass counts only while Liquid glass is on, which puts what it means in its place.
+check(() => {
+    const L = load('components/data/LiquidGlass.js');
+    const rules = [{ match: { app: 'x' }, set: { noGlass: true } }];
+    assert.deepEqual(plain(m.rulesLua('window', L.laid({ windowRules: rules }, L.parse('{"on":true}')).windowRules, null, {})).length, 1);
+    assert.deepEqual(plain(m.rulesLua('window', rules, null, {})), []);
+});
 for (const kind of ['window', 'layer']) {
     const names = known[kind + '_effects'];
     for (const o of m.tables(kind).effects) {

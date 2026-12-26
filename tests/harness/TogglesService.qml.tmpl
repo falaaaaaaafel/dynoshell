@@ -24,10 +24,13 @@ Item {
     // A recorder that keeps running until signalled and printed where it writes.
     property int recMark: 0
     property bool stoppingSeen: false
+    property bool canMakeMp4: true
     function startRecorder(ignored, mic) {
         mgr.recordingMicEnabled = !!mic
         FakeSystem.handler = cmd => cmd[0] === "bash" && String(cmd[2]).indexOf("wf-recorder") >= 0
             ? { hold: true, out: "/home/me/Videos/ScreenRecordings/recording-20261223-101500.mkv\n" }
+            : cmd[0] === "bash" && String(cmd[2]).indexOf("ffmpeg") >= 0
+            ? { out: canMakeMp4 ? String(cmd[4]).replace(/mkv$/, "mp4") + "\n" : cmd[4] + "\n" }
             : cmd[0] === "pactl" && cmd[1] === "get-default-source" ? { out: "alsa_input.mic\n" } : null
         FakeSystem.ignoredSignals = ignored
         recMark = FakeSystem.signalLog.length
@@ -121,7 +124,9 @@ Item {
         { name: "recording-gets-sigkill", run: () => {} },
         { name: "recording-starts-with-mic", run: () => startRecorder([2, 15], true) },
         { name: "recording-mic-stops", run: () => pressStop() },
-        { name: "recording-mic-ended", run: () => {} }
+        { name: "recording-mic-ended", run: () => {} },
+        { name: "recording-starts-without-ffmpeg", run: () => { canMakeMp4 = false; startRecorder([]) } },
+        { name: "recording-stays-mkv", run: () => pressStop() }
     ]
 
     property int index: -1

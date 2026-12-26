@@ -35,17 +35,15 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.5.0"
+var WHATS_NEW_VERSION = "1.5.1"
 
 var WHATS_NEW = [
-    { icon: "weather", title: "A new Weather popup", text: "The sky in the colour of the weather, the next 12 hours as a ribbon, and the days as bars. Click an hour to see it at the top." },
-    { icon: "appearance", title: "Liquid glass", text: "The Island, popups and menus as panes of glass: Settings > Appearance > Glass. Off until you turn it on, with eight ready-made kinds." },
-    { icon: "windows", title: "Faded colours", text: "Windows you are not using can lose some of their colour. Settings > Window Look > Gaps & corners." },
-    { icon: "keyboard", title: "Settings by keyboard alone", text: "Tab goes to every control, Space presses, and the arrows move a slider or open the next page. A ring shows where you are." },
-    { icon: "about", title: "Many bugs fixed", text: "Alarms, displays, sound, Wi-Fi, notifications, title bars and more. The whole list is in CHANGELOG.md." },
-    { icon: "system", title: "Your settings are safer", text: "A damaged settings file is left alone, with a copy beside it. Before, the defaults were saved over it." },
-    { icon: "backup", title: "Safer updates", text: "The updater makes sure that DynoShell is running at the end, and starts it itself if need be." },
-    { icon: "notifications", title: "Bug reports in one command", text: "scripts/bug-report.sh writes one text file to send along. It hides names, networks and addresses, and sends nothing." }
+    { icon: "opacity", title: "Liquid glass for windows", text: "App windows as panes of glass that bend what is behind their rim: Settings > Liquid Glass. Off until you turn it on." },
+    { icon: "layers", title: "With HyprGlass, if you have it", text: "The plugin by hyprnux bends the light best, and all its options are on the page. Without it Hyprland draws the glass." },
+    { icon: "palette", title: "Your own look is kept", text: "While Liquid glass is on, Window Look rests. Turn it off and everything you chose there is back as it was." },
+    { icon: "windows", title: "Apps that stay solid", text: "Films, photos and games need no glass: choose Solid for them on the Apps tab, or in App Rules." },
+    { icon: "power", title: "It rests when it should", text: "Windows are solid while Gaming or Power saver has the blur off, and on battery power if you want that." },
+    { icon: "display", title: "Screen recordings as MP4", text: "Ready for a phone or a video editor, in the colours of the screen. This needs ffmpeg; without it they stay MKV." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

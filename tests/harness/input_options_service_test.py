@@ -6,7 +6,8 @@ What this proves: stored options are applied once and written to input-options.l
 edits is one eval, kb_options keeps what Hyprland already has, removing an option reloads Hyprland,
 a refusing or silent Hyprland is reported and does not block the next edit, a reload applies the
 options again, junk in the stored text is cleaned, and Gaming and Power saver are laid over the
-options and taken off again. It does not prove what a real Hyprland does
+options and taken off again, and Liquid glass is sent in the place of the look of Window Look, with or
+without the HyprGlass plugin. It does not prove what a real Hyprland does
 with the Lua (the Lua names were read from Hyprland's source, not run)."""
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
-EXPECTED_CHECKS = 94
+EXPECTED_CHECKS = 112
 
 
 def main() -> int:

@@ -10,68 +10,18 @@
 #   problem crashed                          problem hyprland
 #   problem login (an older plugin that must stay until the session ends)
 #
-# Nothing is loaded again after a crash that the title bars may have had a part
-# in, until a person asks for it (`again`): otherwise a login could crash for ever.
+# After a crash that the title bars may have had a part in they are only loaded
+# when a person asks for it (`again`; ../guard.sh).
 set -u
 
 here=$(cd -- "$(dirname -- "$0")" && pwd)
-state=${XDG_STATE_HOME:-$HOME/.local/state}/dynoshell/titlebars
-session=${HYPRLAND_INSTANCE_SIGNATURE:-none}
 wanted=$(cat "$here/VERSION")
-settle=${DYNOSHELL_TITLEBARS_SETTLE:-30}
+name=titlebars
+# shellcheck source=plugins/guard.sh
+. "$here/../guard.sh"
 
-# One value of a JSON object with one value per line, or a short one.
-value() { sed -n 's/.*"'"$1"'": *"\([^"]*\)".*/\1/p' | head -n 1; }
-
-# hyprctl fails when Hyprland is too busy to answer (loading a plugin makes it
-# draw everything again): the question is asked again.
-ask() {
-    tries=0
-    until answer=$(hyprctl "$@" 2>/dev/null); do
-        tries=$((tries + 1))
-        [ $tries -lt 6 ] || return 1
-        sleep 1
-    done
-    printf '%s\n' "$answer"
-}
 running() { ask dynotitlebars state; }
-
-# DynoShell stops this script when title bars are turned off meanwhile. A shell
-# notices only between two commands, so the long ones run beside it.
-child=
-trap '[ -z "$child" ] || kill "$child" 2>/dev/null; left && rm -f "$state/trying"; exit 1' TERM INT HUP
-beside() {
-    "$@" &
-    child=$!
-    wait "$child"
-    set -- $?
-    child=
-    return "$1"
-}
-
-# This session ended the ordinary way (a logout): Hyprland takes its lock file
-# away first thing, and leaves it when it crashes.
-sessions=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr
-lock=$sessions/$session/hyprland.lock
-[ -e "$lock" ] || lock=
-left() { [ -n "$lock" ] && [ ! -e "$lock" ]; }
-
-problem() { echo "problem $*"; exit 1; }
-
-# Hyprland ended soon after the bars were loaded, or its report of a crash has
-# them in the list of what was running.
-crashed() {
-    if [ -f "$state/trying" ] && [ "$(cat "$state/trying")" != "$session" ]; then
-        # Logged out and in again within the half minute: that session's folder
-        # is still there, and its lock file is not.
-        last=$sessions/$(cat "$state/trying")
-        [ -d "$last" ] && [ ! -e "$last/hyprland.lock" ] || return 0
-        rm -f "$state/trying"
-    fi
-    [ -f "$state/loaded" ] || return 1
-    find "${XDG_CACHE_HOME:-$HOME/.cache}/hyprland" -maxdepth 1 -name 'hyprlandCrashReport*.txt' -newer "$state/loaded" -exec \
-        awk '/^Backtrace:/ { on = 1 } /^Log tail:/ { on = 0 } on && /dynoshell\/titlebars\/.*titlebars\.so/ { found = 1 } END { exit !found }' {} \; -print 2>/dev/null | grep -q .
-}
+version() { running | value version; }
 
 build() {
     echo building
@@ -83,8 +33,7 @@ build() {
 
 load() {
     echo loading
-    printf '%s\n' "$session" > "$state/trying"
-    printf '%s\n' "$session" > "$state/loaded"
+    mark_loading
     # hyprctl fails when Hyprland did not answer, at a busy login say: that is no
     # refusal, and no reason to build again.
     for _ in 1 2 3; do
@@ -108,12 +57,12 @@ up() {
     now=$(running)
     if [ "$(printf '%s\n' "$now" | value version)" = "$wanted" ]; then
         echo ready
-        settled
+        settled version
         return
     fi
 
     if [ "${1:-}" = again ]; then
-        rm -f "$state/trying" "$state/loaded"
+        forget_crash
     elif crashed; then
         problem crashed
     fi
@@ -137,20 +86,8 @@ up() {
 
     echo ready
 
-    # Built for other versions: not needed any more.
-    for old in "$state"/*/titlebars.so; do
-        [ "$old" = "$dir/titlebars.so" ] || [ ! -f "$old" ] || rm -rf -- "${old%/titlebars.so}"
-    done
-
-    settled
-}
-
-# Half a minute without a crash: the next start may load them by itself.
-settled() {
-    [ -f "$state/trying" ] || return 0
-    beside sleep "$settle"
-    left || [ -n "$(running | value version)" ] || return 0
-    rm -f "$state/trying"
+    drop_others "$dir"
+    settled version
 }
 
 # Hyprland that still answers has not crashed.

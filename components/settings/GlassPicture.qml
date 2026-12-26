@@ -15,6 +15,8 @@ Item {
     required property var look
 
     property bool big: false
+    // How much what is behind the panes is blurred, of the usual 1.
+    property real haze: 1
     property real radius: 7
 
     // For tests.
@@ -111,9 +113,9 @@ Item {
             visible: pane.isGlass
             source: behind
             autoPaddingEnabled: false
-            blurEnabled: true
+            blurEnabled: root.haze > 0
             blur: 1
-            blurMax: root.big ? 28 : 14
+            blurMax: Math.max(1, Math.round((root.big ? 28 : 14) * root.haze))
             maskEnabled: true
             maskSource: mask
             maskThresholdMin: 0.5

@@ -20,6 +20,8 @@ components/data|layout/       Pure JavaScript with unit tests
 assets/                       Icons, OS logos, sounds, compiled shaders
 config/                       What the installer can put into the Hyprland and Mako configs
 plugins/titlebars/            The Hyprland plugin for title bars (C++)
+plugins/hyprglass/            Finds and loads the HyprGlass plugin that hyprpm built
+plugins/guard.sh              Shared: never load a plugin again after a crash until asked
 scripts/                      Install, update, uninstall, reports, and the tools that make assets
 tests/                        unit/ (Node) and harness/ (the real QML without a desktop)
 ```
@@ -91,7 +93,7 @@ program that cannot be started, so "busy" would never end. `Command` ends such a
 |---|---|
 | `CommandManager`, `ApplicationManager`, `SystemActionsManager` | Spotlight commands (streamed, bounded output), application launching, power/lock/logout actions |
 | `ConnectivityManager` | Quickshell Networking (NetworkManager) and Bluetooth |
-| `QuickToggleManager`, `ControlCentreManager` | Screenshot (`grim`), recording (`wf-recorder`), DND (`makoctl`; the optional time-window schedule sets a Mako mode of its own, `dynoshell-schedule`, so it never takes back what a person switched on, and both come back when Mako restarts), caffeine (`systemd-inhibit`, with an optional auto-stop), LocalSend; facade for the control-centre popup |
+| `QuickToggleManager`, `ControlCentreManager` | Screenshot (`grim`), recording (`wf-recorder` into an MKV, then `ffmpeg` puts it into an MP4 without encoding it again; `Recording.js`), DND (`makoctl`; the optional time-window schedule sets a Mako mode of its own, `dynoshell-schedule`, so it never takes back what a person switched on, and both come back when Mako restarts), caffeine (`systemd-inhibit`, with an optional auto-stop), LocalSend; facade for the control-centre popup |
 | `InputManager` | `hyprctl` keyboard layouts and their variants (`"de(nodeadkeys)"`; add, remove, move, replace; written to `input.lua` as `kb_layout` and `kb_variant`), the system's list of every layout (the XKB rules file, read on demand by `XkbRegistry.js`), the layout remembered per window (`LayoutMemory.js`, from Hyprland's `activewindowv2`, `closewindow` and `activelayout` events), clipboard history (`wl-paste` + `cliphist`) |
 | `LanguageManager` | The Keyboard page's system side, run only when the page asks, one command at a time: the XKB symbols files behind the keyboard picture (`cat`, parsed by `XkbSymbols.js`), the system language and formats (`localectl status`, `list-locales`, `set-locale`; the polkit agent asks for the password, never DynoShell), input methods (fcitx5 over D-Bus with `busctl --user`, `Fcitx.js`), the installed spell-checking dictionaries (`Locales.js`) |
 | `InputOptionsManager` | Keyboard, mouse and touchpad options (`InputSettings.js`): only the options a person changed are stored (`inputOptionsJson`), written to `input-options.lua` and applied with `hyprctl eval 'hl.config(...)'`; reads Hyprland's real values with `hyprctl -j getoption`, and the window options (`WindowOptions.js`: one table that the Windows page, its search entries and the Lua all come from) with one `hyprctl descriptions`, which also says which options and limits the running version has; removing an option writes the file without it, reloads Hyprland and reads the values again before it builds the Lua; `curves`, `animations`, `places` (one workspace, screen or scratchpad), `layerRules` and `windowRules` are lists of their own (`InputSettings.BLOCKS`, cleaned and turned into Lua by `WindowAnimations.js`, `WindowPlaces.js` and `WindowRules.js`), and Hyprland is only reloaded when one of them loses something or stands before one that was there, not for a new value (`InputSettings.traces`); a refused step is reported and the next ones still run; re-applies after a Hyprland config reload (Hyprland Lua config only) and, when a window colour follows the theme (`ThemeTints.js`), after a change of the accent or of DynoShell's shadow. Since R52 also touchpad gestures (`hl.gesture`, each added after removing a same-finger one; any change reloads first), per-device settings (`hl.device`), the cursor theme and size (`hyprctl setcursor`, plus "Find my cursor"), the list of mice and touchpads (`hyprctl -j devices`) and of cursor themes with their arrow pictures (`PointerTools.js` reads XCursor files through `od`), read only when the page asks; the open apps, panels, workspaces and screens and the animations that count now (`hyprctl -j clients`, `layers`, `animations`, `workspaces`, `monitors`) only while the page sets `watchOpen`, then again after Hyprland's own events |
@@ -99,6 +101,7 @@ program that cannot be started, so "busy" would never end. `Command` ends such a
 | `WindowManager` | The app windows and what can be done with one (`WindowActions.js`): while something needs them (the window pill, the menu of a window, the Settings window) it reads Hyprland's windows and workspaces shortly after an event, never on a timer, and sends one `hyprctl eval` per action. Takes the minimise request of an app and the menu request of a DynoShell title bar from Hyprland's events |
 | `AppWindowPlace` | Opens a window of DynoShell itself where it was (`WindowMemory.js`): Hyprland gets a window rule with the last place and shape before the window opens, and the place is kept while it is open |
 | `TitleBarManager` | Title bars for every app window (`TitleBars.js`) and the colour that windows without focus lose (R77), both off until turned on: runs `plugins/titlebars/titlebars.sh`, which builds DynoShell's own Hyprland plugin for the Hyprland that runs (in `~/.local/state/dynoshell/titlebars`, again after an update), loads it, and keeps it from loading after a crash; then sends the look with `hyprctl dynotitlebars set …`, again after each change of theme or options. `gtk.sh` gives GTK apps with their own title bar the same buttons and gives the person's settings back |
+| `HyprGlassManager` | Whether the HyprGlass plugin is in Hyprland, and loading it (R79): runs `plugins/hyprglass/hyprglass.sh` once at the start, when Liquid glass is turned on and when its page asks. It loads only at a login or when a person presses the button, because Hyprland reads its config again then. Its `role` (`on`, `idle`, `""`, or `?` until the first answer) tells `InputOptionsManager` whose glass to send |
 | `NetworkDetailsManager` | `nmcli` (`NetworkSettings.js` builds every command from checked values): IP address, router, DNS, hardware address, saved Wi-Fi password, private Wi-Fi address, low data mode, hidden networks, hotspot, VPN import and connect. One command at a time with a time limit; saved connections found by UUID; a password goes on standard input only; after a change to the connection in use it checks the internet and puts the old settings back if it broke; a change asked for while another runs waits for it (combined with others that wait); nmcli's own wait for a connection (40 s) is shorter than the manager's limit (50 s); reads nothing until Settings is open (`ready`) and never polls |
 | `NotificationManager` | `makoctl` and a bounded-retry `dbus-monitor` |
 | `MediaManager`, `PowerManager`, `SystemInfoManager` | MPRIS, UPower, a one-shot system snapshot |
@@ -179,12 +182,47 @@ saves on Enter or when it loses focus; a click on empty page space, a page chang
 A page that checks typed text sets the field's `problem` and stores only what the settings file accepts.
 
 * Groups (R54, by what you touch): **Look** (Appearance, Wallpaper, Icons), **Windows** (R71: Windows, Window Look,
-  Window Motion, Workspaces, App Rules), **DynoShell** (Island & Popups,
+  Liquid Glass, Window Motion, Workspaces, App Rules), **DynoShell** (Island & Popups,
   Control Centre, Notifications, Lock Screen, Weather), **Connections** (Wi-Fi, Bluetooth, Network, VPN), **Devices**
   (Display, Sound, Keyboard, Mouse & Touchpad, Power), **General** (Date & Time, Accessibility), **This computer**
-  (Updates, Backup & Reset, About). No group has more than five pages (a unit test checks it). Popups is a tab of
+  (Updates, Backup & Reset, About). No group has more than five pages (a unit test checks it), but Windows, which
+  has a sixth: Liquid Glass takes the place of Window Look while it is on, so it cannot be a tab of it (R79). Popups is a tab of
   Island & Popups and System Info is the This computer tab of About; the old Animation, Shadow, Popups and System
   ids still open their tab.
+* Liquid glass for app windows (R79, `LiquidGlass.js`) never lies *over* Window Look: `InputOptionsManager.sent` is
+  `LiquidGlass.laid(values, state)`, the stored options with the keys of the look (`LiquidGlass.KEYS`) replaced. All that
+  goes to Hyprland is made from `sent`, all that is edited from `values`, so the person's look is never touched and there
+  is nothing to put back. Its rest (`LiquidGlass.overrides`) joins the overrides of Gaming and Power saver: one layer in
+  Hyprland (`dynoshell_mode`), one way back. A test walks through every order of the five events that can meet.
+* HyprGlass (R79, `HyprGlass.js`): its table of rows holds every option the plugin has for windows and is the page, the search entries
+  and the Lua at once. In the plugin a preset wins over single options, so DynoShell never names one: it keeps "a preset
+  and the changes" and sends every value, for both themes. `enabled` goes apart from them, in the same step as the modes,
+  so that Gaming laid over it wins. HyprGlass wants Hyprland's shadow on; "no shadow" is a shadow of nothing meanwhile
+  (`LiquidGlass.FAINT`). A window that stays solid gets the plugin's own tag `hyprglass_disabled` by a window rule.
+* A window and its title bar on one pane of HyprGlass (R79, `plugins/titlebars`, Hyprland 0.57): HyprGlass works out its
+  pane from the place and size of the window each time it draws. When a window has been listed for drawing, `onePane()` looks
+  for its pane, its shadow and its glow, and wraps them in elements that draw them while the window is said to be higher
+  by its bar (`Compat::Taller`, undone before anything else runs). The bar then draws no blur, no line and no corners of
+  its own, and the window below has none at the top (`squareTop`). HyprGlass keeps the picture behind a pane until something
+  behind it changes, and does not look above the window for that: `Compat::ChangeWatcher` hears what apps and panels draw,
+  and only for bars on a pane. It puts the list of changes back after reading it: `computeDamage` empties the list, and what
+  Hyprland does not find there it does not draw. There is no polling. HyprGlass's option `self_sample` (off) would stretch the window by the
+  bar's height. HyprGlass leaves the pane out while a window is solid, which comes and goes with the focus; the bar, its
+  shadow and its glow then stay as they are on a pane (`Place::whole`, `Compat::glassRests`), or the line below the bar would
+  come late, when the opacity has got there. On 0.55 and 0.56 there are no elements to wrap; the bar blurs for itself as it does without HyprGlass.
+* The pointer over a title bar (R79): Hyprland works out what is below the pointer only when it moves, so the plugin asks
+  again when that may have changed under a resting one. The menu is a layer over the whole screen (`dynoshell-menu`): when
+  it opens, the plugin has Hyprland look anew, or the next click would still reach the bar, and it holds the signs on the
+  buttons until the menu closes (`onLayer`). An app may ask for its own cursor while the pointer is on its bar, and Hyprland
+  goes back to it after a drag; `keepArrow` hears both. A bar that comes to a resting pointer finds that out as it is drawn.
+  There is no polling. What the plugin puts off for a moment goes through `later()`, which forgets it when the plugin is unloaded.
+* A window that wobbles is drawn into a picture of its own first, which has no stencil and nothing behind the window.
+  There (`Place::apart`) the bar is cut off straight by its region, and Hyprland's blur behind the whole reaches up to its
+  top. HyprGlass's pane is outside of that picture, so it stays straight.
+* Loading a plugin (`plugins/guard.sh`): a marker names the session for the first half minute. It is taken away when the
+  half minute is over or the person logs out (Hyprland removes its lock file first), so a marker of another session means
+  that Hyprland went down; so does a crash report with the plugin in its backtrace. After either, only a person can load
+  it again.
 * One home per option (R53): an option lives on one page. Where it used to be, a `SettingsMovedLink` names the new
   page and tab and opens it; the search entry points at the new place (`tab`).
 * Pictures (R53): every page opens with a picture of what it sets: a page's own (`WindowStage`, `AccessibilityStage`,
@@ -210,7 +248,7 @@ A page that checks typed text sets the field's `problem` and stores only what th
 * `plugins/titlebars/` is the only C++ in DynoShell: a Hyprland plugin built on the person's computer, never shipped as a
   binary. `compat.hpp` holds every difference between Hyprland 0.55, 0.56 and 0.57, `options.hpp` reads the one command
   that sets the look, `paint.cpp` draws title and buttons with Cairo, `titlebars.cpp` is the bar itself (place, clicks,
-  drag, double click). A see-through bar is blurred by the rules of the window under it (`blurs`, `blurred`). `fade.cpp`
+  drag, double click). A see-through bar is blurred by the rules of the window under it (`blurs`, `blurred`), by the bar itself, so it does not matter which plugin or blur the window has. `fade.cpp`
   (R77) takes colour out of windows without focus: one more element on top of such a window marks its shape in the stencil
   and mixes the pixels below with their own grey, only where the frame is drawn anew. `set bars=0&fade=40` does that alone. It opens nothing: a click on the green button is an event on Hyprland's socket
   (`dynotitlebar>>menu,…`). A window with a bar has the tag `dynoshell-bar-<height>`, so placing a window in a part of

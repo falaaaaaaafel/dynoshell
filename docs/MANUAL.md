@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.5.0: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.5.1: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -63,6 +63,7 @@ light colours. Defaults are the values a fresh install starts with.
   - [Settings > Icons](#settings--icons)
   - [Settings > Windows](#settings--windows)
   - [Settings > Window Look](#settings--window-look)
+  - [Settings > Liquid Glass](#settings--liquid-glass)
   - [Settings > Window Motion](#settings--window-motion)
   - [Settings > Workspaces](#settings--workspaces)
   - [Settings > App Rules](#settings--app-rules)
@@ -125,7 +126,7 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.5.0** (it is written in the file `VERSION`).
+The current version is **1.5.1** (it is written in the file `VERSION`).
 
 ![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
@@ -153,6 +154,7 @@ table below shows which program each feature uses.
 | `makoctl`, `dbus-monitor` | The notification list, dismissing, Do Not Disturb and live updates (Mako only) |
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history; copying a screenshot |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, the microphone for recordings |
+| `ffmpeg` | Screen recordings as MP4 files; without it they stay MKV files |
 | `wpctl`, `brightnessctl` | The volume and brightness sliders in the Control Centre |
 | `ddcutil` | The brightness slider also changes external monitors |
 | `lspci` | The graphics card name in the System Dashboard |
@@ -735,9 +737,13 @@ Click the Wi-Fi or Bluetooth card again to close its details. Closing the Contro
 3. Recording starts. The tile is highlighted and an orange dot appears on the Island.
 4. To stop, click the tile again (or use the "Screen recording" shortcut or `ipc call toggles recording`). The tile
    dims while the video is being finished; more clicks then do nothing.
-5. The video is saved as `~/Videos/ScreenRecordings/recording-DATE-TIME.mkv`, and a notification says **Recording
-   saved** with the file name. MKV plays in most video players (mpv, VLC, Celluloid) and editors; to get an MP4 file,
-   run `ffmpeg -i recording.mkv -c copy recording.mp4`.
+5. The video is saved as `~/Videos/ScreenRecordings/recording-DATE-TIME.mp4`, and a notification says **Recording
+   saved** with the file name. It is an MP4 file (H.264 video, AAC sound, 60 pictures a second), which phones, chat apps
+   and video editors open.
+
+While it records, the file is an MKV, because that one survives when the recorder or the computer stops halfway. The MP4
+is made of it afterwards, without any loss, and takes its place. This needs `ffmpeg`; without it, or when it fails, the
+MKV stays and the notification names it. MKV plays in most video players (mpv, VLC, Celluloid), but not on every phone.
 
 With the microphone on, wf-recorder never finishes by itself (a limit of wf-recorder), so DynoShell ends it after
 about 3 seconds; the notification still says **Recording saved**. Without the microphone, if the recorder has not
@@ -1513,7 +1519,7 @@ The sidebar on the left lists every page, in seven groups. The group names are s
 | Group | Pages |
 |---|---|
 | Look | Appearance, Wallpaper, Icons |
-| Windows | Windows, Window Look, Window Motion, Workspaces, App Rules |
+| Windows | Windows, Window Look, Liquid Glass, Window Motion, Workspaces, App Rules |
 | DynoShell | Island & Popups, Control Centre, Notifications, Lock Screen, Weather |
 | Connections | Wi-Fi, Bluetooth, Network, VPN |
 | Devices | Display, Sound, Keyboard, Mouse & Touchpad, Power |
@@ -1597,7 +1603,7 @@ file, imports them again and resets everything to the defaults. See
 This chapter covers the first three groups in the sidebar of the Settings window:
 
 - **Look**: Appearance, Wallpaper and Icons.
-- **Windows**: Windows, Window Look, Window Motion, Workspaces and App Rules.
+- **Windows**: Windows, Window Look, Liquid Glass, Window Motion, Workspaces and App Rules.
 - **DynoShell**: Island & Popups, Control Centre, Notifications, Lock Screen and Weather.
 
 To open the Settings window, click the logo on the Island to open the System dashboard, then click the gear button. You can also run this command in a terminal:
@@ -1745,7 +1751,7 @@ The glass needs blur: turn on **Blur behind windows** on **Settings > Window Loo
 | Solid on battery power | Rests the glass while the computer is unplugged. | Off |
 | Back to regular glass (button) | Takes every option of the glass back to its default. | – |
 
-How strong the blur is counts for windows and glass together: **Settings > Window Look > Blur**. For app windows there is the style **Liquid glass** on the Styles tab there.
+How strong the blur is counts for windows and glass together: **Settings > Window Look > Blur**. App windows have a page of their own: [Settings > Liquid Glass](#settings--liquid-glass).
 
 #### How to
 
@@ -1960,17 +1966,18 @@ A list of the icons you changed one at a time, with what each one uses now. Clic
 
 ### Settings > Windows
 
-The group **Windows** in the sidebar has five pages about how Hyprland draws, places and handles your windows:
+The group **Windows** in the sidebar has six pages about how Hyprland draws, places and handles your windows:
 
 | Page | What is there |
 |---|---|
 | **Windows** | How new windows open, tiling layouts, moving and resizing, focus, groups, shortcuts, and effects that go off by themselves. |
 | [Window Look](#settings--window-look) | Complete styles, title bars, gaps, corners, borders, shadow, glow and blur. |
+| [Liquid Glass](#settings--liquid-glass) | App windows as panes of glass. While it is on it takes the place of Window Look. |
 | [Window Motion](#settings--window-motion) | Animations and their curves. |
 | [Workspaces](#settings--workspaces) | Settings for one workspace or screen, switching, and the scratchpad. |
 | [App Rules](#settings--app-rules) | What the windows of one app do, and rules for bars and panels. |
 
-This is the same on all five:
+This is the same on all of them but Liquid Glass, which has defaults of its own:
 
 - Each control shows the value Hyprland uses now. Only what you change here is kept; everything else stays as your `hyprland.lua` says. An arrow appears beside a row you changed: it gives that one option back to your own config. The tables name Hyprland's own default, which counts when your config says nothing.
 - Every tab starts with a picture of the windows with the settings that count now: the whole screen scaled down, or two windows in their real size.
@@ -2457,6 +2464,8 @@ Both can have a key: see **Effects and Hyprland itself** in the Shortcuts tab. I
 
 ### Settings > Window Look
 
+**While [Liquid glass](#settings--liquid-glass) is on**, this page rests: everything but the Title bar tab is dimmed, and a notice says why. What you chose here is kept and counts again when Liquid glass is off. The notice has two buttons, **Open Liquid Glass** and **Turn it off**.
+
 **Colours.** A border, shadow or glow colour is black, white, any colour of your own, or a theme colour: the accent, lighter, darker, the two neighbour hues or the opposite hue. Theme colours change with the accent. Each colour has its own opacity. Where Hyprland takes a gradient you can pick one of 15 ready-made ones (Rainbow, Sunset, Aurora, Neon, ...) or build your own from up to ten colours and an angle. A window shadow can also be **Same as DynoShell's shadow**, and has a tint slider from black to the full colour.
 
 ![The Window Look page in dark mode, Gaps & corners tab](images/settings-window-look-dark.png)
@@ -2478,7 +2487,7 @@ One click sets gaps, borders, corners, shadow, glow, blur and animations togethe
 | Classic tiling | Square, plain and at once. |
 | Gaming | Nothing that costs a frame. |
 | Glass | See-through with strong blur and a bright edge. |
-| Liquid glass | Clear glass that bends what is behind its rim. |
+| Liquid glass | Clear glass that bends what is behind its rim. A click turns it on and opens [its own page](#settings--liquid-glass). |
 | Frost | Milky glass in cold colours. |
 | Neon | Glowing pink and blue that run around the window. |
 | Rainbow | Every colour, always turning. |
@@ -2564,7 +2573,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 |---|---|
 | Red button | Closes the window. |
 | Yellow button | Minimises the window. It goes into the [window pill](#around-the-island-tab) beside the Island; a click on its icon there brings it back. |
-| Green button, or a right click on the bar | Opens the menu of the window (table below). |
+| Green button, or a right click on the bar | Opens the menu of the window (table below). A second click on the green button closes it. |
 | Dragging the bar | Moves the window. A tiled one changes places with another. |
 | The upper edge of the bar | Resizes the window, when **Resize by dragging the border** (Moving tab) is on. |
 | Double click on the bar | Maximises the window, and back. |
@@ -2583,9 +2592,9 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | Option | What it does | Default |
 |---|---|---|
 | Title bars on all windows | Turns the bars on and off. Fullscreen windows have none. | Off |
-| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. A bar that is see-through, by its colour or by the opacity of the window, is blurred like the window. | Theme colours |
+| Bar colours | **Theme colours**, **Glass** (needs the blur of the Blur tab) or **Black, like the Island**. A bar that is see-through, by its colour or by the opacity of the window, is blurred like the window. With HyprGlass (see [Liquid Glass](#settings--liquid-glass)) the bar and the window are one pane of glass. | Theme colours |
 | Bar height | Slider from 24 px to 56 px. | 32 px |
-| Line under the bar | On or off. | On |
+| Line under the bar | On or off. Never drawn on a window that is one pane with its bar. | On |
 | Only on floating windows | Windows that follow the layout have none then. | Off |
 | Where the buttons are | **Left, like macOS** or **Right**. | Left |
 | Button size | Slider from 10 px to 22 px. | 13 px |
@@ -2597,7 +2606,7 @@ A bar with the title and a red, a yellow and a green button on top of every app 
 | Apps with another title bar | A list of all apps: no title bar, always one, or other colours for one of them. | As usual |
 | Usual title bars again (button) | Takes back every choice on this tab, except whether the bars are on. Asks first: **Forget my title bars** does it, **Keep** cancels. | – |
 
-**Apps that draw their own title bar** (GNOME apps, many GTK apps, Firefox, Chrome, VS Code) get no second one. With **Match apps with their own bar** on, the buttons of GTK apps move to the same side and get the same three colours. Firefox and Chrome move their buttons too when they show them; VS Code and others decide for themselves. The minimise button of these apps works too: the window goes into the window pill (Hyprland alone does nothing with it). DynoShell keeps a copy of your GTK settings and puts them back when you turn this off. An app that is already open changes when it is started again.
+**Apps that draw their own title bar** (GNOME apps, many GTK apps, Firefox, Chrome, VS Code) get no second one. With **Match apps with their own bar** on, the buttons of GTK apps move to the same side and get the same three colours, size and distance. In GTK 4 apps the pointer on one shows the signs of all three; GTK 3 can only show the one below it. Firefox and Chrome move their buttons too when they show them; VS Code and others decide for themselves. The minimise button of these apps works too: the window goes into the window pill (Hyprland alone does nothing with it). DynoShell keeps a copy of your GTK settings and puts them back when you turn this off. An app that is already open changes when it is started again.
 
 **If Hyprland crashes** while the bars are on, they are not started again by themselves, so a login cannot fail for ever. The page says so and has a **Try again** button.
 
@@ -2732,6 +2741,105 @@ DynoShell's own shadow is on **Settings > Appearance**, Shadows tab; a link on t
 
 ---
 
+### Settings > Liquid Glass
+
+App windows as panes of glass over your desktop: what is behind them shows through, and bends at the rim. **It is off at first.** Two things can draw the glass:
+
+- **HyprGlass**, a Hyprland plugin by hyprnux, bends the light best and has the most to set. You install it once, see [below](#installing-hyprglass).
+- **Hyprland itself** (its Acrylic blur). Nothing has to be installed, and it is less work for the graphics card. It is used while there is no HyprGlass that fits, and when you choose it. The bending rim needs Hyprland 0.57; before that the windows are see-through with a plain blur, and the page says so.
+
+While it is on, Liquid glass sets the whole look of windows: gaps, corners, borders, shadow, glow, how clear they are and the blur. [Window Look](#settings--window-look) rests meanwhile and keeps what you chose there. Turn Liquid glass off and your look is back as it was. Title bars, animations and layouts are not part of it: the bars keep the colours of the [Title bar tab](#title-bar-tab), and with HyprGlass on Hyprland 0.57 a window and its bar are one pane, with the rim around both. While a window wobbles (**Wobbly windows**), HyprGlass draws its glass as a straight pane that does not bend with it. The Island, popups and menus have their own glass: **Settings > Appearance > Glass**.
+
+Every tab shows only the options that do something now. The arrow beside a row, and the button at the end of each tab, bring back the default.
+
+#### Glass tab
+
+| Option | What it does | Default |
+|---|---|---|
+| Liquid glass for windows | Turns it on and off. | Off |
+| Solid windows on battery power | Rests the glass while the computer is unplugged. | Off |
+| Whose glass | HyprGlass or Hyprland. Each keeps what you set for it. | HyprGlass |
+
+**With HyprGlass**, five **Kinds of glass** set the glass with one click. How see-through windows are, gaps, borders and shadows stay.
+
+| Kind | What it is |
+|---|---|
+| Pomme | Close to Apple's: a thin bending rim and a soft light. The default. |
+| Glass block | Thick glass that bends a lot and splits the light. |
+| Clear pane | No blur at all, only a light rim. |
+| Subtle | A little blur, and hardly a rim. |
+| Strong contrast | Deep colours and a strong tint. The easiest to read on. |
+
+Change anything, and a tile **Yours** appears beside them: the kind you started from, with your changes. It stays there while you try the others. The arrow beside a row goes back to the kind's own value.
+
+| Option | What it does |
+|---|---|
+| Opacity of the focused window, of windows without focus | Lower shows more of the glass. 84 % and 72 % at first. |
+| Blur behind the glass | How soft things behind it are. 0 is clear glass. |
+| Bending at the rim, Width of the rim | How much the rim bends what is behind it, and how wide it is. |
+| Rainbow at the rim | Splits the light into colours. |
+| Thin line of light, Shine of the rim, Reflected light | The light on the edge. |
+| Tint of the glass | A colour in the glass, with its strength. |
+| Brightness behind the glass | Lighter or darker. |
+
+Tint and brightness, and a few more, are kept apart for the light and the dark theme. Below them are five groups with everything else HyprGlass has for windows: **How the rim bends**, **Light on the rim**, **Colour and blur**, **What shows through** and **Readable text**.
+
+**With Hyprland's own glass** the tab has these kinds and options instead. A kind sets everything on the tab; gaps, borders and shadows stay.
+
+| Kind | What it is |
+|---|---|
+| Regular | Clear, and it bends what is behind its rim. |
+| Clear | Hardly there. For a calm wallpaper. |
+| Soft | Milky, and the easiest to read on. |
+| Thick | A deep rim that bends a lot. |
+| Prism | Its rim splits the light into colours. |
+| Smoked | Dark glass for bright wallpapers. |
+
+| Option | What it does | Default |
+|---|---|---|
+| Opacity of the focused window | Lower shows more of the glass, and of the desktop behind it. | 84 % |
+| Opacity of windows without focus | The same for the windows you are not using. | 72 % |
+| Acrylic clarity | How sharp things behind the glass are. | 45 % |
+| Acrylic edge bending, Acrylic edge width | How much the rim bends what is behind it, and how wide it is. | 32, 40 px |
+| Acrylic colour fringe | Splits the light at the rim into colours. | 4 % |
+| Acrylic tint | A colour in the glass, with its strength. | #EEF5FF, 8 % |
+| Blur size | How soft everything behind the glass gets. | 6 |
+| Vivid colours, Light of the blur | How strong and how bright the colours behind it are. | 35 %, 105 % |
+
+**More about the glass** has the rest: fullscreen windows, blur passes, contrast, grain, dark places, faint windows, and floating windows that show only the wallpaper.
+
+#### Gaps & corners, Borders, and Shadow & glow tabs
+
+The same options as on the tabs of [Window Look](#settings--window-look) with these names, with a look of their own that goes with the glass: 8 px between windows, corners of 26 px, a bright hairline that catches the light, a soft shadow and a faint glow.
+
+#### Apps tab
+
+Every app is glass. Choose **Solid** for one that should not be: films, photos, games. The choice is a rule on [App Rules](#settings--app-rules), **No Liquid glass**, and can be changed there too.
+
+#### Installing HyprGlass
+
+DynoShell does not ship HyprGlass and never installs it by itself. In a terminal:
+
+```sh
+hyprpm add https://github.com/hyprnux/hyprglass
+```
+
+If hyprpm says that headers are missing, run `hyprpm update` first. `hyprpm enable` and a line in your config are not needed. Then press **Look again** on the page, and **Start it now**. From then on DynoShell loads it at every login while Liquid glass is on. It loads a copy (in `~/.local/state/dynoshell/hyprglass`), so an update by hyprpm never touches the one that runs.
+
+| The page says | What to do |
+|---|---|
+| There is an even better glass | HyprGlass is not installed. You can, or leave it: Hyprland draws the glass. |
+| Built for another Hyprland | Hyprland was updated. Run `hyprpm update`, then press **Try again**. |
+| Hyprland stopped while HyprGlass was in it | It crashed soon after HyprGlass was loaded, or in it. DynoShell does not load it again until you press **Try again**, so you can always log in. |
+
+Turning Liquid glass off leaves the plugin in Hyprland until you log out, but it draws nothing. If your own config loads HyprGlass, DynoShell uses that one and leaves it as it is when Liquid glass is off.
+
+#### When the glass rests
+
+Windows turn solid while **Gaming** or **Power saver** has the blur off, in low resource mode, with high contrast, and on battery power if you chose that. The page says which one it is. Nothing you set is changed by it, and the glass is back when it ends.
+
+---
+
 ### Settings > Window Motion
 
 How windows, workspaces and panels move.
@@ -2836,6 +2944,7 @@ An opened row has these groups:
 | Border with focus | One colour or a gradient. |
 | Border without focus | One colour or a gradient. |
 | No blur behind it | On or off. |
+| No Liquid glass | The app stays solid while [Liquid glass](#settings--liquid-glass) is on. The Apps tab there makes the same rule. |
 | No shadow | On or off. |
 | Never dimmed | On or off. |
 | No glow *(Advanced)* | On or off. Needs Hyprland 0.57. |
@@ -4925,6 +5034,7 @@ dynoshell-update --rollback   # go back to the version before
 | Another update is running; try again in a moment. | Wait and try again. |
 | Following the main branch needs git; install git or use stable releases. | Install `git`, or choose **Stable releases**. |
 | The installed version is not part of the main branch; install from your own clone, or switch to stable releases. | Your copy was installed from somewhere else. |
+| The main branch history was rewritten since the last check; refused (…) | The history on GitHub does not continue the one your computer knows. That happened once, on 2026-12-26, and was announced with 1.5.1. Choose **Stable releases**. To follow main again, delete `~/.local/state/dynoshell/update/state.json`. |
 | Release … has no checked archive yet (the archive and its SHA-256 file); it will be offered once it has. | The release is not ready yet. Try again later. |
 | The download does not match its published SHA-256; refused. Nothing was changed. | The download was damaged or changed. Nothing was installed. |
 | The new version failed its self-test (…) | The new version did not pass its checks, so it was not installed. |
@@ -5054,6 +5164,7 @@ The optional programs and what each one is for:
 | cliphist | Clipboard history |
 | grim | Screenshot |
 | wf-recorder | Screen recording |
+| ffmpeg | Screen recordings as MP4 (MKV without it) |
 | pactl | Recording microphone |
 | wpctl | Volume slider |
 | brightnessctl | Brightness slider and keys (built-in panel) |

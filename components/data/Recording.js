@@ -25,17 +25,47 @@ var SCREENSHOT_COMMAND = ["bash", "-c",
     + 'grim "$output"\n'
     + 'wl-copy --type image/png < "$output"']
 
+// What phones and video editors take: H.264 with the colours of HD video and an even 60 pictures a second.
+// By itself wf-recorder says that the video has the full range of brightness while it has not, which makes it pale,
+// and names a level (6.2) beyond most phones, because it takes the fineness of its clock for the picture rate.
+var VIDEO = "-r 60 -x yuv420p -F scale=in_range=full:out_range=limited:out_color_matrix=bt709,format=yuv420p"
+    + " -p color_range=tv -p colorspace=bt709 -p color_primaries=bt709 -p color_trc=bt709"
+
 // `audioSource` is the PulseAudio source to record along, or "".
 function recordCommand(audioSource) {
     return ["bash", "-c",
         'set -euo pipefail\n'
         + folderScript("VIDEOS", "Videos")
         + 'mkdir -p -- "$dir/ScreenRecordings"\n'
-        // MKV stays playable when the recorder has to be ended by force.
+        // MKV stays playable when the recorder has to be ended by force; finishCommand makes the MP4.
         + 'output="$dir/ScreenRecordings/recording-$(date +%Y%m%d-%H%M%S).mkv"\n'
         + 'printf "%s\\n" "$output"\n'
-        + 'exec wf-recorder -f "$output" ${1:+"--audio=$1"}',
+        + 'exec wf-recorder -f "$output" ' + VIDEO + ' ${1:+-C aac "--audio=$1"}',
         "dynoshell-recording", String(audioSource || "")]
+}
+
+// Puts the finished recording into an MP4 file: only the wrapping changes, so it is quick and loses nothing.
+// Prints the file that is there afterwards. Without ffmpeg, or when it fails, that is the MKV as it was.
+function finishCommand(path) {
+    return ["bash", "-c",
+        'set -u\n'
+        + 'video=${1%.mkv}.mp4\n'
+        + 'if [[ ! -e $video ]] && command -v ffmpeg > /dev/null'
+        + ' && ffmpeg -nostdin -v error -y -i "$1" -map 0 -c copy -video_track_timescale 600 -movflags +faststart -f mp4 "$video.part"'
+        + ' && [[ -s $video.part ]] && mv -- "$video.part" "$video"; then\n'
+        + '    rm -f -- "$1"\n'
+        + '    printf "%s\\n" "$video"\n'
+        + 'else\n'
+        + '    rm -f -- "$video.part"\n'
+        + '    printf "%s\\n" "$1"\n'
+        + 'fi',
+        "dynoshell-recording", String(path || "")]
+}
+
+// What finishCommand printed, or `path` when it said nothing.
+function finishedPath(stdoutText, path) {
+    var line = String(stdoutText || "").trim()
+    return /\.(mp4|mkv)$/.test(line) ? line : String(path || "")
 }
 
 // The recording script prints the file it writes to, then wf-recorder takes

@@ -79,7 +79,7 @@ def main() -> int:
     expect("caffeine-manual-off-cancels-timer", caffeine=True, timerRunning=True)
     expect("caffeine-manual-off-done", caffeine=False, timerRunning=False)
 
-    saved = "Recording saved Saved as recording-20261223-101500.mkv."
+    saved = "Recording saved Saved as recording-20261223-101500.mp4."
     forced = "Recording stopped The recorder did not finish by itself"
     expect("recording-starts", recActive=True, recStopping=False, sigs=[])
     expect("recording-stops-on-sigint", recActive=False, stoppingSeen=True, sigs=[2])
@@ -99,14 +99,20 @@ def main() -> int:
     if saved not in steps.get("recording-mic-ended", {}).get("notice", ""):
         problems.append("recording-mic-ended: no calm 'Recording saved' notice")
 
+    # No MP4 could be made: the recording is there as it was, and the notice says its real name.
+    expect("recording-starts-without-ffmpeg", recActive=True, sigs=[])
+    expect("recording-stays-mkv", recActive=False, recStopping=False, sigs=[2])
+    if saved.replace(".mp4", ".mkv") not in steps.get("recording-stays-mkv", {}).get("notice", ""):
+        problems.append("recording-stays-mkv: the notice does not name the MKV file")
+
     # A forced stop is reported, never hidden: these warnings must appear, nothing else.
-    expected = ["did not stop within", "ignored SIGTERM; ending it with SIGKILL"]
+    expected = ["did not stop within", "ignored SIGTERM; ending it with SIGKILL", "No MP4 could be made"]
     for text in expected:
         if not any("Screen Recording" in w and text in w for w in warnings):
             problems.append(f"missing warning: {text}")
     warnings = [w for w in warnings if not ("Screen Recording" in w and any(t in w for t in expected))]
 
-    total = 36
+    total = 38
     if len(steps) != total:
         problems.append(f"only {len(steps)}/{total} steps reported")
     problems += [f"qt warning: {w[:160]}" for w in warnings]

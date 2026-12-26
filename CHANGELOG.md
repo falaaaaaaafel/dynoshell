@@ -1,5 +1,55 @@
 # Changelog
 
+## 1.5.1 - 2026-12-26
+
+### Added
+- **Settings > Liquid Glass** (R79): app windows as panes of glass, with a page of their own. Six kinds of glass, how
+  clear windows are, how the rim bends and splits the light, the tint and the blur, and gaps, corners, borders, shadow and
+  glow that go with it. It is off until you turn it on. While it is on it has the whole look of windows: Window Look
+  rests, keeps what you chose there, and gets it back when Liquid glass is off. Before, there was only a window style
+  with this name that wrote over your own look; its tile now turns the page on.
+- **HyprGlass draws the glass when you have it** (R79). It is a Hyprland plugin by hyprnux that you install once with
+  hyprpm; the page says how. It bends the light better than Hyprland's own blur, comes with five kinds of glass, and
+  every option it has for windows is on the page. DynoShell loads a copy of it at a login, or when you press "Start it now", and
+  never again by itself after a crash. Without it, or after an update of Hyprland that it does not fit yet, Hyprland's
+  own glass takes its place.
+- Apps can stay solid: on the Apps tab there, or with the new rule **No Liquid glass** in Settings > App Rules.
+- **[docs/TRANSPARENCY.md](docs/TRANSPARENCY.md)** says what DynoShell connects to, keeps and changes on your computer, what
+  its plugins can do to a session, and what nobody has tried yet. The README has the short version.
+- The glass rests, and windows are solid, while Gaming or Power saver has the blur off, in low resource mode, with high
+  contrast, and on battery power if you want that.
+
+### Changed
+- On Settings > Window Look the title bars stay usable while Liquid glass is on; everything else there is dimmed and says why.
+- **A title bar and its window are one pane of glass** when HyprGlass draws it (R79, Hyprland 0.57): its round corners and
+  its rim go around both, and there is no edge, line or corner where they meet. Nothing of that changes when the window
+  gets the focus and is solid. Anywhere else a see-through title bar blurs what is behind it by itself.
+- **The buttons of GTK apps are as far apart as those of DynoShell's title bars**, and in GTK 4 apps the pointer on one
+  shows the signs of all three.
+- **Screen recordings are MP4 files** (R69) that phones, chat apps and video editors open: H.264 and AAC, an even 60
+  pictures a second, and the colours of the screen; before, they looked a little pale and asked for more than most phones
+  can play. While it records the file is still an MKV, which survives a recorder that has to be ended; the MP4 is made of
+  it without loss. That needs `ffmpeg`; without it the MKV stays.
+- **The project's Git history was written anew** on 2026-12-26; the files are the same. Stable releases update as always.
+  Who follows main has to choose **Stable releases** once, and who has a clone has to clone again: see the
+  [notes of this release](docs/release-notes/1.5.1.md#good-to-know).
+- The title bar plugin is built again once after the update; that takes some seconds at the first login.
+
+### Fixed
+- **A title bar was much too high while its window wobbled** (Wobbly windows), and round corners showed in the middle of
+  the window.
+- **A second picture showed behind the green button of GTK apps** with some themes, in a tiled window or under the pointer.
+- **The green button of a title bar flickered when it was clicked** (R71): without a move in between, a second click closed
+  the menu and opened it again, and the signs on the buttons went and came. Now a second click closes the menu, and the
+  signs stay for as long as it is open.
+- **The pointer could stay the I of a text over a title bar** until it moved again: after the menu closed, after the bar
+  had been dragged, or when a window on top closed (R71).
+- A logout within half a minute after a login could be taken for a crash of the title bar plugin, which then stayed off
+  until you pressed "Try again".
+- **Power saver and Gaming did nothing after a start** when they were on already, for example at a login on battery power.
+  DynoShell waited for its options file to be written, which never came when the file was up to date, and gave up after six
+  seconds with "The settings file was not written in time".
+
 ## 1.5.0 - 2026-12-25
 
 A new Weather popup, Settings by keyboard alone, and about a hundred bugs found and fixed in two rounds of checking

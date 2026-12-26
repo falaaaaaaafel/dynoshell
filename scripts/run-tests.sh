@@ -55,6 +55,7 @@ for test in tests/unit/*.test.cjs; do
 done
 
 run "title bars: build, load and the settings of GTK apps (temporary home)" python3 -I tests/harness/titlebars_script_test.py
+run "HyprGlass: finding, loading and crashes (temporary home)" python3 -I tests/harness/hyprglass_script_test.py
 run "Hyprland config: take over, keep, go back (temporary home)" python3 -I tests/harness/hyprland_config_script_test.py
 run "updater: check, verify, install, go back (temporary home)" python3 -I tests/harness/updater_test.py
 
@@ -73,7 +74,7 @@ qt() {
 
 qt "harness: popup scenarios" run.py
 
-for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts language network_details lock_screen privacy workspace audio_devices display wallpaper date_time power_automation update reminder sound alarm title_bar hyprland_config media; do
+for service in weather toggles levels config notification keybindings power connectivity input_options input_layouts language network_details lock_screen privacy workspace audio_devices display wallpaper date_time power_automation update reminder sound alarm title_bar hyprland_config hyprglass media; do
     qt "service: $service" "${service}_service_test.py"
 done
 

@@ -40,6 +40,7 @@ just the feature listed.
 | `makoctl`, `dbus-monitor` | Notification list, dismiss, DND, live updates (Mako only) |
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history, screenshot copy |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, microphone source |
+| `ffmpeg` | Screen recordings as MP4. Without it they stay MKV files |
 | `pw-play` (PipeWire) or `paplay` (PulseAudio) | Ringtones, alarms and event sounds. `udevadm` (systemd) is also watched for USB plug sounds while they are on |
 | `wpctl`, `brightnessctl` | Control Centre volume and brightness sliders, the volume and brightness keys (PipeWire/WirePlumber; backlight device) |
 | `playerctl` | The media keys (play, next, previous) as DynoShell shortcuts |

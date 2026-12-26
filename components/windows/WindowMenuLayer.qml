@@ -38,13 +38,20 @@ PanelWindow {
         return Quickshell.screens.filter(s => x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height)[0] || Quickshell.screens[0]
     }
 
-    // `x`, `y`: in Hyprland's coordinates, over all screens.
+    // `x`, `y`: in Hyprland's coordinates, over all screens. Asked for once more
+    // where it hangs, as by a second click on the green button, it closes.
     function openAt(kind, address, x, y) {
         const screen = root.screenAt(x, y)
+        const at = Qt.point(x - screen.x, y - screen.y)
+
+        if (root.kind === kind && root.address === address && root.screen === screen && root.at.x === at.x && root.at.y === at.y) {
+            root.close()
+            return
+        }
 
         root.kind = ""
         root.screen = screen
-        root.at = Qt.point(x - screen.x, y - screen.y)
+        root.at = at
         root.address = address
         root.kind = kind
         root.manager.refresh()

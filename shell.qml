@@ -541,6 +541,7 @@ PanelWindow {
             property string terminalApp: ""
             property string inputOptionsJson: "{}"
             property string titleBarsJson: "{}"
+            property string liquidGlassJson: "{}"
             property bool windowFadeEnabled: false
             property int windowFadeAmount: 40
             property string settingsWindowJson: "{}"
@@ -670,11 +671,29 @@ PanelWindow {
         shaderDirectory: Quickshell.shellPath("assets/shaders")
 
         modeManager: windowModes
+
+        // Settings > Liquid Glass: it rests where the Island's glass does.
+        liquidText: userPreferences.liquidGlassJson
+        liquidResting: appSettings.highContrast || userPreferences.lowResourceMode
+            || (inputOptionsBackend.liquid.battery && powerBackend.runningOnBattery)
+
+        glassPlugin: hyprGlassBackend.role
+        darkTheme: appSettings.isDarkAppearance
+        session: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""
+
         glass: appSettings.glass.on
         glassXray: appSettings.glass.xray
 
         onOptionsEdited: text =>
             userPreferences.inputOptionsJson = text
+    }
+
+    // Settings > Liquid Glass: the HyprGlass plugin, for a person who has it.
+    HyprGlassManager {
+        id: hyprGlassBackend
+
+        ready: panel.preferencesReady
+        wanted: inputOptionsBackend.liquid.on && !inputOptionsBackend.liquid.builtin
     }
 
     // Settings > Window Look, title bars and faded colours: DynoShell's own Hyprland plugin.
@@ -900,7 +919,7 @@ PanelWindow {
         appIcons: appIconThemeBackend
         settled: false
         hyprlandOurs: hyprlandConfigBackend.ours
-        hyprlandBlurs: Glass.blurs(inputOptionsBackend.effective, inputOptionsBackend.modeOverrides)
+        hyprlandBlurs: Glass.blurs(inputOptionsBackend.liquid.on ? ({}) : inputOptionsBackend.effective, windowModes.overrides)
         onBattery: powerBackend.runningOnBattery
     }
 
@@ -1268,6 +1287,7 @@ PanelWindow {
             inputManager: inputService
             inputOptionsManager: inputOptionsBackend
             titleBarManager: titleBarBackend
+            hyprGlassManager: hyprGlassBackend
             languageManager: languageBackend
             notificationManager: notificationBackend
             powerManager: powerBackend

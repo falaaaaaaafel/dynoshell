@@ -138,7 +138,7 @@ class Home:
     def run(self, script: str, *args: str, **env: str) -> list[str]:
         done = subprocess.run(["sh", str(SCRIPTS / script), *args], capture_output=True, text=True, timeout=30, env={
             "PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.home), "FAKE": str(self.fake), "HYPRLAND_INSTANCE_SIGNATURE": self.session,
-            "DYNOSHELL_TITLEBARS_SETTLE": "0", **env})
+            "DYNOSHELL_PLUGIN_SETTLE": "0", **env})
         if done.stderr:
             problems.append(f"{script} {' '.join(args)[:40]} wrote to stderr: {done.stderr[:200]}")
         return done.stdout.splitlines()
@@ -274,14 +274,14 @@ def titlebars(h: Home) -> None:
     check("until a person asks", said == ["loading", "ready"], said)
 
     # A logout soon after a login is no crash: Hyprland takes its lock file away first.
-    def session(name: str, seconds: float) -> tuple[subprocess.Popen, Path]:
+    def session(name: str, seconds: int) -> tuple[subprocess.Popen, Path]:
         h.login(name)
         lock = h.home / "run/hypr" / name / "hyprland.lock"
         lock.parent.mkdir(parents=True)
         lock.write_text("77\nwayland-1\n")
         run = subprocess.Popen(["sh", str(SCRIPTS / "titlebars.sh"), "up"], stdout=subprocess.PIPE, text=True, env={
             "PATH": f"{h.bin}:/usr/bin:/bin", "HOME": str(h.home), "FAKE": str(h.fake), "HYPRLAND_INSTANCE_SIGNATURE": name,
-            "XDG_RUNTIME_DIR": str(h.home / "run"), "DYNOSHELL_TITLEBARS_SETTLE": str(seconds)})
+            "XDG_RUNTIME_DIR": str(h.home / "run"), "DYNOSHELL_PLUGIN_SETTLE": str(seconds)})
         while run.stdout.readline().strip() != "ready":
             pass
         return run, lock
@@ -292,16 +292,16 @@ def titlebars(h: Home) -> None:
     run.terminate()
     run.wait(timeout=10)
     check("a logout within half a minute is no crash", marked and not (h.state / "trying").exists(), marked)
-    run, lock = session("out2", 0.4)
+    run, lock = session("out2", 20)
     lock.unlink()
     h.set("gone", "")
-    run.wait(timeout=20)
+    run.wait(timeout=10)    # at once, not after the half minute: the next login may come first
     h.drop("gone")
     check("... also when the script outlives the session", not (h.state / "trying").exists())
     # In again before the half minute is over: the marker is still there then.
     run, lock = session("quick", 20)
     lock.unlink()
-    again, _ = session("quick2", 0.2)
+    again, _ = session("quick2", 1)
     again.wait(timeout=10)
     run.kill()
     check("... also when the next login comes sooner", again.returncode == 0 and not (h.state / "trying").exists())

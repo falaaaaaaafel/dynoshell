@@ -176,6 +176,8 @@ var SCHEMA = [
     { k: "inputOptionsJson", t: "string", d: "{}", maxLength: 131072 },
     // R71 title bars (TitleBars.js) and where the Settings window was (WindowMemory.js).
     { k: "titleBarsJson", t: "string", d: "{}", maxLength: 16384 },
+    // R79 Liquid glass for app windows (LiquidGlass.js).
+    { k: "liquidGlassJson", t: "string", d: "{}", maxLength: 16384 },
     // R77 windows without focus lose colour (the same plugin): how much, in percent.
     { k: "windowFadeEnabled", t: "bool", d: false },
     { k: "windowFadeAmount", t: "int", d: 40, min: 5, max: 100 },
