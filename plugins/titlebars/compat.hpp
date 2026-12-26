@@ -426,7 +426,14 @@ namespace Compat {
             const auto BOX = OURS->getSurfaceBoxGlobal();
             if (!BOX)
                 return;
-            CRegion damage = OURS->computeDamage(BOX);
+            // Asking takes the changes away, and Hyprland draws only what it finds there. An app that opens its
+            // window again on the same surface is heard here first, so they are put back.
+            auto&         now    = surface->m_current;
+            const CRegion ASKED  = now.damage;
+            const CRegion BUFFER = now.bufferDamage;
+            CRegion       damage = OURS->computeDamage(BOX);
+            now.damage           = ASKED;
+            now.bufferDamage     = BUFFER;
             // Hyprland may have used it up already: all of it, then.
             if (damage.empty())
                 damage = CRegion(CBox{0, 0, BOX->w, BOX->h});

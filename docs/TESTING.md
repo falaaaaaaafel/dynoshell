@@ -114,7 +114,9 @@ taken out, and version 6 of the title bars replaced by version 7 while windows w
 picture of a slow change of focus, to a solid window; the buttons of GNOME Calculator and of a GTK 3 window under the
 pointer, with a theme that draws buttons of its own; clicks with a virtual pointer on the green button, again without a
 move, beside the menu, on Minimise and Close in it, dragging the bar, and a window closing over a bar where the pointer rests,
-each time with a picture of the pointer; the plugin taken out and put back during all of that. On 0.55 and 0.56 this version of the title bars was only compiled.
+each time with a picture of the pointer; the plugin taken out and put back during all of that. What stays old on the screen
+was looked for in recordings of `wf-recorder` (Settings closed and opened again and scrolled, focus, workspaces, moving,
+resizing, colours changing behind a bar): a picture by `grim` makes Hyprland draw everything anew and never shows it. On 0.55 and 0.56 this version of the title bars was only compiled.
 
 **Never tried:** 0.55 and 0.56 on a real graphics card (how blur, glow and motion blur look and what they cost), a second
 real screen, a login manager other than a text console, uwsm.

@@ -205,7 +205,8 @@ A page that checks typed text sets the field's `problem` and stores only what th
   by its bar (`Compat::Taller`, undone before anything else runs). The bar then draws no blur, no line and no corners of
   its own, and the window below has none at the top (`squareTop`). HyprGlass keeps the picture behind a pane until something
   behind it changes, and does not look above the window for that: `Compat::ChangeWatcher` hears what apps and panels draw,
-  and only for bars on a pane. There is no polling. HyprGlass's option `self_sample` (off) would stretch the window by the
+  and only for bars on a pane. It puts the list of changes back after reading it: `computeDamage` empties the list, and what
+  Hyprland does not find there it does not draw. There is no polling. HyprGlass's option `self_sample` (off) would stretch the window by the
   bar's height. HyprGlass leaves the pane out while a window is solid, which comes and goes with the focus; the bar, its
   shadow and its glow then stay as they are on a pane (`Place::whole`, `Compat::glassRests`), or the line below the bar would
   come late, when the opacity has got there. On 0.55 and 0.56 there are no elements to wrap; the bar blurs for itself as it does without HyprGlass.
