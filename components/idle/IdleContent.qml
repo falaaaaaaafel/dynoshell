@@ -20,6 +20,15 @@ Item {
     // Charging state next to the clock: "charging", "plugged" or "".
     property string chargeMode: ""
 
+    // The battery ring on the right end, the counterpart of the cover.
+    property bool ringVisible: false
+    property int batteryPercent: 0
+    property string batteryKind: "normal"
+
+    // The cover and the ring sit in the padding of the surface, so with one of
+    // them the padding on both sides is part of this content.
+    readonly property bool holdsPadding: root.mediaVisible || root.ringVisible
+
     // Privacy dots: red before the logo while an app uses the microphone,
     // orange after the clock while the screen is being recorded.
     property bool microphoneInUse: false
@@ -36,6 +45,7 @@ Item {
     readonly property alias microphoneDot: microphoneDot
     readonly property alias recordingDot: recordingDot
     readonly property alias logoItem: osLogo
+    readonly property alias ringItem: batteryRing
 
     readonly property bool logoHovered: osLogo.pointerHovered
 
@@ -45,30 +55,31 @@ Item {
     // surface, as tall as the clock + date block when hovered.
     readonly property var cover: root.settings.mediaCover(progress, decor.art, decor.padding)
 
-    // Space reserved on the left for the cover (0 without media).
-    function sideAt(p) {
-        if (!mediaVisible)
-            return 0
-
+    // Space for the cover, and as much for the ring.
+    function endAt(p) {
         const c = root.settings.mediaCover(p, decor.art, decor.padding)
 
         return c.edge + c.art + root.settings.itemSpacing
     }
 
-    // Right of the clock with media: the surface's normal side padding
-    // (the surface adds none of its own while the cover is shown). Divided by
-    // the content scale so it ends up the same size as without media. There
-    // is no mirrored space for a waveform here any more: the waveform has its
-    // own pill (R53).
-    function trailAt(p) {
-        if (!mediaVisible)
-            return 0
-
+    // The surface's normal side padding, for the end without a cover or ring.
+    // Divided by the content scale so it ends up the same size as on a surface
+    // with neither, which adds the padding itself.
+    function padAt(p) {
         const pad = root.settings.horizontalPadding
             + (root.settings.hoverHorizontalPadding - root.settings.horizontalPadding) * p
         const s = 1.0 + (root.settings.effectiveHoverContentScale - 1.0) * p
 
         return pad / Math.max(s, 0.001)
+    }
+
+    // Left of the logo and right of the clock.
+    function sideAt(p) {
+        return mediaVisible ? endAt(p) : ringVisible ? padAt(p) : 0
+    }
+
+    function trailAt(p) {
+        return ringVisible ? endAt(p) : mediaVisible ? padAt(p) : 0
     }
 
     readonly property real sideWidth: sideAt(progress)
@@ -77,8 +88,8 @@ Item {
 
     readonly property real expandedTextWidth: Math.max(contentRow.implicitWidth, dateContent.naturalWidth)
 
-    // Includes the cover and the padding around them when media
-    // is shown; the surface adds its own side padding only without media.
+    // Includes the cover, the ring and the padding around them when one of
+    // them is shown; the surface adds its own side padding only without both.
     readonly property real compactContentWidth: sideAt(0) + compactTextWidth + trailAt(0)
 
     readonly property real expandedContentWidth: sideAt(1) + expandedTextWidth + trailAt(1)
@@ -223,6 +234,39 @@ Item {
             NumberAnimation {
                 duration: 220
                 easing.type: Easing.OutCubic
+            }
+        }
+    }
+
+    // ---------------------------------
+    // BATTERY RING (RIGHT)
+    // ---------------------------------
+
+    BatteryRing {
+        id: batteryRing
+
+        settings: root.settings
+
+        x: root.contentLeft + root.currentContentWidth - root.cover.edge - width
+        anchors.verticalCenter: parent.verticalCenter
+
+        diameter: root.cover.art
+        fullDiameter: idleCover.decodeDiameter
+
+        percent: root.batteryPercent
+        kind: root.batteryKind
+
+        // Gone at once, because the clock moves over its place; it comes with
+        // the surface that grows to make room for it.
+        visible: root.ringVisible
+        opacity: root.ringVisible ? 1 : 0
+
+        Behavior on opacity {
+            enabled: root.settings.motion.global.motionEnabled
+
+            NumberAnimation {
+                duration: 260
+                easing.type: Easing.InCubic
             }
         }
     }

@@ -15,10 +15,8 @@ PanelWindow {
     required property var manager
     // InputOptionsManager: its window rules keep how an app always opens.
     property var optionsManager: null
-    // WindowModeManager.
-    property var modeManager: null
 
-    // "window", "layout", "mode" or "" (closed).
+    // "window", "layout" or "" (closed).
     property string kind: ""
     readonly property bool open: root.kind !== ""
 
@@ -31,8 +29,6 @@ PanelWindow {
 
     // For tests.
     readonly property var menu: loader.item
-
-    signal settingsRequested(string page, string tab)
 
     function screenAt(x, y) {
         return Quickshell.screens.filter(s => x >= s.x && x < s.x + s.width && y >= s.y && y < s.y + s.height)[0] || Quickshell.screens[0]
@@ -98,7 +94,7 @@ PanelWindow {
         x: Math.round(Math.max(edge, Math.min(wantedX, root.width - width - edge)))
         y: Math.round(root.at.y + 4 + height <= root.height - edge ? root.at.y + 4 : Math.max(edge, Math.min(root.at.y - height - 4, root.height - height - edge)))
 
-        sourceComponent: root.kind === "window" ? windowMenu : root.kind === "layout" ? layoutMenu : modeMenu
+        sourceComponent: root.kind === "window" ? windowMenu : layoutMenu
 
         opacity: status === Loader.Ready ? 1 : 0
 
@@ -144,31 +140,6 @@ PanelWindow {
             onPicked: id => {
                 root.close()
                 root.manager.send(WindowActions.layoutLua(id))
-            }
-
-            onCloseRequested: root.close()
-        }
-    }
-
-    Component {
-        id: modeMenu
-
-        ChoiceMenu {
-            focus: true
-            settings: root.settings
-            heading: "Modes for windows"
-            choices: root.modeManager === null ? [] : [
-                { id: "gaming", label: "Gaming", icon: "play", checked: root.modeManager.active.some(m => m.id === "gaming"), note: root.modeManager.reason("gaming") },
-                { id: "saver", label: "Power saver", icon: "battery", checked: root.modeManager.active.some(m => m.id === "saver"), note: root.modeManager.reason("saver") },
-                { id: "", label: "Settings of both", icon: "timer" }
-            ]
-
-            onPicked: id => {
-                root.close()
-                if (id === "")
-                    root.settingsRequested("windows", "automatic")
-                else
-                    root.modeManager.toggle(id)
             }
 
             onCloseRequested: root.close()

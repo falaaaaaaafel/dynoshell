@@ -1,25 +1,21 @@
 import QtQuick
-import "../layout"
 import "../windows"
 import "../data/WindowActions.js" as WindowActions
 
 // The pill about windows, left of the resting island (R71): how the active
-// window stands, the layout of the workspace, a mark while Gaming or Power
-// saver counts, and the minimised windows as app icons (the first three, dots
-// for the rest; all of them while the pointer is over the pill). A click on a
-// part changes it, a click on an app brings its window back.
+// window stands, the layout of the workspace, and the minimised windows as app
+// icons (the first three, dots for the rest; all of them while the pointer is
+// over the pill). A click on a part changes it, a click on an app brings its
+// window back.
 SidePill {
     id: root
 
     // WindowManager.
     property var manager: null
-    // WindowModeManager.
-    property var modeManager: null
 
     property bool shown: false
     property bool stateShown: true
     property bool layoutShown: true
-    property bool modeShown: true
     property bool minimisedShown: true
 
     // What WindowMenuLayer opens: the kind, the window, and the part under
@@ -29,10 +25,9 @@ SidePill {
 
     readonly property var client: root.stateShown && root.manager ? root.manager.active : null
     readonly property string layout: root.layoutShown && root.manager ? root.manager.layout : ""
-    readonly property var modes: root.modeShown && root.modeManager ? root.modeManager.active : []
     readonly property var minimised: root.minimisedShown && root.manager ? root.manager.minimised : []
 
-    wanted: root.shown && (root.client !== null || root.layout !== "" || root.modes.length > 0 || root.minimised.length > 0)
+    wanted: root.shown && (root.client !== null || root.layout !== "" || root.minimised.length > 0)
 
     // It stays open for a moment after the pointer left, so that its edge does
     // not run away from under it.
@@ -177,32 +172,9 @@ SidePill {
                 }
             }
 
-            Repeater {
-                model: root.modes
-
-                Part {
-                    id: modePart
-
-                    required property var modelData
-
-                    objectName: "modePart-" + modelData.id
-                    words: modelData.label + ": " + modelData.why
-                    onPicked: root.menuRequested("mode", "", modePart)
-
-                    AdaptiveIcon {
-                        anchors.centerIn: parent
-                        width: 14
-                        height: 14
-                        settings: root.settings
-                        source: root.settings.settingsIconSource(modePart.modelData.id === "gaming" ? "play" : "battery")
-                        tintColor: root.settings.pillColors.activeColor
-                    }
-                }
-            }
-
             // The minimised windows.
             Item {
-                visible: root.minimised.length > 0 && (root.client !== null || root.layout !== "" || root.modes.length > 0)
+                visible: root.minimised.length > 0 && (root.client !== null || root.layout !== "")
                 width: 9
                 height: root.height
 

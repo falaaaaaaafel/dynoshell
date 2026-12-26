@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **The battery on the resting Island**: a ring right of the clock, as full as the battery, with the percentage in it. It
+  is as big as the music cover and grows with it. It turns yellow in Eco, red at 20% and less, and green with a bolt while
+  charging. Settings > Power chooses when it is there: always, when it matters, only in Eco, or never.
+- **A right click on the Island opens the power settings beside it**: the state of the battery, Lite, Eco and Max, when Eco
+  comes on by itself, and the window modes Power saver and Gaming.
+
+### Changed
+- The charging bolt and the plugged-in dot next to the clock show only while the battery ring is not there, which says the
+  same.
+
+### Removed
+- The mark for Gaming and Power saver in the window pill, with its switch in Settings > Island & Popups. Both modes are in
+  the new popup.
+
 ## 1.5.2 - 2026-12-26
 
 ### Fixed

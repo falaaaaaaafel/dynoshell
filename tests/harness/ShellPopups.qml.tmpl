@@ -56,6 +56,10 @@ Item {
     property var input: null
     property var centre: null
     property var inputPopup: null
+    property var grab: null
+    property var power: null
+    property var modes: null
+    property var settingsWindow: null
     property var networks: null
 
     // The list of networks in the Control Centre.
@@ -98,6 +102,13 @@ Item {
     function rowOf(title) { return rows().find(row => row.title === title) }
     function buttonOf(title, label) { return findWith(o => o.text === label && o.tapEnabled !== undefined, rowOf(title)) }
 
+    // A right click on the resting Island, right of the logo.
+    function rightClickIsland() {
+        const surface = island.surfaceInputRegion
+        const at = surface.mapToItem(null, surface.width * 0.7, surface.height / 2)
+        HarnessCompositor.rightClick(surface.Window.window, at.x, at.y)
+    }
+
     function press(name) { HarnessCompositor.key(island.Window.window, name) }
     function locked() {
         const list = FakeSystem.sessionLocks
@@ -121,8 +132,12 @@ Item {
             input = has("configuredLayouts", "clipboardItems")
             centre = has("requestPowerAction", "powerActionDialogOpen")
             inputPopup = has("layoutPickerOpen", "emojiSearch")
-            check("the shell and its parts are there", [island, commands, notifications, alarms, input, centre, inputPopup].every(o => o !== null),
-                  [island, commands, notifications, alarms, input, centre, inputPopup].join())
+            grab = has("wanted", "dismissed", "exclusiveKeyboard")
+            power = has("activeMode", "chargeMode", "setMode")
+            modes = has("forced", "overrides", "reason")
+            settingsWindow = has("openPage", "tabMemory")
+            check("the shell and its parts are there", [island, commands, notifications, alarms, input, centre, inputPopup, grab, power, modes, settingsWindow].every(o => o !== null),
+                  [island, commands, notifications, alarms, input, centre, inputPopup, grab, power, modes, settingsWindow].join())
             ipc("island").toggle("spotlight") } },
 
         // ---- Escape in Spotlight
@@ -136,7 +151,43 @@ Item {
             press("Escape") } },
         { wait: 700, run: () => {
             check("the next Escape closes it", shell.activePopup === "", shell.activePopup)
+            check("nothing keeps the pointer from the apps", !grab.wanted, "") } },
 
+        // ---- the power popup beside the resting Island
+        { wait: 900, run: () => rightClickIsland() },
+        { wait: 400, run: () => {
+            check("a right click on the Island opens the power popup, not the row", island.powerMenuOpen && !island.moduleOpen && grab.wanted,
+                  island.powerMenuOpen + " " + island.moduleOpen + " " + grab.wanted)
+            press("Escape") } },
+        { wait: 400, run: () => {
+            check("Escape closes it", !island.powerMenuOpen && !island.powerMenuItem.visible && !grab.wanted, island.powerMenuOpen + " " + grab.wanted)
+            rightClickIsland() } },
+        { wait: 400, run: () => {
+            check("and it opens again", island.powerMenuOpen, "")
+            grab.dismissed() } },
+        { wait: 400, run: () => {
+            check("a click outside closes it", !island.powerMenuOpen, "")
+            rightClickIsland() } },
+        { wait: 400, run: () => clickItem(findNamed("powerMenuMode-eco", island.powerMenuItem)) },
+        { wait: 200, run: () => {
+            check("Eco is one click away", power.activeMode === "eco" && island.powerMenuOpen, power.activeMode + " " + island.powerMenuOpen)
+            clickItem(findNamed("powerMenuSaverWithEco", island.powerMenuItem)) } },
+        { wait: 200, run: () => {
+            check("and Power saver follows it, as in Settings > Windows", modes.active.some(m => m.id === "saver"), JSON.stringify(modes.active))
+            clickItem(findNamed("powerMenuSaverWithEco", island.powerMenuItem))
+            power.setMode("lite")
+            ipc("lock").lock() } },
+        { wait: 750, run: () => {
+            check("a lock closes it", locked() && !island.powerMenuOpen, locked() + " " + island.powerMenuOpen)
+            unlock() } },
+        { wait: 2500, run: () => {
+            rightClickIsland() } },
+        { wait: 400, run: () => clickItem(findNamed("powerMenuSettings", island.powerMenuItem)) },
+        { wait: 700, run: () => {
+            check("its button opens Settings > Power", shell.settingsWindowOpen && !island.powerMenuOpen && settingsWindow.currentPage === "power",
+                  shell.settingsWindowOpen + " " + settingsWindow.currentPage)
+            shell.settingsWindowOpen = false } },
+        { wait: 400, run: () => {
             // ---- a lock while a banner is shown
             notifications.bannerNotification = { id: 7, app: "Mail", app_name: "Mail", app_icon: "", summary: "Hello", body: "", actions: [], groupCount: 1 }
             notifications.bannerVisible = true } },

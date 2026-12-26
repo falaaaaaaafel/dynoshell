@@ -126,6 +126,31 @@ Column {
             }
         }
 
+        SettingsDropdown {
+            settings: root.settings
+            enabled: root.hasBattery && root.hasPrefs
+
+            title: "Battery on the Island"
+            icon: "island"
+            description: "A ring with the charge, right of the clock. A right click on the Island opens the power settings beside it."
+            options: [
+                { value: "always", label: "Always" },
+                { value: "needed", label: "When it matters" },
+                { value: "eco", label: "Only in Eco" },
+                { value: "off", label: "Off" }
+            ]
+            value: root.hasPrefs ? root.preferences.islandBattery : "always"
+
+            onValueEdited: next => root.preferences.islandBattery = next
+        }
+
+        Note {
+            visible: root.hasBattery && root.hasPrefs && (root.preferences.islandBattery === "needed" || root.preferences.islandBattery === "eco")
+            text: root.hasPrefs && root.preferences.islandBattery === "needed"
+                ? "It matters in Eco (the Power saver mode), while a charger is connected, and at " + PowerRules.RING_LOW + "% and less."
+                : "Eco is the Power saver mode."
+        }
+
         SettingsInfoRow {
             settings: root.settings
             visible: root.hasBattery
@@ -259,7 +284,7 @@ Column {
             title: "Power saver below"
             icon: "leaf"
             description: "On battery, turns on Power saver when the charge falls this low."
-            options: [{ value: "0", label: "Never" }].concat([10, 15, 20, 25, 30, 40, 50].map(p => ({ value: String(p), label: p + "%" })))
+            options: PowerRules.SAVER_LEVELS.map(p => ({ value: String(p), label: p === 0 ? "Never" : p + "%" }))
             value: root.hasPrefs ? String(root.preferences.powerSaverBelow) : "0"
 
             onValueEdited: next => root.preferences.powerSaverBelow = Number(next)

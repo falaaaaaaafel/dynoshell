@@ -179,6 +179,11 @@ def badged(step: dict) -> bool:
     return bool(step.get("workspaces", {}).get("badge")) and not step["moduleOpen"]
 
 
+def ring_extra(step: dict) -> float:
+    """How much wider the battery ring makes the resting surface: as much as the cover does."""
+    return step["live"]["mediaExtraW"] if step.get("ring", {}).get("shown") else 0
+
+
 def media_width_problems(steps: list[dict]) -> list[str]:
     """The idle surface with the player is wider than without it by exactly the
     cover on the left (R53: no mirrored space on the right, where the old waveform was)."""
@@ -195,8 +200,8 @@ def media_width_problems(steps: list[dict]) -> list[str]:
                 and not step["moduleOpen"] and step["activePopup"] == ""
                 and not step.get("hovered")):
             # The charging indicator, when shown, widens the surface by its own width.
-            plain_extra = plain.get("power", {}).get("extraW", 0) + plain.get("privacy", {}).get("extraW", 0)
-            extra = step.get("power", {}).get("extraW", 0) + step.get("privacy", {}).get("extraW", 0)
+            plain_extra = plain.get("power", {}).get("extraW", 0) + plain.get("privacy", {}).get("extraW", 0) + ring_extra(plain)
+            extra = step.get("power", {}).get("extraW", 0) + step.get("privacy", {}).get("extraW", 0) + ring_extra(step)
             want = plain["surface"]["w"] - plain_extra + live["mediaExtraW"] + extra
             got = step["surface"]["w"]
             if abs(got - want) > 1.0:
@@ -242,7 +247,8 @@ def idle_centre_problems(steps: list[dict]) -> list[str]:
         if not step.get("hovered") or step["moduleOpen"] or step.get("live", {}).get("mode"):
             continue
         centres = step["idleCentres"]
-        if not step.get("live", {}).get("mediaVisible") and centres["shift"] != 0:
+        if (not step.get("live", {}).get("mediaVisible") and not step.get("ring", {}).get("shown")
+                and centres["shift"] != 0):
             found.append(f"step '{step['label']}': the text is shifted by {centres['shift']} px without media")
         # The cover is decoded for one size while the surface grows (R53):
         # a size that followed the animation decoded the image every frame.
@@ -276,8 +282,9 @@ def power_problems(steps: list[dict]) -> list[str]:
         if not re.fullmatch(r"\d\d" + re.escape(sep) + r"\d\d", power["clockText"]):
             found.append(f"step '{label}': clock reads {power['clockText']!r}, expected hours{sep}minutes")
 
-        # R50: Settings > Island can turn the indicator off; on, it follows the power state.
-        want_mode = power["source"] if power["pref"] else ""
+        # R50: Settings > Island can turn the indicator off; on, it follows the power state,
+        # unless the battery ring says it.
+        want_mode = power["source"] if power["pref"] and not step.get("ring", {}).get("shown") else ""
         if power["mode"] != want_mode:
             found.append(f"step '{label}': indicator mode {power['mode']!r}, expected {want_mode!r} "
                          f"(power {power['source']!r}, turned on {power['pref']})")
@@ -311,11 +318,135 @@ def power_problems(steps: list[dict]) -> list[str]:
         if resting and plain is not None and plain is not step:
             privacy = step.get("privacy", {}).get("extraW", 0)
             want = (plain["surface"]["w"] - plain["power"]["extraW"] - plain.get("privacy", {}).get("extraW", 0)
-                    + power["extraW"] + privacy)
+                    + power["extraW"] + privacy + ring_extra(step) - ring_extra(plain))
             if abs(step["surface"]["w"] - want) > 1.0:
                 found.append(f"step '{label}': resting width {step['surface']['w']}, expected {want:.1f} "
                              f"(plain {plain['surface']['w']} + indicator {power['extraW']} + privacy {privacy})")
     return found
+
+
+def ring_problems(steps: list[dict]) -> list[str]:
+    """The battery ring: when it is there (Settings > Power), its colour, bolt or number, and its place:
+    the counterpart of the cover at the right end of the surface, as big at rest and hovered, and always
+    round. While it shows, the old charging sign does not."""
+    found = []
+    for step in steps:
+        ring = step.get("ring")
+        if ring is None:
+            continue
+        label = step["label"]
+        charger, eco = ring["charge"] != "", ring["mode"] == "eco"
+        low = ring["percent"] <= 20
+        want = ring["available"] is True and {
+            "always": True, "needed": charger or eco or low, "eco": eco, "off": False}[ring["pref"]]
+        if ring["shown"] != want:
+            found.append(f"step '{label}': ring shown={ring['shown']}, expected {want} ({ring['pref']}, "
+                         f"{ring['percent']} %, {ring['mode']}, charger {ring['charge']!r})")
+            continue
+        power = step["power"]
+        if want:
+            if power["shown"]:
+                found.append(f"step '{label}': the charging sign and the ring are both there")
+            kind = ring["charge"] or ("eco" if eco else "low" if low else "normal")
+            bolt = kind == "charging" and ring["percent"] < 100
+            if ring["kind"] != kind:
+                found.append(f"step '{label}': the ring is {ring['kind']}, expected {kind}")
+            if (ring["bolt"], ring["number"]) != ((1, 0) if bolt else (0, 1)):
+                found.append(f"step '{label}': bolt {ring['bolt']} and number {ring['number']}, expected bolt={bolt}")
+            if ring["text"] != str(ring["percent"]):
+                found.append(f"step '{label}': the ring says {ring['text']}, not {ring['percent']}")
+            if step["moduleOpen"] or badged(step) or step.get("live", {}).get("mode"):
+                continue
+            if ring["opacity"] < 0.99:
+                found.append(f"step '{label}': the ring is at opacity {ring['opacity']}")
+            if abs(ring["w"] - ring["size"]) > 0.5 or abs(ring["w"] - ring["h"]) > 0.1:
+                found.append(f"step '{label}': the ring is {ring['w']} x {ring['h']}, the cover {ring['size']}")
+            if abs(ring["surfaceRight"] - ring["x"] - ring["w"] - ring["edge"]) > 1:
+                found.append(f"step '{label}': the ring ends {ring['surfaceRight'] - ring['x'] - ring['w']:.2f} px before "
+                             f"the surface, expected {ring['edge']}")
+            if abs(ring["y"] + ring["h"] / 2 - ring["surfaceCentreY"]) > 0.5:
+                found.append(f"step '{label}': the ring is off the middle of the surface")
+            if ring["x"] - ring["clockRight"] < ring["gap"] - 1:
+                found.append(f"step '{label}': the ring is {ring['x'] - ring['clockRight']:.2f} px from the clock, expected {ring['gap']}")
+            if step.get("hovered") and ring["x"] < ring["dateRight"]:
+                found.append(f"step '{label}': the ring covers the date")
+            if step.get("live", {}).get("mediaVisible") and abs((ring["coverX"] - ring["surfaceX"])
+                                                               - (ring["surfaceRight"] - ring["x"] - ring["w"])) > 1:
+                found.append(f"step '{label}': cover and ring are not at the same distance from the ends")
+    grown = [s["ring"]["w"] for s in steps if s.get("hovered") and s.get("ring", {}).get("shown")]
+    if grown and min(grown) <= next(s for s in steps if s.get("ring"))["ring"]["rest"] + 5:
+        found.append(f"the hovered ring does not grow: {grown}")
+    return found
+
+
+def power_menu_problems(steps: list[dict], scenario: str) -> list[str]:
+    """A right click on the resting Island opens the power popup right of it, the Island stays grown and the
+    pills on that side go. Its buttons change what is stored; the level is chosen in place."""
+    if scenario != "power-menu":
+        return []
+    found = []
+    last = {}
+    for step in steps:
+        menu, label = step["powerMenu"], step["label"]
+        want = POWER_MENU_STEPS.get(label)
+        if want is None:
+            found.append(f"step '{label}' has no expectation")
+            continue
+        last.update(want)
+        if menu["open"] != last["open"] or menu["islandOpen"] != last["open"]:
+            found.append(f"step '{label}': open={menu['open']}, expected {last['open']}")
+            continue
+        for key in ("mode", "on", "below", "choosing", "stored", "title", "line", "settingsAsked", "rightPills"):
+            if key in last and key in menu and menu[key] != last[key]:
+                found.append(f"step '{label}': {key} is {menu[key]!r}, expected {last[key]!r}")
+        if not menu["open"]:
+            if menu["visible"] or "title" in menu:
+                found.append(f"step '{label}': the closed popup is still there (opacity {menu['opacity']})")
+            continue
+        if menu["opacity"] < 0.99:
+            found.append(f"step '{label}': the popup is at opacity {menu['opacity']}")
+        if not step["hovered"]:
+            found.append(f"step '{label}': the Island shrank while its popup is open")
+        if abs(menu["x"] - menu["surfaceRight"] - menu["gap"]) > 0.5 or abs(menu["y"] - menu["surfaceY"] - menu["inset"]) > 0.5:
+            found.append(f"step '{label}': the popup is at {menu['x']}, {menu['y']}; the Island ends at {menu['surfaceRight']}")
+        if menu["x"] + menu["w"] > menu["windowW"] or menu["y"] + menu["h"] > menu["windowH"]:
+            found.append(f"step '{label}': the popup leaves the window")
+        if menu["h"] != steps[1]["powerMenu"]["h"]:
+            found.append(f"step '{label}': the popup changed its height to {menu['h']}")
+        if menu["cut"]:
+            found.append(f"step '{label}': the line about the battery is cut short")
+    return found
+
+
+NO_MODES: dict = {"onBattery": False, "below": 0, "modes": {}}
+# What each step of power-menu.json changes; the rest stays as it was.
+POWER_MENU_STEPS = {
+    "rest": {"open": False, "settingsAsked": 0, "stored": NO_MODES, "rightPills": 1},
+    "open": {"open": True, "mode": "lite", "on": [], "below": "Below\u2026", "choosing": False, "title": "On battery",
+             "line": "3 hr 12 min remaining  \u00b7  8.4 W  \u00b7  Health 91%", "rightPills": 0},
+    "pointer-leaves": {},
+    "eco-on-battery": {"on": ["EcoOnBattery"], "stored": {**NO_MODES, "onBattery": True}},
+    "choose-level": {"choosing": True},
+    "level-20": {"choosing": False, "below": "Below 20%", "on": ["EcoOnBattery", "EcoBelow"],
+                 "stored": {**NO_MODES, "onBattery": True, "below": 20}},
+    "choose-again": {"choosing": True},
+    "back": {"choosing": False},
+    "saver-with-eco": {"on": ["EcoOnBattery", "EcoBelow", "SaverWithEco"],
+                       "stored": {"onBattery": True, "below": 20, "modes": {"saver": {"profile": True}}}},
+    "gaming-fullscreen": {"on": ["EcoOnBattery", "EcoBelow", "SaverWithEco", "GamingFullscreen"],
+                          "stored": {"onBattery": True, "below": 20, "modes": {"saver": {"profile": True}, "gaming": {"auto": True}}}},
+    "now": {"on": ["EcoOnBattery", "EcoBelow", "SaverNow", "SaverWithEco", "GamingNow", "GamingFullscreen"]},
+    "now-off": {"on": ["EcoOnBattery", "EcoBelow", "SaverWithEco", "GamingFullscreen"]},
+    "charging": {"title": "Charging", "line": "Full in 48 min  \u00b7  21.0 W  \u00b7  Health 91%", "mode": "eco"},
+    "full": {"title": "Fully charged", "line": "Plugged in  \u00b7  Health 91%", "mode": "max"},
+    "beside-a-button": {},
+    "right-click-again": {"open": False, "rightPills": 1},
+    "open-for-settings": {"open": True, "rightPills": 0},
+    "settings": {"open": False, "settingsAsked": 1, "rightPills": 1},
+    "open-before-click": {"open": True, "rightPills": 0},
+    "left-click-opens-the-row": {"open": False},
+    "row-closed": {"rightPills": 1},
+}
 
 
 def notification_problems(steps: list[dict], scenario: str) -> list[str]:
@@ -938,6 +1069,8 @@ def main() -> int:
         problems.extend(hover_radius_problems(run["results"]))
         problems.extend(idle_centre_problems(run["results"]))
         problems.extend(power_problems(run["results"]))
+        problems.extend(ring_problems(run["results"]))
+        problems.extend(power_menu_problems(run["results"], run["scenario"]))
         problems.extend(privacy_problems(run["results"]))
         problems.extend(workspace_problems(run["results"]))
         problems.extend(waveform_problems(run["results"]))

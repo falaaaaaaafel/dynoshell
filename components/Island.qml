@@ -9,6 +9,7 @@ import "notifications"
 import "media"
 import "theme"
 import "data/TrayMenu.js" as TrayMenuLogic
+import "data/PowerRules.js" as PowerRules
 
 Item {
     id: root
@@ -50,9 +51,14 @@ Item {
 
     signal workspaceRequested(int workspaceId)
 
-    // For the window pill (R71): WindowManager and WindowModeManager.
+    // For the window pill (R71): WindowManager.
     property var windowManager: null
-    property var windowModes: null
+
+    // For the power popup: InputOptionsManager (it keeps when Power saver and
+    // Gaming come on) and the stored preferences (Auto Eco).
+    property var windowOptions: null
+    property var preferences: null
+    signal powerSettingsRequested()
 
     // The menu under a part of that pill, at a point of this item.
     signal windowMenuRequested(string kind, string address, real x, real y)
@@ -137,6 +143,24 @@ Item {
 
     function closeTrayMenu() {
         trayMenu.close()
+    }
+
+    // The power popup of a right click on the resting Island.
+    readonly property alias powerMenuItem: powerMenu
+    readonly property bool powerMenuOpen: powerMenu.open
+
+    function togglePowerMenu() {
+        if (powerMenu.open || root.moduleOpen) {
+            powerMenu.close()
+            return
+        }
+
+        trayMenu.close()
+        powerMenu.show()
+    }
+
+    function closePowerMenu() {
+        powerMenu.close()
     }
 
     readonly property bool systemTrayHasItems: systemTrayPill.wanted
@@ -299,8 +323,21 @@ Item {
         hoverLayer.hovered
         || (moduleOpen && moduleViewportHover.hovered)
 
-    // Dedicated, stable Idle hover detection.
-    readonly property bool idleHovered: idle.hovered
+    // Dedicated, stable Idle hover detection. The Island stays grown while its
+    // power popup is open: the popup hangs beside it, and would move otherwise.
+    readonly property bool idleHovered: idle.hovered || powerMenu.open
+
+    // =================================
+    // BATTERY RING
+    // =================================
+
+    readonly property var battery: ({
+        percent: powerManager && powerManager.batteryAvailable === true ? powerManager.batteryPercentage : -1,
+        chargeMode: powerManager ? powerManager.chargeMode : "",
+        mode: powerManager ? powerManager.activeMode : ""
+    })
+
+    readonly property bool batteryRingShown: PowerRules.ringShown(settings.islandBattery, battery)
 
     // =================================
     // TARGET GEOMETRY
@@ -570,7 +607,11 @@ Item {
         surfaceHeight: morphController.surfaceHeight
         surfaceWidth: morphController.surfaceWidth
         liveState: root.idleTransient
-        chargeMode: root.powerManager && root.settings.chargeIndicatorEnabled ? root.powerManager.chargeMode : ""
+        ringVisible: root.batteryRingShown
+        batteryPercent: Math.max(0, root.battery.percent)
+        batteryKind: PowerRules.ringKind(root.battery)
+        // The ring says it too.
+        chargeMode: root.settings.chargeIndicatorEnabled && !root.batteryRingShown ? root.battery.chargeMode : ""
         microphoneInUse: root.settings.privacyDotsEnabled && root.microphoneInUse
         screenRecording: root.settings.privacyDotsEnabled && root.screenRecording
         badgeText: root.workspaceBadgeShown ? root.workspaceBadge : ""
@@ -595,6 +636,7 @@ Item {
         opacity: root.contentMode === "idle" ? 1 : 0
 
         onActivated: root.openModules()
+        onMenuRequested: root.togglePowerMenu()
 
         onDashboardRequested: root.moduleRequested("dashboard")
 
@@ -716,12 +758,10 @@ Item {
         systemTrayReady: root.systemTrayReady
 
         manager: root.windowManager
-        modeManager: root.windowModes
 
         shown: root.settings.windowPillEnabled
         stateShown: root.settings.windowPillState
         layoutShown: root.settings.windowPillLayout
-        modeShown: root.settings.windowPillMode
         minimisedShown: root.settings.windowPillMinimised
 
         x: root.leftPillX(windowPill)
@@ -759,6 +799,7 @@ Item {
 
             const corner = anchorItem.mapToItem(root, 0, anchorItem.height)
             const place = TrayMenuLogic.placeMenu(corner.x, corner.y, trayMenu.menuWidth, root.width, root.settings.systemTrayGap)
+            powerMenu.close()
             trayMenu.x = place.x
             trayMenu.y = place.y
             trayMenu.openMenu(menuHandle)
@@ -775,6 +816,35 @@ Item {
     }
 
     // =================================
+    // POWER POPUP
+    // =================================
+
+    // The pills right of the island make room for it.
+    readonly property bool rightPillsReady: root.systemTrayReady && !powerMenu.open
+
+    PowerMenu {
+        id: powerMenu
+
+        settings: root.settings
+        powerManager: root.powerManager
+        windowOptions: root.windowOptions
+        preferences: root.preferences
+
+        x: root.pillsRightStart + root.settings.notificationCentreGap
+        y: root.pillsY
+        z: 30
+
+        onSettingsRequested: {
+            powerMenu.close()
+            root.powerSettingsRequested()
+        }
+    }
+
+    // An alarm that starts to ring needs its place back.
+    readonly property bool alarmRinging: clockPill.ringing
+    onAlarmRingingChanged: if (root.alarmRinging) powerMenu.close()
+
+    // =================================
     // CLOCK AND WAVEFORM PILLS
     // =================================
 
@@ -783,7 +853,7 @@ Item {
 
         settings: root.settings
         moduleOpen: root.moduleOpen
-        systemTrayReady: root.systemTrayReady
+        systemTrayReady: root.rightPillsReady
         alarms: root.alarmManager
 
         x: root.rightPillX(clockPill)
@@ -797,7 +867,7 @@ Item {
 
         settings: root.settings
         moduleOpen: root.moduleOpen
-        systemTrayReady: root.systemTrayReady
+        systemTrayReady: root.rightPillsReady
 
         mediaVisible: root.settings.waveformPillEnabled
             && !!root.idleTransient && root.idleTransient.mediaVisible
@@ -820,7 +890,7 @@ Item {
         manager: root.notificationManager
 
         moduleOpen: root.moduleOpen
-        systemTrayReady: root.systemTrayReady
+        systemTrayReady: root.rightPillsReady
 
         x: root.rightPillX(notificationCentrePill)
         y: root.pillsY
@@ -1031,6 +1101,7 @@ Item {
         if (moduleOpen) {
             // Hide tray (and its menu) immediately when PillModule opens.
             trayMenu.close()
+            powerMenu.close()
             systemTrayReady = false
             systemTrayRevealPending = false
         } else if (!systemTrayReady) {

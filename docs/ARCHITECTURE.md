@@ -242,7 +242,7 @@ A page that checks typed text sets the field's `problem` and stores only what th
   drawn by `CurveGraph.qml`, picked in `CurveTiles.qml` and edited in `CurveEditor.qml`.
 * Windows of the desktop (R71): `components/windows/` holds what stands over them. `WindowMenuLayer.qml` is the one
   overlay with a menu in it: the menu of a window (`WindowMenu.qml`, from a title bar's green button, the Settings
-  window or the window pill), the layouts or the modes (`ChoiceMenu.qml`). The Settings window is a Quickshell
+  window or the window pill) or the layouts (`ChoiceMenu.qml`). The Settings window is a Quickshell
   `FloatingWindow`: an ordinary window for Hyprland, with its own title bar (`TrafficLights.qml`). Minimised windows are
   on the special workspace `hidden`; `WindowPill.qml` shows them beside the island.
 * `plugins/titlebars/` is the only C++ in DynoShell: a Hyprland plugin built on the person's computer, never shipped as a
@@ -374,10 +374,24 @@ indicator is a green bolt (4 s blink) or a dot in the clock colour (2.4 s blink)
 space when hidden and does not blink with animations off, reduced motion or low-resource mode. Every clock format
 comes from `ClockFormat.js` and the `clockSeparator` preference (`.` or `:`; anything else is the dot).
 
+### Battery ring and power popup
+
+`PowerRules.js` decides when the ring is there (`ringShown`, from the `islandBattery` preference) and what its colour
+says (`ringKind`: the charger counts before Eco, Eco before a low battery). `Island` hands both to `Idle`; while the ring
+shows, `PowerIndicator` gets no `chargeMode`. `BatteryRing` is drawn once at its hovered size and scaled down, so growing
+lays nothing out again. It never animates by itself.
+
+A right click on the idle surface opens `PowerMenu` (`components/idle/`), a child of `Island` like the menu of a tray
+icon: `shell.qml` counts it in the keyboard focus, the input mask, the Escape shortcut, `PopupInputGrab` and what the
+lock screen waits for. `Island.idleHovered` stays true while it is open, so that the surface it stands beside does not
+shrink, and the pills on the right get `rightPillsReady` false. It writes the same values as Settings: the preferences
+`powerSaverOnBattery` and `powerSaverBelow`, and the `modes` block of `InputOptionsManager`.
+
 ### Idle layout rule
 
-`IdleContent.sideAt(progress)` reserves the same width on both sides (the wider of the cover and the waveform), so the
-clock and date block is centred on the surface whatever sits on the ends. The cover art is
+`IdleContent.endAt(progress)` is the width that a cover takes on the left and the battery ring on the right; an end
+without one has the normal padding (`padAt`), and the clock and date block is centred between them. With neither, the
+surface adds the padding itself (`holdsPadding`). The cover art, and the ring with it, is
 `LayoutMath.mediaCover()` interpolated between the resting circle and the hover square, whose height is
 `hoverContentBlockHeight` (header + date). Nothing else may set these sizes.
 
