@@ -73,21 +73,23 @@ PanelWindow {
     WlrLayershell.keyboardFocus:
         keyboardExclusive
         ? WlrKeyboardFocus.Exclusive
-        : activePopup !== "" || island.trayMenuOpen
+        : activePopup !== "" || island.trayMenuOpen || island.powerMenuOpen
           ? WlrKeyboardFocus.OnDemand
           : WlrKeyboardFocus.None
 
-    // Escape closes whichever popup is open, or the menu of a tray icon. The
+    // Escape closes whichever popup is open, also the one beside the Island. The
     // Calendar's reminder form goes first, and in Spotlight a running command is
     // stopped first (R67; handled here, because a Shortcut gets the key before
     // any text field does).
     Shortcut {
         sequence: "Escape"
-        enabled: panel.activePopup !== "" || island.trayMenuOpen
+        enabled: panel.activePopup !== "" || island.trayMenuOpen || island.powerMenuOpen
 
         onActivated: {
             if (island.trayMenuOpen)
                 island.closeTrayMenu()
+            else if (island.powerMenuOpen)
+                island.closePowerMenu()
             else if (island.calendarEditorOpen)
                 island.closeCalendarEditor()
             else if (panel.activePopup !== "spotlight" || !commandBackend.stop())
@@ -113,10 +115,11 @@ PanelWindow {
     }
 
     // What the lock screen waits for: also a banner, which would stay for
-    // seconds, and the menu of a tray icon (R75).
+    // seconds, the menu of a tray icon (R75) and the power popup.
     function closeAll() {
         panel.closePopup()
         island.closeTrayMenu()
+        island.closePowerMenu()
         notificationBackend.closeBanner()
     }
 
@@ -129,10 +132,11 @@ PanelWindow {
         windows: [panel]
         exclusiveKeyboard: panel.keyboardExclusive
 
-        wanted: panel.activePopup !== "" || island.wifiPasswordDialogOpen || island.trayMenuOpen
+        wanted: panel.activePopup !== "" || island.wifiPasswordDialogOpen || island.trayMenuOpen || island.powerMenuOpen
 
         onDismissed: {
             island.closeTrayMenu()
+            island.closePowerMenu()
             panel.closePopup()
         }
     }
@@ -177,6 +181,9 @@ PanelWindow {
 
         // The menu of a tray icon, and a notification banner.
         Region { item: island.trayMenuOpen ? island.trayMenuInputRegion : null }
+
+        // The power popup beside the island.
+        Region { item: island.powerMenuOpen ? island.powerMenuItem : null }
 
         Region { item: island.bannerShown ? island.bannerInputRegion : null }
     }
@@ -560,8 +567,9 @@ PanelWindow {
             property string nightLightTo: "07:00"
             property int nightLightTemperature: 4000
 
-            // Settings > Power: automatic power saver, battery notices and
-            // idle actions (all off by default).
+            // Settings > Power: the battery ring on the Island, and automatic
+            // power saver, battery notices and idle actions (all off by default).
+            property string islandBattery: "always"
             property bool powerSaverOnBattery: false
             property int powerSaverBelow: 0
             property string powerSaverPrevious: ""
@@ -600,7 +608,6 @@ PanelWindow {
             property bool windowPillEnabled: true
             property bool windowPillState: true
             property bool windowPillLayout: true
-            property bool windowPillMode: true
             property bool windowPillMinimised: true
             property bool systemTrayEnabled: true
             property bool privacyDotsEnabled: true
@@ -990,12 +997,19 @@ PanelWindow {
 
         // The window pill.
         windowManager: windowBackend
-        windowModes: windowModes
         onWindowRestoreRequested: address => windowBackend.run(address, "restore")
         onWindowMenuRequested: (kind, address, x, y) => {
             const at = island.mapToItem(null, x, y)
             const screen = panel.screen || Quickshell.screens[0]
             windowMenu.openAt(kind, address, at.x + screen.x, at.y + screen.y)
+        }
+
+        // The power popup.
+        windowOptions: inputOptionsBackend
+        preferences: userPreferences
+        onPowerSettingsRequested: {
+            settingsWindow.openPage("power")
+            panel.openSettings()
         }
 
         anchors.horizontalCenter: parent.horizontalCenter
@@ -1209,12 +1223,6 @@ PanelWindow {
         settings: appSettings
         manager: windowBackend
         optionsManager: inputOptionsBackend
-        modeManager: windowModes
-
-        onSettingsRequested: (page, tab) => {
-            settingsWindow.openPage(page, tab)
-            panel.openSettings()
-        }
     }
 
     // "Keep this?" after DynoShell became the Hyprland config.
@@ -1356,6 +1364,7 @@ PanelWindow {
             || island.moduleOpen
             || island.bannerShown
             || island.trayMenuOpen
+            || island.powerMenuOpen
             || Math.abs(island.surfaceInputRegion.width - island.targetSurfaceWidth) > 1
             || Math.abs(island.surfaceInputRegion.height - island.targetSurfaceHeight) > 1
 

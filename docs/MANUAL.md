@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.5.2: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.6.0: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -126,7 +126,7 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.5.2** (it is written in the file `VERSION`).
+The current version is **1.6.0** (it is written in the file `VERSION`).
 
 ![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
@@ -425,7 +425,15 @@ When you do nothing, the Island shows:
   Logo**). Click the logo to open the **System Dashboard**.
 - **The clock.** By default it uses 24 hours and a dot between hours and minutes (for example `12.15`). Change this
   in **Settings > Date & Time**.
-- **A charging sign** next to the clock, when a charger is connected:
+- **The battery** right of the clock, on a laptop: a ring that is as full as the battery, with the percentage in it. It is
+  as big as the music cover at the other end, and grows with it when you hover over the Island.
+  - **White** (dark on a light Island): on battery.
+  - **Yellow:** the Eco power mode is on.
+  - **Red:** 20% or less.
+  - **Green:** a charger is connected, with a bolt instead of the number while the battery is charging.
+  
+  Choose when it is there in **Settings > Power > Battery on the Island**.
+- **A charging sign** next to the clock, when a charger is connected and the battery ring is not there:
   - a **green lightning bolt** that glows and blinks very slowly (every 4 seconds) while the battery is charging;
   - a **white dot** that glows and blinks slowly while a charger is connected but nothing is charging (for example,
     the battery is full).
@@ -446,6 +454,24 @@ notch: **Settings > Island & Popups > Shape**.
 
 Move the mouse pointer over the Island. It grows into a rounded box and shows the **date** under the clock. Move the
 pointer away and it shrinks back.
+
+### Right click the Island: battery and power mode
+
+**Right click** the Island, anywhere on it. A popup opens right of it, and the pills on that side make room. The Island
+stays big for as long as it is open.
+
+| Part | What it does |
+|---|---|
+| Top line | Whether the computer is on battery or charging, the time left, the power it uses and the battery's health. The button on the right opens **Settings > Power**. |
+| **Lite**, **Eco**, **Max** | The [power mode](#power-popup). |
+| **Auto Eco** | When Eco comes on by itself: **On battery**, and **Below** a level that you choose from a list. |
+| **Power saver** | Turns costly window effects off: **Now**, or together **With Eco**. The icon has the accent colour while it is on. |
+| **Gaming** | The same for games: **Now**, or while an app is **In fullscreen**. |
+
+A button in the accent colour is on; click it again to turn it off. They are the same settings as in
+**Settings > Power > Power mode** and **Settings > Windows > Automatic**, where there are more of them.
+
+To close it, right click the Island again, click outside or press **Escape**.
 
 ### Click the Island: the pill bar
 
@@ -2458,6 +2484,8 @@ Effects can go off by themselves while they are in the way, and come back afterw
 | Nothing see-through or dimmed | On or off. | Off |
 | No gaps and round corners | For windows beside a game, or a small screen. | Off |
 
+Both are also in the popup of a [right click on the Island](#right-click-the-island-battery-and-power-mode).
+
 Both can have a key: see **Effects and Hyprland itself** in the Shortcuts tab. In a script, `qs ipc call windows gaming` and `qs ipc call windows saver` turn them on and off by hand.
 
 ---
@@ -3301,10 +3329,10 @@ The small pills beside the resting Island and the signs inside it. Turn off what
 | System tray | Icons of background apps in a pill left of the Island. | On |
 | Workspace pill | The workspaces as dots and the current number, left of the Island. Click a dot to switch. | On |
 | Window pill | How the active window stands, the layout and the minimised windows, left of the Island. | On |
-| What the window pill shows (fold-out) | Its four parts, each with a switch (table below). | All on |
+| What the window pill shows (fold-out) | Its three parts, each with a switch (table below). | All on |
 | Number on workspace switch | For a moment after a switch, the Island turns into the number of the new workspace. | On |
 | Microphone and recording dots | A red dot while an app uses the microphone, an orange one while the screen is recorded. | On |
-| Charging sign | A bolt next to the clock while charging, a dot while plugged in and full. | On |
+| Charging sign | A bolt next to the clock while charging, a dot while plugged in and full. Only while the battery ring is not there ([Settings > Power](#settings--power)): the ring shows both itself. | On |
 | Fine-tuning (fold-out) | Click to open. It holds the two sliders below. | Closed |
 | Cover padding | Slider from 0 px to 8 px. Gap between the round cover and the edge of the surface. Smaller values give a bigger cover. | 3 px |
 | Date spacing | Slider from 0 px to 12 px. | 0 px |
@@ -3313,7 +3341,6 @@ The small pills beside the resting Island and the signs inside it. Turn off what
 |---|---|---|
 | State of the window | Whether the active window floats, follows the layout, is maximised or fullscreen. | Opens the menu of the window: halves and quarters of the screen, maximised, fullscreen, floating, always on top, another workspace, always open like this. |
 | Layout of the workspace | Dwindle, Master, Scrolling or Monocle. | Opens the list of layouts. |
-| Gaming and Power saver | A mark while one of the two modes counts. | Opens both modes. |
 | Minimised windows | The first three as app icons, the rest as dots. All of them become icons while the pointer is on the pill. | On an icon: brings that window back to the workspace you are on. |
 
 #### Popups tab
@@ -4471,6 +4498,7 @@ Use this page to see your battery, choose the power mode, get battery notices, a
 | Option | What it does | Default |
 |---|---|---|
 | **Battery status** (card) | The charge in percent, large, with a battery picture, whether it is charging, and the time left. | — |
+| **Battery on the Island** (dropdown) | When the battery ring is right of the clock: **Always**, **When it matters** (in Eco, while a charger is connected, and at 20% and less), **Only in Eco** (the Power saver mode) or **Off**. Greyed out without a battery. | Always |
 | **Status** (info) | Charging, On battery, Fully charged, Plugged in or Battery empty. | From the system |
 | **Time** (info) | Time until full or empty. | From the system |
 | **Battery health** (info) | The battery's health in percent, or "Unavailable". | From the system |

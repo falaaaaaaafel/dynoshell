@@ -290,7 +290,6 @@ Column {
                 model: [
                     { key: "windowPillState", title: "State of the window", icon: "layers", note: "Floating, in the layout, maximised or fullscreen. A click opens the menu of the window." },
                     { key: "windowPillLayout", title: "Layout of the workspace", icon: "layouts", note: "A click opens the list of layouts." },
-                    { key: "windowPillMode", title: "Gaming and Power saver", icon: "bolt", note: "A mark while one of them counts." },
                     { key: "windowPillMinimised", title: "Minimised windows", icon: "apps", note: "The first three as app icons, the rest as dots; all of them under the pointer. A click brings the window back." }
                 ]
 
@@ -338,7 +337,9 @@ Column {
 
             title: "Charging sign"
             icon: "bolt"
-            description: "A bolt next to the clock while charging, a dot while plugged in and full."
+            description: root.preferences.islandBattery === "off"
+                ? "A bolt next to the clock while charging, a dot while plugged in and full."
+                : "A bolt next to the clock while charging, a dot while plugged in and full. The battery ring (Settings > Power) shows both itself, so this is for when the ring is not there."
 
             value: root.preferences.chargeIndicatorEnabled
 

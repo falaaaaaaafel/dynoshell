@@ -138,7 +138,6 @@ var SCHEMA = [
     { k: "windowPillEnabled", t: "bool", d: true },
     { k: "windowPillState", t: "bool", d: true },
     { k: "windowPillLayout", t: "bool", d: true },
-    { k: "windowPillMode", t: "bool", d: true },
     { k: "windowPillMinimised", t: "bool", d: true },
     { k: "systemTrayEnabled", t: "bool", d: true },
     { k: "privacyDotsEnabled", t: "bool", d: true },
@@ -193,6 +192,8 @@ var SCHEMA = [
     { k: "nightLightFrom", t: "string", d: "20:00", pattern: HHMM },
     { k: "nightLightTo", t: "string", d: "07:00", pattern: HHMM },
     { k: "nightLightTemperature", t: "int", d: 4000, min: 1500, max: 6500 },
+    // The battery ring on the Island: always, when it matters (PowerRules.ringShown), only in Eco, or never.
+    { k: "islandBattery", t: "string", d: "always", oneOf: ["always", "needed", "eco", "off"] },
     { k: "powerSaverOnBattery", t: "bool", d: false },
     { k: "powerSaverBelow", t: "int", d: 0, min: 0, max: 50 },
     // Written by DynoShell: the mode to go back to while its power saver is on.

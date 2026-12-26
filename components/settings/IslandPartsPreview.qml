@@ -1,5 +1,6 @@
 import QtQuick
 import "../layout"
+import "../idle"
 import "../windows"
 
 // A small live picture of the resting Island and the pills beside it, for
@@ -22,7 +23,10 @@ Rectangle {
     readonly property bool windowsOn: root.preferences.windowPillEnabled
         && (root.preferences.windowPillState || root.preferences.windowPillLayout || root.preferences.windowPillMinimised)
     readonly property bool privacyOn: root.preferences.privacyDotsEnabled
-    readonly property bool chargeOn: root.preferences.chargeIndicatorEnabled
+    // Settings > Power chooses when the battery ring is there; it takes the
+    // place of the charging bolt.
+    readonly property bool ringOn: root.preferences.islandBattery !== "off"
+    readonly property bool chargeOn: root.preferences.chargeIndicatorEnabled && !root.ringOn
     readonly property bool waveformOn: root.preferences.waveformPillEnabled && root.preferences.idleMediaMiniEnabled
     readonly property bool coverOn: root.preferences.idleMediaMiniEnabled
 
@@ -201,7 +205,7 @@ Rectangle {
             }
         }
 
-        // The Island itself: cover, privacy dot, logo, clock, charging bolt.
+        // The Island itself: cover, privacy dot, logo, clock, battery ring or charging bolt.
         Item {
             height: root.unit
             width: island.width + 8
@@ -265,6 +269,14 @@ Rectangle {
                         settings: root.settings
                         source: root.settings.iconUrl("settings/bolt")
                         tintColor: "#34c759"
+                    }
+
+                    BatteryRing {
+                        visible: root.ringOn
+                        anchors.verticalCenter: parent.verticalCenter
+                        settings: root.settings
+                        diameter: 16
+                        percent: 76
                     }
                 }
             }

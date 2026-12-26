@@ -187,4 +187,39 @@ check(() => assert.equal(m.saverStep(m.keptSaver('max'), false, 'eco').setMode, 
 check(() => assert.equal(m.saverStep(m.keptSaver('max'), false, 'lite').setMode, '', 'changed by hand meanwhile'));
 check(() => assert.equal(m.saverStep(m.keptSaver('max'), true, 'eco').setMode, ''));
 
+// The battery ring on the Island: which colour, and when it is there
+const battery = (percent, chargeMode = '', mode = 'lite') => ({ percent, chargeMode, mode });
+check(() => assert.equal(m.ringKind(battery(76)), 'normal'));
+check(() => assert.equal(m.ringKind(battery(21)), 'normal'));
+check(() => assert.equal(m.ringKind(battery(20)), 'low'));
+check(() => assert.equal(m.ringKind(battery(76, '', 'eco')), 'eco'));
+check(() => assert.equal(m.ringKind(battery(8, '', 'eco')), 'eco', 'Eco counts before a low battery'));
+check(() => assert.equal(m.ringKind(battery(8, 'charging', 'eco')), 'charging', 'the charger counts before both'));
+check(() => assert.equal(m.ringKind(battery(100, 'plugged')), 'plugged'));
+check(() => {
+    const shown = (s) => ['always', 'needed', 'eco', 'off'].map((choice) => m.ringShown(choice, s));
+    assert.deepEqual(shown(battery(76)), [true, false, false, false]);
+    assert.deepEqual(shown(battery(20)), [true, true, false, false]);
+    assert.deepEqual(shown(battery(0)), [true, true, false, false]);
+    assert.deepEqual(shown(battery(76, '', 'eco')), [true, true, true, false]);
+    assert.deepEqual(shown(battery(76, 'charging')), [true, true, false, false]);
+    assert.deepEqual(shown(battery(76, 'charging', 'eco')), [true, true, true, false]);
+    assert.deepEqual(shown(battery(100, 'plugged')), [true, true, false, false]);
+    assert.deepEqual(shown(battery(-1, '', 'eco')), [false, false, false, false], 'no battery');
+    assert.equal(m.ringShown('always', null), false);
+});
+check(() => {
+    const dot = '  \u00b7  ';
+    const lines = (s) => plain(m.batteryLines(Object.assign({ status: 'On battery', chargeMode: '', time: '', rate: '', health: '' }, s)));
+    const line = (s) => lines(s)[0] || '';
+    assert.equal(line({ time: '3 hr 12 min remaining', rate: 'Using 8.4 W', health: '91%' }), ['3 hr 12 min left', '8.4 W', 'Health 91%'].join(dot));
+    assert.equal(line({ status: 'Charging', chargeMode: 'charging', time: 'Full in 48 min', rate: 'Charging at 21.0 W', health: '91%' }), ['Full in 48 min', '21.0 W', 'Health 91%'].join(dot));
+    assert.equal(line({ status: 'Fully charged', chargeMode: 'plugged', time: 'Fully charged', rate: 'Power rate unavailable', health: '91%' }), 'Plugged in' + dot + 'Health 91%');
+    assert.equal(line({ status: 'Plugged in', chargeMode: 'plugged', time: 'Plugged in', rate: '--', health: 'Unavailable' }), '');
+    assert.equal(line({ time: 'On battery', health: 'Unavailable' }), '', 'the state is not said twice');
+    assert.deepEqual(lines({ time: '3 hr 12 min remaining', rate: 'Using 8.4 W', health: '91%' }),
+                     ['3 hr 12 min left' + dot + '8.4 W' + dot + 'Health 91%', '3 hr 12 min left' + dot + '8.4 W', '3 hr 12 min left'], 'shorter ones for a wide font');
+});
+check(() => assert.ok(m.SAVER_LEVELS[0] === 0 && m.SAVER_LEVELS.slice(1).every((n) => n >= m.LOW_MIN && n <= m.LOW_MAX)));
+
 console.log(`ok   power-rules: ${cases} cases`);

@@ -17,6 +17,8 @@ Item {
     // The runner moves the real pointer (the idle surface reacts to a real
     // HoverHandler); x, y are in this window's coordinates.
     signal pointerRequested(real x, real y)
+    signal clickRequested(real x, real y)
+    signal buttonRequested(real x, real y, int button, int modifiers)
 
     property string activePopup: ""
     property var scenario: SCENARIO_JSON
@@ -85,9 +87,26 @@ PREFS_PROPS
         workspacesShown: stage.wsItems.length >= 2
         workspaceBadge: stage.wsBadge
 
+        windowOptions: optionsM
+        preferences: prefs
+        onPowerSettingsRequested: stage.settingsAsked += 1
+
         x: (stage.width - width) / 2
         y: appSettings.islandTop
     }
+
+    // Stand-in for InputOptionsManager and WindowModeManager (Power saver, Gaming).
+    QtObject {
+        id: optionsM
+        property var values: ({})
+        function setBlock(key, value) { values = Object.assign({}, values, { [key]: value }) }
+        property QtObject modeManager: QtObject {
+            property var forced: ({})
+            function toggle(id) { forced = Object.assign({}, forced, { [id]: forced[id] !== true }) }
+            function reason(id) { return forced[id] === true ? "You turned it on." : "" }
+        }
+    }
+    property int settingsAsked: 0
 
     // Stand-in for IdleTransientManager (level HUD / mini media).
     QtObject {
@@ -146,6 +165,10 @@ PREFS_PROPS
                       container: String(appSettings.popupColors.common.accentContainer) },
             idleCentres: idleCentres(),
             power: powerState(),
+            // Looked at only where they are used: a longer look here moves the moment at which the next
+            // step's animation is sampled.
+            ring: uses("battery:") ? ringState() : undefined,
+            powerMenu: uses("island:rightclick") ? powerMenuState() : undefined,
             privacy: privacyState(),
             workspaces: workspaceState(),
             notif: notificationState(),
@@ -224,6 +247,70 @@ PREFS_PROPS
                  pulse: r2(pi.pulse),
                  motionOn: appSettings.motion.global.motionEnabled,
                  lowResource: appSettings.motion.global.lowResourceMode }
+    }
+
+    function uses(action) { return scenario.some(step => step.actions.some(a => a.indexOf(action) === 0)) }
+
+    // The battery ring at the right end of the idle surface, in window coordinates.
+    function ringState() {
+        const c = island.idleContentItem
+        const ring = c.ringItem
+        const surface = island.surfaceInputRegion
+        const at = (item, x, y) => item.mapToItem(stage, x, y)
+        const box = at(ring.face, 0, 0), end = at(ring.face, ring.face.width, ring.face.height)
+        const s = at(surface, 0, 0), cover = at(c.coverItem, 0, 0)
+        return { shown: ring.visible, opacity: r2(ring.opacity), pref: prefs.islandBattery,
+                 available: powerM.batteryAvailable, percent: powerM.batteryPercentage, mode: powerM.activeMode, charge: powerM.chargeMode,
+                 kind: ring.kind, text: ring.number.text, number: ring.number.opacity, bolt: ring.bolt.opacity,
+                 color: String(ring.ringColor),
+                 x: r2(box.x), y: r2(box.y), w: r2(end.x - box.x), h: r2(end.y - box.y),
+                 clockRight: r2(at(c.clockItem, c.clockItem.width, 0).x),
+                 dateRight: r2(at(c.dateItem, (c.dateItem.width + c.dateItem.naturalWidth) / 2, 0).x),
+                 surfaceRight: r2(s.x + surface.width), surfaceX: r2(s.x), surfaceCentreY: r2(s.y + surface.height / 2),
+                 edge: r2(c.cover.edge * c.contentScale), size: r2(c.cover.art * c.contentScale), gap: r2(appSettings.itemSpacing * c.contentScale),
+                 coverX: r2(cover.x), rest: r2(c.settings.mediaCover(0, c.decor.art, c.decor.padding).art) }
+    }
+
+    function named(item, name) {
+        for (const child of item.children) {
+            if (child.objectName === name) return child
+            const found = named(child, name)
+            if (found) return found
+        }
+        return null
+    }
+
+    // A Text with several texts, longest first, shows one of them to its end: "truncated" is true for the shorter ones too.
+    TextMetrics { id: lineMetrics }
+    function showsWholeText(item) {
+        lineMetrics.font = item.font
+        return item.text.split("\u009c").some(text => {
+            lineMetrics.text = text
+            return Math.abs(lineMetrics.advanceWidth - item.contentWidth) < 1.5
+        })
+    }
+
+    // The power popup beside the resting Island.
+    function powerMenuState() {
+        const m = island.powerMenuItem
+        const surface = island.surfaceInputRegion
+        const s = surface.mapToItem(stage, 0, 0), at = m.mapToItem(stage, 0, 0)
+        const part = (name) => named(m, name)
+        const on = (name) => part(name).on
+        const always = { open: m.open, visible: m.visible, opacity: r2(m.opacity), islandOpen: island.powerMenuOpen,
+                         stored: { onBattery: prefs.powerSaverOnBattery, below: prefs.powerSaverBelow, modes: optionsM.values.modes || {} },
+                         settingsAsked: settingsAsked,
+                         rightPills: island.rightPills.filter(p => p.enabled).length }
+        // Closed, it is not built.
+        if (part("powerMenuTitle") === null) return always
+        return Object.assign(always, {
+                 x: r2(at.x), y: r2(at.y), w: r2(m.width), h: r2(m.height),
+                 surfaceRight: r2(s.x + surface.width), surfaceY: r2(s.y), gap: appSettings.notificationCentreGap, inset: appSettings.pillInset,
+                 windowW: r2(stage.width), windowH: r2(stage.height),
+                 title: part("powerMenuTitle").text, line: part("powerMenuLine").text.split("\u009c")[0], whole: showsWholeText(part("powerMenuLine")),
+                 mode: ["lite", "eco", "max"].filter(id => on("powerMenuMode-" + id)).join(),
+                 on: ["EcoOnBattery", "EcoBelow", "SaverNow", "SaverWithEco", "GamingNow", "GamingFullscreen"].filter(n => on("powerMenu" + n)),
+                 below: part("powerMenuEcoBelow").text, choosing: m.choosingLevel })
     }
 
     // A stand-in tray menu: entries like Quickshell's QsMenuEntry.
@@ -640,6 +727,31 @@ PREFS_PROPS
             // "charging", "plugged" or "none" (on battery / no battery).
             const kind = a.substring(6)
             powerM.chargeMode = kind === "none" ? "" : kind
+        }
+        else if (a.indexOf("battery:") === 0) {
+            // "battery:76:eco:charging": percentage, power mode, charger ("" when none); "battery:none" on a desktop PC.
+            const v = a.substring(8).split(":")
+            powerM.batteryAvailable = v[0] !== "none"
+            powerM.batteryPercentage = v[0] === "none" ? -1 : Number(v[0])
+            powerM.activeMode = v[1] || "lite"
+            powerM.maxModeAvailable = true
+            powerM.chargeMode = v[2] || ""
+            powerM.batteryStatus = v[2] === "charging" ? "Charging" : v[2] === "plugged" ? "Fully charged" : "On battery"
+            powerM.batteryTimeText = v[2] === "charging" ? "Full in 48 min" : v[2] === "plugged" ? "Fully charged" : "3 hr 12 min remaining"
+            powerM.batteryRateText = v[2] === "charging" ? "Charging at 21.0 W" : v[2] === "plugged" ? "Power rate unavailable" : "Using 8.4 W"
+            powerM.batteryHealthText = "91%"
+        }
+        else if (a === "island:rightclick" || a === "island:click") {
+            const r = island.surfaceInputRegion
+            const p = r.mapToItem(stage, r.width * 0.75, r.height / 2)
+            if (a === "island:click") clickRequested(p.x, p.y)
+            else buttonRequested(p.x, p.y, Qt.RightButton, Qt.NoModifier)
+        }
+        else if (a.indexOf("menu:") === 0) {
+            // A real click on a part of the power popup, by its object name.
+            const part = named(island.powerMenuItem, "powerMenu" + a.substring(5))
+            const p = part.mapToItem(stage, part.width / 2, part.height / 2)
+            clickRequested(p.x, p.y)
         }
         else if (a.indexOf("glass:") === 0) {
             // What the shell learns from Hyprland and from the battery.

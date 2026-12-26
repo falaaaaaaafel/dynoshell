@@ -1,0 +1,23 @@
+[
+  {"name": "rest", "actions": ["notif:1", "battery:76"]},
+  {"name": "open", "actions": ["hover:on", "island:rightclick"]},
+  {"name": "pointer-leaves", "actions": ["hover:off"]},
+  {"name": "eco-on-battery", "actions": ["menu:EcoOnBattery"]},
+  {"name": "choose-level", "actions": ["menu:EcoBelow"]},
+  {"name": "level-20", "actions": ["menu:Level-20"]},
+  {"name": "choose-again", "actions": ["menu:EcoBelow"]},
+  {"name": "back", "actions": ["menu:Back"]},
+  {"name": "saver-with-eco", "actions": ["menu:SaverWithEco"]},
+  {"name": "gaming-fullscreen", "actions": ["menu:GamingFullscreen"]},
+  {"name": "now", "actions": ["menu:SaverNow", "menu:GamingNow"]},
+  {"name": "now-off", "actions": ["menu:SaverNow", "menu:GamingNow"]},
+  {"name": "charging", "actions": ["battery:48:eco:charging"]},
+  {"name": "full", "actions": ["battery:100:max:plugged"]},
+  {"name": "beside-a-button", "actions": ["menu:Line"]},
+  {"name": "right-click-again", "actions": ["island:rightclick"]},
+  {"name": "open-for-settings", "actions": ["hover:on", "island:rightclick"]},
+  {"name": "settings", "actions": ["menu:Settings"]},
+  {"name": "open-before-click", "actions": ["hover:on", "island:rightclick"]},
+  {"name": "left-click-opens-the-row", "actions": ["island:click"]},
+  {"name": "row-closed", "actions": ["hover:off", "close"]}
+]

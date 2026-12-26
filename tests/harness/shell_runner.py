@@ -68,6 +68,13 @@ class Compositor(QObject):
             return
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(round(x), round(y)))
 
+    @Slot(QObject, float, float)
+    def rightClick(self, window, x, y):
+        if not isinstance(window, QWindow):
+            print("E|rightClick|not a window: " + str(window), flush=True)
+            return
+        QTest.mouseClick(window, Qt.RightButton, Qt.NoModifier, QPoint(round(x), round(y)))
+
     # Two clicks as fast as a person's double click.
     @Slot(QObject, float, float)
     def doubleClick(self, window, x, y):

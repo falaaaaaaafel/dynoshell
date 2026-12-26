@@ -596,11 +596,12 @@ QtObject {
     property bool windowPillEnabled: root.preferences.windowPillEnabled
     property bool windowPillState: root.preferences.windowPillState
     property bool windowPillLayout: root.preferences.windowPillLayout
-    property bool windowPillMode: root.preferences.windowPillMode
     property bool windowPillMinimised: root.preferences.windowPillMinimised
     property bool systemTrayEnabled: root.preferences.systemTrayEnabled
     property bool privacyDotsEnabled: root.preferences.privacyDotsEnabled
     property bool chargeIndicatorEnabled: root.preferences.chargeIndicatorEnabled
+    // When the battery ring is there (PowerRules.ringShown).
+    property string islandBattery: root.preferences.islandBattery
     property bool mediaAccentEnabled: root.preferences.mediaAccentEnabled
 
     property int idleHudWidth: 230

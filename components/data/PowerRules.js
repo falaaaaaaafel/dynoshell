@@ -35,6 +35,9 @@ function idleOptions(after) {
     return options
 }
 
+// The levels offered for "Eco below"; 0 is never.
+var SAVER_LEVELS = [0, 10, 15, 20, 25, 30, 40, 50]
+
 function validLevel(level) {
     var n = Number(level)
     return Number.isInteger(n) && n >= LOW_MIN && n <= LOW_MAX
@@ -250,4 +253,58 @@ function blinkPulse(elapsedMs, halfCycleMs) {
         return 1
     var wave = (1 + Math.cos(Math.PI * t / half)) / 2
     return BLINK_LOW + (1 - BLINK_LOW) * wave
+}
+
+// ---------------------------------------------------------------------------
+// The battery on the Island (BatteryRing.qml, PowerMenu.qml)
+// ---------------------------------------------------------------------------
+
+// Where the ring turns red.
+var RING_LOW = 20
+
+// s: { percent (-1: no battery), chargeMode ("charging" | "plugged" | ""), mode }.
+// What the colour of the ring says. A connected charger counts before the
+// power mode, and the power mode before a low battery.
+function ringKind(s) {
+    if (s.chargeMode === "charging" || s.chargeMode === "plugged")
+        return s.chargeMode
+    if (s.mode === "eco")
+        return "eco"
+
+    return s.percent <= RING_LOW ? "low" : "normal"
+}
+
+// choice: "always" | "needed" (anything but an ordinary battery) | "eco" | "off".
+function ringShown(choice, s) {
+    if (!s || !(s.percent >= 0))
+        return false
+    if (choice === "eco")
+        return s.mode === "eco"
+    if (choice === "needed")
+        return ringKind(s) !== "normal"
+
+    return choice === "always"
+}
+
+// The line under the state of the battery: what is left, how fast, how healthy.
+// The texts are PowerManager's; what it does not know is left out. Longest
+// first: where a font is too wide for all of it, the last part goes, not the
+// end of a word.
+function batteryLines(s) {
+    var time = String(s.time || "").replace(/ remaining$/, " left")
+    var watts = /[0-9.]+ W$/.exec(String(s.rate || ""))
+    var parts = []
+
+    if (time !== "" && time !== s.status)
+        parts.push(time)
+    else if (s.chargeMode === "plugged" && s.status !== "Plugged in")
+        parts.push("Plugged in")
+    if (watts)
+        parts.push(watts[0])
+    if (/^[0-9]/.test(String(s.health || "")))
+        parts.push("Health " + s.health)
+
+    return parts.map(function (part, dropped) {
+        return parts.slice(0, parts.length - dropped).join("  \u00b7  ")
+    })
 }

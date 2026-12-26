@@ -19,6 +19,11 @@ Item {
     // Charging state shown next to the clock: "charging", "plugged" or "".
     property string chargeMode: ""
 
+    // The battery ring at the right end (BatteryRing.qml).
+    property bool ringVisible: false
+    property int batteryPercent: 0
+    property string batteryKind: "normal"
+
     // The number of the workspace just switched to ("" none): the surface is a
     // circle then and shows only this.
     property string badgeText: ""
@@ -60,6 +65,8 @@ Item {
     readonly property bool logoHovered: content.logoHovered
 
     signal activated()
+    // A right click anywhere on the resting Island.
+    signal menuRequested()
 
     // Independent hover-region boundaries.
     property real hoverLeftInset: 0
@@ -78,11 +85,11 @@ Item {
     // CONTENT GEOMETRY
     // =================================
 
-    // With media the cover and the padding right of the clock are part of
-    // the (scaled) content, so the surface adds none.
+    // With a cover or a battery ring the padding is part of the (scaled)
+    // content, so the surface adds none.
     readonly property real compactWidth:
         content.compactContentWidth
-        + (mediaVisible ? 0 : settings.horizontalPadding * 2)
+        + (content.holdsPadding ? 0 : settings.horizontalPadding * 2)
 
     readonly property real expandedWidth:
         Math.max(
@@ -90,7 +97,7 @@ Item {
             Math.ceil(
                 content.expandedContentWidth
                 * settings.effectiveHoverContentScale
-                + (mediaVisible ? 0 : settings.hoverHorizontalPadding * 2)
+                + (content.holdsPadding ? 0 : settings.hoverHorizontalPadding * 2)
             )
         )
 
@@ -111,6 +118,9 @@ Item {
         mediaPlaying: root.liveState ? root.liveState.mediaPlaying : false
         mediaArtUrl: root.liveState ? root.liveState.mediaArtUrl : ""
         chargeMode: root.chargeMode
+        ringVisible: root.ringVisible
+        batteryPercent: root.batteryPercent
+        batteryKind: root.batteryKind
         microphoneInUse: root.microphoneInUse
         screenRecording: root.screenRecording
 
@@ -254,5 +264,13 @@ Item {
 
 
         onTapped: root.activated()
+    }
+
+    // Not while a level, a badge or a notification covers the content.
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        enabled: root.enabled && !root.tapBlocked && content.enabled
+
+        onTapped: root.menuRequested()
     }
 }
