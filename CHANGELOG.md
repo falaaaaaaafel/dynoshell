@@ -20,13 +20,16 @@
 ### Changed
 - On Settings > Window Look the title bars stay usable while Liquid glass is on; everything else there is dimmed and says why.
 - **A title bar and its window are one pane of glass** when HyprGlass draws it (R79, Hyprland 0.57): its round corners and
-  its rim go around both, and there is no edge, line or corner where they meet. Anywhere else a see-through title bar
-  blurs what is behind it by itself.
+  its rim go around both, and there is no edge, line or corner where they meet. Nothing of that changes when the window
+  gets the focus and is solid. Anywhere else a see-through title bar blurs what is behind it by itself.
+- **The buttons of GTK apps are as far apart as those of DynoShell's title bars**, and in GTK 4 apps the pointer on one
+  shows the signs of all three.
 - The title bar plugin is built again once after the update; that takes some seconds at the first login.
 
 ### Fixed
 - **A title bar was much too high while its window wobbled** (Wobbly windows), and round corners showed in the middle of
   the window.
+- **A second picture showed behind the green button of GTK apps** with some themes, in a tiled window or under the pointer.
 - A logout within half a minute after a login could be taken for a crash of the title bar plugin, which then stayed off
   until you pressed "Try again".
 - **Power saver and Gaming did nothing after a start** when they were on already, for example at a login on battery power.

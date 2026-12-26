@@ -129,7 +129,19 @@ for (const version of [3, 4]) {
     const css = t.gtkCss('{"button":16,"gap":10}', version);
     for (const colour of ['#ff5f57', '#febc2e', '#28c840'])
         check(() => assert.ok(css.includes(colour) && lights.includes(colour), colour));
-    check(() => assert.ok(css.includes('min-width: 16px') && css.includes('margin: 0 5px')));
+    check(() => assert.ok(css.includes('min-width: 16px')));
+    // As far apart as DynoShell's own. GTK 3 has 6 px between them already.
+    for (const gap of [4, 7, 11, 20]) {
+        const sides = /margin: 0 (-?\d+)px 0 (-?\d+)px/.exec(t.gtkCss(JSON.stringify({ gap }), version));
+        check(() => assert.equal(Number(sides[1]) + Number(sides[2]) + (version === 3 ? 6 : 0), gap, `gap ${gap}`));
+    }
+    check(() => assert.equal(css.includes('border-spacing: 0'), version === 4));
+    // Each rule for a button beats a theme's for one in a maximised window, without focus, under the pointer.
+    for (const rule of css.split('\n').slice(1).filter(line => line.includes('button')))
+        check(() => assert.ok((rule.slice(0, rule.indexOf('{')).match(/\.(close|minimize|maximize)/g) || []).length >= 10, rule));
+    // The pointer on one shows the signs of all three. GTK 3 cannot tell.
+    check(() => assert.equal((css.match(/windowcontrols:hover button[^{]*image \{ color: #/g) || []).length, version === 4 ? 3 : 0));
+    check(() => assert.equal((css.match(/titlebutton[^{]*:hover image \{ color: #/g) || []).length, version === 3 ? 3 : 0));
     check(() => assert.ok(css.includes(':backdrop') && !t.gtkCss('{"grey":false}', version).includes(':backdrop')));
     check(() => assert.equal(css.split('{').length, css.split('}').length));
     // Each reads only what it knows: GTK 3 logs a warning for anything else.

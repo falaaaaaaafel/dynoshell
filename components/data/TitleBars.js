@@ -231,27 +231,39 @@ function gtkLayout(text) {
 var LIGHTS = [["close", "#ff5f57", "#4d0503"], ["minimize", "#febc2e", "#5c3300"], ["maximize", "#28c840", "#033d05"]]
 
 // GTK 4 (libadwaita) has `windowcontrols`, GTK 3 `button.titlebutton` and no
-// `-gtk-icon-size` (it logs a warning in every app). The repeated class makes
-// these rules win over a theme's. `version`: 3 or 4.
+// `-gtk-icon-size` (it logs a warning in every app). `version`: 3 or 4.
 function gtkCss(text, version) {
     var v = values(text)
     var old = version === 3
     var out = ["/* Written by DynoShell (Settings > Window Look > Title bar). */"]
-    var half = Math.round(v.gap / 2)
     var size = "min-width: " + v.button + "px; min-height: " + v.button + "px; "
+    // As far apart as DynoShell's own. GTK 3 puts 6 px between them, which a style cannot change.
+    var between = v.gap - (old ? 6 : 0)
+    var before = Math.floor(between / 2)
+    var margin = "0 " + (between - before) + "px 0 " + before + "px"
+    // A theme has rules of its own for a button under the pointer in a maximised
+    // window without focus, and more. The rule with the most classes counts.
+    var strong = function (name) { return new Array(11).join("." + name) }
+    var controls = function (state) { return "windowcontrols" + strong("start") + state + ", windowcontrols" + strong("end") + state }
+
+    if (!old)
+        out.push(controls("") + " { border-spacing: 0; }")
 
     LIGHTS.forEach(function (light) {
-        var name = "." + light[0] + "." + light[0] + "." + light[0]
+        var name = strong(light[0])
         var button = (old ? "headerbar button.titlebutton" : "windowcontrols button") + name
         var picture = old ? " image" : " > image"
+        // The pointer on one shows the signs of all three. GTK 3 only tells the one below it.
+        var pointed = old ? button + ":hover" + picture : "windowcontrols:hover button" + name + picture
+        var idle = old ? button + ":backdrop:not(:hover)" + picture : "windowcontrols:not(:hover) button" + name + ":backdrop" + picture
 
-        out.push(button + " { background: none; box-shadow: none; border: none; outline: none; padding: 0; margin: 0 " + half + "px; " + size + "}")
+        out.push(button + " { background: none; box-shadow: none; border: none; outline: none; padding: 0; margin: " + margin + "; " + size + "}")
         out.push(button + picture + " { background: " + light[1] + "; color: transparent; box-shadow: none; border-radius: 99px; padding: 0; margin: 0; "
             + size + (old ? "" : "-gtk-icon-size: " + Math.max(6, v.button - 4) + "px; ") + "}")
-        out.push(button + ":hover" + picture + " { color: " + light[2] + "; }")
+        out.push(pointed + " { color: " + light[2] + "; }")
         out.push(button + ":active" + picture + " { background: shade(" + light[1] + ", 0.8); }")
         if (v.grey)
-            out.push(button + ":backdrop:not(:hover)" + picture + " { background: rgba(128, 128, 128, 0.55); }")
+            out.push(idle + " { background: rgba(128, 128, 128, 0.55); }")
     })
 
     return out.join("\n")

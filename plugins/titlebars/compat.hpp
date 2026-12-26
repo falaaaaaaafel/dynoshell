@@ -36,6 +36,7 @@
 #include <hyprland/src/xwayland/XWayland.hpp>
 
 #if DYNO_HYPR >= 57
+#include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/desktop/view/LayerSurface.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowMetadata.hpp>
@@ -206,13 +207,8 @@ namespace Compat {
     inline SP<CXWaylandSurface> x11Surface(PHLWINDOW w) { return w->m_isX11 ? w->m_xwaylandSurface.lock() : nullptr; }
 #endif
 
-    // HyprGlass, a plugin of someone else, draws a pane of glass behind a window
-    // and turns Hyprland's own blur off there, as `hyprctl setprop` would. The
-    // pane ends at the window: what is drawn beside it still needs a blur.
-    inline bool glassed(PHLWINDOW w) {
-        const auto& NO_BLUR = w->m_ruleApplicator->noBlur();
-        if (!NO_BLUR.hasValue() || NO_BLUR.getPriority() != Desktop::Types::PRIORITY_SET_PROP || !NO_BLUR.value())
-            return false;
+    // Whether HyprGlass, a plugin of someone else, looks after this window.
+    inline bool hasGlass(PHLWINDOW w) {
 #if DYNO_HYPR >= 57
         const auto DECORATIONS = w->presentation().decorations();
 #else
@@ -220,6 +216,26 @@ namespace Compat {
 #endif
         return std::ranges::any_of(DECORATIONS, [](const auto& one) { return one && one->getDisplayName() == "HyprGlass"; });
     }
+
+    // HyprGlass draws a pane of glass behind a window and turns Hyprland's own
+    // blur off there, as `hyprctl setprop` would. The pane ends at the window:
+    // what is drawn beside it still needs a blur.
+    inline bool glassed(PHLWINDOW w) {
+        const auto& NO_BLUR = w->m_ruleApplicator->noBlur();
+        return NO_BLUR.hasValue() && NO_BLUR.getPriority() == Desktop::Types::PRIORITY_SET_PROP && NO_BLUR.value() && hasGlass(w);
+    }
+
+#if DYNO_HYPR >= 57
+    // HyprGlass leaves the pane out only because the window is solid now, and nothing of the glass
+    // would show. That comes and goes with the focus, where windows without it are see-through.
+    inline bool glassRests(PHLWINDOW w) {
+        if (!hasGlass(w) || !w->presentation().opaque() || w->m_ruleApplicator->m_tagKeeper.isTagged("hyprglass_disabled"))
+            return false;
+        // Asked for each time: the option goes when HyprGlass does.
+        const auto ON = Config::mgr()->getConfigValue("plugin:hyprglass:enabled");
+        return ON.dataptr && *ON.dataptr && ON.type && *ON.type == typeid(Config::BOOL) && *static_cast<const Config::BOOL*>(*ON.dataptr);
+    }
+#endif
 
     // Whether nothing may be blurred behind the window: a rule of the person.
     inline bool noBlur(PHLWINDOW w) {

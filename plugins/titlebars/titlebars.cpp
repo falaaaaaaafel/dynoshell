@@ -44,6 +44,7 @@ namespace {
     struct Place {
         bool square  = false; // the window below has no round corners at the top
         bool onGlass = false; // one pane of HyprGlass lies behind both
+        bool whole   = false; // they look like one pane: also while a solid window needs no glass
         bool apart   = false; // into a picture of the window alone, which then wobbles
     };
 
@@ -204,10 +205,11 @@ namespace {
         void     render(Frame frame, float alpha, const Place& place);
 
         // One pane of HyprGlass lies under the bar and the window now, or no more.
-        void onGlass(bool is) {
-            if (m_onGlass == is)
+        void onGlass(bool is, bool whole) {
+            if (m_onGlass == is && m_whole == whole)
                 return;
             m_onGlass = is;
+            m_whole   = whole;
             m_stale   = false;
             damageEntire();
         }
@@ -370,6 +372,7 @@ namespace {
         PHLWINDOWREF        m_window;
         bool                m_shown = false;
         bool                m_onGlass = false; // as onGlass() was told last
+        bool                m_whole   = false; // the same
         bool                m_stale   = false; // HyprGlass has to look at the desktop again
 #if DYNO_HYPR >= 57
         std::optional<GlowColours> m_glow;
@@ -538,7 +541,7 @@ namespace {
 
         std::vector<UP<IPassElement>> draw(DYNO_FRAME_ONLY) override {
             if (m_bar)
-                m_bar->render(frame, m_alpha, {.square = m_place.square && (!zoomed(frame) || moved(frame)), .onGlass = m_place.onGlass, .apart = m_place.apart});
+                m_bar->render(frame, m_alpha, {.square = m_place.square && (!zoomed(frame) || moved(frame)), .onGlass = m_place.onGlass, .whole = m_place.whole, .apart = m_place.apart});
             return {};
         }
         bool needsLiveBlur(DYNO_FRAME_ONLY) override {
@@ -863,7 +866,7 @@ namespace {
     }
 
     void CTitlebar::render(Frame frame, float alpha, const Place& place) {
-        const auto& [square, onGlass, apart] = place;
+        const auto& [square, onGlass, whole, apart] = place;
         const auto WINDOW  = m_window.lock();
         const auto MONITOR = monitorOf(frame);
         if (!WINDOW || !MONITOR)
@@ -939,7 +942,7 @@ namespace {
         noScissor(frame);
 
         // One pane has no seam.
-        if (g_options.line && !onGlass && palette().line.a > 0) {
+        if (g_options.line && !whole && palette().line.a > 0) {
             auto line = hyprColor(palette().line);
             line.a *= alpha;
             const double THICK = std::max(1.0, std::floor(SCALE));
@@ -1036,12 +1039,17 @@ namespace {
         const bool APART = mine && !AT_REST && g_on && bar->m_shown;
 
         // HyprGlass has no pane for a window that closes. It looks as it did until then.
-        const bool IS = g_on && bar->m_shown && (listed.why == FOR_FADE ? bar->m_onGlass : pane != nullptr);
+        const bool SHOWN = g_on && bar->m_shown;
+        const bool IS    = SHOWN && (listed.why == FOR_FADE ? bar->m_onGlass : pane != nullptr);
+        // Nothing of the bar changes when the pane goes because the window has become solid.
+        const bool WHOLE = IS || (SHOWN && (listed.why == FOR_SCREEN ? glassRests(listed.window) : bar->m_whole));
         // A tiled window is listed a second time for its menus, without any of this.
         if (listed.why == FOR_SCREEN && (mine || pane))
-            bar->onGlass(IS);
-        if (mine)
+            bar->onGlass(IS, WHOLE);
+        if (mine) {
             mine->m_place.onGlass = IS;
+            mine->m_place.whole   = WHOLE;
+        }
         if (APART) {
             const auto   MONITOR = listed.window->m_monitor.lock();
             const double HIGHER  = std::round(g_options.height * (MONITOR ? MONITOR->m_scale : 1.0));
@@ -1054,7 +1062,7 @@ namespace {
             *pane = makeUnique<COnePanePass>(std::move(*pane), bar->m_self);
         for (auto* edge : edges) {
             // The bar of a window that wobbles does not hide the shadow behind it with a blur.
-            if (IS || (APART && (*edge)->type() == EK_SHADOW))
+            if (IS || (WHOLE && listed.why != FOR_SOMEONE) || (APART && (*edge)->type() == EK_SHADOW))
                 *edge = makeUnique<COnePaneEdgePass>(std::move(*edge), bar->m_self);
         }
 #endif

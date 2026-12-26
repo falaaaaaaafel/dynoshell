@@ -110,8 +110,9 @@ On a computer with a graphics card, in a separate Hyprland 0.57.2 inside the run
 on one pane of HyprGlass against a window without a bar of the same size, pixel by pixel, at scale 1, 1.25 and 1.6, with
 round and square corners, glow, borders and shadows; after moving, resizing, maximising, fullscreen, another workspace and
 a change of focus against a picture drawn anew; wobble and motion blur; both plugins loaded in either order, HyprGlass
-taken out, and version 6 of the title bars replaced by version 7 while windows were open. On 0.55 and 0.56 this version of
-the title bars was only compiled.
+taken out, and version 6 of the title bars replaced by version 7 while windows were open; the seam below the bar in every
+picture of a slow change of focus, to a solid window; the buttons of GNOME Calculator and of a GTK 3 window under the
+pointer, with a theme that draws buttons of its own. On 0.55 and 0.56 this version of the title bars was only compiled.
 
 **Never tried:** 0.55 and 0.56 on a real graphics card (how blur, glow and motion blur look and what they cost), a second
 real screen, a login manager other than a text console, uwsm.
