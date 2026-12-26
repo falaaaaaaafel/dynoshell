@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.2 - 2026-12-26
 
 ### Fixed
 - **The cover of the music was missing on the resting Island** once the pointer had been on it or a popup had been open, until
