@@ -1,0 +1,314 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Services.Pam
+
+// Drives the clipboard history of the REAL shell.qml against a fake cliphist,
+// wl-copy and Hyprland: every copy gives the entry a new id, as cliphist does.
+// Every check prints one RESULT line (see shell_clipboard_test.py).
+Item {
+    id: stage
+
+    signal finished()
+
+    property var shell: null
+    property int checks: 0
+
+    function check(label, ok, detail) {
+        checks++
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: String(detail) }))
+    }
+
+    function findWith(test, from) {
+        const seen = []
+        function walk(o) {
+            if (!o || seen.indexOf(o) >= 0) return null
+            seen.push(o)
+            if (test(o)) return o
+            for (const list of [o.data, o.children, o.resources, o.contentItem ? [o.contentItem] : null]) {
+                if (!list) continue
+                for (let i = 0; i < list.length; i++) { const f = walk(list[i]); if (f) return f }
+            }
+            return null
+        }
+        return walk(from || shell)
+    }
+    function has(...names) { return findWith(o => names.every(n => o[n] !== undefined)) }
+
+    // ---- the fake programs
+    property var entries: []              // newest first: { id, text, list }
+    property int nextId: 100
+    property string clipboard: "BEFORE"
+    property string clipboardArgs: ""
+    property int copies: 0
+    property string activeWindow: "{}"
+    property bool watcherSpeaks: true
+    readonly property var gone: ["/home/me/gone.txt"]
+
+    function store(text, list) {
+        const was = entries.filter(e => e.text !== text)
+        entries = [{ id: String(nextId++), text: text, list: list }].concat(was)
+        if (watcherSpeaks)
+            input.clipboardStored()
+    }
+    function handle(cmd) {
+        if (cmd[0] === "/bin/sh" && cmd[1] === "-lc")
+            return { hold: true }
+        const entry = id => entries.find(e => e.id === id)
+        if (cmd[0] === "cliphist" && cmd[1] === "list")
+            return { code: 0, out: entries.map(e => e.id + "\t" + e.list).join("\n") + "\n" }
+        if (cmd[0] === "cliphist" && cmd[1] === "decode")
+            return entry(cmd[2]) ? { code: 0, out: entry(cmd[2]).text } : { code: 1, out: "" }
+        if (cmd[0] === "hyprctl" && cmd[1] === "activewindow")
+            return { code: 0, out: activeWindow }
+        if (cmd[0] !== "sh")
+            return null
+        const script = String(cmd[2])
+        if (script.indexOf("cliphist delete") >= 0) {
+            entries = entries.filter(e => e.id !== cmd[4])
+            return { code: 0 }
+        }
+        if (script.indexOf("for p; do") === 0)
+            return { code: 0, out: cmd.slice(4).map(p => gone.indexOf(p) >= 0 ? "-" : /\.\w+$/.test(p) ? "f" : "d").join("\n") + "\n" }
+        if (script.indexOf("dynoshell-clipboard") >= 0)
+            return { code: script.indexOf("decode") >= 0 ? 1 : 0, out: "" }
+        if (script.indexOf("wl-copy") < 0)
+            return null
+        if (script.indexOf("cliphist decode") >= 0) {
+            const e = entry(cmd[4])
+            if (!e) return { code: 3 }
+            copied(e.text, cmd[5])
+            store(e.text, e.list)
+        } else {
+            copied(cmd.slice(4).join("|"), script.indexOf("uri-list") >= 0 ? "text/uri-list" : script.indexOf("--sensitive") >= 0 ? "secret" : "text/plain")
+        }
+        return { code: 0 }
+    }
+    function copied(text, type) { clipboard = text; clipboardArgs = type; copies++ }
+    function pasted() { return FakeSystem.hyprEvals.filter(l => l.indexOf("send_shortcut") >= 0) }
+    function lastPaste() { const l = pasted(); return l.length > 0 ? l[l.length - 1] : "" }
+
+    readonly property string firefox: '{"address":"0xf1","class":"org.mozilla.firefox"}'
+    readonly property string alacritty: '{"address":"0xa1","class":"Alacritty"}'
+
+    // ---- the page
+    property var input: null
+    property var popup: null
+    property var page: null
+    property var picker: null
+    property var hoveredRow: null
+
+    function rows() {
+        const found = []
+        function walk(item) {
+            if (item.entry !== undefined && item.key !== undefined) found.push(item)
+            else for (let i = 0; i < item.children.length; i++) walk(item.children[i])
+        }
+        walk(page)
+        return found.filter(r => r.visible).sort((a, b) => a.y - b.y)
+    }
+    function row(title) { return rows().find(r => r.title === title) }
+    function reach(title) {
+        const list = findWith(o => o.positionViewAtIndex !== undefined, page)
+        list.positionViewAtIndex(page.keys.indexOf(row(title).key), 4)
+        return row(title)
+    }
+    function at(item, fraction) {
+        const p = item.mapToItem(null, item.width * (fraction || 0.4), item.height / 2)
+        return { window: item.Window.window, x: p.x, y: p.y }
+    }
+    function click(title) { const p = at(reach(title)); HarnessCompositor.click(p.window, p.x, p.y) }
+    function shiftClick(title) { const p = at(reach(title)); HarnessCompositor.shiftClick(p.window, p.x, p.y) }
+    function move(item, by) { const p = at(item); HarnessCompositor.move(p.window, p.x + (by || 0), p.y) }
+    function press(name) { HarnessCompositor.key(page.Window.window, name) }
+    function toggle() { FakeSystem.ipc["island"].toggle("input") }
+    function selected() { return rows().filter(r => r.selected).map(r => r.title).join("|") }
+
+    readonly property var steps: [
+        { wait: 700, run: () => {
+            input = has("configuredLayouts", "clipboardItems")
+            popup = has("layoutPickerOpen", "emojiSearch")
+            picker = input.clipboard
+            page = has("selectedKey", "entries")
+            check("the parts are there", input && popup && picker && page, "")
+            entries = [
+                { id: "9", text: "alpha\nline", list: "alpha line" },
+                { id: "8", text: "PNG", list: "[[ binary data 1 MiB png 1920x1080 ]]" },
+                { id: "7", text: "file:///home/me/My%20file.txt\nfile:///home/me/folder", list: "file:///home/me/My%20file.txt file:///home/me/folder" },
+                { id: "6", text: "file:///home/me/gone.txt", list: "file:///home/me/gone.txt" },
+                { id: "5", text: "echo", list: "echo" }
+            ]
+            activeWindow = firefox
+            popup.selectedTab = "clipboard"
+            HarnessCompositor.activate(page.Window.window)
+            toggle() } },
+        { opened: true, wait: 100, run: () => {
+            check("the list says what each item is", rows().map(r => r.title + ":" + r.iconName).join() === "alpha line:text,PNG, 1920 x 1080:image,My file.txt and 1 more:folder,gone.txt:file,echo:text",
+                  rows().map(r => r.title + ":" + r.iconName).join())
+            check("files say where they are, and when they are gone", rows()[2].subtitle.indexOf("2 items - ") === 0 && rows()[3].subtitle.indexOf("Not found") === 0 && rows()[3].missing,
+                  rows()[2].subtitle + " / " + rows()[3].subtitle)
+            check("the newest is selected", selected() === "alpha line", selected())
+
+            const field = page.Window.window.activeFocusItem
+            check("the search field has the keyboard", field && field.cursorVisible === true, field)
+
+            // ---- the hover
+            move(row("gone.txt")); move(row("gone.txt"), 3) } },
+        { wait: 200, run: () => {
+            check("the pointer selects", selected() === "gone.txt", selected())
+            hoveredRow = row("gone.txt")
+            input.refreshClipboard() } },
+        { wait: 200, run: () => {
+            check("a list that is read again keeps the row under the pointer", row("gone.txt") === hoveredRow && selected() === "gone.txt", selected())
+            store("newer", "newer") } },
+        { wait: 300, run: () => {
+            check("a new copy shows at once, at the top", rows()[0].title === "newer" && rows().length === 6, rows().map(r => r.title).join())
+            check("exactly one row is lit", rows().filter(r => r.selected).length === 1, selected())
+            const last = row("PNG, 1920 x 1080"), p = at(last)
+            HarnessCompositor.move(p.window, p.x, p.y)
+            HarnessCompositor.move(p.window, p.x, p.y + last.height / 2 + 3) } },
+        { wait: 200, run: () => {
+            check("the gap between two rows does not end it", selected() === "PNG, 1920 x 1080", selected())
+
+            // ---- the keyboard
+            move(row("alpha line")); move(row("alpha line"), 2)
+            press("Down"); press("Up"); press("Down"); press("Up"); press("Down") } },
+        { wait: 150, run: () => {
+            check("the arrow keys go on from there, the pointer does not hold it", selected() === "PNG, 1920 x 1080", selected())
+            press("Down"); press("Down"); press("Down"); press("Down"); press("Down") } },
+        { wait: 150, run: () => {
+            check("Down stops at the last", selected() === "echo", selected())
+            press("Shift+Return") } },
+        { wait: 300, run: () => {
+            check("Shift+Enter only copies and says so", clipboard === "echo" && picker.notice === "Copied" && shell.activePopup === "input-keyboard" && pasted().length === 0,
+                  clipboard + " " + picker.notice + " " + shell.activePopup)
+
+            // ---- the bug: the same item again, by its old id
+            shiftClick("echo") } },
+        { wait: 300, run: () => {
+            check("the same item again", clipboard === "echo" && copies === 2, clipboard + copies)
+            watcherSpeaks = false
+            shiftClick("alpha line") } },
+        { wait: 300, run: () => shiftClick("alpha line") },
+        { wait: 300, run: () => {
+            check("also when nobody said that its id has changed", clipboard === "alpha\nline" && copies === 4 && !picker.noticeIsError, clipboard + copies + picker.notice)
+            entries = entries.filter(e => e.text !== "newer")
+            shiftClick("newer") } },
+        { wait: 300, run: () => {
+            check("an item that is gone leaves the clipboard alone and says so", clipboard === "alpha\nline" && picker.noticeIsError && picker.notice.indexOf("no longer") > 0 && !picker.busy, clipboard + picker.notice)
+            watcherSpeaks = true
+            click("gone.txt") } },
+        { wait: 300, run: () => {
+            check("files that are gone are not pasted", clipboard === "alpha\nline" && picker.notice.indexOf("Not found") === 0 && shell.activePopup === "input-keyboard", picker.notice)
+
+            // ---- pasting
+            click("echo") } },
+        { wait: 700, run: () => {
+            check("a click closes the popup and pastes into the window", clipboard === "echo" && shell.activePopup === "" && pasted().length === 1
+                  && lastPaste().indexOf('mods = "CTRL", key = "V", window = "address:0xf1"') > 0, shell.activePopup + lastPaste())
+            activeWindow = alacritty
+            toggle() } },
+        { opened: true, wait: 100, run: () => press("Return") },
+        { wait: 700, run: () => {
+            check("Enter pastes the newest, in a terminal with Shift", clipboard === "echo" && pasted().length === 2 && lastPaste().indexOf('"CTRL SHIFT"') > 0 && lastPaste().indexOf("0xa1") > 0, lastPaste())
+            toggle() } },
+        { opened: true, wait: 100, run: () => click("PNG, 1920 x 1080") },
+        { wait: 700, run: () => {
+            check("a picture goes to a terminal with Ctrl+V", clipboard === "PNG" && clipboardArgs === "image/png" && pasted().length === 3 && lastPaste().indexOf('"CTRL"') > 0, clipboardArgs + lastPaste())
+            toggle() } },
+        { opened: true, wait: 100, run: () => click("My file.txt and 1 more") },
+        { wait: 700, run: () => {
+            check("files go to a terminal as paths", clipboard === "'/home/me/My file.txt' /home/me/folder" && clipboardArgs === "secret", clipboard + clipboardArgs)
+            activeWindow = firefox
+            toggle() } },
+        { opened: true, wait: 100, run: () => click("My file.txt and 1 more") },
+        { wait: 700, run: () => {
+            check("and to an app as files", clipboard === "file:///home/me/My%20file.txt|file:///home/me/folder" && clipboardArgs === "text/uri-list" && pasted().length === 5, clipboard)
+            activeWindow = "{}"
+            toggle() } },
+        { opened: true, wait: 100, run: () => click("alpha line") },
+        { wait: 400, run: () => {
+            check("without a window it is only copied", clipboard === "alpha\nline" && picker.notice === "Copied" && shell.activePopup === "input-keyboard" && pasted().length === 5, picker.notice)
+
+            // ---- delete
+            const gone = reach("gone.txt")
+            move(gone); move(gone, 2)
+            const p = at(findWith(o => o.objectName === "clipboardDelete", gone), 0.5)
+            HarnessCompositor.click(p.window, p.x, p.y) } },
+        { wait: 300, run: () => {
+            check("the bin deletes and does not copy", !row("gone.txt") && clipboard === "alpha\nline", rows().map(r => r.title).join())
+
+            // ---- emoji, and the setting
+            activeWindow = firefox
+            popup.selectTab("emoji")
+            popup.pickEmoji("X", false) } },
+        { wait: 700, run: () => {
+            check("an emoji is pasted too", clipboard === "X" && shell.activePopup === "" && pasted().length === 6, clipboard + pasted().length)
+            input.clipboardPasteEnabled = false
+            popup.selectedTab = "clipboard"
+            toggle() } },
+        { opened: true, wait: 100, run: () => click("echo") },
+        { wait: 700, run: () => {
+            check("switched off, a click only copies", clipboard === "echo" && pasted().length === 6 && shell.activePopup === "input-keyboard" && picker.notice === "Copied", picker.notice)
+            entries = Array.from({ length: 750 }, (_, i) => ({ id: String(5000 - i), text: "t" + i, list: "entry " + i }))
+            const before = Date.now()
+            input.refreshClipboard()
+            Qt.callLater(() => Qt.callLater(() => stage.longList = Date.now() - before)) } },
+        { wait: 600, run: () => {
+            check("a full history of 750 items is there quickly", page.keys.length === 750 && longList < 1000, page.keys.length + " in " + longList + " ms")
+            FakeSystem.ipc["island"].close() } }
+    ]
+    property int longList: 9999
+    property int waited: 0
+
+    property int index: -1
+
+    Timer {
+        id: pump
+        onTriggered: stage.next()
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) {
+            console.log("CHECKS " + checks)
+            console.log("HARNESS_DONE")
+            if (shell)
+                shell.destroy()
+            finished()
+            return
+        }
+        // The popup takes clicks and keys only once it is open: wait for that, up to 4 s.
+        if (steps[index].opened && !popup.enabled && waited < 80) {
+            waited++
+            index--
+            pump.interval = 50
+            pump.start()
+            return
+        }
+        waited = 0
+        try {
+            steps[index].run()
+        } catch (error) {
+            // Not another word: the rest would only wait for the time limit.
+            check("step " + index + " ran", false, error)
+            index = steps.length
+        }
+        pump.interval = index + 1 < steps.length ? steps[index + 1].wait : 100
+        pump.start()
+    }
+
+    Component.onCompleted: {
+        FakeSystem.reset()
+        FakePam.reset()
+        FakeSystem.passwdLine = "alex:x:1000:1000:Alex Morgan,,,:/home/alex:/bin/bash"
+        FakeSystem.handler = stage.handle
+        const component = Qt.createComponent("project/shell.qml")
+        if (component.status !== Component.Ready) {
+            console.warn("shell.qml did not compile: " + component.errorString())
+        } else {
+            shell = component.createObject(null)
+        }
+        pump.interval = steps[0].wait
+        pump.start()
+    }
+}

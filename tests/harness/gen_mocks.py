@@ -10,10 +10,12 @@ from pathlib import Path
 root = Path(sys.argv[1]); out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 SERVICES = ["PowerManager","InputManager","ControlCentreManager","NotificationManager",
             "SystemInfoManager","SystemActionsManager","CommandManager","ApplicationManager",
-            "QuickToggleManager","MediaManager","ConnectivityManager","WeatherManager"]
+            "QuickToggleManager","MediaManager","ConnectivityManager","WeatherManager",
+            "ClipboardPicker"]
 
 def default_for(typ, name):
     t = typ
+    if t in SERVICES: return t + "Mock {}"      # a service that is part of another one
     if t == "bool": return "false"
     if t in ("int","real","double"): return "0"
     if t == "string": return '""'

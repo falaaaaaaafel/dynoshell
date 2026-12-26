@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.1 - 2026-12-27
+
+### Added
+- **The clipboard history and the emoji paste right away**: a click closes the popup and puts the item into the window you
+  were in, in a terminal with Ctrl+Shift+V. With Shift it is only copied. Settings > Control Centre > Paste right away
+  turns it off.
+- **Arrow keys and Enter** in the clipboard history.
+- **Files and folders in the clipboard history**, with their name and place; a file manager gets them as files, a terminal as
+  paths.
+- **Small images** of copied pictures and picture files.
+
+### Fixed
+- **Copying an item of the clipboard history a second time emptied the clipboard.** An item gets a new number when it is
+  copied, the list kept the old one, and nothing said that it failed. An item that is gone now leaves the clipboard alone and
+  the popup says so.
+- **The row under the pointer did not light up in the clipboard history and among the emoji**: the closed "Add keyboard input"
+  panel lay over them, unseen, and took the pointer.
+- Nothing said that an item had been copied.
+
 ## 1.6.0 - 2026-12-26
 
 ### Added

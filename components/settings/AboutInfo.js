@@ -35,14 +35,14 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.6.0"
+var WHATS_NEW_VERSION = "1.6.1"
 
 var WHATS_NEW = [
-    { icon: "power", title: "The battery on the Island", text: "A ring right of the clock, as full as your battery. Yellow in Eco, red when it is low, green with a bolt while it charges." },
-    { icon: "island", title: "Right click for power", text: "A popup beside the Island with the state of the battery, Lite, Eco and Max, Auto Eco, Power saver and Gaming." },
-    { icon: "controlcentre", title: "You choose when it is there", text: "Settings > Power > Battery on the Island: always, when it matters, only in Eco, or off." },
-    { icon: "windows", title: "The window pill is for windows", text: "Its mark for Gaming and Power saver is gone; both are in the new popup. Your minimised apps stay where they were." },
-    { icon: "opacity", title: "Liquid glass for windows", text: "Since 1.5.1: app windows as panes of glass that bend what is behind their rim. Off until you turn it on in Settings." }
+    { icon: "keyboard", title: "The clipboard history pastes", text: "Pick an item or an emoji and it goes into the window you were in, also in a terminal. Hold Shift to only copy." },
+    { icon: "backup", title: "Copy it again and again", text: "The second time used to empty the clipboard, and the row under the pointer did not light up. Both are fixed." },
+    { icon: "wallpaper", title: "Files, folders and pictures", text: "Copied files are in the history with their name and place, and pictures show what they are." },
+    { icon: "controlcentre", title: "You choose", text: "Settings > Control Centre > Paste right away turns the pasting off." },
+    { icon: "power", title: "The battery on the Island", text: "Since 1.6.0: a ring right of the clock, and a right click on the Island opens everything about power." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

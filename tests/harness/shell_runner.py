@@ -69,6 +69,13 @@ class Compositor(QObject):
         QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(round(x), round(y)))
 
     @Slot(QObject, float, float)
+    def shiftClick(self, window, x, y):
+        if not isinstance(window, QWindow):
+            print("E|shiftClick|not a window: " + str(window), flush=True)
+            return
+        QTest.mouseClick(window, Qt.LeftButton, Qt.ShiftModifier, QPoint(round(x), round(y)))
+
+    @Slot(QObject, float, float)
     def rightClick(self, window, x, y):
         if not isinstance(window, QWindow):
             print("E|rightClick|not a window: " + str(window), flush=True)
@@ -113,6 +120,11 @@ class Compositor(QObject):
         if isinstance(window, QWindow):
             QTest.mouseMove(window, QPoint(round(x), round(y)))
 
+    # The window gets the keyboard, as a layer surface does from Hyprland.
+    @Slot(QObject)
+    def activate(self, window):
+        window.requestActivate()
+
     # A wheel or a touchpad: 120 is one notch of a wheel, a touchpad sends less.
     @Slot(QObject, float, float, int)
     def wheel(self, window, x, y, dy):
@@ -124,13 +136,14 @@ class Compositor(QObject):
             point, QPointF(window.mapToGlobal(point)), QPoint(0, 0), QPoint(0, dy),
             Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False))
 
-    # One key by its name: "Escape", "Up", "Enter".
+    # One key by its name: "Escape", "Up", "Enter", or "Shift+Return".
     @Slot(QObject, str)
     def key(self, window, name):
         if not isinstance(window, QWindow):
             print("E|key|not a window: " + str(window), flush=True)
             return
-        QTest.keyClick(window, getattr(Qt.Key, "Key_" + name))
+        shift = name.startswith("Shift+")
+        QTest.keyClick(window, getattr(Qt.Key, "Key_" + name.removeprefix("Shift+")), Qt.ShiftModifier if shift else Qt.NoModifier)
 
 
 compositor = Compositor()

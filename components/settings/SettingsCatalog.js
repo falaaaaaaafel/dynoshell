@@ -442,6 +442,7 @@ var ENTRIES = [
     // Control Centre
     { page: "controlcentre", title: "Large media card", keywords: "music artwork blur cover player" },
     { page: "controlcentre", title: "Caffeine turns itself off after", keywords: "caffeine sleep idle inhibit stay awake timer" },
+    { page: "controlcentre", title: "Paste right away", keywords: "clipboard copy paste history emoji insert click" },
     { page: "controlcentre", title: "Record clipboard history", keywords: "clipboard copy paste history privacy password record" },
 
     // Keyboard (the shortcuts are the embedded KeybindingsPage)

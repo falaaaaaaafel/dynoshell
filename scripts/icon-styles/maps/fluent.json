@@ -40,6 +40,7 @@
  "input/clipboard": "clipboard",
  "input/close": "dismiss",
  "input/emoji": "emoji",
+ "input/folder": "folder",
  "input/image": "image",
  "input/keyboard": "keyboard",
  "input/refresh": "arrow-sync",

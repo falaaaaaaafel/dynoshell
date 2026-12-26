@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../data/ClipboardItems.js" as ClipboardItems
 import "../data/ClipboardRecording.js" as ClipboardRecording
 import "../data/Keybindings.js" as Keybindings
 import "../data/HyprEval.js" as HyprEval
@@ -23,6 +24,10 @@ Item {
 
     // Clipboard history is recorded only while this is on (Settings).
     property bool clipboardRecordingEnabled: true
+
+    // An item of the history that is picked is pasted right away (Settings).
+    property bool clipboardPasteEnabled: true
+    property string terminalApp: ""
 
     // Each window keeps its own keyboard layout (Settings > Keyboard).
     property bool layoutPerWindow: false
@@ -539,85 +544,42 @@ Item {
     // Older cliphist versions have no `-fields`; the plain list is used then.
     property bool clipboardPlainList: false
 
-    function parseClipboardList(output, plain) {
-        const lines = String(output).split(/\r?\n/)
-        const items = []
+    // A new list is there.
+    signal clipboardListed()
 
-        for (const line of lines) {
-            if (!line.trim())
-                continue
-
-            const fields = line.split("\t")
-
-            if (fields.length < 2)
-                continue
-
-            const id = fields.shift()
-
-            let mime = "unknown"
-            let preview = ""
-
-            // Three-column format: id, mime, preview.
-            if (!plain && fields.length >= 2) {
-                mime = fields.shift()
-                preview = fields.join("\t")
-            } else {
-                // Default cliphist format: id, preview (the preview may hold tabs).
-                preview = fields.join("\t")
-            }
-
-            items.push({
-                id: id,
-                mime: mime,
-                preview: preview || "Clipboard item",
-                isImage:
-                    mime.startsWith("image/")
-                    || /^\[image/i.test(preview)
-                    // The plain list: "[[ binary data 1 MiB png 1920x1080 ]]" (R75).
-                    || /^\[\[ ?binary data .*\b(png|jpe?g|gif|bmp|webp|tiff?|avif|jxl)\b/i.test(preview)
-            })
-        }
-
-        clipboardItems = items
+    // Copies and pastes an entry, and knows more about the ones on show.
+    readonly property ClipboardPicker clipboard: ClipboardPicker {
+        manager: root
+        pasteEnabled: root.clipboardPasteEnabled
+        terminal: root.terminalApp
     }
 
-    function refreshClipboard() {
-        if (clipboardList.running)
+    // What the list was made of: the same answer again changes nothing.
+    property string clipboardListText: ""
+
+    function parseClipboardList(output, plain) {
+        const text = (plain ? "plain\n" : "") + output
+
+        if (text === root.clipboardListText)
             return
+
+        root.clipboardListText = text
+        root.clipboardItems = ClipboardItems.parseList(output, plain)
+    }
+
+    // Asked for while the list is being read: read it once more.
+    property bool clipboardListAgain: false
+
+    function refreshClipboard() {
+        if (clipboardList.running) {
+            clipboardListAgain = true
+            return
+        }
 
         clipboardLoading = true
         clipboardError = ""
 
         clipboardList.running = true
-    }
-
-    // Restore a selected item.
-    function restoreClipboardItem(item) {
-        if (!item || clipboardRestore.running)
-            return false
-
-        const id = String(item.id)
-        const mime = String(item.mime || "")
-
-        if (
-            mime
-            && mime !== "unknown"
-        ) {
-            clipboardRestore.command = [
-                "sh",
-                "-c",
-                'cliphist decode "$1" | wl-copy --type "$2"',
-                "input-manager",
-                id,
-                mime
-            ]
-        } else {
-            clipboardRestore.command = ["sh", "-c", 'cliphist decode "$1" | wl-copy', "input-manager", id]
-        }
-
-        clipboardRestore.running = true
-
-        return true
     }
 
     // Delete one history entry.
@@ -642,16 +604,9 @@ Item {
         return true
     }
 
-    // Copy text or emoji into the clipboard.
+    // Copy text into the clipboard, no more.
     function copyText(value) {
-        if (clipboardCopy.running)
-            return false
-
-        clipboardCopy.command = ["sh", "-c", 'printf "%s" "$1" | wl-copy', "input-manager", String(value)]
-
-        clipboardCopy.running = true
-
-        return true
+        return clipboard.pickText(value, true)
     }
 
     // =================================
@@ -827,6 +782,12 @@ Item {
             clipboardSeed.running = true
     }
 
+    // The history has a new entry: an open popup shows it.
+    function clipboardStored() {
+        if (root.clipboard.open)
+            root.refreshClipboard()
+    }
+
     Process {
         id: clipboardProbe
 
@@ -854,6 +815,8 @@ Item {
         command: ClipboardRecording.watcherCommand("text")
         running: root.clipboardWatchersActive
 
+        stdout: SplitParser { onRead: root.clipboardStored() }
+
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0 && root.clipboardWatchersActive) {
                 console.warn("[Input] Text clipboard watcher stopped:", exitCode)
@@ -865,6 +828,8 @@ Item {
 
         command: ClipboardRecording.watcherCommand("image")
         running: root.clipboardWatchersActive
+
+        stdout: SplitParser { onRead: root.clipboardStored() }
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0 && root.clipboardWatchersActive) {
@@ -909,17 +874,14 @@ Item {
                     ? "Install cliphist to keep a clipboard history"
                     : "Unable to read clipboard history"
             }
-        }
-    }
 
-    Command {
-        id: clipboardRestore
+            if (root.clipboardListAgain) {
+                root.clipboardListAgain = false
+                root.refreshClipboard()
+                return
+            }
 
-        onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0)
-                console.warn("[Input] Clipboard restore failed")
-
-            root.refreshClipboard()
+            root.clipboardListed()
         }
     }
 
@@ -945,10 +907,6 @@ Item {
 
             root.refreshClipboard()
         }
-    }
-
-    Process {
-        id: clipboardCopy
     }
 
     // =================================

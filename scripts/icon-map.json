@@ -43,6 +43,7 @@
   "input/clipboard": "clipboard",
   "input/close": "x",
   "input/emoji": "smile",
+  "input/folder": "folder",
   "input/image": "image",
   "input/keyboard": "keyboard",
   "input/refresh": "refresh-cw",

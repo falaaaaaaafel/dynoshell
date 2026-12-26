@@ -54,7 +54,7 @@ var KEYS = [
     "control-centre/spinner", "control-centre/volume",
     "control-centre/volume-muted", "control-centre/wifi",
     "control-centre/wifi-off", "input/add", "input/check", "input/clipboard",
-    "input/close", "input/emoji", "input/image", "input/keyboard",
+    "input/close", "input/emoji", "input/folder", "input/image", "input/keyboard",
     "input/refresh", "input/search", "input/text", "input/trash", "keyboard",
     "lock/arrow", "lock/restart", "lock/shutdown", "lock/sleep", "power/eco",
     "power/lite", "power/max", "settings", "settings/about",

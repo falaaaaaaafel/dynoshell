@@ -1,7 +1,7 @@
 # Transparency
 
 What DynoShell connects to, what it keeps, what it changes on your computer, what can go wrong, and what nobody has
-tried yet. Written for version 1.6.0 and checked against its code.
+tried yet. Written for version 1.6.1 and checked against its code.
 
 - [Internet and your data](#internet-and-your-data)
 - [What it changes on your computer](#what-it-changes-on-your-computer)
@@ -27,7 +27,9 @@ apps have connections of their own.
 **What stays on your computer, in plain files that are not encrypted:**
 
 - Your settings and reminders, in `~/.config/dynoshell/`. The weather place is one of the settings.
-- **Your clipboard history. It is recorded from the start**, when `cliphist` is installed, in your cache folder. What a
+- **Your clipboard history. It is recorded from the start**, when `cliphist` is installed, in your cache folder. Of copied
+  files and folders only the place is kept. While the popup is open, the small images are in your runtime folder (in memory)
+  and are deleted when it closes. What a
   password manager marks as secret is left out. Turn it off with **Settings > Control Centre > Record clipboard
   history**; **Clear** in the clipboard popup deletes it.
 - Screenshots and recordings, in your own Pictures and Videos folders.

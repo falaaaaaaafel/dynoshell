@@ -48,6 +48,10 @@ Item {
         })
     }
 
+    // Under the title of the clipboard and emoji pages: "Copied", or what went wrong.
+    readonly property color noticeColor: inputManager.clipboard.notice === "" ? settings.islandColors.input.secondaryText
+        : inputManager.clipboard.noticeIsError ? settings.islandColors.common.error : settings.islandColors.input.accent
+
     readonly property var groups: ["All"].concat(EmojiData.groups)
 
     readonly property int emojiCount: EmojiData.emojis.length
@@ -59,14 +63,7 @@ Item {
         if (!query)
             return items
 
-        return items.filter(item =>
-            String(item.preview || "")
-                .toLowerCase()
-                .includes(query)
-            || String(item.mime || "")
-                .toLowerCase()
-                .includes(query)
-        )
+        return items.filter(item => item.search.includes(query))
     }
 
     readonly property var filteredEmojis: {
@@ -106,11 +103,11 @@ Item {
             inputManager.refreshKeyboardState()
     }
 
-    function copyEmoji(value) {
+    function pickEmoji(value, copyOnly) {
         if (!value)
             return
 
-        inputManager.copyText(value)
+        inputManager.clipboard.pickText(value, copyOnly)
 
         let updated = [value].concat(recentEmojis.filter(item => item !== value))
 
@@ -141,10 +138,18 @@ Item {
     // ACTIVATION
     // =================================
 
+    // While it opens it is disabled (PopupViewport.waitsForRoom), and what is
+    // disabled cannot take the keyboard.
+    onEnabledChanged: if (root.enabled) root.focusCurrentSearch()
+
     onActiveChanged: {
 
-        if (!root.active)
+        if (!root.active) {
+            root.inputManager.clipboard.hide()
             return
+        }
+
+        root.inputManager.clipboard.show()
 
         // It opens on the tab from before, without the searches (R75).
         root.layoutPickerOpen = false
