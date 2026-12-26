@@ -60,7 +60,10 @@ Item {
     Rectangle {
         anchors.fill: parent
 
-        visible: !root.shaded
+        // Not `visible`: this shape is also a mask inside a hidden layer, and
+        // there Qt does not draw a part again that `visible` turned off and on.
+        // The mask stayed empty, and the picture it cuts out was gone.
+        opacity: root.shaded ? 0 : 1
         antialiasing: root.antialiasing
 
         color: root.color

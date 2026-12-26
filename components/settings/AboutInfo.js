@@ -35,9 +35,10 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.5.1"
+var WHATS_NEW_VERSION = "1.5.2"
 
 var WHATS_NEW = [
+    { icon: "island", title: "The cover stays", text: "The cover of the music no longer goes missing on the Island after the pointer has been on it or a popup was open." },
     { icon: "opacity", title: "Liquid glass for windows", text: "App windows as panes of glass that bend what is behind their rim: Settings > Liquid Glass. Off until you turn it on." },
     { icon: "layers", title: "With HyprGlass, if you have it", text: "The plugin by hyprnux bends the light best, and all its options are on the page. Without it Hyprland draws the glass." },
     { icon: "palette", title: "Your own look is kept", text: "While Liquid glass is on, Window Look rests. Turn it off and everything you chose there is back as it was." },
