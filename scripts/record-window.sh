@@ -42,6 +42,7 @@ if [ "${1:-}" = "--inside" ]; then
     portals=()
     recorder=""
     stopping=0
+    # shellcheck disable=SC2317,SC2329  # called by the trap
     stop() { stopping=1; [ -n "$recorder" ] && kill -INT "$recorder" 2>/dev/null; }
     trap stop INT TERM
 
