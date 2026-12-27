@@ -35,14 +35,14 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.7.0"
+var WHATS_NEW_VERSION = "1.7.1"
 
 var WHATS_NEW = [
+    { icon: "bluetooth", title: "All your Bluetooth devices", text: "The Control Centre says how many are connected, and Settings > Bluetooth shows the battery of each." },
     { icon: "controlcentre", title: "One bar for screenshots", text: "The whole screen, a window or an area, as a picture or a recording, with a timer, sound and the pointer." },
     { icon: "keyboard", title: "Choose its keys", text: "Settings > Keyboard > Shortcuts: Screenshot and recording bar. A Mac uses Super+Shift+5." },
     { icon: "wallpaper", title: "A thumbnail in the corner", text: "Click it to draw on a screenshot or to trim a recording, drag it into an app, or right click for more." },
-    { icon: "windows", title: "Recordings follow a window", text: "Also when you move it. This needs gpu-screen-recorder." },
-    { icon: "backup", title: "The clipboard history pastes", text: "Since 1.6.1: pick an item or an emoji and it goes into the window you were in." }
+    { icon: "windows", title: "Recordings follow a window", text: "Also when you move it. This needs gpu-screen-recorder." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

@@ -69,18 +69,6 @@ Column {
 
     readonly property int hiddenUnnamed: root.allGroups.nearby.length - root.groups.nearby.length
 
-    // The battery of the first connected device that reports one, 0..1 or -1.
-    readonly property real firstBattery: {
-        for (const item of root.allGroups.connected) {
-            const level = root.connectivityManager.bluetoothBattery(item.device)
-
-            if (level >= 0)
-                return level
-        }
-
-        return -1
-    }
-
     // Like the Wi-Fi page, the lists only change shape when the set of
     // devices changes, so a button the user is about to press does not move, and
     // the other rows stay as they are (an open name field, open details).
@@ -151,10 +139,10 @@ Column {
             if (!root.radioOn)
                 return []
 
-            const list = []
-
-            if (root.firstBattery >= 0)
-                list.push({ icon: "battery", text: Math.round(root.firstBattery * 100) + "%" })
+            const list = Model.batteryFacts(root.allGroups.connected.map(item => ({
+                name: item.name,
+                battery: root.connectivityManager.bluetoothBattery(item.device)
+            })))
 
             list.push({ icon: "shield", text: root.pairedKeys.length + root.connectedKeys.length + " paired" })
             list.push({ icon: "search", text: root.nearbyKeys.length + " nearby" })

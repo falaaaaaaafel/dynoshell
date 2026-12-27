@@ -448,6 +448,35 @@ function connectedSummary(names) {
     return list[0] + ", " + list[1] + " and " + (list.length - 2) + " more are connected"
 }
 
+// The line on the Bluetooth card: the name of the one connected device, or how
+// many there are. Names of several devices would be cut off there.
+function connectedLabel(names) {
+    var list = Array.isArray(names) ? names : []
+
+    if (list.length === 0) return ""
+    return list.length === 1 ? String(list[0] || "") : list.length + " devices"
+}
+
+// [{ name, battery }] to one small fact for each device that reports a battery,
+// 0..1. One device needs no name; a long name is cut so the percentage stays.
+function batteryFacts(devices) {
+    var list = Array.isArray(devices) ? devices : []
+
+    return list
+        .filter(function (d) { return d && isFinite(d.battery) && d.battery >= 0 })
+        .map(function (d) {
+            var level = Math.round(Math.min(1, d.battery) * 100) + "%"
+            var name = String(d.name || "").trim()
+
+            if (list.length === 1 || name === "")
+                return { icon: "battery", text: level }
+
+            var letters = Array.from(name)
+            var shown = letters.length > 24 ? letters.slice(0, 23).join("").trim() + "\u2026" : name
+            return { icon: "battery", text: shown + " " + level }
+        })
+}
+
 // Choices for how long Bluetooth stays visible after it is made visible.
 // 0 means "until switched off". A value the adapter already has that is not
 // in the list is added, so the dropdown always shows the truth.
