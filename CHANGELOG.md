@@ -14,6 +14,11 @@
 ### Changed
 - A recording that cannot start says why in a notification.
 
+### Fixed
+- **A box behind the pill on the lock screen**, over wallpapers and windows that change near the top of the screen, such as
+  a horizon. The place of the Island is filled from its left and right now, not from the strip above it.
+- Pictures of a scaled screen for the lock screen were made larger than the screen.
+
 ## 1.6.1 - 2026-12-27
 
 ### Added

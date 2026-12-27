@@ -490,6 +490,10 @@ PREFS_PROPS
             check("cover takes in the bubbles and reaches the shadow at the sides and below",
                   cover.x === 550 - 26 && cover.width === 500 + 52 && cover.height === 15 + 300 + 34,
                   cover.x + "," + cover.width + "," + cover.height)
+            // What lies above the island says nothing about what is behind it: a horizon showed a box.
+            check("cover is made of the desktop left and right of it, over its whole height",
+                  cover.leftEdge === cover.x - cover.edge && cover.rightEdge === cover.x + cover.width && cover.fade > 0,
+                  cover.leftEdge + "," + cover.rightEdge)
             check("cover full once blurred", cover.visible && cover.opacity === 1, cover.opacity)
             const ps = c.pillShadow
             check("pill casts the island's shadow",

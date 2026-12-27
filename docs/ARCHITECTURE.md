@@ -287,8 +287,9 @@ every screen has shown a lock frame, then black (read in its `Renderer.cpp` and 
 copy arrives a frame or two after the surface first shows. So the surface is see-through, nothing but the pill (drawn
 exactly over the island) shows at first, and the lock animation starts once the copy is there (`backdropReady`, or
 after `backdropWaitMs`, 300 ms, over a plain background). The blur layer stays on for the life of the surface
-(switching it on mid-animation could drop a frame). The island and its shadow in the desktop copy are covered by the
-strip of desktop above them, as far as the shadow reaches, and the pill casts the island's own shadow, so the
+(switching it on mid-animation could drop a frame). The island and its shadow in the desktop copy are covered, as far as
+the shadow reaches, by the desktop at their left and right, blended row by row (the strip above them, stretched down,
+showed as a box over a horizon), and the pill casts the island's own shadow, so the
 hand-over at both ends of the animation matches the real island.
 
 Since R37 the copy normally comes from `LockBackdropCapture` (a 0x0 clipped item in the shell's top-bar window,
