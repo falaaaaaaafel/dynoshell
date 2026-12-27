@@ -67,7 +67,7 @@ var PAGES = [
       subtitle: "Position, shape, what the idle Island shows and how its popups sit." },
     { id: "controlcentre", group: "shell", label: "Control Centre", icon: "controlcentre",
       component: "ControlCentrePage",
-      subtitle: "Media card, Caffeine and clipboard history." },
+      subtitle: "Media card, Caffeine, clipboard and screenshots." },
     { id: "notifications", group: "shell", label: "Notifications", icon: "notifications",
       component: "NotificationsPage",
       subtitle: "Banners, Mako and the Do Not Disturb schedule." },
@@ -442,6 +442,8 @@ var ENTRIES = [
     // Control Centre
     { page: "controlcentre", title: "Large media card", keywords: "music artwork blur cover player" },
     { page: "controlcentre", title: "Caffeine turns itself off after", keywords: "caffeine sleep idle inhibit stay awake timer" },
+    { page: "controlcentre", title: "Thumbnail in the corner", keywords: "screenshot recording photo video capture floating preview trim satty" },
+    { page: "controlcentre", title: "Other folder", keywords: "screenshot recording save location capture directory" },
     { page: "controlcentre", title: "Paste right away", keywords: "clipboard copy paste history emoji insert click" },
     { page: "controlcentre", title: "Record clipboard history", keywords: "clipboard copy paste history privacy password record" },
 

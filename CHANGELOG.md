@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0 - 2026-12-27
+
+### Added
+- **A screenshot and recording bar**, like the one of a Mac: the whole screen, a window or an area, as a picture or a
+  recording. It has a timer, a choice of folder, the pointer, and the sound of the microphone and of the computer.
+- **A recording of a window follows the window**, with `gpu-screen-recorder`, and no second question about which window.
+- **A thumbnail in the corner** after a screenshot or recording: click to draw on it (with `satty`) or to trim it, drag it
+  into an app, or right click for more.
+- **Six shortcuts** for it in Settings > Keyboard, without suggested keys, and `ipc call capture ...`.
+- Settings > Control Centre > Screenshots and recordings.
+
+### Changed
+- A recording that cannot start says why in a notification.
+
 ## 1.6.1 - 2026-12-27
 
 ### Added

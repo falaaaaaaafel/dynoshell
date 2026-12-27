@@ -1,0 +1,281 @@
+import QtQuick
+import Quickshell.Io
+import Quickshell.Services.Pam
+import Quickshell.Hyprland
+
+// Drives the screenshot and recording bar of the REAL shell.qml against a fake
+// Hyprland, recorder and clipboard. The pictures are stand-ins: a test window is
+// never drawn. Every check prints one RESULT line (see shell_capture_test.py).
+Item {
+    id: stage
+
+    signal finished()
+
+    property var shell: null
+    property int checks: 0
+
+    function check(label, ok, detail) {
+        checks++
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: String(detail) }))
+    }
+
+    function findWith(test, from) {
+        const seen = []
+        function walk(o) {
+            if (!o || seen.indexOf(o) >= 0) return null
+            seen.push(o)
+            if (test(o)) return o
+            for (const list of [o.data, o.children, o.resources, o.contentItem ? [o.contentItem] : null]) {
+                if (!list) continue
+                for (let i = 0; i < list.length; i++) { const f = walk(list[i]); if (f) return f }
+            }
+            return null
+        }
+        return walk(from || shell)
+    }
+    function has(...names) { return findWith(o => names.every(n => o[n] !== undefined)) }
+
+    // ---- the fake programs
+    readonly property string monitors: JSON.stringify([{ name: "eDP-1", focused: true, activeWorkspace: { id: 1, name: "1" }, specialWorkspace: { id: 0, name: "" } }])
+    readonly property string clients: JSON.stringify([
+        { address: "0xa1", class: "kitty", title: "Terminal", mapped: true, floating: true, workspace: { id: 1, name: "1" }, at: [100, 100], size: [300, 200], focusHistoryID: 0 },
+        { address: "0xb2", class: "firefox", title: "Web", mapped: true, floating: false, workspace: { id: 1, name: "1" }, at: [0, 0], size: [1280, 800], focusHistoryID: 1 }])
+    property var ran: []
+    property var saved: []
+    property int photos: 0
+    property int grabs: 0
+    property bool folderWorks: true
+
+    function handle(cmd) {
+        const text = cmd.join(" ")
+        if (cmd[0] === "/bin/sh" && cmd[1] === "-lc")
+            return { hold: true }
+        if (cmd[0] === "sh" && String(cmd[2]).indexOf("hyprctl -j monitors; echo") === 0)
+            return { code: 0, out: monitors + "\n@@dynoshell@@\n" + clients }
+        if (cmd[0] === "bash" && cmd[3] === "dynoshell-capture" && text.indexOf("screenshot-") >= 0) {
+            ran.push(cmd)
+            return folderWorks ? { code: 0, out: "/tmp/shots/screenshot-" + (++photos) + ".png\n" } : { code: 1, out: "" }
+        }
+        if (cmd[0] === "bash" && (text.indexOf("wf-recorder") >= 0 || cmd[3] === "dynoshell-recording")) {
+            ran.push(cmd)
+            if (text.indexOf("ffmpeg") >= 0)
+                return { code: 0, out: "/tmp/shots/recording-1.mp4\n" }
+            return { hold: true, out: "/tmp/shots/recording-1.mkv\n" }
+        }
+        if (cmd[0] === "bash" && text.indexOf("-frames:v") >= 0) {
+            ran.push(cmd)
+            return { code: 0, out: "/tmp/shots/" + cmd[7] + ".jpg\n" }
+        }
+        if (cmd[0] === "ffprobe")
+            return { code: 0, out: "10.0\n" }
+        if (cmd[0] === "bash" && text.indexOf("-trimmed") >= 0) {
+            ran.push(cmd)
+            return { code: 0, out: "/tmp/shots/recording-1-trimmed.mp4\n" }
+        }
+        if (cmd[0] === "pactl" && cmd[1] === "get-default-source")
+            return { code: 0, out: "mic\n" }
+        if (text.indexOf("wl-copy") >= 0 && cmd[3] === "dynoshell-capture" || cmd[0] === "wl-copy" || cmd[0] === "notify-send") {
+            ran.push(cmd)
+            return { code: 0 }
+        }
+        return null
+    }
+    function last(word) { return ran.filter(c => c.join(" ").indexOf(word) >= 0).pop() || [] }
+    function count(word) { return ran.filter(c => c.join(" ").indexOf(word) >= 0).length }
+
+    // ---- the parts
+    property var capture: null
+    property var barLayer: null
+    property var thumbnail: null
+    property var toggles: null
+    readonly property var ipc: FakeSystem.ipc["capture"]
+    function window() { return barLayer.windowAt(0) }
+    function stageItem() { return window().stage }
+    function drag(x, y, dx, dy) { HarnessCompositor.drag(window(), x, y, dx, dy) }
+    function click(x, y) { HarnessCompositor.click(window(), x, y) }
+    function key(name) { HarnessCompositor.key(window(), name) }
+    function rect(r) { return r ? [r.x, r.y, r.width, r.height].join() : "none" }
+    // A button of the bar or the options by what it says.
+    function press(name) {
+        const item = findWith(o => (o.label === name || o.text === name) && o.clicked !== undefined && o.width > 0, stageItem())
+        const p = item.mapToItem(null, item.width / 2, item.height / 2)
+        click(p.x, p.y)
+    }
+
+    readonly property var steps: [
+        { wait: 700, run: () => {
+            capture = has("modeId", "stripCount")
+            barLayer = findWith(o => o.windowAt !== undefined && o.folderRequested !== undefined)
+            thumbnail = has("cardItem", "menuItem")
+            toggles = has("recordingJob", "stopRecording")
+            capture.capabilities.available = capture.capabilities.available.concat(["gpu-screen-recorder", "ffmpeg"])
+            capture.capabilities.ready = true
+            const fake = Qt.resolvedUrl("project/assets/icons/keyboard.svg")
+            capture.stills.grabber = (item, size, done) => { grabs++; done({ url: fake }); return true }
+            capture.pictures.grabber = (item, size, done) => { done({ url: fake, saveToFile: p => { saved.push(p); return true } }); return true }
+            Hyprland.toplevels = { values: [{ address: "a1", wayland: {} }, { address: "b2", wayland: {} }] }
+            check("no window of the bar while it is closed", barLayer.windowAt(0) === null && capture.phase === "", capture.phase)
+            FakeSystem.ipc["island"].toggle("control-centre") } },
+        { wait: 700, run: () => ipc.bar() },
+        { wait: 400, run: () => {
+            check("the bar opens and the popup gives way", capture.phase === "choosing" && shell.activePopup === "", capture.phase + shell.activePopup)
+            check("the screen is a still picture", grabs === 1 && capture.stills.urlFor("eDP-1") !== "", grabs)
+            check("it starts with the middle of the screen", rect(capture.area) === "320,200,640,400", rect(capture.area))
+            HarnessCompositor.activate(window())
+            drag(50, 50, 200, 100) } },
+        { wait: 200, run: () => {
+            check("a drag beside it draws a new one", rect(capture.area) === "50,50,200,100", rect(capture.area))
+            drag(150, 100, 40, 30) } },
+        { wait: 200, run: () => {
+            check("a drag in it moves it", rect(capture.area) === "90,80,200,100", rect(capture.area))
+            drag(290, 130, 60, 0) } },
+        { wait: 200, run: () => {
+            check("a drag at its edge makes it wider", rect(capture.area) === "90,80,260,100", rect(capture.area))
+            click(900, 500) } },
+        { wait: 150, run: () => {
+            check("a click beside it changes nothing", rect(capture.area) === "90,80,260,100", rect(capture.area))
+            key("Right"); key("Shift+Down") } },
+        { wait: 150, run: () => {
+            check("the arrow keys move it", rect(capture.area) === "91,90,260,100", rect(capture.area))
+            press("Options") } },
+        { wait: 250, run: () => {
+            check("the options open", stageItem().optionsOpen && stageItem().options !== null, "")
+            press("Desktop") } },
+        { wait: 150, run: () => {
+            check("a choice is stored", capture.options.place === "desktop", capture.optionsText)
+            key("Escape") } },
+        { wait: 150, run: () => {
+            check("Escape closes the options first", !stageItem().optionsOpen && capture.choosing, capture.phase)
+            key("Return") } },
+        { wait: 500, run: () => {
+            check("Enter saves the photo", saved.join() === "/tmp/shots/screenshot-1.png" && capture.phase === "", saved.join() + capture.phase)
+            check("in the folder that was chosen", last("date +").join(" ").indexOf("XDG_DESKTOP_DIR") >= 0, "")
+            check("it is copied", last("wl-copy").slice(-1)[0] === "/tmp/shots/screenshot-1.png", last("wl-copy").join(" "))
+            check("the thumbnail is there", thumbnail.shown && capture.file.path === "/tmp/shots/screenshot-1.png", JSON.stringify(capture.file))
+            check("the windows of the bar are gone", barLayer.windowAt(0) === null, "")
+            capture.act("delete")
+            check("deleting it from there", FakeSystem.log.some(l => l === "exec:rm -f -- /tmp/shots/screenshot-1.png") && !thumbnail.shown, "")
+            ipc.bar() } },
+        { wait: 400, run: () => {
+            check("the last selection comes back", rect(capture.area) === "91,90,260,100", rect(capture.area))
+            ipc.bar() } },
+        { wait: 200, run: () => {
+            check("asked for again it closes", capture.phase === "", capture.phase)
+            capture.set({ place: "default" })
+            ipc.areaCopy() } },
+        { wait: 400, run: () => {
+            check("the shortcut for an area has no bar and no selection", stageItem().bar === null && capture.area === null && !capture.canTake, rect(capture.area))
+            HarnessCompositor.activate(window())
+            drag(400, 300, 100, 100)
+            key("Return") } },
+        { wait: 500, run: () => {
+            check("copied only: not in the folder", last("date +").join(" ").indexOf("XDG_RUNTIME_DIR") >= 0 && capture.file.temporary, "")
+            ipc.screen() } },
+        { wait: 500, run: () => {
+            check("the shortcut for the screen asks nothing", saved.length === 3 && capture.phase === "", saved.length + capture.phase)
+            folderWorks = false
+            ipc.screen() } },
+        { wait: 500, run: () => {
+            check("a folder that cannot be written to is said", saved.length === 3 && capture.phase === "" && last("notify-send").join(" ").indexOf("did not work") >= 0, last("notify-send").join(" "))
+            folderWorks = true
+            ipc.bar() } },
+        { wait: 400, run: () => { capture.choose("photo-window"); HarnessCompositor.move(window(), 150, 150) } },
+        { wait: 200, run: () => {
+            check("the window under the pointer", capture.pointed !== null && capture.pointed.address === "0xa1", JSON.stringify(capture.pointed))
+            HarnessCompositor.move(window(), 700, 300)
+            check("and the one below it elsewhere", capture.pointed.address === "0xb2", capture.pointed.address)
+            click(150, 150) } },
+        { wait: 500, run: () => {
+            check("a click takes the window", saved.length === 4 && capture.phase === "", saved.length + capture.phase)
+            capture.set({ timer: 5 })
+            ipc.bar() } },
+        { wait: 400, run: () => { capture.choose("photo-screen"); capture.take() } },
+        { wait: 300, run: () => {
+            check("the timer counts and takes no clicks", capture.phase === "counting" && capture.counted === 5 && window().mask !== null, capture.phase)
+            capture.stop() } },
+        { wait: 200, run: () => {
+            check("the stop shortcut ends the timer", capture.phase === "" && saved.length === 4, capture.phase)
+            capture.set({ timer: 0 })
+            ipc.bar() } },
+        { wait: 400, run: () => { capture.choose("video-window"); HarnessCompositor.move(window(), 150, 150); click(150, 150) } },
+        { wait: 900, run: () => {
+            check("a window is recorded with gpu-screen-recorder", toggles.recordingActive && last("dynoshell-recording").indexOf("window:a1") > 0, last("dynoshell-recording").slice(3).join(" "))
+            check("the bar is gone while it records", capture.phase === "", "")
+            ipc.bar() } },
+        { wait: 400, run: () => {
+            check("the bar opens with Stop", capture.mode.kind === "video" && findWith(o => o.text === "Stop", stageItem()) !== null, capture.modeId)
+            capture.close()
+            Hyprland.rawEvent({ name: "closewindow", data: "b2" })
+            check("another window closes: it goes on", !toggles.recordingStopping, "")
+            Hyprland.rawEvent({ name: "closewindow", data: "a1" }) } },
+        { wait: 600, run: () => {
+            check("its window closed: the recording ends", !toggles.recordingBusy, "")
+            check("the thumbnail of the recording", capture.file !== null && capture.file.video && thumbnail.shown, JSON.stringify(capture.file))
+            check("no notice says the same", last("notify-send").join(" ").indexOf("Recording saved") < 0, last("notify-send").join(" "))
+            capture.act("edit") } },
+        { wait: 700, run: () => {
+            check("a click on it opens the trim window", capture.trimPath === "/tmp/shots/recording-1.mp4" && capture.trimLength === 10 && capture.strip.length === 8, capture.trimPath + capture.strip.length)
+            capture.trim(2, 8) } },
+        { wait: 300, run: () => {
+            check("the trimmed copy", capture.trimPath === "" && capture.file.path === "/tmp/shots/recording-1-trimmed.mp4", JSON.stringify(capture.file))
+            capture.set({ mic: true })
+            ipc.bar() } },
+        { wait: 400, run: () => { capture.choose("video-area"); capture.take() } },
+        { wait: 900, run: () => {
+            check("an area with the microphone is recorded with wf-recorder", last("wf-recorder").indexOf("mic") > 0 && toggles.recordingWithMic, last("wf-recorder").slice(3).join(" "))
+            toggles.recordingMicStopGraceMs = 30
+            ipc.stop() } },
+        { wait: 700, run: () => {
+            check("and stopped", !toggles.recordingBusy, "")
+            capture.set({ thumbnail: false })
+            ipc.screen() } },
+        { wait: 500, run: () => {
+            check("without the thumbnail", saved.length === 5 && capture.file === null, saved.length)
+            capture.set({ thumbnail: true })
+            ipc.bar() } },
+        { wait: 400, run: () => FakeSystem.ipc["lock"].lock() },
+        { wait: 900, run: () => check("the lock closes the bar", capture.phase === "", capture.phase) }
+    ]
+    property int index: -1
+
+    Timer {
+        id: pump
+        onTriggered: stage.next()
+    }
+
+    function next() {
+        index++
+        if (index >= steps.length) {
+            console.log("CHECKS " + checks)
+            console.log("HARNESS_DONE")
+            if (shell)
+                shell.destroy()
+            finished()
+            return
+        }
+        try {
+            steps[index].run()
+        } catch (error) {
+            // Not another word: the rest would only wait for the time limit.
+            check("step " + index + " ran", false, error)
+            index = steps.length
+        }
+        pump.interval = index + 1 < steps.length ? steps[index + 1].wait : 100
+        pump.start()
+    }
+
+    Component.onCompleted: {
+        FakeSystem.reset()
+        FakePam.reset()
+        FakeSystem.passwdLine = "alex:x:1000:1000:Alex Morgan,,,:/home/alex:/bin/bash"
+        FakeSystem.handler = stage.handle
+        const component = Qt.createComponent("project/shell.qml")
+        if (component.status !== Component.Ready) {
+            console.warn("shell.qml did not compile: " + component.errorString())
+        } else {
+            shell = component.createObject(null)
+        }
+        pump.interval = steps[0].wait
+        pump.start()
+    }
+}

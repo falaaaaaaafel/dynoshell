@@ -50,6 +50,8 @@ printf '\nCapture\n'
 check_command grim       optional "Control Centre > Screenshot"
 check_command wf-recorder optional "Control Centre > Screen recording"
 check_command ffmpeg     optional "screen recordings as MP4 (MKV without it)"
+check_command gpu-screen-recorder optional "recording one window, without the pointer, or with two sounds"
+check_command satty      optional "drawing on a screenshot"
 check_command pactl      optional "screen recording with microphone"
 check_command pw-play    optional "ringtones and sounds (PipeWire)"
 check_command paplay     optional "ringtones and sounds without PipeWire"

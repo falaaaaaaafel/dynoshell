@@ -34,6 +34,18 @@ QtObject {
     property bool recordingForced: false
     property bool recordingWithMic: false
 
+    // A recording of the screenshot bar: { command(audioSource), needsMic, stopSignal }, or
+    // null for the one of the Control Centre, all of the screen.
+    property var recordingJob: null
+
+    // Something in the corner of the screen shows what was saved, so a notice
+    // that says the same is left out.
+    property bool thumbnails: false
+
+    // A photo or a recording is there; "" when nobody knows where.
+    signal screenshotSaved(string path)
+    signal recordingDone(string path)
+
     property var recordingProcess: Command {
 
         stdout: StdioCollector {
@@ -49,6 +61,7 @@ QtObject {
 
             if (!root.recordingStopRequested && exitCode !== 0) {
                 root.reportError("Screen Recording", String(recordingError.text))
+                root.showRecordingNotice(Recording.failedCommand())
             } else {
                 const path = Recording.savedPath(recordingOutput.text)
                 if (path !== "") {
@@ -60,6 +73,7 @@ QtObject {
                 root.recordingSaved("")
             }
 
+            root.recordingJob = null
             root.recordingStopRequested = false
             root.recordingForced = false
         }
@@ -83,12 +97,16 @@ QtObject {
                 root.reportError("Screen Recording", "No MP4 could be made, so the recording stays an MKV file: "
                     + (String(recordingFinishError.text || "").trim() || "ffmpeg is not installed, or a file of that name is there already."))
             root.recordingSaved(saved)
+            root.recordingJob = null
             root.recordingStopRequested = false
             root.recordingForced = false
         }
     }
 
     function recordingSaved(path) {
+        root.recordingDone(path)
+        if (root.thumbnails && path !== "" && (!root.recordingForced || root.recordingWithMic))
+            return
         root.showRecordingNotice(Recording.noticeCommand(path, root.recordingForced, root.recordingWithMic))
     }
 
@@ -163,6 +181,8 @@ QtObject {
                     String(recordingSourceError.text || "")
                         || "Unable to find the default microphone."
                 )
+                root.recordingJob = null
+                root.showRecordingNotice(Recording.failedCommand("No microphone was found."))
                 return
             }
 
@@ -173,6 +193,8 @@ QtObject {
                     "Microphone",
                     "The default audio source is a monitor. Select a microphone input first."
                 )
+                root.recordingJob = null
+                root.showRecordingNotice(Recording.failedCommand("The input device is no microphone. Choose one in Settings > Sound."))
                 return
             }
 
@@ -212,8 +234,9 @@ QtObject {
 
     property bool recordingMicEnabled: false
 
-    // SIGINT: wf-recorder finishes the file.
-    readonly property int recordingStopSignal: 2
+    // SIGINT: wf-recorder finishes the file. A script of the bar may want another
+    // one: bash does not hear SIGINT when DynoShell itself was started without it.
+    readonly property int recordingStopSignal: recordingJob && recordingJob.stopSignal ? recordingJob.stopSignal : 2
 
     // =================================
     // ERROR HANDLING
@@ -421,6 +444,7 @@ QtObject {
             return
 
         // Start countdown.
+        recordingJob = null
         recordingCountdown = 3
         root.recordingCountdownTimer.start()
     }
@@ -442,12 +466,36 @@ QtObject {
         root.startRecordingProcess("")
     }
 
+    // A recording of the screenshot bar, at once: it has a timer of its own.
+    function record(job) {
+        if (root.recordingBusy)
+            return false
+
+        root.recordingJob = job
+
+        if (!job.needsMic) {
+            root.startRecordingProcess("")
+        } else {
+            root.recordingSourceStopRequested = false
+            root.recordingSourceProcess.command = ["pactl", "get-default-source"]
+            root.recordingSourceProcess.running = true
+        }
+
+        return true
+    }
+
+    // Stops whatever is being recorded or is about to be; starts nothing.
+    function stopRecording() {
+        if (root.recordingBusy)
+            root.toggleRecording()
+    }
+
     function startRecordingProcess(audioSource) {
 
         recordingStopRequested = false
         recordingWithMic = audioSource !== ""
 
-        recordingProcess.command = Recording.recordCommand(audioSource)
+        recordingProcess.command = recordingJob ? recordingJob.command(audioSource) : Recording.recordCommand(audioSource)
         recordingProcess.running = true
     }
 
@@ -542,6 +590,9 @@ QtObject {
 
     property var screenshotProcess: Command {
 
+        stdout: StdioCollector {
+            id: screenshotOutput
+        }
 
         stderr: StdioCollector {
             id: screenshotError
@@ -549,8 +600,10 @@ QtObject {
 
         onExited: (exitCode, exitStatus) => {
 
-            if (exitCode === 0)
+            if (exitCode === 0) {
                 root.screenshotTaken()
+                root.screenshotSaved(String(screenshotOutput.text || "").trim())
+            }
             if (exitCode !== 0) {
                 root.reportError("Screenshot", String(screenshotError.text))
             }

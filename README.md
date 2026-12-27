@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.6.1-brightgreen)
+![Version](https://img.shields.io/badge/version-1.7.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -38,7 +38,8 @@ calendar, weather, notifications, search, and a Settings window for the whole de
   Settings, 20 ready styles, rules made by clicking an open app, title bars like macOS.
 - **[Liquid glass for app windows](docs/MANUAL.md#settings--liquid-glass)**: panes that bend the light at their rim, drawn by
   [HyprGlass](https://github.com/hyprnux/hyprglass) if you install it, or by Hyprland itself.
-- **[Screenshots and screen recordings](docs/MANUAL.md#how-to-record-the-screen)** from the Control Centre; recordings are MP4.
+- **[Screenshots and screen recordings](docs/MANUAL.md#screenshot-and-recording-bar)** of the screen, a window or an area, with
+  one bar; recordings are MP4.
 - **[Shortcuts](docs/MANUAL.md#settings--keyboard--shortcuts-the-shortcut-editor)** for every action and any app, set by
   pressing the keys.
 - **[Your computer](docs/MANUAL.md#settings-connections-and-devices)**: Wi-Fi, Bluetooth, VPN, displays, sound, keyboard,

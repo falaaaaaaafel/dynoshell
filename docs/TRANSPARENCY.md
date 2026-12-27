@@ -1,7 +1,7 @@
 # Transparency
 
 What DynoShell connects to, what it keeps, what it changes on your computer, what can go wrong, and what nobody has
-tried yet. Written for version 1.6.1 and checked against its code.
+tried yet. Written for version 1.7.0 and checked against its code.
 
 - [Internet and your data](#internet-and-your-data)
 - [What it changes on your computer](#what-it-changes-on-your-computer)
@@ -32,10 +32,15 @@ apps have connections of their own.
   and are deleted when it closes. What a
   password manager marks as secret is left out. Turn it off with **Settings > Control Centre > Record clipboard
   history**; **Clear** in the clipboard popup deletes it.
-- Screenshots and recordings, in your own Pictures and Videos folders.
+- Screenshots and recordings, in your own Pictures and Videos folders, or the folder you chose in the bar. What is only
+  copied, and the still pictures behind the bar, are in your runtime folder (in memory).
 
 **Microphone and camera.** The microphone is only recorded when you turn on **Microphone** for a screen recording, and
-for a few seconds by the test in **Settings > Sound**. DynoShell never uses the camera.
+for a few seconds by the test in **Settings > Sound**. The sound of the computer is recorded only when you turn that on. DynoShell never uses the camera.
+
+**Recording a window.** Hyprland normally asks which window an app may record. DynoShell starts a separate copy of that
+service for its own recorder and answers with the window you clicked, so there is no second question. Only that recorder
+can reach the copy, and it ends with the recording. Other apps still have to ask.
 
 **Passwords.** The lock screen hands yours to the system (PAM), and Wi-Fi passwords go to NetworkManager. DynoShell keeps
 neither. A saved Wi-Fi password is read only when you ask to see it.

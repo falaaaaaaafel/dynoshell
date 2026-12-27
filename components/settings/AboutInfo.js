@@ -35,14 +35,14 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.6.1"
+var WHATS_NEW_VERSION = "1.7.0"
 
 var WHATS_NEW = [
-    { icon: "keyboard", title: "The clipboard history pastes", text: "Pick an item or an emoji and it goes into the window you were in, also in a terminal. Hold Shift to only copy." },
-    { icon: "backup", title: "Copy it again and again", text: "The second time used to empty the clipboard, and the row under the pointer did not light up. Both are fixed." },
-    { icon: "wallpaper", title: "Files, folders and pictures", text: "Copied files are in the history with their name and place, and pictures show what they are." },
-    { icon: "controlcentre", title: "You choose", text: "Settings > Control Centre > Paste right away turns the pasting off." },
-    { icon: "power", title: "The battery on the Island", text: "Since 1.6.0: a ring right of the clock, and a right click on the Island opens everything about power." }
+    { icon: "controlcentre", title: "One bar for screenshots", text: "The whole screen, a window or an area, as a picture or a recording, with a timer, sound and the pointer." },
+    { icon: "keyboard", title: "Choose its keys", text: "Settings > Keyboard > Shortcuts: Screenshot and recording bar. A Mac uses Super+Shift+5." },
+    { icon: "wallpaper", title: "A thumbnail in the corner", text: "Click it to draw on a screenshot or to trim a recording, drag it into an app, or right click for more." },
+    { icon: "windows", title: "Recordings follow a window", text: "Also when you move it. This needs gpu-screen-recorder." },
+    { icon: "backup", title: "The clipboard history pastes", text: "Since 1.6.1: pick an item or an emoji and it goes into the window you were in." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

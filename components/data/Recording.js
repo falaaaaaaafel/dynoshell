@@ -23,7 +23,8 @@ var SCREENSHOT_COMMAND = ["bash", "-c",
     + 'mkdir -p -- "$dir/Screenshots"\n'
     + 'output="$dir/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"\n'
     + 'grim "$output"\n'
-    + 'wl-copy --type image/png < "$output"']
+    + 'wl-copy --type image/png < "$output"\n'
+    + 'printf "%s\\n" "$output"']
 
 // What phones and video editors take: H.264 with the colours of HD video and an even 60 pictures a second.
 // By itself wf-recorder says that the video has the full range of brightness while it has not, which makes it pale,
@@ -83,6 +84,12 @@ function savedPath(stdoutText) {
 function fileName(path) {
     var parts = String(path || "").split("/")
     return parts[parts.length - 1]
+}
+
+// The recorder ended by itself: nothing was recorded, and nobody would know.
+function failedCommand(why) {
+    return ["notify-send", "--app-name=DynoShell", "--urgency=normal", "--icon=media-record",
+            "The recording did not work", String(why || "The recorder ended by itself. The log of DynoShell says why.")]
 }
 
 // forced: wf-recorder ignored the stop request and had to be ended. With the

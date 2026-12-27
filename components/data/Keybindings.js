@@ -28,6 +28,14 @@ var ACTIONS = [
     { id: "caffeine", label: "Caffeine", ipc: ["toggles", "caffeine"], suggested: "" },
     { id: "screenshot", label: "Screenshot", ipc: ["toggles", "screenshot"], suggested: "" },
     { id: "recording", label: "Screen recording", ipc: ["toggles", "recording"], suggested: "" },
+    // No suggestions either: the keys of a Mac (SUPER+SHIFT+3, 4 and 5) are the ones
+    // suggested for taking a window to a workspace.
+    { id: "capture-bar", label: "Screenshot and recording bar", ipc: ["capture", "bar"], suggested: "" },
+    { id: "capture-area", label: "Screenshot of an area", ipc: ["capture", "area"], suggested: "" },
+    { id: "capture-screen", label: "Screenshot of this screen", ipc: ["capture", "screen"], suggested: "" },
+    { id: "capture-area-copy", label: "Copy an area", ipc: ["capture", "areaCopy"], suggested: "" },
+    { id: "capture-screen-copy", label: "Copy this screen", ipc: ["capture", "screenCopy"], suggested: "" },
+    { id: "capture-stop", label: "Stop the recording", ipc: ["capture", "stop"], suggested: "" },
     { id: "darkmode", label: "Dark mode", ipc: ["toggles", "darkmode"], suggested: "" },
     { id: "find-cursor", label: "Find my cursor", ipc: ["pointer", "find"], suggested: "" },
     { id: "zoom", label: "Zoom the screen", ipc: ["pointer", "zoom"], suggested: "" },
