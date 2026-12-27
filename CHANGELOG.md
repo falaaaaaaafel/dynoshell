@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.1 - 2026-12-27
+
+### Changed
+- **The Bluetooth card says how many devices are connected**, such as "2 devices". It named only the first one, as if there
+  were no other. A single device is still shown by its name.
+- **Settings > Bluetooth shows the battery of every connected device** at the top, with its name, not only that of the first.
+
 ## 1.7.0 - 2026-12-27
 
 ### Added

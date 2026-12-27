@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.7.0: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.7.1: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -127,7 +127,7 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.7.0** (it is written in the file `VERSION`).
+The current version is **1.7.1** (it is written in the file `VERSION`).
 
 ![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
@@ -679,6 +679,7 @@ From top to bottom:
    - **Unavailable** (no adapter),
    - **Off**,
    - the name of the network or device you are connected to (or **Connected**),
+   - with two or more Bluetooth devices, how many are connected, such as **2 devices**,
    - **Not connected**.
    
    Click a card to open its details below it (see the next sections). The other card dims.
@@ -3923,7 +3924,7 @@ Use this page to turn Bluetooth on or off, and to pair, connect, disconnect and 
 
 **About scanning.** When you open this page with Bluetooth on, DynoShell starts looking for devices by itself. The search stops on its own after 25 seconds, when you leave the page, or when Bluetooth goes off. While it runs you see "Looking for devices...". Starting a Bluetooth search stops a Wi-Fi search.
 
-**The status card** shows "Bluetooth is off", "On", or how many devices are connected (for example "1 device connected"). Under it you see which devices are connected. The facts show the battery of the first connected device that reports one, how many devices are paired and nearby, and "Visible" when this computer can be found.
+**The status card** shows "Bluetooth is off", "On", or how many devices are connected (for example "1 device connected"). Under it you see which devices are connected. The facts show the battery of each connected device that reports one (with its name when more than one device is connected), how many devices are paired and nearby, and "Visible" when this computer can be found.
 
 **The Bluetooth toggle** sits above the tabs, so it is on both tabs.
 

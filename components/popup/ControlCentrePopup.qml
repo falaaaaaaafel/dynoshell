@@ -2,6 +2,7 @@ import QtQuick
 import "../layout"
 import "../animations"
 import "controlCentre"
+import "../data/ConnectivityModel.js" as ConnectivityModel
 import "../animations/containers"
 
 
@@ -624,10 +625,8 @@ Item {
 
             connected: root.manager.connectivityService.connectedBluetoothDevices.length > 0
 
-            statusText:
-                root.manager.connectivityService.connectedBluetoothDevices.length > 0
-                ? root.manager.connectivityService.connectedBluetoothDevices[0].name
-                : ""
+            statusText: ConnectivityModel.connectedLabel(root.manager.connectivityService.connectedBluetoothDevices
+                .map(device => ConnectivityModel.deviceTitle(device.name, device.deviceName, device.address)))
 
             selected: root.expandedSection === "bluetooth"
 

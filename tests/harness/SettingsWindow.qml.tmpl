@@ -1418,6 +1418,15 @@ PREFS_PROPS
             return { ok: hero !== undefined && hero.heading === "1 device connected" && hero.detail.indexOf("Buds is connected") === 0
                 && hero.facts.some(f => f.text === "80%") && hero.good,
                 detail: hero ? hero.heading + "|" + hero.detail + "|" + JSON.stringify(hero.facts) : "no card" } } },
+        { name: "bluetooth: two connected devices are both counted, each with its battery", wait: 80, run: () => {
+            stage.mouse.word = "connected"; stage.mouse.battery = 0.35
+            return { ok: true, detail: "" } } },
+        { name: "bluetooth: the card names whose battery it is", wait: 80, run: () => {
+            const hero = stage.collect(win.pageItem, o => o.heading !== undefined && o.facts !== undefined)[0]
+            const facts = hero ? hero.facts.filter(f => f.icon === "battery").map(f => f.text).join(",") : "none"
+            const ok = hero !== undefined && hero.heading === "2 devices connected" && facts === "Buds 80%,Mouse 35%"
+            stage.mouse.word = "disconnected"; stage.mouse.battery = -1
+            return { ok: ok, detail: (hero ? hero.heading : "") + " " + facts } } },
         { name: "R51: Bluetooth: Hide devices without a name leaves out address-only devices", wait: 40, run: () => {
             const before = stage.has("11:22:33:44:55:66")
             win.findItem(win.pageItem, "Hide devices without a name").valueEdited(true)

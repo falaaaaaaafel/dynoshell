@@ -265,6 +265,21 @@ check(() => assert.equal(m.connectedSummary(['Buds', ' ', 'Mouse']), 'Buds and M
 check(() => assert.equal(m.connectedSummary(['A', 'B', 'C', 'D']), 'A, B and 2 more are connected'));
 check(() => assert.equal(m.connectedSummary(null), 'No device is connected'));
 
+check(() => assert.equal(m.connectedLabel([]), ''));
+check(() => assert.equal(m.connectedLabel(null), ''));
+check(() => assert.equal(m.connectedLabel(['Buds']), 'Buds'));
+check(() => assert.equal(m.connectedLabel(['Buds', 'Mouse']), '2 devices'));
+check(() => assert.equal(m.connectedLabel(['A', 'B', 'C']), '3 devices'));
+
+check(() => deq(m.batteryFacts(null), []));
+check(() => deq(m.batteryFacts([{ name: 'Buds', battery: -1 }, { name: 'Phone' }]), []));
+check(() => deq(m.batteryFacts([{ name: 'Buds', battery: 0.8 }]).map(f => f.text), ['80%'], 'one device needs no name'));
+check(() => deq(m.batteryFacts([{ name: 'Buds', battery: 0.8 }, { name: 'Phone', battery: -1 }]).map(f => f.text), ['Buds 80%'],
+    'with two devices it says whose it is'));
+check(() => deq(m.batteryFacts([{ name: 'Buds', battery: 0 }, { name: 'Mouse', battery: 1.2 }]).map(f => f.text), ['Buds 0%', 'Mouse 100%']));
+check(() => deq(m.batteryFacts([{ name: 'x'.repeat(40), battery: 0.5 }, { name: ' ', battery: 0.4 }]).map(f => f.text),
+    ['x'.repeat(23) + '\u2026 50%', '40%']));
+
 check(() => deq(m.visibleTimeChoices(180).map(c => c.value), [60, 180, 300, 600, 0]));
 check(() => deq(m.visibleTimeChoices(0).map(c => c.value), [60, 180, 300, 600, 0]));
 check(() => {
