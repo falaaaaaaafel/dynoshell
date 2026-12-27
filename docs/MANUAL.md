@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.6.1: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.7.0: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -41,6 +41,7 @@ light colours. Defaults are the values a fresh install starts with.
   - [Spotlight](#spotlight)
   - [Input popup](#input-popup)
   - [Power popup](#power-popup)
+  - [Screenshot and recording bar](#screenshot-and-recording-bar)
   - [Screen recording dialog](#screen-recording-dialog)
 - [Lock screen](#lock-screen)
   - [How to lock the screen](#how-to-lock-the-screen)
@@ -126,7 +127,7 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.6.1** (it is written in the file `VERSION`).
+The current version is **1.7.0** (it is written in the file `VERSION`).
 
 ![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
@@ -154,7 +155,9 @@ table below shows which program each feature uses.
 | `makoctl`, `dbus-monitor` | The notification list, dismissing, Do Not Disturb and live updates (Mako only) |
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history; copying a screenshot |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, the microphone for recordings |
-| `ffmpeg` | Screen recordings as MP4 files; without it they stay MKV files |
+| `ffmpeg` | Screen recordings as MP4 files, and trimming them; without it they stay MKV files |
+| `gpu-screen-recorder` | Recording a window that moves, without the pointer, or with two sounds |
+| `satty` | Drawing on a screenshot |
 | `wpctl`, `brightnessctl` | The volume and brightness sliders in the Control Centre |
 | `ddcutil` | The brightness slider also changes external monitors |
 | `lspci` | The graphics card name in the System Dashboard |
@@ -753,6 +756,8 @@ Click the Wi-Fi or Bluetooth card again to close its details. Closing the Contro
 2. Click the **Screenshot** tile.
 3. The picture is saved as `~/Pictures/Screenshots/screenshot-DATE-TIME.png` and copied to the clipboard, so you can
    paste it straight away.
+
+For a window, an area, a timer and more, use the [screenshot and recording bar](#screenshot-and-recording-bar).
 
 #### How to record the screen
 
@@ -1394,6 +1399,80 @@ The Power popup shows your battery and lets you choose a power mode.
 
 More battery options (automatic power saver, low and full battery notices, what happens when idle) are in **Settings
 > Power**.
+
+### Screenshot and recording bar
+
+A bar at the bottom of the screen takes screenshots and records the screen, a window or an area. It works like the one
+of a Mac.
+
+**How to open it:** it has no key until you choose one. Give **Screenshot and recording bar** a shortcut in **Settings >
+Keyboard**, tab **Shortcuts**, or run `qs -c dynoshell ipc call capture bar`. A Mac uses SUPER+SHIFT+5; DynoShell suggests
+SUPER+SHIFT with a number for taking a window to a workspace, so choose which of the two you want there.
+
+#### What you see
+
+From left to right:
+
+| Button | What it does |
+|---|---|
+| **✕** | Closes the bar. So does Escape. |
+| Three pictures | A screenshot of the whole screen, a window or an area. |
+| Three pictures with a dot | A recording of the whole screen, a window or an area. |
+| **Options** | See below. |
+| **Capture** / **Record** | Goes ahead. So does Enter. While DynoShell records, this button says **Stop**. |
+
+For a screenshot the screen stands still while the bar is open, so a menu or a moment in a video stays. For a recording it
+stays live.
+
+#### How to take a screenshot or record
+
+- **Whole screen:** press **Capture** or **Record**, or click the screen you want.
+- **A window:** move over a window, it lights up, and click it. It is captured whole, also where another window covers it.
+- **An area:** drag to draw it. Drag inside it to move it, drag an edge or a corner to change its size, then press Enter.
+
+The shortcuts **Screenshot of an area** and **Screenshot of this screen** go there directly. **Copy an area** and **Copy
+this screen** only copy the picture and save no file.
+
+To stop a recording, use the shortcut **Stop the recording**, open the bar again and press **Stop**, or click the
+**Screen Recording** tile. An orange dot on the Island says that it is recording. The recording of a window follows the
+window when it moves, and ends when the window closes. A window on a workspace that is not shown does not draw itself, so
+the recording stands still until you go back.
+
+#### Options
+
+| Option | What it does | Default |
+|---|---|---|
+| **Save to** | The screenshots or recordings folder, Desktop, Documents, **Clipboard only** or **Other folder**. A recording is always saved as a file. | Screenshots folder |
+| **Timer** | None, 5 seconds or 10 seconds. | None |
+| **Sound** (recordings) | **Microphone** and **Sound of the computer**, one or both. | Off |
+| **Show the pointer** | Whether the pointer is in the picture. Screenshots and recordings each remember it. | Off for screenshots, on for recordings |
+| **Remember the last selection** | The bar opens with the kind and the area you used last. | On |
+| **Thumbnail in the corner** | See below. | On |
+
+#### The thumbnail
+
+A small picture appears at the bottom right for about 5 seconds.
+
+- **Click** it to draw on a screenshot (with `satty`) or to trim a recording.
+- **Drag** it into an app to put the file there.
+- **Swipe** it to the right to put it away.
+- **Right click** it for more: open, copy, open the folder, delete.
+
+Trimming saves a copy next to the recording. The recording itself stays as it is.
+
+#### What needs gpu-screen-recorder
+
+`gpu-screen-recorder` is needed for a recording that follows a window, for one without the pointer, and for both sounds at
+once. Without it, DynoShell records the place where the window was with `wf-recorder`, always with the pointer and with one
+sound; the bar says so.
+
+#### If something goes wrong
+
+- **"The folder for screenshots cannot be written to."** Choose another folder under **Options > Save to**.
+- **"Not copied"**: install `wl-clipboard`.
+- **"The window is gone, or it gave no picture."** The window closed before the picture was taken. Try again.
+- **"Already recording"**: stop the other recording first.
+- **Clicking the thumbnail of a screenshot opens another program.** Install `satty` to draw on it.
 
 ### Screen recording dialog
 
@@ -3438,7 +3517,7 @@ This page shows no error messages. If an option seems to do nothing:
 
 ### Settings > Control Centre
 
-This page sets the media card, how long Caffeine stays on, and the clipboard history. Open it from **DynoShell > Control Centre** in the sidebar. This page has no tabs. It starts with a preview of the Control Centre.
+This page sets the media card, how long Caffeine stays on, the clipboard history, and where screenshots go. Open it from **DynoShell > Control Centre** in the sidebar. This page has no tabs. It starts with a preview of the Control Centre.
 
 ![The Control Centre page in dark mode](images/manual-settings-controlcentre-dark.png)
 
@@ -3452,6 +3531,9 @@ This page sets the media card, how long Caffeine stays on, and the clipboard his
 | Caffeine turns itself off after | How long Caffeine (which keeps the computer awake) stays on before it turns itself off. Choices: **Never**, **30 min**, **1 hour**, **2 hours**. | Never |
 | **Clipboard** | | |
 | Paste right away | Picking an item of the clipboard history or an emoji closes the popup and pastes it into the active window. With Shift it is only copied. | On |
+| **Screenshots and recordings** | | |
+| Thumbnail in the corner | Shows a small picture at the bottom right after a screenshot or recording. | On |
+| Other folder | The folder that **Other folder** in the bar's options means. Type a path that starts with `/` or `~`. | Empty |
 | **Privacy** | | |
 | Record clipboard history | Keeps what you copy (text, images, and where files and folders are) in the Input popup. Password-manager copies are skipped. Turn off to stop recording; existing history stays until you clear it. | On |
 
@@ -4310,7 +4392,7 @@ The **Remap keys** options (Caps Lock, Alt and Super, Ctrl) work in every app an
 | Open an app with a shortcut | Press **Add an app**, pick it, then press the keys. | None |
 | Media and brightness keys | The volume, microphone, brightness, play, next and previous keys do what is printed on them. They also work on the lock screen. The brightness keys move every screen by 5 %, external monitors too. | Off; on when DynoShell is your Hyprland config |
 | **Try again** (button) | Sends all shortcuts to Hyprland again. Only shown when Hyprland did not take a change. | — |
-| Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen, Open a terminal. Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
+| Shortcut rows | One row per action: Spotlight, Control Centre, System dashboard, Calendar, Weather, Power menu, Emoji and clipboard, Notification centre, Close popups, Settings, Do Not Disturb, Caffeine, Screenshot, Screen recording, Dark mode, Find my cursor, Zoom the screen, Lock screen, Open a terminal, and six for the [screenshot and recording bar](#screenshot-and-recording-bar). Click the field and press the keys, or type a shortcut (for example `SUPER+SHIFT+space`) and press Enter. **Clear** removes that one shortcut. | Not set |
 | **Use it anyway** / **Cancel** (buttons) | Shown in the row of the shortcut when the keys are already used by another action or your Hyprland config. | — |
 
 A shortcut needs SUPER, CTRL or ALT. While a field listens, Hyprland's own shortcuts are paused, so keys like SUPER+Q reach the field. Escape cancels.
@@ -5376,6 +5458,10 @@ DynoShell can be controlled with `qs ipc call` commands. **Always name DynoShell
 | `qs -c dynoshell ipc call toggles caffeine` | Turns Caffeine on or off. |
 | `qs -c dynoshell ipc call toggles screenshot` | Takes a screenshot. |
 | `qs -c dynoshell ipc call toggles recording` | Starts (after a 3-second countdown) or stops a screen recording. |
+| `qs -c dynoshell ipc call capture bar` | Opens or closes the screenshot and recording bar. |
+| `qs -c dynoshell ipc call capture area` (`screen`) | A screenshot of an area (of this screen). |
+| `qs -c dynoshell ipc call capture areaCopy` (`screenCopy`) | The same, only copied. |
+| `qs -c dynoshell ipc call capture stop` | Stops the recording. |
 | `qs -c dynoshell ipc call toggles darkmode` | Switches between dark and light. |
 | `qs -c dynoshell ipc call brightness up` (`down`) | Every screen 5 % brighter (darker), external monitors too. |
 | `qs -c dynoshell ipc call brightness set 60` | Every screen to 60 %. |

@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../../data/Capture.js" as Capture
 
 Column {
     id: root
@@ -9,6 +10,12 @@ Column {
 
     width: parent ? parent.width : 400
     spacing: 18
+
+    readonly property var capture: Capture.parseOptions(root.preferences.captureJson)
+
+    function setCapture(changes) {
+        root.preferences.captureJson = Capture.withOptions(root.preferences.captureJson, changes)
+    }
 
     PageStage {
         settings: root.settings
@@ -57,6 +64,41 @@ Column {
 
         onValueEdited: nextValue =>
             root.preferences.caffeineAutoStopMinutes = Number(nextValue)
+    }
+
+    SettingsSection {
+        settings: root.settings
+        heading: "Screenshots and recordings"
+        icon: "region"
+    }
+
+    SettingsToggle {
+        settings: root.settings
+
+        title: "Thumbnail in the corner"
+        icon: "artwork"
+        description: "Shows what was captured for five seconds. Click it to draw on a photo or trim a recording, drag it into an app, or right-click it."
+
+        value: root.capture.thumbnail
+
+        onValueEdited: value => root.setCapture({ thumbnail: value })
+    }
+
+    SettingsTextField {
+        settings: root.settings
+
+        title: "Other folder"
+        icon: "file"
+        description: "A folder of your own for the screenshot bar, chosen there under Options > Save to. Leave it empty for the usual folders."
+        placeholder: "~/Captures"
+        maximumLength: 1024
+        value: root.capture.folder
+
+        onValueEdited: value => {
+            const folder = value.trim()
+            root.setCapture(Capture.folderOk(folder) ? { folder: folder, place: "other" }
+                : { folder: "", place: root.capture.place === "other" ? "default" : root.capture.place })
+        }
     }
 
     SettingsSection {

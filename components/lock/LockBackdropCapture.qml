@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "../data/Capture.js" as Capture
 
 // Takes a still picture of every screen just before the lock starts, so the
 // first frame of each lock surface already shows the desktop.
@@ -14,6 +15,7 @@ import Quickshell.Wayland
 //
 // Lives in a visible window (grabToImage needs one) inside a 0x0 clipped item,
 // so nothing of it is ever seen. The copies exist only while capturing.
+// The screenshot bar freezes the screens with one of its own (CaptureManager).
 // LockScreenManager drives it: capture(), then `finished`, urlFor(), clear().
 Item {
     id: root
@@ -23,6 +25,12 @@ Item {
     clip: true
 
     property var screens: Quickshell.screens
+
+    // The pointer in the pictures, for the screenshot bar.
+    property bool paintCursor: false
+
+    // The scale of the window this is in.
+    property real pixelRatio: 1
 
     // Turns an item into a picture. Tests replace it (the test window is
     // never drawn, so a real grab would never answer).
@@ -113,7 +121,7 @@ Item {
 
             captureSource: modelData
             live: false
-            paintCursor: false
+            paintCursor: root.paintCursor
 
             // In logical pixels, like the screen; the picture itself is taken
             // at the copy's own (real pixel) size.
@@ -139,13 +147,15 @@ Item {
                     ? Qt.size(Math.round(copy.sourceSize.width), Math.round(copy.sourceSize.height))
                     : Qt.size(Math.round(copy.screenSize.width), Math.round(copy.screenSize.height))
 
+                const ask = Capture.grabSize(size, root.pixelRatio).ask
+
                 // Held here: a late answer can arrive after this copy is gone
                 // (capture cancelled), when `root` no longer resolves from it.
                 const capture = root
                 let started = false
 
                 try {
-                    started = root.grabber(copy, size, picture => capture.store(name, picture))
+                    started = root.grabber(copy, Qt.size(ask.width, ask.height), picture => capture.store(name, picture))
                 } catch (error) {
                     console.warn("[LockScreen] Picture of screen", name, "failed:", error)
                 }

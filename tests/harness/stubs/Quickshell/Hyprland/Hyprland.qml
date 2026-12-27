@@ -7,6 +7,8 @@ QtObject {
     signal rawEvent(var event)
 
     property var workspaces: ({ values: [] })
+    // The windows: { address, wayland }.
+    property var toplevels: ({ values: [] })
     property var focusedWorkspace: null
 
     // monitorFor(screen): tests put { activeWorkspace: { id } } objects here,

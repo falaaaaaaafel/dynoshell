@@ -40,7 +40,9 @@ just the feature listed.
 | `makoctl`, `dbus-monitor` | Notification list, dismiss, DND, live updates (Mako only) |
 | `wl-paste`, `wl-copy`, `cliphist` | Clipboard history, screenshot copy |
 | `grim`, `wf-recorder`, `pactl` | Screenshot, screen recording, microphone source |
-| `ffmpeg` | Screen recordings as MP4. Without it they stay MKV files |
+| `ffmpeg` | Screen recordings as MP4, their thumbnail and trimming. Without it they stay MKV files |
+| `gpu-screen-recorder` | Recording one window that is followed, recording without the pointer, microphone and computer sound together. Without it the window is recorded as a fixed box. Needs `xdg-desktop-portal-hyprland` |
+| `satty` | Drawing on a screenshot from its thumbnail. Without it the usual picture viewer opens |
 | `pw-play` (PipeWire) or `paplay` (PulseAudio) | Ringtones, alarms and event sounds. `udevadm` (systemd) is also watched for USB plug sounds while they are on |
 | `wpctl`, `brightnessctl` | Control Centre volume and brightness sliders, the volume and brightness keys (PipeWire/WirePlumber; backlight device) |
 | `playerctl` | The media keys (play, next, previous) as DynoShell shortcuts |

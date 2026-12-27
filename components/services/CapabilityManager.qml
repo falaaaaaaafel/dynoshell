@@ -22,6 +22,8 @@ QtObject {
         { name: "cliphist", feature: "Clipboard history" },
         { name: "grim", feature: "Screenshot" },
         { name: "wf-recorder", feature: "Screen recording" },
+        { name: "gpu-screen-recorder", feature: "Recording one window, without the pointer, or with two sounds" },
+        { name: "satty", feature: "Drawing on a screenshot" },
         { name: "ffmpeg", feature: "Screen recordings as MP4 (MKV without it)" },
         { name: "pactl", feature: "Recording microphone" },
         { name: "pw-play", feature: "Ringtones and sounds (PipeWire)" },

@@ -289,6 +289,20 @@ PanelWindow {
         }
     }
 
+    //   qs ipc call capture bar                 (the screenshot and recording bar)
+    //   qs ipc call capture area | screen       (a photo; areaCopy, screenCopy: only copied)
+    //   qs ipc call capture stop                (the recording, or the timer)
+    IpcHandler {
+        target: "capture"
+
+        function bar(): void { captureBackend.open("", false, false) }
+        function area(): void { captureBackend.open("photo-area", true, false) }
+        function screen(): void { captureBackend.open("photo-screen", true, false) }
+        function areaCopy(): void { captureBackend.open("photo-area", true, true) }
+        function screenCopy(): void { captureBackend.open("photo-screen", true, true) }
+        function stop(): void { captureBackend.stop() }
+    }
+
     //   qs ipc call pointer find   (cursor big for a moment: "Find my cursor")
     IpcHandler {
         target: "pointer"
@@ -600,6 +614,7 @@ PanelWindow {
             property bool idleHudEnabled: true
             property bool clipboardRecordingEnabled: true
             property bool clipboardPasteEnabled: true
+            property string captureJson: "{}"
             property bool keyboardLayoutPerWindow: false
             property string keyboardIndicatorStyle: "both"
             property bool idleMediaMiniEnabled: true
@@ -961,6 +976,18 @@ PanelWindow {
     // never seen.
     LockBackdropCapture {
         id: lockBackdropCapture
+        pixelRatio: panel.devicePixelRatio || 1
+    }
+
+    // The same for the screenshot bar, and what makes its files.
+    LockBackdropCapture {
+        id: captureStills
+        pixelRatio: panel.devicePixelRatio || 1
+    }
+
+    CapturePictures {
+        id: capturePictures
+        pixelRatio: panel.devicePixelRatio || 1
     }
 
     // Main Island
@@ -1488,6 +1515,76 @@ PanelWindow {
         id: quickToggleBackend
 
         settings: appSettings
+        thumbnails: captureBackend.options.thumbnail
+    }
+
+    // =================================
+    // SCREENSHOT AND RECORDING BAR
+    // =================================
+
+    CaptureManager {
+        id: captureBackend
+
+        recorder: quickToggleBackend
+        capabilities: capabilityBackend
+        stills: captureStills
+        pictures: capturePictures
+        scriptPath: Quickshell.shellPath("scripts/record-window.sh")
+        ready: panel.preferencesReady
+        locked: lockScreenManager.active
+
+        optionsText: userPreferences.captureJson
+        onOptionsEdited: text => userPreferences.captureJson = text
+
+        // The pictures have the open popup in them; now it gives way.
+        onOpening: {
+            panel.closeAll()
+            windowMenu.close()
+        }
+    }
+
+    CaptureLayer {
+        settings: appSettings
+        manager: captureBackend
+
+        // A folder is typed in Settings: under the bar nothing can be reached.
+        onFolderRequested: {
+            captureBackend.close()
+            settingsWindow.openPage("controlcentre")
+            panel.openSettings()
+        }
+    }
+
+    CaptureThumbnail {
+        settings: appSettings
+        manager: captureBackend
+    }
+
+    FloatingWindow {
+        id: trimFrame
+
+        title: "Trim Recording"
+        visible: captureBackend.trimPath !== ""
+        implicitWidth: 760
+        implicitHeight: 560
+        // One size only: Hyprland lets such a window float.
+        minimumSize: Qt.size(760, 560)
+        maximumSize: Qt.size(760, 560)
+        color: appSettings.popupColors.common.surfaceContainer
+
+        onClosed: captureBackend.cancelTrim()
+
+        Loader {
+            anchors.fill: parent
+            focus: true
+            active: trimFrame.visible
+
+            sourceComponent: CaptureTrim {
+                focus: true
+                settings: appSettings
+                manager: captureBackend
+            }
+        }
     }
 
     // =================================

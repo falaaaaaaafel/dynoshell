@@ -98,6 +98,7 @@ qt "shell: starts and runs (real shell.qml)" shell_start_test.py
 qt "shell: a start with stored settings (real shell.qml)" shell_preferences_test.py
 qt "shell: popups, keys, the lock and a low screen (real shell.qml)" shell_popups_test.py
 qt "shell: clipboard history, copying and pasting (real shell.qml)" shell_clipboard_test.py
+qt "shell: the screenshot and recording bar (real shell.qml)" shell_capture_test.py
 qt "shell: windows, their menu and the Settings window (real shell.qml)" shell_windows_test.py
 qt "shell: every popup control clicked (real shell.qml)" popup_click_tour_test.py
 qt "lint: own component members" own_types_lint_test.py

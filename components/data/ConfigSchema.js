@@ -167,6 +167,8 @@ var SCHEMA = [
     { k: "idleMediaArtPadding", t: "int", d: 3, min: 0, max: 8 },
     { k: "clipboardRecordingEnabled", t: "bool", d: true },
     { k: "clipboardPasteEnabled", t: "bool", d: true },
+    // The options of the screenshot bar and its last selection (Capture.js).
+    { k: "captureJson", t: "string", d: "{}", maxLength: 4096 },
     { k: "keyboardLayoutPerWindow", t: "bool", d: false },
     { k: "keyboardIndicatorStyle", t: "string", d: "both", oneOf: ["both", "code", "icon"] },
     { k: "mediaAccentEnabled", t: "bool", d: true },

@@ -258,14 +258,23 @@ Item {
 
         // The copy of the desktop still shows the Island, the bubbles beside
         // it and their shadow, which would stay as a dark smudge under the
-        // blur. They are covered with the strip of desktop just above them,
-        // stretched down, so the blur blends it away. The cover reaches as
-        // far as the shadow does (Settings > Appearance). It fades with the
-        // blur: where the desktop is sharp (as the lock starts and as the
-        // unlock ends) the copy shows as it is, with the Island's own shadow,
-        // instead of a stretched band.
-        ShaderEffectSource {
+        // blur. They are covered with the desktop at their left and right, row
+        // by row, one side running into the other: a horizon or the edge of a
+        // window goes on behind the Island. (The strip above it, stretched
+        // down, showed as a box whenever the picture changed below it.) The
+        // cover reaches as far as the shadow does (Settings > Appearance) and
+        // runs out softly below, where the desktop may be another. It
+        // fades with the blur: where the desktop is sharp (as the lock starts
+        // and as the unlock ends) the copy shows as it is, with the Island's
+        // own shadow.
+        Item {
             id: islandCoverItem
+
+            // How much of each side is read, and how far the cover runs out.
+            readonly property real edge: 6
+            readonly property real fade: 48
+            readonly property real leftEdge: Math.max(0, x - edge)
+            readonly property real rightEdge: Math.min(root.width - edge, x + width)
 
             x: root.coverArea.x - root.shadowSide
             y: 0
@@ -273,11 +282,58 @@ Item {
             height: root.coverArea.y + root.coverArea.h + root.shadowBelow
 
             opacity: root.coverStrength
-            visible: root.hasIsland && root.coverArea.y >= 2 && backdropLoader.item !== null
-                     && opacity > 0.001
+            visible: root.hasIsland && backdropLoader.item !== null && opacity > 0.001
 
-            sourceItem: backdropLoader.item
-            sourceRect: Qt.rect(x, 0, width, Math.max(1, root.coverArea.y - 2))
+            // Two pixels wide: the left side and the right side.
+            Item {
+                id: coverSides
+
+                width: 2
+                height: parent.height + islandCoverItem.fade
+
+                ShaderEffectSource {
+                    width: 1
+                    height: parent.height
+                    sourceItem: backdropLoader.item
+                    sourceRect: Qt.rect(islandCoverItem.x >= islandCoverItem.edge ? islandCoverItem.leftEdge : islandCoverItem.rightEdge, 0, islandCoverItem.edge, height)
+                }
+
+                ShaderEffectSource {
+                    x: 1
+                    width: 1
+                    height: parent.height
+                    sourceItem: backdropLoader.item
+                    sourceRect: Qt.rect(islandCoverItem.x + islandCoverItem.width <= root.width - islandCoverItem.edge ? islandCoverItem.rightEdge : islandCoverItem.leftEdge, 0, islandCoverItem.edge, height)
+                }
+            }
+
+            // Drawn wide, the graphics card blends one into the other.
+            ShaderEffectSource {
+                anchors.fill: parent
+                sourceItem: coverSides
+                sourceRect: Qt.rect(0, 0, 2, height)
+                hideSource: true
+                textureSize: Qt.size(2, Math.max(1, Math.ceil(height)))
+                smooth: true
+            }
+
+            // The end, in steps too small to be seen under the blur.
+            Repeater {
+                model: 12
+
+                ShaderEffectSource {
+                    required property int index
+
+                    y: islandCoverItem.height + index * height
+                    width: islandCoverItem.width
+                    height: islandCoverItem.fade / 12
+                    opacity: 1 - (index + 0.5) / 12
+                    sourceItem: coverSides
+                    sourceRect: Qt.rect(0, y, 2, height)
+                    textureSize: Qt.size(2, Math.max(1, Math.ceil(height)))
+                    smooth: true
+                }
+            }
         }
     }
 

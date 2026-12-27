@@ -29,9 +29,14 @@ PROJECT = HERE.parents[1]
 # Every check in ShellStart.qml.tmpl; a check that silently stops reporting fails the test.
 EXPECTED_CHECKS = 60
 
-# The only warning allowed: the weather popup's fetch fails because the test is offline on
-# purpose (shell_runner.py routes every request to a closed local port).
-ALLOWED_WARNINGS = ("[Weather] Network connection failed.",)
+# The only warnings allowed: the weather popup's fetch fails because the test is offline on
+# purpose (shell_runner.py routes every request to a closed local port), and the files of the
+# screenshot bar are only names (shell_capture_test.py, which also tries a folder that is locked).
+ALLOWED_WARNINGS = (
+    "[Weather] Network connection failed.",
+    "Cannot open: file:///tmp/shots/",
+    "[Capture] The folder for screenshots cannot be written to.",
+)
 
 
 def main() -> int:

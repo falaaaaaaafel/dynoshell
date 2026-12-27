@@ -9,7 +9,9 @@ Rectangle {
     property bool live: false
     property bool paintCursor: false
     readonly property bool hasContent: FakeSystem.screencopyReady
-    readonly property size sourceSize: hasContent ? Qt.size(width, height) : Qt.size(0, 0)
+    // A screen is as large as this item is made; a window has a size of its own.
+    readonly property bool ofScreen: captureSource !== null && captureSource.width !== undefined
+    readonly property size sourceSize: !hasContent ? Qt.size(0, 0) : ofScreen ? Qt.size(width, height) : Qt.size(300, 200)
 
     color: hasContent ? "#55606E" : "transparent"
 }
