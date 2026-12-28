@@ -83,6 +83,7 @@ var SCHEMA = [
 
     // The corners of the Island, its pills and popups (R72).
     { k: "cornerStyle", t: "string", d: "squircle", oneOf: ["round", "squircle", "notch"] },
+    { k: "fullscreenShape", t: "string", d: "notch", oneOf: ["notch", "pill"] },
     { k: "cornerSmoothness", t: "int", d: 60, min: 0, max: 100 },
     { k: "popupCornerSize", t: "int", d: 100, min: 40, max: 130 },
 

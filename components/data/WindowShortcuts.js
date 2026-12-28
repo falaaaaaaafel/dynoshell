@@ -124,6 +124,10 @@ function reservedLua(screens, top) {
     return "DYNOSHELL_RESERVED = { " + names.map(function (name) { return "[\"" + name + "\"] = { top = " + height + " }" }).join(", ") + " }"
 }
 
+// The bar changes screens at once: Hyprland would fade and slide the layer for
+// as long as a window, on both screens.
+var STILL_LUA = "hl.layer_rule({ name = \"dynoshell-still\", match = { namespace = \"^(quickshell|dynoshell-strip|dynoshell-edge)$\" }, no_anim = true })"
+
 // Small in a corner, and back to what it was. The tag says which windows are
 // small through this (not every pinned one is); what one was before is kept
 // until Hyprland reloads its config, and it is tiled when that is not known.

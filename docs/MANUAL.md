@@ -24,6 +24,7 @@ light colours. Defaults are the values a fresh install starts with.
 - [The Island](#the-island)
   - [The resting Island](#the-resting-island)
   - [More than one monitor](#more-than-one-monitor)
+  - [Over a full-screen app](#over-a-full-screen-app)
   - [Hover over the Island](#hover-over-the-island)
   - [Click the Island: the pill bar](#click-the-island-the-pill-bar)
   - [Close a popup](#close-a-popup)
@@ -463,6 +464,17 @@ left keeps a blurred picture of them. The app windows there stay sharp.
 - The blurred picture is still. It is renewed once a minute, so its clock is right.
 - When the monitor with the Island is unplugged, the Island comes back on another one.
 - Going to another monitor does not show the number of its workspace.
+
+### Over a full-screen app
+
+While an app fills the screen, the Island is away. It comes down over the app, which stays full screen, in two ways:
+
+- Press the [shortcut](#keyboard-shortcuts) of a popup, such as the one for Spotlight.
+- Hold the mouse pointer against the middle of the top edge. The Island and its pills come down, to click as always.
+
+It goes away when the popup is closed, or a moment after the pointer has left. It is a notch there, also when it is not one
+elsewhere. **Settings > Island > Shape > Over full-screen apps** changes that to a pill. A maximised window does not count
+as full screen.
 
 ### Hover over the Island
 
@@ -3407,6 +3419,7 @@ The corners of the Island, the pills beside it, the popups, the notifications an
 | Option | What it does | Default |
 |---|---|---|
 | Shape of the Island | **Round**, **Squircle** or **Notch** (table below). | Squircle |
+| Over full-screen apps | **Notch** or **Pill**: what comes down [over an app that fills the screen](#over-a-full-screen-app). The pill has the shape chosen above, or is a squircle when that is **Notch**. | Notch |
 | Corner smoothness | Slider from 0 % to 100 %, in steps of 5 %. 0 % is a circle. Higher values start the curve earlier and flatten the sides. Not used with **Round**, which keeps the value for later. | 60 % |
 | Popup corner size | Slider from 40 % to 130 %, in steps of 5 %. For all popups and notifications. The cards inside follow; nothing else moves. | 100 % |
 

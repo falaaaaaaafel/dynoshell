@@ -34,7 +34,10 @@ tests/                        unit/ (Node) and harness/ (the real QML without a 
   live inside it),
 - `BarStrips`: on every screen a window that reserves the room above the app windows and, on the screens without the focus,
   shows a still, blurred picture of the bar (taken at rest and once a minute); `ActiveScreen` says which screen the one
-  real bar is on,
+  real bar is on, and lets the pictures stand in for it while its window changes screens,
+- `FullscreenCover` and `ScreenEdge`: while an app fills the screen the window of the bar is closed (Hyprland neither
+  draws nor hears a layer below such an app), and opens on the overlay layer when a popup is opened or the pointer is held
+  against the top edge,
 - the Settings window, an ordinary app window (`FloatingWindow`),
 - **one** instance of every shared service (see [Services](#services-componentsservices)) and the `WallpaperLayer` (one
   background window per screen, only while the wallpaper is on),

@@ -197,6 +197,9 @@ Item {
     // width and height: finishSurfaceMorph() compares all three with the
     // island's targets and re-schedules a new morph on any mismatch.
     function snapSurfaceTo(width, height, radius) {
+        morphAnimation.stop()
+        badgeAnimation.stop()
+
         morphFromWidth = width
         morphToWidth = width
 

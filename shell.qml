@@ -7,6 +7,7 @@ import "components/settings"
 import "components"
 import "components/services"
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import "components/theme"
 import "components/popup"
 import "components/notifications"
@@ -23,7 +24,13 @@ import "components/theme/Glass.js" as Glass
 PanelWindow {
     id: panel
 
-    screen: activeScreen.screen
+    // Not a binding: when the shell reloads (an update), the old one still set
+    // the screen of a window it had handed over, and Quickshell crashed.
+    function followScreen() {
+        panel.screen = activeScreen.screen
+    }
+
+    Component.onCompleted: panel.followScreen()
 
     property bool settingsWindowOpen: false
     // Something can have been installed since the last time.
@@ -71,6 +78,9 @@ PanelWindow {
         || activePopup === "spotlight"
         || island.wifiPasswordDialogOpen
         || island.calendarEditorOpen
+
+    // Above an app that fills the screen while it is called (followCover).
+    WlrLayershell.layer: cover.over ? WlrLayer.Overlay : WlrLayer.Top
 
     WlrLayershell.keyboardFocus:
         keyboardExclusive
@@ -503,6 +513,7 @@ PanelWindow {
 
             // Settings > Island > Shape (R72).
             property string cornerStyle: "squircle"
+            property string fullscreenShape: "notch"
             property int cornerSmoothness: 60
             property int popupCornerSize: 100
 
@@ -1044,7 +1055,11 @@ PanelWindow {
 
         anchors.horizontalCenter: parent.horizontalCenter
 
-        y: appSettings.islandTop
+        // Away behind the top edge while an app fills the screen.
+        y: appSettings.islandTop - (1 - cover.reveal) * (appSettings.islandTop + appSettings.hoveredHeight + appSettings.shadowBottomExtent)
+
+        // The picture of it is there already where it goes, and stays here.
+        opacity: activeScreen.hidden ? 0 : 1
 
         // Handle module requests.
         onModuleRequested: (requestedId) => {
@@ -1102,12 +1117,69 @@ PanelWindow {
             || captureStills.capturing
     }
 
+    FullscreenCover {
+        id: cover
+
+        // The screens an app fills.
+        readonly property var filled: Hyprland.monitors.values.filter(monitor =>
+            monitor.activeWorkspace
+            && monitor.activeWorkspace.hasFullscreen
+            && fullscreenWatcher.modes[monitor.activeWorkspace.id] === 2
+        ).map(monitor => monitor.name)
+
+        wanted: filled.indexOf(activeScreen.next) >= 0
+        open:
+            panel.activePopup !== ""
+            || island.moduleOpen
+            || island.contentMode !== "idle"
+            || island.trayMenuOpen
+            || island.powerMenuOpen
+            || island.wifiPasswordDialogOpen
+        hovered: island.idleHovered || island.pointerWithinInteractiveArea
+        animate: appSettings.motion.global.motionEnabled
+
+        onSwitched: {
+            appSettings.shapeJumps = true
+            appSettings.covered = cover.covered
+            island.settleNow()
+            appSettings.shapeJumps = false
+        }
+
+        onAwayChanged: Qt.callLater(panel.followCover)
+    }
+
+    // Hyprland draws nothing of a bar below an app that fills the screen, and
+    // then does not hear it either: its window is closed there, and opens above
+    // the app when it is called. On the way to another screen it waits.
+    function followCover() {
+        if (cover.away)
+            panel.visible = false
+        else if (activeScreen.name === activeScreen.next)
+            panel.visible = true
+    }
+
+    Connections {
+        target: activeScreen
+
+        function onScreenChanged() { panel.followScreen() }
+        function onNameChanged() { Qt.callLater(panel.followCover) }
+    }
+
+    Loader {
+        active: cover.covered
+
+        sourceComponent: ScreenEdge {
+            screen: panel.screen
+            onPushed: cover.call()
+        }
+    }
+
     // The bar's window is closed together with its screen (unplugged, or a
     // dock taken off): it opens again on one that is there.
     Timer {
         interval: 250
         repeat: true
-        running: !panel.visible && Quickshell.screens.length > 0
+        running: !panel.visible && !cover.away && activeScreen.name === activeScreen.next && Quickshell.screens.length > 0
         onTriggered: {
             panel.visible = false // Quickshell still counts the closed one as open
             panel.visible = true
@@ -1123,10 +1195,16 @@ PanelWindow {
         settings: appSettings
         island: island
         activeName: activeScreen.next
+        travelling: activeScreen.travelling
+        filled: cover.filled
+        // Which windows and workspaces the pills beside the Island show.
+        content: JSON.stringify([workspaceBackend.items, windowBackend.active ? windowBackend.active.address : ""])
         drawn: panel.visible
 
         resting:
             !activeScreen.held
+            && !activeScreen.travelling
+            && !cover.covered
             && !island.idleHovered
             && !island.bannerShown
             && !island.workspaceBadgeShown

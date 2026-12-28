@@ -272,6 +272,7 @@ var ENTRIES = [
     // Island
     { page: "island", title: "Island top offset", keywords: "position top edge distance margin" },
     { page: "island", title: "Shape of the Island", keywords: "corner corners shape squircle notch round rounded capsule superellipse smooth elegant dynamic island pill popup" },
+    { page: "island", title: "Over full-screen apps", keywords: "fullscreen full screen notch pill shape game video hidden top edge" },
     { page: "island", title: "Corner smoothness", keywords: "corner squircle superellipse smooth curve round" },
     { page: "island", title: "Popup corner size", keywords: "corner radius rounded round popups cards notification banner" },
     { page: "island", title: "Fine-tuning", keywords: "advanced cover padding date spacing fine tune layout" },

@@ -37,7 +37,7 @@ Item {
 
     function tellStrip() {
         if (root.ready && root.stripLua !== "")
-            root.send(root.stripLua)
+            root.send(root.stripLua + " " + WindowShortcuts.STILL_LUA)
     }
 
     property var windows: []
