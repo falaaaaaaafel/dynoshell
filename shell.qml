@@ -1120,14 +1120,15 @@ PanelWindow {
     FullscreenCover {
         id: cover
 
-        // The screens an app fills.
+        // The screens with a full-screen window, but for a maximised one. It is
+        // not known which it is before that window had the focus once.
         readonly property var filled: Hyprland.monitors.values.filter(monitor =>
             monitor.activeWorkspace
             && monitor.activeWorkspace.hasFullscreen
-            && fullscreenWatcher.modes[monitor.activeWorkspace.id] === 2
-        ).map(monitor => monitor.name)
+            && fullscreenWatcher.modes[monitor.activeWorkspace.id] !== 1
+        )
 
-        wanted: filled.indexOf(activeScreen.next) >= 0
+        wanted: filled.some(monitor => monitor.name === activeScreen.next && fullscreenWatcher.modes[monitor.activeWorkspace.id] === 2)
         open:
             panel.activePopup !== ""
             || island.moduleOpen
@@ -1196,7 +1197,7 @@ PanelWindow {
         island: island
         activeName: activeScreen.next
         travelling: activeScreen.travelling
-        filled: cover.filled
+        filled: cover.filled.map(monitor => monitor.name)
         // Which windows and workspaces the pills beside the Island show.
         content: JSON.stringify([workspaceBackend.items, windowBackend.active ? windowBackend.active.address : ""])
         drawn: panel.visible
