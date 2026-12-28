@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.1 - 2026-12-29
 
 ### Added
 - **An app you open over a full-screen app no longer ends full screen.** It opens in the nearest empty workspace of that monitor
