@@ -14,7 +14,7 @@
 - The room for the bar is kept free on every monitor, not only on the first.
 - **The number of a workspace is shown for 0.6 seconds in all**, about half as long as before, and no longer when you only go to
   another monitor.
-- **Going to another monitor takes a tenth of a second.** Hyprland no longer fades and slides the bar on the way.
+- **Going to another monitor changes the bar at once.** Hyprland no longer fades and slides the bar on the way.
 
 ## 1.7.1 - 2026-12-27
 

@@ -16,8 +16,8 @@ QtObject {
     // Milliseconds: until the window goes (it does not follow a pointer that
     // only crosses), until it is surely drawn over there, and how long picture
     // and bar are both there then, so that no frame has neither.
-    property int leaveDelay: 90
-    property int arriveDelay: 200
+    property int leaveDelay: 15
+    property int arriveDelay: 120
     property int overlap: 30
 
     readonly property var screens: Quickshell.screens

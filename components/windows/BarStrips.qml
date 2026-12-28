@@ -220,13 +220,9 @@ Item {
             Item {
                 id: still
 
-                // 0 as sharp as the bar, 1 blurred.
+                // 0 as sharp as the bar, 1 blurred. No fade: it is to be there
+                // together with the focus.
                 property real amount: strip.away ? 1 : 0
-
-                Behavior on amount {
-                    enabled: root.settings.motion.global.motionEnabled
-                    NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
-                }
 
                 anchors.fill: parent
 
