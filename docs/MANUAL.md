@@ -476,6 +476,17 @@ It goes away when the popup is closed, or a moment after the pointer has left. I
 elsewhere. **Settings > Island > Shape > Over full-screen apps** changes that to a pill. A maximised window does not count
 as full screen.
 
+**An app you open meanwhile does not end full screen.** It opens in the nearest empty workspace of the same monitor, and the
+screen goes there at once: from workspace 3, with windows on 2 and 4, that is 5. This holds for Spotlight, shortcuts and new
+windows of other apps.
+
+- Close the app, and you are back at the full-screen one. If other windows are left in that workspace, you stay there.
+- Another app you open there opens beside the first one.
+- Small windows that belong to the full-screen app, such as the one to choose a file, stay over it.
+
+Turn it off with **Settings > Windows > New windows > Leave full-screen apps alone**. A new window then does what
+[**A window that wants the focus behind it**](#settings--windows) says.
+
 ### Hover over the Island
 
 Move the mouse pointer over the Island. It grows into a rounded box and shows the **date** under the clock. Move the
@@ -2140,6 +2151,7 @@ This is the same on all of them but Liquid Glass, which has defaults of its own:
 | Option | What it does | Default |
 |---|---|---|
 | How new windows open | One choice for every app on every workspace. **Follow the layout**: tiled beside the others, as Hyprland does. **Floating**: free on the screen, next to the mouse. **Maximised**: as big as the space between the gaps. **Fullscreen**: over the whole screen. | Follow the layout |
+| Leave full-screen apps alone | An app you open [over a full-screen app](#over-a-full-screen-app) goes to the nearest empty workspace, and you with it. Closing it brings you back. | On |
 | Size of floating windows | Choices: **As the app wants**, **Half the screen**, **Two thirds**, **Large**. Only for **Floating**. | As the app wants |
 | Apps that open differently | Every installed app, the open ones first. Choose **Floating**, **Follow the layout**, **Maximised** or **Fullscreen** for one of them; it then does not follow the choice above. The search field finds an app by its name. | As above |
 

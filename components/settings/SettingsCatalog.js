@@ -204,6 +204,7 @@ var ENTRIES = [
     { page: "windowlook", title: "Window styles", keywords: "preset theme look one click macos gnome windows 11 glass frost neon rainbow aurora sunset minimal gaming jelly comic focus phone tiling rice", top: true, tab: "styles" },
     { page: "windows", title: "How new windows open", keywords: "floating tiled layout maximised maximized fullscreen default always app start", tab: "new" },
     { page: "windows", title: "Size of floating windows", keywords: "new windows open big small half", tab: "new" },
+    { page: "windows", title: "Leave full-screen apps alone", keywords: "fullscreen full screen new app opens empty workspace game video film back", tab: "new" },
     { page: "liquidglass", title: "Liquid glass for windows", keywords: "liquid glass hyprglass acrylic transparent see-through refraction blur app windows macos tahoe", top: true, tab: "glass" },
     { page: "liquidglass", title: "Solid windows on battery power", keywords: "liquid glass rest battery unplugged power save", tab: "glass" },
     { page: "liquidglass", title: "Whose glass", keywords: "liquid glass hyprglass hyprland acrylic plugin engine", tab: "glass" },

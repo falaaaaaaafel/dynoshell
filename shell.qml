@@ -514,6 +514,7 @@ PanelWindow {
             // Settings > Island > Shape (R72).
             property string cornerStyle: "squircle"
             property string fullscreenShape: "notch"
+            property bool fullscreenAway: true
             property int cornerSmoothness: 60
             property int popupCornerSize: 100
 
@@ -1342,6 +1343,7 @@ PanelWindow {
         minimises: titleBarBackend.bars || (appSettings.windowPillEnabled && appSettings.windowPillMinimised)
         stripScreens: Quickshell.screens.map(screen => screen.name)
         stripHeight: appSettings.idleReservedTopHeight
+        fullscreenAway: userPreferences.fullscreenAway
 
         // The green button of a title bar.
         onMenuRequested: (address, x, y) => windowMenu.openAt("window", address, x, y)

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../data/FullscreenAway.js" as FullscreenAway
 import "../data/HyprEval.js" as HyprEval
 import "../data/WindowActions.js" as WindowActions
 import "../data/WindowShortcuts.js" as WindowShortcuts
@@ -31,6 +32,15 @@ Item {
     property var stripScreens: []
     property int stripHeight: 0
     readonly property string stripLua: WindowShortcuts.reservedLua(root.stripScreens, root.stripHeight)
+
+    // Apps opened over a full-screen app go to an empty workspace.
+    property bool fullscreenAway: true
+    onFullscreenAwayChanged: root.tellAway()
+
+    function tellAway() {
+        if (root.ready)
+            root.send(FullscreenAway.lua(root.fullscreenAway))
+    }
 
     property bool ready: false
     onStripLuaChanged: root.tellStrip()
@@ -98,6 +108,7 @@ Item {
     Component.onCompleted: {
         root.ready = true
         root.tellStrip()
+        root.tellAway()
         root.refresh()
     }
 
@@ -157,8 +168,10 @@ Item {
 
         function onRawEvent(event) {
             // The new config starts with a new Lua.
-            if (event.name === "configreloaded")
+            if (event.name === "configreloaded") {
                 root.tellStrip()
+                root.tellAway()
+            }
 
             if (root.events.indexOf(event.name) >= 0) {
                 if (root.wanted)

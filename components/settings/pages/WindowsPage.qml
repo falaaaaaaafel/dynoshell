@@ -11,6 +11,9 @@ WindowPage {
     readonly property var tabs: [{ id: "new", label: "New windows" }, { id: "layout", label: "Layout" }, { id: "moving", label: "Moving" }, { id: "behaviour", label: "Focus & apps" }, { id: "groups", label: "Groups" }, { id: "shortcuts", label: "Shortcuts" }, { id: "automatic", label: "Automatic" }]
     property string currentTab: "new"
 
+    // The saved preferences.
+    property var preferences: null
+
     watchesOpen: root.visible && root.currentTab === "new"
     aboutModes: root.currentTab === "automatic"
 
@@ -29,6 +32,7 @@ WindowPage {
             visible: root.hasOptions
             settings: root.settings
             manager: root.inputOptionsManager
+            preferences: root.preferences
         }
 
         WindowStatusLine { page: root }
