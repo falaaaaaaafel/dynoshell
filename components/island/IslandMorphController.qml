@@ -28,12 +28,18 @@ Item {
     onMorphProgressChanged: {
         // Only what a running morph has shown counts: at the moment of opening
         // the last morph, which is complete, still looks like this one.
-        if (island.moduleOpen && morphAnimation.running)
+        if (island.moduleOpen && root.morphing)
             root.revealed = Math.max(root.revealed, root.openingReveal)
 
         root.updateSystemTrayReveal()
     }
     property bool morphReturningToCompact: false
+
+    // The number of a workspace comes and goes in a set time: the spring of the
+    // other morphs takes longer than the number stays.
+    readonly property int badgeMorphDuration: 200
+    property bool badgeMorphed: false
+    readonly property bool morphing: morphAnimation.running || badgeAnimation.running
 
     // =================================
     // RENDERED PROGRESS
@@ -191,6 +197,9 @@ Item {
     // width and height: finishSurfaceMorph() compares all three with the
     // island's targets and re-schedules a new morph on any mismatch.
     function snapSurfaceTo(width, height, radius) {
+        morphAnimation.stop()
+        badgeAnimation.stop()
+
         morphFromWidth = width
         morphToWidth = width
 
@@ -235,7 +244,7 @@ Item {
 
         // Avoid restarting an identical active transition.
         if (
-            morphAnimation.running
+            root.morphing
             && Math.abs(morphToWidth - nextWidth) < 0.1
             && Math.abs(morphToHeight - nextHeight) < 0.1
             && Math.abs(morphToRadius - nextRadius) < 0.1
@@ -243,6 +252,10 @@ Item {
             return
         // Stop previous transition before retargeting.
         morphAnimation.stop()
+        badgeAnimation.stop()
+
+        const quick = !island.moduleOpen && !island.bannerShown && (island.workspaceBadgeShown || root.badgeMorphed)
+        root.badgeMorphed = island.workspaceBadgeShown
 
         // No animation needed: reduced motion is active, or the surface
         // already has the target width and height. Snap every dimension,
@@ -272,6 +285,11 @@ Item {
         // Restart normalized progress.
         morphProgress = 0
 
+        if (quick) {
+            badgeAnimation.start()
+            return
+        }
+
         morphAnimation.from = 0
         morphAnimation.to = 1
 
@@ -281,6 +299,20 @@ Item {
     // =================================
     // ANIMATION
     // =================================
+
+    NumberAnimation {
+        id: badgeAnimation
+
+        target: root
+        property: "morphProgress"
+
+        from: 0
+        to: 1
+        duration: root.badgeMorphDuration
+        easing.type: Easing.OutCubic
+
+        onFinished: root.finishSurfaceMorph()
+    }
 
     IslandMorphAnimation {
         id: morphAnimation

@@ -94,9 +94,25 @@ Column {
                 { value: "squircle", label: "Squircle" },
                 { value: "notch", label: "Notch" }
             ]
-            value: root.settings.cornerStyle
+            value: root.settings.chosenStyle
 
             onValueEdited: value => root.preferences.cornerStyle = value
+        }
+
+        SettingsChoice {
+            settings: root.settings
+
+            title: "Over full-screen apps"
+            icon: "display"
+            description: "An app that fills the screen hides the Island. A shortcut, or the pointer held against the middle of the top edge, brings it down over the app."
+
+            options: [
+                { value: "notch", label: "Notch" },
+                { value: "pill", label: "Pill" }
+            ]
+            value: root.preferences.fullscreenShape
+
+            onValueEdited: value => root.preferences.fullscreenShape = value
         }
 
         SettingsSlider {

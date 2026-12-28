@@ -516,7 +516,14 @@ QtObject {
 
     // Settings > Island > Shape: "round", "squircle" or "notch". It is for the
     // Island, its pills, popups and their cards, all drawn by SmoothRectangle.
-    readonly property string cornerStyle: CornerShape.style(root.preferences.cornerStyle)
+    // Over an app that fills the screen it is a notch or a pill, as chosen there.
+    readonly property string chosenStyle: CornerShape.style(root.preferences.cornerStyle)
+    readonly property string coveredStyle:
+        root.preferences.fullscreenShape !== "pill" ? "notch" : chosenStyle === "notch" ? "squircle" : chosenStyle
+    property bool covered: false
+    // The shape changes where nobody sees it: at once.
+    property bool shapeJumps: false
+    readonly property string cornerStyle: covered ? coveredStyle : chosenStyle
     readonly property real cornerSmoothness: cornerStyle === "round" ? 0 : CornerShape.unit(root.preferences.cornerSmoothness / 100)
 
     // Scales the corners of every popup. Their paddings are made from the
@@ -537,7 +544,7 @@ QtObject {
     property bool settled: true
 
     Behavior on notchAmount {
-        enabled: root.settled && root.motion.global.motionEnabled
+        enabled: root.settled && !root.shapeJumps && root.motion.global.motionEnabled
 
         NumberAnimation {
             duration: 320
@@ -566,7 +573,7 @@ QtObject {
     property int idleWorkspaceTopGapCompensation: 25
 
     readonly property int idleReservedTopHeight:
-        Math.max(1, Math.ceil((notch ? restingHeight - pillHeight : topOffset) + expandedHeight + idleWindowGap - idleWorkspaceTopGapCompensation))
+        Math.max(1, Math.ceil((chosenStyle === "notch" ? 2 * notchPillInset : topOffset) + expandedHeight + idleWindowGap - idleWorkspaceTopGapCompensation))
 
     // =================================
     // SETTINGS WINDOW GEOMETRY

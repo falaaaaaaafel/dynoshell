@@ -12,8 +12,9 @@ import "../data/Workspaces.js" as Workspaces
 QtObject {
     id: root
 
-    // How long the badge stays after a switch (milliseconds).
-    property int badgeDuration: 900
+    // How long the badge stays after a switch (milliseconds). The Island needs
+    // 200 more to turn back: the whole takes 0.6 s.
+    property int badgeDuration: 400
 
     readonly property var workspaces: Hyprland.workspaces ? Hyprland.workspaces.values : []
     readonly property var focused: Hyprland.focusedWorkspace
@@ -36,8 +37,31 @@ QtObject {
     property int previousId: 0
     property bool armed: false
 
+    // Screen name -> the workspace last seen on it, and the screen before. Going
+    // to another screen is no switch: what it shows was there already.
+    property var lastOn: ({})
+    property string previousScreen: ""
+
+    function screenOf(workspace) {
+        return workspace && workspace.monitor ? String(workspace.monitor.name) : ""
+    }
+
+    // Notes the place, and says whether only the screen has changed.
+    function onlyScreenChanged() {
+        const screen = root.screenOf(root.focused)
+        const known = screen !== root.previousScreen && (root.lastOn[screen] === undefined || root.lastOn[screen] === root.focusedId)
+        const moved = known && root.previousScreen !== "" && screen !== ""
+
+        if (screen !== "") {
+            root.previousScreen = screen
+            root.lastOn[screen] = root.focusedId
+        }
+
+        return moved
+    }
+
     onFocusedIdChanged: {
-        const next = root.badgeText()
+        const next = root.onlyScreenChanged() ? "" : root.badgeText()
         root.previousId = root.focusedId
 
         if (next === "")
@@ -75,6 +99,7 @@ QtObject {
     // The first reading at start is not a switch.
     Component.onCompleted: {
         root.previousId = root.focusedId
+        root.onlyScreenChanged()
         root.armed = true
     }
 }

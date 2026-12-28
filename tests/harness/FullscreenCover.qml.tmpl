@@ -1,0 +1,69 @@
+import QtQuick
+import "project/components/services"
+
+// Drives the REAL FullscreenCover: when the Island is away, above the app, and
+// back.
+Item {
+    id: stage
+    signal finished()
+
+    FullscreenCover { id: cover }
+
+    function check(label, ok) {
+        const seen = { covered: cover.covered, over: cover.over, away: cover.away, reveal: cover.reveal }
+        console.log("RESULT " + JSON.stringify({ label: label, ok: !!ok, detail: JSON.stringify(seen) }))
+    }
+
+    readonly property var steps: [
+        { label: "in its place without a full-screen app", run: () => {}, check: () =>
+            stage.check("in its place without a full-screen app", !cover.away && cover.reveal === 1) },
+        { label: "away at once under one", run: () => {
+            cover.wanted = true
+            stage.check("the change is at once, not a slide", cover.away && cover.reveal === 0)
+        }, check: () => stage.check("away at once under one", cover.away && !cover.over) },
+        { label: "a popup brings it above the app", run: () => { cover.open = true }, wait: 400, check: () =>
+            stage.check("a popup brings it above the app", cover.over && !cover.away && cover.reveal === 1) },
+        { label: "it stays while the popup is open, also when the app is gone", run: () => { cover.wanted = false }, check: () =>
+            stage.check("it stays while the popup is open, also when the app is gone", cover.covered && cover.over) },
+        { label: "away again after the popup", run: () => { cover.wanted = true; cover.open = false }, wait: 400, check: () =>
+            stage.check("away again after the popup", cover.away && cover.reveal === 0) },
+        { label: "the pointer at the edge calls it", run: () => { cover.call(); cover.hovered = true }, wait: 900, check: () =>
+            stage.check("the pointer at the edge calls it", cover.over && cover.reveal === 1) },
+        { label: "away when the pointer has left", run: () => { cover.hovered = false }, wait: 1100, check: () =>
+            stage.check("away when the pointer has left", cover.away) },
+        { label: "back at once when the app ends", run: () => {
+            cover.wanted = false
+            stage.check("back at once when the app ends", !cover.covered && !cover.away && cover.reveal === 1)
+        }, check: () => {} }
+    ]
+
+    property int index: -1
+    property bool phaseCheck: false
+
+    Timer {
+        id: pump
+        interval: 40
+        onTriggered: stage.advance()
+    }
+
+    function advance() {
+        const step = steps[index]
+        if (!phaseCheck) {
+            try { if (step.run) step.run() } catch (e) { check(step.label, false, "run threw: " + e) }
+            if (step.check) { phaseCheck = true; pump.interval = step.wait || 40; pump.start(); return }
+        } else {
+            try { step.check() } catch (e) { check(step.label, false, "check threw: " + e) }
+            phaseCheck = false
+        }
+        next()
+    }
+
+    function next() {
+        index++
+        pump.interval = 40
+        if (index >= steps.length) { console.log("HARNESS_DONE"); finished(); return }
+        pump.start()
+    }
+
+    Component.onCompleted: Qt.callLater(next)
+}

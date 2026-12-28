@@ -15,6 +15,7 @@ Item {
             property int id: 0
             property string name: ""
             property var toplevels: ({ values: [] })
+            property var monitor: null
             property int activations: 0
             function activate() { activations++ }
         }
@@ -71,6 +72,19 @@ Item {
             const before = mgr.badge
             Hyprland.focusedWorkspace = ws[-98]
             stage.check("a special workspace gives no badge", before === "" && mgr.badge === "", before + "/" + mgr.badge) } },
+        { label: "going to another screen gives no badge, a switch there does, and so does another workspace on the way back", run: () => {
+            ws[1].monitor = ws[2].monitor = { name: "DP-1" }
+            ws[3].monitor = make(4, 1).monitor = { name: "DP-2" }
+            Hyprland.focusedWorkspace = ws[1]
+        }, wait: 300, check: () => {
+            const seen = []
+            for (const id of [3, 4, 1, 4, 2]) {
+                Hyprland.focusedWorkspace = ws[id]
+                seen.push(mgr.badge || "-")
+                mgr.badge = ""
+            }
+            stage.check("going to another screen gives no badge, a switch there does, and so does another workspace on the way back",
+                seen.join(" ") === "- 4 - - 2", seen.join(" ")) } },
         { label: "clicking a workspace activates it; an unknown one is refused", run: () => {}, check: () => {
             const ok = mgr.activate(3), bad = mgr.activate(42)
             stage.check("clicking a workspace activates it; an unknown one is refused",

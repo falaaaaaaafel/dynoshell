@@ -1172,6 +1172,12 @@ Item {
         closingPopup = null
     }
 
+    // At its size without a morph, for a change nobody is to see.
+    function settleNow() {
+        if (root.surfaceSyncReady && root.contentMode === "idle")
+            morphController.snapSurfaceTo(root.targetSurfaceWidth, root.targetSurfaceHeight, root.targetSurfaceRadius)
+    }
+
     onBannerShownChanged: morphController.scheduleSurfaceSync()
     onBannerTargetHeightChanged: morphController.scheduleSurfaceSync()
 

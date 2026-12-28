@@ -111,14 +111,22 @@ function num(v) {
     return String(Math.round(v * 10000) / 10000)
 }
 
-// Tells Hyprland 0.55 how much DynoShell's own strip keeps free at the top of
-// its screen: its Lua cannot ask, and a window placed there would have its
+// Tells Hyprland 0.55 how much DynoShell's own strips keep free at the top of
+// the screens: its Lua cannot ask, and a window placed there would have its
 // title bar behind the Island. Kept until Hyprland reloads its config.
-function reservedLua(screen, top) {
+function reservedLua(screens, top) {
     var height = Math.round(Number(top))
+    var names = [].concat(screens).filter(function (name) { return /^[\w.:-]+$/.test(String(name || "")) })
 
-    return /^[\w.:-]+$/.test(String(screen || "")) && height > 0 ? "DYNOSHELL_RESERVED = { [\"" + screen + "\"] = { top = " + height + " } }" : ""
+    if (names.length === 0 || !(height > 0))
+        return ""
+
+    return "DYNOSHELL_RESERVED = { " + names.map(function (name) { return "[\"" + name + "\"] = { top = " + height + " }" }).join(", ") + " }"
 }
+
+// The bar changes screens at once: Hyprland would fade and slide the layer for
+// as long as a window, on both screens.
+var STILL_LUA = "hl.layer_rule({ name = \"dynoshell-still\", match = { namespace = \"^(quickshell|dynoshell-strip|dynoshell-edge)$\" }, no_anim = true })"
 
 // Small in a corner, and back to what it was. The tag says which windows are
 // small through this (not every pinned one is); what one was before is kept

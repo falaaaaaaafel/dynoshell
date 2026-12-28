@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml/badge.svg)](https://github.com/falaaaaaaafel/dynoshell/actions/workflows/ci.yml)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.7.1-brightgreen)
+![Version](https://img.shields.io/badge/version-1.8.0-brightgreen)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.55%2B%20(Lua%20config)-58e1ff)
 ![Quickshell](https://img.shields.io/badge/Quickshell-0.3.x-6c5ce7)
@@ -111,13 +111,13 @@ Hyprland config comes back.
   Mako config, and keeps a copy of what it replaces.
 - **Plugins:** title bars, faded colours and HyprGlass run inside Hyprland, where a fault can end your session. They are off
   until you turn them on, and are left out after a crash.
-- **Tested** in daily use on one computer with one screen, and in virtual machines. A second real screen has never been tried.
+- **Tested** in daily use on one computer, and in virtual machines. Several screens were tried mostly with virtual ones.
 
 **[The whole story](docs/TRANSPARENCY.md)**
 
 ## Limits
 
-- One Island, on the main screen. The lock screen and the wallpaper are on every screen.
+- One Island at a time: it is on the screen you work on, and a blurred picture of it on the others.
 - Hyprland only. Notifications come from [Mako](docs/MAKO.md).
 - Made on CachyOS (Arch). Other systems are untested.
 

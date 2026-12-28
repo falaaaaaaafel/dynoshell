@@ -12,6 +12,19 @@ QtObject {
     id: root
 
     property bool fullscreen: false
+
+    // Workspace -> 1 for a maximised window, 2 for one that fills the screen
+    // and covers the bar. Only what was seen; replaced as a whole.
+    property var modes: ({})
+
+    function remember(workspace, mode) {
+        if ((root.modes[workspace] || 0) === mode)
+            return
+
+        const next = Object.assign({}, root.modes)
+        next[workspace] = mode
+        root.modes = next
+    }
     // Tests settle faster.
     property int settleMs: 80
 
@@ -34,8 +47,11 @@ QtObject {
         function onRawEvent(event) {
             if (!event)
                 return
-            if (event.name === "fullscreen")
+            if (event.name === "fullscreen") {
                 root.fullscreen = String(event.data) !== "0"
+                if (!root.fullscreen && Hyprland.focusedWorkspace)
+                    root.remember(Hyprland.focusedWorkspace.id, 0)
+            }
             if (event.name === "fullscreen" || root.changes.indexOf(event.name) >= 0)
                 root.settle.restart()
         }
@@ -60,7 +76,12 @@ QtObject {
             let full = false
 
             try {
-                full = exitCode === 0 && Number(JSON.parse(windowOutput.text || "{}").fullscreen || 0) > 0
+                const active = exitCode === 0 ? JSON.parse(windowOutput.text || "{}") : {}
+                const mode = Number(active.fullscreen || 0)
+
+                full = mode > 0
+                if (full && active.workspace)
+                    root.remember(active.workspace.id, mode === 1 ? 1 : 2)
             } catch (e) {
                 full = false
             }

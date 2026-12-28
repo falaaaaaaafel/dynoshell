@@ -1,6 +1,6 @@
 # DynoShell user manual
 
-The complete guide to DynoShell 1.7.1: every part of the Island, every popup, every page and option of the
+The complete guide to DynoShell 1.8.0: every part of the Island, every popup, every page and option of the
 Settings window, the lock screen, the command line, where your files live and what to do when something goes
 wrong. It is written for people who are new to Linux: no step assumes you already know the terminal.
 
@@ -23,6 +23,8 @@ light colours. Defaults are the values a fresh install starts with.
   - [If something goes wrong](#if-something-goes-wrong)
 - [The Island](#the-island)
   - [The resting Island](#the-resting-island)
+  - [More than one monitor](#more-than-one-monitor)
+  - [Over a full-screen app](#over-a-full-screen-app)
   - [Hover over the Island](#hover-over-the-island)
   - [Click the Island: the pill bar](#click-the-island-the-pill-bar)
   - [Close a popup](#close-a-popup)
@@ -127,7 +129,7 @@ icons, music and notifications.
 
 DynoShell is written in QML and runs on Quickshell. You do not need to know either of these to use it.
 
-The current version is **1.7.1** (it is written in the file `VERSION`).
+The current version is **1.8.0** (it is written in the file `VERSION`).
 
 ![DynoShell: the Island with the pills beside it, the Control Centre, the Calendar and the Weather popup](images/hero-dark.webp)
 
@@ -452,6 +454,27 @@ The blinking stops (the glow stays) when animations are off, reduced motion is o
 
 The Island and everything that opens from it can have smooth corners, round ones, or hang from the top edge like a
 notch: **Settings > Island & Popups > Shape**.
+
+### More than one monitor
+
+The Island and its pills are on the monitor you work on. When you go to another one, they come along, and the monitor you
+left keeps a blurred picture of them. The app windows there stay sharp.
+
+- While a popup is open, the Island stays where it is.
+- The blurred picture is still. It is renewed once a minute, so its clock is right.
+- When the monitor with the Island is unplugged, the Island comes back on another one.
+- Going to another monitor does not show the number of its workspace.
+
+### Over a full-screen app
+
+While an app fills the screen, the Island is away. It comes down over the app, which stays full screen, in two ways:
+
+- Press the [shortcut](#keyboard-shortcuts) of a popup, such as the one for Spotlight.
+- Hold the mouse pointer against the middle of the top edge. The Island and its pills come down, to click as always.
+
+It goes away when the popup is closed, or a moment after the pointer has left. It is a notch there, also when it is not one
+elsewhere. **Settings > Island > Shape > Over full-screen apps** changes that to a pill. A maximised window does not count
+as full screen.
 
 ### Hover over the Island
 
@@ -3396,6 +3419,7 @@ The corners of the Island, the pills beside it, the popups, the notifications an
 | Option | What it does | Default |
 |---|---|---|
 | Shape of the Island | **Round**, **Squircle** or **Notch** (table below). | Squircle |
+| Over full-screen apps | **Notch** or **Pill**: what comes down [over an app that fills the screen](#over-a-full-screen-app). The pill has the shape chosen above, or is a squircle when that is **Notch**. | Notch |
 | Corner smoothness | Slider from 0 % to 100 %, in steps of 5 %. 0 % is a circle. Higher values start the curve earlier and flatten the sides. Not used with **Round**, which keeps the value for later. | 60 % |
 | Popup corner size | Slider from 40 % to 130 %, in steps of 5 %. For all popups and notifications. The cards inside follow; nothing else moves. | 100 % |
 
@@ -3429,7 +3453,7 @@ The small pills beside the resting Island and the signs inside it. Turn off what
 | Workspace pill | The workspaces as dots and the current number, left of the Island. Click a dot to switch. | On |
 | Window pill | How the active window stands, the layout and the minimised windows, left of the Island. | On |
 | What the window pill shows (fold-out) | Its three parts, each with a switch (table below). | All on |
-| Number on workspace switch | For a moment after a switch, the Island turns into the number of the new workspace. | On |
+| Number on workspace switch | For a moment after a switch (0.6 seconds), the Island turns into the number of the new workspace. Going to another monitor is no switch. | On |
 | Microphone and recording dots | A red dot while an app uses the microphone, an orange one while the screen is recorded. | On |
 | Charging sign | A bolt next to the clock while charging, a dot while plugged in and full. Only while the battery ring is not there ([Settings > Power](#settings--power)): the ring shows both itself. | On |
 | Fine-tuning (fold-out) | Click to open. It holds the two sliders below. | Closed |

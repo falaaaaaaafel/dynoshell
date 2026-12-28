@@ -10,6 +10,8 @@ QtObject {
     // The windows: { address, wayland }.
     property var toplevels: ({ values: [] })
     property var focusedWorkspace: null
+    property var focusedMonitor: null
+    property var monitors: ({ values: [] })
 
     // monitorFor(screen): tests put { activeWorkspace: { id } } objects here,
     // by screen name.

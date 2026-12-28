@@ -308,6 +308,7 @@ check(() => assert.equal(k.specFromQtKey(0x41, SUPER | SHIFT, 38), 'SUPER+SHIFT+
 
 // Told to Hyprland 0.55: only a real screen name and a real height.
 check(() => assert.equal(w.reservedLua('eDP-1', 56.4), 'DYNOSHELL_RESERVED = { ["eDP-1"] = { top = 56 } }'));
+check(() => assert.equal(w.reservedLua(['DP-1', '', 'a"b', 'DP-2'], 56), 'DYNOSHELL_RESERVED = { ["DP-1"] = { top = 56 }, ["DP-2"] = { top = 56 } }'));
 for (const [name, top] of [['', 56], [null, 56], ['DP-1"] = os.exit()', 56], ['DP-1', 0], ['DP-1', NaN]])
     check(() => assert.equal(w.reservedLua(name, top), '', String(name)));
 
