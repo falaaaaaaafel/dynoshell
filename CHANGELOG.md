@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.1 - 2026-12-29
+
+### Added
+- **An app you open over a full-screen app no longer ends full screen.** It opens in the nearest empty workspace of that monitor
+  and the screen goes there at once. When you close it, you are back at the full-screen app. It works for Spotlight, shortcuts
+  and every other way to open an app. **Settings > Windows > New windows > Leave full-screen apps alone** turns it off.
+
 ## 1.8.0 - 2026-12-29
 
 ### Added

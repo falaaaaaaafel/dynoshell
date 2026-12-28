@@ -35,13 +35,13 @@ function badges(version) {
 }
 
 // Shown under "What's new" for this version: short, plain lines.
-var WHATS_NEW_VERSION = "1.8.0"
+var WHATS_NEW_VERSION = "1.8.1"
 
 var WHATS_NEW = [
-    { icon: "display", title: "On every monitor", text: "The bar is where you work. The other monitors show it blurred." },
-    { icon: "appearance", title: "Over full-screen apps", text: "A shortcut, or the pointer held against the middle of the top edge, brings the Island down. The app stays full screen." },
-    { icon: "island", title: "Notch or pill", text: "Settings > Island > Shape: choose what comes down over a full-screen app." },
-    { icon: "windows", title: "Shorter workspace number", text: "It shows for 0.6 seconds in all, and not when you only go to another monitor." }
+    { icon: "windows", title: "Full screen stays full screen", text: "An app you open over a full-screen app goes to the nearest empty workspace, and you with it." },
+    { icon: "display", title: "And back again", text: "Close the app, and you are back at the full-screen one." },
+    { icon: "apps", title: "Every way to open an app", text: "Spotlight, shortcuts and windows that other apps open." },
+    { icon: "appearance", title: "Your choice", text: "Settings > Windows > New windows: Leave full-screen apps alone." }
 ]
 
 // Whether the page may open a link: only https links to the project's own

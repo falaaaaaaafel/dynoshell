@@ -11,6 +11,8 @@ Column {
     required property var settings
     // InputOptionsManager.
     required property var manager
+    // The saved preferences.
+    property var preferences: null
 
     readonly property var opening: root.manager && root.manager.values.opening || ({})
     readonly property var rules: root.manager && root.manager.values.windowRules || []
@@ -54,6 +56,16 @@ Column {
             options: NewWindows.SIZES
             value: root.opening.size || ""
             onValueEdited: next => root.keep("float", next)
+        }
+
+        SettingsToggle {
+            visible: root.preferences !== null
+            settings: root.settings
+            title: "Leave full-screen apps alone"
+            icon: "display"
+            description: "An app you open over a full-screen app goes to the nearest empty workspace, and you with it. Closing it brings you back."
+            value: root.preferences !== null && root.preferences.fullscreenAway
+            onValueEdited: next => root.preferences.fullscreenAway = next
         }
     }
 
