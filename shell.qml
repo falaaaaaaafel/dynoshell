@@ -23,6 +23,8 @@ import "components/theme/Glass.js" as Glass
 PanelWindow {
     id: panel
 
+    screen: activeScreen.screen
+
     property bool settingsWindowOpen: false
     // Something can have been installed since the last time.
     onSettingsWindowOpenChanged: if (panel.settingsWindowOpen) capabilityBackend.refresh()
@@ -1081,42 +1083,54 @@ PanelWindow {
     }
 
     // =================================
-    // IDLE WORK AREA RESERVATION
+    // SEVERAL SCREENS
     // =================================
 
-    PanelWindow {
+    // The bar goes to the screen that has the focus, and not while something
+    // is open that would be cut off.
+    ActiveScreen {
+        id: activeScreen
 
-        screen: panel.screen
+        held:
+            panel.activePopup !== ""
+            || island.moduleOpen
+            || island.trayMenuOpen
+            || island.powerMenuOpen
+            || island.wifiPasswordDialogOpen
+            || lockScreenManager.active
+            || lockBackdropCapture.capturing
+            || captureStills.capturing
+    }
 
-        anchors {
-            top: true
-            left: true
-            right: true
+    // The bar's window is closed together with its screen (unplugged, or a
+    // dock taken off): it opens again on one that is there.
+    Timer {
+        interval: 250
+        repeat: true
+        running: !panel.visible && Quickshell.screens.length > 0
+        onTriggered: {
+            panel.visible = false // Quickshell still counts the closed one as open
+            panel.visible = true
         }
+    }
 
-        // Permanent workspace reservation.
-        // Never changes when a popup opens or closes.
+    // The room kept free on every screen, with a blurred picture of the bar
+    // where the bar is not.
+    BarStrips {
+        id: barStrips
 
-        visible: true
+        concealed: lockScreenManager.preparing || lockScreenManager.capturing || lockScreenManager.active
+        settings: appSettings
+        island: island
+        activeName: activeScreen.next
+        drawn: panel.visible
 
-        implicitHeight: appSettings.idleReservedTopHeight
-
-        exclusiveZone: appSettings.idleReservedTopHeight
-
-        exclusionMode: ExclusionMode.Normal
-
-        color: "transparent"
-
-        surfaceFormat.opaque: false
-
-        WlrLayershell.layer: WlrLayer.Top
-
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-        // Completely click-through.
-        mask: Region {
-            item: null
-        }
+        resting:
+            !activeScreen.held
+            && !island.idleHovered
+            && !island.bannerShown
+            && !island.workspaceBadgeShown
+            && island.idleTransientMode === ""
     }
 
     // =================================
@@ -1247,7 +1261,7 @@ PanelWindow {
 
         wanted: settingsPlace.shown || panel.settingsWindowOpen || appSettings.windowPillEnabled || windowMenu.open
         minimises: titleBarBackend.bars || (appSettings.windowPillEnabled && appSettings.windowPillMinimised)
-        stripScreen: (panel.screen || Quickshell.screens[0] || { name: "" }).name
+        stripScreens: Quickshell.screens.map(screen => screen.name)
         stripHeight: appSettings.idleReservedTopHeight
 
         // The green button of a title bar.
@@ -1396,7 +1410,7 @@ PanelWindow {
         backdropCapture: lockBackdropCapture
 
         // Open, closing or still changing size: the lock waits for it to close.
-        islandBusy: island.anyPopupOpen
+        islandBusy: island.anyPopupOpen || barStrips.showing
             || island.anyPopupClosing
             || island.moduleOpen
             || island.bannerShown

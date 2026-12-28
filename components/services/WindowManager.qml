@@ -28,9 +28,9 @@ Item {
 
     // DynoShell's own strip at the top: its screen and height. Places like
     // "Left half" need them on Hyprland 0.55 (WindowShortcuts.reservedLua).
-    property string stripScreen: ""
+    property var stripScreens: []
     property int stripHeight: 0
-    readonly property string stripLua: WindowShortcuts.reservedLua(root.stripScreen, root.stripHeight)
+    readonly property string stripLua: WindowShortcuts.reservedLua(root.stripScreens, root.stripHeight)
 
     property bool ready: false
     onStripLuaChanged: root.tellStrip()

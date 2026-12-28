@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **DynoShell is on every monitor.** The bar goes to the monitor you work on; the others show it blurred. It stays where it is
+  while a popup is open, and comes back on another monitor when its own is unplugged. The blurred one is a still picture, renewed
+  once a minute, so a second monitor takes about 12 to 22 MB of memory and no measurable processor time.
+
+### Changed
+- The room for the bar is kept free on every monitor, not only on the first.
+- **The number of a workspace is shown for 0.6 seconds in all**, about half as long as before, and no longer when you only go to
+  another monitor.
+
 ## 1.7.1 - 2026-12-27
 
 ### Changed

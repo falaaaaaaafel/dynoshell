@@ -111,13 +111,13 @@ Hyprland config comes back.
   Mako config, and keeps a copy of what it replaces.
 - **Plugins:** title bars, faded colours and HyprGlass run inside Hyprland, where a fault can end your session. They are off
   until you turn them on, and are left out after a crash.
-- **Tested** in daily use on one computer with one screen, and in virtual machines. A second real screen has never been tried.
+- **Tested** in daily use on one computer, and in virtual machines. Several screens were tried mostly with virtual ones.
 
 **[The whole story](docs/TRANSPARENCY.md)**
 
 ## Limits
 
-- One Island, on the main screen. The lock screen and the wallpaper are on every screen.
+- One Island at a time: it is on the screen you work on, and a blurred picture of it on the others.
 - Hyprland only. Notifications come from [Mako](docs/MAKO.md).
 - Made on CachyOS (Arch). Other systems are untested.
 

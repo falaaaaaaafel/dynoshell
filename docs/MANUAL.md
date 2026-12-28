@@ -23,6 +23,7 @@ light colours. Defaults are the values a fresh install starts with.
   - [If something goes wrong](#if-something-goes-wrong)
 - [The Island](#the-island)
   - [The resting Island](#the-resting-island)
+  - [More than one monitor](#more-than-one-monitor)
   - [Hover over the Island](#hover-over-the-island)
   - [Click the Island: the pill bar](#click-the-island-the-pill-bar)
   - [Close a popup](#close-a-popup)
@@ -452,6 +453,16 @@ The blinking stops (the glow stays) when animations are off, reduced motion is o
 
 The Island and everything that opens from it can have smooth corners, round ones, or hang from the top edge like a
 notch: **Settings > Island & Popups > Shape**.
+
+### More than one monitor
+
+The Island and its pills are on the monitor you work on. When you go to another one, they come along, and the monitor you
+left keeps a blurred picture of them. The app windows there stay sharp.
+
+- While a popup is open, the Island stays where it is.
+- The blurred picture is still. It is renewed once a minute, so its clock is right.
+- When the monitor with the Island is unplugged, the Island comes back on another one.
+- Going to another monitor does not show the number of its workspace.
 
 ### Hover over the Island
 
@@ -3429,7 +3440,7 @@ The small pills beside the resting Island and the signs inside it. Turn off what
 | Workspace pill | The workspaces as dots and the current number, left of the Island. Click a dot to switch. | On |
 | Window pill | How the active window stands, the layout and the minimised windows, left of the Island. | On |
 | What the window pill shows (fold-out) | Its three parts, each with a switch (table below). | All on |
-| Number on workspace switch | For a moment after a switch, the Island turns into the number of the new workspace. | On |
+| Number on workspace switch | For a moment after a switch (0.6 seconds), the Island turns into the number of the new workspace. Going to another monitor is no switch. | On |
 | Microphone and recording dots | A red dot while an app uses the microphone, an orange one while the screen is recorded. | On |
 | Charging sign | A bolt next to the clock while charging, a dot while plugged in and full. Only while the battery ring is not there ([Settings > Power](#settings--power)): the ring shows both itself. | On |
 | Fine-tuning (fold-out) | Click to open. It holds the two sliders below. | Closed |

@@ -23,7 +23,8 @@
 
 ## Screens and graphics
 
-The Island is on one screen; the lock screen and the wallpaper are on every screen. Fractional scales and a changing
+The Island is on the screen that has the focus, and a blurred picture of it on the others; the lock screen and the
+wallpaper are on every screen. Fractional scales and a changing
 scale are covered by the automated tests. Nothing is known yet about the speed on particular graphics cards.
 
 ## External programs

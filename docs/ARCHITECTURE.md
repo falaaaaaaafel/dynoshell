@@ -32,7 +32,9 @@ tests/                        unit/ (Node) and harness/ (the real QML without a 
 
 - the main `PanelWindow` that hosts the `Island` (every popup, the notification centre and the notification banner
   live inside it),
-- a window that only reserves the room above the app windows,
+- `BarStrips`: on every screen a window that reserves the room above the app windows and, on the screens without the focus,
+  shows a still, blurred picture of the bar (taken at rest and once a minute); `ActiveScreen` says which screen the one
+  real bar is on,
 - the Settings window, an ordinary app window (`FloatingWindow`),
 - **one** instance of every shared service (see [Services](#services-componentsservices)) and the `WallpaperLayer` (one
   background window per screen, only while the wallpaper is on),
