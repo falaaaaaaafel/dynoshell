@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.8.0 - 2026-12-29
 
 ### Added
 - **DynoShell is on every monitor.** The bar goes to the monitor you work on; the others show it blurred. It stays where it is
   while a popup is open, and comes back on another monitor when its own is unplugged. The blurred one is a still picture, renewed
-  once a minute, so a second monitor takes about 12 to 22 MB of memory and no measurable processor time.
+  once a minute, so a second monitor takes about 20 to 35 MB of memory and no measurable processor time.
 - **Every popup opens over full-screen apps.** While an app fills the screen, nothing of DynoShell is to be seen. A shortcut
   brings the popup down from the top edge, and so does the pointer held against the middle of that edge. The app stays full
   screen. **Settings > Island > Shape > Over full-screen apps** chooses between a notch and a pill.
